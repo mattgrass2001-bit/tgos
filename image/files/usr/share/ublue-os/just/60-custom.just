@@ -37,6 +37,23 @@ tgos-restore-parameters:
     SHELL=/usr/bin/bash pkexec rpm-ostree kargs "${args[@]}"
     echo "Restart the computer, then check with: ujust tgos-status"
 
+# Take updates from TGOS's own address, signed: needed once on a PC that came from 0.1.5. "nvidia" changes to the image for NVIDIA graphics, "desktop" back to the normal one
+[group("tgos")]
+tgos-updates IMAGE="":
+    #!/usr/bin/bash
+    set -euo pipefail
+    image="{{ IMAGE }}"
+    case "$image" in
+        "") image=$(jq -er .variant /usr/share/tgos/image-info.json) ;;
+        nvidia) image=nvidia-open ;;
+        desktop) ;;
+        *) echo "usage: ujust tgos-updates [desktop|nvidia]"; exit 2 ;;
+    esac
+    src=$(jq -er --arg v "$image" '.[$v] + ":" + .tag' /usr/lib/tgos/data/update-source.json)
+    echo "Updates come from $src. They must be signed with TGOS's key."
+    SHELL=/usr/bin/bash pkexec bootc switch --enforce-container-sigpolicy "$src"
+    echo "If something was downloaded, restart the computer to use it."
+
 # Download Epic's official Epic Games Launcher AppImage (Fortnite on Linux uses EAC Linux v2) into ~/Applications
 [group("gaming")]
 install-epic-games-launcher:

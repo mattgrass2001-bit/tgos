@@ -63,7 +63,7 @@ log = (d / "tgos-iso-install.txt").read_text(errors="replace")
 german = 'LANG="de_DE.UTF-8"' in log                      # the unattended ISO installs in German on purpose (unattended-lab.ks.in)
 src = json.loads((d.parents[3] / "data" / "update-source.json").read_text())
 want = f"update source: {src['desktop']}:{src['tag']} | transport: registry | signature: containerPolicy |"
-signed = want in log and f'"{src["desktop"]}": [{{"type": "sigstoreSigned", "keyPath": "{src["key"]}"' in log
+signed = want in log and f'"{src["desktop"]}": [{{"type": "sigstoreSigned", "keyPaths": {json.dumps(src["keys"])}' in log
 ok = local == remote == "met_on_virtual_tpm" and at.get("agent_check") == "authenticated" and r["boot"]["mode"] == "protected" and german and signed
 print(f"installed system: local {local}, remote {remote} ({at.get('agent_check')}), measured mode {r['boot']['mode']}, "
       f"system language {'German' if german else 'NOT German: the test must run in another language than English'}, "

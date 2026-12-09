@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Build the source of updates (data/update-source.json) into the image.
 
-  * /etc/containers/policy.json: an image from the project's address is accepted only with a signature of the project's key, whoever asks for it (bootc, podman, skopeo).
+  * /etc/containers/policy.json: an image from the project's address is accepted only with a signature of one of the project's two keys, whoever asks for it (bootc, podman, skopeo).
     Bazzite's own rules stay as they are.
   * /etc/containers/registries.d/tgos.yaml: the signatures are stored next to the images.
   * "update_source" in /usr/share/tgos/image-info.json: the address of this variant. The installer writes it into the installed system (image/installer/update-source.ks).
@@ -19,8 +19,8 @@ def load_source(path: Path) -> dict:
     for v in ("desktop", "nvidia-open"):
         if not REPOSITORY.fullmatch(src[v]):
             raise SystemExit(f"update-source: {src[v]!r} is not a repository address")
-    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", src["tag"]) or not src["key"].startswith("/etc/pki/containers/"):
-        raise SystemExit("update-source: wrong tag or key path")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", src["tag"]) or len(src["keys"]) != 2 or not all(k.startswith("/etc/pki/containers/") for k in src["keys"]):
+        raise SystemExit("update-source: wrong tag or key paths")
     return src
 
 
@@ -34,7 +34,7 @@ def with_rules(policy: dict, src: dict) -> dict:
         clash = [s for s in docker if s and (src[v] == s or src[v].startswith(s + "/") or s.startswith(src[v] + "/") or s.startswith(src[v] + ":"))]
         if clash:
             raise SystemExit(f"update-source: policy.json already has a rule for {clash}")
-        rules[src[v]] = [{"type": "sigstoreSigned", "keyPath": src["key"], "signedIdentity": {"type": "matchRepository"}}]
+        rules[src[v]] = [{"type": "sigstoreSigned", "keyPaths": src["keys"], "signedIdentity": {"type": "matchRepository"}}]
     out = json.loads(json.dumps(policy))
     out["transports"]["docker"] = rules | docker
     return out
@@ -54,9 +54,9 @@ def main() -> int:
     src = load_source(a.source)
     from cryptography.hazmat.primitives.asymmetric import ec
     from cryptography.hazmat.primitives.serialization import load_pem_public_key
-    key = load_pem_public_key(at(src["key"]).read_bytes())
-    if not isinstance(key, ec.EllipticCurvePublicKey) or key.curve.name != "secp256r1":
-        raise SystemExit(f"update-source: {src['key']} is not a P-256 public key")
+    keys = [load_pem_public_key(at(k).read_bytes()) for k in src["keys"]]
+    if not all(isinstance(k, ec.EllipticCurvePublicKey) and k.curve.name == "secp256r1" for k in keys) or keys[0].public_numbers() == keys[1].public_numbers():
+        raise SystemExit("update-source: not two different P-256 public keys")
     policy = at("/etc/containers/policy.json")
     policy.write_text(json.dumps(with_rules(json.loads(policy.read_text()), src), indent=4) + "\n")
     reg = at("/etc/containers/registries.d/tgos.yaml")
@@ -65,7 +65,7 @@ def main() -> int:
     info = at("/usr/share/tgos/image-info.json")
     doc = json.loads(info.read_text()) | {"variant": a.variant, "update_source": f"{src[a.variant]}:{src['tag']}"}
     info.write_text(json.dumps(doc, indent=2) + "\n")
-    print("updates from", doc["update_source"], "signed with", src["key"])
+    print("updates from", doc["update_source"], "signed with one of", *src["keys"])
     return 0
 
 

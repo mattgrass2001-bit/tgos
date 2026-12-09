@@ -173,12 +173,15 @@ Details that matter:
   (`lab/image-bib-probe.sh`). The ISO builds pass Fedora 45's own repositories with `--force-repo`; as osbuild does
   not GPG-check those, `lab/image-iso.sh` verifies **every** RPM in the osbuild source cache against the Fedora 45
   key alone after each ISO build and fails otherwise (`evidence/M4/installer-rpm-signatures.txt`).
-* **Updates.** The installed system's origin is the image reference given to bootc-image-builder
-  (`localhost/tgos:<version>`), which exists in no registry: `bootc upgrade` fails until the image is published and the
-  system is pointed at it with `bootc switch <registry>/<image>`. In the lab, images are published to a lab registry, signed with a
-  lab key, and the update, rollback and refusal of unsigned images are tested that way (`lab/release-test.sh`). No public registry
-  and no public signing key exist yet. Bazzite's `/usr/lib/bootc/install/20-bazzite.toml` (`enforce-container-sigpolicy = true`) is
-  unchanged.
+* **Updates.** Since 0.1.6 an installed system follows the project's own address (`data/update-source.json`:
+  `ghcr.io/mattgrass2001-bit/tgos:stable`, NVIDIA image `tgos-nvidia`). `build/update-source.py` puts a rule into
+  `/etc/containers/policy.json`: images from there are accepted only with a signature of one of the two keys in
+  `/etc/pki/containers/tgos-updates*.pub` (the second one is an offline spare). `installer/update-source.ks` replaces the name that
+  bootc-image-builder writes (`localhost/tgos:<version>`, known only to the build PC) by that address. `.github/workflows/image.yml`
+  builds the images on GitHub, and signs and publishes them only if their digest is the one that passed the release test in the lab
+  (`release/tested-images.json`). The ISO contains the same image, with the same digest. `ujust tgos-updates` points an older system
+  at the address. The lab tests update, rollback and the refusal of unsigned images with its own registry and key (`lab/release-test.sh`).
+  Bazzite's `/usr/lib/bootc/install/20-bazzite.toml` (`enforce-container-sigpolicy = true`) is unchanged.
 * The ISO's volume label is bootc-image-builder's generic one (it has no distribution definition for TGOS); the
   installer runtime itself is Fedora 45's Anaconda (Fedora-signed kernel, shim and GRUB). `lab/image-iso.sh` keeps
   each artifact's osbuild manifest next to it (`*.osbuild-manifest.json`; condensed in
@@ -193,7 +196,7 @@ Details that matter:
 * `SOURCE_DATE_EPOCH` = the base image's `org.opencontainers.image.created`, plus `--rewrite-timestamp`, so file
   and history timestamps do not depend on the build time; Python bytecode uses `checked-hash` (no mtimes);
   `kargs.d` and os-release are pure functions of the repo content and the base image. `TGOS_BUILD_ID` defaults to
-  the build date (pass `--build-id` to pin it). `lab/image-build.sh --repro-check` rebuilds without cache and
+  the build date (pass `--build-id` to pin it; releases use `release`). `lab/image-build.sh --repro-check` rebuilds without cache and
   compares image ids (`evidence/M4/reproducibility.txt`).
 * Not reproducible: the installer ISOs' Anaconda runtime comes from Fedora 45's *current* updates repository at
   build time (the embedded TGOS payload is the pinned image); osbuild also embeds random file-system UUIDs and

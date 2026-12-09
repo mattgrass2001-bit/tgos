@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs in the skopeo container of sign.sh. Nothing from the images is executed here.
+# Runs in the tool container of sign.sh. Nothing from the images is executed here.
 set -euo pipefail
 umask 077
 head -n 1 <<<"$SIGNING_KEY" | tr -d '\r\n' >/keys/pass

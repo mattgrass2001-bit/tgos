@@ -42,7 +42,7 @@ def test_both_repositories_need_the_projects_signature_and_nothing_else_changes(
     out = us.with_rules(BAZZITE, SRC)
     docker = out["transports"]["docker"]
     for v in ("desktop", "nvidia-open"):
-        assert docker.pop(SRC[v]) == [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+        assert docker.pop(SRC[v]) == [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]
     assert out == BAZZITE
 
 
@@ -64,7 +64,8 @@ def test_what_the_build_writes(tmp_path, variant, monkeypatch, capsys):
         (tmp_path / d).mkdir(parents=True)
     (tmp_path / "etc/containers/policy.json").write_text(json.dumps(BAZZITE))
     (tmp_path / "usr/share/tgos/image-info.json").write_text('{"name": "TGOS"}')
-    shutil.copy(REPO / "image/files/etc/pki/containers/tgos-updates.pub", tmp_path / "etc/pki/containers")
+    for k in SRC["keys"]:
+        shutil.copy(REPO / "image/files" / k.lstrip("/"), tmp_path / "etc/pki/containers")
     monkeypatch.setattr("sys.argv", ["update-source.py", "--source", str(REPO / "data/update-source.json"), "--variant", variant, "--root", str(tmp_path)])
     assert us.main() == 0
     assert json.loads((tmp_path / "usr/share/tgos/image-info.json").read_text()) == {"name": "TGOS", "variant": variant, "update_source": f"{SRC[variant]}:stable"}
@@ -72,9 +73,10 @@ def test_what_the_build_writes(tmp_path, variant, monkeypatch, capsys):
     assert json.loads((tmp_path / "etc/containers/policy.json").read_text()) == us.with_rules(BAZZITE, SRC)
 
 
-def test_the_public_key_is_there_and_the_private_one_is_not():
-    pem = (REPO / "image/files/etc/pki/containers/tgos-updates.pub").read_bytes()
-    assert isinstance(load_pem_public_key(pem).curve, ec.SECP256R1) and SRC["key"] == "/etc/pki/containers/tgos-updates.pub"
+def test_both_public_keys_are_there_and_no_private_one():
+    """The second key is the spare: if the first one is lost or stolen, installed systems still accept an update that is signed with the second."""
+    keys = [load_pem_public_key((REPO / "image/files" / k.lstrip("/")).read_bytes()) for k in SRC["keys"]]
+    assert len(keys) == 2 and all(isinstance(k.curve, ec.SECP256R1) for k in keys) and keys[0].public_numbers() != keys[1].public_numbers()
     for top in ("image", "data", "lab", "tools", "release", ".github", "src", "packaging"):
         for f in (REPO / top).rglob("*"):
             if f.is_file() and f.suffix != ".iso" and f.name != "test_update_source.py":
@@ -95,6 +97,25 @@ def test_the_installed_system_follows_the_signed_address():
     assert 'bootc switch --mutate-in-place --transport registry --enforce-container-sigpolicy "$SRC"' in script[2] and "update_source" in script[2]
     iso = (REPO / "lab/image-iso.sh").read_text()
     assert iso.count('"$KS/protected-kargs.ks" "$KS/update-source.ks" "$KS/interactive.ks"') == 2                   # the delivered ISO and the one of the automatic test
+
+
+@pytest.mark.skipif(os.name == "nt" or shutil.which("jq") is None, reason="needs bash and jq on Linux")
+@pytest.mark.parametrize("argument, variant, want", [("", "desktop", "tgos"), ("", "nvidia-open", "tgos-nvidia"), ("nvidia", "desktop", "tgos-nvidia"), ("desktop", "nvidia-open", "tgos"), ("other", "desktop", None)])
+def test_the_helper_points_a_pc_at_the_signed_address(tmp_path, argument, variant, want):
+    """`ujust tgos-updates`: a PC that was installed with 0.1.5 follows another address, or the right one without a signature. It is also the way to the NVIDIA image."""
+    body = (REPO / "image/files/usr/share/ublue-os/just/60-custom.just").read_text().split('\ntgos-updates IMAGE="":\n', 1)[1].split("\n\n", 1)[0]
+    (tmp_path / "info.json").write_text(json.dumps({"variant": variant}))
+    for a, b in (("{{ IMAGE }}", argument), ("/usr/share/tgos/image-info.json", str(tmp_path / "info.json")), ("/usr/lib/tgos/data/update-source.json", str(REPO / "data/update-source.json"))):
+        assert body.count(a) == 1
+        body = body.replace(a, f"'{b}'" if "/" in b else b)
+    (tmp_path / "recipe").write_text("\n".join(line.removeprefix("    ") for line in body.splitlines()) + "\n")
+    (tmp_path / "pkexec").write_text('#!/bin/sh\necho "AS ROOT: $*"\n')
+    (tmp_path / "pkexec").chmod(0o755)
+    r = subprocess.run(["bash", str(tmp_path / "recipe")], capture_output=True, text=True, env=dict(os.environ, PATH=f"{tmp_path}:{os.environ['PATH']}"))
+    if want is None:
+        assert r.returncode == 2 and "AS ROOT" not in r.stdout
+    else:
+        assert r.returncode == 0 and f"AS ROOT: bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/{want}:stable\n" in r.stdout, r.stdout + r.stderr
 
 
 # --- the tested images ------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -136,8 +157,8 @@ def test_the_workflow_publishes_where_the_image_looks():
     assert [f"ghcr.io/{owner}/{m['name']}" for m in WORKFLOW["jobs"]["build"]["strategy"]["matrix"]["include"]] == [SRC["desktop"], SRC["nvidia-open"]]
     assert [m["variant"] for m in WORKFLOW["jobs"]["build"]["strategy"]["matrix"]["include"]] == ["desktop", "nvidia-open"]
     assert [n for n in ti.NAMES] == [SRC[v].rsplit("/", 1)[1] for v in ("desktop", "nvidia-open")]
-    common = (GITHUB / "scripts/common.sh").read_text()
-    assert len(re.findall(r"^[A-Z]+_IMAGE=\S+@sha256:[0-9a-f]{64}\b", common, re.M)) == 2
+    assert 'TOOLS="$DESKTOP_BASE"' in (GITHUB / "scripts/common.sh").read_text()                                     # the tools are pinned with the base
+    assert len(re.findall(r"@sha256:[0-9a-f]{64}\b", (REPO / "lab/bases.sh").read_text())) == 2
     assert f"DESKTOP_BASE={re.search(r'^ARG BASE_IMAGE=(.*)$', (REPO / 'image/Containerfile').read_text(), re.M)[1]}\n" in (REPO / "lab/bases.sh").read_text()
 
 
@@ -196,4 +217,5 @@ def test_the_signing_step_stops_before_it_moves_stable(tmp_path, env):
 @bash
 def test_the_scripts_are_valid_and_use_unix_line_ends():
     for f in (GITHUB / "scripts").glob("*.sh"):
+        assert "sudo docker run" not in f.read_text(), "sudo drops the environment, so -e NAME would pass on nothing"
         assert b"\r" not in f.read_bytes() and subprocess.run(["bash", "-n", str(f)]).returncode == 0, f

@@ -5,7 +5,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 [[ "$TAG" == "v$VER" ]] || { echo "the tag $TAG does not fit the version $VER" >&2; exit 1; }
 [[ -n "${SIGNING_KEY:-}" ]] || { echo "the secret TGOS_SIGNING_KEY is missing in the settings of this repository" >&2; exit 1; }
 for n in tgos tgos-nvidia; do [[ -n "$(tested "$n")" ]] || { echo "release/tested-images.json has no $n $VER" >&2; exit 1; }; done
-skopeo_box -e TOKEN -e OWNER -e SIGNING_KEY -e RUN -e VER="$VER" -e REGISTRY="$REGISTRY" -e D_tgos="$(tested tgos)" -e D_nvidia="$(tested tgos-nvidia)" \
+tool_box -e TOKEN -e OWNER -e SIGNING_KEY -e RUN -e VER="$VER" -e REGISTRY="$REGISTRY" -e D_tgos="$(tested tgos)" -e D_nvidia="$(tested tgos-nvidia)" \
   -v "$REPO/.github/scripts/sign-in-container.sh:/sign.sh:ro" -v "$REPO/image/files/etc/pki/containers/tgos-updates.pub:/tgos-updates.pub:ro" \
-  --tmpfs /keys:mode=0700 --entrypoint bash "$SKOPEO_IMAGE" /sign.sh
+  --tmpfs /keys:mode=0700 --entrypoint bash "$TOOLS" /sign.sh
 { echo "### Published"; echo "- \`$REGISTRY/$OWNER/tgos:$VER\` and \`:stable\`"; echo "- \`$REGISTRY/$OWNER/tgos-nvidia:$VER\` and \`:stable\`"; } >>"$GITHUB_STEP_SUMMARY"
