@@ -48,6 +48,11 @@ parts=(image src/tgos data)
 [[ -d "$REPO/packaging" ]] && parts+=(packaging)
 tar -C "$REPO" --exclude='__pycache__' --exclude='*.pyc' --owner=0 --group=0 -cf - "${parts[@]}" | tar -C "$CTX" -xf -
 mkdir -p "$CTX/packaging"
+# The same rights everywhere: a Windows folder shows every file as rwxrwxrwx, a git checkout as 644 or 755. buildah records a digest of the context in the image's history, so the
+# rights would change the digest of the result (found by comparing GitHub's build with the lab's), although build.sh installs every file with rights of its own.
+find "$CTX" -type d -exec chmod 0755 {} +
+find "$CTX" -type f -exec chmod 0644 {} +
+grep -rlI --null '^#!' "$CTX" | xargs -0 -r chmod 0755
 crlf=$(grep -rlI $'\r' "$CTX/image" "$CTX/packaging" "$CTX/src" "$CTX/data/protected-kargs.conf" 2>/dev/null || true)
 [[ -z "$crlf" ]] || die "CRLF line endings in: $crlf"
 ( cd "$CTX" && find . -type f | LC_ALL=C sort | xargs sha256sum ) >"$BUILD/ctx.sha256"
