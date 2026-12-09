@@ -56,12 +56,12 @@ bash "$SNAPDIR/lab/verifier-start.sh" 8080 >"$EV/verifier.json" 2>/dev/null
 grep -q "\"version\": *\"$VER\"" "$EV/verifier.json" || die "the verifier on 8080 does not report version $VER ($EV/verifier.json)"
 
 log "building the desktop image (with a bit-identical rebuild check)"
-"$REPO/lab/image-build.sh" --tag "localhost/tgos:$VER" --build-id release --evidence "$EV/desktop" --repro-check 2>&1 | quiet | tail -4
+"$REPO/lab/image-build.sh" --tag "localhost/tgos:$VER" --build-id release --no-cache --evidence "$EV/desktop" --repro-check 2>&1 | quiet | tail -4
 python3 -I "$REPO/lab/release_judge.py" build "$EV/desktop" --repro | tee "$EV/desktop/judged.txt"
 grep -q '^RESULT: PASS' "$EV/desktop/judged.txt" || die "the desktop image did not pass its build checks"
 if (( NVIDIA )); then
   log "building the NVIDIA-open image"
-  "$REPO/lab/image-build.sh" --tag "localhost/tgos-nvidia:$VER" --build-id release --base "$NVIDIA_BASE" --variant nvidia-open \
+  "$REPO/lab/image-build.sh" --tag "localhost/tgos-nvidia:$VER" --build-id release --no-cache --base "$NVIDIA_BASE" --variant nvidia-open \
     --evidence "$EV/nvidia-open" 2>&1 | quiet | tail -3
   python3 -I "$REPO/lab/release_judge.py" build "$EV/nvidia-open" | tee "$EV/nvidia-open/judged.txt"
   grep -q '^RESULT: PASS' "$EV/nvidia-open/judged.txt" || die "the NVIDIA image did not pass its build checks"

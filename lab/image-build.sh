@@ -56,6 +56,13 @@ CTX_DIGEST=$(sha256sum "$BUILD/ctx.sha256" | cut -d' ' -f1)
 TGOS_VERSION=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$CTX/src/tgos/__init__.py")
 [[ -n "$TGOS_VERSION" ]] || die "cannot read tgos __version__"
 podman image exists "$BASE_IMAGE" || podman pull "$BASE_IMAGE"
+# buildah writes the NAME under which it finds the base image into the result (history, annotation). If this machine also knows the base under a tag such as ":stable", the digest
+# of the result would differ from that of any other machine, and GitHub could not arrive at the tested one. So the base must have no name here except its digest.
+if [[ "$(podman image inspect "$BASE_IMAGE" --format '{{len .RepoTags}}')" != 0 ]]; then
+  log "removing the tags of the base image in this storage: $(podman image inspect "$BASE_IMAGE" --format '{{.RepoTags}}')"
+  podman untag "$BASE_IMAGE"; podman pull --quiet "$BASE_IMAGE" >/dev/null
+fi
+[[ "$(podman image inspect "$BASE_IMAGE" --format '{{len .RepoTags}}')" == 0 ]] || die "the base image still has a tag in this storage"
 BAZZITE_VERSION=$(podman image inspect "$BASE_IMAGE" --format '{{ index .Labels "org.opencontainers.image.version" }}')
 IMAGE_VERSION="${BAZZITE_VERSION}-tgos.${TGOS_VERSION}"
 CREATED=$(podman image inspect "$BASE_IMAGE" --format '{{ index .Labels "org.opencontainers.image.created" }}')
