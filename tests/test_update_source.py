@@ -1,6 +1,8 @@
-"""Updates from GitHub: the rule in the image that only signed images of the project are accepted, the address in the installer, and the workflow that may sign only what passed the release test."""
+"""Updates from GitHub: the rule in the image that only signed images of the project are accepted, the address in the installer, the helper for the user, and the workflow that may sign only what
+passed the release test. Many tests come from the review of 0.1.6 (evidence/fixes/updates/review-0.1.6.md)."""
 from __future__ import annotations
 
+import importlib.machinery
 import importlib.util
 import json
 import os
@@ -16,10 +18,11 @@ from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
 REPO = Path(__file__).resolve().parents[1]
 GITHUB = REPO / ".github"
+FILES = REPO / "image" / "files"
 
 
 def module(name: str, path: Path):
-    spec = importlib.util.spec_from_file_location(name, path)
+    spec = importlib.util.spec_from_loader(name, importlib.machinery.SourceFileLoader(name, str(path)))
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return m
@@ -35,6 +38,8 @@ BAZZITE = {"default": [{"type": "reject"}], "transports": {
                "ghcr.io/ublue-os": [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/ublue-os.pub", "/etc/pki/containers/ublue-os-backup.pub"],
                                      "signedIdentity": {"type": "matchRepository"}}], "": ANY},
     "containers-storage": {"": ANY}, "oci": {"": ANY}}}
+UPDATER = "[Commands]\nsystemUpdateCommand=/usr/libexec/uupd-update\nenabled=true\n\n[Rebase]\nenabled=true\n"
+linux = pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None or shutil.which("jq") is None, reason="needs bash and jq on Linux")
 
 
 # --- in the image -----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -60,62 +65,140 @@ def test_a_base_with_other_rules_stops_the_build(change):
 
 @pytest.mark.parametrize("variant", ["desktop", "nvidia-open"])
 def test_what_the_build_writes(tmp_path, variant, monkeypatch, capsys):
-    for d in ("etc/containers/registries.d", "etc/pki/containers", "usr/share/tgos"):
+    for d in ("etc/containers/registries.d", "etc/pki/containers", "etc/bazzite-updater", "usr/share/tgos"):
         (tmp_path / d).mkdir(parents=True)
     (tmp_path / "etc/containers/policy.json").write_text(json.dumps(BAZZITE))
+    (tmp_path / "etc/bazzite-updater/config.ini").write_text(UPDATER)
     (tmp_path / "usr/share/tgos/image-info.json").write_text('{"name": "TGOS"}')
     for k in SRC["keys"]:
-        shutil.copy(REPO / "image/files" / k.lstrip("/"), tmp_path / "etc/pki/containers")
+        shutil.copy(FILES / k.lstrip("/"), tmp_path / "etc/pki/containers")
     monkeypatch.setattr("sys.argv", ["update-source.py", "--source", str(REPO / "data/update-source.json"), "--variant", variant, "--root", str(tmp_path)])
     assert us.main() == 0
-    assert json.loads((tmp_path / "usr/share/tgos/image-info.json").read_text()) == {"name": "TGOS", "variant": variant, "update_source": f"{SRC[variant]}:stable"}
+    read = lambda f: json.loads((tmp_path / f).read_text())
+    assert read("usr/share/tgos/image-info.json") == {"name": "TGOS", "variant": variant, "update_source": f"{SRC[variant]}:stable"}
     assert yaml.safe_load((tmp_path / "etc/containers/registries.d/tgos.yaml").read_text()) == {"docker": {SRC[v]: {"use-sigstore-attachments": True} for v in ("desktop", "nvidia-open")}}
-    assert json.loads((tmp_path / "etc/containers/policy.json").read_text()) == us.with_rules(BAZZITE, SRC)
+    assert read("etc/containers/policy.json") == us.with_rules(BAZZITE, SRC) and read("usr/share/tgos/update-rules.json") == us.rules_for(SRC)
+    assert (tmp_path / "etc/bazzite-updater/config.ini").read_text() == UPDATER.replace("[Rebase]\nenabled=true", "[Rebase]\nenabled=false")
+
+
+def test_the_rebase_helper_takes_tgos_for_bazzite_and_is_off():
+    """Review PC-5: its "older version" is one of Bazzite. A base whose updater looks different stops the build."""
+    with pytest.raises(SystemExit):
+        us.without_rebase(UPDATER.replace("[Rebase]", "[Other]"))
 
 
 def test_both_public_keys_are_there_and_no_private_one():
     """The second key is the spare: if the first one is lost or stolen, installed systems still accept an update that is signed with the second."""
-    keys = [load_pem_public_key((REPO / "image/files" / k.lstrip("/")).read_bytes()) for k in SRC["keys"]]
+    keys = [load_pem_public_key((FILES / k.lstrip("/")).read_bytes()) for k in SRC["keys"]]
     assert len(keys) == 2 and all(isinstance(k.curve, ec.SECP256R1) for k in keys) and keys[0].public_numbers() != keys[1].public_numbers()
     for top in ("image", "data", "lab", "tools", "release", ".github", "src", "packaging"):
         for f in (REPO / top).rglob("*"):
-            if f.is_file() and f.suffix != ".iso" and f.name != "test_update_source.py":
+            if f.is_file() and f.suffix != ".iso":
                 assert b"PRIVATE KEY-----" not in f.read_bytes(), f
 
 
-def test_the_build_passes_the_variant_on():
+def test_the_build_passes_the_variant_on_and_the_image_has_its_own_date():
+    """Review PC-3: Bazzite's updater warns every day that there was no update for a month, if the label "created" is older. It came from the base, so every TGOS was as old as its Bazzite."""
     containerfile, build = (REPO / "image/Containerfile").read_text(), (REPO / "image/build/build.sh").read_text()
     assert 'TGOS_VARIANT="${TGOS_VARIANT}"' in containerfile and "TGOS_VARIANT=${TGOS_VARIANT:?}" in build and '--variant "$TGOS_VARIANT"' in build
     assert build.index("branding.py") < build.index("image/build/update-source.py") and build.index("$CTX/image/files/$f") < build.index("image/build/update-source.py")
+    assert re.search(r"^ARG TGOS_RELEASED=20\d\d-[01]\d-[0-3]\dT00:00:00Z$", containerfile, re.M) and 'org.opencontainers.image.created="${TGOS_RELEASED}"' in containerfile
+
+
+# --- at every start: the rule is still there (review PC-1 and UY-10) ----------------------------------------------------------------------------------------------------------
+def rule(tmp_path: Path, policy, monkeypatch, default=None):
+    m = module("update_rule", FILES / "usr/libexec/tgos/tgos-update-rule")
+    (tmp_path / "etc").mkdir()
+    (tmp_path / "rules.json").write_text(json.dumps(us.rules_for(SRC)))
+    if policy is not None:
+        (tmp_path / "etc/policy.json").write_text(policy if isinstance(policy, str) else json.dumps(policy))
+    if default is not None:
+        (tmp_path / "default.json").write_text(json.dumps(default))
+    for name, f in (("RULES", "rules.json"), ("POLICY", "etc/policy.json"), ("FROM_IMAGE", "default.json")):
+        monkeypatch.setattr(m, name, tmp_path / f)
+    before = (tmp_path / "etc/policy.json").stat().st_ino if policy is not None else None
+    rc = m.main()
+    after = tmp_path / "etc/policy.json"
+    return rc, after.read_text() if after.exists() else None, after.exists() and after.stat().st_ino != before
+
+
+def test_a_file_that_is_right_is_not_written(tmp_path, monkeypatch, capsys):
+    rc, _, written = rule(tmp_path, us.with_rules(BAZZITE, SRC), monkeypatch)
+    assert rc == 0 and not written and "only with TGOS's signature" in capsys.readouterr().out
+
+
+OWN = {"registry.example.org": ANY}                                                                                 # a rule that the owner of the PC has added
+OLD_KEY = [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/old.pub", "signedIdentity": {"type": "matchRepository"}}]
+
+
+@pytest.mark.parametrize("rules", [{}, {SRC["desktop"]: OLD_KEY}, {SRC["desktop"]: ANY, SRC["nvidia-open"]: ANY}])
+def test_a_changed_file_gets_the_rules_of_this_version_back(tmp_path, monkeypatch, capsys, rules):
+    """An update keeps a changed /etc/containers/policy.json, so the rule of a new version, or its new keys, would never arrive."""
+    policy = json.loads(json.dumps(BAZZITE))
+    policy["transports"]["docker"] |= OWN | rules
+    rc, text, written = rule(tmp_path, policy, monkeypatch)
+    docker = json.loads(text)["transports"]["docker"]
+    assert rc == 0 and written and "put back" in capsys.readouterr().out
+    assert {v: docker.pop(v) for v in us.rules_for(SRC)} == us.rules_for(SRC) and docker == BAZZITE["transports"]["docker"] | OWN      # and the owner's rule is still there
+
+
+def test_a_missing_file_comes_back_and_a_broken_one_is_left_alone(tmp_path, monkeypatch, capsys):
+    (tmp_path / "a").mkdir(), (tmp_path / "b").mkdir()
+    rc, text, _ = rule(tmp_path / "a", None, monkeypatch, default=us.with_rules(BAZZITE, SRC))
+    assert rc == 0 and json.loads(text) == us.with_rules(BAZZITE, SRC)
+    rc, text, written = rule(tmp_path / "b", "{ not json", monkeypatch)
+    assert rc == 1 and text == "{ not json" and not written and "cannot be read" in capsys.readouterr().out          # containers/image cannot read it either and loads nothing
+
+
+def test_a_more_specific_rule_is_reported(tmp_path, monkeypatch, capsys):
+    policy = us.with_rules(BAZZITE, SRC)
+    policy["transports"]["docker"][SRC["desktop"] + ":stable"] = ANY
+    assert rule(tmp_path, policy, monkeypatch)[0] == 0 and "wins over TGOS's rule" in capsys.readouterr().out
+
+
+def test_the_service_runs_at_every_start_before_the_updater():
+    unit, build = (FILES / "usr/lib/systemd/system/tgos-update-rule.service").read_text(), (REPO / "image/build/build.sh").read_text()
+    assert "Before=uupd.service uupd-manual.service" in unit and "ReadWritePaths=/etc/containers" in unit and "ProtectSystem=strict" in unit
+    assert re.search(r"^for u in .*\btgos-update-rule\.service\b.*; do$", build, re.M)
 
 
 # --- in the installer -------------------------------------------------------------------------------------------------------------------------------------------------------
 def test_the_installed_system_follows_the_signed_address():
     ks = (REPO / "image/installer/update-source.ks").read_text()
     script = re.search(r"^%post (.*?)\n(.*?)^%end$", ks, re.M | re.S)
-    assert "--erroronfail" in script[1] and ks.count("%post") == ks.count("%post --erroronfail") + 1                # one script; the comment names bootc-image-builder's
+    assert "--erroronfail" in script[1] and len(re.findall(r"^%post", ks, re.M)) == 1
     assert 'bootc switch --mutate-in-place --transport registry --enforce-container-sigpolicy "$SRC"' in script[2] and "update_source" in script[2]
     iso = (REPO / "lab/image-iso.sh").read_text()
     assert iso.count('"$KS/protected-kargs.ks" "$KS/update-source.ks" "$KS/interactive.ks"') == 2                   # the delivered ISO and the one of the automatic test
 
 
-@pytest.mark.skipif(os.name == "nt" or shutil.which("jq") is None, reason="needs bash and jq on Linux")
-@pytest.mark.parametrize("argument, variant, want", [("", "desktop", "tgos"), ("", "nvidia-open", "tgos-nvidia"), ("nvidia", "desktop", "tgos-nvidia"), ("desktop", "nvidia-open", "tgos"), ("other", "desktop", None)])
-def test_the_helper_points_a_pc_at_the_signed_address(tmp_path, argument, variant, want):
-    """`ujust tgos-updates`: a PC that was installed with 0.1.5 follows another address, or the right one without a signature. It is also the way to the NVIDIA image."""
-    body = (REPO / "image/files/usr/share/ublue-os/just/60-custom.just").read_text().split('\ntgos-updates IMAGE="":\n', 1)[1].split("\n\n", 1)[0]
-    (tmp_path / "info.json").write_text(json.dumps({"variant": variant}))
-    for a, b in (("{{ IMAGE }}", argument), ("/usr/share/tgos/image-info.json", str(tmp_path / "info.json")), ("/usr/lib/tgos/data/update-source.json", str(REPO / "data/update-source.json"))):
+# --- for the user -----------------------------------------------------------------------------------------------------------------------------------------------------------
+@linux
+@pytest.mark.parametrize("argument, variant, added, answer, want", [
+    ("", "desktop", [], "", "tgos:stable"), ("", "nvidia-open", [], "", "tgos-nvidia:stable"), ("nvidia", "desktop", [], "", "tgos-nvidia:stable"), ("desktop", "nvidia-open", [], "", "tgos:stable"),
+    ("hold", "desktop", [], "", "tgos:0.1.6"), ("hold", "nvidia-open", [], "", "tgos-nvidia:0.1.6"),
+    ("", "desktop", ["cowsay"], "y\n", "tgos:stable"), ("", "desktop", ["cowsay"], "n\n", None), ("other", "desktop", [], "", None)])
+def test_the_helper_for_updates(tmp_path, argument, variant, added, answer, want):
+    """`ujust tgos-updates`: "hold" is the way to stay on an older version. After a plain `bootc rollback` the updater installs the bad version again the next day (review PC-2, UY-1).
+    `bootc switch` drops packages that were added with rpm-ostree, so the helper names them and asks (PC-4, UY-8)."""
+    body = (FILES / "usr/share/ublue-os/just/60-custom.just").read_text().split('\ntgos-updates WHAT="":\n', 1)[1].split("\n\n", 1)[0]
+    (tmp_path / "info.json").write_text(json.dumps({"variant": variant, "tgos_version": "0.1.6"}))
+    (tmp_path / "status.json").write_text(json.dumps({"deployments": [{"booted": False, "requested-packages": ["earlier"]}, {"booted": True, "requested-packages": added}]}))
+    for a, b in (("{{ WHAT }}", argument), ("/usr/share/tgos/image-info.json", f"'{tmp_path}/info.json'"), ("/usr/lib/tgos/data/update-source.json", f"'{REPO}/data/update-source.json'")):
         assert body.count(a) == 1
-        body = body.replace(a, f"'{b}'" if "/" in b else b)
+        body = body.replace(a, b)
     (tmp_path / "recipe").write_text("\n".join(line.removeprefix("    ") for line in body.splitlines()) + "\n")
-    (tmp_path / "pkexec").write_text('#!/bin/sh\necho "AS ROOT: $*"\n')
-    (tmp_path / "pkexec").chmod(0o755)
-    r = subprocess.run(["bash", str(tmp_path / "recipe")], capture_output=True, text=True, env=dict(os.environ, PATH=f"{tmp_path}:{os.environ['PATH']}"))
+    (tmp_path / "bin").mkdir()
+    for name, text in (("pkexec", 'echo "AS ROOT: $*"'), ("rpm-ostree", f"cat '{tmp_path}/status.json'")):
+        (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{text}\n")
+        (tmp_path / "bin" / name).chmod(0o755)
+    r = subprocess.run(["bash", str(tmp_path / "recipe")], input=answer, capture_output=True, text=True, env=dict(os.environ, PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"))
+    assert ("cowsay" in r.stdout) is bool(added) and "earlier" not in r.stdout
     if want is None:
-        assert r.returncode == 2 and "AS ROOT" not in r.stdout
+        assert "AS ROOT" not in r.stdout and r.returncode == (2 if argument == "other" else 0)
     else:
-        assert r.returncode == 0 and f"AS ROOT: bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/{want}:stable\n" in r.stdout, r.stdout + r.stderr
+        assert r.returncode == 0 and f"AS ROOT: bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/{want}\n" in r.stdout, r.stdout + r.stderr
+        assert ("stays on version 0.1.6" in r.stdout) is (argument == "hold")
 
 
 # --- the tested images ------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -124,39 +207,58 @@ A, B = "sha256:" + "a" * 64, "sha256:" + "b" * 64
 
 def test_the_list_of_tested_images(tmp_path, capsys):
     f = tmp_path / "t.json"
-    assert ti.main(["show", "0.1.6", "tgos"], f) == 0 and capsys.readouterr().out == "\n"
-    assert ti.main(["add", "0.1.6", f"tgos={A}", f"tgos-nvidia={B}"], f) == 0
-    assert ti.main(["show", "0.1.6", "tgos-nvidia"], f) == 0 and capsys.readouterr().out == B + "\n"
-    assert ti.main(["add", "0.1.6", f"tgos={A}", f"tgos-nvidia={B}"], f) == 0                                      # the same again is fine
-    assert ti.main(["add", "0.1.6", f"tgos={B}", f"tgos-nvidia={B}"], f) == 1                                      # a published version never changes
+    out = lambda *a: (ti.main(list(a), f), capsys.readouterr().out.strip())
+    assert out("show", "0.1.6", "tgos") == (0, "") and out("keys", "0.1.6") == (0, "") and out("before", "0.1.6") == (0, "")
+    assert out("add", "0.1.6", f"tgos={A}", f"tgos-nvidia={B}")[0] == 0
+    assert out("show", "0.1.6", "tgos-nvidia") == (0, B) and json.loads(out("keys", "0.1.6")[1]) == ti.shipped_keys()
+    assert out("add", "0.1.6", f"tgos={A}", f"tgos-nvidia={B}")[0] == 0                                             # the same again is fine
+    assert out("add", "0.1.6", f"tgos={B}", f"tgos-nvidia={B}")[0] == 1                                             # a published version never changes
     for bad in (["add", "0.1.7", f"tgos={A}"], ["add", "0.1.7", f"tgos={A}", "tgos-nvidia=latest"], ["add", "next", f"tgos={A}", f"tgos-nvidia={B}"], ["add"], []):
         assert ti.main(bad, f) == 2
-    assert json.loads(f.read_text()) == {"0.1.6": {"tgos": A, "tgos-nvidia": B}}
+    for v in ("0.1.10", "0.1.9"):
+        assert out("add", v, f"tgos={A}", f"tgos-nvidia={B}")[0] == 0
+    assert [out("before", v)[1] for v in ("0.1.11", "0.1.10", "0.1.9", "0.1.6")] == ["0.1.10", "0.1.9", "0.1.6", ""]      # by number, not by letter
+
+
+def test_the_recorded_keys_are_those_of_the_image():
+    doc = json.loads(ti.FILE.read_text()) if ti.FILE.exists() else {}
+    version = re.search(r'__version__ = "(.*)"', (REPO / "src/tgos/__init__.py").read_text())[1]
+    assert version not in doc or doc[version]["keys"] == ti.shipped_keys()
 
 
 # --- the workflow on GitHub -------------------------------------------------------------------------------------------------------------------------------------------------
 WORKFLOW = yaml.safe_load((GITHUB / "workflows/image.yml").read_text())
+JOBS = WORKFLOW["jobs"]
 
 
 def test_the_workflow_gives_away_as_little_as_possible():
     on = WORKFLOW[True]                                                                                             # YAML 1.1 reads the key "on" as true
     assert set(on) == {"push", "workflow_dispatch"} and set(on["push"]) == {"tags"} and WORKFLOW["permissions"] == {}
-    for job in WORKFLOW["jobs"].values():
+    for job in JOBS.values():
         assert job["permissions"] == {"contents": "read", "packages": "write"}
         for step in job["steps"]:
             if "uses" in step:
                 assert re.fullmatch(r"actions/checkout@[0-9a-f]{40}", step["uses"]) and step["with"] == {"persist-credentials": False}
             assert "${{" not in step.get("run", "")                                                                 # values reach the scripts through the environment only
-    with_key = [(j, s["name"]) for j, job in WORKFLOW["jobs"].items() for s in job["steps"] if "secrets." in json.dumps(s)]
-    assert [j for j, _ in with_key] == ["sign"] and "secrets." not in json.dumps(WORKFLOW["jobs"]["build"])
-    assert WORKFLOW["jobs"]["sign"]["needs"] == "build" and WORKFLOW["jobs"]["sign"]["if"] == "github.ref_type == 'tag'"
+    assert [j for j, job in JOBS.items() if "secrets." in json.dumps(job)] == ["sign"]
+
+
+def test_a_trial_run_uploads_nothing_and_only_a_person_gives_a_version_to_all_pcs():
+    """Review UY-2: a run by hand on an old tag published that version and moved "stable" back to it on every PC."""
+    push = "github.event_name == 'push'"
+    assert JOBS["sign"]["if"] == push and JOBS["sign"]["needs"] == "build"
+    assert [s.get("if") for s in JOBS["build"]["steps"] if "upload.sh" in s.get("run", "")] == [push]
+    assert JOBS["stable"]["if"] == "github.event_name == 'workflow_dispatch' && inputs.version != ''" and "needs" not in JOBS["stable"]
+    assert JOBS["build"]["if"] == "github.event_name == 'push' || inputs.version == ''"
+    moves = [f.name for f in (GITHUB / "scripts").glob("*.sh") if re.search(r'"docker://\S+:stable"\s*$', f.read_text(), re.M)]
+    assert moves == ["stable-in-container.sh"]
 
 
 def test_the_workflow_publishes_where_the_image_looks():
     owner = SRC["desktop"].split("/")[1]
-    assert [f"ghcr.io/{owner}/{m['name']}" for m in WORKFLOW["jobs"]["build"]["strategy"]["matrix"]["include"]] == [SRC["desktop"], SRC["nvidia-open"]]
-    assert [m["variant"] for m in WORKFLOW["jobs"]["build"]["strategy"]["matrix"]["include"]] == ["desktop", "nvidia-open"]
-    assert [n for n in ti.NAMES] == [SRC[v].rsplit("/", 1)[1] for v in ("desktop", "nvidia-open")]
+    matrix = JOBS["build"]["strategy"]["matrix"]["include"]
+    assert [f"ghcr.io/{owner}/{m['name']}" for m in matrix] == [SRC["desktop"], SRC["nvidia-open"]] and [m["variant"] for m in matrix] == ["desktop", "nvidia-open"]
+    assert list(ti.NAMES) == [SRC[v].rsplit("/", 1)[1] for v in ("desktop", "nvidia-open")]
     assert 'TOOLS="$DESKTOP_BASE"' in (GITHUB / "scripts/common.sh").read_text()                                     # the tools are pinned with the base
     assert len(re.findall(r"@sha256:[0-9a-f]{64}\b", (REPO / "lab/bases.sh").read_text())) == 2
     assert f"DESKTOP_BASE={re.search(r'^ARG BASE_IMAGE=(.*)$', (REPO / 'image/Containerfile').read_text(), re.M)[1]}\n" in (REPO / "lab/bases.sh").read_text()
@@ -165,68 +267,105 @@ def test_the_workflow_publishes_where_the_image_looks():
 def test_every_variable_reaches_the_container_and_no_secret_is_on_a_command_line():
     """sudo drops the environment: a variable that is passed on with "-e NAME" has to be in the list of common.sh."""
     kept = re.search(r"--preserve-env=(\S+)", (GITHUB / "scripts/common.sh").read_text())[1].split(",")
-    for name in ("build.sh", "upload.sh", "sign.sh"):
+    for name in ("build.sh", "upload.sh", "sign.sh", "stable.sh"):
         text = (GITHUB / "scripts" / name).read_text()
         passed = re.findall(r" -e ([A-Z_]+)(?= |$)", text, re.M)
         assert passed and set(passed) <= set(kept), name
         assert not re.search(r"-e (TOKEN|SIGNING_KEY)=", text)
-    steps = [s for job in WORKFLOW["jobs"].values() for s in job["steps"] if "env" in s]
-    assert {k for s in steps for k in s["env"]} - {"MUST_MATCH", "TAG"} <= set(kept)
+    steps = [s for job in JOBS.values() for s in job["steps"] if "env" in s]
+    assert {k for s in steps for k in s["env"]} - {"MUST_MATCH", "TAG", "VERSION"} <= set(kept)
 
 
+KEYS = json.dumps(["a key"])
 SKOPEO = """#!/usr/bin/env bash
-# stand-in: writes down what it was asked to do, and answers like a registry that holds $UPLOADED for every build
-echo "$*" >>"$LOG"
-case "$*" in
-  inspect*) echo "$UPLOADED" ;;
+# stand-in: writes down what it was asked to do (with the keys of the rule in use), and answers like a registry that holds $UPLOADED
+policy=""; [[ "$1" == --policy ]] && policy=" [$(grep -o '"keyDatas":[^]]*' "$2")]"
+echo "$*$policy" >>"$LOG"
+case "$*$policy" in
+  *inspect*--no-creds*) [[ "$PRIVATE" != 1 ]] || { echo denied >&2; exit 1; }; echo "$UPLOADED" ;;
+  *inspect*io.tgos.version*) [[ -n "$NOW_STABLE" ]] || exit 1; echo "$NOW_STABLE" ;;
+  *inspect*) echo "$UPLOADED" ;;
   generate-sigstore-key*) echo x >"$TMP_KEYS/other.pub" ;;
   login*) cat >/dev/null ;;
-  *wrong.json*) exit "${WRONG_KEY_RC:-1}" ;;
+  *"[$REFUSED"*) exit 1 ;;
+  *'"keyDatas":["eAo='*) exit "${WRONG_KEY_RC:-1}" ;;
 esac
 """
 
 
-def sign(tmp_path: Path, uploaded: str = A, **env) -> tuple[subprocess.CompletedProcess, list[str]]:
+def in_container(tmp_path: Path, script: str, **env) -> tuple[subprocess.CompletedProcess, list[str]]:
     keys = tmp_path / "keys"
     keys.mkdir()
     (tmp_path / "bin").mkdir()
     (tmp_path / "bin/skopeo").write_text(SKOPEO)
     (tmp_path / "bin/skopeo").chmod(0o755)
-    text = (GITHUB / "scripts/sign-in-container.sh").read_text().replace("/keys", str(keys)).replace("/etc/containers/registries.d", str(tmp_path))
-    (tmp_path / "sign.sh").write_text(text)
-    e = {"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "LOG": str(tmp_path / "log"), "TMP_KEYS": str(keys), "UPLOADED": uploaded, "SIGNING_KEY": "the passphrase\nline 1 of the key\nline 2\n", "TOKEN": "t",
-         "OWNER": "somebody", "REGISTRY": "ghcr.io", "RUN": "77", "VER": "0.1.6", "D_tgos": A, "D_nvidia": A} | env
-    r = subprocess.run(["bash", str(tmp_path / "sign.sh")], env=e, capture_output=True, text=True)
+    for name in (script, "registry.sh"):
+        text = (GITHUB / "scripts" / name).read_text().replace("/keys", str(keys)).replace("/etc/containers/registries.d", str(tmp_path)).replace("source /registry.sh", f"source '{tmp_path}/registry.sh'")
+        (tmp_path / name).write_text(text)
+    e = {"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "LOG": str(tmp_path / "log"), "TMP_KEYS": str(keys), "UPLOADED": A, "TOKEN": "t", "OWNER": "somebody", "REGISTRY": "ghcr.io",
+         "PRIVATE": "0", "NOW_STABLE": "", "REFUSED": "nothing", "D_tgos": A, "D_nvidia": A} | env
+    r = subprocess.run(["bash", str(tmp_path / script)], env=e, capture_output=True, text=True)
     return r, (tmp_path / "log").read_text().splitlines() if (tmp_path / "log").exists() else []
 
 
-bash = pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None, reason="needs bash on Linux")
+def sign(tmp_path, **env):
+    return in_container(tmp_path, "sign-in-container.sh", **({"SIGNING_KEY": "the passphrase\nline 1 of the key\nline 2\n", "RUN": "77", "VER": "0.1.7", "KEYS_NOW": '["now"]', "BEFORE": "0.1.6", "KEYS_BEFORE": '["before"]'} | env))
 
 
-@bash
-def test_the_signing_step_signs_the_tested_digest_and_then_moves_stable(tmp_path):
+def stable(tmp_path, **env):
+    return in_container(tmp_path, "stable-in-container.sh", **({"VERSION": "0.1.7", "KEYS": json.dumps({"0.1.6": ["six"], "0.1.7": ["seven"], "0.1.8": ["eight"]})} | env))
+
+
+@linux
+def test_the_signing_step_signs_the_tested_digest_and_moves_nothing(tmp_path):
     r, log = sign(tmp_path)
     assert r.returncode == 0, r.stderr
     signed = [c for c in log if "--sign-by-sigstore-private-key" in c]
-    assert [c.split("docker://", 1)[1] for c in signed] == [f"ghcr.io/somebody/{n}@{A} docker://ghcr.io/somebody/{n}:0.1.6" for n in ("tgos", "tgos-nvidia")]
-    stable = [i for i, c in enumerate(log) if c.endswith(":stable")]
-    assert len(stable) == 2 and min(stable) > max(i for i, c in enumerate(log) if c not in (log[j] for j in stable))     # the very last steps
+    assert [c.split("docker://", 1)[1] for c in signed] == [f"ghcr.io/somebody/{n}@{A} docker://ghcr.io/somebody/{n}:0.1.7" for n in ("tgos", "tgos-nvidia")]
+    assert not [c for c in log if ":stable" in c]
+    checks = [re.search(r'"keyDatas":\["(\w+)', c)[1] for c in log if "--policy" in c]
+    assert checks == ["now", "before", "eAo"] * 2                                                                    # like a PC with this version, like one with the version before, and with a key that did not sign
     assert (tmp_path / "keys/pass").read_text() == "the passphrase" and (tmp_path / "keys/private").read_text() == "line 1 of the key\nline 2\n\n"
-    policy = json.loads((tmp_path / "keys/policy.json").read_text())
-    assert policy["default"] == [{"type": "reject"}] and policy["transports"]["docker"]["ghcr.io/somebody"][0]["type"] == "sigstoreSigned"
 
 
-@bash
-@pytest.mark.parametrize("env", [{"uploaded": B}, {"D_tgos": ""}, {"D_nvidia": "stable"}, {"D_nvidia": B}, {"WRONG_KEY_RC": "0"}])
-def test_the_signing_step_stops_before_it_moves_stable(tmp_path, env):
-    """Another image in the registry, a digest that is missing or none, the second image wrong, or a check that accepts every key: no PC may get anything."""
+@linux
+def test_the_first_version_has_no_version_before(tmp_path):
+    r, log = sign(tmp_path, BEFORE="", KEYS_BEFORE="")
+    assert r.returncode == 0 and len([c for c in log if "--policy" in c]) == 4
+
+
+@linux
+@pytest.mark.parametrize("env, signs", [({"UPLOADED": B}, False), ({"D_tgos": ""}, False), ({"D_nvidia": "stable"}, True), ({"D_nvidia": B}, True), ({"WRONG_KEY_RC": "0"}, True),
+                                        ({"REFUSED": '"keyDatas":["now'}, True), ({"REFUSED": '"keyDatas":["before'}, True)])
+def test_the_signing_step_fails_if_anything_is_wrong(tmp_path, env, signs):
+    """Another image in the registry, a digest that is missing or none, the second image wrong, a check that accepts every key, a secret that is none of the keys in the image, or a new key that
+    no installed PC knows (review UY-5: every check was green, and every PC would have refused the update)."""
     r, log = sign(tmp_path, **env)
-    assert r.returncode != 0 and not [c for c in log if c.endswith(":stable")]
-    if env.get("D_tgos", A) != A or env.get("uploaded", A) != A:
-        assert not [c for c in log if "--sign-by-sigstore-private-key" in c]
+    assert r.returncode != 0 and bool([c for c in log if "--sign-by-sigstore-private-key" in c]) is signs
+    if "before" in env.get("REFUSED", ""):
+        assert "refused by every PC that runs 0.1.6" in r.stderr
 
 
-@bash
+@linux
+@pytest.mark.parametrize("now, checked_with", [("", ["seven"]), ("0.1.6", ["seven", "six"]), ("0.1.8", ["seven", "eight"])])
+def test_a_version_for_all_pcs_forwards_and_back(tmp_path, now, checked_with):
+    r, log = stable(tmp_path, NOW_STABLE=now)
+    assert r.returncode == 0, r.stderr
+    assert [re.search(r'"keyDatas":\["(\w+)', c)[1] for c in log if "--policy" in c] == checked_with * 2
+    moved = [i for i, c in enumerate(log) if c.endswith(":stable") and c.startswith("copy")]
+    assert moved == [len(log) - 2, len(log) - 1] and "--sign-by" not in " ".join(log)                                 # the very last steps, for both images, and without the signing key
+
+
+@linux
+@pytest.mark.parametrize("env, says", [({"PRIVATE": "1"}, "still private"), ({"UPLOADED": B}, "not the tested image"), ({"REFUSED": '"keyDatas":["seven'}, "no valid signature"),
+                                       ({"NOW_STABLE": "0.1.6", "REFUSED": '"keyDatas":["six'}, "PCs with 0.1.6 would refuse"), ({"D_nvidia": ""}, "not a digest")])
+def test_stable_does_not_move_if_a_pc_could_not_take_the_version(tmp_path, env, says):
+    """Review PC-6 and UY-4: the check was logged in. A package is private at first, and then no PC can load it, although the workflow says "published"."""
+    r, log = stable(tmp_path, **env)
+    assert r.returncode != 0 and says in r.stderr and not [c for c in log if c.startswith("copy") and c.endswith(":stable")]
+
+
+@linux
 def test_the_scripts_are_valid_and_use_unix_line_ends():
     for f in (GITHUB / "scripts").glob("*.sh"):
         assert "docker run" not in f.read_text(), "docker refuses images with more than 127 layers"

@@ -1,0 +1,22 @@
+[Unit]
+Description=TGOS: updates are accepted only with the project's signature
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Static unit: pulled in by /usr/lib/systemd/system/multi-user.target.wants/ (part of the immutable image).
+After=local-fs.target
+Before=uupd.service uupd-manual.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/tgos-update-rule
+# It may write one folder, has no network and no capability.
+ProtectSystem=strict
+ReadWritePaths=/etc/containers
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=

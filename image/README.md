@@ -179,8 +179,12 @@ Details that matter:
   `/etc/pki/containers/tgos-updates*.pub` (the second one is an offline spare). `installer/update-source.ks` replaces the name that
   bootc-image-builder writes (`localhost/tgos:<version>`, known only to the build PC) by that address. `.github/workflows/image.yml`
   builds the images on GitHub, and signs and publishes them only if their digest is the one that passed the release test in the lab
-  (`release/tested-images.json`). The ISO contains the same image, with the same digest. `ujust tgos-updates` points an older system
-  at the address. The lab tests update, rollback and the refusal of unsigned images with its own registry and key (`lab/release-test.sh`).
+  (`release/tested-images.json`). The ISO contains the same image, with the same digest. `tgos-update-rule.service` puts the rule back at
+  every start if an older, changed `policy.json` has survived an update (bootc's "signed" mark in the origin does not check it).
+  `ujust tgos-updates hold` keeps a PC on its version: without that the updater installs a version that was taken back again the next
+  day. `ujust tgos-updates nvidia` changes to the NVIDIA image. An installed 0.1.5 has neither the helper nor the keys: there, run
+  `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable` once (this first download is protected by
+  HTTPS only). Never rename or delete the GitHub account: its name is in the origin of every installed system. The lab tests update, rollback and the refusal of unsigned images with its own registry and key (`lab/release-test.sh`).
   Bazzite's `/usr/lib/bootc/install/20-bazzite.toml` (`enforce-container-sigpolicy = true`) is unchanged.
 * The ISO's volume label is bootc-image-builder's generic one (it has no distribution definition for TGOS); the
   installer runtime itself is Fedora 45's Anaconda (Fedora-signed kernel, shim and GRUB). `lab/image-iso.sh` keeps

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Build one image like the lab does (lab/image-build.sh, no network during the build) and compare its digest with the tested one. Environment: NAME, VARIANT, BUILD_ID, MUST_MATCH.
+# Build one image like the lab does (lab/image-build.sh, no network during the build) and compare its digest with the tested one. Environment: NAME, VARIANT, MUST_MATCH.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
-box --privileged -v "$WORK/storage:/var/lib/containers" -v "$WORK/work:/work" -v "$WORK/tmp:/var/tmp" -v "$REPO:/repo:ro" -e NAME -e VARIANT -e VER="$VER" -e BUILD_ID \
+box --privileged -v "$WORK/storage:/var/lib/containers" -v "$WORK/work:/work" -v "$WORK/tmp:/var/tmp" -v "$REPO:/repo:ro" -e NAME -e VARIANT -e VER="$VER" \
   --entrypoint bash "$TOOLS" /repo/.github/scripts/build-in-container.sh
 echo "exporting the image"
 sudo rm -rf "$WORK/oci/$NAME"

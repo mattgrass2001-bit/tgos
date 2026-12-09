@@ -1,36 +1,26 @@
 #!/usr/bin/env bash
-# Runs in the tool container of sign.sh. Nothing from the images is executed here.
-set -euo pipefail
+# Runs in the tool container of sign.sh. Environment: registry.sh's, and RUN, VER, SIGNING_KEY, D_tgos, D_nvidia, KEYS_NOW, BEFORE, KEYS_BEFORE.
 umask 077
 head -n 1 <<<"$SIGNING_KEY" | tr -d '\r\n' >/keys/pass
 tail -n +2 <<<"$SIGNING_KEY" | tr -d '\r' >/keys/private
 unset SIGNING_KEY
-AUTH=/keys/auth.json
-printf %s "$TOKEN" | skopeo login --authfile "$AUTH" -u "$OWNER" --password-stdin "$REGISTRY" >/dev/null
-unset TOKEN
-printf 'docker:\n  %s/%s:\n    use-sigstore-attachments: true\n' "$REGISTRY" "$OWNER" >/etc/containers/registries.d/tgos.yaml
-policy() {  # policy KEYFILE: accept only images of this account that are signed with KEYFILE
-  printf '{"default":[{"type":"reject"}],"transports":{"docker":{"%s/%s":[{"type":"sigstoreSigned","keyPath":"%s","signedIdentity":{"type":"matchRepository"}}]}}}' "$REGISTRY" "$OWNER" "$1"
-}
-policy /tgos-updates.pub >/keys/policy.json
+source /registry.sh
 skopeo generate-sigstore-key --output-prefix /keys/other --passphrase-file /keys/pass >/dev/null
-policy /keys/other.pub >/keys/wrong.json
+OTHER="[\"$(base64 -w0 /keys/other.pub)\"]"
 sign() {  # sign NAME DIGEST
   local ref="$REGISTRY/$OWNER/$1"
-  [[ "$2" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "not a digest: $2" >&2; return 1; }
+  is_digest "$2" || return 1
   [[ "$(skopeo inspect --authfile "$AUTH" --no-tags --format '{{.Digest}}' "docker://$ref:build-$RUN")" == "$2" ]] || { echo "$ref: the uploaded image is not the tested one" >&2; return 1; }
-  skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet --sign-by-sigstore-private-key /keys/private --sign-passphrase-file /keys/pass "docker://$ref@$2" "docker://$ref:$VER"
+  skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet --sign-by-sigstore-private-key /keys/private --sign-passphrase-file /keys/pass "docker://$ref@$2" "docker://$ref:$VER" || return 1
   echo "$ref:$VER signed ($2)"
-  skopeo --policy /keys/policy.json copy --authfile "$AUTH" --preserve-digests --quiet "docker://$ref:$VER" "oci:/oci/check:$1"
-  echo "$ref:$VER is accepted with the key that TGOS ships"
-  if skopeo --policy /keys/wrong.json copy --authfile "$AUTH" --preserve-digests --quiet "docker://$ref:$VER" "oci:/oci/check:$1-wrong" 2>/keys/err; then
-    echo "$ref:$VER is also accepted with another key: the check does not work" >&2; return 1
+  accepts "$KEYS_NOW" "$1:$VER" || { echo "$ref:$VER is refused by the keys that this version ships: is the secret another key?" >&2; return 1; }
+  echo "$ref:$VER is accepted by a PC with $VER"
+  if [[ -n "$BEFORE" ]]; then
+    accepts "$KEYS_BEFORE" "$1:$VER" || { echo "$ref:$VER is refused by every PC that runs $BEFORE, because it does not know the key. Sign it with a key that $BEFORE ships" >&2; return 1; }
+    echo "$ref:$VER is accepted by a PC with $BEFORE"
   fi
+  if accepts "$OTHER" "$1:$VER" 2>/keys/err; then echo "$ref:$VER is also accepted with a key that did not sign it: the check does not work" >&2; return 1; fi
   echo "$ref:$VER is refused with another key"
 }
-sign tgos "$D_tgos"
-sign tgos-nvidia "$D_nvidia"
-for n in tgos tgos-nvidia; do                       # only now, when both are good
-  skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet "docker://$REGISTRY/$OWNER/$n:$VER" "docker://$REGISTRY/$OWNER/$n:stable"
-  echo "$REGISTRY/$OWNER/$n:stable is now $VER"
-done
+sign tgos "$D_tgos" || exit 1
+sign tgos-nvidia "$D_nvidia" || exit 1

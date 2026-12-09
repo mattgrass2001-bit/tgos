@@ -1,0 +1,12 @@
+# Shared by the two scripts that run in the tool container with the registry. Nothing from the images is executed. Environment: OWNER, REGISTRY, TOKEN.
+set -euo pipefail
+umask 077
+AUTH=/keys/auth.json
+printf %s "$TOKEN" | skopeo login --authfile "$AUTH" -u "$OWNER" --password-stdin "$REGISTRY" >/dev/null
+unset TOKEN
+printf 'docker:\n  %s/%s:\n    use-sigstore-attachments: true\n' "$REGISTRY" "$OWNER" >/etc/containers/registries.d/tgos.yaml
+is_digest() { [[ "$1" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "not a digest: '$1'" >&2; return 1; }; }
+accepts() {  # accepts KEYS NAME:TAG: load the image as a PC does that has these public keys (a JSON list) and the rule of TGOS. It fails if the signature is missing or another one
+  printf '{"default":[{"type":"reject"}],"transports":{"docker":{"%s/%s":[{"type":"sigstoreSigned","keyDatas":%s,"signedIdentity":{"type":"matchRepository"}}]}}}' "$REGISTRY" "$OWNER" "$1" >/keys/policy.json
+  skopeo --policy /keys/policy.json copy --authfile "$AUTH" --preserve-digests --quiet "docker://$REGISTRY/$OWNER/$2" "oci:/oci/check:${2//:/-}"
+}

@@ -254,17 +254,20 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
 - [x] **M8** Documentation: threat model, install/recovery, vendor submission (draft, **not sent**: the project lead's
   decision), [final report](docs/final-report.md), moved to 0.1.5.
 
-## 5a. Status (2026-12-08 21:30 CST)
+## 5a. Status (2026-12-08 22:15 CST)
 
-- **TGOS 0.1.5 is finished as a version for virtual machines:** released, installed by hand from the delivered ISO, documents moved to it (E-052). The ISO and its checksum are in `release/` (the ISO itself is not in Git: it is too big).
-- **The project is now a Git repository** with the remote `https://github.com/mattgrass2001-bit/tgos` (named by the project lead on 2026-12-08, private at that time). Before the first push the Windows user name and the network name of the development PC were replaced in the evidence
-  ([note](evidence/README.md)); there are no private keys, tokens or passwords in it.
-- **Next: updates from GitHub**, as the project lead wishes. Installed systems need a published, signed image, not only the source:
-  1. a signing key for updates: the private half as a secret of the GitHub repository, the public half and a rule that requires it in the image (`/etc/containers/policy.json`, `registries.d`);
-  2. a GitHub workflow that builds the image from a version tag, signs it and publishes it as `ghcr.io/mattgrass2001-bit/tgos`;
-  3. an installer whose system follows that address instead of the lab name `localhost/tgos`;
-  4. tests: the published image equals the tested one, a signed update is accepted, an unsigned one is refused, a new installation updates itself. This is version 0.1.6, with a whole release run.
-  Decisions of the project lead: the image has to be public, or PCs cannot load updates without signing in; a licence; names and logos.
+- **0.1.5 is finished** (E-052); its ISO and checksum are in `release/`. The project is on GitHub (`mattgrass2001-bit/tgos`, private).
+- **In work: 0.1.6, updates from GitHub.** The project lead agreed to a public, signed image and to signing keys. NOTHING IS PUBLISHED YET. Done: address, two public keys and rule in the image, installer part, the workflow
+  `.github/workflows/image.yml`, the secret `TGOS_SIGNING_KEY`. Private keys: lab `/srv/tgos-lab/keys/updates` and a folder of the project lead outside the project. GitHub's tool is `C:/tgos-lab/tools/gh/bin/gh.exe` (signed in).
+- **Trial builds on GitHub work** (9 and 14 minutes). Every layer is identical to the lab's, but the image id differs (GitHub `da2e3514...`, lab `321dc537...`). Run 48225959588 prints what goes into the digest (`tools/describe-image.py`): compare it with
+  the same text for the lab's image of commit `db6d839`.
+- **Review of the update path:** two of three reviewers are done (`/srv/tgos-lab/lead/review-0.1.6-two-of-three.txt`); workflow run `wf_7cc9510b-981` was stopped with the reviewer "github" and all skeptics unfinished. Their points PC-1 to PC-6, UY-1 to UY-5, UY-8 and UY-10 are
+  worked into the code and have tests, but **the changed image has not been built or started yet**, and the changed workflow has not run.
+- **Next, in order:**
+  1. find the difference in the image id; build 0.1.6 in the lab again (`tgos-update-rule.service`, `ujust tgos-updates hold`, release date, rebase helper off); all unit tests; finish the review (reviewer "github", then a look at the changed code);
+  2. let the release test check that the rule comes back in `tgos-dev`, whose `policy.json` was changed by the lab; then `bash lab/release-all.sh --from m6-protected-0.1.5` (90 minutes, nothing else in the lab); commit `release/tested-images.json`;
+  3. `git tag v0.1.6`, push it; the project lead makes BOTH packages public (`tgos` and `tgos-nvidia`); run the workflow by hand with version 0.1.6; then a real update 0.1.5 -> 0.1.6 from GitHub in a VM, a wrong key refused, `hold`, and the daily updater;
+  4. the new ISO into `release/`, a short installation by hand; documents: the sentences in UY-11, the threat model (UY-6: old signed versions, stolen key, renamed account), UY-7 (what triggers the automatic way back), E-054, review record `evidence/fixes/updates/review-0.1.6.md`.
 - **After that:** the first start on a real PC ([physical-validation.md](docs/physical-validation.md)). `tools/check-windows-pc.py` finds nothing against it on the development PC.
 - **Lab memory limit (2026-12-07, the user's request: the PC is also used for gaming).** WSL is capped at 8 GB in `%USERPROFILE%\.wslconfig` (was 20 GB; the earlier file is kept next to it). `lab/vm-start.sh` keeps all running VMs within about 6.2 GB.
 

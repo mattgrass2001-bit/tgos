@@ -37,22 +37,34 @@ tgos-restore-parameters:
     SHELL=/usr/bin/bash pkexec rpm-ostree kargs "${args[@]}"
     echo "Restart the computer, then check with: ujust tgos-status"
 
-# Take updates from TGOS's own address, signed: needed once on a PC that came from 0.1.5. "nvidia" changes to the image for NVIDIA graphics, "desktop" back to the normal one
+# Updates of TGOS: follow all new versions, "hold" this version (for example after going back from a bad one), or change to the image for "nvidia" graphics or back to "desktop"
 [group("tgos")]
-tgos-updates IMAGE="":
+tgos-updates WHAT="":
     #!/usr/bin/bash
     set -euo pipefail
-    image="{{ IMAGE }}"
-    case "$image" in
-        "") image=$(jq -er .variant /usr/share/tgos/image-info.json) ;;
+    what="{{ WHAT }}"
+    info=/usr/share/tgos/image-info.json
+    image=$(jq -er .variant "$info")
+    tag=""
+    case "$what" in
+        "") ;;
+        hold) tag=$(jq -er .tgos_version "$info") ;;
         nvidia) image=nvidia-open ;;
-        desktop) ;;
-        *) echo "usage: ujust tgos-updates [desktop|nvidia]"; exit 2 ;;
+        desktop) image=desktop ;;
+        *) echo "usage: ujust tgos-updates [hold|nvidia|desktop]"; exit 2 ;;
     esac
-    src=$(jq -er --arg v "$image" '.[$v] + ":" + .tag' /usr/lib/tgos/data/update-source.json)
-    echo "Updates come from $src. They must be signed with TGOS's key."
+    src=$(jq -er --arg v "$image" --arg t "$tag" '.[$v] + ":" + (if $t == "" then .tag else $t end)' /usr/lib/tgos/data/update-source.json)
+    added=$(rpm-ostree status --json | jq -r '[.deployments[] | select(.booted) | (."requested-packages" // [])[], (."requested-local-packages" // [])[]] | join(" ")')
+    if [[ -n $added ]]; then
+        echo "You have added these packages with rpm-ostree: $added"
+        echo "They are not taken along. Install them again after the restart."
+        read -rp "Continue? [y/N] " answer
+        [[ ${answer,,} == y* ]] || exit 0
+    fi
+    echo "Updates come from $src and must be signed with TGOS's key."
     SHELL=/usr/bin/bash pkexec bootc switch --enforce-container-sigpolicy "$src"
-    echo "If something was downloaded, restart the computer to use it."
+    [[ -z $tag ]] || echo "This PC stays on version $tag until you run: ujust tgos-updates"
+    echo "Restart the computer now."
 
 # Download Epic's official Epic Games Launcher AppImage (Fortnite on Linux uses EAC Linux v2) into ~/Applications
 [group("gaming")]

@@ -35,6 +35,8 @@ ARG BASE_REVISION=b42cdec64f91b8218ff710724099cce6245805e0
 ARG TGOS_VARIANT=desktop
 ARG TGOS_VERSION=0.1.6
 ARG TGOS_IMAGE_VERSION=45.20261125-tgos.0.1.6
+# The date of this TGOS version. Bazzite's updater warns every day once the running image is older than a month; without a date of its own every TGOS would be as old as its Bazzite.
+ARG TGOS_RELEASED=2026-12-09T00:00:00Z
 ARG TGOS_BUILD_ID=dev
 # sha256 over the build context's file list (lab/image-build.sh): part of the RUN cache key, so any change in the
 # bind-mounted context invalidates the cached layer.
@@ -60,6 +62,7 @@ RUN bootc container lint
 LABEL org.opencontainers.image.title="TGOS" \
       org.opencontainers.image.description="TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware." \
       org.opencontainers.image.version="${TGOS_IMAGE_VERSION}" \
+      org.opencontainers.image.created="${TGOS_RELEASED}" \
       org.opencontainers.image.vendor="TGOS project (based on Bazzite by Universal Blue)" \
       org.opencontainers.image.base.name="${BASE_NAME}" \
       org.opencontainers.image.base.digest="${BASE_DIGEST}" \

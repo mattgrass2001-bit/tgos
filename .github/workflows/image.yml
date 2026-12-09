@@ -1,19 +1,23 @@
 name: TGOS image
 
-# Builds the system image on GitHub's machine, signs it and publishes it for all PCs - but only the image that passed the release test in the lab.
+# Builds the system image on GitHub's machine, signs it and publishes it - but only the image that passed the release test in the lab.
 #
-#   git tag v0.1.6 && git push origin v0.1.6     build, compare, publish as :0.1.6, sign, then give it to all PCs (:stable)
-#   "Run workflow" by hand                       only build and compare; nothing is uploaded
+#   git tag v0.1.6 && git push origin v0.1.6     build, compare, sign, publish as :0.1.6. Try it on a PC: sudo bootc switch ghcr.io/OWNER/tgos:0.1.6
+#   "Run workflow" by hand with a version        give this published version to all PCs (the tag "stable"), forwards or, if a version turned out to be bad, back
+#   "Run workflow" by hand without a version     only build and compare; nothing is uploaded
 #
 # How the comparison works: the lab writes the digest of every image that passed the whole release test into release/tested-images.json. The build is reproducible, so GitHub's own build has
-# to arrive at the same digest. The second job has the signing key. It never runs anything from the image; it signs exactly the digest in that file and nothing else.
+# to arrive at the same digest. The job "sign" has the signing key. It never runs anything from the image; it signs exactly the digest in that file and nothing else.
+#
+# If the key is lost: put the spare key into the secret TGOS_SIGNING_KEY and publish as usual (PCs accept both), then ship a new spare. If it is stolen: the same at once, and in that version
+# tgos-updates.pub is the former spare and tgos-updates-backup.pub a new key. Never sign with a key that the version before did not ship: no PC would accept it.
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
     inputs:
-      build_id:
-        description: "Name of the build inside the image (empty: as for a release)"
+      version:
+        description: "Give this published version to all PCs, for example 0.1.6 (empty: only a trial build)"
         default: ""
 
 permissions: {}
@@ -25,6 +29,7 @@ concurrency:
 jobs:
   build:
     name: build ${{ matrix.name }}
+    if: github.event_name == 'push' || inputs.version == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
@@ -46,11 +51,10 @@ jobs:
         env:
           NAME: ${{ matrix.name }}
           VARIANT: ${{ matrix.variant }}
-          BUILD_ID: ${{ inputs.build_id }}
-          MUST_MATCH: ${{ github.ref_type == 'tag' && '1' || '0' }}
+          MUST_MATCH: ${{ github.event_name == 'push' && '1' || '0' }}
         run: bash .github/scripts/build.sh
       - name: Upload it, not signed yet
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push'
         env:
           NAME: ${{ matrix.name }}
           OWNER: ${{ github.repository_owner }}
@@ -61,7 +65,7 @@ jobs:
   sign:
     name: sign and publish
     needs: build
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -71,7 +75,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Sign the tested images and give them to all PCs
+      - name: Make room on the disk
+        run: bash .github/scripts/make-room.sh
+      - name: Sign the tested images
         env:
           OWNER: ${{ github.repository_owner }}
           RUN: ${{ github.run_id }}
@@ -79,3 +85,24 @@ jobs:
           TOKEN: ${{ github.token }}
           SIGNING_KEY: ${{ secrets.TGOS_SIGNING_KEY }}
         run: bash .github/scripts/sign.sh
+
+  stable:
+    name: give ${{ inputs.version }} to all PCs
+    if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make room on the disk
+        run: bash .github/scripts/make-room.sh
+      - name: Check the version like a PC does, then move "stable"
+        env:
+          OWNER: ${{ github.repository_owner }}
+          VERSION: ${{ inputs.version }}
+          TOKEN: ${{ github.token }}
+        run: bash .github/scripts/stable.sh

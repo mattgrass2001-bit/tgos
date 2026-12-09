@@ -1,0 +1,61 @@
+#!/usr/bin/python3 -I
+"""Keep TGOS's rule for updates in /etc/containers/policy.json: images from the project's address are accepted only with its signature.
+
+The rule comes with the image. But if somebody has changed that file (a registry of their own, `podman image trust set`), an update keeps the changed file, and the rule of the new version
+never arrives: the PC would accept every image from the address, and a stolen key would stay trusted for ever. bootc's "signed" mark in the system's origin does not help, because it looks
+only at the default rule of the file. So at every start this program compares the rules for TGOS's own repositories with those of the running version (/usr/share/tgos/update-rules.json) and
+puts them back. Every other rule stays as it is. A file that is right is not written. A file that cannot be read is left alone: nothing can be loaded with it.
+"""
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+RULES = Path("/usr/share/tgos/update-rules.json")
+POLICY = Path("/etc/containers/policy.json")
+FROM_IMAGE = Path("/usr/etc/containers/policy.json")
+
+
+def log(prio: int, msg: str) -> None:
+    print(f"<{prio}>{msg}", flush=True)
+
+
+def repair(policy: dict, rules: dict) -> list[str]:
+    """Put RULES into POLICY; the names of the repositories whose rule was missing or different."""
+    docker = policy.setdefault("transports", {}).setdefault("docker", {})
+    wrong = [repo for repo, rule in rules.items() if docker.get(repo) != rule]
+    docker.update({repo: rules[repo] for repo in wrong})
+    for repo in rules:
+        for scope in docker:
+            if scope.startswith(repo + ":") or scope.startswith(repo + "@"):
+                log(4, f"{POLICY} has a rule of its own for {scope}, which wins over TGOS's rule. It was not put there by TGOS")
+    return wrong
+
+
+def main() -> int:
+    rules = json.loads(RULES.read_text())
+    if not POLICY.exists() and FROM_IMAGE.exists():
+        text, why = FROM_IMAGE.read_text(), "the file was missing"
+    else:
+        text, why = POLICY.read_text(), ""
+    try:
+        policy = json.loads(text)
+        wrong = repair(policy, rules)
+    except (ValueError, AttributeError) as e:
+        log(3, f"{POLICY} cannot be read ({e}): updates cannot be loaded. The original is {FROM_IMAGE}")
+        return 1
+    if not wrong and not why:
+        log(6, "updates are accepted only with TGOS's signature")
+        return 0
+    fd, tmp = tempfile.mkstemp(dir=POLICY.parent, prefix=".policy.json.")
+    with os.fdopen(fd, "w") as f:
+        f.write(json.dumps(policy, indent=4) + "\n")
+        os.fchmod(f.fileno(), 0o644)
+    os.replace(tmp, POLICY)
+    log(5, f"{POLICY}: put back the rule that updates must be signed ({why or 'missing or different for ' + ', '.join(wrong)})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
