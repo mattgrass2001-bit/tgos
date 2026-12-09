@@ -1,0 +1,38 @@
+# NVIDIA variant check (read-only, 2026-12-03T23:12:56Z): are the NVIDIA kernel modules in Bazzite's nvidia-open image
+# signed with the same well-known Universal Blue key as the kernel and the desktop image's akmods certificate?
+
+== ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+kernel 7.3.5-ogc3.1.fc45.x86_64; vmlinuz sha256 4da7444c0b19515b
+akmods-ublue.der sha256 4e5c68474cb133fd
+akmods cert SKID: 2C:25:06:15:58:B5:02:0C:4B:0D:9C:A5:60:62:E0:0C:6C:DB:04:6A
+akmods cert SPKI sha256: d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9
+out-of-tree modules under extra/: 33
+     33 ublue kernel|7D:F8:7A:F5:DE:E7:38:D9:FA:C2:F8:A3:82:19:37:4B:E0:A1:80:A7
+
+== ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+kernel 7.3.5-ogc3.1.fc45.x86_64; vmlinuz sha256 4da7444c0b19515b
+akmods-ublue.der sha256 4e5c68474cb133fd
+akmods cert SKID: 2C:25:06:15:58:B5:02:0C:4B:0D:9C:A5:60:62:E0:0C:6C:DB:04:6A
+akmods cert SPKI sha256: d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9
+out-of-tree modules under extra/: 38
+     38 ublue kernel|7D:F8:7A:F5:DE:E7:38:D9:FA:C2:F8:A3:82:19:37:4B:E0:A1:80:A7
+akmods cert serial: serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+nvidia.ko signer/sig_key: ublue kernel / 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:F8:A3:82:19:37:4B:E0:A1:80:A7
+vmlinuz signer cert serial (sbverify): 
+signature 1
+image signature issuers:
+ - /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+CONFIG_MODULE_SIG_ALL=y
+CONFIG_INTEGRITY_PLATFORM_KEYRING=y
+CONFIG_INTEGRITY_MACHINE_KEYRING=y
+CONFIG_MODULE_SIG_KEY="certs/signing_key.pem"
+CONFIG_MODULE_SIG_KEY_TYPE_MLDSA_87=y
+CONFIG_SYSTEM_TRUSTED_KEYS=""
+CONFIG_SECONDARY_TRUSTED_KEYRING=y
+
+# RESULT: every out-of-tree module in both bases (33 desktop, 38 nvidia-open incl. nvidia.ko, nvidia-drm, nvidia-modeset,
+# nvidia-uvm, nvidia-peermem 620.73.04) is signed by "ublue kernel" with signing-certificate serial 7DF87AF5...80A7, which is
+# the serial of /etc/pki/akmods/certs/akmods-ublue.der (SPKI sha256 d4a2d02f...59f9 = data/wellknown-keys
+# universal-blue-ksign-20240711, on Epic's well-known list). The kernel (identical vmlinuz in both) is signed by the same
+# Universal Blue subject. => A TGOS NVIDIA variant built FROM bazzite-nvidia-open needs no new keys (EAC-1), provided the
+# Universal Blue key is enrolled as MOK (same as the desktop image). Not tested on NVIDIA hardware (the lab has no GPU).

@@ -1,0 +1,4 @@
+# TGOS dashboard / attestation state (world-readable results; keys stay 0600 inside, created by the agent)
+d /run/tgos 0755 root root -
+d /var/lib/tgos 0755 root root -
+d /var/lib/tgos/attestation 0755 root root -

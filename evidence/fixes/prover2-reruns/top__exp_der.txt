@@ -1,0 +1,6 @@
+# re-run of review/top/exp_der.py  against the current tree (2026-12-03T22:21:38Z)
+exact            -> loads
+0x00-padded NV   -> rejected (error parsing asn1 value: ParseError { kind: ExtraData })
+0xFF-padded NV   -> rejected (error parsing asn1 value: ParseError { kind: ExtraData })
+DER-length split of 0x00-padded blob: [1024] of 1024
+# exit code: 0

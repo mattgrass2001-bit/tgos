@@ -1,0 +1,1220 @@
+{
+  "format": "tgos-shim-allowlist/1",
+  "updated": "2026-12-04",
+  "entries": [
+    {
+      "authenticode_sha256": "c84e8605b1b2f69d7f09dbc09aebffba0fa4beb1a50f87f60b08876be05cd884",
+      "distro": "AlmaLinux",
+      "release": "10",
+      "package": "shim-x64",
+      "version": "16.1-4.el10.alma.1",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/boot/efi/EFI/BOOT/BOOTX64.EFI",
+          "sha256": "ce4d765fc7d7b4ddc18f0946a6d37fd5f1aef6c18c631bc30ae26d4bdd7a085a",
+          "size": 1049288,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/almalinux/shim.efi",
+          "sha256": "ce4d765fc7d7b4ddc18f0946a6d37fd5f1aef6c18c631bc30ae26d4bdd7a085a",
+          "size": 1049288,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/almalinux/shimx64-almalinux.efi",
+          "sha256": "dfc72e628697f727cb4abbe07a9613c8487329c21ef035c3435bab3df985ff00",
+          "size": 1051000,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/almalinux/shimx64.efi",
+          "sha256": "ce4d765fc7d7b4ddc18f0946a6d37fd5f1aef6c18c631bc30ae26d4bdd7a085a",
+          "size": 1049288,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.almalinux,3,AlmaLinux,shim,16.1,security@almalinux.org\n",
+      "vendor_form": "vendor_db",
+      "vendor_certs": [
+        {
+          "owner_guid": "9dd8a2ac-0977-4aef-99a0-e794fd2a31fe",
+          "subject": "CN=AlmaLinux OS Foundation,O=AlmaLinux OS Foundation,ST=Florida,C=US,2.5.4.15=Private Organization,1.3.6.1.4.1.311.60.2.1.2=Delaware,1.3.6.1.4.1.311.60.2.1.3=US,2.5.4.5=5561017",
+          "spki_sha256": "0415f734007f78aa32ffda0676a264c9dfe1e7029ec770921dc1411e27d64f3f",
+          "cert_sha256": "ce56973eebadbc4cee8313064d471026c636b66ea7995f26eb5b47eda8780f38",
+          "wellknown_id": "almalinux-ev-codesign-sectigo-2022"
+        },
+        {
+          "owner_guid": "33d81fe3-5ec0-44f8-ab02-c9da554f63d8",
+          "subject": "1.3.6.1.4.1.311.60.2.1.3=US,1.3.6.1.4.1.311.60.2.1.2=Delaware,2.5.4.15=Private Organization,CN=AlmaLinux OS Foundation,2.5.4.5=5561017,O=AlmaLinux OS Foundation,L=Fort Myers,ST=Florida,C=US",
+          "spki_sha256": "2b849573620f9204dee0c0c5b1342828f7ce9ac393f9941f9b08c5b86273128b",
+          "cert_sha256": "819ec84d74b8a0814ec5fdf20eabf5db484e6180b229418299e21504acb003d9",
+          "wellknown_id": "almalinux-ev-codesign-sslcom-2022"
+        },
+        {
+          "owner_guid": "50413300-1ac7-49da-b755-bb0d93e634b6",
+          "subject": "CN=AlmaLinux Secure Boot CA,O=AlmaLinux OS Foundation,1.2.840.113549.1.9.1=security@almalinux.org",
+          "spki_sha256": "2063cf7f237f20693651ff2e4f7670f6a124d49f0f7874444b33f235b1494546",
+          "cert_sha256": "3d5c198dc5849ce40d55d6a88fcac398327d84d6aa25e0b91e89757b727e6dea",
+          "wellknown_id": "almalinux-secure-boot-ca"
+        }
+      ],
+      "package_url": "https://repo.almalinux.org/almalinux/10/BaseOS/x86_64/os/Packages/shim-x64-16.1-4.el10.alma.1.x86_64.rpm",
+      "package_sha256": "01d90ad9c1773adc19b647a29b955185bf897ff48787ab972f1df1216cba8ff2",
+      "package_verified": "repomd.xml OpenPGP-verified; repository metadata digest chain OK and RPM header OpenPGP signature OK (key ee6db7b98f5bf5edd9da0de5dee5c11cc2a1e572)",
+      "logs": [
+        "evidence/keys/logs/almalinux-10-shim-x64.log",
+        "evidence/keys/logs/almalinux-10-shim-x64-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "c84e8605b1b2f69d7f09dbc09aebffba0fa4beb1a50f87f60b08876be05cd884",
+      "distro": "AlmaLinux",
+      "release": "8",
+      "package": "shim-x64",
+      "version": "16.1-2.el8.alma.1",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/boot/efi/EFI/BOOT/BOOTX64.EFI",
+          "sha256": "ce4d765fc7d7b4ddc18f0946a6d37fd5f1aef6c18c631bc30ae26d4bdd7a085a",
+          "size": 1049288,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/almalinux/shimx64-almalinux.efi",
+          "sha256": "223fd06a42a249e281d465216421a7a92f90513725a6f7aa1aa519af1b0fddb3",
+          "size": 1051968,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/almalinux/shimx64.efi",
+          "sha256": "ce4d765fc7d7b4ddc18f0946a6d37fd5f1aef6c18c631bc30ae26d4bdd7a085a",
+          "size": 1049288,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.almalinux,3,AlmaLinux,shim,16.1,security@almalinux.org\n",
+      "vendor_form": "vendor_db",
+      "vendor_certs": [
+        {
+          "owner_guid": "9dd8a2ac-0977-4aef-99a0-e794fd2a31fe",
+          "subject": "CN=AlmaLinux OS Foundation,O=AlmaLinux OS Foundation,ST=Florida,C=US,2.5.4.15=Private Organization,1.3.6.1.4.1.311.60.2.1.2=Delaware,1.3.6.1.4.1.311.60.2.1.3=US,2.5.4.5=5561017",
+          "spki_sha256": "0415f734007f78aa32ffda0676a264c9dfe1e7029ec770921dc1411e27d64f3f",
+          "cert_sha256": "ce56973eebadbc4cee8313064d471026c636b66ea7995f26eb5b47eda8780f38",
+          "wellknown_id": "almalinux-ev-codesign-sectigo-2022"
+        },
+        {
+          "owner_guid": "33d81fe3-5ec0-44f8-ab02-c9da554f63d8",
+          "subject": "1.3.6.1.4.1.311.60.2.1.3=US,1.3.6.1.4.1.311.60.2.1.2=Delaware,2.5.4.15=Private Organization,CN=AlmaLinux OS Foundation,2.5.4.5=5561017,O=AlmaLinux OS Foundation,L=Fort Myers,ST=Florida,C=US",
+          "spki_sha256": "2b849573620f9204dee0c0c5b1342828f7ce9ac393f9941f9b08c5b86273128b",
+          "cert_sha256": "819ec84d74b8a0814ec5fdf20eabf5db484e6180b229418299e21504acb003d9",
+          "wellknown_id": "almalinux-ev-codesign-sslcom-2022"
+        },
+        {
+          "owner_guid": "50413300-1ac7-49da-b755-bb0d93e634b6",
+          "subject": "CN=AlmaLinux Secure Boot CA,O=AlmaLinux OS Foundation,1.2.840.113549.1.9.1=security@almalinux.org",
+          "spki_sha256": "2063cf7f237f20693651ff2e4f7670f6a124d49f0f7874444b33f235b1494546",
+          "cert_sha256": "3d5c198dc5849ce40d55d6a88fcac398327d84d6aa25e0b91e89757b727e6dea",
+          "wellknown_id": "almalinux-secure-boot-ca"
+        }
+      ],
+      "package_url": "https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os/Packages/shim-x64-16.1-2.el8.alma.1.x86_64.rpm",
+      "package_sha256": "803e29ac821121a09a64b6e2624895f29d7b785ef94f92612e919a006eaf793c",
+      "package_verified": "repomd.xml OpenPGP-verified; repository metadata digest chain OK and RPM header OpenPGP signature OK (key bc5eddcadf502c077f1582882ae81e8aced7258b)",
+      "logs": [
+        "evidence/keys/logs/almalinux-8-shim-x64.log",
+        "evidence/keys/logs/almalinux-8-shim-x64-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "c84e8605b1b2f69d7f09dbc09aebffba0fa4beb1a50f87f60b08876be05cd884",
+      "distro": "AlmaLinux",
+      "release": "9",
+      "package": "shim-x64",
+      "version": "16.1-7.el9.alma.1",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/boot/efi/EFI/BOOT/BOOTX64.EFI",
+          "sha256": "ce4d765fc7d7b4ddc18f0946a6d37fd5f1aef6c18c631bc30ae26d4bdd7a085a",
+          "size": 1049288,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/almalinux/shim.efi",
+          "sha256": "ce4d765fc7d7b4ddc18f0946a6d37fd5f1aef6c18c631bc30ae26d4bdd7a085a",
+          "size": 1049288,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/almalinux/shimx64-almalinux.efi",
+          "sha256": "dd3a82bef326d1bcee74bad458bb346a398a4539e457b06b41a0cd35153d9fc0",
+          "size": 1051000,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/almalinux/shimx64.efi",
+          "sha256": "ce4d765fc7d7b4ddc18f0946a6d37fd5f1aef6c18c631bc30ae26d4bdd7a085a",
+          "size": 1049288,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.almalinux,3,AlmaLinux,shim,16.1,security@almalinux.org\n",
+      "vendor_form": "vendor_db",
+      "vendor_certs": [
+        {
+          "owner_guid": "9dd8a2ac-0977-4aef-99a0-e794fd2a31fe",
+          "subject": "CN=AlmaLinux OS Foundation,O=AlmaLinux OS Foundation,ST=Florida,C=US,2.5.4.15=Private Organization,1.3.6.1.4.1.311.60.2.1.2=Delaware,1.3.6.1.4.1.311.60.2.1.3=US,2.5.4.5=5561017",
+          "spki_sha256": "0415f734007f78aa32ffda0676a264c9dfe1e7029ec770921dc1411e27d64f3f",
+          "cert_sha256": "ce56973eebadbc4cee8313064d471026c636b66ea7995f26eb5b47eda8780f38",
+          "wellknown_id": "almalinux-ev-codesign-sectigo-2022"
+        },
+        {
+          "owner_guid": "33d81fe3-5ec0-44f8-ab02-c9da554f63d8",
+          "subject": "1.3.6.1.4.1.311.60.2.1.3=US,1.3.6.1.4.1.311.60.2.1.2=Delaware,2.5.4.15=Private Organization,CN=AlmaLinux OS Foundation,2.5.4.5=5561017,O=AlmaLinux OS Foundation,L=Fort Myers,ST=Florida,C=US",
+          "spki_sha256": "2b849573620f9204dee0c0c5b1342828f7ce9ac393f9941f9b08c5b86273128b",
+          "cert_sha256": "819ec84d74b8a0814ec5fdf20eabf5db484e6180b229418299e21504acb003d9",
+          "wellknown_id": "almalinux-ev-codesign-sslcom-2022"
+        },
+        {
+          "owner_guid": "50413300-1ac7-49da-b755-bb0d93e634b6",
+          "subject": "CN=AlmaLinux Secure Boot CA,O=AlmaLinux OS Foundation,1.2.840.113549.1.9.1=security@almalinux.org",
+          "spki_sha256": "2063cf7f237f20693651ff2e4f7670f6a124d49f0f7874444b33f235b1494546",
+          "cert_sha256": "3d5c198dc5849ce40d55d6a88fcac398327d84d6aa25e0b91e89757b727e6dea",
+          "wellknown_id": "almalinux-secure-boot-ca"
+        }
+      ],
+      "package_url": "https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/Packages/shim-x64-16.1-7.el9.alma.1.x86_64.rpm",
+      "package_sha256": "12ab85049f84aef619676c3e6f968d4b66ff36b5574aa80db93e35c2a55271c1",
+      "package_verified": "repomd.xml OpenPGP-verified; repository metadata digest chain OK and RPM header OpenPGP signature OK (key bf18ac2876178908d6e71267d36cb86cb86b3716)",
+      "logs": [
+        "evidence/keys/logs/almalinux-9-shim-x64.log",
+        "evidence/keys/logs/almalinux-9-shim-x64-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "80a66d53a945d2286fcadd780fae1c225aa732079cd67b5225dc78aaab4e2ff8",
+      "distro": "Debian",
+      "release": "12 bookworm",
+      "package": "shim-signed",
+      "version": "1.51~1+deb12u1+16.1-2~deb12u1",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/lib/shim/shimx64.efi.signed",
+          "sha256": "0fc347af103ec1dfac6e3f184c0a5241a2ce756a0932b359c404d39c45423806",
+          "size": 1048504,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.debian,1,Debian,shim,16.1,https://tracker.debian.org/pkg/shim\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "CN=Debian Secure Boot CA",
+          "spki_sha256": "767a4e815968c891a89c8b761e03fd39945c17109a419780cee63572c251a823",
+          "cert_sha256": "079646974bce09b1f04da67bd722d1fb0947ae4c4010bccdbba52d5b23cbf1a2",
+          "wellknown_id": "debian-secure-boot-ca"
+        }
+      ],
+      "package_url": "https://deb.debian.org/debian/pool/main/s/shim-signed/shim-signed_1.51~1+deb12u1+16.1-2~deb12u1_amd64.deb",
+      "package_sha256": "c2acf5e559664bbadb7ce5789f9a321f39754a34854d3097b8cc0369df513b3b",
+      "package_verified": "InRelease OpenPGP-verified (gpgv), Packages.xz and .deb sha256 from the signed index OK",
+      "logs": [
+        "evidence/keys/logs/debian-bookworm-shim-signed.log",
+        "evidence/keys/logs/debian-bookworm-shim-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "f4166948f7adafa71e45c7ca5d30d97f78f382ecf1e3c8e4767b1ec1770cd52f",
+      "distro": "Debian",
+      "release": "13 trixie",
+      "package": "shim-signed",
+      "version": "1.51~1+deb13u1+16.1-2~deb13u1",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/lib/shim/shimx64.efi.signed",
+          "sha256": "e103c5d02657879f141b086ed703584d28bb9e2721b423333be085ee1b4d397b",
+          "size": 1036152,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.debian,1,Debian,shim,16.1,https://tracker.debian.org/pkg/shim\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "CN=Debian Secure Boot CA",
+          "spki_sha256": "767a4e815968c891a89c8b761e03fd39945c17109a419780cee63572c251a823",
+          "cert_sha256": "079646974bce09b1f04da67bd722d1fb0947ae4c4010bccdbba52d5b23cbf1a2",
+          "wellknown_id": "debian-secure-boot-ca"
+        }
+      ],
+      "package_url": "https://deb.debian.org/debian/pool/main/s/shim-signed/shim-signed_1.51~1+deb13u1+16.1-2~deb13u1_amd64.deb",
+      "package_sha256": "3c802fa303c0e6bf126adee74028d1042e3120360d159c2c05181dc9b2f61005",
+      "package_verified": "InRelease OpenPGP-verified (gpgv), Packages.xz and .deb sha256 from the signed index OK",
+      "logs": [
+        "evidence/keys/logs/debian-trixie-shim-signed.log",
+        "evidence/keys/logs/debian-trixie-shim-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f",
+      "distro": "Fedora",
+      "release": "45",
+      "package": "shim-x64",
+      "version": "16.1-7",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI",
+          "sha256": "351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3",
+          "size": 1036008,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi",
+          "sha256": "351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3",
+          "size": 1036008,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi",
+          "sha256": "351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3",
+          "size": 1036008,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64\nshim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64\nshim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\\, Inc.,L=Cambridge,ST=Massachusetts,C=US",
+          "spki_sha256": "a4dd15ca4435f5d222d4e0aa149561b71aaa6ee5b09b810613914900508a176c",
+          "cert_sha256": "a3b384810d48f1666d5df01c0684c5f5325b57ef5dee5223d9bf66aeefef332e",
+          "wellknown_id": "fedora-secure-boot-ca-20200709"
+        }
+      ],
+      "package_url": "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/Packages/s/shim-x64-16.1-7.x86_64.rpm",
+      "package_sha256": "04b7132d6316bff71427120b6aba85eb4490b2621ccb2f2559bd321ccb25f028",
+      "package_verified": "repository metadata digest chain OK and RPM header OpenPGP signature OK (key 4f50a6114cd5c6976a7f1179655a4b02f577861e, Fedora 45)",
+      "logs": [
+        "evidence/keys/logs/fedora-45-shim-x64.log",
+        "evidence/keys/logs/fedora-45-shim-x64-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "mokmanager": [
+        {
+          "authenticode_sha256": "e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c",
+          "files": [
+            {
+              "path": "/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi",
+              "sha256": "ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27",
+              "size": 874360,
+              "signed_under": [
+                "fedora-secure-boot-ca-20200709"
+              ]
+            }
+          ],
+          "signed_under": [
+            "fedora-secure-boot-ca-20200709"
+          ],
+          "signer": "CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\\, Inc.,L=Cambridge,ST=Massachusetts,C=US",
+          "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64\nshim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64\nshim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64",
+          "package_url": "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/Packages/s/shim-x64-16.1-7.x86_64.rpm",
+          "package_sha256": "04b7132d6316bff71427120b6aba85eb4490b2621ccb2f2559bd321ccb25f028",
+          "package_verified": "rpm -K: Header OpenPGP V4 RSA/SHA256 signature, key fingerprint 4f50a6114cd5c6976a7f1179655a4b02f577861e (Fedora 45 primary): OK; payload SHA256 OK - the same package file and unpacked root as this shim entry",
+          "seen_in": [
+            "TGOS 0.1.1 images localhost/tgos:dev2 and localhost/tgos-nvidia:dev: /usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi, byte-identical (evidence/fixes/round4/bootpath/r4b/mm_facts.txt)",
+            "Fedora-Cloud-Base-Generic-45-1.4 ESP /EFI/fedora/mmx64.efi (file sha256 ed4442fa88cc...): shim 16.1-7 measured this digest into PCR 4 between itself and GRUB on a genuine boot with a pending MOK request - tests/vectors/fc45-mokmanager PCR 4 #37"
+          ],
+          "logs": [
+            "evidence/fixes/round4/bootpath/r4b/add-mokmanager.txt"
+          ],
+          "retrieved": "2026-12-04"
+        }
+      ],
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "017a410ceed20e8b61b3bebac8ae8e2ffb5e0821af933e54970436ac1c9a0ff3",
+      "distro": "Rocky Linux",
+      "release": "10",
+      "package": "shim-x64",
+      "version": "16.1-2.el10",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/boot/efi/EFI/BOOT/BOOTX64.EFI",
+          "sha256": "8c9fcbb3f416a6ae39ded84519c61dc9743b0b90bab18907b1cc86f6ab1f932c",
+          "size": 1036024,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/rocky/shim.efi",
+          "sha256": "8c9fcbb3f416a6ae39ded84519c61dc9743b0b90bab18907b1cc86f6ab1f932c",
+          "size": 1036024,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/rocky/shimx64.efi",
+          "sha256": "8c9fcbb3f416a6ae39ded84519c61dc9743b0b90bab18907b1cc86f6ab1f932c",
+          "size": 1036024,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.rocky,3,Rocky Linux,shim,16.1,security@rockylinux.org\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "1.2.840.113549.1.9.1=security@rockylinux.org,CN=Rocky Linux Secure Boot Root CA,OU=Release engineering team,O=Rocky Enterprise Software Foundation,L=Dover,ST=Delaware,C=US",
+          "spki_sha256": "e82cbfa3e0c9174e2dcc5c12ad82b85ff60d6a1693c61cbe17f7b6fc4ad2a421",
+          "cert_sha256": "bbeba8b37ab5d2289ff1e820527c852c5e9ee713ab8d14fc899ee60dd7464227",
+          "wellknown_id": "rocky-secure-boot-root-ca"
+        }
+      ],
+      "package_url": "https://dl.rockylinux.org/pub/rocky/10/BaseOS/x86_64/os/Packages/s/shim-x64-16.1-2.el10.x86_64.rpm",
+      "package_sha256": "a3f186817aa5cc3687b1a35d2a27232bbf7f1d538db464a13d6ca62f8afec5e2",
+      "package_verified": "repomd.xml OpenPGP-verified; repository metadata digest chain OK and RPM header OpenPGP signature OK (key fc226859c0860bf0ddb95b085b106c736fedfc85)",
+      "logs": [
+        "evidence/keys/logs/rocky-10-shim-x64.log",
+        "evidence/keys/logs/rocky-10-shim-x64-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "147250b3fd0ef9e4079004e768a59aaa47b87bcc99e971ff4ea52acc93380417",
+      "distro": "Rocky Linux",
+      "release": "8",
+      "package": "shim-x64",
+      "version": "16.1-3.el8",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/boot/efi/EFI/BOOT/BOOTX64.EFI",
+          "sha256": "ce27b6bb53005380b68a4e4b27a12e07423f9cbc5c0ccb6cdda0d458ba1be9cd",
+          "size": 1041512,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/rocky/shimx64.efi",
+          "sha256": "ce27b6bb53005380b68a4e4b27a12e07423f9cbc5c0ccb6cdda0d458ba1be9cd",
+          "size": 1041512,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.rocky,3,Rocky Linux,shim,16.1,mailto:security@rockylinux.org\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "1.2.840.113549.1.9.1=security@rockylinux.org,CN=Rocky Linux Secure Boot Root CA,OU=Release engineering team,O=Rocky Enterprise Software Foundation,L=Dover,ST=Delaware,C=US",
+          "spki_sha256": "e82cbfa3e0c9174e2dcc5c12ad82b85ff60d6a1693c61cbe17f7b6fc4ad2a421",
+          "cert_sha256": "bbeba8b37ab5d2289ff1e820527c852c5e9ee713ab8d14fc899ee60dd7464227",
+          "wellknown_id": "rocky-secure-boot-root-ca"
+        }
+      ],
+      "package_url": "https://dl.rockylinux.org/pub/rocky/8/BaseOS/x86_64/os/Packages/s/shim-x64-16.1-3.el8.x86_64.rpm",
+      "package_sha256": "65032a87f11a44b62af5bbc595fb15271c61b4e910c30b73869011e8ce27c77f",
+      "package_verified": "repomd.xml OpenPGP-verified; repository metadata digest chain OK and RPM header OpenPGP signature OK (key 7051c470a929f454cebe37b715af5dac6d745a60)",
+      "logs": [
+        "evidence/keys/logs/rocky-8-shim-x64.log",
+        "evidence/keys/logs/rocky-8-shim-x64-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "ac49fc8b833c3dfad02540e07fe1bb8bf0c38648883bfce0cf06b0ecff6e8dec",
+      "distro": "Rocky Linux",
+      "release": "9",
+      "package": "shim-x64",
+      "version": "16.1-2.el9",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/boot/efi/EFI/BOOT/BOOTX64.EFI",
+          "sha256": "1ff3f223c2fcf5b11615d042fcb5674c4651bbbc8505b5b2987d60da0cb65d1a",
+          "size": 1045176,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/rocky/shim.efi",
+          "sha256": "1ff3f223c2fcf5b11615d042fcb5674c4651bbbc8505b5b2987d60da0cb65d1a",
+          "size": 1045176,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/boot/efi/EFI/rocky/shimx64-rocky.efi",
+          "sha256": "dc6797c41b89e91481474309de0d608c42eb1b7b8bc6fc47f863cac0590a5dfd",
+          "size": 1028312,
+          "microsoft_signed_under": []
+        },
+        {
+          "path": "/boot/efi/EFI/rocky/shimx64.efi",
+          "sha256": "1ff3f223c2fcf5b11615d042fcb5674c4651bbbc8505b5b2987d60da0cb65d1a",
+          "size": 1045176,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.rocky,3,Rocky Linux,shim,16.1,security@rockylinux.org\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "1.2.840.113549.1.9.1=security@rockylinux.org,CN=Rocky Linux Secure Boot Root CA,OU=Release engineering team,O=Rocky Enterprise Software Foundation,L=Dover,ST=Delaware,C=US",
+          "spki_sha256": "e82cbfa3e0c9174e2dcc5c12ad82b85ff60d6a1693c61cbe17f7b6fc4ad2a421",
+          "cert_sha256": "bbeba8b37ab5d2289ff1e820527c852c5e9ee713ab8d14fc899ee60dd7464227",
+          "wellknown_id": "rocky-secure-boot-root-ca"
+        }
+      ],
+      "package_url": "https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/Packages/s/shim-x64-16.1-2.el9.x86_64.rpm",
+      "package_sha256": "9c30b368dbfb8c73c4c38b61e6a9e11e51eb74094c9953d4dfecf8133e562b2b",
+      "package_verified": "repomd.xml OpenPGP-verified; repository metadata digest chain OK and RPM header OpenPGP signature OK (key 21cb256ae16fc54c6e652949702d426d350d275d)",
+      "logs": [
+        "evidence/keys/logs/rocky-9-shim-x64.log",
+        "evidence/keys/logs/rocky-9-shim-x64-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "724de6844dd0fe618ba5776c7bca0728be38a6544e24e44ef259b987b7abce80",
+      "distro": "Ubuntu",
+      "release": "24.04 noble",
+      "package": "shim-signed",
+      "version": "1.58+15.8-0ubuntu1",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/lib/shim/shimx64.efi.dualsigned",
+          "sha256": "3ed8aa3591f793de2e0886d077aae950810843caac5eaf96e1436a439bf5e150",
+          "size": 968592,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011"
+          ]
+        },
+        {
+          "path": "/usr/lib/shim/shimx64.efi.signed.latest",
+          "sha256": "6fe6e1bcbe6cf6baec8e056d40361ca1aa715cc04ddcc2855351de060b84350b",
+          "size": 966664,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.ubuntu,1,Ubuntu,shim,15.8-0ubuntu1,https://www.ubuntu.com/\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB",
+          "spki_sha256": "ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a",
+          "cert_sha256": "ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c",
+          "wellknown_id": "canonical-master-ca"
+        }
+      ],
+      "package_url": "https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.58+15.8-0ubuntu1_amd64.deb",
+      "package_sha256": "ba9b5d80e5d886c30664f2bebfb5c2fcce3b9b40f16fc46cba49c19a91c8059c",
+      "package_verified": "InRelease OpenPGP-verified (gpgv), Packages.xz and .deb sha256 from the signed index OK",
+      "logs": [
+        "evidence/keys/logs/ubuntu-noble-shim-signed.log",
+        "evidence/keys/logs/ubuntu-noble-shim-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "dbffd70a2c43fd2c1931f18b8f8c08c5181db15f996f747dfed34def52fad036",
+      "distro": "Ubuntu",
+      "release": "24.04 noble",
+      "package": "shim-signed",
+      "version": "1.58+15.8-0ubuntu1",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/lib/shim/shimx64.efi.signed.previous",
+          "sha256": "f037d2f20ce5d739c95fa71435410f1d71876868b7e635adb23cdb66fcf4619a",
+          "size": 955656,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,1,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.ubuntu,1,Ubuntu,shim,15.4-0ubuntu9,https://www.ubuntu.com/\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB",
+          "spki_sha256": "ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a",
+          "cert_sha256": "ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c",
+          "wellknown_id": "canonical-master-ca"
+        }
+      ],
+      "package_url": "https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.58+15.8-0ubuntu1_amd64.deb",
+      "package_sha256": "ba9b5d80e5d886c30664f2bebfb5c2fcce3b9b40f16fc46cba49c19a91c8059c",
+      "package_verified": "InRelease OpenPGP-verified (gpgv), Packages.xz and .deb sha256 from the signed index OK",
+      "logs": [
+        "evidence/keys/logs/ubuntu-noble-shim-signed.log",
+        "evidence/keys/logs/ubuntu-noble-shim-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState"
+      ]
+    },
+    {
+      "authenticode_sha256": "5fdb237be3eaad02622da4cc0945e1578eea8dfc981ac351b80bd95687649602",
+      "distro": "Ubuntu",
+      "release": "26.04 resolute / 26.10 stonking",
+      "package": "shim-signed",
+      "version": "1.59+15.8-0ubuntu2",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/lib/shim/shimx64.nx.efi.signed.latest",
+          "sha256": "4e35f09f7ef5349acc5594f4af927a414ea52be128bc5d959288e0f6e9fd7a30",
+          "size": 966792,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.ubuntu,1,Ubuntu,shim,15.8-0ubuntu2,https://www.ubuntu.com/\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB",
+          "spki_sha256": "ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a",
+          "cert_sha256": "ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c",
+          "wellknown_id": "canonical-master-ca"
+        }
+      ],
+      "package_url": "https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.59+15.8-0ubuntu2_amd64.deb",
+      "package_sha256": "f8ed71ce2d91a304b6d5eb84997f846f331b554578bc02dbfe78e13ad8ac81a9",
+      "package_verified": "InRelease OpenPGP-verified (gpgv), Packages.xz and .deb sha256 from the signed index OK (resolute and stonking InRelease)",
+      "logs": [
+        "evidence/keys/logs/ubuntu-resolute-shim-signed.log",
+        "evidence/keys/logs/ubuntu-stonking-shim-signed.log",
+        "evidence/keys/logs/ubuntu-resolute-shim-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "98a7fb4df6de7e9c57602d7599dc56d5c84685bf61862cdc4fbf8c58ae4367b5",
+      "distro": "Ubuntu",
+      "release": "26.04 resolute / 26.10 stonking",
+      "package": "shim-signed",
+      "version": "1.59+15.8-0ubuntu2",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/lib/shim/shimx64.efi.dualsigned",
+          "sha256": "d51bd80c4d3064d787e65cf16f74ca3773fd706ba2753327bb98df85ab2a8092",
+          "size": 968696,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011"
+          ]
+        },
+        {
+          "path": "/usr/lib/shim/shimx64.efi.signed.latest",
+          "sha256": "4c89145e958cf592a6f16552eadf112ef2c1c525e2435c2761e6a99fa88188b3",
+          "size": 966768,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.ubuntu,1,Ubuntu,shim,15.8-0ubuntu2,https://www.ubuntu.com/\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB",
+          "spki_sha256": "ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a",
+          "cert_sha256": "ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c",
+          "wellknown_id": "canonical-master-ca"
+        }
+      ],
+      "package_url": "https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.59+15.8-0ubuntu2_amd64.deb",
+      "package_sha256": "f8ed71ce2d91a304b6d5eb84997f846f331b554578bc02dbfe78e13ad8ac81a9",
+      "package_verified": "InRelease OpenPGP-verified (gpgv), Packages.xz and .deb sha256 from the signed index OK (resolute and stonking InRelease)",
+      "logs": [
+        "evidence/keys/logs/ubuntu-resolute-shim-signed.log",
+        "evidence/keys/logs/ubuntu-stonking-shim-signed.log",
+        "evidence/keys/logs/ubuntu-resolute-shim-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "dbffd70a2c43fd2c1931f18b8f8c08c5181db15f996f747dfed34def52fad036",
+      "distro": "Ubuntu",
+      "release": "26.04 resolute / 26.10 stonking",
+      "package": "shim-signed",
+      "version": "1.59+15.8-0ubuntu2",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/lib/shim/shimx64.efi.signed.previous",
+          "sha256": "f037d2f20ce5d739c95fa71435410f1d71876868b7e635adb23cdb66fcf4619a",
+          "size": 955656,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,1,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.ubuntu,1,Ubuntu,shim,15.4-0ubuntu9,https://www.ubuntu.com/\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB",
+          "spki_sha256": "ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a",
+          "cert_sha256": "ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c",
+          "wellknown_id": "canonical-master-ca"
+        }
+      ],
+      "package_url": "https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.59+15.8-0ubuntu2_amd64.deb",
+      "package_sha256": "f8ed71ce2d91a304b6d5eb84997f846f331b554578bc02dbfe78e13ad8ac81a9",
+      "package_verified": "InRelease OpenPGP-verified (gpgv), Packages.xz and .deb sha256 from the signed index OK (resolute and stonking InRelease)",
+      "logs": [
+        "evidence/keys/logs/ubuntu-resolute-shim-signed.log",
+        "evidence/keys/logs/ubuntu-stonking-shim-signed.log",
+        "evidence/keys/logs/ubuntu-resolute-shim-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState"
+      ]
+    },
+    {
+      "authenticode_sha256": "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f",
+      "distro": "Universal Blue Bazzite",
+      "release": "45.20261125",
+      "package": "shim-x64 (in image)",
+      "version": "16.1-7",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI",
+          "sha256": "351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3",
+          "size": 1036008,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi",
+          "sha256": "351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3",
+          "size": 1036008,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        },
+        {
+          "path": "/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi",
+          "sha256": "351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3",
+          "size": 1036008,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64\nshim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64\nshim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\\, Inc.,L=Cambridge,ST=Massachusetts,C=US",
+          "spki_sha256": "a4dd15ca4435f5d222d4e0aa149561b71aaa6ee5b09b810613914900508a176c",
+          "cert_sha256": "a3b384810d48f1666d5df01c0684c5f5325b57ef5dee5223d9bf66aeefef332e",
+          "wellknown_id": "fedora-secure-boot-ca-20200709"
+        }
+      ],
+      "package_url": "docker://ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d",
+      "package_sha256": "b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d",
+      "package_verified": "image pulled by digest; files read with podman run --rm --network=none --entrypoint cat (read-only); rpm -q shim-x64 = shim-x64-16.1-7.x86_64; byte-identical to the Fedora 45 shim-x64-16.1-7 package files",
+      "logs": [
+        "evidence/keys/logs/ublue-bazzite.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "07797e52548d05cef15d100980e48acb4109f103375b4088ffcfe759beb107d1",
+      "distro": "openSUSE",
+      "release": "Tumbleweed",
+      "package": "shim",
+      "version": "16.1-4.2",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/share/efi/x86_64/shim-opensuse.nx.efi",
+          "sha256": "5b241af1bd28ad533412987993182da923a22d2ef2ecbaef54b568417fea75eb",
+          "size": 1042040,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.opensuse,1,The openSUSE project,shim,16.1,mail:security@suse.de\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot CA",
+          "spki_sha256": "f1b76bcfe078f730afc8d874dc37fcd8fb58b31dba576a91e2bbd122a8e18368",
+          "cert_sha256": "207c5da802269733f7e69bfb38dddc35dc139747dc751dc9bb04c69d5befbb7d",
+          "wellknown_id": "opensuse-secure-boot-ca"
+        }
+      ],
+      "package_url": "https://download.opensuse.org/tumbleweed/repo/oss/x86_64/shim-16.1-4.2.x86_64.rpm",
+      "package_sha256": "3338c457679c481b88e8070ce7217d9ece3d4a3590cb44a4e75cfda20381b95c",
+      "package_verified": "repomd.xml OpenPGP-verified; sha512 from primary.xml OK; RPM header OpenPGP signature OK (key ad485664e901b867051ab15f35a2f86e29b700a4)",
+      "logs": [
+        "evidence/keys/logs/opensuse-tumbleweed-shim.log",
+        "evidence/keys/logs/opensuse-tumbleweed-shim-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "a6e3c502d07ac562042c6d4e223b5bfc26bd75bb9489691b5ab5ecb0681d9863",
+      "distro": "openSUSE",
+      "release": "Tumbleweed",
+      "package": "shim",
+      "version": "16.1-4.2",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/share/efi/x86_64/shim-opensuse.efi",
+          "sha256": "31456bbe38e9ee3e5a2b327df3f73d1ec82e0881d0985eb9f5e0a6cd063fdc45",
+          "size": 1042048,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.opensuse,1,The openSUSE project,shim,16.1,mail:security@suse.de\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot CA",
+          "spki_sha256": "f1b76bcfe078f730afc8d874dc37fcd8fb58b31dba576a91e2bbd122a8e18368",
+          "cert_sha256": "207c5da802269733f7e69bfb38dddc35dc139747dc751dc9bb04c69d5befbb7d",
+          "wellknown_id": "opensuse-secure-boot-ca"
+        }
+      ],
+      "package_url": "https://download.opensuse.org/tumbleweed/repo/oss/x86_64/shim-16.1-4.2.x86_64.rpm",
+      "package_sha256": "3338c457679c481b88e8070ce7217d9ece3d4a3590cb44a4e75cfda20381b95c",
+      "package_verified": "repomd.xml OpenPGP-verified; sha512 from primary.xml OK; RPM header OpenPGP signature OK (key ad485664e901b867051ab15f35a2f86e29b700a4)",
+      "logs": [
+        "evidence/keys/logs/opensuse-tumbleweed-shim.log",
+        "evidence/keys/logs/opensuse-tumbleweed-shim-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "f327bfe0e31193974df9fa68b621a2c87d154ef2986059ce16fc6d0bd7537a96",
+      "distro": "openSUSE Leap / SUSE",
+      "release": "Leap 15.6",
+      "package": "shim",
+      "version": "15.8-150300.4.20.2",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/share/efi/x86_64/shim-sles.efi",
+          "sha256": "a60d256c802849a0a5e23fe5298ddcf7f78445cc71f519b64573dcb61af0e6ff",
+          "size": 965672,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.sle,1,SUSE Linux Enterprise,shim,15.8,mail:security@suse.de\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA",
+          "spki_sha256": "5b464a77c657209071742b518ad46b23bcb820666a1fc523b455e8756ac0dcfb",
+          "cert_sha256": "c315e37690d6847d6603db8c6f7b4c20aae7c89af3bf5e8e41c48416ea1da5b4",
+          "wellknown_id": "suse-sle-secure-boot-ca"
+        }
+      ],
+      "package_url": "https://download.opensuse.org/distribution/leap/15.6/repo/oss/x86_64/shim-15.8-150300.4.20.2.x86_64.rpm",
+      "package_sha256": "85a0c23aa8660b528eaf19ea5144d37f02f74c121f65c041f3b33a8d858371a4",
+      "package_verified": "repomd.xml OpenPGP-verified; sha512 from primary.xml OK; RPM header OpenPGP signature OK (key feab502539d846db2c0961ca70af9e8139db7c82)",
+      "logs": [
+        "evidence/keys/logs/opensuse-leap-15.6-shim.log",
+        "evidence/keys/logs/opensuse-leap-15.6-shim-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "761abe18b1fb57a2c6afdf6d2849eb86da4504718973cd5046a975df581a1c80",
+      "distro": "openSUSE Leap / SUSE",
+      "release": "Leap 16.0",
+      "package": "shim",
+      "version": "16.1-160000.3.1",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/share/efi/x86_64/shim-sles.nx.efi",
+          "sha256": "54e877299b05df4b1bbf3759ca23c61defce4ca23a84fe576559317159bcfc64",
+          "size": 1042184,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.sle,1,SUSE Linux Enterprise,shim,16.1,mail:security@suse.de\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA",
+          "spki_sha256": "5b464a77c657209071742b518ad46b23bcb820666a1fc523b455e8756ac0dcfb",
+          "cert_sha256": "c315e37690d6847d6603db8c6f7b4c20aae7c89af3bf5e8e41c48416ea1da5b4",
+          "wellknown_id": "suse-sle-secure-boot-ca"
+        }
+      ],
+      "package_url": "https://download.opensuse.org/distribution/leap/16.0/repo/oss/x86_64/shim-16.1-160000.3.1.x86_64.rpm",
+      "package_sha256": "a0227de813f683ffba1503145dd21799ab4b178340d5c8c29c321146ffb1873b",
+      "package_verified": "repomd.xml OpenPGP-verified; sha512 from primary.xml OK; RPM header OpenPGP signature OK (key 1c59d66fcd52563a16933dbcfec28eaf09d9ea69, SUSE 16)",
+      "logs": [
+        "evidence/keys/logs/opensuse-leap-16.0-shim.log",
+        "evidence/keys/logs/opensuse-leap-16.0-shim-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    },
+    {
+      "authenticode_sha256": "d42f13eb5cb2d2a6166351755f77b2d9311141d94b17f3ca9ffc51412134479c",
+      "distro": "openSUSE Leap / SUSE",
+      "release": "Leap 16.0",
+      "package": "shim",
+      "version": "16.1-160000.3.1",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/share/efi/x86_64/shim-sles.efi",
+          "sha256": "60ee15d61796efeca0a6b90a5ad99f5911578853a16df60ee9b8b235e0f21565",
+          "size": 1042192,
+          "microsoft_signed_under": [
+            "microsoft-uefi-ca-2011",
+            "microsoft-uefi-ca-2023"
+          ]
+        }
+      ],
+      "microsoft_signed_under": [
+        "microsoft-uefi-ca-2011",
+        "microsoft-uefi-ca-2023"
+      ],
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.sle,1,SUSE Linux Enterprise,shim,16.1,mail:security@suse.de\n",
+      "vendor_form": "vendor_cert",
+      "vendor_certs": [
+        {
+          "owner_guid": null,
+          "subject": "1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA",
+          "spki_sha256": "5b464a77c657209071742b518ad46b23bcb820666a1fc523b455e8756ac0dcfb",
+          "cert_sha256": "c315e37690d6847d6603db8c6f7b4c20aae7c89af3bf5e8e41c48416ea1da5b4",
+          "wellknown_id": "suse-sle-secure-boot-ca"
+        }
+      ],
+      "package_url": "https://download.opensuse.org/distribution/leap/16.0/repo/oss/x86_64/shim-16.1-160000.3.1.x86_64.rpm",
+      "package_sha256": "a0227de813f683ffba1503145dd21799ab4b178340d5c8c29c321146ffb1873b",
+      "package_verified": "repomd.xml OpenPGP-verified; sha512 from primary.xml OK; RPM header OpenPGP signature OK (key 1c59d66fcd52563a16933dbcfec28eaf09d9ea69, SUSE 16)",
+      "logs": [
+        "evidence/keys/logs/opensuse-leap-16.0-shim.log",
+        "evidence/keys/logs/opensuse-leap-16.0-shim-inspect.log"
+      ],
+      "retrieved": "2026-12-02",
+      "pcr14_log": [
+        "MokList",
+        "MokListX",
+        "MokSBState",
+        "MokListTrusted",
+        "MokPolicy"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+## counterfactual: tests/test_round4c.py against the pre-r4c snapshot src (slow S4B-1 timing test deselected; its counterfactual is appraise_cost)
+FFFFF...FFFF....FFFFFFFF........FFFFFFF.......FFFFF.......F........FFF....FF.....
+=========================== short test summary info ============================
+FAILED tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off]
+FAILED tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=offline]
+FAILED tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off,x]
+FAILED tests/test_round4c.py::test_d4bp1_amd_sha_check_is_an_x86_word_quoting_and_dashes_do_not_hide_it
+FAILED tests/test_round4c.py::test_d4bp1_through_the_real_verifier_on_the_genuine_protected_line
+FAILED tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[dis_ucode_ldr]
+FAILED tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=dis_ucode_ldr]
+FAILED tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=force_minrev,dis_ucode_ldr]
+FAILED tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=base_rev=0x1,dis_ucode_ldr]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull=tar,sysext,verify=no:x:http://192.0.2.1/x.tar]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[rd.systemd.pull=raw,machine,verify=no,blockdev:i:y]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull.success_action=reboot]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull.failure_action=poweroff]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[rd.systemd.pull.success_action=x]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[composefs=0123]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[composefs.digest=abcd]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull]
+FAILED tests/test_round4c.py::test_d4bp6_through_the_real_verifier - Assertio...
+FAILED tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[noapic]
+FAILED tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[nosmp]
+FAILED tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=0]
+FAILED tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=0x0]
+FAILED tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=00]
+FAILED tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[noapic=1]
+FAILED tests/test_round4c.py::test_d4bp7_page_poison_is_recorded_as_reviewed_and_not_counted
+FAILED tests/test_round4c.py::test_cover_mmio_log_console_counts[earlyprintk=mmio32,0xfedc9000]
+FAILED tests/test_round4c.py::test_cover_mmio_log_console_counts[earlycon=uart8250,mmio32,0xfedc9000]
+FAILED tests/test_round4c.py::test_cover_mmio_log_console_counts[console=uart,mmio32,0xfedc9000]
+FAILED tests/test_round4c.py::test_cover_mmio_log_console_counts[earlycon=pl011,mmio,0x9000000]
+FAILED tests/test_round4c.py::test_d4bp4_hardening_and_on_values_are_not_counted[kvm.nx_huge_pages=force]
+FAILED tests/test_round4c.py::test_d4bp4_every_other_value_rule_reads_in_the_kernels_order
+FAILED tests/test_round4c.py::test_d4bp3_overlong_line_is_cut_and_stays_malformed
+FAILED tests/test_round4c.py::test_s4b1_as_written_is_one_pass_per_line - Att...
+FAILED tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+FAILED tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision
+35 failed, 46 passed, 5 deselected in 1.81s

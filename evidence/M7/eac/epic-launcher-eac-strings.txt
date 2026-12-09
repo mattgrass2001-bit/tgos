@@ -1,0 +1,69 @@
+$EAC readiness check did not finish: 
+$std..sync..poison..mutex..MutexGuard$LT$eglv2_lib..compat..eac_readiness..Acknowledgement$GT$$GT$17hd87416acbdccbb99E
+4drop_in_place$LT$eglv2_lib..commands..compat..get_fortnite_eac_readiness..$u7b$$u7b$closure$u7d$$u7d$..$u7b$$u7b$closure$u7d$$u7d$$GT$17h92ef8a
+5drop_in_place$LT$eglv2_lib..commands..compat..get_fortnite_eac_readiness..$u7b$$u7b$closure$u7d$$u7d$$GT$17hd0a0b667917cc5c4E
+7c22370revealed a detected item on diskacknowledge_fortnite_eac_warning
+acl__allow-accept-eulaaccept_eulaallow-acknowledge-fortnite-eac-warningallow-acknowledge-permission-prealertacknowledge_permission_prealertacqui
+allow-bridge-notify-content-loadallow-get-fortnite-eac-readiness
+anticheat.rs
+anticheatserver.rs
+appsBody2.38CopyHEADViewEpicfastCOM3LPT0Tpm2WasmIbusKalicharq
+/assets/easy-anti-cheat-B__GVisU.svg
+/assets/easy-anti-cheat-BVUL0G8x.webp
+^currdateZBusxn--readarchbulkListfullbackFastCOM8Skiptpm2pollInitArchdiff
+deep-link-uninstall-eventfortnite-eac-warning-eventos-do-not-disturb-changed-eventdeep-link-navigate-eventcatalog-upda
+dnverificationdecodeDMACompat.EacReadinessCheckedsrc/compat/eac_readiness.rssys/firmware/acpi/tablessys/class/tpmSecureBootSetupModeproc/cmdline
+d..thread..lifecycle..spawn_unchecked$LT$eglv2_lib..compat..eac_readiness..warm..$u7b$$u7b$closure$u7d$$u7d$$C$$LP$$RP$$GT$..$u7b$$u7b$closure$u
+EAC readiness checked: 
+eac_readiness.rs
+! Easy Anti-Cheat requirement(s) (
+edduration_msinstalledruntime_versionerror_codeget_fortnite_eac_readinessEAC readiness warning acknowledged; continuing anywayFab add-to-project
+entprereq-failed-eventglobal-settings-changed-eventfortnite-eac-warning-eventselective-download-info-updated-eventtools-updated-eventpartner-acc
+er_app_client2otherexpjktunexpiredexpiredinvalidmissingpfsidtpm_version_major2Social.GameInviteDroppedeglv2_lib::social::game_invitesrc/social/
+error..AppError$C$eglv2_lib..commands..compat..get_fortnite_eac_readiness..$u7b$$u7b$closure$u7d$$u7d$$GT$..$u7b$$u7b$closure$u7d$$u7d$$GT$17h9d
+-flag-overridesdeny-get-fn-deployment-infodeny-get-fortnite-eac-readinessdeny-get-game-settingsdeny-get-herodeny-get-incomplete-install-treesden
+@ held: this machine does not meet Easy Anti-Cheat's requirements
+load_disabledsys/kernel/btf/vmlinuxsys/kernel/iommu_groupspcr-sha256/08be4df61-93ca-11d2-aa0d-00e098032b8clockdown=integritybpfsysc
+@lockdowncpu_type
+nnelinstall_proton_runtimecancel_proton_installget_fortnite_eac_readinessget_download_historyarchive_download_historyclear_download_historyget_i
+NSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEENS0_10HttpMethodENS_6config6shared5built14HttpPropertiesESt8optionalIS7_E
+NSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEENS0_10HttpMethodENS_6config6shared5built14HttpPropertiesESt8optionalIS7_E.cold
+older_permissionsfab_egl_export_assetlistinguidget_fortnite_eac_readinessmove_gamedestinationdownload_forced_onlytargetVersioncdnBaseUrlsbridge_
+ow-get-fn-deployment-infoget_fn_deployment_infoget_fortnite_eac_readinessallow-get-game-settingsget_game_settingsallow-get-heroallow-get-incompl
+_place$LT$eglv2_lib..commands..compat..acknowledge_fortnite_eac_warning..$u7b$$u7b$closure$u7d$$u7d$$GT$17h3f4d9a9f71575786E
+_place$LT$eglv2_lib..commands..compat..acknowledge_fortnite_eac_warning..$u7b$$u7b$closure$u7d$$u7d$..$u7b$$u7b$closure$u7d$$u7d$$GT$17hde1b3554
+ppError$C$eglv2_lib..commands..compat..acknowledge_fortnite_eac_warning..$u7b$$u7b$closure$u7d$$u7d$$GT$..$u7b$$u7b$closure$u7d$$u7d$$GT$17h8e12
+proxyUrlno-cacheparty_IdNovemberMicaDarkstatus: LockdownproguardcallSites-resizeThreadId
+SpaceuninstallingcompleteduninstalledcancelledReleaseChannelsecureBootsetupModetpmSha256BankbpfLsmkexecEnabledbtfiommuDisabledDownloadSpeedUnitEnviron
+src/compat/eac_readiness.rs
+stallOutcomebaseline_defaultFab.FolderPickedHost not allowedIommuPassthroughheldForDiskSpaceinvalid_argument	,
+sys/kernel/security/lockdownsys/kernel/security/lsmproc/modulesproc/sys/kernel/taintedproc/sys/kernel/kexec_
+tallingPrereqsMovingFixingPermissionsStableStageCanaryManualSecureBootSetupModeTpmSha256BankBpfLsmKexecEnabledBtfIommuDisabledWindowUpdatesize_increme
+tcg-at-tpmIdLabel
+tcg-at-tpmManufacturer
+tcg-at-tpmModel
+tcg-at-tpmProtectionProfile
+tcg-at-tpmSecurityAssertions
+tcg-at-tpmSecurityTarget
+tcg-at-tpmSpecification
+tcg-at-tpmVersion
+tcg-prt-tpmIdProtocol
+TCG TPM Protocol
+the update:kdialogEnter your password to install the update:pkexecstruct ReleaseManifestPlatformstruct InnerRemoteReleasea Display implementation 
+tl.kernel.kexec_load_disabled=1iommu.passthrough=0integritystringarrayrequestIdgradientsourcegradienttargetavatarsou
+toIter$LT$std..fs..ReadDir$GT$$GT$$GT$$C$eglv2_lib..compat..eac_readiness..collect..$u7b$$u7b$closure$u7d$$u7d$$GT$$GT$17h7fad486823711624E
+TPmBBPx
+TPM ID Label
+TPM Manufacturer
+TPM Model
+TPM Platform Specification
+TPM Protection Profile
+-r--r--r--. 1 root root 7193845 Dec  4 00:01 /sys/kernel/btf/vmlinux
+tainted=4096
+pcr-sha1
+pcr-sha256
+2
+CONFIG_BPF_SYSCALL=y
+CONFIG_BPF_JIT=y
+CONFIG_DEBUG_INFO_BTF=y
+[lab 18:02:57] tgos-iso stopped

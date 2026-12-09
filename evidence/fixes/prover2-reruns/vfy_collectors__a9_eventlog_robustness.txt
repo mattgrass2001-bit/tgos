@@ -1,0 +1,14 @@
+# re-run of review/vfy_collectors/a9_eventlog_robustness.py  against the current tree (2026-12-03T22:29:23Z)
+(a) SHA-1-only log parses with tcg.parse: 110 events
+    collect_local_measured_boot -> False Event log malformed or without a SHA-256 bank: bank sha256 not present in event log
+(b) genuine log truncated at every 3rd offset (SHA-256 bank present, PCRs = genuine replay):
+     16587 offsets -> handled: log_bound=False Event log malformed or without a SHA-256 bank   (e.g. cut at 1)
+        20 offsets -> handled: log_bound=False Replay mismatch in PCR [4, 5, 8, 9]; unreadable PCR [].   (e.g. cut at 41635)
+        16 offsets -> handled: log_bound=False Replay mismatch in PCR [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14]; unreadable PCR [].   (e.g. cut at 70)
+         3 offsets -> handled: log_bound=False Replay mismatch in PCR [4, 5, 7, 8, 9, 14]; unreadable PCR [].   (e.g. cut at 39478)
+         1 offsets -> handled: log_bound=False Replay mismatch in PCR [1, 2, 3, 4, 5, 6, 7, 8, 9, 14]; unreadable PCR [].   (e.g. cut at 36682)
+         1 offsets -> handled: log_bound=False Replay mismatch in PCR [1, 4, 5, 6, 7, 8, 9, 14]; unreadable PCR [].   (e.g. cut at 36910)
+         1 offsets -> handled: log_bound=False Replay mismatch in PCR [1, 4, 5, 7, 8, 9, 14]; unreadable PCR [].   (e.g. cut at 37138)
+         1 offsets -> handled: log_bound=False Replay mismatch in PCR [5, 9]; unreadable PCR [].   (e.g. cut at 49339)
+    issubclass(struct.error, ValueError): False
+# exit code: 0

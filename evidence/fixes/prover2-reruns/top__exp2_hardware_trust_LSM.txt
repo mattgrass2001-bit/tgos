@@ -1,0 +1,33 @@
+# re-run of review/top/exp2_hardware_trust.py LSM against the current tree (2026-12-03T22:21:48Z)
+=== F1: session = victim EK + victim EK cert + attacker AK; attacker cannot activate -> guesses the nonce
+session ek_certificate summary: {'ok': True, 'trust': 'physical', 'manufacturer': 'Intel', 'model': 'EXP-PTT', 'problems': [], 'warnings': []}
+{
+ "verdict": "not_met",
+ "failing": [
+  "TPM-1",
+  "MB-1",
+  "MB-2"
+ ],
+ "hardware_trust": "untrusted",
+ "quote_ok": false,
+ "TPM-1": "fail [tpm] EK chain ok=True, AK bound=False, quote ok=False. TPM: Intel EXP-PTT",
+ "seal": "missing"
+}
+platform: {"tpm_trust": "untrusted", "tpm_manufacturer": null, "tpm_model": null, "ek_chain": [], "virtualization": "none", "kernel": "7.2.11-300.fc45.x86_64", "os": "fedora 45"}
+signature valid: True
+
+=== F2: session = attacker's EK public + victim's (physical) EK certificate; full valid quote by attacker TPM
+session ek_certificate summary: {'ok': False, 'trust': 'untrusted', 'manufacturer': 'Intel', 'model': 'EXP-PTT', 'problems': ["EK certificate public key does not match the TPM's endorsement key"], 'warnings': []}
+{
+ "verdict": "not_met",
+ "failing": [
+  "TPM-1"
+ ],
+ "hardware_trust": "untrusted",
+ "quote_ok": true,
+ "TPM-1": "fail [tpm] EK chain ok=False, AK bound=True, quote ok=True. TPM: Intel EXP-PTT Policy requires a physical TPM.",
+ "MB-1": "pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 4 of 4 IMA measurements.",
+ "seal": "ok"
+}
+platform: {"tpm_trust": "untrusted", "tpm_manufacturer": null, "tpm_model": null, "ek_chain": [], "virtualization": "none", "kernel": "7.2.11-300.fc45.x86_64", "os": "fedora 45"}
+# exit code: 0

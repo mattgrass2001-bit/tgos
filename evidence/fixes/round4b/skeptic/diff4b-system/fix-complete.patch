@@ -1,0 +1,150 @@
+# Skeptic (diff4b-system), S4B-1: candidate 'fix-complete' against the current tree (cmdline.py 1bc2448f9870, checks.py b518486be169). Tested in a private copy only;
+# the repository was not changed. Results: fix_unit_suites.txt, other_paths.txt, live_nearcap.txt, fix_differential.txt, shape_sweep.txt.
+--- a/src/tgos/policy/checks.py
++++ b/src/tgos/policy/checks.py
+@@ -288,8 +288,9 @@
+              for n in ("disables", "weakens", "protected_only", "security_initcalls")}
+     every = (list(seal.all()) if callable(getattr(seal, "all", None)) else []) + [f for fs in lists.values() for f in fs]
+     always = set(lists["disables"]) | set(lists["weakens"]) | set(lists["security_initcalls"])
++    protected = cmd.protected
+     return [f for f in dict.fromkeys(f for f in every if isinstance(f, str))
+-            if cmd.protected or f in always or "initcall_blacklist" in f]
++            if protected or f in always or "initcall_blacklist" in f]
+ 
+ 
+ def _kexec_sysctl_blocked(cmd: kcmd.KernelCmdline | None) -> list[str]:
+@@ -1008,6 +1009,7 @@
+         # registered (it is a late initcall, do_sysctl_args() runs after the initcalls), so the measured value "1" is
+         # never applied - "parameter not found" - and kexec stays enabled while the runtime file is simply absent.
+         blocked = _kexec_sysctl_blocked(cmd)
++        blocked_set = set(blocked)
+         measured_ok = bool(kx) and all(v == "1" for v in kx) and not cmd_malformed and not blocked
+         st = PASS if measured_ok and rt.kexec_load_disabled in (1, None) else FAIL
+         add(Check("K-4", "kexec explicitly disabled at boot", st, "measured",
+@@ -1021,7 +1023,7 @@
+                   (f" The measured command line is malformed ({cmd_malformed})." if cmd_malformed else ""),
+                   "" if st == PASS else
+                   ((_kargs_delete([f"{raw}={v}" for k, v, raw in cmd.spelled()
+-                                   if k == "initcall_blacklist" and set((v or "").split(",")) & set(blocked)]) + " "
++                                   if k == "initcall_blacklist" and not blocked_set.isdisjoint((v or "").split(","))]) + " "
+                     if blocked else "") + REMEDIATION["kexec"]), "EAC-7",
+                   {"measured": kx, "initcall_blacklisted": blocked}))
+ 
+@@ -1197,7 +1199,7 @@
+         bad_iommu = kcmd.iommu_allowlist_violations(cmd) if cmd is not None else []
+         prevented = kcmd.iommu_prevented(cmd)
+         if bad_iommu or prevented:
+-            io_remedies.append(_kargs_delete([kcmd.as_written(cmd, t) for t in bad_iommu]
++            io_remedies.append(_kargs_delete(kcmd.as_written_all(cmd, bad_iommu)
+                                              + [_first_token(p) for p in prevented]))
+         if len(measured_r) > len(fw_dma_off) + (1 if bad_iommu else 0) + len(prevented) or runtime_r:
+             io_remedies.append(REMEDIATION["iommu"])
+@@ -1235,13 +1237,14 @@
+         # Round 3: parameters that keep IMA from extending PCR 10 at boot or weaken its boot_aggregate seal
+         # (measured.ima_seal_params, checked against Linux v7.3.5); the protected entry needs none of them. Round 4b
+         # (review DV-R02): its initcall_blacklist= findings count on EVERY line (_k6_seal_findings).
+-        k6.gating += [f for f in _k6_seal_findings(cmd) if f not in k6.gating]
++        known = set(k6.gating)
++        k6.gating += [f for f in _k6_seal_findings(cmd) if f not in known]
+         k6_status = FAIL if k6.gating else WARN if k6.advisory else PASS
+         k6_detail = ("; ".join(k6.gating) + "." if k6.gating else "None of the known weakening or boot-control "
+                      "parameters that count in the verdict are present.")
+         if k6.advisory:
+             k6_detail += " Reported, not counted: " + "; ".join(k6.advisory) + "."
+-        k6_tokens = [kcmd.as_written(cmd, _first_token(f)) for f in k6.gating]
++        k6_tokens = kcmd.as_written_all(cmd, [_first_token(f) for f in k6.gating])
+         add(Check("K-6", "No integrity-weakening or boot-control kernel parameters", k6_status, "measured", k6_detail,
+                   "" if k6_status == PASS else
+                   (_kargs_delete(k6_tokens) if k6.gating and all(k6_tokens) else
+--- a/src/tgos/policy/cmdline.py
++++ b/src/tgos/policy/cmdline.py
+@@ -30,6 +30,7 @@
+ KSPACE = frozenset(" \t\n\v\f\r\xa0")        # lib/ctype.c: the _S class (0x09-0x0d, 0x20, 0xa0)
+ BOOT_IMAGE = "BOOT_IMAGE="                    # GRUB's prefix (grub-core/loader/i386/linux.c LINUX_IMAGE)
+ X86_COMMAND_LINE_SIZE = 2048                  # arch/x86/include/asm/setup.h; the boot protocol allows 2047 + NUL
++ANALYSED_LINE_LIMIT = 8 * X86_COMMAND_LINE_SIZE   # review S4B-1: what a line longer than the kernel keeps is judged on
+ LOCKDOWN_RANK = {"integrity": 1, "confidentiality": 2}
+ 
+ 
+@@ -302,8 +303,11 @@
+     view = text if (not strip_image or text.startswith(BOOT_IMAGE)) else BOOT_IMAGE + text
+     if len(view) > X86_COMMAND_LINE_SIZE - 1:
+         malformed.append(f"{len(view)} bytes with BOOT_IMAGE=: the kernel keeps only {X86_COMMAND_LINE_SIZE - 1}")
++    whole = data
++    if len(view) > ANALYSED_LINE_LIMIT:                # review S4B-1: attester data of any length, malformed already (above)
++        view, data = view[:ANALYSED_LINE_LIMIT], data[:ANALYSED_LINE_LIMIT]
+     tokens, rest = parse_args(view)
+-    out = KernelCmdline(raw=data.decode("utf-8", "replace"), data=data, malformed=malformed)
++    out = KernelCmdline(raw=whole.decode("utf-8", "replace"), data=data, malformed=malformed)
+     if strip_image and tokens and tokens[0][0] == "BOOT_IMAGE":
+         out.image = tokens.pop(0)[1] or ""
+     out.words = list(tokens)
+@@ -326,7 +330,16 @@
+     """`token` ("name=value" with the normalised name a finding shows) as the line spells it: only that spelling deletes
+     it with `rpm-ostree kargs --delete=` (the kernel takes initcall-blacklist=x for initcall_blacklist=x, rpm-ostree does
+     not). `token` itself if the line has no such parameter."""
+-    return next((_tok(r, v) for k, v, r in (cmd.spelled() if cmd is not None else []) if _tok(k, v) == token), token)
++    return as_written_all(cmd, [token])[0]
++
++
++def as_written_all(cmd: KernelCmdline | None, tokens: list[str]) -> list[str]:
++    """as_written() of every token, in one pass over the line (review S4B-1: one pass per token made the appraisal of a
++    crafted line quadratic)."""
++    spelling: dict[str, str] = {}
++    for k, v, r in (cmd.spelled() if cmd is not None else []):
++        spelling.setdefault(_tok(k, v), _tok(r, v))
++    return [spelling.get(t, t) for t in tokens]
+ 
+ 
+ # --- Protected-boot and IOMMU policy (review policy-1, policy-3, policy-6) ------------------------------------------
+@@ -412,7 +425,8 @@
+ 
+ 
+ def iommu_allowlist_violations(cmd: KernelCmdline) -> list[str]:
+-    return [_tok(k, v) for k, v in iommu_params(cmd) if not _iommu_allowed(k, v, cmd.protected)]
++    protected = cmd.protected                          # once: it scans the whole line (review S4B-1)
++    return [_tok(k, v) for k, v in iommu_params(cmd) if not _iommu_allowed(k, v, protected)]
+ 
+ 
+ def passthrough_disabled(cmd: KernelCmdline) -> bool:
+@@ -468,8 +482,10 @@
+     for k, v, raw in cmd.spelled():
+         tok = _tok(raw, v)
+         if k == "iommu" and v:                         # arch/x86/kernel/pci-dma.c iommu_setup(), early_param
+-            for el in v.split(","):
+-                if el.startswith("off"):
++            off = False                                # one finding per parameter and effect (review S4B-1): each quotes the
++            for el in v.split(","):                    # whole parameter, so one per element is quadratic in its length
++                if el.startswith("off") and not off:
++                    off = True
+                     out.append(f"{tok}: element '{el}' sets no_iommu - DMA remapping disabled")
+                 if el.startswith("pt"):
+                     default, default_src = "identity", tok
+@@ -486,19 +502,19 @@
+             if b is not None:
+                 strict, strict_src = b, tok
+         elif k == "intel_iommu" and v:                 # drivers/iommu/intel/iommu.c intel_iommu_setup(), __setup
++            first: dict[str, str] = {}
+             for el in (e for e in v.split(",") if e):
+-                if el.startswith("on"):
+-                    continue
+                 if el.startswith("off"):
+-                    out.append(f"{tok}: element '{el}' disables Intel VT-d")
++                    first.setdefault("disables Intel VT-d", el)
+                 elif el.startswith("igfx_off"):
+-                    out.append(f"{tok}: element '{el}' leaves the integrated GPU untranslated (DMA to all memory)")
++                    first.setdefault("leaves the integrated GPU untranslated (DMA to all memory)", el)
+                 elif el.startswith("tboot_noforce"):
+-                    out.append(f"{tok}: element '{el}' stops tboot from forcing VT-d on")
++                    first.setdefault("stops tboot from forcing VT-d on", el)
++            out += [f"{tok}: element '{el}' {effect}" for effect, el in first.items()]
+         elif k == "amd_iommu" and v:                   # drivers/iommu/amd/init.c parse_amd_iommu_options(), __setup
+-            for el in (e for e in v.split(",") if e):
+-                if el.startswith("off"):
+-                    out.append(f"{tok}: element '{el}' disables the AMD IOMMU (sticky: no later amd_iommu= undoes it)")
++            el = next((e for e in v.split(",") if e.startswith("off")), None)
++            if el is not None:
++                out.append(f"{tok}: element '{el}' disables the AMD IOMMU (sticky: no later amd_iommu= undoes it)")
+         elif k == "nointremap" or (k == "intremap" and v):
+             # drivers/iommu/irq_remapping.c (early_param): setup_nointremap() ignores its value; setup_irqremap() matches
+             # comma elements by prefix. Without interrupt remapping (or its source-id check) a device's DMA writes to the

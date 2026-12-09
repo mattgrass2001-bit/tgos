@@ -1,0 +1,21 @@
+[20:16:19Z] distro=sle repo=https://updates.suse.com/SUSE/Products/SLE-BCI/15-SP7/x86_64/product package=shim.x86_64
+[20:16:19Z] fresh directory: /srv/tgos-lab/keys-src/sle/shim-20261202T201619Z-660069
+[20:16:19Z] trusted key file: /usr/share/distribution-gpg-keys/suse/RPM-GPG-KEY-SuSE-SLE-15 (sha256=21ebd74ac3f50f892f0c7038d534a645d0468ce741f3cc8633d66ae01abef9a7)
+    fingerprint: FEAB502539D846DB2C0961CA70AF9E8139DB7C82
+    uid: SuSE Package Signing Key <build@suse.de>
+[20:16:19Z] trusted key file: /usr/share/distribution-gpg-keys/suse/RPM-GPG-KEY-SuSE-SLE-Main-2023 (sha256=3c5ce29fa98ff886911741d28195269df401099c70acbf84da575422df8523d9)
+    fingerprint: 7F009157B127B994D5CFBE76F74F09BC3FA1D6CE
+    uid: SUSE Package Signing Key <build@suse.de>
+[20:16:19Z] trusted key file: /usr/share/distribution-gpg-keys/suse/RPM-GPG-KEY-SuSE-SLE-Backup-2023 (sha256=e6b05283f2eef53374f244936ce76d936ba197289cc870cced3c683909c5438c)
+    fingerprint: B56E560141D8F6542DFF3BF9A1BFC02BD588DC46
+    uid: SUSE Package Signing Key (reserve key) <build@suse.de>
+[20:16:19Z] GET https://updates.suse.com/SUSE/Products/SLE-BCI/15-SP7/x86_64/product/repodata/repomd.xml
+[20:16:19Z]     -> repomd.xml sha256=01a9cde288533193955d2e01ec68f65d3af8441f398e3d98b0410a854d887e5f size=9263
+[20:16:20Z] GET https://updates.suse.com/SUSE/Products/SLE-BCI/15-SP7/x86_64/product/repodata/repomd.xml.asc
+    gpgv: gpgv: Signature made Tue 17 Dec 2024 06:59:00 AM CST
+    gpgv: gpgv:                using RSA key F74F09BC3FA1D6CE
+    gpgv: gpgv: Good signature from "SUSE Package Signing Key <build@suse.de>"
+[20:16:20Z] GET https://updates.suse.com/SUSE/Products/SLE-BCI/15-SP7/x86_64/product/repodata/23008d0d56c402a3971dffd1c1da84db89b81252953a0d5c12e5f43df30da2ca-primary.xml.gz
+[20:16:20Z]     -> 23008d0d56c402a3971dffd1c1da84db89b81252953a0d5c12e5f43df30da2ca-primary.xml.gz sha256=23008d0d56c402a3971dffd1c1da84db89b81252953a0d5c12e5f43df30da2ca size=2067075
+[20:16:20Z]     sha256 OK for 23008d0d56c402a3971dffd1c1da84db89b81252953a0d5c12e5f43df30da2ca-primary.xml.gz (23008d0d56c402a3971dffd1c1da84db89b81252953a0d5c12e5f43df30da2ca)
+package shim not found

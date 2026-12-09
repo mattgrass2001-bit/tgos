@@ -1,0 +1,9 @@
+# current 2026-12-08T06:24:08Z
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+== protected line, REAL Verifier, honest sealed boot, PM-2 facts honest (VIRTUAL TPM)
+  + mount.usr=/dev/sdb1                                    not_met              failing=['K-6'] K-6=fail PM-2=pass PM-1=pass
+  + systemd.mount-extra=/dev/sdb1:/usr/libexec/tgos        not_met              failing=['K-6'] K-6=fail PM-2=pass PM-1=pass
+  + systemd.set_credential=import.pull:x                   not_met              failing=['K-6'] K-6=fail PM-2=pass PM-1=pass
+  + systemd.pull=tar,sysext,verify=no,runtime=yes:x:http:/ not_met              failing=['K-6'] K-6=fail PM-2=pass PM-1=pass
+  + systemd.pull=tar,confext,verify=no:y:file:///var/tmp/y not_met              failing=['K-6'] K-6=fail PM-2=pass PM-1=pass
+  + rd.systemd.pull=raw,machine,verify=no,blockdev:image:h not_met              failing=['K-6'] K-6=fail PM-2=pass PM-1=pass

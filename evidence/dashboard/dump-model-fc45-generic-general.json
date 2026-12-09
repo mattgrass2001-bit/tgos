@@ -1,0 +1,1608 @@
+{
+  "format": "tgos-dashboard-model/1",
+  "generated_at": 1796243596.9920805,
+  "source": {
+    "kind": "file",
+    "label": "Status file given on the command line (not measured on this machine by the dashboard)",
+    "path": "tests/fixtures/status-fc45-generic-general.json",
+    "generated_at": null,
+    "generated_at_text": "",
+    "age_seconds": null,
+    "stale": false,
+    "stale_reason": "",
+    "error": "",
+    "host": {}
+  },
+  "platform": {
+    "is_virtual": true,
+    "virtualization": "kvm",
+    "banner": "VIRTUAL MACHINE (kvm): firmware, Secure Boot and TPM results describe VIRTUAL hardware (e.g. OVMF, swtpm). They validate the software path only and do not establish physical platform trust."
+  },
+  "verdict": {
+    "available": true,
+    "state": "not_met",
+    "label": "NOT MET",
+    "status": "fail",
+    "failing": [
+      {
+        "id": "K-3",
+        "title": "Kernel lockdown (integrity) explicitly enabled at boot"
+      },
+      {
+        "id": "K-4",
+        "title": "kexec explicitly disabled at boot"
+      },
+      {
+        "id": "IO-1",
+        "title": "IOMMU enabled with passthrough disabled"
+      }
+    ],
+    "not_evaluated": [],
+    "unknown": [],
+    "note": "Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks.",
+    "scope": "Local verification on this machine: the measured boot log is checked against this machine's TPM PCRs and the running kernel is inspected. This is not remote attestation and does not prove the TPM is genuine.",
+    "virtual": true
+  },
+  "mode": {
+    "current": "unmarked",
+    "label": "Unmarked boot entry (not Protected Gaming Mode)",
+    "status": "warn",
+    "detail": "Measured boot entry marker tgos.mode=None.",
+    "explanation": "The measured kernel command line has no tgos.mode marker: this is not a TGOS Protected Gaming Mode boot.",
+    "basis_label": "MEASURED",
+    "source_check": "PM-1"
+  },
+  "summary": [
+    {
+      "key": "boot_mode",
+      "title": "Boot mode",
+      "status": "warn",
+      "status_label": "WARNING",
+      "text": "Unmarked boot entry (not Protected Gaming Mode)",
+      "detail": "Measured boot entry marker tgos.mode=None.",
+      "check_ids": [
+        "PM-1"
+      ],
+      "bases": [
+        {
+          "kind": "measured",
+          "label": "MEASURED",
+          "tooltip": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+        }
+      ],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "secure_boot",
+      "title": "Secure Boot",
+      "status": "pass",
+      "status_label": "PASS",
+      "text": "Enabled",
+      "detail": "SB-1: SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+      "check_ids": [
+        "SB-1"
+      ],
+      "bases": [
+        {
+          "kind": "measured",
+          "label": "MEASURED",
+          "tooltip": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+        }
+      ],
+      "provenance": "local",
+      "virtual": true
+    },
+    {
+      "key": "tpm",
+      "title": "TPM 2.0",
+      "status": "pass",
+      "status_label": "PASS",
+      "text": "TPM 2.0 present (genuineness needs attestation)",
+      "detail": "TPM-1: /dev/tpm0 present=True, TPM major version=2. Genuineness is only established by remote attestation (EK certificate).",
+      "check_ids": [
+        "TPM-1"
+      ],
+      "bases": [
+        {
+          "kind": "runtime",
+          "label": "RUNTIME",
+          "tooltip": "Reported by the running kernel (sysfs/procfs). Only as trustworthy as the measured boot that established kernel integrity; never sufficient alone for an 'at boot' requirement."
+        }
+      ],
+      "provenance": "local",
+      "virtual": true
+    },
+    {
+      "key": "measured_boot",
+      "title": "Measured boot",
+      "status": "pass",
+      "status_label": "PASS",
+      "text": "Event log bound to TPM PCRs; boot chain measured",
+      "detail": "MB-1: Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).\nMB-2: 3 boot applications measured; boot loader: grub.",
+      "check_ids": [
+        "MB-1",
+        "MB-2"
+      ],
+      "bases": [
+        {
+          "kind": "measured",
+          "label": "MEASURED",
+          "tooltip": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+        }
+      ],
+      "provenance": "local",
+      "virtual": true
+    },
+    {
+      "key": "kernel_signature",
+      "title": "Kernel signature",
+      "status": "pass",
+      "status_label": "PASS",
+      "text": "Kernel verified by well-known keys under Secure Boot",
+      "detail": "K-1: Secure Boot on; boot via shim; kernel loaded by grub; all verifying authorities well-known: True.",
+      "check_ids": [
+        "K-1"
+      ],
+      "bases": [
+        {
+          "kind": "measured",
+          "label": "MEASURED",
+          "tooltip": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+        }
+      ],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "module_integrity",
+      "title": "Kernel module integrity",
+      "status": "pass",
+      "status_label": "PASS",
+      "text": "Module signatures enforced",
+      "detail": "K-2: Measured command line: lockdown=None, module.sig_enforce=None; measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).",
+      "check_ids": [
+        "K-2"
+      ],
+      "bases": [
+        {
+          "kind": "mixed",
+          "label": "MEASURED + RUNTIME",
+          "tooltip": "Combines a measured boot fact with a value reported by the running kernel."
+        }
+      ],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "lockdown",
+      "title": "Kernel lockdown",
+      "status": "fail",
+      "status_label": "FAIL",
+      "text": "Not explicitly enabled at boot",
+      "detail": "K-3: Measured command line lockdown=None; runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is only implicit (Secure Boot auto-lockdown), which EAC v2 does not accept.",
+      "check_ids": [
+        "K-3"
+      ],
+      "bases": [
+        {
+          "kind": "measured",
+          "label": "MEASURED",
+          "tooltip": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+        }
+      ],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "kexec",
+      "title": "kexec",
+      "status": "fail",
+      "status_label": "FAIL",
+      "text": "Not disabled at boot",
+      "detail": "K-4: Measured sysctl.kernel.kexec_load_disabled=None; runtime kernel.kexec_load_disabled=0.",
+      "check_ids": [
+        "K-4"
+      ],
+      "bases": [
+        {
+          "kind": "measured",
+          "label": "MEASURED",
+          "tooltip": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+        }
+      ],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "bpf_lsm",
+      "title": "BPF LSM",
+      "status": "pass",
+      "status_label": "PASS",
+      "text": "BPF LSM active",
+      "detail": "K-5: active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (kernel default CONFIG_LSM)",
+      "check_ids": [
+        "K-5"
+      ],
+      "bases": [
+        {
+          "kind": "runtime",
+          "label": "RUNTIME",
+          "tooltip": "Reported by the running kernel (sysfs/procfs). Only as trustworthy as the measured boot that established kernel integrity; never sufficient alone for an 'at boot' requirement."
+        }
+      ],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "iommu",
+      "title": "IOMMU (DMA protection)",
+      "status": "fail",
+      "status_label": "FAIL",
+      "text": "IOMMU off or passthrough allowed",
+      "detail": "IO-1: intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive",
+      "check_ids": [
+        "IO-1"
+      ],
+      "bases": [
+        {
+          "kind": "measured",
+          "label": "MEASURED",
+          "tooltip": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+        }
+      ],
+      "provenance": "local",
+      "virtual": true
+    },
+    {
+      "key": "attestation",
+      "title": "Remote attestation",
+      "status": "warn",
+      "status_label": "WARNING",
+      "text": "MET ON VIRTUAL TPM - validates the software path only (describes another boot)",
+      "detail": "Cannot tell whether this result describes the current boot (no boot reference in the status data).",
+      "check_ids": [],
+      "bases": [
+        {
+          "kind": "tpm",
+          "label": "TPM",
+          "tooltip": "Derived from TPM credentials: EK certificate chain, AK credential activation and the quote signature. Only remote attestation produces this basis."
+        }
+      ],
+      "provenance": "verifier",
+      "virtual": true
+    }
+  ],
+  "groups": [
+    {
+      "id": "boot",
+      "title": "Secure Boot and boot chain",
+      "status": "pass",
+      "rows": [
+        {
+          "id": "SB-1",
+          "title": "UEFI Secure Boot enabled",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+          "remediation": "",
+          "requirement": "EAC-3",
+          "eac_v2": true,
+          "evidence": {}
+        },
+        {
+          "id": "SB-2",
+          "title": "Boot chain verified only by well-known keys",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)",
+          "remediation": "",
+          "requirement": "EAC-3",
+          "eac_v2": true,
+          "evidence": {
+            "unknown": []
+          }
+        },
+        {
+          "id": "SB-3",
+          "title": "All enrolled MOKs are well-known",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)",
+          "remediation": "",
+          "requirement": "EAC-1/EAC-3",
+          "eac_v2": true,
+          "evidence": {
+            "not_well_known": []
+          }
+        },
+        {
+          "id": "SB-4",
+          "title": "SBAT revocation level current",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "SbatLevel sbat,1,2024040900 (minimum 2024040900).",
+          "remediation": "",
+          "requirement": "TGOS-SB-4",
+          "eac_v2": false,
+          "evidence": {}
+        }
+      ]
+    },
+    {
+      "id": "tpm",
+      "title": "TPM and measured boot",
+      "status": "pass",
+      "rows": [
+        {
+          "id": "TPM-1",
+          "title": "TPM 2.0 present",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "/dev/tpm0 present=True, TPM major version=2. Genuineness is only established by remote attestation (EK certificate).",
+          "remediation": "",
+          "requirement": "EAC-2",
+          "eac_v2": true,
+          "evidence": {}
+        },
+        {
+          "id": "MB-1",
+          "title": "Measured boot log bound to TPM",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).",
+          "remediation": "",
+          "requirement": "EAC-4",
+          "eac_v2": true,
+          "evidence": {}
+        },
+        {
+          "id": "MB-2",
+          "title": "Boot chain measurements present and consistent",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "3 boot applications measured; boot loader: grub.",
+          "remediation": "",
+          "requirement": "EAC-4",
+          "eac_v2": true,
+          "evidence": {
+            "boot_apps": [
+              "Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi",
+              "\\EFI\\fedora\\grubx64.efi",
+              ""
+            ],
+            "bootloader": "grub"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kernel",
+      "title": "Kernel integrity",
+      "status": "fail",
+      "rows": [
+        {
+          "id": "K-1",
+          "title": "Kernel signed with a well-known key",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Secure Boot on; boot via shim; kernel loaded by grub; all verifying authorities well-known: True.",
+          "remediation": "",
+          "requirement": "EAC-1",
+          "eac_v2": true,
+          "evidence": {}
+        },
+        {
+          "id": "K-2",
+          "title": "Kernel module signatures enforced",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "measured+runtime",
+          "basis_kind": "mixed",
+          "basis_label": "MEASURED + RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Measured command line: lockdown=None, module.sig_enforce=None; measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).",
+          "remediation": "",
+          "requirement": "EAC-1",
+          "eac_v2": true,
+          "evidence": {}
+        },
+        {
+          "id": "K-3",
+          "title": "Kernel lockdown (integrity) explicitly enabled at boot",
+          "status": "fail",
+          "status_label": "FAIL",
+          "status_raw": "fail",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Measured command line lockdown=None; runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is only implicit (Secure Boot auto-lockdown), which EAC v2 does not accept.",
+          "remediation": "Boot the 'Protected Gaming Mode' entry (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.",
+          "requirement": "EAC-6",
+          "eac_v2": true,
+          "evidence": {}
+        },
+        {
+          "id": "K-4",
+          "title": "kexec explicitly disabled at boot",
+          "status": "fail",
+          "status_label": "FAIL",
+          "status_raw": "fail",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Measured sysctl.kernel.kexec_load_disabled=None; runtime kernel.kexec_load_disabled=0.",
+          "remediation": "Boot the 'Protected Gaming Mode' entry (adds sysctl.kernel.kexec_load_disabled=1).",
+          "requirement": "EAC-7",
+          "eac_v2": true,
+          "evidence": {}
+        },
+        {
+          "id": "K-5",
+          "title": "BPF LSM loaded and active",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (kernel default CONFIG_LSM)",
+          "remediation": "",
+          "requirement": "EAC-8",
+          "eac_v2": true,
+          "evidence": {}
+        },
+        {
+          "id": "K-6",
+          "title": "No integrity-weakening kernel parameters",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "None of the known weakening parameters are present.",
+          "remediation": "",
+          "requirement": "TGOS-K-6",
+          "eac_v2": false,
+          "evidence": {}
+        }
+      ]
+    },
+    {
+      "id": "dma",
+      "title": "DMA protection (IOMMU)",
+      "status": "fail",
+      "rows": [
+        {
+          "id": "IO-1",
+          "title": "IOMMU enabled with passthrough disabled",
+          "status": "fail",
+          "status_label": "FAIL",
+          "status_raw": "fail",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive",
+          "remediation": "Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).",
+          "requirement": "EAC-5",
+          "eac_v2": true,
+          "evidence": {
+            "handheld": false
+          }
+        },
+        {
+          "id": "IO-2",
+          "title": "Strict IOTLB invalidation",
+          "status": "warn",
+          "status_label": "WARNING",
+          "status_raw": "warn",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "iommu.strict=None (lazy invalidation leaves a short window for stale DMA mappings).",
+          "remediation": "Add iommu.strict=1 (Protected Gaming Mode sets it).",
+          "requirement": "TGOS-IO-2",
+          "eac_v2": false,
+          "evidence": {}
+        }
+      ]
+    },
+    {
+      "id": "hardening",
+      "title": "System hardening",
+      "status": "warn",
+      "rows": [
+        {
+          "id": "K-7",
+          "title": "SELinux enforcing",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "SELinux mode: enforcing.",
+          "remediation": "",
+          "requirement": "TGOS-K-7",
+          "eac_v2": false,
+          "evidence": {}
+        },
+        {
+          "id": "K-8",
+          "title": "Kernel and user address space randomisation",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "nokaslr on measured command line: False; randomize_va_space=2.",
+          "remediation": "",
+          "requirement": "TGOS-K-8",
+          "eac_v2": false,
+          "evidence": {}
+        },
+        {
+          "id": "K-9",
+          "title": "Process memory access restricted",
+          "status": "warn",
+          "status_label": "WARNING",
+          "status_raw": "warn",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "ptrace_scope=1 (<2 lets same-user processes attach); kernel pointers not restricted (kptr_restrict=0)",
+          "remediation": "Protected Gaming Mode sets yama.ptrace_scope=2, kptr_restrict=1, perf_event_paranoid=3.",
+          "requirement": "TGOS-K-9",
+          "eac_v2": false,
+          "evidence": {}
+        },
+        {
+          "id": "CPU-1",
+          "title": "CPU memory protections (SMEP/SMAP/UMIP)",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported",
+          "remediation": "",
+          "requirement": "TGOS-CPU-1",
+          "eac_v2": false,
+          "evidence": {}
+        }
+      ]
+    },
+    {
+      "id": "mode",
+      "title": "Boot mode and disclosure",
+      "status": "warn",
+      "rows": [
+        {
+          "id": "PM-1",
+          "title": "Protected Gaming Mode boot entry",
+          "status": "warn",
+          "status_label": "WARNING",
+          "status_raw": "warn",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Measured boot entry marker tgos.mode=None.",
+          "remediation": "Select 'Protected Gaming Mode' in the boot menu to play protected games.",
+          "requirement": "TGOS-PM-1",
+          "eac_v2": false,
+          "evidence": {}
+        },
+        {
+          "id": "VIRT-1",
+          "title": "Virtualization disclosed",
+          "status": "warn",
+          "status_label": "WARNING",
+          "status_raw": "warn",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+          "remediation": "",
+          "requirement": "TGOS-VIRT",
+          "eac_v2": false,
+          "evidence": {}
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "id": "K-3",
+      "title": "Kernel lockdown (integrity) explicitly enabled at boot",
+      "status": "fail",
+      "status_label": "FAIL",
+      "status_raw": "fail",
+      "basis": "measured",
+      "basis_kind": "measured",
+      "basis_label": "MEASURED",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "Measured command line lockdown=None; runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is only implicit (Secure Boot auto-lockdown), which EAC v2 does not accept.",
+      "remediation": "Boot the 'Protected Gaming Mode' entry (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.",
+      "requirement": "EAC-6",
+      "eac_v2": true,
+      "evidence": {}
+    },
+    {
+      "id": "K-4",
+      "title": "kexec explicitly disabled at boot",
+      "status": "fail",
+      "status_label": "FAIL",
+      "status_raw": "fail",
+      "basis": "measured",
+      "basis_kind": "measured",
+      "basis_label": "MEASURED",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "Measured sysctl.kernel.kexec_load_disabled=None; runtime kernel.kexec_load_disabled=0.",
+      "remediation": "Boot the 'Protected Gaming Mode' entry (adds sysctl.kernel.kexec_load_disabled=1).",
+      "requirement": "EAC-7",
+      "eac_v2": true,
+      "evidence": {}
+    },
+    {
+      "id": "IO-1",
+      "title": "IOMMU enabled with passthrough disabled",
+      "status": "fail",
+      "status_label": "FAIL",
+      "status_raw": "fail",
+      "basis": "measured",
+      "basis_kind": "measured",
+      "basis_label": "MEASURED",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive",
+      "remediation": "Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).",
+      "requirement": "EAC-5",
+      "eac_v2": true,
+      "evidence": {
+        "handheld": false
+      }
+    },
+    {
+      "id": "IO-2",
+      "title": "Strict IOTLB invalidation",
+      "status": "warn",
+      "status_label": "WARNING",
+      "status_raw": "warn",
+      "basis": "measured",
+      "basis_kind": "measured",
+      "basis_label": "MEASURED",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "iommu.strict=None (lazy invalidation leaves a short window for stale DMA mappings).",
+      "remediation": "Add iommu.strict=1 (Protected Gaming Mode sets it).",
+      "requirement": "TGOS-IO-2",
+      "eac_v2": false,
+      "evidence": {}
+    },
+    {
+      "id": "K-9",
+      "title": "Process memory access restricted",
+      "status": "warn",
+      "status_label": "WARNING",
+      "status_raw": "warn",
+      "basis": "runtime",
+      "basis_kind": "runtime",
+      "basis_label": "RUNTIME",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "ptrace_scope=1 (<2 lets same-user processes attach); kernel pointers not restricted (kptr_restrict=0)",
+      "remediation": "Protected Gaming Mode sets yama.ptrace_scope=2, kptr_restrict=1, perf_event_paranoid=3.",
+      "requirement": "TGOS-K-9",
+      "eac_v2": false,
+      "evidence": {}
+    },
+    {
+      "id": "PM-1",
+      "title": "Protected Gaming Mode boot entry",
+      "status": "warn",
+      "status_label": "WARNING",
+      "status_raw": "warn",
+      "basis": "measured",
+      "basis_kind": "measured",
+      "basis_label": "MEASURED",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "Measured boot entry marker tgos.mode=None.",
+      "remediation": "Select 'Protected Gaming Mode' in the boot menu to play protected games.",
+      "requirement": "TGOS-PM-1",
+      "eac_v2": false,
+      "evidence": {}
+    },
+    {
+      "id": "VIRT-1",
+      "title": "Virtualization disclosed",
+      "status": "warn",
+      "status_label": "WARNING",
+      "status_raw": "warn",
+      "basis": "runtime",
+      "basis_kind": "runtime",
+      "basis_label": "RUNTIME",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+      "remediation": "",
+      "requirement": "TGOS-VIRT",
+      "eac_v2": false,
+      "evidence": {}
+    }
+  ],
+  "attestation": {
+    "present": true,
+    "usable": true,
+    "status": "warn",
+    "headline": "MET ON VIRTUAL TPM - validates the software path only (describes another boot)",
+    "signature": "valid",
+    "signature_text": "Ed25519 signature valid",
+    "key_fingerprint": "db1a0d52a982a4b184a72d3c6e99a66c",
+    "key_pinned": null,
+    "key_text": "Verifier key not pinned (VERIFIER_PUBLIC_KEY unset): the signature proves the result was not modified after signing, not who signed it.",
+    "verifier_name": "tgos-dev-verifier",
+    "verifier_version": "0.1.0",
+    "verifier_mode": "DEVELOPMENT",
+    "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
+    "tpm_trust": "virtual",
+    "tpm_label": "VIRTUAL TPM: the EK certificate chains to a virtual/lab CA. Validates the software path only; does not establish physical platform trust.",
+    "tpm_virtual": true,
+    "state": "met_on_virtual_tpm",
+    "state_label": "MET ON VIRTUAL TPM",
+    "failing": [],
+    "note": "Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks.",
+    "issued_at": 1796166754.0,
+    "issued_at_text": "2026-12-01 23:12:34 UTC",
+    "boot_mode": "protected",
+    "same_boot": null,
+    "freshness_text": "Cannot tell whether this result describes the current boot (no boot reference in the status data).",
+    "mode_matches": false,
+    "platform": {
+      "tpm_manufacturer": "IBM (swtpm)",
+      "tpm_model": "swtpm",
+      "virtualization": "kvm",
+      "kernel": "7.2.11-300.fc45.x86_64",
+      "os": "fedora 45"
+    },
+    "checks": [
+      {
+        "id": "TPM-1",
+        "title": "TPM 2.0 present and genuine",
+        "status": "warn",
+        "status_label": "WARNING",
+        "status_raw": "warn",
+        "basis": "tpm",
+        "basis_kind": "tpm",
+        "basis_label": "TPM",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm",
+        "remediation": "Virtual TPM: validates the software path only. Repeat on physical hardware.",
+        "requirement": "EAC-2",
+        "eac_v2": true,
+        "evidence": {}
+      },
+      {
+        "id": "MB-1",
+        "title": "Measured boot log bound to TPM",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest.",
+        "remediation": "",
+        "requirement": "EAC-4",
+        "eac_v2": true,
+        "evidence": {}
+      },
+      {
+        "id": "MB-2",
+        "title": "Boot chain measurements present and consistent",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "3 boot applications measured; boot loader: grub.",
+        "remediation": "",
+        "requirement": "EAC-4",
+        "eac_v2": true,
+        "evidence": {
+          "boot_apps": [
+            "Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi",
+            "\\EFI\\fedora\\grubx64.efi",
+            ""
+          ],
+          "bootloader": "grub"
+        }
+      },
+      {
+        "id": "SB-1",
+        "title": "UEFI Secure Boot enabled",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+        "remediation": "",
+        "requirement": "EAC-3",
+        "eac_v2": true,
+        "evidence": {}
+      },
+      {
+        "id": "SB-2",
+        "title": "Boot chain verified only by well-known keys",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)",
+        "remediation": "",
+        "requirement": "EAC-3",
+        "eac_v2": true,
+        "evidence": {
+          "unknown": []
+        }
+      },
+      {
+        "id": "SB-3",
+        "title": "All enrolled MOKs are well-known",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)",
+        "remediation": "",
+        "requirement": "EAC-1/EAC-3",
+        "eac_v2": true,
+        "evidence": {
+          "not_well_known": []
+        }
+      },
+      {
+        "id": "SB-4",
+        "title": "SBAT revocation level current",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "SbatLevel sbat,1,2024040900 (minimum 2024040900).",
+        "remediation": "",
+        "requirement": "TGOS-SB-4",
+        "eac_v2": false,
+        "evidence": {}
+      },
+      {
+        "id": "K-1",
+        "title": "Kernel signed with a well-known key",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "Secure Boot on; boot via shim; kernel loaded by grub; all verifying authorities well-known: True.",
+        "remediation": "",
+        "requirement": "EAC-1",
+        "eac_v2": true,
+        "evidence": {}
+      },
+      {
+        "id": "K-2",
+        "title": "Kernel module signatures enforced",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "Measured command line: lockdown=integrity, module.sig_enforce=1; measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.",
+        "remediation": "",
+        "requirement": "EAC-1",
+        "eac_v2": true,
+        "evidence": {}
+      },
+      {
+        "id": "K-3",
+        "title": "Kernel lockdown (integrity) explicitly enabled at boot",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "Measured command line lockdown=integrity; runtime /sys/kernel/security/lockdown=[integrity].",
+        "remediation": "",
+        "requirement": "EAC-6",
+        "eac_v2": true,
+        "evidence": {}
+      },
+      {
+        "id": "K-4",
+        "title": "kexec explicitly disabled at boot",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "Measured sysctl.kernel.kexec_load_disabled=1; runtime kernel.kexec_load_disabled=1.",
+        "remediation": "",
+        "requirement": "EAC-7",
+        "eac_v2": true,
+        "evidence": {}
+      },
+      {
+        "id": "K-5",
+        "title": "BPF LSM loaded and active",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm; measured lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+        "remediation": "",
+        "requirement": "EAC-8",
+        "eac_v2": true,
+        "evidence": {}
+      },
+      {
+        "id": "IO-1",
+        "title": "IOMMU enabled with passthrough disabled",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "IOMMU active: 6 groups, domain types ['DMA'].",
+        "remediation": "",
+        "requirement": "EAC-5",
+        "eac_v2": true,
+        "evidence": {
+          "handheld": false
+        }
+      },
+      {
+        "id": "IO-2",
+        "title": "Strict IOTLB invalidation",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "iommu.strict=1 (lazy invalidation leaves a short window for stale DMA mappings).",
+        "remediation": "",
+        "requirement": "TGOS-IO-2",
+        "eac_v2": false,
+        "evidence": {}
+      },
+      {
+        "id": "K-6",
+        "title": "No integrity-weakening kernel parameters",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "None of the known weakening parameters are present.",
+        "remediation": "",
+        "requirement": "TGOS-K-6",
+        "eac_v2": false,
+        "evidence": {}
+      },
+      {
+        "id": "K-7",
+        "title": "SELinux enforcing",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "runtime",
+        "basis_kind": "runtime",
+        "basis_label": "RUNTIME",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "SELinux mode: enforcing.",
+        "remediation": "",
+        "requirement": "TGOS-K-7",
+        "eac_v2": false,
+        "evidence": {}
+      },
+      {
+        "id": "K-8",
+        "title": "Kernel and user address space randomisation",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "nokaslr on measured command line: False; randomize_va_space=2.",
+        "remediation": "",
+        "requirement": "TGOS-K-8",
+        "eac_v2": false,
+        "evidence": {}
+      },
+      {
+        "id": "K-9",
+        "title": "Process memory access restricted",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "runtime",
+        "basis_kind": "runtime",
+        "basis_label": "RUNTIME",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "ptrace_scope=2, unprivileged BPF off, perf restricted, kptr_restrict=1.",
+        "remediation": "",
+        "requirement": "TGOS-K-9",
+        "eac_v2": false,
+        "evidence": {}
+      },
+      {
+        "id": "CPU-1",
+        "title": "CPU memory protections (SMEP/SMAP/UMIP)",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "runtime",
+        "basis_kind": "runtime",
+        "basis_label": "RUNTIME",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported",
+        "remediation": "",
+        "requirement": "TGOS-CPU-1",
+        "eac_v2": false,
+        "evidence": {}
+      },
+      {
+        "id": "PM-1",
+        "title": "Protected Gaming Mode boot entry",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "Measured boot entry marker tgos.mode=protected.",
+        "remediation": "",
+        "requirement": "TGOS-PM-1",
+        "eac_v2": false,
+        "evidence": {}
+      },
+      {
+        "id": "VIRT-1",
+        "title": "Virtualization disclosed",
+        "status": "warn",
+        "status_label": "WARNING",
+        "status_raw": "warn",
+        "basis": "runtime",
+        "basis_kind": "runtime",
+        "basis_label": "RUNTIME",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+        "remediation": "",
+        "requirement": "TGOS-VIRT",
+        "eac_v2": false,
+        "evidence": {}
+      },
+      {
+        "id": "MB-3",
+        "title": "Running kernel matches the measured boot",
+        "status": "pass",
+        "status_label": "PASS",
+        "status_raw": "pass",
+        "basis": "measured",
+        "basis_kind": "measured",
+        "basis_label": "MEASURED",
+        "provenance": "verifier",
+        "provenance_label": "Attested by verifier",
+        "detail": "Runtime /proc/cmdline equals the measured kernel_cmdline.",
+        "remediation": "",
+        "requirement": "TGOS-MB-3",
+        "eac_v2": false,
+        "evidence": {}
+      }
+    ],
+    "path": "embedded in the status snapshot",
+    "notes": [
+      "The attested boot was Protected Gaming Mode; the current boot is Unmarked boot entry (not Protected Gaming Mode).",
+      "Issued by a DEVELOPMENT verifier: not an anti-cheat vendor decision."
+    ],
+    "last_run": null
+  },
+  "games": {
+    "available": true,
+    "path": "tests/fixtures/games-fixture.yaml",
+    "message": "6 games from tests/fixtures/games-fixture.yaml",
+    "disclaimer": "Platform readiness is not game availability. Whether a game runs on Linux is decided by its publisher and anti-cheat vendor (server-side); TGOS can only show whether this machine meets the published platform requirements.",
+    "profiles": {
+      "eac-linux-v2": {
+        "title": "Easy Anti-Cheat Linux v2",
+        "checks": [
+          "TPM-1",
+          "MB-1",
+          "MB-2",
+          "SB-1",
+          "SB-2",
+          "SB-3",
+          "K-1",
+          "K-2",
+          "K-3",
+          "K-4",
+          "K-5",
+          "IO-1"
+        ]
+      },
+      "fixture-minimal": {
+        "title": "Fixture profile (Secure Boot + TPM only)",
+        "checks": [
+          "TPM-1",
+          "SB-1"
+        ]
+      }
+    },
+    "items": [
+      {
+        "id": "fixture-arena",
+        "title": "Fixture Arena",
+        "publisher": "Example Publisher A",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "eac-linux-v2",
+        "profile_title": "Easy Anti-Cheat Linux v2",
+        "platform": {
+          "state": "not_satisfied",
+          "label": "Platform requirements NOT satisfied: K-3, K-4, IO-1",
+          "status": "fail",
+          "basis": "local",
+          "required": [
+            "TPM-1",
+            "MB-1",
+            "MB-2",
+            "SB-1",
+            "SB-2",
+            "SB-3",
+            "K-1",
+            "K-2",
+            "K-3",
+            "K-4",
+            "K-5",
+            "IO-1"
+          ],
+          "failing": [
+            "K-3",
+            "K-4",
+            "IO-1"
+          ],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "pending_publisher_authorization",
+        "publisher_status_kind": "pending",
+        "publisher_status_label": "Pending publisher authorization: Linux not enabled by the publisher",
+        "blocker": "Publisher has not enabled Linux in its Easy Anti-Cheat configuration (fixture text).",
+        "sources": [
+          "https://example.invalid/arena-linux-faq"
+        ],
+        "last_reviewed": "2026-12-01",
+        "virtual_platform": true
+      },
+      {
+        "id": "fixture-royale",
+        "title": "Fixture Royale",
+        "publisher": "Example Publisher B",
+        "anti_cheat": [
+          "easy-anti-cheat",
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat",
+          "BattlEye"
+        ],
+        "profile": "eac-linux-v2",
+        "profile_title": "Easy Anti-Cheat Linux v2",
+        "platform": {
+          "state": "not_satisfied",
+          "label": "Platform requirements NOT satisfied: K-3, K-4, IO-1",
+          "status": "fail",
+          "basis": "local",
+          "required": [
+            "TPM-1",
+            "MB-1",
+            "MB-2",
+            "SB-1",
+            "SB-2",
+            "SB-3",
+            "K-1",
+            "K-2",
+            "K-3",
+            "K-4",
+            "K-5",
+            "IO-1"
+          ],
+          "failing": [
+            "K-3",
+            "K-4",
+            "IO-1"
+          ],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS (fixture text).",
+        "sources": [
+          "https://example.invalid/royale"
+        ],
+        "last_reviewed": "2026-12-01",
+        "virtual_platform": true
+      },
+      {
+        "id": "fixture-kernel-ac",
+        "title": "Fixture Kernel Shooter",
+        "publisher": "Example Publisher C",
+        "anti_cheat": [
+          "vanguard"
+        ],
+        "anti_cheat_names": [
+          "Riot Vanguard"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "Anti-cheat requires a Windows kernel driver; no Linux path exists (fixture text).",
+        "sources": [
+          "https://example.invalid/kernel-shooter"
+        ],
+        "last_reviewed": "2026-11-30",
+        "virtual_platform": true
+      },
+      {
+        "id": "fixture-minimal",
+        "title": "Fixture Puzzle Online",
+        "publisher": "Example Publisher D",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "fixture-minimal",
+        "profile_title": "Fixture profile (Secure Boot + TPM only)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [
+            "TPM-1",
+            "SB-1"
+          ],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "fully_verified",
+        "publisher_status_kind": "verified",
+        "publisher_status_label": "Fully verified: run end-to-end by TGOS with evidence",
+        "blocker": "",
+        "sources": [
+          "https://example.invalid/puzzle"
+        ],
+        "last_reviewed": "2026-12-01",
+        "virtual_platform": true
+      },
+      {
+        "id": "fixture-untested",
+        "title": "Fixture Racer",
+        "publisher": "Example Publisher E",
+        "anti_cheat": [
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "BattlEye"
+        ],
+        "profile": "battleye-linux-unknown",
+        "profile_title": "battleye-linux-unknown",
+        "platform": {
+          "state": "unknown_profile",
+          "label": "Unknown requirement profile 'battleye-linux-unknown'",
+          "status": "unknown",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "not_tested",
+        "publisher_status_kind": "untested",
+        "publisher_status_label": "Not tested",
+        "blocker": "Requirement profile not defined yet (fixture text).",
+        "sources": [],
+        "last_reviewed": "2026-11-29",
+        "virtual_platform": true
+      },
+      {
+        "id": "fixture-odd-status",
+        "title": "Fixture Odd Status <&> (markup test)",
+        "publisher": "Example Publisher F & Co <b>",
+        "anti_cheat": [],
+        "anti_cheat_names": [],
+        "profile": "eac-linux-v2",
+        "profile_title": "Easy Anti-Cheat Linux v2",
+        "platform": {
+          "state": "not_satisfied",
+          "label": "Platform requirements NOT satisfied: K-3, K-4, IO-1",
+          "status": "fail",
+          "basis": "local",
+          "required": [
+            "TPM-1",
+            "MB-1",
+            "MB-2",
+            "SB-1",
+            "SB-2",
+            "SB-3",
+            "K-1",
+            "K-2",
+            "K-3",
+            "K-4",
+            "K-5",
+            "IO-1"
+          ],
+          "failing": [
+            "K-3",
+            "K-4",
+            "IO-1"
+          ],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "totally_playable",
+        "publisher_status_kind": "unknown",
+        "publisher_status_label": "Unrecognised status 'totally_playable'",
+        "blocker": "",
+        "sources": [],
+        "last_reviewed": "2026-11-29",
+        "virtual_platform": true
+      }
+    ],
+    "problems": [
+      "Profile 'broken-profile' has no list of checks; ignored.",
+      "Game entry #7 has no id/title; ignored."
+    ]
+  },
+  "actions": [
+    {
+      "id": "refresh",
+      "label": "Reload file",
+      "enabled": true,
+      "reason": "Re-read tests/fixtures/status-fc45-generic-general.json.",
+      "command": []
+    },
+    {
+      "id": "attest",
+      "label": "Run attestation",
+      "enabled": false,
+      "reason": "Showing a status file, not this machine: privileged actions are disabled (start the dashboard without --status-file).",
+      "command": []
+    },
+    {
+      "id": "mode_protected",
+      "label": "Restart into Protected Gaming Mode",
+      "enabled": false,
+      "reason": "Showing a status file, not this machine: privileged actions are disabled (start the dashboard without --status-file).",
+      "command": []
+    },
+    {
+      "id": "mode_general",
+      "label": "Restart into General (developer) mode",
+      "enabled": false,
+      "reason": "Showing a status file, not this machine: privileged actions are disabled (start the dashboard without --status-file).",
+      "command": []
+    }
+  ],
+  "notices": [],
+  "legend": {
+    "basis": [
+      {
+        "kind": "measured",
+        "label": "MEASURED",
+        "text": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+      },
+      {
+        "kind": "runtime",
+        "label": "RUNTIME",
+        "text": "Reported by the running kernel (sysfs/procfs). Only as trustworthy as the measured boot that established kernel integrity; never sufficient alone for an 'at boot' requirement."
+      },
+      {
+        "kind": "tpm",
+        "label": "TPM",
+        "text": "Derived from TPM credentials: EK certificate chain, AK credential activation and the quote signature. Only remote attestation produces this basis."
+      },
+      {
+        "kind": "mixed",
+        "label": "MEASURED + RUNTIME",
+        "text": "Combines a measured boot fact with a value reported by the running kernel."
+      }
+    ],
+    "provenance": [
+      {
+        "kind": "local",
+        "label": "LOCAL",
+        "title": "Local verification",
+        "text": "Evaluated on this machine by the TGOS policy engine running as root: the firmware event log is replayed against this machine's own TPM PCRs and the running kernel is inspected. Nothing is signed by the TPM and no third party checked it; TPM genuineness is not established locally."
+      },
+      {
+        "kind": "verifier",
+        "label": "VERIFIER",
+        "title": "Attested by verifier",
+        "text": "Evaluated by a remote verifier from a TPM-signed quote over a fresh nonce, the event log and the EK certificate chain. The verifier signs its result (Ed25519); the dashboard re-checks that signature before showing anything."
+      }
+    ]
+  }
+}

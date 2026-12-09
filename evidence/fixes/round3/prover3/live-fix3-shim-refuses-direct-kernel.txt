@@ -1,0 +1,8 @@
+# LIVE fix3-stub: attempt shim -> Fedora vmlinuz DIRECTLY (grubx64.efi replaced by the Fedora-signed kernel;
+# boot entry fix3-direct = shimx64.efi + LoadOptions incl. initcall_blacklist=security_initcall_late).
+# shim 16.1 REFUSES to chainload a bare vmlinuz as its second stage. Key serial lines:
+
+Failed to load image: Unsupported
+Failed to read header: Unsupported
+┌────────────────────────────────────┐│                                    │├────────────────────────────────────┤│                                    ││                                    ││                                    ││                                    ││                                    ││                                    ││                                    ││                                    ││                                    │├────────────────────────────────────┤│                                    ││                                    ││                                    │└────────────────────────────────────┘Please select boot device:fix3-directFedoraUEFI Misc DeviceEFI Firmware SetupUEFI QEMU DVD-ROM QM00003 UEFI PXEv4 (MAC:525400123456)UEFI PXEv6 (MAC:525400123456)UEFI HTTPv4 (MAC:525400123456)UEFI HTTPv6 (MAC:525400123456)↑ and ↓ to move selectionENTER to select boot deviceESC to exitfix3-directPlatform does not support this image
+start_image() returned Unsupported

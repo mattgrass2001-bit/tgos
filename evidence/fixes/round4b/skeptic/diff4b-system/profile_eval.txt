@@ -1,0 +1,39 @@
+# 2026-12-08T04:44:07Z cProfile of one Verifier.appraise(), top functions by own time (profiler overhead included)
+#### pre-r4b
+## tgos-dev-protected, 4,000 x 'intel_iommu=off': 0.08 s CPU under the profiler; quote ok=False, verdict not_met
+   419913 function calls (415572 primitive calls) in 0.082 seconds
+   1    0.007    0.007    0.011    0.011 pre:src/tgos/policy/measured.py:467(_grub_argv)
+   77644    0.005    0.000    0.005    0.000 {method 'append' of 'list' objects}
+   4024    0.004    0.000    0.006    0.000 pre:src/tgos/policy/cmdline.py:212(next_arg)
+   64488    0.004    0.000    0.004    0.000 {method 'startswith' of 'str' objects}
+   12072    0.004    0.000    0.006    0.000 pre:src/tgos/policy/cmdline.py:113(<genexpr>)
+   1    0.003    0.003    0.005    0.005 pre:src/tgos/policy/cmdline.py:409(iommu_weakening)
+   2    0.003    0.002    0.008    0.004 pre:src/tgos/policy/cmdline.py:99(sysctl_lookalikes)
+## fc45-generic, 4,000 x 'intel_iommu=off': 3.95 s CPU under the profiler; quote ok=False, verdict not_met
+   32480574 function calls (32476256 primitive calls) in 3.945 seconds
+   8011    2.202    0.000    3.860    0.000 pre:src/tgos/policy/cmdline.py:67(protected)
+   32100077    1.658    0.000    1.658    0.000 pre:src/tgos/policy/cmdline.py:72(<genexpr>)
+   1    0.007    0.007    0.011    0.011 pre:src/tgos/policy/measured.py:467(_grub_argv)
+   8000    0.007    0.000    0.007    0.000 pre:src/tgos/policy/cmdline.py:391(_iommu_allowed)
+   2    0.006    0.003    3.872    1.936 pre:src/tgos/policy/cmdline.py:397(iommu_allowlist_violations)
+   4007    0.005    0.000    0.006    0.000 pre:src/tgos/policy/cmdline.py:212(next_arg)
+   76705    0.005    0.000    0.005    0.000 {method 'append' of 'list' objects}
+#### current
+## tgos-dev-protected, 4,000 x 'intel_iommu=off': 1.33 s CPU under the profiler; quote ok=False, verdict not_met
+   754111 function calls (749761 primitive calls) in 1.326 seconds
+   8012    1.016    0.000    1.018    0.000 cur:src/tgos/policy/cmdline.py:64(spelled)
+   8002    0.159    0.000    1.219    0.000 cur:src/tgos/policy/cmdline.py:325(as_written)
+   16003    0.027    0.000    0.043    0.000 cur:src/tgos/policy/cmdline.py:329(<genexpr>)
+   228140    0.018    0.000    0.018    0.000 cur:src/tgos/policy/cmdline.py:321(_tok)
+   1    0.007    0.007    0.012    0.012 cur:src/tgos/policy/measured.py:497(_grub_argv)
+   88627    0.005    0.000    0.005    0.000 {method 'startswith' of 'str' objects}
+   4024    0.005    0.000    0.006    0.000 cur:src/tgos/policy/cmdline.py:221(next_arg)
+## fc45-generic, 4,000 x 'intel_iommu=off': 5.06 s CPU under the profiler; quote ok=False, verdict not_met
+   32670293 function calls (32665967 primitive calls) in 5.064 seconds
+   8011    2.165    0.000    3.801    0.000 cur:src/tgos/policy/cmdline.py:76(protected)
+   32100077    1.636    0.000    1.636    0.000 cur:src/tgos/policy/cmdline.py:81(<genexpr>)
+   8010    0.992    0.000    0.994    0.000 cur:src/tgos/policy/cmdline.py:64(spelled)
+   8002    0.152    0.000    1.162    0.000 cur:src/tgos/policy/cmdline.py:325(as_written)
+   16003    0.010    0.000    0.016    0.000 cur:src/tgos/policy/cmdline.py:329(<genexpr>)
+   88032    0.009    0.000    0.009    0.000 cur:src/tgos/policy/cmdline.py:321(_tok)
+   1    0.007    0.007    0.011    0.011 cur:src/tgos/policy/measured.py:497(_grub_argv)

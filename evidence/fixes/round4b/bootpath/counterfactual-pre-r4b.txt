@@ -1,0 +1,53 @@
+# 2026-12-08T00:38:04Z tests/test_bootpath_r4b.py sha256 3886007c114c467c
+## 1. pre-round-4b src, data and tools (measured.py 5db956c2bb67)
+PASSED tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[undefined policy bit]
+PASSED tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[two-byte value (shim ignores it)]
+PASSED tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[another name for the same digest]
+PASSED tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[second MokListTrusted]
+PASSED tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[another event type]
+PASSED tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[MokPolicy twice]
+PASSED tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[an extension after MokPolicy]
+PASSED tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[before MokListTrusted]
+PASSED tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[before MokListX]
+PASSED tests/test_bootpath_r4b.py::test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified[TPM (seal)]
+PASSED tests/test_bootpath_r4b.py::test_legacy_ima_entries_keep_their_fields
+FAILED tests/test_bootpath_r4b.py::test_m1_genuine_mokpolicy_boot_is_accepted - assert (['#36: extra ...uthoritative'] == []
+FAILED tests/test_bootpath_r4b.py::test_m1_protected_boot_with_mokpolicy_keeps_its_verdict[0] - AssertionError: {'state': 'not_met', 'failing': ['MB-2', 'K-1'], 'not_evaluated': [], 'unverified': [], ...}
+FAILED tests/test_bootpath_r4b.py::test_m1_protected_boot_with_mokpolicy_keeps_its_verdict[1] - AssertionError: {'state': 'not_met', 'failing': ['MB-2', 'K-1'], 'not_evaluated': [], 'unverified': [], ...}
+FAILED tests/test_bootpath_r4b.py::test_m1_genuine_zero_policy_is_accepted - assert (['#36: extra ...uthoritative'] == []
+FAILED tests/test_bootpath_r4b.py::test_m1_only_a_shim_build_that_logs_mokpolicy_there_may_log_it[None] - KeyError: 'pcr14_log'
+FAILED tests/test_bootpath_r4b.py::test_m1_only_a_shim_build_that_logs_mokpolicy_there_may_log_it[order1] - AttributeError: 'MeasuredBoot' object has no attribute 'mok_policy'
+FAILED tests/test_bootpath_r4b.py::test_m1_only_a_shim_build_that_logs_mokpolicy_there_may_log_it[order2] - AttributeError: 'MeasuredBoot' object has no attribute 'mok_policy'
+FAILED tests/test_bootpath_r4b.py::test_m1_disabled_image_validation_cannot_hide_behind_mokpolicy - AttributeError: 'MeasuredBoot' object has no attribute 'mok_policy'
+FAILED tests/test_bootpath_r4b.py::test_m1_mokpolicy_in_place_of_moklisttrusted_is_rejected_and_explained - AttributeError: 'MeasuredBoot' object has no attribute 'mok_policy'
+FAILED tests/test_bootpath_r4b.py::test_m1_the_log_order_is_read_from_the_shim_binary - AttributeError: module 'refvalues_tool_r4' has no attribute 'shim_mok_table'
+FAILED tests/test_bootpath_r4b.py::test_m1_malformed_log_orders_are_rejected_by_the_loader[MokList] - Failed: DID NOT RAISE ValueError
+FAILED tests/test_bootpath_r4b.py::test_m1_malformed_log_orders_are_rejected_by_the_loader[bad1] - Failed: DID NOT RAISE ValueError
+FAILED tests/test_bootpath_r4b.py::test_m1_malformed_log_orders_are_rejected_by_the_loader[bad2] - Failed: DID NOT RAISE ValueError
+FAILED tests/test_bootpath_r4b.py::test_m1_malformed_log_orders_are_rejected_by_the_loader[bad3] - Failed: DID NOT RAISE ValueError
+FAILED tests/test_bootpath_r4b.py::test_m1_malformed_log_orders_are_rejected_by_the_loader[bad4] - Failed: DID NOT RAISE ValueError
+FAILED tests/test_bootpath_r4b.py::test_m1_conflicting_log_orders_and_changed_binaries_are_noticed - Failed: DID NOT RAISE ValueError
+FAILED tests/test_bootpath_r4b.py::test_dvr02_every_measured_sysctl_has_its_registering_initcall - AttributeError: module 'tgos.policy.measured' has no attribute 'SYSCTL_REGISTRARS'
+FAILED tests/test_bootpath_r4b.py::test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified[drivers/iommu and pci-dma (EAC-5)] - AssertionError: assert (['amd_iommu_pc_init', 'dmar_free_unused_resources', 'iommu_dev_init', 'iommu_dma_init', 'iommu_init', 'iommu_subsys_init', ...] and ['amd_iommu_p...ys_init', ...] == 
+FAILED tests/test_bootpath_r4b.py::test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified[LSMs, lockdown, integrity (EAC-6)] - AssertionError: assert (['load_uefi_certs', 'machine_keyring_init', 'platform_keyring_init', 'security_initcall_core', 'security_initcall_device', 'security_initcall_early', ...] and ['load_
+FAILED tests/test_bootpath_r4b.py::test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified[kexec (EAC-7)] - AssertionError: assert (['init_kexec_sysctl', 'kexec_core_sysctl_init'] and ['init_kexec_..._sysctl_init'] == []
+FAILED tests/test_bootpath_r4b.py::test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified[BPF (EAC-8)] - AssertionError: assert (['bpf_event_init', 'bpf_trace_kfuncs_init', 'btf_module_init', 'btf_vmlinux_init', 'init_trampolines', 'kfunc_init', ...] and ['bpf_event_i...nc_init', ...] == []
+FAILED tests/test_bootpath_r4b.py::test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified[keys and certificates (EAC-1)] - AssertionError: assert (['asymmetric_key_init', 'blacklist_init', 'load_system_certificate_list', 'system_trusted_keyring_init', 'x509_key_init'] and ['asymmetric_...509_key_init'] == []
+FAILED tests/test_bootpath_r4b.py::test_dvr02_the_tables_name_real_initcalls_only - AttributeError: module 'tgos.policy.measured' has no attribute 'IMA_DEPENDENCY_INITCALLS'
+FAILED tests/test_bootpath_r4b.py::test_dvr02_initcalls_ima_needs_make_the_seal_fabricable_on_every_line[crypto_sha256_mod_init] - AssertionError: assert (0 == 1)
+FAILED tests/test_bootpath_r4b.py::test_dvr02_initcalls_ima_needs_make_the_seal_fabricable_on_every_line[crypto_sha1_mod_init] - AssertionError: assert (0 == 1)
+FAILED tests/test_bootpath_r4b.py::test_dvr02_initcalls_ima_needs_make_the_seal_fabricable_on_every_line[ecdh_init] - AssertionError: assert (0 == 1)
+FAILED tests/test_bootpath_r4b.py::test_dvr02_initcalls_ima_needs_make_the_seal_fabricable_on_every_line[cryptomgr_init] - AssertionError: assert (0 == 1)
+FAILED tests/test_bootpath_r4b.py::test_dvr02_initcalls_ima_needs_make_the_seal_fabricable_on_every_line[acpi_init] - AssertionError: assert (0 == 1)
+FAILED tests/test_bootpath_r4b.py::test_dvr02_the_copy_fail_mitigations_are_harmless_on_every_line[algif_aead_init] - AssertionError: assert ('algif_aead_init' in {'CPU_FREQ_GOV_CONSERVATIVE_init', 'CPU_FREQ_GOV_ONDEMAND_init', '__gnttab_init', 'acpi_ac_init', 'acpi_battery_init', 'acpi_button_init', ...} and ['initcall_bl...ini
+FAILED tests/test_bootpath_r4b.py::test_dvr02_the_copy_fail_mitigations_are_harmless_on_every_line[af_alg_init] - AssertionError: assert ('af_alg_init' in {'CPU_FREQ_GOV_CONSERVATIVE_init', 'CPU_FREQ_GOV_ONDEMAND_init', '__gnttab_init', 'acpi_ac_init', 'acpi_battery_init', 'acpi_button_init', ...} and ['initcall_bl...initialisin
+FAILED tests/test_bootpath_r4b.py::test_dvr02_the_copy_fail_mitigations_are_harmless_on_every_line[crypto_authenc_esn_module_init] - AssertionError: assert ('crypto_authenc_esn_module_init' in {'CPU_FREQ_GOV_CONSERVATIVE_init', 'CPU_FREQ_GOV_ONDEMAND_init', '__gnttab_init', 'acpi_ac_init', 'acpi_battery_init', 'acpi_button_init'
+FAILED tests/test_bootpath_r4b.py::test_dvr02_mixed_lists_report_every_kind_and_harmless_ones_stay_harmless - AttributeError: 'ImaSealParams' object has no attribute 'security_initcalls'
+FAILED tests/test_bootpath_r4b.py::test_dvr02_a_crafted_line_costs_bounded_time_and_text[one parameter, 60,000 distinct names] - assert (6.490535462 - 0.449394166) < 2.0
+FAILED tests/test_bootpath_r4b.py::test_dvr02_a_crafted_line_costs_bounded_time_and_text[one parameter, one name 200,000 times] - AssertionError: assert (1800207 < 200000)
+FAILED tests/test_bootpath_r4b.py::test_dvr02_a_crafted_line_costs_bounded_time_and_text[20,000 parameters and 20,000 sysctls] - AssertionError: assert (5080000 < 200000)
+FAILED tests/test_bootpath_r4b.py::test_dvr02_every_word_the_kernel_keeps_is_judged - AssertionError: assert 'foo5_init and 34 more - not an initcall TGOS knows' in 'initcall_blacklist=foo0_init,foo1_init,foo2_init,foo3_init,foo4_init,foo5_init,foo6_init,foo7_init,foo8_init,foo9_ini...iver_init are accepted on the protected entr
+FAILED tests/test_bootpath_r4b.py::test_parsed_ima_entries_are_compact_and_say_the_same - AssertionError: 684.5106796116505
+37 failed, 11 passed in 6.75s
+## 2. current files
+48 passed in 0.67s

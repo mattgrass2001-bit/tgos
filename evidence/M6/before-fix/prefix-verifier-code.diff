@@ -1,0 +1,43 @@
+# 2026-12-02T18:50:12-06:00 pre-fix verifier for the M6 before-fix demonstration (N-09i / N-09j)
+# code: copy of the repo's src/ with FIX-5 and FIX-6 reverted in src/tgos/policy/checks.py; diff (pre-fix -> repo):
+--- PREFIX/src/tgos/policy/checks.py	2026-12-02 18:50:12.804611934 -0600
++++ REPO/src/tgos/policy/checks.py	2026-12-02 13:12:17.293042100 -0600
+@@ -257,7 +257,10 @@
+         add(Check("K-5", "BPF LSM loaded and active", st, basis, why, "" if st == PASS else REMEDIATION["bpf"], "EAC-8"))
+ 
+     # --- IOMMU ---------------------------------------------------------------------------------------------------
+-    handheld = ctx.treat_as_handheld if ctx.treat_as_handheld is not None else rt.handheld
++    # The SMBIOS chassis type is attester-reported: in remote attestation it must not grant the handheld exemption
++    # (only an explicit verifier-side policy can). (M6 N-09j)
++    claimed_handheld = rt.handheld
++    handheld = ctx.treat_as_handheld if ctx.treat_as_handheld is not None else (claimed_handheld and ctx.mode != "remote")
+     if cmd is not None or rt.iommu_groups is not None:
+         reasons = []
+         vendor = rt.cpu_vendor
+@@ -266,8 +269,13 @@
+             amd = cmd.list_values("amd_iommu")
+             pt = cmd.last("iommu.passthrough")
+             iommu = cmd.last("iommu")
+-            if vendor == "GenuineIntel" and "on" not in intel:
+-                reasons.append("intel_iommu=on missing from measured command line")
++            # The CPU vendor is attester-reported (runtime data). In remote attestation it must not relax a measured
++            # requirement, so intel_iommu=on is required whatever vendor is claimed (harmless on AMD). (M6 N-09i)
++            if (vendor == "GenuineIntel" or ctx.mode == "remote") and "on" not in intel:
++                reasons.append("intel_iommu=on missing from measured command line" +
++                               ("" if vendor == "GenuineIntel" else
++                                f" (required in remote attestation whatever CPU vendor the attester reports - '{vendor}' "
++                                "is not TPM-bound)"))
+             if "off" in intel or "off" in amd or iommu in ("off", "pt"):
+                 reasons.append("IOMMU disabled/passthrough on measured command line")
+             if not (pt == "0" or iommu == "nopt"):
+@@ -281,6 +289,8 @@
+         if rt.dmar_or_ivrs_present is False:
+             reasons.append("firmware exposes no DMAR/IVRS table (IOMMU disabled in BIOS?)")
+         st = (NA if handheld and reasons else (PASS if not reasons else FAIL))
++        if reasons and claimed_handheld and not handheld:
++            reasons.append("handheld exemption not applied: the chassis type is attester-reported, not TPM-bound")
+         add(Check("IO-1", "IOMMU enabled with passthrough disabled", st, "measured" if cmd is not None else "runtime",
+                   "; ".join(reasons) or f"IOMMU active: {rt.iommu_groups} groups, domain types {sorted(set(rt.iommu_domain_types))}.",
+                   "" if st != FAIL else REMEDIATION["iommu"], "EAC-5", {"handheld": handheld}))
+# all other files identical to the repo:
+Files /srv/tgos-lab/m6-prefix/src/tgos/policy/checks.py and /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/src/tgos/policy/checks.py differ

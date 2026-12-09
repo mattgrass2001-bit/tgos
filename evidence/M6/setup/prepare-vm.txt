@@ -1,0 +1,50 @@
+# 2026-12-02T18:40:54-06:00 M6 preparation (security suite agent, fresh run)
+## 1. archive the interrupted previous attempt's evidence (kept on the lab filesystem, not in the repo): /srv/tgos-lab/m6-previous-attempt-20261202-184054
+N-01 N-02 N-03a N-05 N-06 N-08a N-08b N-09a N-09b N-09c N-09d N-09e N-09f N-09g N-09h N-10 N-11 N-12 P-01 P-02 P-03 P-04 phases results setup unit-tests.txt 
+## 2. stop fc45-generic (it was left running the interrupted run's no-vIOMMU phase: SB=on TPM=on IOMMU=off)
+[lab 18:40:59] fc45-generic stopped
+## leftover rogue-MOK variable store backup? none
+## 3. snapshots before revert
+Snapshot list:
+ID      TAG               VM_SIZE                DATE        VM_CLOCK     ICOUNT
+1       m6-baseline           0 B 2026-12-02 14:05:57  0000:00:00.000          0
+firmware/TPM state captured for:
+  m6-baseline
+2026-12-02T14:05:58-06:00
+## 4. revert to m6-baseline (pre-suite state: disk + vars-sb + vars-nosb + vTPM)
+[lab 18:41:01] reverted fc45-generic to m6-baseline
+bf5c91e834cf1073e3db17ab8c0290166b7f950d7b9bbd769de24aefaef3cbc4  /srv/tgos-lab/vms/fc45-generic/vars-sb.qcow2
+035317bb2923a13c1dc57373d608521cc3a486f1e3119016727d54baccc6e8bb  /srv/tgos-lab/vms/fc45-generic/vars-nosb.qcow2
+035317bb2923a13c1dc57373d608521cc3a486f1e3119016727d54baccc6e8bb  /srv/tgos-lab/vms/fc45-generic/snapshots/m6-baseline/vars-nosb.qcow2
+bf5c91e834cf1073e3db17ab8c0290166b7f950d7b9bbd769de24aefaef3cbc4  /srv/tgos-lab/vms/fc45-generic/snapshots/m6-baseline/vars-sb.qcow2
+## 5. start default configuration
+[lab 18:41:01] started fc45-generic (pid 691611; sb=on tpm=on iommu=on; ssh 127.0.0.1:2222)
+[lab 18:42:37] ssh is up after ~15s
+BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root
+7.2.11-300.fc45.x86_64
+env_block=512+1
+saved_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64
+next_entry=
+boot_success=0
+76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf
+76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf
+SecureBoot enabled
+none [integrity] confidentiality
+0
+ls: cannot access '/var/tmp/tgos-suite': No such file or directory
+total 20
+drwxrwxrwx. 1 root root  172 Dec  1 22:50 .
+drwxr-xr-x. 1 root root   16 Dec  1 22:50 ..
+package kernel-devel-7.2.11-300.fc45.x86_64 is not installed
+package msr-tools is not installed
+package keyutils is not installed
+mokutil-0.7.2-7.fc45.x86_64
+package gcc is not installed
+package make is not installed
+id: ‘tgsuite1’: no such user
+total 8
+drwxr-xr-x. 1 root root  48 Dec  1 22:50 .
+drwxr-xr-x. 1 root root 410 Dec  1 22:50 ..
+-rw-------. 1 root root 224 Dec  1 22:50 ak.priv
+-rw-r--r--. 1 root root 282 Dec  1 22:50 ak.pub
+drwxr-xr-x. 1 root root  22 Dec  1 22:50 attestation

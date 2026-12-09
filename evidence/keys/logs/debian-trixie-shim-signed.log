@@ -1,0 +1,32 @@
+[20:12:57Z] distro=debian suite=trixie package=shim-signed keyring=/srv/tgos-lab/keys-src/trust/debian-archive.gpg
+[20:12:57Z] fresh directory: /srv/tgos-lab/keys-src/debian/trixie-shim-signed-20261202T201257Z-638531
+[20:12:57Z] GET https://deb.debian.org/debian/dists/trixie/InRelease
+[20:12:57Z]     -> InRelease sha256=bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870 size=140420
+    gpgv: gpgv: Signature made Sat 21 Nov 2026 03:16:20 AM CST
+    gpgv: gpgv:                using RSA key 4CB50190207B4758A3F73A796ED0E7B82643E131
+    gpgv: gpgv: Good signature from "Debian Archive Automatic Signing Key (12/bookworm) <ftpmaster@debian.org>"
+    gpgv: gpgv: Signature made Sat 21 Nov 2026 03:16:21 AM CST
+    gpgv: gpgv:                using RSA key B8E5F13176D2A7A75220028078DBA3BC47EF2265
+    gpgv: gpgv: Good signature from "Debian Archive Automatic Signing Key (13/trixie) <ftpmaster@debian.org>"
+    gpgv: gpgv: Signature made Sat 21 Nov 2026 03:18:10 AM CST
+    gpgv: gpgv:                using EDDSA key 41587F7DB8C774BCCF131416762F67A0B2C39DE4
+    gpgv: gpgv: Good signature from "Debian Stable Release Key (13/trixie) <debian-release@lists.debian.org>"
+    InRelease: Origin: Debian
+    InRelease: Label: Debian
+    InRelease: Suite: stable
+    InRelease: Version: 13.8
+    InRelease: Codename: trixie
+    InRelease: Date: Sat, 21 Nov 2026 09:15:44 UTC
+[20:12:57Z] GET https://deb.debian.org/debian/dists/trixie/main/binary-amd64/Packages.xz
+[20:12:57Z]     -> Packages.xz sha256=be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412 size=9679304
+[20:12:57Z]     sha256 OK for Packages.xz (be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412)
+    index: 1.51~1+deb13u1+16.1-2~deb13u1 amd64 pool/main/s/shim-signed/shim-signed_1.51~1+deb13u1+16.1-2~deb13u1_amd64.deb 3c802fa303c0e6bf126adee74028d1042e3120360d159c2c05181dc9b2f61005 346976
+[20:12:58Z] GET https://deb.debian.org/debian/pool/main/s/shim-signed/shim-signed_1.51~1+deb13u1+16.1-2~deb13u1_amd64.deb
+[20:12:58Z]     -> shim-signed_1.51~1+deb13u1+16.1-2~deb13u1_amd64.deb sha256=3c802fa303c0e6bf126adee74028d1042e3120360d159c2c05181dc9b2f61005 size=346976
+[20:12:58Z]     sha256 OK for shim-signed_1.51~1+deb13u1+16.1-2~deb13u1_amd64.deb (3c802fa303c0e6bf126adee74028d1042e3120360d159c2c05181dc9b2f61005)
+[20:12:58Z] package: shim-signed 1.51~1+deb13u1+16.1-2~deb13u1 (amd64) from https://deb.debian.org/debian/pool/main/s/shim-signed/shim-signed_1.51~1+deb13u1+16.1-2~deb13u1_amd64.deb
+[20:12:58Z] unpacked into /srv/tgos-lab/keys-src/debian/trixie-shim-signed-20261202T201257Z-638531/root:
+    ./usr/lib/shim/shimx64.efi.signed 1036152
+    ./usr/share/doc/shim-signed/changelog.gz 3143
+    ./usr/share/doc/shim-signed/copyright 2090
+RESULT_DIR=/srv/tgos-lab/keys-src/debian/trixie-shim-signed-20261202T201257Z-638531

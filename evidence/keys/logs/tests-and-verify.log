@@ -1,0 +1,47 @@
+# 2026-12-02T20:36Z tgos-lab: PYTHONPATH=src python3 -m pytest -v -p no:cacheprovider tests/test_wellknown_keys.py
+============================= test session starts ==============================
+platform linux -- Python 3.15.2, pytest-9.1.1, pluggy-1.6.0 -- /usr/sbin/python3
+rootdir: /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569
+collecting ... collected 27 items
+
+tests/test_wellknown_keys.py::test_index_loads_and_has_exactly_the_expected_keys PASSED [  3%]
+tests/test_wellknown_keys.py::test_every_pin_matches_the_certificate_and_the_evidence[almalinux-secure-boot-ca] PASSED [  7%]
+tests/test_wellknown_keys.py::test_every_pin_matches_the_certificate_and_the_evidence[canonical-master-ca] PASSED [ 11%]
+tests/test_wellknown_keys.py::test_every_pin_matches_the_certificate_and_the_evidence[debian-secure-boot-ca] PASSED [ 14%]
+tests/test_wellknown_keys.py::test_every_pin_matches_the_certificate_and_the_evidence[fedora-secure-boot-ca-20200709] PASSED [ 18%]
+tests/test_wellknown_keys.py::test_every_pin_matches_the_certificate_and_the_evidence[microsoft-option-rom-uefi-ca-2023] PASSED [ 22%]
+tests/test_wellknown_keys.py::test_every_pin_matches_the_certificate_and_the_evidence[microsoft-uefi-ca-2011] PASSED [ 25%]
+tests/test_wellknown_keys.py::test_every_pin_matches_the_certificate_and_the_evidence[microsoft-uefi-ca-2023] PASSED [ 29%]
+tests/test_wellknown_keys.py::test_every_pin_matches_the_certificate_and_the_evidence[opensuse-secure-boot-ca] PASSED [ 33%]
+tests/test_wellknown_keys.py::test_every_pin_matches_the_certificate_and_the_evidence[rocky-secure-boot-root-ca] PASSED [ 37%]
+tests/test_wellknown_keys.py::test_every_pin_matches_the_certificate_and_the_evidence[suse-sle-secure-boot-ca] PASSED [ 40%]
+tests/test_wellknown_keys.py::test_every_pin_matches_the_certificate_and_the_evidence[universal-blue-ksign-20240711] PASSED [ 44%]
+tests/test_wellknown_keys.py::test_every_epic_listed_owner_is_covered PASSED [ 48%]
+tests/test_wellknown_keys.py::test_universal_blue_key_is_the_bazzite_image_certificate PASSED [ 51%]
+tests/test_wellknown_keys.py::test_microsoft_2023_is_counted_but_flagged_pending_epic_confirmation PASSED [ 55%]
+tests/test_wellknown_keys.py::test_option_rom_ca_is_named_but_not_counted PASSED [ 59%]
+tests/test_wellknown_keys.py::test_excluded_certificates_are_documented_and_never_well_known PASSED [ 62%]
+tests/test_wellknown_keys.py::test_only_cas_unless_a_leaf_is_justified PASSED [ 66%]
+tests/test_wellknown_keys.py::test_every_key_records_provenance_and_a_second_source PASSED [ 70%]
+tests/test_wellknown_keys.py::test_directory_is_consistent_and_portable PASSED [ 74%]
+tests/test_wellknown_keys.py::test_loader_rejects_a_pem_that_does_not_match_its_pin PASSED [ 77%]
+tests/test_wellknown_keys.py::test_add_refuses_leaf_without_reason_unknown_owner_and_duplicate_key PASSED [ 81%]
+tests/test_wellknown_keys.py::test_add_replaces_by_id_and_keeps_the_index_valid PASSED [ 85%]
+tests/test_wellknown_keys.py::test_verify_reports_an_uncovered_owner PASSED [ 88%]
+tests/test_wellknown_keys.py::test_from_shim_reads_a_single_vendor_cert_and_a_vendor_dbx PASSED [ 92%]
+tests/test_wellknown_keys.py::test_from_shim_reads_a_vendor_db_like_almalinux PASSED [ 96%]
+tests/test_wellknown_keys.py::test_from_shim_rejects_non_shims_and_corrupt_tables PASSED [100%]
+
+============================== 27 passed in 0.55s ==============================
+
+# full unit suite: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/
+..........................................................s............. [ 88%]
+..................                                                       [100%]
+161 passed, 1 skipped in 3.40s
+
+# python3 -I tools/wellknown_keys.py verify
+11 keys, 9 Epic owners
+OK: every SPKI and certificate pin matches; every Epic-listed owner is covered
+# python3 -I evidence/keys/scripts/build-index.py --check
+11 keys, 8 excluded entries; every primary/second source agreed
+index in repository is UP TO DATE

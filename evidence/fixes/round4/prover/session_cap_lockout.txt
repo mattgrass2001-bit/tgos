@@ -1,0 +1,5 @@
+# 2026-12-04T15:28:12Z prover session_cap_lockout.py on the CURRENT tree (service.py 905b9d375047bdef)
+MAX_OPEN_SESSIONS=1024, SESSION_TTL=120s
+attacker (EK certificate chains to no trust anchor) opened 1024 sessions in 0.19s (5397/s), last ek_certificate ok=False
+honest TPM (EK chains to the trusted anchor): REFUSED - verifier busy: 1024 open sessions (max 1024); retry later
+refill rate needed to keep the table full: 8.5 sessions/s

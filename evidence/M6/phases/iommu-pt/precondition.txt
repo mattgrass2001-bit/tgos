@@ -1,0 +1,34 @@
+# phase iommu-pt: Protected entry + iommu=pt
+# declared: {"boot_mode": "protected", "secure_boot": "on", "vtpm": "on", "viommu": "on", "extra_kernel_parameters": ["iommu=pt"]}
+# boot selection: {"mechanism": "one-shot BLS clone of the protected entry 'Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode' +iommu=pt; grub2-reboot 76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected-tgos-suite-iommu-pt", "entry": "76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected-tgos-suite-iommu-pt", "entry_file": "title Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode [tgos-suite: iommu-pt]\nversion 7.2.11-300.fc45.x86_64\nlinux /boot/vmlinuz-7.2.11-300.fc45.x86_64\ninitrd /boot/initramfs-7.2.11-300.fc45.x86_64.img\noptions no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected iommu=pt\ngrub_users $grub_users\ngrub_arg --unrestricted\ngrub_class fedora\n\n", "reboot_cmd": "systemctl reboot"}
+# target boot state after selection:
+env_block=512+1
+saved_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64
+boot_success=1
+boot_success=0
+next_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected-tgos-suite-iommu-pt
+# cleanup: env_block=512+1
+saved_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64
+boot_success=1
+boot_success=0
+# uefi vars: unchanged
+# transition: in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back after 17s)
+# boot_id before: b57a4303-c729-4027-b359-227e9393a2db
+
+kernel=7.2.11-300.fc45.x86_64
+cmdline=BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected iommu=pt
+sb_state=SecureBoot enabled 
+secureboot_efivar=1
+setupmode_efivar=0
+tpm_dev=yes
+dmar_table=yes
+iommu_groups=6
+iommu_types=identityx6,
+lockdown=none [integrity] confidentiality
+kexec_load_disabled=1
+boot_id=dcb78c16-e55b-4f5c-a1f7-b2aedfd7be4c
+mok_enrolled=C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;
+dmesg_security=Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Passthrough (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;
+virt=kvm
+
+# precondition problems: none

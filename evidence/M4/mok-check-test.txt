@@ -1,0 +1,31 @@
+tgos-mok-check sha256 8df7cd689dd95871e9a4d90d8ca4b7142083a747e87d9e3c30aca742915bd9d3; Universal Blue key spki d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9
+
+## case 1 real fc45 MokListRT (Fedora CA): exit 0, result ok
+<6>MOK well-known: Fedora Secure Boot CA (20200709) (spki a4dd15ca4435f5d2...)
+<6>MOK check: 1 enrolled, 0 not well-known (source /t/case1)
+moks: [["fedora-secure-boot-ca-20200709", true, "CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\\, In"]]
+
+## case 2 fc45 + Universal Blue kernel key: exit 0, result ok
+<6>MOK well-known: Fedora Secure Boot CA (20200709) (spki a4dd15ca4435f5d2...)
+<6>MOK well-known: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel) (spki d4a2d02f646009ad...)
+<6>MOK check: 2 enrolled, 0 not well-known (source /t/case2)
+moks: [["fedora-secure-boot-ca-20200709", true, "CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\\, In"], ["universal-blue-ksign-20240711", true, "1.2.840.113549.1.9.1=security@universal-blue.org,CN=ublue ke"]]
+
+## case 3 fc45 + Universal Blue + self-made certificate: exit 0, result not-well-known
+<6>MOK well-known: Fedora Secure Boot CA (20200709) (spki a4dd15ca4435f5d2...)
+<6>MOK well-known: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel) (spki d4a2d02f646009ad...)
+<4>MOK NOT on the well-known key list: certificate CN=Self-made MOK (TGOS offline test) (spki sha256 cb5a3c8a501c9a17b9d3bd3adc6ce7fca8c109f86290a2ff5a81de5d83353d88). EAC Linux v2 platform requirement not met while it stays enrolled; remove it with 'mokutil --delete' if you did not enrol it on purpose.
+<4>MOK check: 3 enrolled, 1 not well-known (source /t/case3)
+moks: [["fedora-secure-boot-ca-20200709", true, "CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\\, In"], ["universal-blue-ksign-20240711", true, "1.2.840.113549.1.9.1=security@universal-blue.org,CN=ublue ke"], [null, false, "CN=Self-made MOK (TGOS offline test)"]]
+
+## case 4 empty MokListRT: exit 0, result ok
+<6>MOK check: 0 enrolled, 0 not well-known (source /t/case4)
+moks: []
+
+## case 5 malformed MokListRT: exit 1, result error
+<3>MokListRT from /t/case5 could not be parsed: truncated EFI_SIGNATURE_LIST header
+moks: []
+
+## case 6 no MokListRT exposed: exit 0, result no-moklist
+<5>no MokListRT exposed (Secure Boot off, no shim, or no MOKs enrolled): nothing to check
+moks: []

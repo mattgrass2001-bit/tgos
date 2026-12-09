@@ -1,0 +1,30 @@
+# address_words.py output (round 4c correction survey): TGOS kernel table params (evidence/fixes/round4b/verdict/kernel_params.txt)
+# whose v7.3.5 kernel-parameters.txt documentation mentions a memory address. Re-run: bash fetch_sources.sh <files>; python3 address_words.py
+# (the raw Linux sources were fetched to the lab-local scratch /srv/tgos-lab/r4c-fix/src, removed after use; re-fetchable from fetch_sources.log).
+# This survey is WHY the round 4c correction touched only the log console (earlycon/console/earlyprintk) and NOT the others:
+# the log console is an x86 EARLY word in the COVER fixture (console/earlyprintk) and the rule 4c added; the rest are __setup/
+# kernel_param table words (round 4b's parameter-review scope), not early words, and are left as documented observations.
+#
+# NEW OBSERVATIONS for the lead (not fixed - outside the work list and the COVER early-word scope; need boot analysis):
+#  * trace_instance=<name>@0x<phys>:<size>  kernel/trace/trace.c enable_instances()->map_pages(pgprot_nx(PAGE_KERNEL)) maps an
+#      attacker-chosen physical region as a tracefs ring buffer. tracefs is a CONFIDENTIALITY-level lockdown restriction
+#      (LOCKDOWN_TRACEFS > LOCKDOWN_INTEGRITY_MAX in include/linux/security.h), so lockdown=integrity (K-3) does NOT block it:
+#      a possible kernel-memory read/leak via /sys/kernel/tracing/instances/<name>/. A __setup word, not an early word. Rate: MEDIUM-maybe, needs a booted check.
+#  * efifb base:0x<phys>  drivers/video/fbdev/efifb.c efifb_setup() sets lfb_base; the efifb platform driver ioremaps it and
+#      exposes /dev/fb0. Only binds when firmware marks VIDEO_TYPE_EFI; a module/platform param, not an early word. Rate: LOW, needs a booted check.
+# Counted already or judged elsewhere: mem=, memmap= (K-6 DANGEROUS); crashkernel/elfcorehdr (need kexec, K-4); acpi_rsdp (ignored under integrity);
+# ivrs_* (IVRS fixups); norandmaps (counted); the iommu words (IO-1).
+#
+# --- survey output (31 of 576 documented table names mention an address) ---
+earlycon: uart[8250],io,<addr> / uart[8250],mmio,<addr> / ... / uart[8250],0x<addr>       <- log console (FIXED: bare 0x counts)
+earlyprintk: earlyprintk=mmio32,membase[,...]                                              <- log console (mmio32 counted)
+console: uart[8250],mmio[16|32],<addr> / uart[8250],0x<addr> (main-kernel alias)           <- log console (FIXED: bare 0x counts)
+trace_instance: memmap=12M$0x284500000 trace_instance=boot_map@0x284500000:12M            <- OBSERVATION (maps phys via map_pages)
+efifb: base:<addr> stride: height: width:                                                  <- OBSERVATION (lfb_base ioremap)
+mem / memmap: nn[KMG]@ss[KMG]                                                               <- counted (K-6 DANGEROUS)
+crashkernel / elfcorehdr: size@offset                                                      <- need kexec (K-4 requires it off)
+acpi_rsdp: RSDP address                                                                    <- ignored under lockdown=integrity (K6_REVIEWED)
+ivrs_ioapic/ivrs_hpet/ivrs_acpihid: 10@0001:00:14.0                                         <- IVRS table fixups (not memory)
+initrdmem / reserve_mem / pnp_reserve_mem / cma: physical ranges                            <- not a lockdown write primitive
+(align_va_addr, hash_pointers, norandmaps, pci, pti, randomize_kstack_offset, resume_offset, skew_tick, vsyscall, iommu.forcedac,
+ intel_iommu, acpi_force_32bit_fadt_addr, usbcore.quirks, panic_sys_info: 'address' in prose only, no cmdline phys-map primitive)

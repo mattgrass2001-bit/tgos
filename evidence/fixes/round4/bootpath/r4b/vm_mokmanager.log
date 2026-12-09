@@ -1,0 +1,52 @@
+== 2026-12-04T08:10:38-06:00 running qemu before start:
+[lab 08:10:38] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+[lab 08:10:38] created VM fix4-bp-mokmgr at /srv/tgos-lab/vms/fix4-bp-mokmgr (ssh port 2226)
+[lab 08:10:38] started fix4-bp-mokmgr (pid 5761; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+[lab 08:11:03] ssh is up after ~9s
+== guest facts before the request
+shim-x64-16.1-7.x86_64
+grub2-efi-x64-2.12-81.fc45.x86_64
+kernel-core-7.2.11-300.fc45.x86_64
+mokutil-0.7.2-7.fc45.x86_64
+SecureBoot enabled
+total 11432
+-rwx------. 1 root root     112 Mar 31  2026 BOOTIA32.CSV
+-rwx------. 1 root root     110 Mar 31  2026 BOOTX64.CSV
+-rwx------. 1 root root     134 Oct 28 20:30 grub.cfg
+-rwx------. 1 root root 3088808 Sep 29 00:00 grubia32.efi
+-rwx------. 1 root root 4157864 Sep 29 00:00 grubx64.efi
+-rwx------. 1 root root  695024 Mar 31  2026 mmia32.efi
+-rwx------. 1 root root  874360 Mar 31  2026 mmx64.efi
+-rwx------. 1 root root 1036008 Mar 31  2026 shim.efi
+-rwx------. 1 root root  806195 Mar 31  2026 shimia32.efi
+-rwx------. 1 root root 1036008 Mar 31  2026 shimx64.efi
+ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27  /boot/efi/EFI/fedora/mmx64.efi
+351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  /boot/efi/EFI/fedora/shimx64.efi
+a3af8ec994afc588c2c4e1158f789d5bc5832f8a145df11119e90d277dfed765  /boot/efi/EFI/fedora/grubx64.efi
+mokutil-0.7.2-7.fc45.x86_64
+== create a pending MOK request (throwaway self-signed key; password hash file, no prompt)
+[key 1]
+Owner: 605dab50-e046-4300-abb6-3dd810dd8b23
+SHA1 Fingerprint: be:8e:59:9d:c9:45:dc:f0:d6:8a:bd:fa:f9:78:82:63:62:ea:b2:e8
+Certificate:
+    Data:
+MokAuth-605dab50-e046-4300-abb6-3dd810dd8b23
+MokNew-605dab50-e046-4300-abb6-3dd810dd8b23
+== reboot: shim must start MokManager; nobody presses a key, the countdown expires and the boot continues
+== serial (MokManager screen text, ANSI stripped):
+      1 Press any key to perform MOK managementBooting in 10 seconds  Booting in 9 seconds  Booting in 8 seconds  Booting in 7 seconds  Booting in 6 seconds  Booting in 5 seconds  Booting in 4 seconds  Booting in 3 seconds  Booting in 2 seconds  Booting in 1 second   [=3herror: 
+== guest after the MokManager boot
+no MokNew/MokAuth left
+7.2.11-300.fc45.x86_64
+BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root
+== capture the genuine vector (lab/guest/capture-vectors.sh, tpm2-tools only)
+-rw-rw----.  1 root root    262 Dec  4 14:11 quote.sig
+-rw-r--r--.  1 root root   2137 Dec  4 14:11 quote.yaml
+-rw-r--r--.  1 root root    314 Dec  4 14:11 runtime.txt
+ak.name ak.pem ak.priv ak.pub ak.yaml checkquote.result checkquote.yaml ek-ecc-cert.missing ek.pem ek.pub ek-rsa-cert.der eventlog.bin eventlog.yaml ima.bin mok nonce.bin nv-indices.yaml pcrs.yaml quote.msg quote.pcrs quote.sig quote.yaml runtime.txt 
+== stop and delete fix4-bp-mokmgr
+[lab 08:11:34] fix4-bp-mokmgr stopped
+bench-fc45 dash-fc45 fc45-generic fc45-uki tgos-dev tgos-iso 
+== 2026-12-04T08:11:34-06:00 done

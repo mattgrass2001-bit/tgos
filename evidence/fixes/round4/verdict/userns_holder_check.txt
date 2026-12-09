@@ -1,0 +1,4 @@
+kernel 6.18.58.1-microsoft-standard-WSL2; child user-namespace process: pid 31073, user ns user:[4026532227], init ns user:[4026531837]
+CapEff:	000001ffffffffff CapBnd:	000001ffffffffff 
+rawio_holders('/'): error=None, total=37 (every root process of this un-dropped WSL system), child user-namespace pid 31073 counted: False; PID 1 counted: True
+pid 2 here is 'init-systemd(tg', PF_KTHREAD=False: WSL2 gives each distro its own PID namespace without kernel threads, so pid 2 is a userspace root process and is counted (True); kernel-thread exclusion on a real kernel: live/live-fix4-verdict.txt step A

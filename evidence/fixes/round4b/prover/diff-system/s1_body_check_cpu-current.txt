@@ -1,0 +1,21 @@
+# 2026-12-08T01:05:40Z env PYTHONPATH=/srv/tgos-lab/repo/src python3 s1_body_check_cpu.py
+# service.py /mnt/c/Users/user/Claude Code/Trusted Gaming Linux/src/tgos/verifier/service.py sha256 a92adc3fb6a1e8d3; python 3.15.2
+# SESSION_LIMITS=JsonLimits(name='session request', max_bytes=1048576, max_depth=8, max_containers=64, max_items=4096, max_quotes=8192, max_escapes=1024)
+# EVIDENCE_LIMITS=JsonLimits(name='evidence', max_bytes=33554432, max_depth=32, max_containers=20000, max_items=250000, max_quotes=500000, max_escapes=65536)
+
+## A. POST /v1/sessions limits (reached with no session, no TPM, no authentication)
+size    65536 B: crafted    0.000 s -> problem=None | terminated-string control 0.0002 s -> None
+size   131072 B: crafted    0.000 s -> problem=None | terminated-string control 0.0003 s -> None
+size   262144 B: crafted    0.001 s -> problem=None | terminated-string control 0.0006 s -> None
+size   524288 B: crafted    0.001 s -> problem=None | terminated-string control 0.0012 s -> None
+size  1048576 B: crafted    0.002 s -> problem=None | terminated-string control 0.0000 s -> 'session request body of 1048578 bytes exceeds the limit of 1048576 bytes'
+gates passed by the 1 MiB crafted body: len 1048576<=1048576 ascii=True containers 9<=64 separators 0<=4096 quotes 1025<=8192 backslashes 1024<=1024 opening 9>8=max_depth
+
+## B. POST /v1/sessions/<sid>/evidence limits (needs one open session; see s1_live.py)
+size   131072 B, 65536 escaped quotes: crafted    0.003 s -> problem=None
+size   262144 B, 65536 escaped quotes: crafted    0.003 s -> problem=None
+size   524288 B, 65536 escaped quotes: crafted    0.002 s -> problem=None
+extrapolated (linear in size, escapes fixed) for the 33554432 B evidence limit: ~-0 s (~-0.0 h)
+gates passed by a full-size crafted evidence body: len 33554432<=33554432 ascii=True containers 33<=20000 separators 0<=250000 quotes 65537<=500000 backslashes 65536<=65536 opening 33>32=max_depth
+control: 33554432 B evidence-shaped body with terminated strings and 40 '[]': 0.0000 s -> 'evidence body of 33554434 bytes exceeds the limit of 33554432 bytes'
+# rc=0

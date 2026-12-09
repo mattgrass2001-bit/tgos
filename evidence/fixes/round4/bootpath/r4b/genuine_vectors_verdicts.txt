@@ -1,0 +1,69 @@
+##### PRE-ROUND-4 SNAPSHOT (fc45-mokmanager is not in that tree; see the counterfactual tests)
+tgos from /srv/tgos-lab/snap/pre-r4-20261203/src/tgos
+--- tgos-dev-protected: VERDICT met_on_virtual_tpm failing=[] seal=ok quote_ok=True
+    MB-1 pass: Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 103 of 103 IMA measurements.
+    MB-2 pass: 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    SB-1 pass: SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    SB-2 pass: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    SB-3 pass: 2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    K-1 pass: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (PCR 4 #37) -> kernel (PCR 4 #89, Authenti
+--- tgos-dev-general: VERDICT not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] seal=ok quote_ok=True
+    MB-1 pass: Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 103 of 103 IMA measurements.
+    MB-2 pass: 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #92). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    SB-1 pass: SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    SB-2 pass: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    SB-3 pass: 2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    K-1 pass: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (PCR 4 #37) -> kernel (PCR 4 #92, Authenti
+--- fc45-generic: VERDICT not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] seal=ok quote_ok=True
+    MB-1 pass: Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+    MB-2 pass: 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #103). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    SB-1 pass: SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    SB-2 pass: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3 pass: 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    K-1 pass: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (PCR 4 #37) -> kernel (PCR 4 #103, Authent
+--- fc45-uki: VERDICT not_met failing=['MB-2', 'K-1', 'K-3'] seal=ok quote_ok=True
+    MB-1 pass: Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 36 of 36 IMA measurements.
+    MB-2 fail: no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)
+    SB-1 pass: SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    SB-2 pass: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3 pass: 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    K-1 fail: no bound kernel load (GRUB command line or UKI); boot path: second PCR 4 boot application (#37: Authenticode SHA-256 860eab8035bf57d5..., logged as '\EFI\Linux\7.2.11-300.fc45.x86_64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel or UKI that shim started directly (UEFI b
+--- fc45-mokmanager: not in this tree
+
+##### ROUND 4 live repo
+tgos from /mnt/c/Users/user/Claude Code/Trusted Gaming Linux/src/tgos
+--- tgos-dev-protected: VERDICT met_on_virtual_tpm failing=[] seal=ok quote_ok=True
+    MB-1 pass: Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 103 of 103 IMA measurements.
+    MB-2 pass: 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    SB-1 pass: SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    SB-2 pass: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    SB-3 pass: 2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    K-1 pass: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (PCR 4 #37) -> kernel (PCR 4 #89, Authenti
+--- tgos-dev-general: VERDICT not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] seal=ok quote_ok=True
+    MB-1 pass: Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 103 of 103 IMA measurements.
+    MB-2 pass: 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #92). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    SB-1 pass: SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    SB-2 pass: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    SB-3 pass: 2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    K-1 pass: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (PCR 4 #37) -> kernel (PCR 4 #92, Authenti
+--- fc45-generic: VERDICT not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] seal=ok quote_ok=True
+    MB-1 pass: Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+    MB-2 pass: 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #103). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    SB-1 pass: SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    SB-2 pass: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3 pass: 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    K-1 pass: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (PCR 4 #37) -> kernel (PCR 4 #103, Authent
+--- fc45-uki: VERDICT not_met failing=['MB-2', 'K-1', 'K-3'] seal=ok quote_ok=True
+    MB-1 pass: Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 36 of 36 IMA measurements.
+    MB-2 fail: no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)
+    SB-1 pass: SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    SB-2 pass: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3 pass: 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    K-1 fail: no bound kernel load (GRUB command line or UKI); boot path: second PCR 4 boot application (#37: Authenticode SHA-256 860eab8035bf57d5b141ecbeefb1dae311f900a945b5432d9d24a8ff1b1237df, logged as '\EFI\Linux\7.2.11-300.fc45.x86_64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a ker
+--- fc45-mokmanager: VERDICT not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] seal=ok quote_ok=True
+    MB-1 pass: Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+    MB-2 pass: 4 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #104). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    SB-1 pass: SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    SB-2 pass: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3 pass: 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    K-1 pass: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (PCR 4 #37) -> kernel (PCR 4 #104, Authent

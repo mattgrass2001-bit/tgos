@@ -1,0 +1,1573 @@
+2026-12-02T18:36:08-06:00
+[lab 18:36:08] waiting for cloud-init to finish
+[lab 18:36:09] copying bench/ to the guest
+[lab 18:36:09] installing bench packages (dnf; kernel excluded)
+installing: stress-ng sysbench fio perf rt-tests strace kexec-tools keyutils msr-tools mesa-vulkan-drivers mesa-dri-drivers vulkan-loader vulkan-tools glx-utils egl-utils xorg-x11-server-Xvfb vkmark glmark2 mangohud wine wine-dxvk mingw64-gcc mingw64-headers mingw64-crt
+Package                                   Arch   Version                             Repository                            Size
+Upgrading:
+ libldb                                   x86_64 2:4.25.1-1.fc45                     updates                          465.7 KiB
+   replacing libldb                       x86_64 2:4.25.0-3.fc45                     18969a41b1dc45d990a773c30caccb12 465.7 KiB
+ samba-common                             noarch 2:4.25.1-1.fc45                     updates                          207.0 KiB
+   replacing samba-common                 noarch 2:4.25.0-3.fc45                     18969a41b1dc45d990a773c30caccb12 204.1 KiB
+ samba-core-libs                          x86_64 2:4.25.1-1.fc45                     updates                            1.7 MiB
+   replacing samba-core-libs              x86_64 2:4.25.0-3.fc45                     18969a41b1dc45d990a773c30caccb12   1.7 MiB
+ samba-ndr-libs                           x86_64 2:4.25.1-1.fc45                     updates                            4.7 MiB
+   replacing samba-ndr-libs               x86_64 2:4.25.0-3.fc45                     18969a41b1dc45d990a773c30caccb12   4.7 MiB
+Installing:
+ egl-utils                                x86_64 0:9.0.0-12.fc45                     fedora                           368.6 KiB
+ fio                                      x86_64 0:3.42-3.fc45                       fedora                             8.9 MiB
+ glmark2                                  x86_64 0:2023.01^20250221gitcebbb63-4.fc45 fedora                             5.5 MiB
+ glx-utils                                x86_64 0:9.0.0-12.fc45                     fedora                           418.1 KiB
+ kexec-tools                              x86_64 0:2.0.32-4.fc45                     fedora                           237.1 KiB
+ keyutils                                 x86_64 0:1.6.3-8.fc45                      fedora                           143.0 KiB
+ mangohud                                 x86_64 0:0.8.3~rc1-4.fc45                  fedora                             9.0 MiB
+ mesa-vulkan-drivers                      x86_64 0:26.2.8-1.fc45                     updates                          174.0 MiB
+ mingw64-crt                              noarch 0:14.0.0-3.fc45                     fedora                           136.7 MiB
+ mingw64-gcc                              x86_64 0:16.2.1-3.fc45                     updates                          116.0 MiB
+ mingw64-headers                          noarch 0:14.0.0-2.fc45                     fedora                            91.2 MiB
+ msr-tools                                x86_64 0:1.3-32.fc45                       fedora                            38.0 KiB
+ perf                                     x86_64 0:7.3.6-300.fc45                    updates                           14.1 MiB
+ rt-tests                                 noarch 0:5.0.10-1.fc45                     updates                            3.0 MiB
+ strace                                   x86_64 0:7.3-1.fc45                        updates                            2.8 MiB
+ stress-ng                                x86_64 0:0.22.02-1.fc45                    updates                           19.1 MiB
+ sysbench                                 x86_64 0:1.0.20-21.fc45                    fedora                           638.5 KiB
+ vkmark                                   x86_64 0:2025.01-6.20250123git2bf2ca7.fc45 fedora                             2.7 MiB
+ vulkan-tools                             x86_64 0:1.4.350.0-2.fc45                  fedora                             1.7 MiB
+ wine                                     x86_64 0:11.21-1.fc45                      updates                            0.0   B
+ wine-dxvk                                x86_64 0:2.7.1-7.fc45                      fedora                            18.4 MiB
+ xorg-x11-server-Xvfb                     x86_64 0:21.1.26-1.fc45                    updates                            1.9 MiB
+Installing dependencies:
+ Judy                                     x86_64 0:1.0.5-43.fc45                     fedora                           372.4 KiB
+ OpenCL-ICD-Loader                        x86_64 0:3.1-1.20260519gitb7bd280.fc45     fedora                           105.5 KiB
+ R-srpm-macros                            noarch 0:1.3.7-3.fc45                      fedora                             3.5 KiB
+ SDL3                                     x86_64 0:3.4.20-1.fc45                     updates                            3.2 MiB
+ add-determinism                          x86_64 0:0.7.3-3.fc45                      fedora                             2.2 MiB
+ adwaita-cursor-theme                     noarch 0:51.0-1.fc45                       fedora                            11.4 MiB
+ adwaita-icon-theme                       noarch 0:51.0-1.fc45                       fedora                           888.7 KiB
+ adwaita-icon-theme-legacy                noarch 0:46.2-12.fc45                      fedora                             2.1 MiB
+ alsa-lib                                 x86_64 0:1.2.16.1-2.fc45                   fedora                             1.5 MiB
+ ansible-srpm-macros                      noarch 0:1-22.fc45                         fedora                            35.7 KiB
+ apr                                      x86_64 0:1.7.6-6.fc45                      fedora                           303.4 KiB
+ apr-util                                 x86_64 0:1.6.5-2.fc45                      updates                          227.7 KiB
+ apr-util-lmdb                            x86_64 0:1.6.5-2.fc45                      updates                           15.0 KiB
+ assimp                                   x86_64 0:6.0.6-1.fc45                      updates                            7.5 MiB
+ at-spi2-atk                              x86_64 0:2.62.2-1.fc45                     updates                          288.2 KiB
+ at-spi2-core                             x86_64 0:2.62.2-1.fc45                     updates                            1.6 MiB
+ atk                                      x86_64 0:2.62.2-1.fc45                     updates                          252.6 KiB
+ avahi-glib                               x86_64 0:0.9~rc2-9.fc45                    fedora                            19.5 KiB
+ avahi-libs                               x86_64 0:0.9~rc2-9.fc45                    fedora                           171.3 KiB
+ bubblewrap                               x86_64 0:0.13.1-1.fc45                     updates                          139.9 KiB
+ build-reproducibility-srpm-macros        noarch 0:0.7.3-3.fc45                      fedora                             1.2 KiB
+ bzip2                                    x86_64 0:1.0.8-24.fc45                     fedora                            95.0 KiB
+ cairo                                    x86_64 0:1.18.6-1.fc45                     fedora                             1.8 MiB
+ cairo-gobject                            x86_64 0:1.18.6-1.fc45                     fedora                            31.0 KiB
+ capstone                                 x86_64 0:5.0.6-6.fc45                      fedora                            14.2 MiB
+ cdparanoia-libs                          x86_64 0:10.2-51.fc45                      fedora                           113.3 KiB
+ cmake-rpm-macros                         noarch 0:4.3.0-7.fc45                      updates                            8.4 KiB
+ cmake-srpm-macros                        noarch 0:4.3.0-7.fc45                      updates                          524.0   B
+ colord-libs                              x86_64 0:1.4.8-5.fc45                      fedora                           830.6 KiB
+ cups-filesystem                          noarch 1:2.4.19-4.fc45                     fedora                             0.0   B
+ cups-libs                                x86_64 1:2.4.19-4.fc45                     fedora                           638.7 KiB
+ desktop-file-utils                       x86_64 0:0.28-8.fc45                       fedora                           222.2 KiB
+ dwz                                      x86_64 0:0.17-3.fc45                       fedora                           291.1 KiB
+ efi-srpm-macros                          noarch 0:6-9.fc45                          fedora                            40.3 KiB
+ emacs-filesystem                         x86_64 1:30.2-3.fc45                       fedora                             0.0   B
+ erlang-srpm-macros                       noarch 0:0.4.2-1.fc45                      updates                            2.0 KiB
+ filesystem-srpm-macros                   noarch 0:3.18-59.fc45                      fedora                            38.2 KiB
+ flac-libs                                x86_64 0:1.5.0-9.fc45                      fedora                           603.4 KiB
+ fonts-srpm-macros                        noarch 1:5.0.0-4.fc45                      fedora                            55.8 KiB
+ forge-srpm-macros                        noarch 0:0.4.0-5.fc45                      fedora                            38.9 KiB
+ fpc-srpm-macros                          noarch 0:1.3-17.fc45                       fedora                           144.0   B
+ fribidi                                  x86_64 0:1.0.18-1.fc45                     updates                          407.3 KiB
+ gap-srpm-macros                          noarch 0:2-3.fc45                          fedora                             2.1 KiB
+ gd                                       x86_64 0:2.3.3-22.fc45                     fedora                           407.5 KiB
+ gdk-pixbuf2                              x86_64 0:2.44.8-3.fc45                     fedora                             2.6 MiB
+ ghc-srpm-macros                          noarch 0:1.10-2.fc45                       fedora                           792.0   B
+ glfw                                     x86_64 1:3.4-8.fc45                        fedora                           390.1 KiB
+ glmark2-common                           noarch 0:2023.01^20250221gitcebbb63-4.fc45 fedora                             9.0 MiB
+ glycin-libs                              x86_64 0:2.2.6-1.fc45                      updates                            4.8 MiB
+ glycin-loaders                           x86_64 0:2.2.6-1.fc45                      updates                           15.0 MiB
+ gnat-srpm-macros                         noarch 0:7-3.fc45                          fedora                             1.0 KiB
+ gnome-srpm-macros                        noarch 0:1.0-2.fc45                        fedora                             3.5 KiB
+ go-srpm-macros                           noarch 0:3.8.0-3.fc45                      fedora                            61.9 KiB
+ google-droid-sans-fonts                  noarch 0:20200215-25.fc45                  fedora                             6.3 MiB
+ gpgverify                                noarch 0:2.2-5.fc45                        fedora                             8.7 KiB
+ graphene                                 x86_64 0:1.10.8-6.fc45                     fedora                           158.3 KiB
+ gsm                                      x86_64 0:1.0.24-3.fc45                     fedora                            65.7 KiB
+ gstreamer1                               x86_64 0:1.28.9-1.fc45                     updates                            5.4 MiB
+ gstreamer1-plugins-base                  x86_64 0:1.28.9-1.fc45                     updates                            7.5 MiB
+ gtk-update-icon-cache                    x86_64 0:3.24.52-6.fc45                    fedora                            62.0 KiB
+ gtk3                                     x86_64 0:3.24.52-6.fc45                    fedora                            22.8 MiB
+ gumbo-parser                             x86_64 1:0.13.2-3.fc45                     fedora                           374.4 KiB
+ hicolor-icon-theme                       noarch 0:0.18-6.fc45                       fedora                            72.4 KiB
+ highway                                  x86_64 0:1.3.0-3.fc45                      fedora                             5.6 MiB
+ httpd-core                               x86_64 0:2.4.71-1.fc45                     updates                            4.5 MiB
+ httpd-filesystem                         noarch 0:2.4.71-1.fc45                     updates                          464.0   B
+ httpd-tools                              x86_64 0:2.4.71-1.fc45                     updates                          202.1 KiB
+ iso-codes                                noarch 0:4.20.1-4.fc45                     fedora                            22.3 MiB
+ java-srpm-macros                         noarch 0:1-9.fc45                          fedora                           870.0   B
+ jbigkit-libs                             x86_64 0:2.1-34.fc45                       fedora                           117.2 KiB
+ json-glib                                x86_64 0:1.10.8-11.fc45                    fedora                           596.2 KiB
+ kernel-srpm-macros                       noarch 0:1.0-30.fc45                       fedora                             1.9 KiB
+ lame-libs                                x86_64 0:4.0-1.fc45                        fedora                           918.8 KiB
+ lcms2                                    x86_64 0:2.16-8.fc45                       fedora                           445.8 KiB
+ libICE                                   x86_64 0:1.1.2-5.fc45                      fedora                           198.4 KiB
+ libSM                                    x86_64 0:1.2.5-5.fc45                      fedora                           100.9 KiB
+ libX11                                   x86_64 0:1.8.13-3.fc45                     fedora                             1.3 MiB
+ libX11-common                            noarch 0:1.8.13-3.fc45                     fedora                             1.1 MiB
+ libX11-xcb                               x86_64 0:1.8.13-3.fc45                     fedora                            10.8 KiB
+ libXau                                   x86_64 0:1.0.12-5.fc45                     fedora                            72.8 KiB
+ libXcomposite                            x86_64 0:0.4.6-8.fc45                      fedora                            44.3 KiB
+ libXcursor                               x86_64 0:1.2.3-5.fc45                      fedora                            53.3 KiB
+ libXdamage                               x86_64 0:1.1.6-8.fc45                      fedora                            39.5 KiB
+ libXdmcp                                 x86_64 0:1.1.5-6.fc45                      fedora                            82.1 KiB
+ libXext                                  x86_64 0:1.3.6-6.fc45                      fedora                            89.9 KiB
+ libXfixes                                x86_64 0:6.0.1-8.fc45                      fedora                            30.0 KiB
+ libXfont2                                x86_64 0:2.0.10-1.fc45                     updates                          321.6 KiB
+ libXft                                   x86_64 0:2.3.8-11.fc45                     fedora                           168.3 KiB
+ libXi                                    x86_64 0:1.8.4-1.fc45                      updates                           80.6 KiB
+ libXinerama                              x86_64 0:1.1.5-11.fc45                     fedora                            14.8 KiB
+ libXmu                                   x86_64 0:1.2.1-6.fc45                      fedora                           195.1 KiB
+ libXpm                                   x86_64 0:3.5.19-4.fc45                     fedora                           160.6 KiB
+ libXrandr                                x86_64 0:1.5.4-8.fc45                      fedora                            51.7 KiB
+ libXrender                               x86_64 0:0.9.12-5.fc45                     fedora                            49.9 KiB
+ libXt                                    x86_64 0:1.3.1-5.fc45                      fedora                           437.7 KiB
+ libXtst                                  x86_64 0:1.2.5-5.fc45                      fedora                            33.4 KiB
+ libXv                                    x86_64 0:1.0.13-5.fc45                     fedora                            25.9 KiB
+ libXxf86vm                               x86_64 0:1.1.6-5.fc45                      fedora                            25.1 KiB
+ libaom                                   x86_64 0:3.15.3-1.fc45                     updates                            5.4 MiB
+ libasyncns                               x86_64 0:0.8-35.fc45                       fedora                            59.4 KiB
+ libavif                                  x86_64 0:1.3.0-7.fc45                      fedora                           265.8 KiB
+ libbabeltrace2                           x86_64 0:2.1.2-10.fc45                     fedora                             3.1 MiB
+ libcloudproviders                        x86_64 0:0.4.1-1.fc45                      fedora                           124.0 KiB
+ libdatrie                                x86_64 0:0.2.14-3.fc45                     fedora                            57.7 KiB
+ libdav1d                                 x86_64 0:1.5.5-1.fc45                      updates                            1.8 MiB
+ libdb                                    x86_64 0:5.3.28-68.fc45                    fedora                             1.9 MiB
+ libdecor                                 x86_64 0:0.2.5-3.fc45                      fedora                           172.9 KiB
+ libdisplay-info                          x86_64 0:0.3.0-2.fc45                      fedora                           226.5 KiB
+ libepoxy                                 x86_64 0:1.5.10-13.fc45                    fedora                             1.1 MiB
+ liberation-mono-fonts                    noarch 1:2.1.5-16.fc45                     fedora                             1.2 MiB
+ liberation-narrow-fonts                  noarch 2:1.07.6-20.fc45                    fedora                           519.2 KiB
+ liberation-sans-fonts                    noarch 1:2.1.5-16.fc45                     fedora                             1.6 MiB
+ liberation-serif-fonts                   noarch 1:2.1.5-16.fc45                     fedora                             1.5 MiB
+ libexif                                  x86_64 0:0.6.26-2.fc45                     fedora                             2.9 MiB
+ libfontenc                               x86_64 0:1.1.10-1.fc45                     updates                           70.1 KiB
+ libglvnd                                 x86_64 1:1.7.0-10.fc45                     fedora                           526.1 KiB
+ libglvnd-egl                             x86_64 1:1.7.0-10.fc45                     fedora                            68.6 KiB
+ libglvnd-gles                            x86_64 1:1.7.0-10.fc45                     fedora                            89.7 KiB
+ libglvnd-glx                             x86_64 1:1.7.0-10.fc45                     fedora                           597.1 KiB
+ libgphoto2                               x86_64 0:2.5.33-4.fc45                     fedora                             6.4 MiB
+ libgudev                                 x86_64 0:238-10.fc45                       fedora                            87.6 KiB
+ libgusb                                  x86_64 0:0.4.9-6.fc45                      fedora                           162.0 KiB
+ libheif                                  x86_64 0:1.23.7-1.fc45                     updates                            2.4 MiB
+ libibverbs                               x86_64 0:64.0-3.fc45                       fedora                             1.3 MiB
+ libimagequant                            x86_64 0:4.1.0-3.fc45                      fedora                           678.9 KiB
+ libjpeg-turbo                            x86_64 0:3.1.4.1-2.fc45                    fedora                           821.8 KiB
+ libjxl                                   x86_64 1:0.11.2-3.fc45                     updates                            4.1 MiB
+ liblerc                                  x86_64 0:4.3.0-1.fc45                      updates                          665.2 KiB
+ libmpc                                   x86_64 0:1.4.1-2.fc45                      fedora                           168.8 KiB
+ libnetapi                                x86_64 2:4.25.1-1.fc45                     updates                          479.0 KiB
+ libogg                                   x86_64 2:1.3.6-4.fc45                      fedora                            49.5 KiB
+ libopenjph                               x86_64 0:0.31.0-1.fc45                     fedora                           510.5 KiB
+ libpcap                                  x86_64 14:1.10.7-1.fc45                    fedora                           434.7 KiB
+ libpfm                                   x86_64 0:4.14.1-2.fc45                     updates                            2.4 MiB
+ libpq                                    x86_64 0:18.4-4.fc45                       fedora                             1.1 MiB
+ librsvg2                                 x86_64 0:2.63.4-1.fc45                     updates                            5.0 MiB
+ libsndfile                               x86_64 0:1.2.2-12.fc45                     fedora                           553.9 KiB
+ libsoup3                                 x86_64 0:3.8.1-1.fc45                      updates                            1.2 MiB
+ libstemmer                               x86_64 0:3.1.1-2.fc45                      fedora                           673.5 KiB
+ libthai                                  x86_64 0:0.1.30-3.fc45                     fedora                           800.9 KiB
+ libtheora                                x86_64 1:1.1.1-42.fc45                     fedora                           485.0 KiB
+ libtiff                                  x86_64 0:4.7.2-3.fc45                      updates                          644.5 KiB
+ libtinysparql                            x86_64 0:3.12.0-2.fc45                     fedora                             1.0 MiB
+ libtraceevent                            x86_64 0:1.8.4-6.fc45                      fedora                             1.4 MiB
+ libunwind                                x86_64 0:1.8.3-4.fc45                      fedora                           198.0 KiB
+ libv4l                                   x86_64 0:1.32.0-4.fc45                     fedora                           368.5 KiB
+ libva                                    x86_64 0:2.24.1-2.fc45                     fedora                           346.0 KiB
+ libvarlink                               x86_64 0:24.0.1-4.fc45                     fedora                            84.0 KiB
+ libvisual                                x86_64 1:0.4.2-4.fc44                      fedora                           464.5 KiB
+ libvmaf                                  x86_64 0:3.2.1-1.fc45                      fedora                             1.2 MiB
+ libvorbis                                x86_64 1:1.3.7-21.fc45                     fedora                           837.0 KiB
+ libwayland-client                        x86_64 0:1.26.0-3.fc45                     fedora                            66.0 KiB
+ libwayland-cursor                        x86_64 0:1.26.0-3.fc45                     fedora                            37.2 KiB
+ libwayland-egl                           x86_64 0:1.26.0-3.fc45                     fedora                            12.3 KiB
+ libwbclient                              x86_64 2:4.25.1-1.fc45                     updates                           71.0 KiB
+ libwebp                                  x86_64 0:1.6.0-4.fc45                      fedora                           968.1 KiB
+ libxcb                                   x86_64 0:1.17.0-8.fc45                     fedora                             1.1 MiB
+ libxkbfile                               x86_64 0:1.1.3-6.fc45                      fedora                           201.8 KiB
+ libxshmfence                             x86_64 0:1.3.2-9.fc45                      fedora                            12.3 KiB
+ libyuv                                   x86_64 0:0-0.63.20260213git6067afd.fc45    fedora                           687.7 KiB
+ linkdupes                                x86_64 0:0.7.3-3.fc45                      fedora                           782.1 KiB
+ lksctp-tools                             x86_64 0:1.0.21-4.fc45                     fedora                           254.1 KiB
+ llvm-filesystem                          x86_64 0:23.1.6-1.fc45                     updates                            0.0   B
+ llvm-libs                                x86_64 0:23.1.6-1.fc45                     updates                          146.1 MiB
+ lm_sensors-libs                          x86_64 0:3.6.0-25.fc45                     fedora                            89.7 KiB
+ lockdev                                  x86_64 0:1.0.4-0.55.20111007git.fc45       fedora                            70.2 KiB
+ lua-srpm-macros                          noarch 0:1-18.fc45                         fedora                             1.3 KiB
+ luajit                                   x86_64 0:2.1.1767980792-2.fc45             fedora                             1.4 MiB
+ mailcap                                  noarch 0:2.1.54-11.fc45                    fedora                            86.0 KiB
+ mariadb-connector-c                      x86_64 0:3.4.11-1.fc45                     updates                          514.1 KiB
+ mariadb-connector-c-config               noarch 0:3.4.11-1.fc45                     updates                           26.4 KiB
+ mesa-dri-drivers                         x86_64 0:26.2.8-1.fc45                     updates                           53.3 MiB
+ mesa-filesystem                          x86_64 0:26.2.8-1.fc45                     updates                            3.6 KiB
+ mesa-libEGL                              x86_64 0:26.2.8-1.fc45                     updates                          398.5 KiB
+ mesa-libGL                               x86_64 0:26.2.8-1.fc45                     updates                          378.3 KiB
+ mesa-libgbm                              x86_64 0:26.2.8-1.fc45                     updates                           19.5 KiB
+ meson-srpm-macros                        noarch 0:1.12.1-3.fc45                     updates                            1.7 KiB
+ mingw-binutils-generic                   x86_64 0:2.46.0-2.fc45                     fedora                             5.8 MiB
+ mingw-filesystem-base                    noarch 0:152-1.fc45                        fedora                            36.2 KiB
+ mingw32-wine-gecko                       noarch 0:2.47.4-11.fc45                    fedora                            53.5 MiB
+ mingw64-FAudio                           noarch 0:25.05-5.fc45                      fedora                           532.6 KiB
+ mingw64-SDL3                             noarch 0:3.4.20-1.fc45                     updates                            8.2 MiB
+ mingw64-binutils                         x86_64 0:2.46.0-2.fc45                     fedora                            19.9 MiB
+ mingw64-cpp                              x86_64 0:16.2.1-3.fc45                     updates                           43.9 MiB
+ mingw64-filesystem                       noarch 0:152-1.fc45                        fedora                            11.5 KiB
+ mingw64-lcms2                            noarch 0:2.14-10.fc45                      fedora                           917.9 KiB
+ mingw64-libgcc                           x86_64 0:16.2.1-3.fc45                     updates                            1.4 MiB
+ mingw64-libjpeg-turbo                    noarch 0:3.1.4.1-2.fc45                    fedora                             1.3 MiB
+ mingw64-libpng                           noarch 0:1.6.59-1.fc45                     updates                            1.0 MiB
+ mingw64-libstdc++                        x86_64 0:16.2.1-3.fc45                     updates                           28.3 MiB
+ mingw64-libtiff                          noarch 0:4.7.2-2.fc45                      fedora                             1.5 MiB
+ mingw64-libxml2                          noarch 0:2.12.10-4.fc45                    fedora                             3.0 MiB
+ mingw64-libxslt                          noarch 0:1.1.43-5.fc44                     fedora                           833.7 KiB
+ mingw64-vkd3d                            noarch 0:1.19-2.fc45                       fedora                             3.8 MiB
+ mingw64-win-iconv                        noarch 0:0.0.10-5.fc45                     fedora                            51.8 KiB
+ mingw64-wine-gecko                       noarch 0:2.47.4-11.fc45                    fedora                            50.0 MiB
+ mingw64-winpthreads                      noarch 0:14.0.0-3.fc45                     updates                          345.2 KiB
+ mingw64-winpthreads-static               noarch 0:14.0.0-3.fc45                     updates                          297.7 KiB
+ mingw64-zlib                             noarch 0:1.3.2-2.fc45                      fedora                           323.8 KiB
+ mod_fcgid                                x86_64 0:2.3.9-38.fc45                     fedora                           232.0 KiB
+ mod_perl                                 x86_64 0:2.0.13-14.fc45                    fedora                             6.2 MiB
+ mpg123-libs                              x86_64 0:1.33.6-3.fc45                     fedora                           830.2 KiB
+ mysql-common                             noarch 0:9.7.4-3.fc45                      updates                          454.8 KiB
+ mysql-libs                               x86_64 0:9.7.4-3.fc45                      updates                            6.4 MiB
+ ngtcp2-crypto-gnutls                     x86_64 0:1.22.1-3.fc45                     fedora                            43.5 KiB
+ ninja-build                              x86_64 0:1.13.2-6.fc45                     fedora                           497.5 KiB
+ ocaml-srpm-macros                        noarch 0:11-4.fc45                         fedora                             1.9 KiB
+ odbcinst-generate                        noarch 0:2.3.14-36.fc45                    fedora                            22.5 KiB
+ openblas-srpm-macros                     noarch 0:2-22.fc45                         fedora                           112.0   B
+ openh264                                 x86_64 0:2.6.0-3.fc45                      fedora-cisco-openh264              1.1 MiB
+ openjpeg                                 x86_64 0:2.5.4-5.fc45                      updates                          464.3 KiB
+ opus                                     x86_64 0:1.6-3.fc45                        fedora                           463.7 KiB
+ orc                                      x86_64 0:0.4.41-4.fc45                     fedora                           722.0 KiB
+ package-notes-srpm-macros                noarch 0:0.20-2.fc45                       fedora                             1.6 KiB
+ pango                                    x86_64 0:1.58.2-1.fc45                     fedora                             1.0 MiB
+ pcsc-lite-libs                           x86_64 0:2.5.2-1.fc45                      fedora                            63.8 KiB
+ perl-Algorithm-Diff                      noarch 0:1.2010-16.fc45                    fedora                           107.5 KiB
+ perl-Apache-LogFormat-Compiler           noarch 0:0.36-20.fc45                      fedora                            32.1 KiB
+ perl-Apache-Session                      noarch 0:1.94-17.fc45                      fedora                           173.5 KiB
+ perl-AppConfig                           noarch 0:1.71-35.fc45                      fedora                           188.5 KiB
+ perl-Authen-SASL                         noarch 0:2.2100-1.fc45                     fedora                           133.9 KiB
+ perl-AutoLoader                          noarch 0:5.74-527.fc45                     fedora                            20.6 KiB
+ perl-AutoSplit                           noarch 0:5.74-527.fc45                     fedora                            23.1 KiB
+ perl-B                                   x86_64 0:1.92-527.fc45                     fedora                           513.5 KiB
+ perl-B-Hooks-EndOfScope                  noarch 0:0.28-6.fc45                       fedora                            69.3 KiB
+ perl-BSD-Resource                        x86_64 0:1.291.100-33.fc45                 fedora                            73.4 KiB
+ perl-Benchmark                           noarch 0:1.27-527.fc45                     fedora                            36.4 KiB
+ perl-Business-Hours                      noarch 0:0.13-23.fc45                      fedora                            38.8 KiB
+ perl-CGI                                 noarch 0:5.02-1.fc45                       updates                          586.1 KiB
+ perl-CGI-Compile                         noarch 0:0.27-5.fc45                       fedora                            41.3 KiB
+ perl-CGI-Emulate-PSGI                    noarch 0:0.23-33.fc45                      fedora                            35.5 KiB
+ perl-CGI-PSGI                            noarch 0:0.15-43.fc45                      fedora                            16.1 KiB
+ perl-CHI                                 noarch 0:0.61-14.fc45                      fedora                           213.9 KiB
+ perl-CPAN-Meta-YAML                      noarch 0:0.020-528.fc45                    fedora                            52.1 KiB
+ perl-CSS-Minifier-XS                     x86_64 0:0.15-3.fc45                       fedora                            52.2 KiB
+ perl-CSS-Squish                          noarch 0:0.10-46.fc45                      fedora                            20.0 KiB
+ perl-Cache-Cache                         noarch 0:1.08-34.fc45                      fedora                           170.8 KiB
+ perl-Cache-FastMmap                      x86_64 0:1.63-1.fc45                       fedora                           129.4 KiB
+ perl-Cache-Simple-TimedExpiry            noarch 0:0.27-53.fc45                      fedora                             4.9 KiB
+ perl-Calendar-Simple                     noarch 0:2.1.0-6.fc45                      fedora                            12.9 KiB
+ perl-Carp                                noarch 0:1.54-527.fc45                     fedora                            46.6 KiB
+ perl-Carp-Assert                         noarch 0:0.22-10.fc45                      fedora                            27.1 KiB
+ perl-Carp-Assert-More                    noarch 0:2.9.0-4.fc45                      fedora                            68.2 KiB
+ perl-Class-Accessor                      noarch 0:0.51-25.fc45                      fedora                            40.8 KiB
+ perl-Class-Accessor-Chained              noarch 0:0.01-57.fc45                      fedora                             6.5 KiB
+ perl-Class-Accessor-Lite                 noarch 0:0.08-35.fc45                      fedora                            14.0 KiB
+ perl-Class-Container                     noarch 0:0.13-25.fc45                      fedora                            60.1 KiB
+ perl-Class-Data-Inheritable              noarch 0:0.10-5.fc45                       fedora                             6.3 KiB
+ perl-Class-Inspector                     noarch 0:1.36-21.fc45                      fedora                            57.5 KiB
+ perl-Class-Load                          noarch 0:0.25-30.fc45                      fedora                            42.8 KiB
+ perl-Class-Load-XS                       x86_64 0:0.10-32.fc45                      fedora                            32.0 KiB
+ perl-Class-Method-Modifiers              noarch 0:2.15-9.fc45                       fedora                           102.5 KiB
+ perl-Class-Mix                           noarch 0:0.006-26.fc45                     fedora                            17.6 KiB
+ perl-Class-ReturnValue                   noarch 0:0.55-51.fc45                      fedora                            10.9 KiB
+ perl-Class-Singleton                     noarch 0:1.6-16.fc45                       fedora                            39.7 KiB
+ perl-Class-Struct                        noarch 0:0.68-527.fc45                     fedora                            25.4 KiB
+ perl-Class-Tiny                          noarch 0:1.008-16.fc45                     fedora                            52.9 KiB
+ perl-Class-XSAccessor                    x86_64 0:1.19-42.fc45                      fedora                            98.6 KiB
+ perl-Clone                               x86_64 0:0.51-1.fc45                       updates                           63.6 KiB
+ perl-Clone-PP                            noarch 0:1.09-1.fc45                       fedora                            13.0 KiB
+ perl-Compress-Raw-Bzip2                  x86_64 0:2.224-1.fc45                      fedora                            73.4 KiB
+ perl-Compress-Raw-Zlib                   x86_64 0:2.224-1.fc45                      fedora                           173.4 KiB
+ perl-Convert-ASN1                        noarch 0:0.37-1.fc45                       updates                          181.5 KiB
+ perl-Convert-BinHex                      noarch 0:1.125-33.fc45                     fedora                            97.4 KiB
+ perl-Cookie-Baker                        noarch 0:0.12-8.fc45                       fedora                            31.1 KiB
+ perl-Cpanel-JSON-XS                      x86_64 0:4.83-1.fc45                       updates                          447.4 KiB
+ perl-Crypt-Eksblowfish                   x86_64 0:0.009-48.fc45                     fedora                            81.4 KiB
+ perl-Crypt-URandom                       x86_64 0:0.55-3.fc45                       fedora                            61.1 KiB
+ perl-Crypt-X509                          noarch 0:0.55-9.fc45                       fedora                            61.0 KiB
+ perl-DBD-MySQL                           x86_64 0:5.014-1.fc45                      updates                          367.2 KiB
+ perl-DBD-Pg                              x86_64 0:3.21.2-1.fc45                     fedora                           672.2 KiB
+ perl-DBD-SQLite                          x86_64 0:1.78-4.fc45                       fedora                           575.1 KiB
+ perl-DBI                                 x86_64 0:1.656-1.fc45                      updates                            2.2 MiB
+ perl-DBIx-DBSchema                       noarch 0:0.47-11.fc45                      fedora                           130.0 KiB
+ perl-DBIx-SearchBuilder                  noarch 0:1.86-1.fc45                       updates                          296.1 KiB
+ perl-DB_File                             x86_64 0:1.861-1.fc45                      updates                          189.9 KiB
+ perl-Data-Dump                           noarch 0:1.26-1.fc45                       updates                           50.9 KiB
+ perl-Data-Dumper                         x86_64 0:2.192-528.fc45                    fedora                           115.5 KiB
+ perl-Data-GUID                           noarch 0:0.051-10.fc45                     fedora                            37.1 KiB
+ perl-Data-ICal                           noarch 0:0.24-20.fc45                      fedora                           111.3 KiB
+ perl-Data-OptList                        noarch 0:0.115-1.fc45                      fedora                            51.7 KiB
+ perl-Data-Page                           noarch 0:2.03-21.fc45                      fedora                            31.0 KiB
+ perl-Data-Page-Pageset                   noarch 0:1.02-31.fc45                      fedora                            10.5 KiB
+ perl-Data-Perl                           noarch 0:0.002011-19.fc45                  fedora                            89.2 KiB
+ perl-Data-Section-Simple                 noarch 0:0.07-35.fc45                      fedora                            27.0 KiB
+ perl-Data-UUID                           x86_64 0:1.227-9.fc45                      fedora                            37.7 KiB
+ perl-Date-ISO8601                        noarch 0:0.005-25.fc45                     fedora                            24.5 KiB
+ perl-DateTime                            x86_64 2:1.67-1.fc45                       fedora                           382.2 KiB
+ perl-DateTime-Calendar-Julian            noarch 0:0.107-13.fc45                     fedora                            32.8 KiB
+ perl-DateTime-Format-Mail                noarch 1:0.403-29.fc45                     fedora                            39.9 KiB
+ perl-DateTime-Format-Natural             noarch 0:1.27-2.fc45                       fedora                           321.4 KiB
+ perl-DateTime-Format-W3CDTF              noarch 0:0.09-1.fc45                       fedora                            32.4 KiB
+ perl-DateTime-HiRes                      noarch 0:0.04-11.fc45                      fedora                            27.5 KiB
+ perl-DateTime-Locale                     noarch 0:1.47-1.fc45                       updates                           23.5 MiB
+ perl-DateTime-TimeZone                   noarch 0:2.72-1.fc45                       updates                            6.2 MiB
+ perl-DateTime-TimeZone-SystemV           noarch 0:0.010-26.fc45                     fedora                            28.4 KiB
+ perl-DateTime-TimeZone-Tzfile            noarch 0:0.011-26.fc45                     fedora                            24.6 KiB
+ perl-Devel-CallChecker                   x86_64 0:0.010-1.fc45                      fedora                            33.3 KiB
+ perl-Devel-Caller                        x86_64 0:2.07-13.fc45                      fedora                            23.1 KiB
+ perl-Devel-GlobalDestruction             noarch 0:0.14-29.fc45                      fedora                            16.6 KiB
+ perl-Devel-LexAlias                      x86_64 0:0.05-44.fc45                      fedora                            15.0 KiB
+ perl-Devel-OverloadInfo                  noarch 0:0.008-3.fc45                      fedora                            30.9 KiB
+ perl-Devel-PartialDump                   noarch 0:0.20-26.fc45                      fedora                            42.0 KiB
+ perl-Devel-StackTrace                    noarch 1:2.05-8.fc45                       fedora                            48.9 KiB
+ perl-Devel-StackTrace-AsHTML             noarch 0:0.15-30.fc45                      fedora                            71.6 KiB
+ perl-Digest                              noarch 0:1.20-527.fc45                     fedora                            35.2 KiB
+ perl-Digest-HMAC                         noarch 0:1.05-5.fc45                       fedora                            29.5 KiB
+ perl-Digest-JHash                        x86_64 0:0.10-35.fc45                      fedora                            17.6 KiB
+ perl-Digest-MD5                          x86_64 0:2.59-527.fc45                     fedora                            59.5 KiB
+ perl-Digest-SHA                          x86_64 1:6.04-528.fc45                     fedora                           112.3 KiB
+ perl-DirHandle                           noarch 0:1.05-527.fc45                     fedora                             3.4 KiB
+ perl-Dist-CheckConflicts                 noarch 0:0.11-35.fc45                      fedora                            31.7 KiB
+ perl-DynaLoader                          x86_64 0:1.57-527.fc45                     fedora                            32.1 KiB
+ perl-DynaLoader-Functions                noarch 0:0.004-9.fc45                      fedora                            19.7 KiB
+ perl-Email-Abstract                      noarch 0:3.010-8.fc45                      fedora                            59.6 KiB
+ perl-Email-Address                       noarch 0:1.913-10.fc45                     fedora                           122.6 KiB
+ perl-Email-Address-List                  noarch 0:0.07-2.fc45                       fedora                            22.9 KiB
+ perl-Email-Address-XS                    x86_64 0:1.05-14.fc45                      fedora                            69.5 KiB
+ perl-Email-Date-Format                   noarch 0:1.008-9.fc45                      fedora                            24.8 KiB
+ perl-Email-MIME                          noarch 0:1.954-6.fc45                      fedora                           122.9 KiB
+ perl-Email-MIME-ContentType              noarch 0:1.028-10.fc45                     fedora                            46.3 KiB
+ perl-Email-MIME-Encodings                noarch 0:1.317-9.fc45                      fedora                            25.6 KiB
+ perl-Email-MessageID                     noarch 0:1.408-9.fc45                      fedora                            28.0 KiB
+ perl-Email-Simple                        noarch 0:2.218-10.fc45                     fedora                            68.5 KiB
+ perl-Encode                              x86_64 4:3.24-527.fc45                     fedora                             4.7 MiB
+ perl-Encode-Detect                       x86_64 0:1.01-54.fc45                      fedora                           177.0 KiB
+ perl-Encode-HanExtra                     x86_64 0:0.23-50.fc45                      fedora                             5.1 MiB
+ perl-Encode-Locale                       noarch 0:1.05-34.fc45                      fedora                            19.0 KiB
+ perl-English                             noarch 0:1.12-527.fc45                     fedora                             6.2 KiB
+ perl-Errno                               x86_64 0:1.39-527.fc45                     fedora                             8.4 KiB
+ perl-Error                               noarch 1:0.17030-4.fc45                    fedora                            76.8 KiB
+ perl-Eval-Closure                        noarch 0:0.14-28.fc45                      fedora                            33.3 KiB
+ perl-Exception-Class                     noarch 0:1.46-1.fc45                       fedora                            95.8 KiB
+ perl-Expect                              noarch 0:1.38-6.fc45                       fedora                           171.5 KiB
+ perl-Expect-Simple                       noarch 0:0.04-51.fc45                      fedora                            36.2 KiB
+ perl-Exporter                            noarch 0:5.79-527.fc45                     fedora                            54.2 KiB
+ perl-Exporter-Tiny                       noarch 0:1.006003-3.fc45                   fedora                            90.2 KiB
+ perl-ExtUtils-Command                    noarch 2:7.78-527.fc45                     fedora                             9.6 KiB
+ perl-ExtUtils-Install                    noarch 0:2.22-527.fc45                     fedora                            85.5 KiB
+ perl-ExtUtils-MakeMaker                  noarch 2:7.78-527.fc45                     fedora                           740.0 KiB
+ perl-ExtUtils-Manifest                   noarch 1:1.75-527.fc45                     fedora                            84.8 KiB
+ perl-ExtUtils-ParseXS                    noarch 1:3.64-1.fc45                       fedora                           723.3 KiB
+ perl-FCGI                                x86_64 1:0.82-20.fc45                      fedora                            93.1 KiB
+ perl-FCGI-ProcManager                    noarch 0:0.28-28.fc45                      fedora                            63.5 KiB
+ perl-Fcntl                               x86_64 0:1.20-527.fc45                     fedora                            44.7 KiB
+ perl-File-Basename                       noarch 0:2.86-527.fc45                     fedora                            14.0 KiB
+ perl-File-Compare                        noarch 0:1.100.800-527.fc45                fedora                             5.6 KiB
+ perl-File-Copy                           noarch 0:2.43-527.fc45                     fedora                            19.6 KiB
+ perl-File-Find                           noarch 0:1.44-527.fc45                     fedora                            42.0 KiB
+ perl-File-Listing                        noarch 0:6.16-8.fc45                       fedora                            41.2 KiB
+ perl-File-Path                           noarch 0:2.18-527.fc45                     fedora                            63.4 KiB
+ perl-File-ShareDir                       noarch 0:1.118-16.fc45                     fedora                            56.2 KiB
+ perl-File-Temp                           noarch 1:0.231.200-527.fc45                fedora                           163.7 KiB
+ perl-File-Which                          noarch 0:1.27-16.fc45                      fedora                            30.4 KiB
+ perl-File-pushd                          noarch 0:1.016-25.fc45                     fedora                            35.6 KiB
+ perl-File-stat                           noarch 0:1.15-527.fc45                     fedora                            13.7 KiB
+ perl-FileHandle                          noarch 0:2.05-527.fc45                     fedora                             9.4 KiB
+ perl-Filesys-Notify-Simple               noarch 0:0.14-20.fc45                      fedora                            12.9 KiB
+ perl-Filter                              x86_64 2:1.65-527.fc45                     fedora                           156.3 KiB
+ perl-Filter-Simple                       noarch 0:0.97-527.fc45                     fedora                            50.9 KiB
+ perl-FindBin                             noarch 0:1.54-527.fc45                     fedora                             6.8 KiB
+ perl-Font-AFM                            noarch 0:1.20-53.fc45                      fedora                            44.8 KiB
+ perl-GD                                  x86_64 0:2.86-3.fc45                       fedora                           399.3 KiB
+ perl-GDGraph                             noarch 1:1.56-11.fc45                      fedora                           428.2 KiB
+ perl-GDTextUtil                          noarch 0:0.86-61.fc45                      fedora                            62.0 KiB
+ perl-GSSAPI                              x86_64 0:0.28-53.fc45                      fedora                           120.6 KiB
+ perl-Geography-Countries                 noarch 0:2009041301-45.fc45                fedora                            27.2 KiB
+ perl-Getopt-Long                         noarch 1:2.58-527.fc45                     fedora                           144.5 KiB
+ perl-Getopt-Std                          noarch 0:1.15-527.fc45                     fedora                            12.5 KiB
+ perl-GnuPG-Interface                     noarch 0:1.07-2.fc45                       fedora                           163.4 KiB
+ perl-Graph                               noarch 0:0.97.35-3.fc45                    fedora                           310.0 KiB
+ perl-GraphViz2                           noarch 0:2.67-11.fc45                      fedora                           209.3 KiB
+ perl-HTML-Form                           noarch 0:6.13-4.fc45                       fedora                            87.4 KiB
+ perl-HTML-FormatText-WithLinks           noarch 0:0.15-33.fc45                      fedora                            17.5 KiB
+ perl-HTML-FormatText-WithLinks-AndTables noarch 0:0.07-30.fc45                      fedora                            28.8 KiB
+ perl-HTML-Formatter                      noarch 0:2.16-32.fc45                      fedora                           128.6 KiB
+ perl-HTML-Gumbo                          x86_64 0:0.20-1.fc45                       fedora                            59.8 KiB
+ perl-HTML-Mason                          noarch 1:1.60-10.fc45                      fedora                           898.8 KiB
+ perl-HTML-Mason-PSGIHandler              noarch 0:0.53-39.fc45                      fedora                            26.4 KiB
+ perl-HTML-Parser                         x86_64 0:3.87-1.fc45                       updates                          280.9 KiB
+ perl-HTML-Quoted                         noarch 0:0.04-39.fc45                      fedora                            12.3 KiB
+ perl-HTML-RewriteAttributes              noarch 0:0.06-6.fc45                       fedora                            20.9 KiB
+ perl-HTML-Scrubber                       noarch 0:0.19-20.fc45                      fedora                            65.2 KiB
+ perl-HTML-Tagset                         noarch 0:3.24-6.fc45                       fedora                            18.7 KiB
+ perl-HTML-Tree                           noarch 1:5.07-31.fc45                      fedora                           474.8 KiB
+ perl-HTTP-Cookies                        noarch 0:6.12-1.fc45                       fedora                            80.0 KiB
+ perl-HTTP-Date                           noarch 0:6.08-2.fc45                       fedora                            44.3 KiB
+ perl-HTTP-Entity-Parser                  noarch 0:0.25-17.fc45                      fedora                            50.0 KiB
+ perl-HTTP-Headers-ActionPack             noarch 0:0.10-1.fc45                       updates                          148.6 KiB
+ perl-HTTP-Headers-Fast                   noarch 0:0.22-22.fc45                      fedora                            41.7 KiB
+ perl-HTTP-Message                        noarch 0:7.04-1.fc45                       fedora                           216.6 KiB
+ perl-HTTP-MultiPartParser                noarch 0:0.02-28.fc45                      fedora                            21.9 KiB
+ perl-HTTP-Negotiate                      noarch 0:6.01-43.fc45                      fedora                            27.6 KiB
+ perl-HTTP-Tiny                           noarch 0:0.096-528.fc45                    fedora                           162.4 KiB
+ perl-Hash-Case                           noarch 0:1.70.0-2.fc45                     fedora                            25.7 KiB
+ perl-Hash-MoreUtils                      noarch 0:0.06-25.fc45                      fedora                            24.5 KiB
+ perl-Hash-MultiValue                     noarch 0:0.16-35.fc45                      fedora                            47.6 KiB
+ perl-Hash-Ordered                        noarch 0:0.014-9.fc45                      fedora                            91.8 KiB
+ perl-Hash-Util                           x86_64 0:0.32-527.fc45                     fedora                            54.9 KiB
+ perl-Hash-Util-FieldHash                 x86_64 0:1.27-527.fc45                     fedora                            62.5 KiB
+ perl-Heap                                noarch 0:0.80-50.fc45                      fedora                            63.1 KiB
+ perl-I18N-LangTags                       noarch 0:0.45-527.fc45                     fedora                            82.4 KiB
+ perl-I18N-Langinfo                       x86_64 0:0.24-527.fc45                     fedora                            38.6 KiB
+ perl-IO                                  x86_64 0:1.56-527.fc45                     fedora                           147.3 KiB
+ perl-IO-Compress                         noarch 0:2.224-1.fc45                      fedora                             1.0 MiB
+ perl-IO-HTML                             noarch 0:1.004-17.fc45                     fedora                            45.2 KiB
+ perl-IO-Handle-Util                      noarch 0:0.02-23.fc45                      fedora                            38.8 KiB
+ perl-IO-Socket-IP                        noarch 0:0.44-527.fc45                     fedora                           100.5 KiB
+ perl-IO-Socket-SSL                       noarch 0:2.099-2.fc45                      fedora                           726.9 KiB
+ perl-IO-String                           noarch 0:1.08-55.fc45                      fedora                            16.8 KiB
+ perl-IO-Tty                              x86_64 0:1.31-4.fc45                       fedora                           103.6 KiB
+ perl-IO-stringy                          noarch 0:2.113-19.fc45                     fedora                           125.2 KiB
+ perl-IPC-Open3                           noarch 0:1.24-527.fc45                     fedora                            27.7 KiB
+ perl-IPC-Run3                            noarch 0:0.049-6.fc45                      fedora                            60.3 KiB
+ perl-IPC-ShareLite                       x86_64 0:0.17-53.fc45                      fedora                            50.8 KiB
+ perl-IPC-Signal                          noarch 0:1.00-46.fc45                      fedora                             5.4 KiB
+ perl-IPC-SysV                            x86_64 0:2.09-527.fc45                     fedora                            73.7 KiB
+ perl-Image-Base                          noarch 0:1.17-34.fc45                      fedora                            35.3 KiB
+ perl-Image-Info                          noarch 0:1.45-5.fc45                       fedora                           172.2 KiB
+ perl-Image-Xbm                           noarch 0:1.11-5.fc45                       fedora                            33.4 KiB
+ perl-Image-Xpm                           noarch 0:1.13-29.fc45                      fedora                            27.2 KiB
+ perl-Import-Into                         noarch 0:1.002005-31.fc45                  fedora                            20.0 KiB
+ perl-JSON                                noarch 0:4.11-2.fc45                       fedora                           267.9 KiB
+ perl-JSON-MaybeXS                        noarch 0:1.004008-6.fc45                   fedora                            45.8 KiB
+ perl-JSON-PP                             noarch 1:4.18-3.fc45                       fedora                           142.7 KiB
+ perl-JSON-XS                             x86_64 1:4.06-1.fc45                       updates                          271.2 KiB
+ perl-JavaScript-Minifier-XS              x86_64 0:0.16-3.fc45                       fedora                            55.1 KiB
+ perl-LDAP                                noarch 1:0.68-18.fc45                      fedora                           938.1 KiB
+ perl-LWP-MediaTypes                      noarch 0:6.05-1.fc45                       fedora                            80.4 KiB
+ perl-Lingua-EN-Sentence                  noarch 0:0.34-9.fc45                       fedora                            41.8 KiB
+ perl-Linux-Inotify2                      x86_64 0:2.3-17.fc45                       fedora                            52.7 KiB
+ perl-Linux-Pid                           x86_64 0:0.04-63.fc45                      fedora                            14.3 KiB
+ perl-List-MoreUtils                      noarch 0:0.430-16.fc45                     fedora                           162.6 KiB
+ perl-List-MoreUtils-XS                   x86_64 0:0.430-21.fc45                     fedora                           162.5 KiB
+ perl-Locale-Maketext                     noarch 0:1.33-527.fc45                     fedora                           171.2 KiB
+ perl-Locale-Maketext-Fuzzy               noarch 0:0.11-35.fc45                      fedora                            20.4 KiB
+ perl-Locale-Maketext-Lexicon             noarch 0:1.00-38.fc45                      fedora                           299.8 KiB
+ perl-Locale-PO                           noarch 0:0.27-32.fc45                      fedora                            32.0 KiB
+ perl-Log-Any                             noarch 0:1.720-2.fc45                      fedora                           189.6 KiB
+ perl-Log-Dispatch                        noarch 0:2.71-9.fc45                       fedora                           143.0 KiB
+ perl-Log-Dispatch-Perl                   noarch 0:0.05-19.fc45                      fedora                            28.7 KiB
+ perl-Log-Report                          noarch 0:1.46-2.fc45                       fedora                           278.6 KiB
+ perl-Log-Report-Optional                 noarch 0:1.08-3.fc45                       fedora                            39.1 KiB
+ perl-MIME-Base32                         noarch 0:1.303-26.fc45                     fedora                            30.7 KiB
+ perl-MIME-Base64                         x86_64 0:3.16-527.fc45                     fedora                            41.9 KiB
+ perl-MIME-Charset                        noarch 0:1.013.1-11.fc45                   fedora                           104.4 KiB
+ perl-MIME-Lite                           noarch 0:3.038-2.fc45                      fedora                           234.0 KiB
+ perl-MIME-Types                          noarch 0:2.30-3.fc45                       fedora                           190.9 KiB
+ perl-MIME-tools                          noarch 0:5.523-1.fc45                      updates                          523.3 KiB
+ perl-MRO-Compat                          noarch 0:0.15-14.fc45                      fedora                            43.0 KiB
+ perl-Mail-Message                        noarch 0:4.05-2.fc45                       fedora                             1.1 MiB
+ perl-Mail-POP3Client                     noarch 0:2.21-13.fc45                      fedora                            60.3 KiB
+ perl-Mail-Sender                         noarch 1:0.903-29.fc45                     fedora                           160.6 KiB
+ perl-Mail-Sendmail                       noarch 0:0.83-2.fc45                       fedora                            66.1 KiB
+ perl-Mail-Transport                      noarch 0:4.01-3.fc45                       fedora                            98.3 KiB
+ perl-MailTools                           noarch 0:2.22-5.fc45                       fedora                           203.5 KiB
+ perl-Math-BigInt                         noarch 1:2.0050.03-527.fc45                fedora                             1.1 MiB
+ perl-Math-Complex                        noarch 0:1.63-527.fc45                     fedora                            85.1 KiB
+ perl-Module-Implementation               noarch 0:0.09-44.fc45                      fedora                            24.7 KiB
+ perl-Module-Load                         noarch 1:0.36-527.fc45                     fedora                            14.9 KiB
+ perl-Module-Pluggable                    noarch 2:6.4-1.fc45                        fedora                            76.6 KiB
+ perl-Module-Refresh                      noarch 0:0.18-13.fc45                      fedora                             9.8 KiB
+ perl-Module-Runtime                      noarch 0:0.018-4.fc45                      fedora                            63.1 KiB
+ perl-Module-Runtime-Conflicts            noarch 0:0.003-29.fc45                     fedora                            26.4 KiB
+ perl-Module-Versions-Report              noarch 0:1.06-51.fc45                      fedora                            11.8 KiB
+ perl-Mojolicious                         noarch 0:9.48-2.fc45                       fedora                             2.9 MiB
+ perl-Moo                                 noarch 0:2.005005-12.fc45                  fedora                           168.5 KiB
+ perl-MooX-HandlesVia                     noarch 0:0.001009-17.fc45                  fedora                            43.1 KiB
+ perl-MooX-TypeTiny                       noarch 0:0.002003-15.fc45                  fedora                            25.1 KiB
+ perl-MooX-Types-MooseLike                noarch 0:0.29-32.fc45                      fedora                            40.6 KiB
+ perl-MooX-Types-MooseLike-Numeric        noarch 0:1.03-30.fc45                      fedora                             6.6 KiB
+ perl-MooX-late                           noarch 0:0.100-13.fc45                     fedora                            35.1 KiB
+ perl-Moose                               x86_64 0:2.4001-1.fc45                     updates                            3.4 MiB
+ perl-MooseX-NonMoose                     noarch 0:0.27-5.fc45                       fedora                            59.5 KiB
+ perl-MooseX-Role-Parameterized           noarch 0:1.11-20.fc45                      fedora                           130.9 KiB
+ perl-Mouse                               x86_64 0:2.6.2-4.fc45                      fedora                             1.0 MiB
+ perl-NTLM                                noarch 0:1.09-43.fc45                      fedora                            31.2 KiB
+ perl-Net-CIDR                            noarch 0:0.27-3.fc45                       fedora                            32.2 KiB
+ perl-Net-HTTP                            noarch 0:6.24-3.fc45                       fedora                            76.1 KiB
+ perl-Net-IP                              noarch 0:1.26-38.fc45                      fedora                            89.1 KiB
+ perl-Net-LDAP-SID                        noarch 0:0.001-29.fc45                     fedora                            10.8 KiB
+ perl-Net-LDAP-Server                     noarch 0:0.43-30.fc45                      fedora                            16.6 KiB
+ perl-Net-LDAP-Server-Test                noarch 0:0.22-29.fc45                      fedora                            38.4 KiB
+ perl-Net-SMTP-SSL                        noarch 0:1.04-29.fc45                      fedora                             4.2 KiB
+ perl-Net-SSLeay                          x86_64 0:1.96-5.fc45                       fedora                             1.3 MiB
+ perl-Object-Pad                          x86_64 0:0.825-4.fc45                      fedora                           403.1 KiB
+ perl-Opcode                              x86_64 0:1.71-527.fc45                     fedora                            48.5 KiB
+ perl-POSIX                               x86_64 0:2.26-527.fc45                     fedora                           229.3 KiB
+ perl-POSIX-strftime-Compiler             noarch 0:0.46-8.fc45                       fedora                            39.1 KiB
+ perl-PPI                                 noarch 0:1.291-2.fc45                      fedora                           713.2 KiB
+ perl-Package-DeprecationManager          noarch 0:0.18-9.fc45                       fedora                            38.7 KiB
+ perl-Package-Generator                   noarch 0:1.106-36.fc45                     fedora                            29.9 KiB
+ perl-Package-Stash                       noarch 0:0.40-12.fc45                      fedora                            55.9 KiB
+ perl-Package-Stash-XS                    x86_64 0:0.32-1.fc45                       updates                           66.7 KiB
+ perl-PadWalker                           x86_64 0:2.5-21.fc45                       fedora                            40.9 KiB
+ perl-Parallel-Prefork                    noarch 0:0.18-32.fc45                      fedora                            28.5 KiB
+ perl-Params-Classify                     x86_64 0:0.015-30.fc45                     fedora                            51.4 KiB
+ perl-Params-SomeUtil                     x86_64 0:1.12-1.fc45                       fedora                           100.5 KiB
+ perl-Params-Util                         x86_64 0:1.102-22.fc45                     fedora                            58.4 KiB
+ perl-Params-Validate                     x86_64 0:1.31-15.fc45                      fedora                           148.8 KiB
+ perl-Params-ValidationCompiler           noarch 0:0.31-10.fc45                      fedora                            91.1 KiB
+ perl-Path-Dispatcher                     noarch 0:1.08-14.fc45                      fedora                           118.9 KiB
+ perl-PathTools                           x86_64 0:3.95-527.fc45                     fedora                           180.0 KiB
+ perl-PerlIO-eol                          x86_64 0:0.19-13.fc45                      fedora                            54.2 KiB
+ perl-Plack                               noarch 0:1.0057-1.fc45                     updates                          423.5 KiB
+ perl-Plack-Handler-Apache2               noarch 0:1.0057-1.fc45                     updates                           15.9 KiB
+ perl-Plack-Handler-FCGI                  noarch 0:1.0057-1.fc45                     updates                           18.8 KiB
+ perl-Plack-Middleware-Test-StashWarnings noarch 0:0.08-37.fc45                      fedora                             9.7 KiB
+ perl-Pod-Escapes                         noarch 1:1.07-527.fc45                     fedora                            24.9 KiB
+ perl-Pod-POM                             noarch 0:2.01-33.fc45                      fedora                           180.2 KiB
+ perl-Pod-Perldoc                         noarch 0:3.28.01-527.fc45                  fedora                           163.8 KiB
+ perl-Pod-Simple                          noarch 1:3.48-527.fc45                     fedora                           565.2 KiB
+ perl-Pod-Usage                           noarch 4:2.05-527.fc45                     fedora                            86.3 KiB
+ perl-Proc-Wait3                          x86_64 0:0.05-39.fc45                      fedora                            34.0 KiB
+ perl-RT-Test                             noarch 0:5.0.10-1.fc45                     updates                          156.8 KiB
+ perl-Ref-Util                            noarch 0:0.204-25.fc45                     fedora                            31.5 KiB
+ perl-Ref-Util-XS                         x86_64 0:0.117-30.fc45                     fedora                            42.0 KiB
+ perl-Regexp-Common                       noarch 0:2024080801-5.fc45                 fedora                           462.2 KiB
+ perl-Regexp-Common-net-CIDR              noarch 0:0.03-32.fc45                      fedora                             3.1 KiB
+ perl-Regexp-IPv6                         noarch 0:0.03-44.fc45                      fedora                             4.1 KiB
+ perl-Role-Basic                          noarch 0:0.16-4.fc45                       fedora                            57.6 KiB
+ perl-Role-Tiny                           noarch 0:2.002005-2.fc45                   fedora                            63.4 KiB
+ perl-Safe                                noarch 0:2.47-527.fc45                     fedora                            30.7 KiB
+ perl-Safe-Isa                            noarch 0:1.000010-24.fc45                  fedora                            13.4 KiB
+ perl-Scalar-List-Utils                   x86_64 5:1.70-527.fc45                     fedora                           144.8 KiB
+ perl-Scope-Guard                         noarch 0:0.21-32.fc45                      fedora                            15.3 KiB
+ perl-Scope-Upper                         x86_64 0:0.35-1.fc45                       updates                          132.8 KiB
+ perl-SelectSaver                         noarch 0:1.03-527.fc45                     fedora                             2.1 KiB
+ perl-Server-Starter                      noarch 0:0.35-21.fc45                      fedora                            45.9 KiB
+ perl-Set-IntSpan                         noarch 0:1.19-39.fc45                      fedora                            63.0 KiB
+ perl-Set-Object                          x86_64 0:1.43-3.fc45                       fedora                           103.5 KiB
+ perl-Set-Tiny                            noarch 0:0.06-6.fc45                       fedora                            19.0 KiB
+ perl-Signal-Mask                         noarch 0:0.009-1.fc45                      fedora                            28.7 KiB
+ perl-Socket                              x86_64 4:2.043-1.fc45                      fedora                           121.7 KiB
+ perl-Specio                              noarch 0:0.53-3.fc45                       fedora                           333.4 KiB
+ perl-Starlet                             noarch 0:0.33-1.fc45                       updates                           37.3 KiB
+ perl-Storable                            x86_64 1:3.41-527.fc45                     fedora                           234.9 KiB
+ perl-Stream-Buffered                     noarch 0:0.03-35.fc45                      fedora                             6.0 KiB
+ perl-String-Print                        noarch 0:1.02-3.fc45                       fedora                            71.4 KiB
+ perl-String-RewritePrefix                noarch 0:0.009-10.fc45                     fedora                            26.1 KiB
+ perl-String-ShellQuote                   noarch 0:1.04-48.fc45                      fedora                            15.2 KiB
+ perl-Sub-Exporter                        noarch 0:0.992-1.fc45                      fedora                           194.6 KiB
+ perl-Sub-Exporter-Progressive            noarch 0:0.001013-29.fc45                  fedora                            27.3 KiB
+ perl-Sub-HandlesVia                      noarch 0:0.053005-2.fc45                   fedora                           523.6 KiB
+ perl-Sub-Install                         noarch 0:0.929-10.fc45                     fedora                            35.9 KiB
+ perl-Sub-Name                            x86_64 0:0.28-7.fc45                       fedora                            48.8 KiB
+ perl-Sub-Quote                           noarch 0:2.006009-3.fc45                   fedora                            67.1 KiB
+ perl-Sub-Uplevel                         noarch 1:0.2800-27.fc45                    fedora                            53.3 KiB
+ perl-Symbol                              noarch 0:1.09-527.fc45                     fedora                             6.8 KiB
+ perl-Symbol-Global-Name                  noarch 0:0.05-37.fc45                      fedora                             5.9 KiB
+ perl-Sys-Hostname                        x86_64 0:1.25-527.fc45                     fedora                            15.7 KiB
+ perl-Sys-Hostname-Long                   noarch 0:1.5-34.fc45                       fedora                            15.1 KiB
+ perl-Sys-Syslog                          x86_64 0:0.36-528.fc45                     fedora                            94.5 KiB
+ perl-Task-Weaken                         noarch 0:1.06-24.fc45                      fedora                            27.5 KiB
+ perl-TeX-Hyphen                          noarch 0:1.18-28.fc45                      fedora                            54.5 KiB
+ perl-Template-Toolkit                    x86_64 0:3.106-3.fc45                      fedora                             6.2 MiB
+ perl-Term-ANSIColor                      noarch 0:5.01-527.fc45                     fedora                            97.5 KiB
+ perl-Term-Cap                            noarch 0:1.18-527.fc45                     fedora                            29.3 KiB
+ perl-Term-ReadLine                       noarch 0:1.17-527.fc45                     fedora                            17.3 KiB
+ perl-Term-Table                          noarch 0:0.028-527.fc45                    fedora                            78.4 KiB
+ perl-TermReadKey                         x86_64 0:2.38-29.fc45                      fedora                            63.8 KiB
+ perl-Test-Deep                           noarch 0:1.205-4.fc45                      fedora                           265.7 KiB
+ perl-Test-Email                          noarch 0:0.07-36.fc45                      fedora                            23.0 KiB
+ perl-Test-Expect                         noarch 0:0.34-28.fc45                      fedora                             9.4 KiB
+ perl-Test-Harness                        noarch 1:3.52-528.fc45                     fedora                           560.9 KiB
+ perl-Test-LongString                     noarch 0:0.17-34.fc45                      fedora                            17.5 KiB
+ perl-Test-MockTime                       noarch 0:0.17-25.fc45                      fedora                            10.8 KiB
+ perl-Test-MockTime-HiRes                 noarch 0:0.08-10.fc45                      fedora                            24.8 KiB
+ perl-Test-NoWarnings                     noarch 0:1.06-13.fc45                      fedora                            46.4 KiB
+ perl-Test-Simple                         noarch 3:1.302225-1.fc45                   fedora                             1.8 MiB
+ perl-Test-WWW-Mechanize                  noarch 0:1.60-10.fc45                      fedora                            84.9 KiB
+ perl-Test-WWW-Mechanize-PSGI             noarch 0:0.39-22.fc45                      fedora                            38.0 KiB
+ perl-Test-Warn                           noarch 0:0.37-10.fc45                      fedora                            27.2 KiB
+ perl-Text-Autoformat                     noarch 0:1.750000-20.fc45                  fedora                            87.3 KiB
+ perl-Text-Balanced                       noarch 0:2.08-1.fc45                       updates                          113.9 KiB
+ perl-Text-Haml                           noarch 0:0.990118-29.fc45                  fedora                            56.6 KiB
+ perl-Text-ParseWords                     noarch 0:3.31-527.fc45                     fedora                            13.6 KiB
+ perl-Text-Password-Pronounceable         noarch 0:0.30-41.fc45                      fedora                            11.7 KiB
+ perl-Text-Quoted                         noarch 0:2.10-23.fc45                      fedora                            14.3 KiB
+ perl-Text-Reform                         noarch 0:1.20-44.fc45                      fedora                            83.2 KiB
+ perl-Text-Soundex                        x86_64 0:3.05-38.fc45                      fedora                            46.6 KiB
+ perl-Text-Tabs+Wrap                      noarch 0:2024.001-527.fc45                 fedora                            22.6 KiB
+ perl-Text-Template                       noarch 0:1.61-10.fc45                      fedora                           112.4 KiB
+ perl-Text-Unidecode                      noarch 0:1.30-29.fc45                      fedora                           448.7 KiB
+ perl-Text-WikiFormat                     noarch 0:0.81-33.fc45                      fedora                            62.1 KiB
+ perl-Text-WordDiff                       noarch 0:0.09-23.fc45                      fedora                            65.9 KiB
+ perl-Text-Wrapper                        noarch 0:1.05-37.fc45                      fedora                            31.1 KiB
+ perl-Text-vFile-asData                   noarch 0:0.08-41.fc45                      fedora                            12.8 KiB
+ perl-Tie                                 noarch 0:4.6-527.fc45                      fedora                            32.1 KiB
+ perl-Tie-IxHash                          noarch 0:1.23-43.fc45                      fedora                            19.6 KiB
+ perl-Tie-RefHash                         noarch 0:1.41-527.fc45                     fedora                            35.9 KiB
+ perl-Time-Duration                       noarch 0:1.21-21.fc45                      fedora                            38.7 KiB
+ perl-Time-Duration-Parse                 noarch 0:0.16-15.fc45                      fedora                            26.5 KiB
+ perl-Time-HiRes                          x86_64 4:1.9780-527.fc45                   fedora                           115.6 KiB
+ perl-Time-Local                          noarch 2:1.350-527.fc45                    fedora                            69.0 KiB
+ perl-Time-ParseDate                      noarch 0:2026.033-2.fc45                   fedora                            74.8 KiB
+ perl-Time-Piece                          x86_64 0:1.4100-527.fc45                   fedora                            88.7 KiB
+ perl-TimeDate                            noarch 1:2.35-2.fc45                       fedora                           189.8 KiB
+ perl-Tree-Simple                         noarch 0:1.34-17.fc45                      fedora                           103.6 KiB
+ perl-Try-Tiny                            noarch 0:0.32-5.fc45                       fedora                            67.3 KiB
+ perl-Type-Tiny                           noarch 0:2.010001-3.fc45                   fedora                             1.0 MiB
+ perl-Types-Serialiser                    noarch 0:1.01-16.fc45                      fedora                            22.9 KiB
+ perl-URI                                 noarch 0:5.40-1.fc45                       updates                          278.2 KiB
+ perl-Unicode-LineBreak                   x86_64 0:2019.001-28.fc45                  fedora                           259.5 KiB
+ perl-Unicode-Normalize                   x86_64 0:1.32-527.fc45                     fedora                           486.1 KiB
+ perl-User-Identity                       noarch 0:4.00-3.fc45                       fedora                           156.4 KiB
+ perl-Variable-Magic                      x86_64 0:0.65-1.fc45                       fedora                           127.3 KiB
+ perl-WWW-Form-UrlEncoded                 noarch 0:0.26-21.fc45                      fedora                            36.5 KiB
+ perl-WWW-Mechanize                       noarch 0:2.22-2.fc45                       fedora                           307.1 KiB
+ perl-WWW-RobotRules                      noarch 0:6.03-3.fc45                       fedora                            41.1 KiB
+ perl-Want                                x86_64 0:0.29-36.fc45                      fedora                            58.2 KiB
+ perl-Web-Machine                         noarch 0:0.17-15.fc45                      fedora                           130.6 KiB
+ perl-XML-LibXML                          x86_64 1:2.0213-4.fc45                     fedora                           924.8 KiB
+ perl-XML-NamespaceSupport                noarch 0:1.12-28.fc45                      fedora                            44.7 KiB
+ perl-XML-Parser                          x86_64 0:2.59-4.fc45                       fedora                           707.2 KiB
+ perl-XML-RSS                             noarch 0:1.65-4.fc45                       fedora                           207.3 KiB
+ perl-XML-SAX                             noarch 0:1.02-21.fc45                      fedora                           120.2 KiB
+ perl-XML-SAX-Base                        noarch 0:1.09-28.fc45                      fedora                           172.7 KiB
+ perl-XML-Simple                          noarch 0:2.25-25.fc45                      fedora                           177.6 KiB
+ perl-XS-Parse-Keyword                    x86_64 0:0.51-1.fc45                       fedora                           175.4 KiB
+ perl-XS-Parse-Sublike                    x86_64 0:0.42-1.fc45                       fedora                           136.1 KiB
+ perl-XString                             x86_64 0:0.005-20.fc45                     fedora                            32.8 KiB
+ perl-YAML                                noarch 0:1.32.1-1.fc45                     fedora                           190.3 KiB
+ perl-YAML-PP                             noarch 0:0.41.0-2.fc45                     fedora                           492.5 KiB
+ perl-asa                                 noarch 0:1.04-22.fc45                      fedora                            31.3 KiB
+ perl-autodie                             noarch 0:2.37-527.fc45                     fedora                           214.9 KiB
+ perl-base                                noarch 0:2.27-527.fc45                     fedora                            12.6 KiB
+ perl-boolean                             noarch 0:0.46-28.fc45                      fedora                            33.5 KiB
+ perl-common-sense                        x86_64 0:3.7.5-22.fc45                     fedora                            47.1 KiB
+ perl-constant                            noarch 0:1.33-528.fc45                     fedora                            26.3 KiB
+ perl-deprecate                           noarch 0:0.04-527.fc45                     fedora                             6.6 KiB
+ perl-experimental                        noarch 0:0.036-527.fc45                    fedora                            43.4 KiB
+ perl-fields                              noarch 0:2.27-527.fc45                     fedora                            11.9 KiB
+ perl-if                                  noarch 0:0.61.000-527.fc45                 fedora                             5.8 KiB
+ perl-interpreter                         x86_64 4:5.44.0-527.fc45                   fedora                           119.8 KiB
+ perl-lib                                 x86_64 0:0.65-527.fc45                     fedora                             8.5 KiB
+ perl-libnet                              noarch 0:3.17-1.fc45                       updates                          292.8 KiB
+ perl-libs                                x86_64 4:5.44.0-527.fc45                   fedora                            12.0 MiB
+ perl-libwww-perl                         noarch 0:6.83-2.fc45                       fedora                           480.5 KiB
+ perl-locale                              noarch 0:1.13-527.fc45                     fedora                             6.1 KiB
+ perl-mro                                 x86_64 0:1.30-527.fc45                     fedora                            41.4 KiB
+ perl-namespace-autoclean                 noarch 0:0.31-5.fc45                       fedora                            43.5 KiB
+ perl-namespace-clean                     noarch 0:0.27-31.fc45                      fedora                            38.7 KiB
+ perl-overload                            noarch 0:1.40-527.fc45                     fedora                            71.6 KiB
+ perl-overloading                         noarch 0:0.03-527.fc45                     fedora                             4.8 KiB
+ perl-parent                              noarch 1:0.244-527.fc45                    fedora                            10.3 KiB
+ perl-podlators                           noarch 1:6.1.1-1.fc45                      fedora                           327.2 KiB
+ perl-srpm-macros                         noarch 0:1-65.fc45                         fedora                           861.0   B
+ perl-strictures                          noarch 0:2.000006-24.fc45                  fedora                            52.0 KiB
+ perl-subs                                noarch 0:1.04-527.fc45                     fedora                             2.1 KiB
+ perl-threads                             x86_64 1:2.45-527.fc45                     fedora                           110.8 KiB
+ perl-vars                                noarch 0:1.05-527.fc45                     fedora                             3.9 KiB
+ perl-version                             x86_64 9:0.99.34-527.fc45                  fedora                           132.7 KiB
+ perltidy                                 noarch 0:20260826-1.fc45                   fedora                             4.5 MiB
+ pixman                                   x86_64 0:0.46.2-4.fc45                     fedora                           718.3 KiB
+ poly2tri                                 x86_64 0:0.0^20130501hg26242d0aa7b8-8.fc45 fedora                            59.8 KiB
+ pugixml                                  x86_64 0:1.16-2.fc45                       fedora                           286.7 KiB
+ pulseaudio-libs                          x86_64 0:17.0-11.fc45                      fedora                             3.4 MiB
+ pyproject-srpm-macros                    noarch 0:1.24.0-1.fc45                     updates                            3.4 KiB
+ python-srpm-macros                       noarch 0:3.15-2.fc45                       fedora                            51.6 KiB
+ qt5-srpm-macros                          noarch 0:5.15.18-3.fc45                    fedora                           500.0   B
+ qt6-srpm-macros                          noarch 0:6.11.2-1.fc45                     fedora                           472.0   B
+ rav1e-libs                               x86_64 0:0.8.1-4.fc45                      fedora                             3.0 MiB
+ rdma-core-common                         noarch 0:64.0-3.fc45                       fedora                            21.9 KiB
+ redhat-rpm-config                        noarch 0:345-5.fc45                        updates                          184.2 KiB
+ rgb                                      x86_64 0:1.1.1-3.fc45                      fedora                            59.8 KiB
+ rt                                       noarch 0:5.0.10-1.fc45                     updates                           41.2 MiB
+ rt-mailgate                              noarch 0:5.0.10-1.fc45                     updates                           33.5 KiB
+ rust-srpm-macros                         noarch 0:28.5-2.fc45                       fedora                             5.5 KiB
+ samba-client-libs                        x86_64 2:4.25.1-1.fc45                     updates                           11.4 MiB
+ samba-common-tools                       x86_64 2:4.25.1-1.fc45                     updates                            1.6 MiB
+ samba-dcerpc                             x86_64 2:4.25.1-1.fc45                     updates                            3.0 MiB
+ samba-ldb-ldap-modules                   x86_64 2:4.25.1-1.fc45                     updates                           56.0 KiB
+ samba-libs                               x86_64 2:4.25.1-1.fc45                     updates                            3.2 MiB
+ samba-winbind                            x86_64 2:4.25.1-1.fc45                     updates                            1.4 MiB
+ samba-winbind-clients                    x86_64 2:4.25.1-1.fc45                     updates                          162.5 KiB
+ samba-winbind-modules                    x86_64 2:4.25.1-1.fc45                     updates                          230.3 KiB
+ sane-backends-libs                       x86_64 0:1.4.0-9.fc45                      fedora                            96.0 KiB
+ sdl2-compat                              x86_64 0:2.32.74-1.fc45                    fedora                           412.7 KiB
+ shared-mime-info                         x86_64 0:2.5.1-3.fc45                      fedora                             6.6 MiB
+ slang                                    x86_64 0:2.3.3-10.fc45                     fedora                             1.5 MiB
+ sombok                                   x86_64 0:2.4.0-26.fc45                     fedora                           131.5 KiB
+ spdlog                                   x86_64 0:1.17.0-3.fc45                     fedora                           381.2 KiB
+ spirv-tools-libs                         x86_64 0:2026.2-3.fc45                     fedora                             6.3 MiB
+ svt-av1-libs                             x86_64 0:3.1.2-3.fc45                      fedora                             5.6 MiB
+ tree-sitter-srpm-macros                  noarch 0:0.4.6-2.fc45                      fedora                             8.6 KiB
+ unixODBC                                 x86_64 0:2.3.14-36.fc45                    fedora                             1.0 MiB
+ vim-filesystem                           noarch 2:9.2.1302-3.fc45                   updates                           40.0   B
+ vulkan-loader                            x86_64 0:1.4.350.0-2.fc45                  fedora                           594.0 KiB
+ wine-alsa                                x86_64 0:11.21-1.fc45                      updates                           85.0 KiB
+ wine-arial-winefonts                     noarch 0:11.21-1.fc45                      updates                          156.9 KiB
+ wine-cms                                 x86_64 0:11.21-1.fc45                      updates                            4.1 MiB
+ wine-common                              noarch 0:11.21-1.fc45                      updates                          230.0 KiB
+ wine-core                                x86_64 0:11.21-1.fc45                      updates                            1.4 GiB
+ wine-courier-winefonts                   noarch 0:11.21-1.fc45                      updates                          170.1 KiB
+ wine-desktop                             noarch 0:11.21-1.fc45                      updates                          695.9 KiB
+ wine-dxvk-dxgi                           x86_64 0:2.7.1-7.fc45                      fedora                            15.6 MiB
+ wine-filesystem                          noarch 0:11.21-1.fc45                      updates                           39.6 MiB
+ wine-fixedsys-winefonts                  noarch 0:11.21-1.fc45                      updates                           36.9 KiB
+ wine-ldap                                x86_64 0:11.21-1.fc45                      updates                            6.1 MiB
+ wine-marlett-winefonts                   noarch 0:11.21-1.fc45                      updates                           31.8 KiB
+ wine-mono                                noarch 0:11.3.0-1.fc45                     updates                          311.3 MiB
+ wine-ms-sans-serif-winefonts             noarch 0:11.21-1.fc45                      updates                            4.6 MiB
+ wine-opencl                              x86_64 0:11.21-1.fc45                      updates                          646.6 KiB
+ wine-pulseaudio                          x86_64 0:11.21-1.fc45                      updates                           80.8 KiB
+ wine-small-winefonts                     noarch 0:11.21-1.fc45                      updates                           65.5 KiB
+ wine-smartcard                           x86_64 0:11.21-1.fc45                      updates                          517.7 KiB
+ wine-symbol-winefonts                    noarch 0:11.21-1.fc45                      updates                           51.2 KiB
+ wine-system-winefonts                    noarch 0:11.21-1.fc45                      updates                          120.9 KiB
+ wine-systemd                             noarch 0:11.21-1.fc45                      updates                          119.0   B
+ wine-tahoma-winefonts                    noarch 0:11.21-1.fc45                      updates                          300.9 KiB
+ wine-times-new-roman-winefonts           noarch 0:11.21-1.fc45                      updates                          169.5 KiB
+ wine-twain                               x86_64 0:11.21-1.fc45                      updates                            1.4 MiB
+ wine-webdings-winefonts                  noarch 0:11.21-1.fc45                      updates                           30.0 KiB
+ wine-winefonts                           noarch 0:11.21-1.fc45                      updates                            0.0   B
+ wine-wingdings-winefonts                 noarch 0:11.21-1.fc45                      updates                           35.1 KiB
+ xcb-util-wm                              x86_64 0:0.4.2-10.fc45                     fedora                            77.0 KiB
+ xkbcomp                                  x86_64 0:1.5.0-3.fc45                      fedora                           225.0 KiB
+ xorg-x11-server-common                   x86_64 0:21.1.26-1.fc45                    updates                          127.3 KiB
+ xorg-x11-xauth                           x86_64 1:1.1.5-6.fc45                      fedora                            56.1 KiB
+ xprop                                    x86_64 0:1.2.8-6.fc45                      fedora                            54.5 KiB
+ zig-srpm-macros                          noarch 0:1-9.fc45                          fedora                             1.3 KiB
+ zip                                      x86_64 0:3.0-46.fc45                       fedora                           694.1 KiB
+
+Transaction Summary:
+ Installing:       745 packages
+ Upgrading:          4 packages
+ Replacing:          4 packages
+
+[  1/755] Verify package files          100% |   1.0 KiB/s | 749.0   B |  00m01s
+[  2/755] Prepare transaction           100% |   5.1 KiB/s | 753.0   B |  00m00s
+[  3/755] Installing perl-Digest-0:1.20 100% |  97.6 KiB/s |  37.0 KiB |  00m00s
+[  4/755] Installing perl-FileHandle-0: 100% |  69.0 KiB/s |   9.8 KiB |  00m00s
+[  5/755] Installing perl-Digest-MD5-0: 100% | 350.8 KiB/s |  61.4 KiB |  00m00s
+[  6/755] Installing perl-B-0:1.92-527. 100% |   2.7 MiB/s | 516.9 KiB |  00m00s
+[  7/755] Installing perl-libnet-0:3.17 100% |   1.3 MiB/s | 298.2 KiB |  00m00s
+[  8/755] Installing perl-MIME-Base32-0 100% | 182.8 KiB/s |  32.2 KiB |  00m00s
+[  9/755] Installing perl-Unicode-Norma 100% |   2.6 MiB/s | 488.4 KiB |  00m00s
+[ 10/755] Installing perl-Data-Dumper-0 100% | 674.5 KiB/s | 117.4 KiB |  00m00s
+[ 11/755] Installing perl-URI-0:5.40-1. 100% |   1.2 MiB/s | 292.0 KiB |  00m00s
+[ 12/755] Installing perl-AutoLoader-0: 100% | 119.3 KiB/s |  21.0 KiB |  00m00s
+[ 13/755] Installing perl-IO-Socket-IP- 100% | 620.0 KiB/s | 102.3 KiB |  00m00s
+[ 14/755] Installing perl-IO-Socket-SSL 100% |   4.1 MiB/s | 731.0 KiB |  00m00s
+[ 15/755] Installing perl-Net-SSLeay-0: 100% |   3.1 MiB/s |   1.4 MiB |  00m00s
+[ 16/755] Installing perl-Text-Tabs+Wra 100% | 144.9 KiB/s |  23.9 KiB |  00m00s
+[ 17/755] Installing perl-Pod-Escapes-1 100% | 163.9 KiB/s |  25.9 KiB |  00m00s
+[ 18/755] Installing perl-if-0:0.61.000 100% |  41.6 KiB/s |   6.2 KiB |  00m00s
+[ 19/755] Installing perl-Time-Local-2: 100% | 446.7 KiB/s |  70.6 KiB |  00m00s
+[ 20/755] Installing perl-Time-HiRes-4: 100% | 488.3 KiB/s | 117.7 KiB |  00m00s
+[ 21/755] Installing perl-locale-0:1.13 100% |  46.4 KiB/s |   6.5 KiB |  00m00s
+[ 22/755] Installing perl-File-Path-0:2 100% | 220.6 KiB/s |  64.4 KiB |  00m00s
+[ 23/755] Installing perl-HTTP-Tiny-0:0 100% | 388.9 KiB/s | 164.5 KiB |  00m00s
+[ 24/755] Installing perl-Pod-Simple-1: 100% |   2.1 MiB/s | 574.8 KiB |  00m00s
+[ 25/755] Installing perl-IPC-Open3-0:1 100% |  83.5 KiB/s |  28.5 KiB |  00m00s
+[ 26/755] Installing perl-Term-Cap-0:1. 100% | 137.0 KiB/s |  30.6 KiB |  00m00s
+[ 27/755] Installing perl-File-Temp-1:0 100% | 996.8 KiB/s | 165.5 KiB |  00m00s
+[ 28/755] Installing perl-Term-ANSIColo 100% | 276.2 KiB/s |  99.1 KiB |  00m00s
+[ 29/755] Installing perl-POSIX-0:2.26- 100% |   1.2 MiB/s | 230.5 KiB |  00m00s
+[ 30/755] Installing perl-Class-Struct- 100% | 164.2 KiB/s |  25.9 KiB |  00m00s
+[ 31/755] Installing perl-Pod-Perldoc-0 100% | 769.8 KiB/s | 169.4 KiB |  00m00s
+[ 32/755] Installing perl-podlators-1:6 100% |   1.8 MiB/s | 331.1 KiB |  00m00s
+[ 33/755] Installing perl-File-stat-0:1 100% |  83.1 KiB/s |  14.2 KiB |  00m00s
+[ 34/755] Installing perl-Socket-4:2.04 100% | 825.2 KiB/s | 123.8 KiB |  00m00s
+[ 35/755] Installing perl-SelectSaver-0 100% |  15.3 KiB/s |   2.5 KiB |  00m00s
+[ 36/755] Installing perl-Symbol-0:1.09 100% |  39.6 KiB/s |   7.3 KiB |  00m00s
+[ 37/755] Installing perl-Pod-Usage-4:2 100% | 522.8 KiB/s |  87.8 KiB |  00m00s
+[ 38/755] Installing perl-overloading-0 100% |  35.2 KiB/s |   5.5 KiB |  00m00s
+[ 39/755] Installing perl-IO-0:1.56-527 100% | 912.8 KiB/s | 151.5 KiB |  00m00s
+[ 40/755] Installing perl-mro-0:1.30-52 100% | 256.2 KiB/s |  42.5 KiB |  00m00s
+[ 41/755] Installing perl-Text-ParseWor 100% |  76.3 KiB/s |  14.6 KiB |  00m00s
+[ 42/755] Installing perl-Fcntl-0:1.20- 100% | 275.7 KiB/s |  45.8 KiB |  00m00s
+[ 43/755] Installing perl-base-0:2.27-5 100% |  87.1 KiB/s |  13.0 KiB |  00m00s
+[ 44/755] Installing perl-Getopt-Long-1 100% | 931.9 KiB/s | 147.2 KiB |  00m00s
+[ 45/755] Installing perl-overload-0:1. 100% | 545.4 KiB/s |  72.0 KiB |  00m00s
+[ 46/755] Installing perl-Storable-1:3. 100% |   1.5 MiB/s | 236.5 KiB |  00m00s
+[ 47/755] Installing perl-parent-1:0.24 100% |  57.4 KiB/s |  11.0 KiB |  00m00s
+[ 48/755] Installing perl-Getopt-Std-0: 100% |  74.4 KiB/s |  13.0 KiB |  00m00s
+[ 49/755] Installing perl-File-Basename 100% |  97.9 KiB/s |  14.6 KiB |  00m00s
+[ 50/755] Installing perl-MIME-Base64-0 100% | 294.0 KiB/s |  44.1 KiB |  00m00s
+[ 51/755] Installing perl-constant-0:1. 100% | 291.6 KiB/s |  27.4 KiB |  00m00s
+[ 52/755] Installing perl-Scalar-List-U 100% | 917.0 KiB/s | 148.6 KiB |  00m00s
+[ 53/755] Installing perl-Errno-0:1.39- 100% |  50.4 KiB/s |   8.8 KiB |  00m00s
+[ 54/755] Installing perl-vars-0:1.05-5 100% |  27.2 KiB/s |   4.3 KiB |  00m00s
+[ 55/755] Installing perl-Encode-4:3.24 100% |  21.5 MiB/s |   4.7 MiB |  00m00s
+[ 56/755] Installing perl-PathTools-0:3 100% | 918.0 KiB/s | 184.5 KiB |  00m00s
+[ 57/755] Installing perl-DynaLoader-0: 100% |  57.6 KiB/s |  32.5 KiB |  00m01s
+[ 58/755] Installing perl-Exporter-0:5. 100% | 292.4 KiB/s |  55.5 KiB |  00m00s
+[ 59/755] Installing perl-Carp-0:1.54-5 100% | 316.0 KiB/s |  47.7 KiB |  00m00s
+[ 60/755] Installing perl-libs-4:5.44.0 100% |  19.3 MiB/s |  12.1 MiB |  00m01s
+[ 61/755] Installing perl-interpreter-4 100% | 727.2 KiB/s | 121.4 KiB |  00m00s
+[ 62/755] Installing perl-Module-Runtim 100% | 463.8 KiB/s |  64.5 KiB |  00m00s
+[ 63/755] Installing perl-Try-Tiny-0:0. 100% | 388.5 KiB/s |  71.1 KiB |  00m00s
+[ 64/755] Installing perl-File-Find-0:1 100% | 241.7 KiB/s |  42.5 KiB |  00m00s
+[ 65/755] Installing libwayland-client- 100% | 427.7 KiB/s |  67.1 KiB |  00m00s
+[ 66/755] Installing perl-File-Copy-0:2 100% | 138.2 KiB/s |  20.2 KiB |  00m00s
+[ 67/755] Installing libwbclient-2:4.25 100% | 442.8 KiB/s |  71.7 KiB |  00m00s
+[ 68/755] Installing perl-version-9:0.9 100% | 684.3 KiB/s | 135.5 KiB |  00m00s
+[ 69/755] Upgrading libldb-2:4.25.1-1.f 100% |   2.2 MiB/s | 471.2 KiB |  00m00s
+[ 70/755] Installing libjpeg-turbo-0:3. 100% |   2.6 MiB/s | 823.6 KiB |  00m00s
+[ 71/755] Installing perl-Devel-StackTr 100% | 144.9 KiB/s |  50.6 KiB |  00m00s
+[ 72/755] Installing perl-Dist-CheckCon 100% | 151.1 KiB/s |  33.1 KiB |  00m00s
+[ 73/755] Installing perl-Clone-0:0.51- 100% | 143.6 KiB/s |  65.5 KiB |  00m00s
+[ 74/755] Upgrading samba-common-2:4.25 100% | 506.0 KiB/s | 210.5 KiB |  00m00s
+[ 75/755] Upgrading samba-core-libs-2:4 100% |   7.3 MiB/s |   1.7 MiB |  00m00s
+[ 76/755] Upgrading samba-ndr-libs-2:4. 100% |  15.7 MiB/s |   4.7 MiB |  00m00s
+[ 77/755] Installing libX11-xcb-0:1.8.1 100% |  67.0 KiB/s |  11.7 KiB |  00m00s
+[ 78/755] Installing perl-Module-Implem 100% | 142.7 KiB/s |  26.1 KiB |  00m00s
+[ 79/755] Installing perl-Params-Valida 100% | 731.4 KiB/s | 152.1 KiB |  00m00s
+[ 80/755] Installing perl-Class-Accesso 100% | 245.4 KiB/s |  42.9 KiB |  00m00s
+[ 81/755] Installing perl-TimeDate-1:2. 100% |   1.0 MiB/s | 205.0 KiB |  00m00s
+[ 82/755] Installing perl-HTTP-Date-0:6 100% | 262.8 KiB/s |  45.7 KiB |  00m00s
+[ 83/755] Installing perl-lib-0:0.65-52 100% |  24.3 KiB/s |   8.9 KiB |  00m00s
+[ 84/755] Installing perl-Sys-Hostname- 100% |  94.6 KiB/s |  17.1 KiB |  00m00s
+[ 85/755] Installing libogg-2:1.3.6-4.f 100% | 246.5 KiB/s |  51.0 KiB |  00m00s
+[ 86/755] Installing vulkan-loader-0:1. 100% |   3.1 MiB/s | 596.6 KiB |  00m00s
+[ 87/755] Installing libwayland-egl-0:1 100% |  80.9 KiB/s |  13.4 KiB |  00m00s
+[ 88/755] Installing perl-experimental- 100% | 256.2 KiB/s |  44.8 KiB |  00m00s
+[ 89/755] Installing libwayland-cursor- 100% | 242.7 KiB/s |  38.3 KiB |  00m00s
+[ 90/755] Installing perl-Digest-SHA-1: 100% | 620.3 KiB/s | 114.8 KiB |  00m00s
+[ 91/755] Installing perl-IPC-Run3-0:0. 100% | 206.3 KiB/s |  63.3 KiB |  00m00s
+[ 92/755] Installing perl-English-0:1.1 100% |  40.1 KiB/s |   6.6 KiB |  00m00s
+[ 93/755] Installing perl-Compress-Raw- 100% |   1.0 MiB/s | 175.8 KiB |  00m00s
+[ 94/755] Installing perl-Module-Load-1 100% |  95.8 KiB/s |  15.9 KiB |  00m00s
+[ 95/755] Installing perl-Sub-Install-0 100% | 194.6 KiB/s |  37.2 KiB |  00m00s
+[ 96/755] Installing perl-MRO-Compat-0: 100% | 245.2 KiB/s |  44.9 KiB |  00m00s
+[ 97/755] Installing perl-Convert-ASN1- 100% |  63.3 KiB/s | 184.9 KiB |  00m03s
+>>> Running sysusers scriptlet: httpd-filesystem-0:2.4.71-1.fc45.noarch
+>>> Finished sysusers scriptlet: httpd-filesystem-0:2.4.71-1.fc45.noarch
+>>> Scriptlet output:
+>>> Creating group 'apache' with GID 48.
+>>> Creating user 'apache' (Apache) with UID 48 and GID 48.
+>>> 
+[ 98/755] Installing httpd-filesystem-0 100% |  12.8 KiB/s |   2.2 KiB |  00m00s
+[ 99/755] Installing wine-filesystem-0: 100% | 176.9 MiB/s |  39.6 MiB |  00m00s
+[100/755] Installing apr-0:1.7.6-6.fc45 100% |   1.8 MiB/s | 305.3 KiB |  00m00s
+[101/755] Installing apr-util-0:1.6.5-2 100% |   1.2 MiB/s | 229.2 KiB |  00m00s
+[102/755] Installing avahi-libs-0:0.9~r 100% | 372.1 KiB/s | 173.8 KiB |  00m00s
+[103/755] Installing perl-Class-Accesso 100% |  15.9 KiB/s |   8.1 KiB |  00m01s
+[104/755] Installing perl-File-Which-0: 100% | 189.2 KiB/s |  31.4 KiB |  00m00s
+[105/755] Installing perl-MIME-Types-0: 100% |   1.1 MiB/s | 192.7 KiB |  00m00s
+[106/755] Installing perl-Math-Complex- 100% | 447.8 KiB/s |  86.0 KiB |  00m00s
+[107/755] Installing perl-Math-BigInt-1 100% |   6.4 MiB/s |   1.1 MiB |  00m00s
+[108/755] Installing perl-DBI-0:1.656-1 100% |  10.7 MiB/s |   2.3 MiB |  00m00s
+[109/755] Installing perl-JSON-0:4.11-2 100% |   1.7 MiB/s | 270.4 KiB |  00m00s
+[110/755] Installing perl-JSON-PP-1:4.1 100% | 768.4 KiB/s | 144.5 KiB |  00m00s
+[111/755] Installing perl-Class-Method- 100% | 245.7 KiB/s | 109.6 KiB |  00m00s
+[112/755] Installing perl-Role-Tiny-0:2 100% | 290.9 KiB/s |  65.2 KiB |  00m00s
+[113/755] Installing perl-Exporter-Tiny 100% | 424.3 KiB/s |  94.6 KiB |  00m00s
+[114/755] Installing perl-Type-Tiny-0:2 100% |   4.5 MiB/s |   1.1 MiB |  00m00s
+[115/755] Installing perl-FindBin-0:1.5 100% |  39.1 KiB/s |   7.2 KiB |  00m00s
+[116/755] Installing perl-HTML-Tagset-0 100% | 124.5 KiB/s |  19.7 KiB |  00m00s
+[117/755] Installing perl-XML-Namespace 100% | 135.2 KiB/s |  46.1 KiB |  00m00s
+[118/755] Installing perl-subs-0:1.04-5 100% |  21.8 KiB/s |   2.5 KiB |  00m00s
+[119/755] Installing perl-Hash-Util-Fie 100% | 213.9 KiB/s |  64.2 KiB |  00m00s
+[120/755] Installing perl-Params-Util-0 100% | 491.4 KiB/s |  60.9 KiB |  00m00s
+[121/755] Installing perl-common-sense- 100% | 422.3 KiB/s |  49.0 KiB |  00m00s
+[122/755] Installing libdav1d-0:1.5.5-1 100% |   8.1 MiB/s |   1.8 MiB |  00m00s
+[123/755] Installing mesa-filesystem-0: 100% |  37.3 KiB/s |   4.3 KiB |  00m00s
+[124/755] Installing libwebp-0:1.6.0-4. 100% |   5.4 MiB/s | 972.2 KiB |  00m00s
+[125/755] Installing hicolor-icon-theme 100% |   1.2 MiB/s | 179.7 KiB |  00m00s
+[126/755] Installing pixman-0:0.46.2-4. 100% |   5.3 MiB/s | 719.4 KiB |  00m00s
+[127/755] Installing libglvnd-1:1.7.0-1 100% |   4.5 MiB/s | 527.4 KiB |  00m00s
+[128/755] Installing libXau-0:1.0.12-5. 100% | 694.5 KiB/s |  74.3 KiB |  00m00s
+[129/755] Installing libxcb-0:1.17.0-8. 100% |   7.6 MiB/s |   1.1 MiB |  00m00s
+[130/755] Installing perl-Data-Dump-0:1 100% | 459.2 KiB/s |  52.8 KiB |  00m00s
+[131/755] Installing perl-Data-Page-0:2 100% | 299.5 KiB/s |  32.3 KiB |  00m00s
+[132/755] Installing perl-Digest-HMAC-0 100% | 271.3 KiB/s |  31.5 KiB |  00m00s
+[133/755] Installing libvorbis-1:1.3.7- 100% |   5.8 MiB/s | 839.6 KiB |  00m00s
+[134/755] Installing perl-Class-ReturnV 100% |  74.4 KiB/s |  11.8 KiB |  00m00s
+[135/755] Installing perl-MooX-Types-Mo 100% | 427.6 KiB/s |  42.3 KiB |  00m00s
+[136/755] Installing perl-String-ShellQ 100% | 103.4 KiB/s |  16.6 KiB |  00m00s
+[137/755] Installing perl-Cpanel-JSON-X 100% |   3.3 MiB/s | 451.5 KiB |  00m00s
+[138/755] Installing perl-JSON-MaybeXS- 100% | 287.3 KiB/s |  47.1 KiB |  00m00s
+[139/755] Installing perl-Encode-HanExt 100% |  26.5 MiB/s |   5.1 MiB |  00m00s
+[140/755] Installing perl-YAML-0:1.32.1 100% | 606.0 KiB/s | 197.0 KiB |  00m00s
+[141/755] Installing perl-Benchmark-0:1 100% | 139.5 KiB/s |  36.8 KiB |  00m00s
+[142/755] Installing perl-Test-Harness- 100% | 767.0 KiB/s | 583.7 KiB |  00m01s
+[143/755] Installing perl-Time-Piece-0: 100% | 441.1 KiB/s |  90.4 KiB |  00m00s
+[144/755] Installing perl-Test-MockTime 100% |  88.1 KiB/s |  11.7 KiB |  00m00s
+[145/755] Installing perl-Email-Address 100% | 793.7 KiB/s | 124.6 KiB |  00m00s
+[146/755] Installing perl-I18N-LangTags 100% | 481.3 KiB/s |  83.8 KiB |  00m00s
+[147/755] Installing perl-Locale-Makete 100% |   1.4 MiB/s | 173.9 KiB |  00m00s
+[148/755] Installing perl-Regexp-Common 100% |   1.5 MiB/s | 474.0 KiB |  00m00s
+[149/755] Installing perl-Term-ReadLine 100% | 145.2 KiB/s |  17.9 KiB |  00m00s
+[150/755] Installing perl-strictures-0: 100% | 432.1 KiB/s |  53.6 KiB |  00m00s
+[151/755] Installing perl-Tie-RefHash-0 100% | 298.9 KiB/s |  37.4 KiB |  00m00s
+[152/755] Installing perl-Data-UUID-0:1 100% | 191.9 KiB/s |  39.9 KiB |  00m00s
+[153/755] Installing perl-Sys-Syslog-0: 100% | 500.8 KiB/s |  96.7 KiB |  00m00s
+[154/755] Installing perl-boolean-0:0.4 100% | 267.7 KiB/s |  34.8 KiB |  00m00s
+[155/755] Installing perl-deprecate-0:0 100% |  40.0 KiB/s |   7.0 KiB |  00m00s
+[156/755] Installing perl-Module-Plugga 100% | 557.3 KiB/s |  78.6 KiB |  00m00s
+[157/755] Installing perl-Params-SomeUt 100% | 822.1 KiB/s | 102.8 KiB |  00m00s
+[158/755] Installing perl-Data-OptList- 100% | 294.0 KiB/s |  53.8 KiB |  00m00s
+[159/755] Installing perl-Hash-MultiVal 100% | 226.7 KiB/s |  49.0 KiB |  00m00s
+[160/755] Installing perl-XString-0:0.0 100% | 197.9 KiB/s |  34.6 KiB |  00m00s
+[161/755] Installing perl-Sub-Quote-0:2 100% | 591.9 KiB/s |  68.7 KiB |  00m00s
+[162/755] Installing perl-Tie-0:4.6-527 100% | 240.2 KiB/s |  33.9 KiB |  00m00s
+[163/755] Installing perl-Text-Unidecod 100% |   3.4 MiB/s | 491.8 KiB |  00m00s
+[164/755] Installing perl-Email-Date-Fo 100% | 136.1 KiB/s |  26.0 KiB |  00m00s
+[165/755] Installing perl-Email-Simple- 100% | 339.6 KiB/s |  70.6 KiB |  00m00s
+[166/755] Installing perl-XML-SAX-Base- 100% | 872.4 KiB/s | 174.5 KiB |  00m00s
+[167/755] Installing perl-File-Compare- 100% |  37.4 KiB/s |   6.2 KiB |  00m00s
+[168/755] Installing perl-IO-stringy-0: 100% | 970.7 KiB/s | 129.1 KiB |  00m00s
+[169/755] Installing perl-Image-Base-0: 100% | 242.7 KiB/s |  36.2 KiB |  00m00s
+[170/755] Installing perl-Stream-Buffer 100% |  50.7 KiB/s |   7.7 KiB |  00m00s
+[171/755] Installing perl-WWW-Form-UrlE 100% | 224.0 KiB/s |  38.5 KiB |  00m00s
+[172/755] Installing perl-Package-Stash 100% | 418.3 KiB/s |  69.4 KiB |  00m00s
+[173/755] Installing perl-Package-Stash 100% | 295.1 KiB/s |  58.1 KiB |  00m00s
+[174/755] Installing perl-Class-Load-0: 100% | 274.9 KiB/s |  44.5 KiB |  00m00s
+[175/755] Installing perl-Date-ISO8601- 100% |  71.2 KiB/s |  25.5 KiB |  00m00s
+[176/755] Installing fribidi-0:1.0.18-1 100% |   2.3 MiB/s | 409.9 KiB |  00m00s
+[177/755] Installing mariadb-connector- 100% | 166.0 KiB/s |  27.2 KiB |  00m00s
+[178/755] Installing gstreamer1-0:1.28. 100% |  11.9 MiB/s |   5.5 MiB |  00m00s
+[179/755] Installing libmpc-0:1.4.1-2.f 100% | 589.7 KiB/s | 170.4 KiB |  00m00s
+[180/755] Installing opus-0:1.6-3.fc45. 100% |   3.7 MiB/s | 464.8 KiB |  00m00s
+[181/755] Installing mpg123-libs-0:1.33 100% |   5.5 MiB/s | 832.8 KiB |  00m00s
+[182/755] Installing alsa-lib-0:1.2.16. 100% |   2.7 MiB/s |   1.5 MiB |  00m01s
+[183/755] Installing libICE-0:1.1.2-5.f 100% |   1.5 MiB/s | 199.8 KiB |  00m00s
+[184/755] Installing spirv-tools-libs-0 100% |  34.3 MiB/s |   6.3 MiB |  00m00s
+[185/755] Installing libxshmfence-0:1.3 100% | 100.4 KiB/s |  13.4 KiB |  00m00s
+[186/755] Installing svt-av1-libs-0:3.1 100% |  24.9 MiB/s |   5.6 MiB |  00m00s
+[187/755] Installing rav1e-libs-0:0.8.1 100% |  21.6 MiB/s |   3.0 MiB |  00m00s
+[188/755] Installing mailcap-0:2.1.54-1 100% | 622.0 KiB/s |  87.1 KiB |  00m00s
+[189/755] Installing perl-LWP-MediaType 100% | 611.4 KiB/s |  81.9 KiB |  00m00s
+[190/755] Installing json-glib-0:1.10.8 100% |   3.4 MiB/s | 608.3 KiB |  00m00s
+[191/755] Installing shared-mime-info-0 100% |  18.0 MiB/s |   3.2 MiB |  00m00s
+[192/755] Installing mingw-binutils-gen 100% |   8.1 MiB/s |   5.8 MiB |  00m01s
+[193/755] Installing libpq-0:18.4-4.fc4 100% |   9.2 MiB/s |   1.1 MiB |  00m00s
+[194/755] Installing perl-DBD-Pg-0:3.21 100% |   5.0 MiB/s | 675.2 KiB |  00m00s
+[195/755] Installing perl-DBIx-DBSchema 100% | 910.3 KiB/s | 134.7 KiB |  00m00s
+[196/755] Installing libgusb-0:0.4.9-6. 100% |   1.4 MiB/s | 163.7 KiB |  00m00s
+[197/755] Installing libSM-0:1.2.5-5.fc 100% | 780.6 KiB/s | 102.3 KiB |  00m00s
+[198/755] Installing lame-libs-0:4.0-1. 100% |   5.7 MiB/s | 920.3 KiB |  00m00s
+[199/755] Installing mariadb-connector- 100% | 557.0 KiB/s | 519.7 KiB |  00m01s
+[200/755] Installing mysql-common-0:9.7 100% |   1.0 MiB/s | 460.2 KiB |  00m00s
+[201/755] Installing mysql-libs-0:9.7.4 100% |  24.2 MiB/s |   6.4 MiB |  00m00s
+[202/755] Installing perl-DBD-MySQL-0:5 100% | 776.0 KiB/s | 370.2 KiB |  00m00s
+[203/755] Installing perl-Class-Load-XS 100% |  99.4 KiB/s |  34.7 KiB |  00m00s
+[204/755] Installing perl-Devel-Overloa 100% |  52.4 KiB/s |  32.2 KiB |  00m01s
+[205/755] Installing perl-Package-Depre 100% |  78.4 KiB/s |  40.4 KiB |  00m01s
+[206/755] Installing perl-Image-Xbm-0:1 100% |  54.4 KiB/s |  34.3 KiB |  00m01s
+[207/755] Installing perl-Image-Xpm-0:1 100% |  81.9 KiB/s |  28.1 KiB |  00m00s
+[208/755] Installing perl-MIME-Lite-0:3 100% | 794.2 KiB/s | 236.7 KiB |  00m00s
+[209/755] Installing perl-Text-Soundex- 100% | 201.9 KiB/s |  48.9 KiB |  00m00s
+[210/755] Installing perl-Email-MIME-Co 100% | 163.8 KiB/s |  47.8 KiB |  00m00s
+[211/755] Installing perl-autodie-0:2.3 100% | 676.5 KiB/s | 219.2 KiB |  00m00s
+[212/755] Installing perl-Regexp-Common 100% |  14.0 KiB/s |   4.3 KiB |  00m00s
+[213/755] Installing perl-Locale-Makete 100% |  66.0 KiB/s |  21.6 KiB |  00m00s
+[214/755] Installing perl-Email-Address 100% |  81.4 KiB/s |  24.1 KiB |  00m00s
+[215/755] Installing perl-MooX-Types-Mo 100% |  24.7 KiB/s |   8.1 KiB |  00m00s
+[216/755] Installing perl-NTLM-0:1.09-4 100% |  67.6 KiB/s |  32.7 KiB |  00m00s
+[217/755] Installing perl-Data-Page-Pag 100% |  25.4 KiB/s |  11.8 KiB |  00m00s
+[218/755] Installing xcb-util-wm-0:0.4. 100% | 155.8 KiB/s |  79.0 KiB |  00m01s
+[219/755] Installing perl-Linux-Inotify 100% | 129.8 KiB/s |  55.4 KiB |  00m00s
+[220/755] Installing perl-Filesys-Notif 100% |  46.2 KiB/s |  14.1 KiB |  00m00s
+[221/755] Installing perl-Types-Seriali 100% |  54.0 KiB/s |  24.8 KiB |  00m00s
+[222/755] Installing perl-JSON-XS-1:4.0 100% | 629.3 KiB/s | 274.4 KiB |  00m00s
+[223/755] Installing perl-Hash-Util-0:0 100% | 221.6 KiB/s |  56.3 KiB |  00m00s
+[224/755] Installing perl-fields-0:2.27 100% |  49.9 KiB/s |  12.3 KiB |  00m00s
+[225/755] Installing perl-ExtUtils-Pars 100% | 586.6 KiB/s | 729.2 KiB |  00m01s
+[226/755] Installing perl-IPC-ShareLite 100% | 172.2 KiB/s |  52.9 KiB |  00m00s
+[227/755] Installing perl-Opcode-0:1.71 100% | 165.8 KiB/s |  49.9 KiB |  00m00s
+[228/755] Installing perl-Safe-0:2.47-5 100% | 124.8 KiB/s |  31.1 KiB |  00m00s
+[229/755] Installing perl-Pod-POM-0:2.0 100% | 402.9 KiB/s | 189.4 KiB |  00m00s
+[230/755] Installing perl-DBD-SQLite-0: 100% |   1.3 MiB/s | 579.8 KiB |  00m00s
+[231/755] Installing perl-Net-IP-0:1.26 100% | 294.4 KiB/s |  90.7 KiB |  00m00s
+[232/755] Installing perl-Text-vFile-as 100% |  44.9 KiB/s |  13.9 KiB |  00m00s
+[233/755] Installing perl-Data-ICal-0:0 100% | 372.0 KiB/s | 118.3 KiB |  00m00s
+[234/755] Installing avahi-glib-0:0.9~r 100% |  71.1 KiB/s |  20.3 KiB |  00m00s
+[235/755] Installing httpd-tools-0:2.4. 100% | 558.2 KiB/s | 206.0 KiB |  00m00s
+[236/755] Installing apr-util-lmdb-0:1. 100% |  58.0 KiB/s |  15.8 KiB |  00m00s
+[237/755] Installing httpd-core-0:2.4.7 100% |  12.1 MiB/s |   4.6 MiB |  00m00s
+[238/755] Installing mod_fcgid-0:2.3.9- 100% | 760.5 KiB/s | 235.0 KiB |  00m00s
+[239/755] Installing wine-mono-0:11.3.0 100% |  49.6 MiB/s | 312.0 MiB |  00m06s
+[240/755] Installing wine-tahoma-winefo 100% | 221.2 KiB/s | 301.7 KiB |  00m01s
+[241/755] Installing wine-times-new-rom 100% | 227.1 KiB/s | 170.1 KiB |  00m01s
+[242/755] Installing perl-Crypt-X509-0: 100% | 442.7 KiB/s |  62.0 KiB |  00m00s
+[243/755] Installing perl-Lingua-EN-Sen 100% | 348.0 KiB/s |  43.2 KiB |  00m00s
+[244/755] Installing perl-Crypt-URandom 100% | 507.9 KiB/s |  63.5 KiB |  00m00s
+[245/755] Installing flac-libs-0:1.5.0- 100% |   3.6 MiB/s | 606.2 KiB |  00m00s
+[246/755] Installing libtheora-1:1.1.1- 100% |   3.6 MiB/s | 487.4 KiB |  00m00s
+[247/755] Installing perl-Sys-Hostname- 100% | 124.7 KiB/s |  16.5 KiB |  00m00s
+[248/755] Installing perl-Mail-Sendmail 100% | 508.1 KiB/s |  67.6 KiB |  00m00s
+[249/755] Installing perl-Email-Message 100% | 185.4 KiB/s |  29.3 KiB |  00m00s
+[250/755] Installing perl-File-Listing- 100% | 295.1 KiB/s |  42.5 KiB |  00m00s
+[251/755] Installing perl-HTTP-Headers- 100% | 354.1 KiB/s |  43.2 KiB |  00m00s
+[252/755] Installing perl-Class-Contain 100% | 487.3 KiB/s |  61.4 KiB |  00m00s
+[253/755] Installing perl-Module-Runtim 100% | 213.0 KiB/s |  28.1 KiB |  00m00s
+[254/755] Installing perl-Devel-StackTr 100% | 445.1 KiB/s |  73.4 KiB |  00m00s
+[255/755] Installing libyuv-0:0-0.63.20 100% |   3.5 MiB/s | 689.4 KiB |  00m00s
+[256/755] Installing libv4l-0:1.32.0-4. 100% |   2.1 MiB/s | 373.4 KiB |  00m00s
+[257/755] Installing perl-ExtUtils-Comm 100% |  61.4 KiB/s |  10.2 KiB |  00m00s
+[258/755] Installing perl-ExtUtils-Mani 100% | 546.2 KiB/s |  86.3 KiB |  00m00s
+[259/755] Installing perl-Import-Into-0 100% | 114.7 KiB/s |  21.0 KiB |  00m00s
+[260/755] Installing perl-Moo-0:2.00500 100% |   1.1 MiB/s | 172.1 KiB |  00m00s
+[261/755] Installing perl-MooX-TypeTiny 100% | 141.2 KiB/s |  27.0 KiB |  00m00s
+[262/755] Installing perl-Path-Dispatch 100% | 664.6 KiB/s | 127.6 KiB |  00m00s
+[263/755] Installing perl-Calendar-Simp 100% |  98.8 KiB/s |  14.0 KiB |  00m00s
+[264/755] Installing perl-Convert-BinHe 100% | 440.8 KiB/s |  99.6 KiB |  00m00s
+[265/755] Installing perl-Set-Tiny-0:0. 100% | 109.7 KiB/s |  20.0 KiB |  00m00s
+[266/755] Installing perl-Data-Section- 100% | 117.7 KiB/s |  28.5 KiB |  00m00s
+[267/755] Installing perl-IO-HTML-0:1.0 100% |  67.9 KiB/s |  46.8 KiB |  00m01s
+[268/755] Installing perl-Net-LDAP-SID- 100% |  38.8 KiB/s |  12.0 KiB |  00m00s
+[269/755] Installing perl-Term-Table-0: 100% | 327.9 KiB/s |  81.6 KiB |  00m00s
+[270/755] Installing perl-threads-1:2.4 100% | 501.7 KiB/s | 112.9 KiB |  00m00s
+[271/755] Installing perl-Test-Simple-3 100% |   4.3 MiB/s |   1.8 MiB |  00m00s
+[272/755] Installing perl-Log-Any-0:1.7 100% | 744.1 KiB/s | 197.2 KiB |  00m00s
+[273/755] Installing perl-Test-Deep-0:1 100% | 821.2 KiB/s | 280.9 KiB |  00m00s
+[274/755] Installing perl-Test-MockTime 100% | 106.4 KiB/s |  26.3 KiB |  00m00s
+[275/755] Installing perl-Test-NoWarnin 100% | 109.4 KiB/s |  48.0 KiB |  00m00s
+[276/755] Installing perl-Test-LongStri 100% |  97.7 KiB/s |  18.6 KiB |  00m00s
+[277/755] Installing perl-Sub-Uplevel-1 100% | 161.5 KiB/s |  55.1 KiB |  00m00s
+[278/755] Installing perl-Test-Warn-0:0 100% | 123.6 KiB/s |  28.2 KiB |  00m00s
+[279/755] Installing perl-WWW-RobotRule 100% | 301.3 KiB/s |  42.8 KiB |  00m00s
+[280/755] Installing perl-CSS-Minifier- 100% | 107.4 KiB/s |  54.8 KiB |  00m01s
+[281/755] Installing perl-CSS-Squish-0: 100% |  82.5 KiB/s |  21.0 KiB |  00m00s
+[282/755] Installing perl-Encode-Detect 100% | 266.5 KiB/s | 179.6 KiB |  00m01s
+[283/755] Installing perl-JavaScript-Mi 100% | 182.8 KiB/s |  57.8 KiB |  00m00s
+[284/755] Installing perl-Locale-PO-0:0 100% | 264.3 KiB/s |  33.0 KiB |  00m00s
+[285/755] Installing perl-Module-Versio 100% |  42.2 KiB/s |  13.0 KiB |  00m00s
+[286/755] Installing perl-Net-CIDR-0:0. 100% |  92.5 KiB/s |  33.5 KiB |  00m00s
+[287/755] Installing perl-PerlIO-eol-0: 100% | 191.9 KiB/s |  56.4 KiB |  00m00s
+[288/755] Installing perl-Regexp-IPv6-0 100% |  22.1 KiB/s |   5.1 KiB |  00m00s
+[289/755] Installing perl-Role-Basic-0: 100% | 229.2 KiB/s |  59.1 KiB |  00m00s
+[290/755] Installing perl-Symbol-Global 100% |  22.0 KiB/s |   7.1 KiB |  00m00s
+[291/755] Installing perl-TermReadKey-0 100% | 211.7 KiB/s |  66.1 KiB |  00m00s
+[292/755] Installing perl-Text-Password 100% |  30.4 KiB/s |  12.9 KiB |  00m00s
+[293/755] Installing perl-Text-Template 100% | 270.2 KiB/s | 114.0 KiB |  00m00s
+[294/755] Installing perl-Text-WikiForm 100% | 258.8 KiB/s |  63.9 KiB |  00m00s
+[295/755] Installing perl-Text-Wrapper- 100% | 108.3 KiB/s |  32.4 KiB |  00m00s
+[296/755] Installing perl-Time-ParseDat 100% | 235.7 KiB/s |  77.1 KiB |  00m00s
+[297/755] Installing perl-Tree-Simple-0 100% | 364.6 KiB/s | 105.4 KiB |  00m00s
+[298/755] Installing perl-Heap-0:0.80-5 100% | 286.5 KiB/s |  67.3 KiB |  00m00s
+[299/755] Installing perl-Set-Object-0: 100% | 426.7 KiB/s | 106.7 KiB |  00m00s
+[300/755] Installing perl-Graph-0:0.97. 100% |   1.8 MiB/s | 317.2 KiB |  00m00s
+[301/755] Installing perl-GraphViz2-0:2 100% |   1.1 MiB/s | 212.0 KiB |  00m00s
+[302/755] Installing perl-BSD-Resource- 100% | 141.9 KiB/s |  80.3 KiB |  00m01s
+[303/755] Installing perl-Linux-Pid-0:0 100% |  62.7 KiB/s |  16.2 KiB |  00m00s
+[304/755] Installing perl-Cache-FastMma 100% | 643.6 KiB/s | 131.3 KiB |  00m00s
+[305/755] Installing perl-Carp-Assert-0 100% | 111.5 KiB/s |  28.1 KiB |  00m00s
+[306/755] Installing perl-Digest-JHash- 100% |  75.1 KiB/s |  19.5 KiB |  00m00s
+[307/755] Installing perl-Hash-MoreUtil 100% | 100.7 KiB/s |  25.6 KiB |  00m00s
+[308/755] Installing perl-Time-Duration 100% | 181.7 KiB/s |  40.0 KiB |  00m00s
+[309/755] Installing perl-Time-Duration 100% | 146.8 KiB/s |  28.0 KiB |  00m00s
+[310/755] Installing perl-Error-1:0.170 100% | 343.2 KiB/s |  80.0 KiB |  00m00s
+[311/755] Installing perl-Cache-Cache-0 100% | 486.9 KiB/s | 178.7 KiB |  00m00s
+[312/755] Installing perl-Class-Data-In 100% |  28.3 KiB/s |   7.0 KiB |  00m00s
+[313/755] Installing perl-Exception-Cla 100% | 190.0 KiB/s |  98.4 KiB |  00m01s
+[314/755] Installing perl-I18N-Langinfo 100% | 115.0 KiB/s |  40.0 KiB |  00m00s
+[315/755] Installing perl-Encode-Locale 100% |  68.7 KiB/s |  20.1 KiB |  00m00s
+[316/755] Installing perl-Compress-Raw- 100% | 271.8 KiB/s |  75.8 KiB |  00m00s
+[317/755] Installing perl-IO-Compress-0 100% |   1.4 MiB/s |   1.1 MiB |  00m01s
+[318/755] Installing perl-HTTP-Message- 100% |   1.1 MiB/s | 221.2 KiB |  00m00s
+[319/755] Installing perl-HTML-Parser-0 100% |   1.0 MiB/s | 287.0 KiB |  00m00s
+[320/755] Installing perl-HTML-Tree-1:5 100% |   1.7 MiB/s | 479.1 KiB |  00m00s
+[321/755] Installing perl-CGI-0:5.02-1. 100% |   3.6 MiB/s | 591.4 KiB |  00m00s
+[322/755] Installing perl-HTTP-Cookies- 100% | 501.9 KiB/s |  82.3 KiB |  00m00s
+[323/755] Installing perl-CGI-PSGI-0:0. 100% |  72.3 KiB/s |  17.1 KiB |  00m00s
+[324/755] Installing perl-HTTP-Negotiat 100% | 152.5 KiB/s |  28.7 KiB |  00m00s
+[325/755] Installing perl-CGI-Emulate-P 100% | 167.9 KiB/s |  37.4 KiB |  00m00s
+[326/755] Installing perl-HTML-Quoted-0 100% |  15.9 KiB/s |  13.3 KiB |  00m01s
+[327/755] Installing perl-HTML-RewriteA 100% |  40.1 KiB/s |  22.7 KiB |  00m01s
+[328/755] Installing perl-HTML-Scrubber 100% | 199.7 KiB/s |  66.5 KiB |  00m00s
+[329/755] Installing perltidy-0:2026082 100% |  10.5 MiB/s |   4.5 MiB |  00m00s
+[330/755] Installing perl-HTML-Form-0:6 100% | 340.5 KiB/s |  91.3 KiB |  00m00s
+[331/755] Installing perl-Net-HTTP-0:6. 100% | 224.6 KiB/s |  78.6 KiB |  00m00s
+[332/755] Installing perl-libwww-perl-0 100% |   1.3 MiB/s | 489.7 KiB |  00m00s
+[333/755] Installing perl-XML-SAX-0:1.0 100% | 350.0 KiB/s | 126.0 KiB |  00m00s
+[334/755] Installing perl-XML-LibXML-1: 100% |   1.3 MiB/s | 939.9 KiB |  00m01s
+[335/755] Installing perl-WWW-Mechanize 100% | 951.4 KiB/s | 310.2 KiB |  00m00s
+[336/755] Installing rt-mailgate-0:5.0. 100% | 179.0 KiB/s |  34.2 KiB |  00m00s
+[337/755] Installing perl-IPC-SysV-0:2. 100% | 388.9 KiB/s |  76.6 KiB |  00m00s
+[338/755] Installing perl-Set-IntSpan-0 100% | 284.5 KiB/s |  64.0 KiB |  00m00s
+[339/755] Installing perl-Business-Hour 100% | 171.4 KiB/s |  39.9 KiB |  00m00s
+[340/755] Installing perl-Class-Inspect 100% | 236.2 KiB/s |  59.3 KiB |  00m00s
+[341/755] Installing perl-File-ShareDir 100% | 281.9 KiB/s |  59.2 KiB |  00m00s
+[342/755] Installing perl-XML-Parser-0: 100% | 735.3 KiB/s | 718.4 KiB |  00m01s
+[343/755] Installing perl-XML-Simple-0: 100% | 366.7 KiB/s | 179.3 KiB |  00m00s
+[344/755] Installing perl-List-MoreUtil 100% | 393.3 KiB/s | 165.6 KiB |  00m00s
+[345/755] Installing perl-List-MoreUtil 100% | 534.1 KiB/s | 165.0 KiB |  00m00s
+[346/755] Installing perl-Data-Perl-0:0 100% | 198.6 KiB/s |  95.7 KiB |  00m00s
+[347/755] Installing perl-MooX-HandlesV 100% |  47.0 KiB/s |  47.4 KiB |  00m01s
+[348/755] Installing perl-Text-Haml-0:0 100% | 257.7 KiB/s |  57.5 KiB |  00m00s
+[349/755] Installing perl-Mail-Sender-1 100% | 413.4 KiB/s | 162.5 KiB |  00m00s
+[350/755] Installing perl-Net-SMTP-SSL- 100% |  22.9 KiB/s |   5.3 KiB |  00m00s
+[351/755] Installing perl-MailTools-0:2 100% | 948.8 KiB/s | 212.5 KiB |  00m00s
+[352/755] Installing perl-MIME-tools-0: 100% |   1.6 MiB/s | 534.2 KiB |  00m00s
+[353/755] Installing perl-Package-Gener 100% | 153.9 KiB/s |  31.5 KiB |  00m00s
+[354/755] Installing perl-Sub-Exporter- 100% | 685.9 KiB/s | 201.7 KiB |  00m00s
+[355/755] Installing perl-Sub-Exporter- 100% |  95.0 KiB/s |  28.9 KiB |  00m00s
+[356/755] Installing perl-Devel-GlobalD 100% |  91.8 KiB/s |  19.0 KiB |  00m00s
+[357/755] Installing perl-Data-GUID-0:0 100% | 190.8 KiB/s |  38.4 KiB |  00m00s
+[358/755] Installing perl-String-Rewrit 100% | 107.3 KiB/s |  27.5 KiB |  00m00s
+[359/755] Installing perl-CHI-0:0.61-14 100% | 616.5 KiB/s | 221.3 KiB |  00m00s
+[360/755] Installing perl-HTTP-Headers- 100% | 729.7 KiB/s | 158.3 KiB |  00m00s
+[361/755] Installing perl-Algorithm-Dif 100% | 408.5 KiB/s | 109.5 KiB |  00m00s
+[362/755] Installing perl-Text-WordDiff 100% | 279.0 KiB/s |  68.4 KiB |  00m00s
+[363/755] Installing perl-GSSAPI-0:0.28 100% | 190.9 KiB/s | 124.1 KiB |  00m01s
+[364/755] Installing perl-Authen-SASL-0 100% | 395.6 KiB/s | 140.0 KiB |  00m00s
+[365/755] Installing perl-LDAP-1:0.68-1 100% |   2.7 MiB/s | 962.3 KiB |  00m00s
+[366/755] Installing perl-Net-LDAP-Serv 100% |  60.0 KiB/s |  18.5 KiB |  00m00s
+[367/755] Installing perl-Net-LDAP-Serv 100% | 158.9 KiB/s |  39.7 KiB |  00m00s
+[368/755] Installing perl-IO-Tty-0:1.31 100% | 615.7 KiB/s | 107.1 KiB |  00m00s
+[369/755] Installing perl-Expect-0:1.38 100% | 523.1 KiB/s | 175.8 KiB |  00m00s
+[370/755] Installing perl-Expect-Simple 100% | 220.3 KiB/s |  37.7 KiB |  00m00s
+[371/755] Installing perl-Test-Expect-0 100% |  69.9 KiB/s |  10.4 KiB |  00m00s
+[372/755] Installing perl-Clone-PP-0:1. 100% |  70.0 KiB/s |  14.0 KiB |  00m00s
+[373/755] Installing perl-Class-XSAcces 100% | 554.0 KiB/s | 101.4 KiB |  00m00s
+[374/755] Installing perl-Safe-Isa-0:1. 100% |  82.5 KiB/s |  14.4 KiB |  00m00s
+[375/755] Installing perl-Task-Weaken-0 100% | 219.8 KiB/s |  29.0 KiB |  00m00s
+[376/755] Installing perl-AppConfig-0:1 100% | 954.3 KiB/s | 191.8 KiB |  00m00s
+[377/755] Installing perl-IO-String-0:1 100% | 102.1 KiB/s |  17.8 KiB |  00m00s
+[378/755] Installing perl-asa-0:1.04-22 100% | 244.9 KiB/s |  32.6 KiB |  00m00s
+[379/755] Installing perl-IO-Handle-Uti 100% | 215.3 KiB/s |  41.1 KiB |  00m00s
+[380/755] Installing perl-Variable-Magi 100% | 707.2 KiB/s | 129.4 KiB |  00m00s
+[381/755] Installing perl-B-Hooks-EndOf 100% | 532.7 KiB/s |  75.1 KiB |  00m00s
+[382/755] Installing perl-namespace-cle 100% | 412.7 KiB/s |  44.6 KiB |  00m00s
+[383/755] Installing perl-namespace-aut 100% | 542.3 KiB/s |  45.0 KiB |  00m00s
+[384/755] Installing perl-XS-Parse-Keyw 100% |   1.5 MiB/s | 178.2 KiB |  00m00s
+[385/755] Installing perl-XS-Parse-Subl 100% | 880.3 KiB/s | 139.1 KiB |  00m00s
+[386/755] Installing perl-Object-Pad-0: 100% | 813.9 KiB/s | 407.8 KiB |  00m01s
+[387/755] Installing perl-AutoSplit-0:5 100% | 101.1 KiB/s |  23.6 KiB |  00m00s
+[388/755] Installing perl-ExtUtils-Make 100% |   3.5 MiB/s | 750.6 KiB |  00m00s
+[389/755] Installing perl-ExtUtils-Inst 100% | 327.8 KiB/s |  87.2 KiB |  00m00s
+[390/755] Installing mod_perl-0:2.0.13- 100% |   9.9 MiB/s |   6.3 MiB |  00m01s
+[391/755] Installing perl-HTML-Mason-1: 100% |   4.5 MiB/s | 913.5 KiB |  00m00s
+[392/755] Installing perl-HTML-Mason-PS 100% | 158.6 KiB/s |  28.2 KiB |  00m00s
+[393/755] Installing perl-Ref-Util-XS-0 100% | 255.8 KiB/s |  44.5 KiB |  00m00s
+[394/755] Installing perl-Ref-Util-0:0. 100% | 173.8 KiB/s |  33.2 KiB |  00m00s
+[395/755] Installing perl-Font-AFM-0:1. 100% | 143.6 KiB/s |  48.0 KiB |  00m00s
+[396/755] Installing perl-HTML-Formatte 100% |   1.0 MiB/s | 131.2 KiB |  00m00s
+[397/755] Installing perl-HTML-FormatTe 100% |  86.8 KiB/s |  18.7 KiB |  00m00s
+[398/755] Installing perl-HTML-FormatTe 100% | 193.4 KiB/s |  30.6 KiB |  00m00s
+[399/755] Installing perl-Tie-IxHash-0: 100% | 177.3 KiB/s |  20.6 KiB |  00m00s
+[400/755] Installing perl-YAML-PP-0:0.4 100% |   3.1 MiB/s | 506.1 KiB |  00m00s
+[401/755] Installing perl-PPI-0:1.291-2 100% |   4.6 MiB/s | 746.1 KiB |  00m00s
+[402/755] Installing perl-TeX-Hyphen-0: 100% | 435.0 KiB/s |  56.6 KiB |  00m00s
+[403/755] Installing perl-Text-Reform-0 100% | 430.7 KiB/s |  86.6 KiB |  00m00s
+[404/755] Installing perl-Text-Autoform 100% | 517.0 KiB/s |  89.4 KiB |  00m00s
+[405/755] Installing perl-Text-Quoted-0 100% |  34.7 KiB/s |  15.3 KiB |  00m00s
+[406/755] Installing perl-Filter-2:1.65 100% | 832.9 KiB/s | 165.7 KiB |  00m00s
+[407/755] Installing perl-CPAN-Meta-YAM 100% | 208.4 KiB/s |  53.6 KiB |  00m00s
+[408/755] Installing perl-Mojolicious-0 100% |   6.2 MiB/s |   2.9 MiB |  00m00s
+[409/755] Installing perl-Mail-POP3Clie 100% | 359.8 KiB/s |  61.5 KiB |  00m00s
+[410/755] Installing perl-Test-Email-0: 100% | 108.2 KiB/s |  24.4 KiB |  00m00s
+[411/755] Installing perl-Carp-Assert-M 100% | 378.9 KiB/s |  69.3 KiB |  00m00s
+[412/755] Installing perl-Test-WWW-Mech 100% | 465.3 KiB/s |  86.1 KiB |  00m00s
+[413/755] Installing perl-DynaLoader-Fu 100% | 114.6 KiB/s |  20.7 KiB |  00m00s
+[414/755] Installing perl-Devel-CallChe 100% | 201.6 KiB/s |  35.3 KiB |  00m00s
+[415/755] Installing perl-Params-Classi 100% | 279.1 KiB/s |  53.3 KiB |  00m00s
+[416/755] Installing perl-Class-Mix-0:0 100% | 118.2 KiB/s |  19.6 KiB |  00m00s
+[417/755] Installing perl-Crypt-Eksblow 100% | 483.9 KiB/s |  85.2 KiB |  00m00s
+[418/755] Installing perl-DateTime-Time 100% | 149.6 KiB/s |  29.6 KiB |  00m00s
+[419/755] Installing perl-DateTime-Time 100% | 148.4 KiB/s |  25.8 KiB |  00m00s
+[420/755] Installing perl-Email-Address 100% | 391.8 KiB/s |  71.7 KiB |  00m00s
+[421/755] Installing perl-Email-MIME-En 100% | 140.4 KiB/s |  27.1 KiB |  00m00s
+[422/755] Installing perl-Email-MIME-0: 100% | 286.7 KiB/s | 126.2 KiB |  00m00s
+[423/755] Installing perl-Hash-Case-0:1 100% |  76.1 KiB/s |  28.4 KiB |  00m00s
+[424/755] Installing perl-PadWalker-0:2 100% | 122.4 KiB/s |  42.5 KiB |  00m00s
+[425/755] Installing perl-Devel-Caller- 100% |  55.9 KiB/s |  24.9 KiB |  00m00s
+[426/755] Installing perl-Devel-LexAlia 100% |  53.1 KiB/s |  16.8 KiB |  00m00s
+[427/755] Installing perl-Eval-Closure- 100% | 113.0 KiB/s |  34.6 KiB |  00m00s
+[428/755] Installing perl-Params-Valida 100% | 274.6 KiB/s |  94.2 KiB |  00m00s
+[429/755] Installing perl-Specio-0:0.53 100% | 459.5 KiB/s | 349.2 KiB |  00m01s
+[430/755] Installing perl-Log-Dispatch- 100% | 493.3 KiB/s | 150.0 KiB |  00m00s
+[431/755] Installing perl-Log-Dispatch- 100% |  95.9 KiB/s |  30.0 KiB |  00m00s
+[432/755] Installing perl-DateTime-Loca 100% |  26.8 MiB/s |  23.9 MiB |  00m01s
+[433/755] Installing perl-Geography-Cou 100% | 147.7 KiB/s |  28.4 KiB |  00m00s
+[434/755] Installing perl-Hash-Ordered- 100% | 517.7 KiB/s |  93.7 KiB |  00m00s
+[435/755] Installing perl-MIME-Charset- 100% | 485.6 KiB/s | 107.3 KiB |  00m00s
+[436/755] Installing perl-Cookie-Baker- 100% | 142.0 KiB/s |  32.4 KiB |  00m00s
+[437/755] Installing perl-DirHandle-0:1 100% |  22.8 KiB/s |   3.8 KiB |  00m00s
+[438/755] Installing perl-Module-Refres 100% |  56.2 KiB/s |  10.7 KiB |  00m00s
+[439/755] Installing perl-POSIX-strftim 100% | 113.6 KiB/s |  40.7 KiB |  00m00s
+[440/755] Installing perl-Apache-LogFor 100% | 103.4 KiB/s |  33.5 KiB |  00m00s
+[441/755] Installing perl-File-pushd-0: 100% | 123.9 KiB/s |  37.2 KiB |  00m00s
+[442/755] Installing perl-Sub-Name-0:0. 100% | 170.9 KiB/s |  51.1 KiB |  00m00s
+[443/755] Installing perl-CGI-Compile-0 100% | 120.6 KiB/s |  47.3 KiB |  00m00s
+[444/755] Installing perl-HTTP-MultiPar 100% |  36.1 KiB/s |  23.4 KiB |  00m01s
+[445/755] Installing perl-HTTP-Entity-P 100% | 228.9 KiB/s |  53.3 KiB |  00m00s
+[446/755] Installing perl-Plack-0:1.005 100% |   1.4 MiB/s | 446.4 KiB |  00m00s
+[447/755] Installing perl-Plack-Middlew 100% |  38.1 KiB/s |  11.1 KiB |  00m00s
+[448/755] Installing perl-Web-Machine-0 100% | 496.8 KiB/s | 135.6 KiB |  00m00s
+[449/755] Installing perl-Test-WWW-Mech 100% |  60.9 KiB/s |  39.5 KiB |  00m01s
+[450/755] Installing perl-Plack-Handler 100% |  38.3 KiB/s |  16.9 KiB |  00m00s
+[451/755] Installing perl-FCGI-1:0.82-2 100% | 310.3 KiB/s |  95.6 KiB |  00m00s
+[452/755] Installing perl-FCGI-ProcMana 100% | 204.9 KiB/s |  65.4 KiB |  00m00s
+[453/755] Installing perl-Plack-Handler 100% |  64.7 KiB/s |  19.2 KiB |  00m00s
+[454/755] Installing perl-Cache-Simple- 100% |  13.8 KiB/s |   6.0 KiB |  00m00s
+[455/755] Installing perl-Want-0:0.29-3 100% | 232.4 KiB/s |  59.7 KiB |  00m00s
+[456/755] Installing perl-DBIx-SearchBu 100% |   1.1 MiB/s | 302.9 KiB |  00m00s
+[457/755] Installing perl-Class-Tiny-0: 100% | 103.7 KiB/s |  54.3 KiB |  00m01s
+[458/755] Installing perl-Devel-Partial 100% |  38.8 KiB/s |  43.6 KiB |  00m01s
+[459/755] Installing perl-Scope-Upper-0 100% | 105.6 KiB/s | 135.5 KiB |  00m01s
+[460/755] Installing perl-Server-Starte 100% | 139.8 KiB/s |  47.5 KiB |  00m00s
+[461/755] Installing perl-Class-Accesso 100% |  71.5 KiB/s |  15.2 KiB |  00m00s
+[462/755] Installing perl-Proc-Wait3-0: 100% | 102.5 KiB/s |  35.8 KiB |  00m00s
+[463/755] Installing perl-Scope-Guard-0 100% |  46.4 KiB/s |  16.9 KiB |  00m00s
+[464/755] Installing perl-IPC-Signal-0: 100% |  13.1 KiB/s |   6.4 KiB |  00m00s
+[465/755] Installing perl-Signal-Mask-0 100% | 216.5 KiB/s |  30.3 KiB |  00m00s
+[466/755] Installing perl-Parallel-Pref 100% | 166.3 KiB/s |  30.4 KiB |  00m00s
+[467/755] Installing perl-Starlet-0:0.3 100% | 195.4 KiB/s |  38.9 KiB |  00m00s
+[468/755] Installing perl-Text-Balanced 100% | 629.5 KiB/s | 115.2 KiB |  00m00s
+[469/755] Installing perl-Filter-Simple 100% |  80.7 KiB/s |  51.9 KiB |  00m01s
+[470/755] Installing perl-Moose-0:2.400 100% |   3.9 MiB/s |   3.6 MiB |  00m01s
+[471/755] Installing perl-MooseX-NonMoo 100% | 310.2 KiB/s |  62.4 KiB |  00m00s
+[472/755] Installing perl-MooseX-Role-P 100% | 709.4 KiB/s | 141.9 KiB |  00m00s
+[473/755] Installing perl-Mouse-0:2.6.2 100% |   4.4 MiB/s |   1.1 MiB |  00m00s
+[474/755] Installing perl-Sub-HandlesVi 100% |   2.0 MiB/s | 538.5 KiB |  00m00s
+[475/755] Installing perl-MooX-late-0:0 100% | 274.0 KiB/s |  36.4 KiB |  00m00s
+[476/755] Installing perl-GnuPG-Interfa 100% | 600.6 KiB/s | 168.8 KiB |  00m00s
+[477/755] Installing perl-Class-Singlet 100% | 235.1 KiB/s |  41.4 KiB |  00m00s
+[478/755] Installing perl-DateTime-2:1. 100% |   1.0 MiB/s | 386.9 KiB |  00m00s
+[479/755] Installing perl-DateTime-Time 100% |   9.4 MiB/s |   6.3 MiB |  00m01s
+[480/755] Installing perl-DateTime-Form 100% | 216.2 KiB/s |  33.9 KiB |  00m00s
+[481/755] Installing perl-DateTime-Cale 100% | 188.5 KiB/s |  34.3 KiB |  00m00s
+[482/755] Installing perl-DateTime-HiRe 100% | 184.6 KiB/s |  29.2 KiB |  00m00s
+[483/755] Installing perl-DateTime-Form 100% |   1.5 MiB/s | 328.2 KiB |  00m00s
+[484/755] Installing perl-DateTime-Form 100% | 211.2 KiB/s |  41.6 KiB |  00m00s
+[485/755] Installing perl-XML-RSS-0:1.6 100% |   1.2 MiB/s | 216.1 KiB |  00m00s
+[486/755] Installing gpgverify-0:2.2-5. 100% |  15.1 KiB/s |   9.4 KiB |  00m01s
+[487/755] Installing OpenCL-ICD-Loader- 100% | 213.3 KiB/s | 106.7 KiB |  00m01s
+[488/755] Installing openjpeg-0:2.5.4-5 100% |   1.7 MiB/s | 466.2 KiB |  00m00s
+[489/755] Installing openh264-0:2.6.0-3 100% |   4.6 MiB/s |   1.1 MiB |  00m00s
+[490/755] Installing vim-filesystem-2:9 100% |  22.6 KiB/s |   4.7 KiB |  00m00s
+[491/755] Installing ninja-build-0:1.13 100% |   2.1 MiB/s | 500.6 KiB |  00m00s
+[492/755] Installing cmake-rpm-macros-0 100% |  45.8 KiB/s |   9.0 KiB |  00m00s
+[493/755] Installing highway-0:1.3.0-3. 100% |  23.5 MiB/s |   5.6 MiB |  00m00s
+[494/755] Installing libjxl-1:0.11.2-3. 100% |  17.8 MiB/s |   4.1 MiB |  00m00s
+[495/755] Installing libopenjph-0:0.31. 100% |   2.6 MiB/s | 511.6 KiB |  00m00s
+[496/755] Installing bubblewrap-0:0.13. 100% | 772.5 KiB/s | 142.1 KiB |  00m00s
+[497/755] Installing liblerc-0:4.3.0-1. 100% |   3.7 MiB/s | 666.8 KiB |  00m00s
+[498/755] Installing pyproject-srpm-mac 100% |  12.3 KiB/s |   4.0 KiB |  00m00s
+[499/755] Installing meson-srpm-macros- 100% |   8.0 KiB/s |   1.9 KiB |  00m00s
+[500/755] Installing erlang-srpm-macros 100% |  13.4 KiB/s |   2.6 KiB |  00m00s
+[501/755] Installing cmake-srpm-macros- 100% |   4.6 KiB/s | 804.0   B |  00m00s
+[502/755] Installing jbigkit-libs-0:2.1 100% | 651.2 KiB/s | 119.2 KiB |  00m00s
+[503/755] Installing libtiff-0:4.7.2-3. 100% | 880.0 KiB/s | 646.8 KiB |  00m01s
+[504/755] Installing libvmaf-0:3.2.1-1. 100% |   3.2 MiB/s |   1.2 MiB |  00m00s
+[505/755] Installing libaom-0:3.15.3-1. 100% |  23.1 MiB/s |   5.4 MiB |  00m00s
+[506/755] Installing libavif-0:1.3.0-7. 100% |   1.3 MiB/s | 266.9 KiB |  00m00s
+[507/755] Installing libheif-0:1.23.7-1 100% |   9.0 MiB/s |   2.4 MiB |  00m00s
+[508/755] Installing libsoup3-0:3.8.1-1 100% |   3.7 MiB/s |   1.2 MiB |  00m00s
+[509/755] Installing linkdupes-0:0.7.3- 100% |   2.8 MiB/s | 783.5 KiB |  00m00s
+[510/755] Installing add-determinism-0: 100% |  11.2 MiB/s |   2.2 MiB |  00m00s
+[511/755] Installing build-reproducibil 100% |   5.5 KiB/s |   1.5 KiB |  00m00s
+[512/755] Installing zip-0:3.0-46.fc45. 100% |   3.2 MiB/s | 698.0 KiB |  00m00s
+[513/755] Installing zig-srpm-macros-0: 100% |  10.4 KiB/s |   1.9 KiB |  00m00s
+[514/755] Installing tree-sitter-srpm-m 100% |  26.8 KiB/s |   9.6 KiB |  00m00s
+[515/755] Installing rust-srpm-macros-0 100% |  11.2 KiB/s |   6.4 KiB |  00m01s
+[516/755] Installing qt6-srpm-macros-0: 100% |   2.8 KiB/s | 748.0   B |  00m00s
+[517/755] Installing qt5-srpm-macros-0: 100% |   2.1 KiB/s | 776.0   B |  00m00s
+[518/755] Installing perl-srpm-macros-0 100% |   2.1 KiB/s |   1.1 KiB |  00m01s
+[519/755] Installing package-notes-srpm 100% |   5.7 KiB/s |   2.1 KiB |  00m00s
+[520/755] Installing openblas-srpm-macr 100% |   1.1 KiB/s | 392.0   B |  00m00s
+[521/755] Installing ocaml-srpm-macros- 100% |   7.7 KiB/s |   2.1 KiB |  00m00s
+[522/755] Installing lua-srpm-macros-0: 100% |   6.5 KiB/s |   1.9 KiB |  00m00s
+[523/755] Installing kernel-srpm-macros 100% |   6.1 KiB/s |   2.3 KiB |  00m00s
+[524/755] Installing java-srpm-macros-0 100% |   1.3 KiB/s |   1.1 KiB |  00m01s
+[525/755] Installing gnome-srpm-macros- 100% |   9.3 KiB/s |   4.1 KiB |  00m00s
+[526/755] Installing gnat-srpm-macros-0 100% |   3.5 KiB/s |   1.3 KiB |  00m00s
+[527/755] Installing ghc-srpm-macros-0: 100% |   2.7 KiB/s |   1.0 KiB |  00m00s
+[528/755] Installing gap-srpm-macros-0: 100% |   9.3 KiB/s |   2.7 KiB |  00m00s
+[529/755] Installing fpc-srpm-macros-0: 100% | 941.0   B/s | 420.0   B |  00m00s
+[530/755] Installing filesystem-srpm-ma 100% |  99.5 KiB/s |  38.9 KiB |  00m00s
+[531/755] Installing efi-srpm-macros-0: 100% | 118.3 KiB/s |  41.3 KiB |  00m00s
+[532/755] Installing dwz-0:0.17-3.fc45. 100% | 611.9 KiB/s | 292.5 KiB |  00m00s
+[533/755] Installing ansible-srpm-macro 100% |  82.6 KiB/s |  36.2 KiB |  00m00s
+[534/755] Installing redhat-rpm-config- 100% | 158.9 KiB/s | 190.4 KiB |  00m01s
+[535/755] Installing forge-srpm-macros- 100% | 103.3 KiB/s |  40.3 KiB |  00m00s
+[536/755] Installing fonts-srpm-macros- 100% | 205.1 KiB/s |  57.0 KiB |  00m00s
+[537/755] Installing go-srpm-macros-0:3 100% | 189.8 KiB/s |  63.0 KiB |  00m00s
+[538/755] Installing R-srpm-macros-0:1. 100% |  12.9 KiB/s |   4.4 KiB |  00m00s
+[539/755] Installing python-srpm-macros 100% | 220.6 KiB/s |  52.9 KiB |  00m00s
+[540/755] Installing mingw-filesystem-b 100% | 164.7 KiB/s |  37.9 KiB |  00m00s
+[541/755] Installing mingw64-filesystem 100% | 413.8 KiB/s | 216.4 KiB |  00m01s
+[542/755] Installing mingw64-crt-0:14.0 100% |  65.3 MiB/s | 136.8 MiB |  00m02s
+[543/755] Installing mingw64-zlib-0:1.3 100% | 835.9 KiB/s | 326.0 KiB |  00m00s
+[544/755] Installing mingw64-winpthread 100% | 742.1 KiB/s | 347.3 KiB |  00m00s
+[545/755] Installing mingw64-libgcc-0:1 100% |   5.7 MiB/s |   1.4 MiB |  00m00s
+[546/755] Installing mingw64-libjpeg-tu 100% |   4.4 MiB/s |   1.3 MiB |  00m00s
+[547/755] Installing mingw64-win-iconv- 100% |  49.3 KiB/s |  52.9 KiB |  00m01s
+[548/755] Installing mingw64-libxml2-0: 100% |   4.5 MiB/s |   3.0 MiB |  00m01s
+[549/755] Installing mingw64-libxslt-0: 100% |   2.0 MiB/s | 840.8 KiB |  00m00s
+[550/755] Installing mingw64-vkd3d-0:1. 100% |  17.1 MiB/s |   3.8 MiB |  00m00s
+[551/755] Installing mingw64-libstdc++- 100% | 113.8 MiB/s |  28.3 MiB |  00m00s
+[552/755] Installing mingw64-libtiff-0: 100% |   4.3 MiB/s |   1.5 MiB |  00m00s
+[553/755] Installing mingw64-headers-0: 100% |  26.7 MiB/s |  91.5 MiB |  00m03s
+[554/755] Installing mingw64-winpthread 100% | 797.2 KiB/s | 298.1 KiB |  00m00s
+[555/755] Installing mingw64-libpng-0:1 100% |   1.8 MiB/s |   1.0 MiB |  00m01s
+[556/755] Installing mingw64-lcms2-0:2. 100% |   1.3 MiB/s | 919.3 KiB |  00m01s
+[557/755] Installing mingw64-SDL3-0:3.4 100% |   7.6 MiB/s |   8.2 MiB |  00m01s
+[558/755] Installing mingw64-FAudio-0:2 100% | 630.8 KiB/s | 535.6 KiB |  00m01s
+[559/755] Installing mingw64-binutils-0 100% |  43.3 MiB/s |  20.0 MiB |  00m00s
+[560/755] Installing mingw64-cpp-0:16.2 100% |  91.2 MiB/s |  43.9 MiB |  00m00s
+[561/755] Installing libdb-0:5.3.28-68. 100% |   7.4 MiB/s |   1.9 MiB |  00m00s
+[562/755] Installing perl-DB_File-0:1.8 100% | 620.3 KiB/s | 191.7 KiB |  00m00s
+[563/755] Installing perl-Apache-Sessio 100% | 745.6 KiB/s | 185.6 KiB |  00m00s
+[564/755] Installing pugixml-0:1.16-2.f 100% |   1.3 MiB/s | 288.1 KiB |  00m00s
+[565/755] Installing poly2tri-0:0.0^201 100% | 371.0 KiB/s |  61.2 KiB |  00m00s
+[566/755] Installing assimp-0:6.0.6-1.f 100% |  22.3 MiB/s |   7.5 MiB |  00m00s
+[567/755] Installing libfontenc-0:1.1.1 100% | 283.8 KiB/s |  71.5 KiB |  00m00s
+[568/755] Installing libXfont2-0:2.0.10 100% |   1.8 MiB/s | 323.3 KiB |  00m00s
+[569/755] Installing llvm-filesystem-0: 100% |   3.0 KiB/s |   1.1 KiB |  00m00s
+[570/755] Installing llvm-libs-0:23.1.6 100% | 271.6 MiB/s | 146.1 MiB |  00m01s
+[571/755] Installing libpfm-0:4.14.1-2. 100% |   8.9 MiB/s |   2.4 MiB |  00m00s
+[572/755] Installing libvarlink-0:24.0. 100% | 208.2 KiB/s |  84.9 KiB |  00m00s
+[573/755] Installing ngtcp2-crypto-gnut 100% | 124.3 KiB/s |  44.4 KiB |  00m00s
+[574/755] Installing samba-client-libs- 100% |   3.0 MiB/s |  11.4 MiB |  00m04s
+[575/755] Installing samba-libs-2:4.25. 100% | 491.2 KiB/s |   3.3 MiB |  00m07s
+[576/755] Installing libnetapi-2:4.25.1 100% |   1.3 MiB/s | 479.7 KiB |  00m00s
+[577/755] Installing samba-winbind-modu 100% |   1.0 MiB/s | 235.4 KiB |  00m00s
+[578/755] Installing samba-ldb-ldap-mod 100% | 248.0 KiB/s |  57.3 KiB |  00m00s
+[579/755] Installing samba-common-tools 100% |   5.1 MiB/s |   1.6 MiB |  00m00s
+[580/755] Installing orc-0:0.4.41-4.fc4 100% |   2.6 MiB/s | 724.5 KiB |  00m00s
+[581/755] Installing libvisual-1:0.4.2- 100% |   1.5 MiB/s | 467.0 KiB |  00m00s
+[582/755] Installing libgudev-0:238-10. 100% | 272.8 KiB/s |  89.2 KiB |  00m00s
+[583/755] Installing iso-codes-0:4.20.1 100% |  17.1 MiB/s |  22.5 MiB |  00m01s
+[584/755] Installing graphene-0:1.10.8- 100% | 208.9 KiB/s | 160.1 KiB |  00m01s
+[585/755] Installing cdparanoia-libs-0: 100% | 333.5 KiB/s | 114.7 KiB |  00m00s
+[586/755] Installing gsm-0:1.0.24-3.fc4 100% | 115.3 KiB/s |  67.3 KiB |  00m01s
+[587/755] Installing libsndfile-0:1.2.2 100% |   1.2 MiB/s | 555.4 KiB |  00m00s
+[588/755] Installing rdma-core-common-0 100% |   5.6 KiB/s |  23.2 KiB |  00m04s
+>>> Running sysusers scriptlet: libibverbs-0:64.0-3.fc45.x86_64
+>>> Finished sysusers scriptlet: libibverbs-0:64.0-3.fc45.x86_64
+>>> Scriptlet output:
+>>> Creating group 'rdma' with GID 990.
+>>> 
+[589/755] Installing libibverbs-0:64.0- 100% |   1.9 MiB/s |   1.3 MiB |  00m01s
+[590/755] Installing libpcap-14:1.10.7- 100% |   1.0 MiB/s | 436.8 KiB |  00m00s
+[591/755] Installing libasyncns-0:0.8-3 100% | 187.6 KiB/s |  60.8 KiB |  00m00s
+[592/755] Installing pulseaudio-libs-0: 100% |   3.1 MiB/s |   3.4 MiB |  00m01s
+[593/755] Installing emacs-filesystem-1 100% |   3.6 KiB/s | 812.0   B |  00m00s
+[594/755] Installing desktop-file-utils 100% | 745.9 KiB/s | 226.0 KiB |  00m00s
+[595/755] Installing odbcinst-generate- 100% |  79.5 KiB/s |  23.7 KiB |  00m00s
+[596/755] Installing unixODBC-0:2.3.14- 100% |   2.9 MiB/s |   1.0 MiB |  00m00s
+[597/755] Installing lockdev-0:1.0.4-0. 100% | 180.2 KiB/s |  72.4 KiB |  00m00s
+[598/755] Installing libexif-0:0.6.26-2 100% |  10.8 MiB/s |   2.9 MiB |  00m00s
+[599/755] Installing wine-wingdings-win 100% |  46.5 KiB/s |  35.7 KiB |  00m01s
+[600/755] Installing wine-webdings-wine 100% |  75.5 KiB/s |  30.6 KiB |  00m00s
+[601/755] Installing wine-system-winefo 100% | 495.0 KiB/s | 123.3 KiB |  00m00s
+[602/755] Installing wine-symbol-winefo 100% | 159.4 KiB/s |  51.8 KiB |  00m00s
+[603/755] Installing wine-small-winefon 100% | 241.7 KiB/s |  67.2 KiB |  00m00s
+[604/755] Installing wine-ms-sans-serif 100% |   5.8 MiB/s |   4.6 MiB |  00m01s
+[605/755] Installing wine-marlett-winef 100% |  88.5 KiB/s |  32.4 KiB |  00m00s
+[606/755] Installing wine-fixedsys-wine 100% |  68.7 KiB/s |  37.7 KiB |  00m01s
+[607/755] Installing wine-courier-winef 100% | 469.5 KiB/s | 171.8 KiB |  00m00s
+[608/755] Installing wine-arial-winefon 100% |  74.6 KiB/s | 157.4 KiB |  00m02s
+[609/755] Installing liberation-serif-f 100% |   2.4 MiB/s |   1.5 MiB |  00m01s
+[610/755] Installing liberation-sans-fo 100% |   2.9 MiB/s |   1.6 MiB |  00m01s
+[611/755] Installing liberation-narrow- 100% | 936.2 KiB/s | 522.4 KiB |  00m01s
+[612/755] Installing liberation-mono-fo 100% |   3.6 MiB/s |   1.2 MiB |  00m00s
+[613/755] Installing wine-winefonts-0:1 100% | 294.0   B/s | 124.0   B |  00m00s
+[614/755] Installing sane-backends-libs 100% |  13.4 KiB/s |  96.9 KiB |  00m07s
+>>> Running sysusers scriptlet: pcsc-lite-libs-0:2.5.2-1.fc45.x86_64
+>>> Finished sysusers scriptlet: pcsc-lite-libs-0:2.5.2-1.fc45.x86_64
+>>> Scriptlet output:
+>>> Creating group 'pcscd' with GID 989.
+>>> Creating user 'pcscd' (PC/SC Smart Card Daemon) with UID 989 and GID 989.
+>>> 
+[615/755] Installing pcsc-lite-libs-0:2 100% |  71.5 KiB/s |  65.4 KiB |  00m01s
+[616/755] Installing wine-systemd-0:11. 100% | 964.0   B/s | 384.0   B |  00m00s
+[617/755] Installing spdlog-0:1.17.0-3. 100% | 902.3 KiB/s | 382.6 KiB |  00m00s
+[618/755] Installing glfw-1:3.4-8.fc45. 100% |   1.2 MiB/s | 391.4 KiB |  00m00s
+[619/755] Installing libunwind-0:1.8.3- 100% | 660.1 KiB/s | 201.3 KiB |  00m00s
+[620/755] Installing libXdmcp-0:1.1.5-6 100% | 206.5 KiB/s |  83.6 KiB |  00m00s
+[621/755] Installing lm_sensors-libs-0: 100% | 129.0 KiB/s |  90.8 KiB |  00m01s
+[622/755] Installing mesa-dri-drivers-0 100% |  51.9 MiB/s |  53.3 MiB |  00m01s
+[623/755] Installing mesa-libgbm-0:26.2 100% |  52.6 KiB/s |  20.3 KiB |  00m00s
+[624/755] Installing libdisplay-info-0: 100% | 438.4 KiB/s | 227.9 KiB |  00m01s
+[625/755] Installing rgb-0:1.1.1-3.fc45 100% | 163.6 KiB/s |  61.5 KiB |  00m00s
+[626/755] Installing perl-Image-Info-0: 100% | 530.1 KiB/s | 180.2 KiB |  00m00s
+[627/755] Installing perl-Template-Tool 100% |   1.3 MiB/s |   6.3 MiB |  00m05s
+[628/755] Installing perl-Locale-Makete 100% | 107.5 KiB/s | 308.1 KiB |  00m03s
+[629/755] Installing libimagequant-0:4. 100% |   1.5 MiB/s | 680.5 KiB |  00m00s
+[630/755] Installing gumbo-parser-1:0.1 100% |   1.2 MiB/s | 375.5 KiB |  00m00s
+[631/755] Installing perl-HTML-Gumbo-0: 100% | 125.9 KiB/s |  61.8 KiB |  00m00s
+[632/755] Installing google-droid-sans- 100% |  16.3 MiB/s |   6.3 MiB |  00m00s
+[633/755] Installing slang-0:2.3.3-10.f 100% |   1.3 MiB/s |   1.5 MiB |  00m01s
+[634/755] Installing libtraceevent-0:1. 100% |   1.0 MiB/s |   1.4 MiB |  00m01s
+[635/755] Installing libbabeltrace2-0:2 100% |   7.2 MiB/s |   3.1 MiB |  00m00s
+[636/755] Installing capstone-0:5.0.6-6 100% |  57.8 MiB/s |  14.2 MiB |  00m00s
+[637/755] Installing bzip2-0:1.0.8-24.f 100% | 214.5 KiB/s |  99.5 KiB |  00m00s
+[638/755] Installing lksctp-tools-0:1.0 100% | 755.8 KiB/s | 258.5 KiB |  00m00s
+[639/755] Installing Judy-0:1.0.5-43.fc 100% | 990.8 KiB/s | 375.5 KiB |  00m00s
+[640/755] Installing libdatrie-0:0.2.14 100% | 128.2 KiB/s |  58.8 KiB |  00m00s
+[641/755] Installing libthai-0:0.1.30-3 100% |   3.2 MiB/s | 802.7 KiB |  00m00s
+[642/755] Installing sombok-0:2.4.0-26. 100% | 436.6 KiB/s | 133.6 KiB |  00m00s
+[643/755] Installing perl-Unicode-LineB 100% | 887.7 KiB/s | 265.4 KiB |  00m00s
+[644/755] Installing perl-String-Print- 100% | 150.3 KiB/s |  72.6 KiB |  00m00s
+[645/755] Installing perl-Log-Report-Op 100% | 127.4 KiB/s |  42.0 KiB |  00m00s
+[646/755] Installing perl-Log-Report-0: 100% | 855.8 KiB/s | 285.8 KiB |  00m00s
+[647/755] Installing perl-User-Identity 100% | 157.0 KiB/s | 163.7 KiB |  00m01s
+[648/755] Installing perl-Mail-Message- 100% |   1.3 MiB/s |   1.1 MiB |  00m01s
+[649/755] Installing perl-Mail-Transpor 100% | 302.9 KiB/s | 103.0 KiB |  00m00s
+[650/755] Installing perl-Email-Abstrac 100% | 161.4 KiB/s |  63.1 KiB |  00m00s
+[651/755] Installing libstemmer-0:3.1.1 100% |   1.6 MiB/s | 674.9 KiB |  00m00s
+[652/755] Installing libtinysparql-0:3. 100% |   2.3 MiB/s |   1.0 MiB |  00m00s
+[653/755] Installing cups-filesystem-1: 100% |   5.8 KiB/s |   1.8 KiB |  00m00s
+[654/755] Installing cups-libs-1:2.4.19 100% |   1.3 MiB/s | 640.1 KiB |  00m00s
+[655/755] Installing samba-dcerpc-2:4.2 100% |   1.3 MiB/s |   3.0 MiB |  00m02s
+>>> Running sysusers scriptlet: samba-winbind-2:4.25.1-1.fc45.x86_64
+>>> Finished sysusers scriptlet: samba-winbind-2:4.25.1-1.fc45.x86_64
+>>> Scriptlet output:
+>>> Creating group 'wbpriv' with GID 88.
+>>> 
+[656/755] Installing samba-winbind-2:4. 100% |   2.1 MiB/s |   1.4 MiB |  00m01s
+[657/755] Installing samba-winbind-clie 100% | 707.8 KiB/s | 164.2 KiB |  00m00s
+[658/755] Installing lcms2-0:2.16-8.fc4 100% | 887.8 KiB/s | 447.4 KiB |  00m01s
+[659/755] Installing colord-libs-0:1.4. 100% |   4.4 MiB/s | 833.6 KiB |  00m00s
+[660/755] Installing adwaita-icon-theme 100% |   5.2 MiB/s |   2.4 MiB |  00m00s
+[661/755] Installing adwaita-cursor-the 100% |  44.5 MiB/s |  11.4 MiB |  00m00s
+[662/755] Installing adwaita-icon-theme 100% |   1.8 MiB/s |   1.0 MiB |  00m01s
+[663/755] Installing libepoxy-0:1.5.10- 100% |   6.0 MiB/s |   1.1 MiB |  00m00s
+[664/755] Installing libcloudproviders- 100% | 887.0 KiB/s | 125.9 KiB |  00m00s
+[665/755] Installing libX11-common-0:1. 100% |   3.0 MiB/s |   1.2 MiB |  00m00s
+[666/755] Installing libX11-0:1.8.13-3. 100% |   6.3 MiB/s |   1.3 MiB |  00m00s
+[667/755] Installing libXext-0:1.3.6-6. 100% | 728.8 KiB/s |  91.1 KiB |  00m00s
+[668/755] Installing libXrender-0:0.9.1 100% | 278.1 KiB/s |  51.2 KiB |  00m00s
+[669/755] Installing cairo-0:1.18.6-1.f 100% |  11.7 MiB/s |   1.8 MiB |  00m00s
+[670/755] Installing libXi-0:1.8.4-1.fc 100% | 469.5 KiB/s |  81.7 KiB |  00m00s
+[671/755] Installing libXfixes-0:6.0.1- 100% | 130.4 KiB/s |  31.4 KiB |  00m00s
+[672/755] Installing libXcursor-0:1.2.3 100% | 276.4 KiB/s |  55.0 KiB |  00m00s
+[673/755] Installing cairo-gobject-0:1. 100% | 165.8 KiB/s |  31.8 KiB |  00m00s
+[674/755] Installing libXrandr-0:1.5.4- 100% | 199.7 KiB/s |  52.9 KiB |  00m00s
+[675/755] Installing libXinerama-0:1.1. 100% |  63.8 KiB/s |  15.9 KiB |  00m00s
+[676/755] Installing libXcomposite-0:0. 100% | 158.3 KiB/s |  45.9 KiB |  00m00s
+[677/755] Installing mesa-libEGL-0:26.2 100% | 639.2 KiB/s | 399.5 KiB |  00m01s
+[678/755] Installing libglvnd-egl-1:1.7 100% | 352.9 KiB/s |  70.2 KiB |  00m00s
+[679/755] Installing libglvnd-gles-1:1. 100% | 352.0 KiB/s |  91.2 KiB |  00m00s
+[680/755] Installing libXdamage-0:1.1.6 100% | 129.6 KiB/s |  41.1 KiB |  00m00s
+[681/755] Installing libXtst-0:1.2.5-5. 100% | 155.2 KiB/s |  34.4 KiB |  00m00s
+[682/755] Installing libXft-0:2.3.8-11. 100% | 454.0 KiB/s | 169.8 KiB |  00m00s
+[683/755] Installing pango-0:1.58.2-1.f 100% |   3.7 MiB/s |   1.0 MiB |  00m00s
+[684/755] Installing librsvg2-0:2.63.4- 100% |  16.0 MiB/s |   5.0 MiB |  00m00s
+[685/755] Installing glycin-loaders-0:2 100% |  60.2 MiB/s |  15.0 MiB |  00m00s
+[686/755] Installing glycin-libs-0:2.2. 100% |  14.5 MiB/s |   4.8 MiB |  00m00s
+[687/755] Installing gdk-pixbuf2-0:2.44 100% |   3.2 MiB/s |   2.6 MiB |  00m01s
+[688/755] Installing gtk-update-icon-ca 100% |  98.6 KiB/s |  63.2 KiB |  00m01s
+[689/755] Installing libXxf86vm-0:1.1.6 100% | 111.4 KiB/s |  26.4 KiB |  00m00s
+[690/755] Installing mesa-libGL-0:26.2. 100% |   1.5 MiB/s | 379.3 KiB |  00m00s
+[691/755] Installing libglvnd-glx-1:1.7 100% |   1.6 MiB/s | 598.5 KiB |  00m00s
+[692/755] Installing libva-0:2.24.1-2.f 100% |   1.5 MiB/s | 350.0 KiB |  00m00s
+[693/755] Installing libXv-0:1.0.13-5.f 100% | 129.7 KiB/s |  27.1 KiB |  00m00s
+[694/755] Installing gstreamer1-plugins 100% |   9.5 MiB/s |   7.5 MiB |  00m01s
+[695/755] Installing vulkan-tools-0:1.4 100% |   5.8 MiB/s |   1.7 MiB |  00m00s
+[696/755] Installing glmark2-0:2023.01^ 100% |   8.6 MiB/s |   5.5 MiB |  00m01s
+[697/755] Installing glmark2-common-0:2 100% |   6.1 MiB/s |   9.0 MiB |  00m01s
+[698/755] Installing libXpm-0:3.5.19-4. 100% | 132.6 KiB/s | 162.2 KiB |  00m01s
+[699/755] Installing gd-0:2.3.3-22.fc45 100% |   2.0 MiB/s | 408.6 KiB |  00m00s
+[700/755] Installing perl-GD-0:2.86-3.f 100% | 797.3 KiB/s | 405.8 KiB |  00m01s
+[701/755] Installing perl-GDTextUtil-0: 100% | 411.9 KiB/s |  64.3 KiB |  00m00s
+[702/755] Installing perl-GDGraph-1:1.5 100% |   2.4 MiB/s | 440.1 KiB |  00m00s
+[703/755] Installing rt-0:5.0.10-1.fc45 100% |  35.1 MiB/s |  41.5 MiB |  00m01s
+[704/755] Installing perl-RT-Test-0:5.0 100% | 331.3 KiB/s | 159.3 KiB |  00m00s
+[705/755] Installing libgphoto2-0:2.5.3 100% |  11.3 MiB/s |   6.4 MiB |  00m01s
+[706/755] Installing libXt-0:1.3.1-5.fc 100% |   1.9 MiB/s | 438.9 KiB |  00m00s
+[707/755] Installing libXmu-0:1.2.1-6.f 100% | 942.7 KiB/s | 197.0 KiB |  00m00s
+[708/755] Installing xorg-x11-xauth-1:1 100% | 235.1 KiB/s |  57.4 KiB |  00m00s
+[709/755] Installing libxkbfile-0:1.1.3 100% |   1.0 MiB/s | 203.1 KiB |  00m00s
+[710/755] Installing xkbcomp-0:1.5.0-3. 100% |   1.1 MiB/s | 226.1 KiB |  00m00s
+[711/755] Installing xorg-x11-server-co 100% | 220.7 KiB/s | 128.2 KiB |  00m01s
+[712/755] Installing xprop-0:1.2.8-6.fc 100% | 215.0 KiB/s |  55.9 KiB |  00m00s
+[713/755] Installing at-spi2-core-0:2.6 100% |   2.3 MiB/s |   1.6 MiB |  00m01s
+[714/755] Installing atk-0:2.62.2-1.fc4 100% | 824.6 KiB/s | 254.0 KiB |  00m00s
+[715/755] Installing at-spi2-atk-0:2.62 100% |   1.2 MiB/s | 290.2 KiB |  00m00s
+[716/755] Installing gtk3-0:3.24.52-6.f 100% |  22.2 MiB/s |  22.8 MiB |  00m01s
+[717/755] Installing libdecor-0:0.2.5-3 100% | 420.9 KiB/s | 175.5 KiB |  00m00s
+[718/755] Installing SDL3-0:3.4.20-1.fc 100% |   7.5 MiB/s |   3.2 MiB |  00m00s
+[719/755] Installing sdl2-compat-0:2.32 100% |   1.7 MiB/s | 414.4 KiB |  00m00s
+[720/755] Installing wine-core-0:11.21- 100% |  28.7 MiB/s |   1.4 GiB |  00m51s
+[721/755] Installing wine-common-0:11.2 100% | 321.3 KiB/s | 235.8 KiB |  00m01s
+[722/755] Installing mingw32-wine-gecko 100% | 193.7 MiB/s |  53.5 MiB |  00m00s
+[723/755] Installing mingw64-wine-gecko 100% |  68.9 MiB/s |  50.0 MiB |  00m01s
+[724/755] Installing wine-desktop-0:11. 100% |   1.3 MiB/s | 699.8 KiB |  00m01s
+[725/755] Installing wine-cms-0:11.21-1 100% |   6.1 MiB/s |   4.1 MiB |  00m01s
+[726/755] Installing wine-ldap-0:11.21- 100% |   1.4 MiB/s |   6.1 MiB |  00m04s
+[727/755] Installing wine-opencl-0:11.2 100% | 972.4 KiB/s | 647.6 KiB |  00m01s
+[728/755] Installing wine-smartcard-0:1 100% | 916.6 KiB/s | 518.8 KiB |  00m01s
+[729/755] Installing wine-twain-0:11.21 100% |   3.4 MiB/s |   1.4 MiB |  00m00s
+[730/755] Installing wine-alsa-0:11.21- 100% | 342.8 KiB/s |  85.7 KiB |  00m00s
+[731/755] Installing wine-pulseaudio-0: 100% | 109.0 KiB/s |  81.6 KiB |  00m01s
+[732/755] Installing wine-dxvk-dxgi-0:2 100% |  33.9 MiB/s |  15.6 MiB |  00m00s
+[733/755] Installing luajit-0:2.1.17679 100% |   2.2 MiB/s |   1.4 MiB |  00m01s
+[734/755] Installing sysbench-0:1.0.20- 100% | 193.2 KiB/s | 653.7 KiB |  00m03s
+[735/755] Installing wine-dxvk-0:2.7.1- 100% |  21.9 MiB/s |  18.4 MiB |  00m01s
+[736/755] Installing wine-0:11.21-1.fc4 100% | 267.0   B/s | 124.0   B |  00m00s
+[737/755] Installing egl-utils-0:9.0.0- 100% | 783.7 KiB/s | 370.7 KiB |  00m00s
+[738/755] Installing xorg-x11-server-Xv 100% |   4.8 MiB/s |   1.9 MiB |  00m00s
+[739/755] Installing rt-tests-0:5.0.10- 100% |   3.4 MiB/s |   3.1 MiB |  00m01s
+[740/755] Installing glx-utils-0:9.0.0- 100% |   1.0 MiB/s | 419.2 KiB |  00m00s
+[741/755] Installing mangohud-0:0.8.3~r 100% |  16.4 MiB/s |   9.0 MiB |  00m01s
+[742/755] Installing stress-ng-0:0.22.0 100% |  23.0 MiB/s |  19.1 MiB |  00m01s
+[743/755] Installing perf-0:7.3.6-300.f 100% |   3.4 MiB/s |  14.1 MiB |  00m04s
+[744/755] Installing mesa-vulkan-driver 100% | 241.4 MiB/s | 174.1 MiB |  00m01s
+[745/755] Installing vkmark-0:2025.01-6 100% |   2.6 MiB/s |   2.7 MiB |  00m01s
+[746/755] Installing mingw64-gcc-0:16.2 100% |  15.0 MiB/s | 116.1 MiB |  00m08s
+[747/755] Installing strace-0:7.3-1.fc4 100% |   1.2 MiB/s |   2.8 MiB |  00m02s
+[748/755] Installing msr-tools-0:1.3-32 100% |  77.5 KiB/s |  39.6 KiB |  00m01s
+[749/755] Installing keyutils-0:1.6.3-8 100% | 275.5 KiB/s | 146.6 KiB |  00m01s
+[750/755] Installing kexec-tools-0:2.0. 100% | 369.7 KiB/s | 239.2 KiB |  00m01s
+[751/755] Installing fio-0:3.42-3.fc45. 100% |  11.8 MiB/s |   8.9 MiB |  00m01s
+[752/755] Removing samba-ndr-libs-2:4.2 100% |  69.0   B/s |  49.0   B |  00m01s
+[753/755] Removing samba-core-libs-2:4. 100% |  64.0   B/s |  33.0   B |  00m01s
+[754/755] Removing samba-common-2:4.25. 100% |  75.0   B/s |  27.0   B |  00m00s
+[755/755] Removing libldb-2:4.25.0-3.fc 100% |   0.0   B/s |  39.0   B |  04m18s
+>>> Running %posttrans scriptlet: wine-core-0:11.21-1.fc45.x86_64
+>>> Finished %posttrans scriptlet: wine-core-0:11.21-1.fc45.x86_64
+>>> Scriptlet output:
+>>> the primary link for wine-dxgi(x86-32) must be /usr/lib64/wine-wow64/wine/i386-windows/dxgi.dll
+>>> 
+TGOS-PROVISION {"packages_present": ["stress-ng-0.22.02-1.fc45", "sysbench-1.0.20-21.fc45", "7zip-26.03-1.fc45", "fio-3.42-3.fc45", "perf-7.3.6-300.fc45", "rt-tests-5.0.10-1.fc45", "jq-1.8.2-5.fc45", "python3-3.15.0-1.fc45", "strace-7.3-1.fc45", "kexec-tools-2.0.32-4.fc45", "keyutils-1.6.3-8.fc45", "mokutil-0.7.2-7.fc45", "tpm2-tools-5.8-1.fc45", "msr-tools-1.3-32.fc45", "mesa-vulkan-drivers-26.2.8-1.fc45", "mesa-dri-drivers-26.2.8-1.fc45", "vulkan-loader-1.4.350.0-2.fc45", "vulkan-tools-1.4.350.0-2.fc45", "glx-utils-9.0.0-12.fc45", "egl-utils-9.0.0-12.fc45", "xorg-x11-server-Xvfb-21.1.26-1.fc45", "vkmark-2025.01-6.20250123git2bf2ca7.fc45", "glmark2-2023.01^20250221gitcebbb63-4.fc45", "mangohud-0.8.3~rc1-4.fc45", "wine-11.21-1.fc45", "wine-dxvk-2.7.1-7.fc45", "mingw64-gcc-16.2.1-3.fc45", "mingw64-headers-14.0.0-2.fc45", "mingw64-crt-14.0.0-3.fc45", "python3-cryptography-50.0.0-1.fc45", "python3-pyyaml-6.0.3-6.fc45"], "packages_missing": [], "tools_present": ["stress-ng", "sysbench", "7z", "fio", "perf", "vulkaninfo", "glxinfo", "eglinfo", "Xvfb", "vkmark", "glmark2", "mangohud", "wine", "x86_64-w64-mingw32-gcc", "kexec", "tpm2_pcrread", "rdmsr"], "tools_missing": ["cyclictest"]}
+[lab 18:48:29] protected BLS entry already present
+env_block=512+1
+saved_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64
+boot_success=1
+/boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf:title Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)
+/boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf:title Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+[lab 18:48:35] deployed tgos to bench-fc45
+[lab 18:48:35] bench-fc45 ready for the bench
+EXIT=0
+2026-12-02T18:48:35-06:00
+perl-RT-Test-5.0.10-1.fc45.noarch
+rt-tests-5.0.10-1.fc45.noarch
+[395/397] Removing perl-PerlIO-eol-0:0. 100% |  88.0   B/s |  14.0   B |  00m00s
+[396/397] Removing perl-Scope-Upper-0:0 100% | 265.0   B/s |  17.0   B |  00m00s
+[397/397] Removing perl-TermReadKey-0:2 100% |   2.0   B/s |  14.0   B |  00m06s
+[2/4] Prepare transaction               100% |  38.0   B/s |   2.0   B |  00m00s
+[3/4] Installing bc-0:1.08.2-5.fc45.x86 100% | 348.5 KiB/s | 239.8 KiB |  00m01s
+[4/4] Installing realtime-tests-0:2.11- 100% |  93.8 KiB/s | 558.9 KiB |  00m06s
+/usr/bin/cyclictest
+realtime-tests-2.11-1.fc45.x86_64
+package rt is not installed
+803

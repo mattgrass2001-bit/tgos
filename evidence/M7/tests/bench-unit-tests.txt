@@ -1,0 +1,41 @@
+# 2026-12-03T00:01:09-06:00 lab clock; Python 3.15.2; PYTHONPATH=bench python3 -m pytest -v -p no:cacheprovider bench/tests/
+============================= test session starts ==============================
+platform linux -- Python 3.15.2, pytest-9.1.1, pluggy-1.6.0 -- /usr/sbin/python3
+rootdir: /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569
+collecting ... collected 32 items
+
+bench/tests/test_bench.py::test_summary_basic PASSED                     [  3%]
+bench/tests/test_bench.py::test_t_distribution_against_known_values PASSED [  6%]
+bench/tests/test_bench.py::test_welch_detects_clear_difference_and_ignores_noise PASSED [  9%]
+bench/tests/test_bench.py::test_compare_lower_is_better_sign PASSED      [ 12%]
+bench/tests/test_bench.py::test_serial_scan_flags_failures_and_strips_ansi PASSED [ 15%]
+bench/tests/test_bench.py::test_serial_scan_clean_boot PASSED            [ 18%]
+bench/tests/test_bench.py::test_frame_stats_percentiles_and_target PASSED [ 21%]
+bench/tests/test_bench.py::test_bootinfo_kernel_scan_separates_expected_lockdown_messages PASSED [ 25%]
+bench/tests/test_bench.py::test_report_renders_minimal_document_with_virtual_banner PASSED [ 28%]
+bench/tests/test_bench.py::test_games_yaml_is_valid_and_has_coverage PASSED [ 31%]
+bench/tests/test_bench.py::test_dashboard_profile_contract PASSED        [ 34%]
+bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-status] PASSED [ 37%]
+bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-unknown profile] PASSED [ 40%]
+bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-fully_verified needs an evidence] PASSED [ 43%]
+bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-blocker text required] PASSED [ 46%]
+bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-http(s) source] PASSED [ 50%]
+bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-last_reviewed] PASSED [ 53%]
+bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-missing publisher] PASSED [ 56%]
+bench/tests/test_bench.py::test_blocked_titles_have_no_linux_profile PASSED [ 59%]
+bench/tests/test_bench.py::test_generated_markdown_is_current PASSED     [ 62%]
+bench/tests/test_bench.py::test_update_harness_not_applicable_on_classic_system PASSED [ 65%]
+bench/tests/test_bench.py::test_update_harness_dry_run_checks_protected_kargs[root=x ostree=/ostree/boot.1/default/5a1e/0 lockdown=integrity module.sig_enforce=1 tgos.mode=protected-ostree=/ostree/boot.1/default/5a1e/0-0-dry_run-None] PASSED [ 68%]
+bench/tests/test_bench.py::test_update_harness_dry_run_checks_protected_kargs[root=x ostree=/ostree/boot.1/default/5a1e/0 lockdown=integrity tgos.mode=protected-ostree=/ostree/boot.1/default/5a1e/0-1-dry_run_problems-protected kargs missing] PASSED [ 71%]
+bench/tests/test_bench.py::test_update_harness_dry_run_checks_protected_kargs[root=x ostree=/ostree/boot.1/default/5a1e/0 lockdown=integrity module.sig_enforce=1 tgos.mode=protected-ostree=/ostree/boot.0/default/01d0/0-1-dry_run_problems-General entries stale] PASSED [ 75%]
+bench/tests/test_bench.py::test_bench_files_have_lf_line_endings_and_tarball_normalizes PASSED [ 78%]
+bench/tests/test_bench.py::test_ensure_mode_verifies_the_measured_mode PASSED [ 81%]
+bench/tests/test_bench.py::test_failed_mode_selection_aborts_instead_of_rebooting PASSED [ 84%]
+bench/tests/test_bench.py::test_report_excludes_wrong_mode_measurements PASSED [ 87%]
+bench/tests/test_bench.py::test_mode_sh_current[BOOT_IMAGE=/vmlinuz root=UUID=x ro-general] PASSED [ 90%]
+bench/tests/test_bench.py::test_mode_sh_current[root=x lockdown=integrity tgos.mode=protected-protected] PASSED [ 93%]
+bench/tests/test_bench.py::test_mode_sh_current[root=x tgos.mode=diag-protected-lazy-diag-protected-lazy] PASSED [ 96%]
+bench/tests/test_bench.py::test_mode_sh_current[root=x tgos.mode=protected tgos.mode=general-general] PASSED [100%]
+
+============================== 32 passed in 2.87s ==============================
+rc=0

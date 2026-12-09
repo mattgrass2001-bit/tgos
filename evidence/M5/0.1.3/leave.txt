@@ -1,0 +1,104 @@
+
+=================== [10:01:35Z] publish the unchanged Bazzite base ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d as registry.tgos.lab:5000/bazzite:45.20261125
+pushed in 5s
+digest sha256:6a470ff4cc6d5ffd84ac1729e286e89d8efc557019b2f58a4f2bc8dfb35c2f6f | version 45.20261125
+source image id: 5136946ac9ee607fc8c7388d9e96908bebdd8baace7be5522c21c52c17449971
+
+=================== [10:01:42Z] before: tgos-dev
+--- os-release: NAME="TGOS" VERSION="45.20261125-tgos.0.1.3 (Bazzite 45.20261125, Kinoite)" BUILD_ID="TGOS 0.1.3 dev-20261208 on Bazzite Stable (F45.20261125)" IMAGE_VERSION="45.20261125-tgos.0.1.3" 
+--- bootc status
+booted    registry.tgos.lab:5000/tgos:0.1.3 45.20261125-tgos.0.1.3 sha256:6e8ea5cb6241
+staged    None None 
+rollback  registry.tgos.lab:5000/tgos:0.1.2 45.20261125-tgos.0.1.2 sha256:5d603cfcf7b0
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+--- rpm-ostree kargs (deployment): root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+--- image kargs.d: 10-tgos-protected.toml 
+--- state that /var keeps across systems: /var/lib/tgos /var/lib/tgos/attestation /var/lib/tgos/attestation/latest.json /var/lib/tgos/ak.priv /var/lib/tgos/ak.pub 
+--- lockdown: none [integrity] confidentiality kexec_load_disabled=1 ptrace_scope=1 iommu group types:       6 DMA 
+--- module signatures: sig_enforce=Y
+unsigned module: refused: Key was rejected by service
+--- BLS entries
+ostree-1.conf:title TGOS (Bazzite-based) (ostree:1)
+ostree-1.conf:version 1
+ostree-1.conf:options root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=
+ostree-2.conf:title TGOS (Bazzite-based) (ostree:0)
+ostree-2.conf:version 2
+ostree-2.conf:options root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=
+--- /boot/grub2/custom.cfg
+1:### BEGIN TGOS GENERAL MODE ENTRIES (managed by 'tgos bootentries regenerate' - do not edit this block) ###
+5:# One-shot boot selection (grub2-reboot / 'tgos mode general'): bootupd's static grub.cfg does not
+13:# tgos-general-0: from ostree-2.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma ls
+15:menuentry 'TGOS (Bazzite-based) (ostree:0) - General (developer) mode' --id tgos-general-0 --unrestricted {
+19:	linux ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1f
+23:# tgos-general-1: from ostree-1.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma ls
+25:menuentry 'TGOS (Bazzite-based) (ostree:1) - General (developer) mode' --id tgos-general-1 --unrestricted {
+29:	linux ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1f
+33:### END TGOS GENERAL MODE ENTRIES ###
+--- GRUB kernels referenced by custom.cfg that no longer exist
+exists  ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64
+exists  ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64
+--- TGOS software: tgos=/usr/bin/tgos; units: tgos-attest.service tgos-bootentries-finalize.service tgos-bootentries.service tgos-mok-check.service tgos-protected-hardening.service tgos-protected-selftest.service tgos-protected-sysctl.service tgos-status.service 
+--- /etc/tgos: 
+--- MOK enrolled: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;
+--- Bazzite ujust check-anticheat (if present)
+Error creating textual authentication agent: Error opening current controlling terminal for the process (`/dev/tty'): No such device or address
+error: recipe `check-anticheat` failed with exit code 127
+
+=================== [10:01:43Z] guest policy for registry.tgos.lab:5000/bazzite (Bazzite's own /etc/containers/policy.json applies; the image is unsigned in the lab registry)
+default: [{'type': 'reject'}]
+docker catch-all: [{'type': 'insecureAcceptAnything'}]
+registry.tgos.lab:5000/bazzite: None
+
+=================== [10:01:44Z] bootc switch registry.tgos.lab:5000/bazzite:45.20261125
+Deploying...done (14 seconds)
+Pruned images: 1 (layers: 1, objsize: 1.5 MB)
+Queued for next boot: registry.tgos.lab:5000/bazzite:45.20261125
+  Version: 45.20261125
+  Digest: sha256:6a470ff4cc6d5ffd84ac1729e286e89d8efc557019b2f58a4f2bc8dfb35c2f6f
+rc=0
+apiVersion: org.containers.bootc/v1
+kind: BootcHost
+metadata:
+  name: host
+spec:
+  image:
+    image: registry.tgos.lab:5000/bazzite:45.20261125
+    transport: registry
+  bootOrder: default
+status:
+  staged:
+    image:
+      image:
+        image: registry.tgos.lab:5000/bazzite:45.20261125
+
+=================== [10:05:16Z] reboot into stock Bazzite
+ssh back after 25s
+
+=================== [10:05:51Z] after: tgos-dev
+--- os-release: NAME="Bazzite" VERSION="45.20261125 (Kinoite)" BUILD_ID="Stable (F45.20261125)" 
+--- bootc status
+booted    registry.tgos.lab:5000/bazzite:45.20261125 45.20261125 sha256:6a470ff4cc6d
+staged    None None 
+rollback  registry.tgos.lab:5000/tgos:0.1.3 45.20261125-tgos.0.1.3 sha256:6e8ea5cb6241
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+--- rpm-ostree kargs (deployment): root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+--- image kargs.d: 
+--- state that /var keeps across systems: /var/lib/tgos /var/lib/tgos/attestation /var/lib/tgos/attestation/latest.json /var/lib/tgos/ak.priv /var/lib/tgos/ak.pub 
+--- lockdown: [none] integrity confidentiality kexec_load_disabled=0 ptrace_scope=0 iommu group types: 
+--- module signatures: sig_enforce=Y
+unsigned module: refused: Key was rejected by service
+--- BLS entries
+ostree-1.conf:title TGOS (Bazzite-based) (ostree:1)
+ostree-1.conf:version 1
+ostree-1.conf:options root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=
+ostree-2.conf:title Bazzite (ostree:0)
+ostree-2.conf:version 2
+ostree-2.conf:options root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b55
+--- /boot/grub2/custom.cfg
+--- GRUB kernels referenced by custom.cfg that no longer exist
+--- TGOS software: tgos=absent; units: 
+--- /etc/tgos: 
+--- MOK enrolled: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;
+--- Bazzite ujust check-anticheat (if present)
+Error creating textual authentication agent: Error opening current controlling terminal for the process (`/dev/tty'): No such device or address
+error: recipe `check-anticheat` failed with exit code 127

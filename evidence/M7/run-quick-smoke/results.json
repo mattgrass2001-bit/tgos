@@ -1,0 +1,3270 @@
+{
+ "schema": "tgos-bench/1",
+ "started": "2026-12-02T19:10:15-06:00",
+ "target": {
+  "spec": "vm:bench-fc45",
+  "kind": "vm",
+  "modes": [
+   "protected",
+   "general"
+  ],
+  "net_peer": "10.0.2.2:43375"
+ },
+ "args": {
+  "target": "vm:bench-fc45",
+  "ssh_key": null,
+  "out": "evidence/M7/run-quick-smoke",
+  "areas": "all",
+  "modes": "protected,general",
+  "boot_cycles": 1,
+  "cold_boots": false,
+  "runs": 1,
+  "settle": 10,
+  "threads": 0,
+  "soak_seconds": 30,
+  "net_peer": "",
+  "vkd3d_proton": "~/.cache/tgos-bench/upstream/vkd3d-proton-3.1/x64",
+  "dxvk": "",
+  "quick": true
+ },
+ "areas": {
+  "sysinfo": {
+   "initial": {
+    "hostname": "bench-fc45",
+    "os_release": {
+     "NAME": "Fedora Linux",
+     "VERSION": "45 (Cloud Edition)",
+     "ID": "fedora",
+     "VERSION_ID": "45",
+     "VARIANT_ID": "cloud"
+    },
+    "kernel": "7.2.11-300.fc45.x86_64",
+    "arch": "x86_64",
+    "mode": "protected",
+    "mode_marker": "protected",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected",
+    "virtualization": "kvm",
+    "hardware_class": "VIRTUAL",
+    "dmi": {
+     "sys_vendor": "QEMU",
+     "product_name": "Standard PC (Q35 + ICH9, 2009)",
+     "board_name": null,
+     "bios_version": "edk2-20261117-1.fc45"
+    },
+    "cpu_model": "Intel(R) Core(TM) Ultra 7 270K Plus",
+    "cpus": 4,
+    "mem_total_kib": 3925976,
+    "boot_id": "637012d8-164f-4cdc-a16a-017776fd8504",
+    "uptime_s": 83.62,
+    "gpus": [
+     {
+      "slot": "0000:00:04.0",
+      "class": "0x030000",
+      "vendor": "0x1af4",
+      "device": "0x1050",
+      "driver": "virtio-pci"
+     }
+    ],
+    "secure_boot": 1,
+    "bootc_or_ostree": false,
+    "packages": [
+     "kernel-core-7.2.11-300.fc45.x86_64",
+     "mesa-vulkan-drivers-26.2.8-1.fc45.x86_64",
+     "wine-core-11.21-1.fc45.x86_64",
+     "wine-dxvk-2.7.1-7.fc45.x86_64",
+     "mingw64-vkd3d-1.19-2.fc45.noarch",
+     "stress-ng-0.22.02-1.fc45.x86_64",
+     "fio-3.42-3.fc45.x86_64",
+     "sysbench-1.0.20-21.fc45.x86_64",
+     "7zip-26.03-1.fc45.x86_64",
+     "vulkan-loader-1.4.350.0-2.fc45.x86_64",
+     "mangohud-0.8.3~rc1-4.fc45.x86_64"
+    ]
+   },
+   "provision": {
+    "error": "/home/tgos/tgos-bench/bench/guest/provision.sh: line 8: set: pipefail\r: invalid option name\n/home/tgos/tgos-bench/bench/guest/provision.sh: line 10: $'\\r': command not found\n/home/tgos/tgos-bench/bench/guest/provision.sh: line 24: $'\\r': command not found\n/home/tgos/tgos-bench/bench/guest/provision.sh: line 30: syntax error near unexpected token `$'do\\r''\n/home/tgos/tgos-bench/bench/guest/provision.sh: line 30: `    for p in \"${PKGS[@]}\"; do\r'\n"
+   },
+   "mode_backend": "backend=lab-bls protected_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf general_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf",
+   "_area_seconds": 4.6
+  },
+  "boot": {
+   "boots": [
+    {
+     "want": "protected",
+     "cold": false,
+     "select_rc": 0,
+     "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode",
+     "old_boot_id": "637012d8-164f-4cdc-a16a-017776fd8504",
+     "down_after_s": 0.86,
+     "ssh_up_after_s": 22.58,
+     "ok": true,
+     "started_epoch": 1796260230.5124364,
+     "serial_scan": {
+      "bad": {},
+      "info": {
+       "login_prompt": 1,
+       "multi_user_reached": 1,
+       "dmar_enabled": 1,
+       "lockdown": 2,
+       "secure_boot_enabled": 2
+      },
+      "lines": 1269
+     },
+     "serial_bytes": 111342,
+     "serial_file": "serial/boot-000-protected.log",
+     "cycle": 1,
+     "bootinfo": {
+      "boot": {
+       "mode": "protected",
+       "mode_marker": "protected",
+       "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected"
+      },
+      "boot_id": "d48722d0-b98e-48a8-8994-0f977bd5c2db",
+      "uptime_at_start_s": 16.27,
+      "uptime_system_ready_s": 16.27,
+      "system_state": "running",
+      "systemd_analyze": {
+       "raw": "Startup finished in 861ms (kernel) + 2.829s (initrd) + 5.771s (userspace) = 9.463s \nmulti-user.target reached after 5.693s in userspace.",
+       "kernel_s": 0.861,
+       "initrd_s": 2.829,
+       "userspace_s": 5.771,
+       "total_s": 9.463,
+       "target": "multi-user.target",
+       "target_reached_userspace_s": 5.693
+      },
+      "blame_top5": [
+       "3.582s dev-disk-by\\x2dpath-pci\\x2d0000:00:01.0\\x2dpart-by\\x2dpartlabel-p.legacy.device",
+       "3.582s sys-devices-pci0000:00-0000:00:01.0-virtio0-block-vda-vda1.device",
+       "3.582s dev-disk-by\\x2dpath-virtio\\x2dpci\\x2d0000:00:01.0\\x2dpart1.device",
+       "3.582s dev-disk-by\\x2dpartuuid-4eb11b1f\\x2db3ff\\x2d47c1\\x2dad71\\x2d8c7329ed9309.device",
+       "3.582s dev-vda1.device"
+      ],
+      "failed_units": [],
+      "journal_err_count": 2,
+      "journal_err_first": [
+       "[    2.081113] localhost kernel: virt/tdx: TDX not supported by the host platform",
+       "[    2.084444] localhost (gene[176]: '/usr/lib/systemd/system-generators/dracut-crypt-generator' failed with exit status 2."
+      ],
+      "kernel_log_scan": {},
+      "kernel_log_info": {
+       "lockdown_denied": {
+        "count": 1,
+        "first": [
+         "[    2.084204] localhost kernel: Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7"
+        ]
+       }
+      },
+      "settle_s": 10.0,
+      "meminfo_kib": {
+       "MemTotal": 3925976,
+       "MemAvailable": 3376880,
+       "MemFree": 3388292,
+       "Buffers": 2572,
+       "Cached": 296396,
+       "Slab": 80280,
+       "SReclaimable": 17836,
+       "SUnreclaim": 62444,
+       "KernelStack": 2576,
+       "PageTables": 2904,
+       "SecPageTables": 1180,
+       "Percpu": 1936,
+       "VmallocUsed": 26884,
+       "AnonPages": 54476,
+       "Shmem": 12756
+      },
+      "slab": {
+       "top_kib": {
+        "inode_cache": 5544,
+        "kernfs_node_cache": 4358,
+        "dentry": 3909,
+        "btrfs_inode": 3306,
+        "ebitmap_node": 3240,
+        "radix_tree_node": 2507,
+        "task_struct": 2406,
+        "avtab_node": 2243,
+        "lsm_inode_cache": 2028,
+        "kmalloc-cg-2k": 1344,
+        "shmem_inode_cache": 1051,
+        "proc_inode_cache": 1000
+       },
+       "iommu_related_kib": {
+        "iommu_iova_magazine": 336,
+        "iommu_iova": 160
+       },
+       "total_kib": 63633
+      },
+      "protections": {
+       "lockdown": "none [integrity] confidentiality",
+       "lsm": "lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm",
+       "module_sig_enforce": "Y",
+       "kexec_load_disabled": "1",
+       "ptrace_scope": "1",
+       "kptr_restrict": "1",
+       "dmesg_restrict": "1",
+       "unprivileged_bpf_disabled": "1",
+       "perf_event_paranoid": "2",
+       "iommu_groups": 6,
+       "iommu_group_types": {
+        "DMA": 6
+       },
+       "iommu_strict": true,
+       "tainted": "0"
+      }
+     },
+     "mode_ok": true,
+     "state": "running",
+     "clean": true
+    },
+    {
+     "want": "general",
+     "cold": false,
+     "select_rc": 0,
+     "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)",
+     "old_boot_id": "d48722d0-b98e-48a8-8994-0f977bd5c2db",
+     "down_after_s": 1.21,
+     "ssh_up_after_s": 26.94,
+     "ok": true,
+     "started_epoch": 1796260274.327153,
+     "serial_scan": {
+      "bad": {},
+      "info": {
+       "login_prompt": 1,
+       "multi_user_reached": 1,
+       "lockdown": 2,
+       "secure_boot_enabled": 2
+      },
+      "lines": 1257
+     },
+     "serial_bytes": 109881,
+     "serial_file": "serial/boot-001-general.log",
+     "cycle": 1,
+     "bootinfo": {
+      "boot": {
+       "mode": "general",
+       "mode_marker": null,
+       "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+      },
+      "boot_id": "db8138ab-eeef-41d0-89a5-a1b3c44b5b57",
+      "uptime_at_start_s": 16.86,
+      "uptime_system_ready_s": 16.86,
+      "system_state": "running",
+      "systemd_analyze": {
+       "raw": "Startup finished in 900ms (kernel) + 2.690s (initrd) + 7.021s (userspace) = 10.612s \nmulti-user.target reached after 6.947s in userspace.",
+       "kernel_s": 0.9,
+       "initrd_s": 2.69,
+       "userspace_s": 7.021,
+       "total_s": 10.612,
+       "target": "multi-user.target",
+       "target_reached_userspace_s": 6.947
+      },
+      "blame_top5": [
+       "2.924s sys-devices-platform-MSFT0101:00-tpmrm-tpmrm0.device",
+       "2.924s dev-tpmrm0.device",
+       "2.916s dev-ttyS1.device",
+       "2.916s sys-devices-platform-serial8250-serial8250:0-serial8250:0.1-tty-ttyS1.device",
+       "2.914s sys-devices-platform-serial8250-serial8250:0-serial8250:0.2-tty-ttyS2.device"
+      ],
+      "failed_units": [],
+      "journal_err_count": 2,
+      "journal_err_first": [
+       "[    2.280520] localhost kernel: virt/tdx: TDX not supported by the host platform",
+       "[    2.283911] localhost (gene[175]: '/usr/lib/systemd/system-generators/dracut-crypt-generator' failed with exit status 2."
+      ],
+      "kernel_log_scan": {},
+      "kernel_log_info": {
+       "lockdown_denied": {
+        "count": 1,
+        "first": [
+         "[    2.283667] localhost kernel: Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7"
+        ]
+       }
+      },
+      "settle_s": 10.0,
+      "meminfo_kib": {
+       "MemTotal": 3925988,
+       "MemAvailable": 3387024,
+       "MemFree": 3397280,
+       "Buffers": 2572,
+       "Cached": 297332,
+       "Slab": 80140,
+       "SReclaimable": 17852,
+       "SUnreclaim": 62288,
+       "KernelStack": 2544,
+       "PageTables": 2928,
+       "SecPageTables": 1028,
+       "Percpu": 1936,
+       "VmallocUsed": 26848,
+       "AnonPages": 54452,
+       "Shmem": 12756
+      },
+      "slab": {
+       "top_kib": {
+        "inode_cache": 5544,
+        "kernfs_node_cache": 4350,
+        "dentry": 3906,
+        "btrfs_inode": 3306,
+        "ebitmap_node": 3240,
+        "radix_tree_node": 2523,
+        "task_struct": 2362,
+        "avtab_node": 2243,
+        "lsm_inode_cache": 2028,
+        "kmalloc-cg-2k": 1088,
+        "shmem_inode_cache": 1051,
+        "proc_inode_cache": 1000
+       },
+       "iommu_related_kib": {
+        "iommu_iova_magazine": 0,
+        "iommu_iova": 0
+       },
+       "total_kib": 62513
+      },
+      "protections": {
+       "lockdown": "none [integrity] confidentiality",
+       "lsm": "lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm",
+       "module_sig_enforce": "Y",
+       "kexec_load_disabled": "0",
+       "ptrace_scope": "1",
+       "kptr_restrict": "0",
+       "dmesg_restrict": "1",
+       "unprivileged_bpf_disabled": "2",
+       "perf_event_paranoid": "2",
+       "iommu_groups": 0,
+       "iommu_group_types": {},
+       "iommu_strict": false,
+       "tainted": "0"
+      }
+     },
+     "mode_ok": true,
+     "state": "running",
+     "clean": true
+    }
+   ],
+   "_area_seconds": 88.9
+  },
+  "perf": {
+   "runs": [
+    {
+     "run": 1,
+     "mode": "protected",
+     "boot": {
+      "want": "protected",
+      "cold": false,
+      "select_rc": 0,
+      "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode",
+      "old_boot_id": "db8138ab-eeef-41d0-89a5-a1b3c44b5b57",
+      "down_after_s": 1.64,
+      "ssh_up_after_s": 24.74,
+      "ok": true,
+      "started_epoch": 1796260318.856652,
+      "serial_scan": {
+       "bad": {},
+       "info": {
+        "login_prompt": 1,
+        "multi_user_reached": 1,
+        "dmar_enabled": 1,
+        "lockdown": 2,
+        "secure_boot_enabled": 2
+       },
+       "lines": 1295
+      },
+      "serial_bytes": 113030,
+      "serial_file": "serial/boot-002-protected.log"
+     },
+     "bootinfo": {
+      "boot": {
+       "mode": "protected",
+       "mode_marker": "protected",
+       "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected"
+      },
+      "boot_id": "9e233ae5-b541-43c2-ac23-f9670d8add72",
+      "uptime_at_start_s": 14.83,
+      "uptime_system_ready_s": 14.83,
+      "system_state": "running",
+      "systemd_analyze": {
+       "raw": "Startup finished in 1.016s (kernel) + 2.460s (initrd) + 6.209s (userspace) = 9.686s \nmulti-user.target reached after 6.141s in userspace.",
+       "kernel_s": 1.016,
+       "initrd_s": 2.46,
+       "userspace_s": 6.209,
+       "total_s": 9.686,
+       "target": "multi-user.target",
+       "target_reached_userspace_s": 6.141
+      },
+      "blame_top5": [
+       "2.838s dev-disk-by\\x2duuid-89f8a76e\\x2dbfd7\\x2d4e60\\x2d89f8\\x2db1769a33429a.device",
+       "2.836s dev-disk-by\\x2dpartlabel-p.lxroot.device",
+       "2.836s dev-disk-by\\x2dpath-pci\\x2d0000:00:01.0\\x2dpart-by\\x2dlabel-fedora.device",
+       "2.836s dev-gpt\\x2dauto\\x2droot.device",
+       "2.836s dev-disk-by\\x2dpath-pci\\x2d0000:00:01.0\\x2dpart-by\\x2dpartnum-3.device"
+      ],
+      "failed_units": [],
+      "journal_err_count": 2,
+      "journal_err_first": [
+       "[    2.222677] localhost kernel: virt/tdx: TDX not supported by the host platform",
+       "[    2.226012] localhost (gene[175]: '/usr/lib/systemd/system-generators/dracut-crypt-generator' failed with exit status 2."
+      ],
+      "kernel_log_scan": {},
+      "kernel_log_info": {
+       "lockdown_denied": {
+        "count": 1,
+        "first": [
+         "[    2.225762] localhost kernel: Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7"
+        ]
+       }
+      },
+      "settle_s": 10.0,
+      "meminfo_kib": {
+       "MemTotal": 3925968,
+       "MemAvailable": 3369760,
+       "MemFree": 3380152,
+       "Buffers": 2572,
+       "Cached": 297380,
+       "Slab": 80924,
+       "SReclaimable": 17836,
+       "SUnreclaim": 63088,
+       "KernelStack": 2576,
+       "PageTables": 2916,
+       "SecPageTables": 1184,
+       "Percpu": 1920,
+       "VmallocUsed": 26884,
+       "AnonPages": 54608,
+       "Shmem": 12756
+      },
+      "slab": {
+       "top_kib": {
+        "inode_cache": 5544,
+        "kernfs_node_cache": 4358,
+        "dentry": 3906,
+        "btrfs_inode": 3306,
+        "ebitmap_node": 3240,
+        "radix_tree_node": 2507,
+        "task_struct": 2450,
+        "avtab_node": 2243,
+        "lsm_inode_cache": 2032,
+        "kmalloc-cg-2k": 1248,
+        "shmem_inode_cache": 1051,
+        "proc_inode_cache": 984
+       },
+       "iommu_related_kib": {
+        "iommu_iova_magazine": 320,
+        "iommu_iova": 120
+       },
+       "total_kib": 63264
+      },
+      "protections": {
+       "lockdown": "none [integrity] confidentiality",
+       "lsm": "lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm",
+       "module_sig_enforce": "Y",
+       "kexec_load_disabled": "1",
+       "ptrace_scope": "1",
+       "kptr_restrict": "1",
+       "dmesg_restrict": "1",
+       "unprivileged_bpf_disabled": "1",
+       "perf_event_paranoid": "2",
+       "iommu_groups": 6,
+       "iommu_group_types": {
+        "DMA": 6
+       },
+       "iommu_strict": true,
+       "tainted": "0"
+      }
+     },
+     "suite": {
+      "boot": {
+       "mode": "protected",
+       "mode_marker": "protected",
+       "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected"
+      },
+      "threads": 4,
+      "started": 1796240335.5681074,
+      "seconds": 130.5,
+      "tests": [
+       {
+        "test": "cpu.stressng_matrixprod",
+        "metric": "bogo_ops_per_s",
+        "unit": "ops/s",
+        "value": 8422.23,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 6.301,
+        "error": null,
+        "cmd": "stress-ng --cpu 4 --cpu-method matrixprod -t 3s"
+       },
+       {
+        "test": "cpu.sysbench_prime",
+        "metric": "events_per_s",
+        "unit": "events/s",
+        "value": 6251.71,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.792,
+        "error": null
+       },
+       {
+        "test": "cpu.7zip_rating",
+        "metric": "total_rating_mips",
+        "unit": "MIPS",
+        "value": 35364.0,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 17.263,
+        "error": null
+       },
+       {
+        "test": "mem.sysbench_write_bw",
+        "metric": "bandwidth",
+        "unit": "MiB/s",
+        "value": 52934.4,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.006,
+        "error": null
+       },
+       {
+        "test": "sys.getppid_syscall",
+        "metric": "ops_per_s",
+        "unit": "ops/s",
+        "value": 408.0,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 11.901,
+        "error": null,
+        "usecs_per_op": 0.038099,
+        "cmd": "perf bench syscall basic --loop 5000000"
+       },
+       {
+        "test": "sys.pipe_pingpong",
+        "metric": "ops_per_s",
+        "unit": "ops/s",
+        "value": 460627.0,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 0.452,
+        "error": null,
+        "usecs_per_op": 2.17095,
+        "cmd": "perf bench sched pipe --loop 200000"
+       },
+       {
+        "test": "sys.stressng_switch",
+        "metric": "bogo_ops_per_s",
+        "unit": "ops/s",
+        "value": 357148.41,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.007,
+        "error": null,
+        "cmd": "stress-ng --switch 2 -t 3s"
+       },
+       {
+        "test": "sys.stressng_fork",
+        "metric": "bogo_ops_per_s",
+        "unit": "ops/s",
+        "value": 14633.12,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.007,
+        "error": null,
+        "cmd": "stress-ng --fork 2 -t 3s"
+       },
+       {
+        "test": "sys.stressng_mmap",
+        "metric": "bogo_ops_per_s",
+        "unit": "ops/s",
+        "value": 43.64,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.008,
+        "error": null,
+        "cmd": "stress-ng --mmap 1 --mmap-bytes 64M -t 3s"
+       },
+       {
+        "test": "io.randread_4k_qd32",
+        "metric": "iops",
+        "unit": "IOPS",
+        "value": 8608.1,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 46.025,
+        "error": null,
+        "engine": "io_uring",
+        "clat": {
+         "p50_us": 3522.56,
+         "p99_us": 5013.504
+        },
+        "cmd": "fio --name=io.randread_4k_qd32 --filename=/var/tmp/tgos-bench/fio.dat --size=1G --direct=1 --ioengine=io_uring --rw=randread --bs=4k --iodepth=32 --numjobs=1 --runtime=5 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "io.randwrite_4k_qd32",
+        "metric": "iops",
+        "unit": "IOPS",
+        "value": 3893.5,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 5.355,
+        "error": null,
+        "engine": "io_uring",
+        "clat": {
+         "p50_us": 5865.472,
+         "p99_us": 53739.52
+        },
+        "cmd": "fio --name=io.randwrite_4k_qd32 --filename=/var/tmp/tgos-bench/fio.dat --size=1G --direct=1 --ioengine=io_uring --rw=randwrite --bs=4k --iodepth=32 --numjobs=1 --runtime=5 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "io.seqread_1m_qd8",
+        "metric": "bw",
+        "unit": "MiB/s",
+        "value": 238.8,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 5.332,
+        "error": null,
+        "engine": "io_uring",
+        "clat": {
+         "p50_us": 32636.928,
+         "p99_us": 58982.4
+        },
+        "cmd": "fio --name=io.seqread_1m_qd8 --filename=/var/tmp/tgos-bench/fio.dat --size=1G --direct=1 --ioengine=io_uring --rw=read --bs=1M --iodepth=8 --numjobs=1 --runtime=5 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "io.seqwrite_1m_qd8",
+        "metric": "bw",
+        "unit": "MiB/s",
+        "value": 17.9,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 14.469,
+        "error": null,
+        "engine": "io_uring",
+        "clat": {
+         "p50_us": 10682.368,
+         "p99_us": 12683575.296
+        },
+        "cmd": "fio --name=io.seqwrite_1m_qd8 --filename=/var/tmp/tgos-bench/fio.dat --size=1G --direct=1 --ioengine=io_uring --rw=write --bs=1M --iodepth=8 --numjobs=1 --runtime=5 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "net.tcp_tx_virtio",
+        "metric": "throughput",
+        "unit": "Mbit/s",
+        "value": 447.7,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.039,
+        "error": null,
+        "peer": "10.0.2.2:43375"
+       },
+       {
+        "test": "net.tcp_rx_virtio",
+        "metric": "throughput",
+        "unit": "Mbit/s",
+        "value": 2800.7,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.303,
+        "error": null,
+        "peer": "10.0.2.2:43375"
+       }
+      ]
+     }
+    },
+    {
+     "run": 1,
+     "mode": "general",
+     "boot": {
+      "want": "general",
+      "cold": false,
+      "select_rc": 0,
+      "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)",
+      "old_boot_id": "9e233ae5-b541-43c2-ac23-f9670d8add72",
+      "down_after_s": 0.99,
+      "ssh_up_after_s": 32.62,
+      "ok": true,
+      "started_epoch": 1796260481.9467218,
+      "serial_scan": {
+       "bad": {},
+       "info": {
+        "login_prompt": 1,
+        "multi_user_reached": 1,
+        "lockdown": 2,
+        "secure_boot_enabled": 2
+       },
+       "lines": 1289
+      },
+      "serial_bytes": 113663,
+      "serial_file": "serial/boot-003-general.log"
+     },
+     "bootinfo": {
+      "boot": {
+       "mode": "general",
+       "mode_marker": null,
+       "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+      },
+      "boot_id": "19f3d3ed-03e6-4f88-868c-4a38b971a7fe",
+      "uptime_at_start_s": 19.92,
+      "uptime_system_ready_s": 19.93,
+      "system_state": "running",
+      "systemd_analyze": {
+       "raw": "Startup finished in 806ms (kernel) + 2.695s (initrd) + 9.144s (userspace) = 12.646s \nmulti-user.target reached after 9.088s in userspace.",
+       "kernel_s": 0.806,
+       "initrd_s": 2.695,
+       "userspace_s": 9.144,
+       "total_s": 12.646,
+       "target": "multi-user.target",
+       "target_reached_userspace_s": 9.088
+      },
+      "blame_top5": [
+       "5.077s systemd-journal-flush.service",
+       "2.993s sys-devices-pci0000:00-0000:00:1f.2-ata2-host1-target1:0:0-1:0:0:0-block-sr0.device",
+       "2.993s dev-disk-by\\x2dpath-pci\\x2d0000:00:1f.2\\x2data\\x2d2.device",
+       "2.993s dev-sr0.device",
+       "2.993s dev-disk-by\\x2did-ata\\x2dQEMU_DVD\\x2dROM_QM00003.device"
+      ],
+      "failed_units": [],
+      "journal_err_count": 2,
+      "journal_err_first": [
+       "[    2.045781] localhost kernel: virt/tdx: TDX not supported by the host platform",
+       "[    2.048826] localhost (gene[176]: '/usr/lib/systemd/system-generators/dracut-crypt-generator' failed with exit status 2."
+      ],
+      "kernel_log_scan": {},
+      "kernel_log_info": {
+       "lockdown_denied": {
+        "count": 1,
+        "first": [
+         "[    2.048583] localhost kernel: Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7"
+        ]
+       }
+      },
+      "settle_s": 10.0,
+      "meminfo_kib": {
+       "MemTotal": 3925984,
+       "MemAvailable": 3385880,
+       "MemFree": 3387636,
+       "Buffers": 2572,
+       "Cached": 305844,
+       "Slab": 80224,
+       "SReclaimable": 17764,
+       "SUnreclaim": 62460,
+       "KernelStack": 2560,
+       "PageTables": 2940,
+       "SecPageTables": 1028,
+       "Percpu": 1936,
+       "VmallocUsed": 26868,
+       "AnonPages": 54476,
+       "Shmem": 12756
+      },
+      "slab": {
+       "top_kib": {
+        "inode_cache": 5513,
+        "kernfs_node_cache": 4342,
+        "dentry": 3894,
+        "btrfs_inode": 3338,
+        "ebitmap_node": 3240,
+        "radix_tree_node": 2555,
+        "task_struct": 2318,
+        "avtab_node": 2243,
+        "lsm_inode_cache": 2028,
+        "kmalloc-cg-2k": 1248,
+        "shmem_inode_cache": 1051,
+        "biovec-max": 896
+       },
+       "iommu_related_kib": {
+        "iommu_iova_magazine": 0,
+        "iommu_iova": 0
+       },
+       "total_kib": 62601
+      },
+      "protections": {
+       "lockdown": "none [integrity] confidentiality",
+       "lsm": "lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm",
+       "module_sig_enforce": "Y",
+       "kexec_load_disabled": "0",
+       "ptrace_scope": "1",
+       "kptr_restrict": "0",
+       "dmesg_restrict": "1",
+       "unprivileged_bpf_disabled": "2",
+       "perf_event_paranoid": "2",
+       "iommu_groups": 0,
+       "iommu_group_types": {},
+       "iommu_strict": false,
+       "tainted": "0"
+      }
+     },
+     "suite": {
+      "boot": {
+       "mode": "general",
+       "mode_marker": null,
+       "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+      },
+      "threads": 4,
+      "started": 1796240519.990356,
+      "seconds": 74.1,
+      "tests": [
+       {
+        "test": "cpu.stressng_matrixprod",
+        "metric": "bogo_ops_per_s",
+        "unit": "ops/s",
+        "value": 12197.88,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.017,
+        "error": null,
+        "cmd": "stress-ng --cpu 4 --cpu-method matrixprod -t 3s"
+       },
+       {
+        "test": "cpu.sysbench_prime",
+        "metric": "events_per_s",
+        "unit": "events/s",
+        "value": 6265.77,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.009,
+        "error": null
+       },
+       {
+        "test": "cpu.7zip_rating",
+        "metric": "total_rating_mips",
+        "unit": "MIPS",
+        "value": 35868.0,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 16.204,
+        "error": null
+       },
+       {
+        "test": "mem.sysbench_write_bw",
+        "metric": "bandwidth",
+        "unit": "MiB/s",
+        "value": 53032.57,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.005,
+        "error": null
+       },
+       {
+        "test": "sys.getppid_syscall",
+        "metric": "ops_per_s",
+        "unit": "ops/s",
+        "value": 885.0,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 0.263,
+        "error": null,
+        "usecs_per_op": 0.037723,
+        "cmd": "perf bench syscall basic --loop 5000000"
+       },
+       {
+        "test": "sys.pipe_pingpong",
+        "metric": "ops_per_s",
+        "unit": "ops/s",
+        "value": 452907.0,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 0.454,
+        "error": null,
+        "usecs_per_op": 2.207955,
+        "cmd": "perf bench sched pipe --loop 200000"
+       },
+       {
+        "test": "sys.stressng_switch",
+        "metric": "bogo_ops_per_s",
+        "unit": "ops/s",
+        "value": 356315.37,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.006,
+        "error": null,
+        "cmd": "stress-ng --switch 2 -t 3s"
+       },
+       {
+        "test": "sys.stressng_fork",
+        "metric": "bogo_ops_per_s",
+        "unit": "ops/s",
+        "value": 15030.11,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.006,
+        "error": null,
+        "cmd": "stress-ng --fork 2 -t 3s"
+       },
+       {
+        "test": "sys.stressng_mmap",
+        "metric": "bogo_ops_per_s",
+        "unit": "ops/s",
+        "value": 61.97,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.007,
+        "error": null,
+        "cmd": "stress-ng --mmap 1 --mmap-bytes 64M -t 3s"
+       },
+       {
+        "test": "io.randread_4k_qd32",
+        "metric": "iops",
+        "unit": "IOPS",
+        "value": 15735.1,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 5.203,
+        "error": null,
+        "engine": "io_uring",
+        "clat": {
+         "p50_us": 158.72,
+         "p99_us": 1269.76
+        },
+        "cmd": "fio --name=io.randread_4k_qd32 --filename=/var/tmp/tgos-bench/fio.dat --size=1G --direct=1 --ioengine=io_uring --rw=randread --bs=4k --iodepth=32 --numjobs=1 --runtime=5 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "io.randwrite_4k_qd32",
+        "metric": "iops",
+        "unit": "IOPS",
+        "value": 7173.3,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 5.328,
+        "error": null,
+        "engine": "io_uring",
+        "clat": {
+         "p50_us": 3358.72,
+         "p99_us": 8355.84
+        },
+        "cmd": "fio --name=io.randwrite_4k_qd32 --filename=/var/tmp/tgos-bench/fio.dat --size=1G --direct=1 --ioengine=io_uring --rw=randwrite --bs=4k --iodepth=32 --numjobs=1 --runtime=5 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "io.seqread_1m_qd8",
+        "metric": "bw",
+        "unit": "MiB/s",
+        "value": 2449.9,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 5.324,
+        "error": null,
+        "engine": "io_uring",
+        "clat": {
+         "p50_us": 2834.432,
+         "p99_us": 6717.44
+        },
+        "cmd": "fio --name=io.seqread_1m_qd8 --filename=/var/tmp/tgos-bench/fio.dat --size=1G --direct=1 --ioengine=io_uring --rw=read --bs=1M --iodepth=8 --numjobs=1 --runtime=5 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "io.seqwrite_1m_qd8",
+        "metric": "bw",
+        "unit": "MiB/s",
+        "value": 9.3,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 16.411,
+        "error": null,
+        "engine": "io_uring",
+        "clat": {
+         "p50_us": 7241.728,
+         "p99_us": 15904800.768
+        },
+        "cmd": "fio --name=io.seqwrite_1m_qd8 --filename=/var/tmp/tgos-bench/fio.dat --size=1G --direct=1 --ioengine=io_uring --rw=write --bs=1M --iodepth=8 --numjobs=1 --runtime=5 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "net.tcp_tx_virtio",
+        "metric": "throughput",
+        "unit": "Mbit/s",
+        "value": 4070.3,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.029,
+        "error": null,
+        "peer": "10.0.2.2:43375"
+       },
+       {
+        "test": "net.tcp_rx_virtio",
+        "metric": "throughput",
+        "unit": "Mbit/s",
+        "value": 7811.7,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 3.299,
+        "error": null,
+        "peer": "10.0.2.2:43375"
+       }
+      ]
+     }
+    }
+   ],
+   "_area_seconds": 279.9
+  },
+  "security": {
+   "protected": {
+    "root": {
+     "boot": {
+      "mode": "protected",
+      "mode_marker": "protected",
+      "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected"
+     },
+     "probe_set": "root",
+     "euid": 0,
+     "lockdown": "none [integrity] confidentiality",
+     "probes": [
+      {
+       "id": "devmem",
+       "what": "open /dev/mem (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "legacy hardware/firmware tools, memory-dump cheats"
+      },
+      {
+       "id": "kexec_load",
+       "what": "kexec_load() unload request (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "kexec-based fast reboot / kdump; replacing the running kernel without a new measurement"
+      },
+      {
+       "id": "kexec_file_load",
+       "what": "kexec_file_load() unload request (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "lockdown alone allows signed kexec (platform keyring = db + MOK); only kexec_load_disabled stops it",
+       "affects": "kdump, kexec reboot (systemctl kexec)"
+      },
+      {
+       "id": "iopl",
+       "what": "iopl(3) raw port I/O (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "raw port-I/O utilities (fan/RGB/sensor tools)"
+      },
+      {
+       "id": "debugfs",
+       "what": "open /sys/kernel/debug/sched/verbose for writing (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "debugfs-based GPU/kernel tuning tools"
+      },
+      {
+       "id": "hibernation",
+       "what": "hibernation available (/sys/power/disk)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "[disabled]",
+       "affects": "suspend-to-disk"
+      },
+      {
+       "id": "msr_read",
+       "what": "read MSR 0x10 via /dev/cpu/0/msr (root)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "MSR writes are lockdown-gated (not probed)",
+       "affects": "undervolt/overclock tools (they need MSR writes)"
+      },
+      {
+       "id": "ntsync",
+       "what": "modprobe ntsync + /dev/ntsync",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "",
+       "affects": "Wine/Proton NT synchronization performance"
+      },
+      {
+       "id": "unsigned_module",
+       "what": "finit_module() of signature-stripped dummy.ko (root)",
+       "outcome": "blocked",
+       "errno": "EKEYREJECTED",
+       "detail": "EKEYREJECTED = module.sig_enforce; EPERM = lockdown",
+       "affects": "DKMS / self-built / locally MOK-signed modules (e.g. NVIDIA from RPM Fusion, out-of-tree controller drivers)"
+      }
+     ]
+    },
+    "user": {
+     "boot": {
+      "mode": "protected",
+      "mode_marker": "protected",
+      "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected"
+     },
+     "probe_set": "user",
+     "euid": 1000,
+     "lockdown": "none [integrity] confidentiality",
+     "probes": [
+      {
+       "id": "process_vm_readv_sibling_ptracer",
+       "what": "process_vm_readv of a sibling with PR_SET_PTRACER exception (Wine's model) (user)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "",
+       "affects": "Wine/Proton: wineserver serves Read/WriteProcessMemory this way; debuggers, overlays, mod loaders, trainers"
+      },
+      {
+       "id": "ptrace_attach_sibling_ptracer",
+       "what": "PTRACE_ATTACH to a sibling with PR_SET_PTRACER exception (Wine's model) (user)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "",
+       "affects": "debuggers (gdb -p, winedbg), crash reporters, Wine fallback path"
+      },
+      {
+       "id": "process_vm_readv_sibling",
+       "what": "process_vm_readv of a sibling without exception (user)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "Wine/Proton: wineserver serves Read/WriteProcessMemory this way; debuggers, overlays, mod loaders, trainers"
+      },
+      {
+       "id": "ptrace_attach_sibling",
+       "what": "PTRACE_ATTACH to a sibling without exception (user)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "debuggers (gdb -p, winedbg), crash reporters, Wine fallback path"
+      },
+      {
+       "id": "dmesg_user",
+       "what": "read kernel log as user (dmesg)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "dmesg: read kernel buffer failed: Operation not permitted",
+       "affects": "user troubleshooting (GPU resets, USB errors)"
+      },
+      {
+       "id": "kallsyms_user",
+       "what": "kernel addresses visible in /proc/kallsyms (user)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "(information hardening only)"
+      },
+      {
+       "id": "perf_user",
+       "what": "perf stat of own process (user)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "       0.000000000 seconds sys",
+       "affects": "per-process profilers"
+      },
+      {
+       "id": "perf_system_user",
+       "what": "perf stat -a system-wide (user)",
+       "outcome": "blocked",
+       "errno": "EACCES",
+       "detail": "",
+       "affects": "system-wide profilers as non-root (e.g. perf top)"
+      },
+      {
+       "id": "userns",
+       "what": "unprivileged user namespace (unshare -Ur)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "",
+       "affects": "Steam pressure-vessel / Proton containers, Flatpak, bubblewrap"
+      }
+     ]
+    },
+    "tgos_status": {
+     "checks": [
+      {
+       "id": "TPM-1",
+       "title": "TPM 2.0 present",
+       "status": "pass",
+       "basis": "runtime",
+       "detail": "/dev/tpm0 present=True, TPM major version=2. Genuineness is only established by remote attestation (EK certificate).",
+       "remediation": "",
+       "requirement": "EAC-2",
+       "evidence": {}
+      },
+      {
+       "id": "MB-1",
+       "title": "Measured boot log bound to TPM",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).",
+       "remediation": "",
+       "requirement": "EAC-4",
+       "evidence": {}
+      },
+      {
+       "id": "MB-2",
+       "title": "Boot chain measurements present and consistent",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "3 boot applications measured; boot loader: grub.",
+       "remediation": "",
+       "requirement": "EAC-4",
+       "evidence": {
+        "boot_apps": [
+         "Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi",
+         "\\EFI\\fedora\\grubx64.efi",
+         ""
+        ],
+        "bootloader": "grub"
+       }
+      },
+      {
+       "id": "SB-1",
+       "title": "UEFI Secure Boot enabled",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+       "remediation": "",
+       "requirement": "EAC-3",
+       "evidence": {}
+      },
+      {
+       "id": "SB-2",
+       "title": "Boot chain verified only by well-known keys",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)",
+       "remediation": "",
+       "requirement": "EAC-3",
+       "evidence": {
+        "unknown": []
+       }
+      },
+      {
+       "id": "SB-3",
+       "title": "All enrolled MOKs are well-known",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)",
+       "remediation": "",
+       "requirement": "EAC-1/EAC-3",
+       "evidence": {
+        "not_well_known": []
+       }
+      },
+      {
+       "id": "SB-4",
+       "title": "SBAT revocation level current",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "SbatLevel sbat,1,2024040900 (minimum 2024040900).",
+       "remediation": "",
+       "requirement": "TGOS-SB-4",
+       "evidence": {}
+      },
+      {
+       "id": "K-1",
+       "title": "Kernel signed with a well-known key",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Secure Boot on; boot via shim; kernel loaded by grub; all verifying authorities well-known: True.",
+       "remediation": "",
+       "requirement": "EAC-1",
+       "evidence": {}
+      },
+      {
+       "id": "K-2",
+       "title": "Kernel module signatures enforced",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Measured command line: lockdown=integrity, module.sig_enforce=1; measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.",
+       "remediation": "",
+       "requirement": "EAC-1",
+       "evidence": {}
+      },
+      {
+       "id": "K-3",
+       "title": "Kernel lockdown (integrity) explicitly enabled at boot",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Measured command line lockdown=integrity; runtime /sys/kernel/security/lockdown=[integrity].",
+       "remediation": "",
+       "requirement": "EAC-6",
+       "evidence": {}
+      },
+      {
+       "id": "K-4",
+       "title": "kexec explicitly disabled at boot",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Measured sysctl.kernel.kexec_load_disabled=1; runtime kernel.kexec_load_disabled=1.",
+       "remediation": "",
+       "requirement": "EAC-7",
+       "evidence": {}
+      },
+      {
+       "id": "K-5",
+       "title": "BPF LSM loaded and active",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm; measured lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+       "remediation": "",
+       "requirement": "EAC-8",
+       "evidence": {}
+      },
+      {
+       "id": "IO-1",
+       "title": "IOMMU enabled with passthrough disabled",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "IOMMU active: 6 groups, domain types ['DMA'].",
+       "remediation": "",
+       "requirement": "EAC-5",
+       "evidence": {
+        "handheld": false
+       }
+      },
+      {
+       "id": "IO-2",
+       "title": "Strict IOTLB invalidation",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "iommu.strict=1 (lazy invalidation leaves a short window for stale DMA mappings).",
+       "remediation": "",
+       "requirement": "TGOS-IO-2",
+       "evidence": {}
+      },
+      {
+       "id": "K-6",
+       "title": "No integrity-weakening kernel parameters",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "None of the known weakening parameters are present.",
+       "remediation": "",
+       "requirement": "TGOS-K-6",
+       "evidence": {}
+      },
+      {
+       "id": "K-7",
+       "title": "SELinux enforcing",
+       "status": "pass",
+       "basis": "runtime",
+       "detail": "SELinux mode: enforcing.",
+       "remediation": "",
+       "requirement": "TGOS-K-7",
+       "evidence": {}
+      },
+      {
+       "id": "K-8",
+       "title": "Kernel and user address space randomisation",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "nokaslr on measured command line: False; randomize_va_space=2.",
+       "remediation": "",
+       "requirement": "TGOS-K-8",
+       "evidence": {}
+      },
+      {
+       "id": "K-9",
+       "title": "Process memory access restricted",
+       "status": "warn",
+       "basis": "runtime",
+       "detail": "ptrace_scope=1 (<2 lets same-user processes attach)",
+       "remediation": "Protected Gaming Mode sets yama.ptrace_scope=2, kptr_restrict=1, perf_event_paranoid=3.",
+       "requirement": "TGOS-K-9",
+       "evidence": {}
+      },
+      {
+       "id": "CPU-1",
+       "title": "CPU memory protections (SMEP/SMAP/UMIP)",
+       "status": "pass",
+       "basis": "runtime",
+       "detail": "SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported",
+       "remediation": "",
+       "requirement": "TGOS-CPU-1",
+       "evidence": {}
+      },
+      {
+       "id": "PM-1",
+       "title": "Protected Gaming Mode boot entry",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Measured boot entry marker tgos.mode=protected.",
+       "remediation": "",
+       "requirement": "TGOS-PM-1",
+       "evidence": {}
+      },
+      {
+       "id": "VIRT-1",
+       "title": "Virtualization disclosed",
+       "status": "warn",
+       "basis": "runtime",
+       "detail": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+       "remediation": "",
+       "requirement": "TGOS-VIRT",
+       "evidence": {}
+      }
+     ],
+     "verdict": {
+      "state": "met",
+      "failing": [],
+      "not_evaluated": [],
+      "unverified": [],
+      "note": "Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks."
+     },
+     "last_attestation": null
+    },
+    "_boot": {
+     "want": "protected",
+     "cold": false,
+     "select_rc": 0,
+     "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode",
+     "old_boot_id": "19f3d3ed-03e6-4f88-868c-4a38b971a7fe",
+     "down_after_s": 1.65,
+     "ssh_up_after_s": 28.2,
+     "ok": true,
+     "started_epoch": 1796260604.4802842,
+     "serial_scan": {
+      "bad": {},
+      "info": {
+       "login_prompt": 1,
+       "multi_user_reached": 1,
+       "dmar_enabled": 1,
+       "lockdown": 2,
+       "secure_boot_enabled": 2
+      },
+      "lines": 1291
+     },
+     "serial_bytes": 114015,
+     "serial_file": "serial/boot-004-protected.log"
+    }
+   },
+   "general": {
+    "root": {
+     "boot": {
+      "mode": "general",
+      "mode_marker": null,
+      "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+     },
+     "probe_set": "root",
+     "euid": 0,
+     "lockdown": "none [integrity] confidentiality",
+     "probes": [
+      {
+       "id": "devmem",
+       "what": "open /dev/mem (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "legacy hardware/firmware tools, memory-dump cheats"
+      },
+      {
+       "id": "kexec_load",
+       "what": "kexec_load() unload request (root)",
+       "outcome": "blocked",
+       "errno": "EACCES",
+       "detail": "",
+       "affects": "kexec-based fast reboot / kdump; replacing the running kernel without a new measurement"
+      },
+      {
+       "id": "kexec_file_load",
+       "what": "kexec_file_load() unload request (root)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "lockdown alone allows signed kexec (platform keyring = db + MOK); only kexec_load_disabled stops it",
+       "affects": "kdump, kexec reboot (systemctl kexec)"
+      },
+      {
+       "id": "iopl",
+       "what": "iopl(3) raw port I/O (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "raw port-I/O utilities (fan/RGB/sensor tools)"
+      },
+      {
+       "id": "debugfs",
+       "what": "open /sys/kernel/debug/sched/verbose for writing (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "debugfs-based GPU/kernel tuning tools"
+      },
+      {
+       "id": "hibernation",
+       "what": "hibernation available (/sys/power/disk)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "[disabled]",
+       "affects": "suspend-to-disk"
+      },
+      {
+       "id": "msr_read",
+       "what": "read MSR 0x10 via /dev/cpu/0/msr (root)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "MSR writes are lockdown-gated (not probed)",
+       "affects": "undervolt/overclock tools (they need MSR writes)"
+      },
+      {
+       "id": "ntsync",
+       "what": "modprobe ntsync + /dev/ntsync",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "",
+       "affects": "Wine/Proton NT synchronization performance"
+      },
+      {
+       "id": "unsigned_module",
+       "what": "finit_module() of signature-stripped dummy.ko (root)",
+       "outcome": "blocked",
+       "errno": "EKEYREJECTED",
+       "detail": "EKEYREJECTED = module.sig_enforce; EPERM = lockdown",
+       "affects": "DKMS / self-built / locally MOK-signed modules (e.g. NVIDIA from RPM Fusion, out-of-tree controller drivers)"
+      }
+     ]
+    },
+    "user": {
+     "boot": {
+      "mode": "general",
+      "mode_marker": null,
+      "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+     },
+     "probe_set": "user",
+     "euid": 1000,
+     "lockdown": "none [integrity] confidentiality",
+     "probes": [
+      {
+       "id": "process_vm_readv_sibling_ptracer",
+       "what": "process_vm_readv of a sibling with PR_SET_PTRACER exception (Wine's model) (user)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "",
+       "affects": "Wine/Proton: wineserver serves Read/WriteProcessMemory this way; debuggers, overlays, mod loaders, trainers"
+      },
+      {
+       "id": "ptrace_attach_sibling_ptracer",
+       "what": "PTRACE_ATTACH to a sibling with PR_SET_PTRACER exception (Wine's model) (user)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "",
+       "affects": "debuggers (gdb -p, winedbg), crash reporters, Wine fallback path"
+      },
+      {
+       "id": "process_vm_readv_sibling",
+       "what": "process_vm_readv of a sibling without exception (user)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "Wine/Proton: wineserver serves Read/WriteProcessMemory this way; debuggers, overlays, mod loaders, trainers"
+      },
+      {
+       "id": "ptrace_attach_sibling",
+       "what": "PTRACE_ATTACH to a sibling without exception (user)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "debuggers (gdb -p, winedbg), crash reporters, Wine fallback path"
+      },
+      {
+       "id": "dmesg_user",
+       "what": "read kernel log as user (dmesg)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "dmesg: read kernel buffer failed: Operation not permitted",
+       "affects": "user troubleshooting (GPU resets, USB errors)"
+      },
+      {
+       "id": "kallsyms_user",
+       "what": "kernel addresses visible in /proc/kallsyms (user)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "(information hardening only)"
+      },
+      {
+       "id": "perf_user",
+       "what": "perf stat of own process (user)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "       0.000000000 seconds sys",
+       "affects": "per-process profilers"
+      },
+      {
+       "id": "perf_system_user",
+       "what": "perf stat -a system-wide (user)",
+       "outcome": "blocked",
+       "errno": "EACCES",
+       "detail": "",
+       "affects": "system-wide profilers as non-root (e.g. perf top)"
+      },
+      {
+       "id": "userns",
+       "what": "unprivileged user namespace (unshare -Ur)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "",
+       "affects": "Steam pressure-vessel / Proton containers, Flatpak, bubblewrap"
+      }
+     ]
+    },
+    "tgos_status": {
+     "checks": [
+      {
+       "id": "TPM-1",
+       "title": "TPM 2.0 present",
+       "status": "pass",
+       "basis": "runtime",
+       "detail": "/dev/tpm0 present=True, TPM major version=2. Genuineness is only established by remote attestation (EK certificate).",
+       "remediation": "",
+       "requirement": "EAC-2",
+       "evidence": {}
+      },
+      {
+       "id": "MB-1",
+       "title": "Measured boot log bound to TPM",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).",
+       "remediation": "",
+       "requirement": "EAC-4",
+       "evidence": {}
+      },
+      {
+       "id": "MB-2",
+       "title": "Boot chain measurements present and consistent",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "3 boot applications measured; boot loader: grub.",
+       "remediation": "",
+       "requirement": "EAC-4",
+       "evidence": {
+        "boot_apps": [
+         "Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi",
+         "\\EFI\\fedora\\grubx64.efi",
+         ""
+        ],
+        "bootloader": "grub"
+       }
+      },
+      {
+       "id": "SB-1",
+       "title": "UEFI Secure Boot enabled",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+       "remediation": "",
+       "requirement": "EAC-3",
+       "evidence": {}
+      },
+      {
+       "id": "SB-2",
+       "title": "Boot chain verified only by well-known keys",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)",
+       "remediation": "",
+       "requirement": "EAC-3",
+       "evidence": {
+        "unknown": []
+       }
+      },
+      {
+       "id": "SB-3",
+       "title": "All enrolled MOKs are well-known",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)",
+       "remediation": "",
+       "requirement": "EAC-1/EAC-3",
+       "evidence": {
+        "not_well_known": []
+       }
+      },
+      {
+       "id": "SB-4",
+       "title": "SBAT revocation level current",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "SbatLevel sbat,1,2024040900 (minimum 2024040900).",
+       "remediation": "",
+       "requirement": "TGOS-SB-4",
+       "evidence": {}
+      },
+      {
+       "id": "K-1",
+       "title": "Kernel signed with a well-known key",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Secure Boot on; boot via shim; kernel loaded by grub; all verifying authorities well-known: True.",
+       "remediation": "",
+       "requirement": "EAC-1",
+       "evidence": {}
+      },
+      {
+       "id": "K-2",
+       "title": "Kernel module signatures enforced",
+       "status": "pass",
+       "basis": "measured+runtime",
+       "detail": "Measured command line: lockdown=None, module.sig_enforce=None; measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).",
+       "remediation": "",
+       "requirement": "EAC-1",
+       "evidence": {}
+      },
+      {
+       "id": "K-3",
+       "title": "Kernel lockdown (integrity) explicitly enabled at boot",
+       "status": "fail",
+       "basis": "measured",
+       "detail": "Measured command line lockdown=None; runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (not requested by the last lockdown= value on the measured command line, e.g. Secure Boot auto-lockdown or an overriding later value), which EAC v2 does not accept.",
+       "remediation": "Boot the 'Protected Gaming Mode' entry (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.",
+       "requirement": "EAC-6",
+       "evidence": {}
+      },
+      {
+       "id": "K-4",
+       "title": "kexec explicitly disabled at boot",
+       "status": "fail",
+       "basis": "measured",
+       "detail": "Measured sysctl.kernel.kexec_load_disabled=None; runtime kernel.kexec_load_disabled=0.",
+       "remediation": "Boot the 'Protected Gaming Mode' entry (adds sysctl.kernel.kexec_load_disabled=1).",
+       "requirement": "EAC-7",
+       "evidence": {}
+      },
+      {
+       "id": "K-5",
+       "title": "BPF LSM loaded and active",
+       "status": "pass",
+       "basis": "runtime",
+       "detail": "active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (kernel default CONFIG_LSM)",
+       "remediation": "",
+       "requirement": "EAC-8",
+       "evidence": {}
+      },
+      {
+       "id": "IO-1",
+       "title": "IOMMU enabled with passthrough disabled",
+       "status": "fail",
+       "basis": "measured",
+       "detail": "intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive",
+       "remediation": "Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).",
+       "requirement": "EAC-5",
+       "evidence": {
+        "handheld": false
+       }
+      },
+      {
+       "id": "IO-2",
+       "title": "Strict IOTLB invalidation",
+       "status": "warn",
+       "basis": "measured",
+       "detail": "iommu.strict=None (lazy invalidation leaves a short window for stale DMA mappings).",
+       "remediation": "Add iommu.strict=1 (Protected Gaming Mode sets it).",
+       "requirement": "TGOS-IO-2",
+       "evidence": {}
+      },
+      {
+       "id": "K-6",
+       "title": "No integrity-weakening kernel parameters",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "None of the known weakening parameters are present.",
+       "remediation": "",
+       "requirement": "TGOS-K-6",
+       "evidence": {}
+      },
+      {
+       "id": "K-7",
+       "title": "SELinux enforcing",
+       "status": "pass",
+       "basis": "runtime",
+       "detail": "SELinux mode: enforcing.",
+       "remediation": "",
+       "requirement": "TGOS-K-7",
+       "evidence": {}
+      },
+      {
+       "id": "K-8",
+       "title": "Kernel and user address space randomisation",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "nokaslr on measured command line: False; randomize_va_space=2.",
+       "remediation": "",
+       "requirement": "TGOS-K-8",
+       "evidence": {}
+      },
+      {
+       "id": "K-9",
+       "title": "Process memory access restricted",
+       "status": "warn",
+       "basis": "runtime",
+       "detail": "ptrace_scope=1 (<2 lets same-user processes attach); kernel pointers not restricted (kptr_restrict=0)",
+       "remediation": "Protected Gaming Mode sets yama.ptrace_scope=2, kptr_restrict=1, perf_event_paranoid=3.",
+       "requirement": "TGOS-K-9",
+       "evidence": {}
+      },
+      {
+       "id": "CPU-1",
+       "title": "CPU memory protections (SMEP/SMAP/UMIP)",
+       "status": "pass",
+       "basis": "runtime",
+       "detail": "SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported",
+       "remediation": "",
+       "requirement": "TGOS-CPU-1",
+       "evidence": {}
+      },
+      {
+       "id": "PM-1",
+       "title": "Protected Gaming Mode boot entry",
+       "status": "warn",
+       "basis": "measured",
+       "detail": "Measured boot entry marker tgos.mode=None.",
+       "remediation": "Select 'Protected Gaming Mode' in the boot menu to play protected games.",
+       "requirement": "TGOS-PM-1",
+       "evidence": {}
+      },
+      {
+       "id": "VIRT-1",
+       "title": "Virtualization disclosed",
+       "status": "warn",
+       "basis": "runtime",
+       "detail": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+       "remediation": "",
+       "requirement": "TGOS-VIRT",
+       "evidence": {}
+      }
+     ],
+     "verdict": {
+      "state": "not_met",
+      "failing": [
+       "K-3",
+       "K-4",
+       "IO-1"
+      ],
+      "not_evaluated": [],
+      "unverified": [],
+      "note": "Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks."
+     },
+     "last_attestation": null
+    },
+    "_boot": {
+     "want": "general",
+     "cold": false,
+     "select_rc": 0,
+     "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)",
+     "old_boot_id": "e2749a12-26a7-44c3-a033-899352d17a47",
+     "down_after_s": 1.09,
+     "ssh_up_after_s": 26.53,
+     "ok": true,
+     "started_epoch": 1796260648.733411,
+     "serial_scan": {
+      "bad": {},
+      "info": {
+       "login_prompt": 1,
+       "multi_user_reached": 1,
+       "lockdown": 2,
+       "secure_boot_enabled": 2
+      },
+      "lines": 1255
+     },
+     "serial_bytes": 109945,
+     "serial_file": "serial/boot-005-general.log"
+    }
+   },
+   "_area_seconds": 85.6
+  },
+  "graphics": {
+   "protected": {
+    "boot": {
+     "mode": "protected",
+     "mode_marker": "protected",
+     "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected"
+    },
+    "hardware_class": "VIRTUAL",
+    "display": ":99",
+    "vulkan": {
+     "ok": true,
+     "instance_version": "1.4.350",
+     "devices": [
+      {
+       "index": 0,
+       "apiVersion": "1.4.354",
+       "driverVersion": "26.2.8",
+       "deviceType": "PHYSICAL_DEVICE_TYPE_CPU",
+       "deviceName": "llvmpipe (LLVM 23.1.5, 256 bits)",
+       "driverID": "DRIVER_ID_MESA_LLVMPIPE",
+       "driverName": "llvmpipe",
+       "driverInfo": "Mesa 26.2.8 (LLVM 23.1.5)",
+       "conformanceVersion": "1.3.1.1",
+       "software": true
+      }
+     ],
+     "error": null
+    },
+    "glx": {
+     "ok": true,
+     "renderer": "llvmpipe (LLVM 23.1.5, 256 bits)",
+     "core_version": "4.6 (Core Profile) Mesa 26.2.8",
+     "version": "4.6 (Compatibility Profile) Mesa 26.2.8",
+     "direct_rendering": "Yes",
+     "software": true,
+     "error": null
+    },
+    "egl": {
+     "ok": true,
+     "platforms": {
+      "GBM": {
+       "error": "eglInitialize failed"
+      },
+      "Wayland": {
+       "error": "eglInitialize failed"
+      },
+      "X11": {
+       "error": "eglInitialize failed"
+      },
+      "Surfaceless": {
+       "core_renderer": "llvmpipe (LLVM 23.1.5, 256 bits)",
+       "core_version": "4.6 (Core Profile) Mesa 26.2.8"
+      },
+      "Device": {},
+      "Platform Device": {
+       "core_renderer": "llvmpipe (LLVM 23.1.5, 256 bits)",
+       "core_version": "4.6 (Core Profile) Mesa 26.2.8"
+      }
+     },
+     "error": null
+    },
+    "vkmark": {
+     "ok": true,
+     "score": 1570,
+     "scenes": [
+      {
+       "scene": "vertex",
+       "fps": 1091,
+       "frame_ms": 0.917
+      },
+      {
+       "scene": "texture",
+       "fps": 925,
+       "frame_ms": 1.081
+      },
+      {
+       "scene": "shading",
+       "fps": 758,
+       "frame_ms": 1.319
+      },
+      {
+       "scene": "cube",
+       "fps": 3508,
+       "frame_ms": 0.285
+      }
+     ],
+     "device": "llvmpipe (LLVM 23.1.5, 256 bits)",
+     "cmd": "vkmark --winsys xcb --size 800x600 -b vertex:duration=3 -b texture:duration=3 -b shading:shading=phong:duration=3 -b cube:duration=3",
+     "error": null
+    },
+    "glmark2": {
+     "ok": true,
+     "score": 2266,
+     "scenes": [
+      {
+       "scene": "build",
+       "fps": 1646,
+       "frame_ms": 0.608
+      },
+      {
+       "scene": "texture",
+       "fps": 4318,
+       "frame_ms": 0.232
+      },
+      {
+       "scene": "shading",
+       "fps": 837,
+       "frame_ms": 1.195
+      }
+     ],
+     "renderer": "llvmpipe (LLVM 23.1.5, 256 bits)",
+     "cmd": "glmark2 --off-screen -s 800x600 -b build:duration=3 -b texture:duration=3 -b shading:shading=phong:duration=3",
+     "error": null
+    },
+    "software_rendering": true,
+    "label": "SOFTWARE RENDERING (lavapipe/llvmpipe): functional check only, scores are not GPU performance",
+    "_boot": {
+     "want": "protected",
+     "cold": false,
+     "select_rc": 0,
+     "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode",
+     "old_boot_id": "4e874103-7900-4729-8ab7-901b4e59bde3",
+     "down_after_s": 1.34,
+     "ssh_up_after_s": 22.13,
+     "ok": true,
+     "started_epoch": 1796260687.5953083,
+     "serial_scan": {
+      "bad": {},
+      "info": {
+       "multi_user_reached": 1,
+       "dmar_enabled": 1,
+       "lockdown": 2,
+       "secure_boot_enabled": 2
+      },
+      "lines": 1260
+     },
+     "serial_bytes": 111103,
+     "serial_file": "serial/boot-006-protected.log"
+    }
+   },
+   "general": {
+    "boot": {
+     "mode": "general",
+     "mode_marker": null,
+     "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+    },
+    "hardware_class": "VIRTUAL",
+    "display": ":99",
+    "vulkan": {
+     "ok": true,
+     "instance_version": "1.4.350",
+     "devices": [
+      {
+       "index": 0,
+       "apiVersion": "1.4.354",
+       "driverVersion": "26.2.8",
+       "deviceType": "PHYSICAL_DEVICE_TYPE_CPU",
+       "deviceName": "llvmpipe (LLVM 23.1.5, 256 bits)",
+       "driverID": "DRIVER_ID_MESA_LLVMPIPE",
+       "driverName": "llvmpipe",
+       "driverInfo": "Mesa 26.2.8 (LLVM 23.1.5)",
+       "conformanceVersion": "1.3.1.1",
+       "software": true
+      }
+     ],
+     "error": null
+    },
+    "glx": {
+     "ok": true,
+     "renderer": "llvmpipe (LLVM 23.1.5, 256 bits)",
+     "core_version": "4.6 (Core Profile) Mesa 26.2.8",
+     "version": "4.6 (Compatibility Profile) Mesa 26.2.8",
+     "direct_rendering": "Yes",
+     "software": true,
+     "error": null
+    },
+    "egl": {
+     "ok": true,
+     "platforms": {
+      "GBM": {
+       "error": "eglInitialize failed"
+      },
+      "Wayland": {
+       "error": "eglInitialize failed"
+      },
+      "X11": {
+       "error": "eglInitialize failed"
+      },
+      "Surfaceless": {
+       "core_renderer": "llvmpipe (LLVM 23.1.5, 256 bits)",
+       "core_version": "4.6 (Core Profile) Mesa 26.2.8"
+      },
+      "Device": {},
+      "Platform Device": {
+       "core_renderer": "llvmpipe (LLVM 23.1.5, 256 bits)",
+       "core_version": "4.6 (Core Profile) Mesa 26.2.8"
+      }
+     },
+     "error": null
+    },
+    "vkmark": {
+     "ok": true,
+     "score": 1611,
+     "scenes": [
+      {
+       "scene": "vertex",
+       "fps": 1149,
+       "frame_ms": 0.87
+      },
+      {
+       "scene": "texture",
+       "fps": 953,
+       "frame_ms": 1.049
+      },
+      {
+       "scene": "shading",
+       "fps": 761,
+       "frame_ms": 1.314
+      },
+      {
+       "scene": "cube",
+       "fps": 3581,
+       "frame_ms": 0.279
+      }
+     ],
+     "device": "llvmpipe (LLVM 23.1.5, 256 bits)",
+     "cmd": "vkmark --winsys xcb --size 800x600 -b vertex:duration=3 -b texture:duration=3 -b shading:shading=phong:duration=3 -b cube:duration=3",
+     "error": null
+    },
+    "glmark2": {
+     "ok": true,
+     "score": 2253,
+     "scenes": [
+      {
+       "scene": "build",
+       "fps": 1639,
+       "frame_ms": 0.61
+      },
+      {
+       "scene": "texture",
+       "fps": 4298,
+       "frame_ms": 0.233
+      },
+      {
+       "scene": "shading",
+       "fps": 827,
+       "frame_ms": 1.209
+      }
+     ],
+     "renderer": "llvmpipe (LLVM 23.1.5, 256 bits)",
+     "cmd": "glmark2 --off-screen -s 800x600 -b build:duration=3 -b texture:duration=3 -b shading:shading=phong:duration=3",
+     "error": null
+    },
+    "software_rendering": true,
+    "label": "SOFTWARE RENDERING (lavapipe/llvmpipe): functional check only, scores are not GPU performance",
+    "_boot": {
+     "want": "general",
+     "cold": false,
+     "select_rc": 0,
+     "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)",
+     "old_boot_id": "f7adb200-6450-442b-b5b0-9b4b1f6a8696",
+     "down_after_s": 5.29,
+     "ssh_up_after_s": 21.32,
+     "ok": true,
+     "started_epoch": 1796260746.6134028,
+     "serial_scan": {
+      "bad": {},
+      "info": {
+       "login_prompt": 1,
+       "multi_user_reached": 1,
+       "lockdown": 2,
+       "secure_boot_enabled": 2
+      },
+      "lines": 1267
+     },
+     "serial_bytes": 110970,
+     "serial_file": "serial/boot-007-general.log"
+    }
+   },
+   "_area_seconds": 108.9
+  },
+  "dx": {
+   "protected": {
+    "boot": {
+     "mode": "protected",
+     "mode_marker": "protected",
+     "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected"
+    },
+    "hardware_class": "VIRTUAL",
+    "versions": {
+     "wine": "wine-11.21 (Staging)",
+     "rpms": [
+      "mesa-vulkan-drivers 26.2.8-1.fc45",
+      "mingw64-gcc 16.2.1-3.fc45",
+      "mingw64-vkd3d 1.19-2.fc45",
+      "vulkan-loader 1.4.350.0-2.fc45",
+      "wine-core 11.21-1.fc45",
+      "wine-dxvk 2.7.1-7.fc45",
+      "wine-dxvk-d3d10 2.7.1-7.fc45",
+      "wine-dxvk-d3d9 2.7.1-7.fc45",
+      "wine-dxvk-dxgi 2.7.1-7.fc45"
+     ],
+     "d3d9.dll": "/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-d3d9.dll",
+     "d3d10core.dll": "/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-d3d10core.dll",
+     "d3d11.dll": "/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-d3d11.dll",
+     "dxgi.dll": "/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-dxgi.dll",
+     "d3d12.dll": "/usr/lib64/wine-wow64/wine/x86_64-windows/d3d12.dll"
+    },
+    "build": {
+     "d3d9_tri": "/home/tgos/.cache/tgos-bench/dx/bin/d3d9_tri.exe",
+     "d3d10_tri": "/home/tgos/.cache/tgos-bench/dx/bin/d3d10_tri.exe",
+     "d3d11_tri": "/home/tgos/.cache/tgos-bench/dx/bin/d3d11_tri.exe",
+     "d3d12_tri": "/home/tgos/.cache/tgos-bench/dx/bin/d3d12_tri.exe",
+     "xproc_mem": "/home/tgos/.cache/tgos-bench/dx/bin/xproc_mem.exe",
+     "log": "x86_64-w64-mingw32-gcc (GCC) 16.2.1 20261029 (Fedora MinGW 16.2.1-3.fc45)\nbuilt d3d9_tri.exe (353538 bytes, sha256 bb37a0a843358ea1)\nbuilt d3d10_tri.exe (362866 bytes, sha256 7b5809df98067dda)\nbuilt d3d11_tri.exe (382850 bytes, sha256 edf01082b173ba01)\nbuilt d3d12_tri.exe (372180 bytes, sha256 62f93d7766127c7d)\nbuilt xproc_mem.exe (300724 bytes, sha256 cf51ce4db9d4be9d)\n",
+     "rc": 0,
+     "compiler": [
+      "x86_64-w64-mingw32-gcc (GCC) 16.2.1 20261029 (Fedora MinGW 16.2.1-3.fc45)"
+     ]
+    },
+    "configs": {
+     "system": {
+      "d3d9_tri": {
+       "rc": 0,
+       "seconds": 7.497,
+       "result": {
+        "api": "d3d9",
+        "result": "pass",
+        "stage": "done",
+        "hr": "0x00000000",
+        "adapter": "AMD Radeon RX 6700 XT",
+        "vendor_device": "1002:73df",
+        "pixel_in": "ff0000ff",
+        "pixel_out": "0000ffff",
+        "present_hr": "0x00000000"
+       },
+       "impl": {
+        "dxvk": "2.7.1",
+        "d3d": "DXVK 2.7.1"
+       },
+       "stderr_tail": "info:      - Format:             D3D9Format::X8R8G8B8\ninfo:      - Auto Depth Stencil: false\ninfo:                  ^ Format: D3D9Format::Unknown\ninfo:      - Windowed:           true\ninfo:      - Swap effect:        1\ninfo:  DXVK: Using 4 compiler threads\ninfo:  Presenter: Actual swapchain properties:\ninfo:    Format:       VK_FORMAT_B8G8R8A8_UNORM\ninfo:    Color space:  VK_COLOR_SPACE_SRGB_NONLINEAR_KHR\ninfo:    Present mode: VK_PRESENT_MODE_IMMEDIATE_KHR (dynamic: yes)\ninfo:    Buffer size:  111x64\ninfo:    Image count:  4",
+       "stdout_tail": "TGOS-DX {\"api\":\"d3d9\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"adapter\":\"AMD Radeon RX 6700 XT\",\"vendor_device\":\"1002:73df\",\"pixel_in\":\"ff0000ff\",\"pixel_out\":\"0000ffff\",\"present_hr\":\"0x00000000\"}",
+       "status": "pass"
+      },
+      "d3d10_tri": {
+       "rc": 0,
+       "seconds": 5.996,
+       "result": {
+        "api": "d3d10",
+        "result": "pass",
+        "stage": "done",
+        "hr": "0x00000000",
+        "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+        "vendor_device": "10005:0000",
+        "pixel_in": "ff0000ff",
+        "pixel_out": "0000ffff"
+       },
+       "impl": {
+        "dxvk": "2.7.1",
+        "d3d": "DXVK 2.7.1"
+       },
+       "stderr_tail": "info:    Uniform buffer       : 16\ninfo:    Storage buffer       : 16\ninfo:    Uniform texel buffer : 64\ninfo:    Storage texel buffer : 64\ninfo:    Sampled image        : 64\ninfo:    Storage image        : 64\ninfo:  Memory type mask for sparse resources: 0x1\ninfo:  Memory type mask for buffer resources: 0x1, usage: 0x219ff\ninfo:  Creating sampler descriptor heap (64 kB)\ninfo:  DXVK: Graphics pipeline libraries supported\ninfo:  Creating resource descriptor heap (8192 kB)\ninfo:  DXVK: Using 4 compiler threads",
+       "stdout_tail": "TGOS-DX {\"api\":\"d3d10\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"adapter\":\"llvmpipe (LLVM 23.1.5, 256 bits)\",\"vendor_device\":\"10005:0000\",\"pixel_in\":\"ff0000ff\",\"pixel_out\":\"0000ffff\"}",
+       "status": "pass"
+      },
+      "d3d11_tri": {
+       "rc": 0,
+       "seconds": 4.595,
+       "result": {
+        "api": "d3d11",
+        "result": "pass",
+        "stage": "done",
+        "hr": "0x00000000",
+        "feature_level": "0xb100",
+        "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+        "vendor_device": "10005:0000",
+        "pixel_in": "ff0000ff",
+        "pixel_out": "0000ffff"
+       },
+       "impl": {
+        "dxvk": "2.7.1",
+        "d3d": "DXVK 2.7.1"
+       },
+       "stderr_tail": "info:    Uniform buffer       : 16\ninfo:    Storage buffer       : 16\ninfo:    Uniform texel buffer : 64\ninfo:    Storage texel buffer : 64\ninfo:    Sampled image        : 64\ninfo:    Storage image        : 64\ninfo:  Memory type mask for sparse resources: 0x1\ninfo:  Memory type mask for buffer resources: 0x1, usage: 0x219ff\ninfo:  Creating sampler descriptor heap (64 kB)\ninfo:  DXVK: Graphics pipeline libraries supported\ninfo:  Creating resource descriptor heap (8192 kB)\ninfo:  DXVK: Using 4 compiler threads",
+       "stdout_tail": "TGOS-DX {\"api\":\"d3d11\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"feature_level\":\"0xb100\",\"adapter\":\"llvmpipe (LLVM 23.1.5, 256 bits)\",\"vendor_device\":\"10005:0000\",\"pixel_in\":\"ff0000ff\",\"pixel_out\":\"0000ffff\"}",
+       "status": "pass"
+      },
+      "d3d12_tri": {
+       "rc": 1,
+       "seconds": 4.812,
+       "result": {
+        "api": "d3d12",
+        "result": "fail",
+        "stage": "D3D12CreateDevice",
+        "hr": "0x80004002"
+       },
+       "impl": {
+        "dxvk": "2.7.1",
+        "d3d12": "wine builtin (vkd3d)"
+       },
+       "stderr_tail": "info:    OpenVR\ninfo:  OpenVR: could not open registry key, status 2\ninfo:  OpenVR: Failed to locate module\ninfo:    OpenXR\ninfo:  Enabled instance extensions:\ninfo:    VK_EXT_surface_maintenance1\ninfo:    VK_KHR_get_surface_capabilities2\ninfo:    VK_KHR_surface\ninfo:    VK_KHR_win32_surface\ninfo:  Found device: llvmpipe (LLVM 23.1.5, 256 bits) (llvmpipe 26.2.8)\nwarn:  DxgiAdapter::QueryInterface: Unknown interface query\nwarn:  17399d75-964e-4c03-99f8-9d4fd196dd62",
+       "stdout_tail": "TGOS-DX {\"api\":\"d3d12\",\"result\":\"fail\",\"stage\":\"D3D12CreateDevice\",\"hr\":\"0x80004002\"}",
+       "status": "fail"
+      }
+     },
+     "wine_dxgi": {
+      "d3d12_tri": {
+       "rc": 0,
+       "seconds": 4.919,
+       "result": {
+        "api": "d3d12",
+        "result": "pass",
+        "stage": "done",
+        "hr": "0x00000000",
+        "adapter": "NVIDIA GeForce GTX 470",
+        "vendor_device": "10de:06cd",
+        "pixel_in": "ff0000ff",
+        "pixel_out": "0000ffff"
+       },
+       "impl": {
+        "d3d12": "wine builtin (vkd3d)"
+       },
+       "stderr_tail": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\nMESA-EGL: warning: egl: failed to create dri2 screen\nMESA-EGL: warning: egl: failed to create dri2 screen\nMESA-EGL: warning: failed to open /dev/dri/card1: Permission denied\nMESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\nMESA-EGL: warning: egl: failed to create dri2 screen\nMESA-EGL: warning: egl: failed to create dri2 screen\nMESA-EGL: warning: failed to open /dev/dri/card1: Permission denied",
+       "stdout_tail": "TGOS-DX {\"api\":\"d3d12\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"adapter\":\"NVIDIA GeForce GTX 470\",\"vendor_device\":\"10de:06cd\",\"pixel_in\":\"ff0000ff\",\"pixel_out\":\"0000ffff\"}",
+       "status": "pass"
+      },
+      "how": "alternatives --set 'wine-dxgi(x86-64)' /usr/lib64/wine-wow64/wine/x86_64-windows/wine-dxgi.dll (restored to auto)"
+     },
+     "vkd3d_proton": {
+      "d3d12_tri": {
+       "rc": 0,
+       "seconds": 4.688,
+       "result": {
+        "api": "d3d12",
+        "result": "pass",
+        "stage": "done",
+        "hr": "0x00000000",
+        "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+        "vendor_device": "10005:0000",
+        "pixel_in": "ff0000ff",
+        "pixel_out": "0000ffff"
+       },
+       "impl": {
+        "dxvk": "2.7.1",
+        "vkd3d_proton": "3.1.0 (build 4522cc1a8b1347f)",
+        "d3d12": "vkd3d-proton 3.1.0 (build 4522cc1a8b1347f)"
+       },
+       "stderr_tail": "259.589:0020:0024:info:vkd3d-proton:vkd3d_bindless_state_get_bindless_flags: Enabling fast paths for advanced ExecuteIndirect() graphics and compute (EXT_dgc).\n259.589:0020:0024:info:vkd3d-proton:vkd3d_bindless_state_get_bindless_flags: Device supports VK_EXT_mutable_descriptor_type.\n259.685:0020:0024:info:vkd3d-proton:d3d12_device_determine_ray_tracing_tier: DXR support enabled.\n259.685:0020:0024:info:vkd3d-proton:d3d12_device_determine_ray_tracing_tier: DXR 1.1 support enabled.\n259.686:0020:0024:info:vkd3d-proton:vkd3d_pipeline_library_init_disk_cache: Remapping VKD3D_SHADER_CACHE to: vkd3d-proton.cache.\n259.686:0020:0024:info:vkd3d-proton:vkd3d_pipeline_library_init_disk_cache: Attempting to load disk cache from: vkd3d-proton.cache.\n259.686:0020:0120:info:vkd3d-proton:vkd3d_pipeline_library_disk_thread_main: Performing async setup of stream archive ...\n259.686:0020:0120:info:vkd3d-proton:vkd3d_pipeline_library_disk_cache_merge: No write cache exists. No need to merge any disk caches.\n259.686:0020:0120:info:vkd3d-proton:vkd3d_pipeline_library_disk_cache_initial_setup: Merging pipeline libraries took 0.092 ms.\n259.687:0020:0120:info:vkd3d-proton:vkd3d_pipeline_library_disk_cache_initial_setup: Mapping read-only cache took 0.435 ms.\n259.687:0020:0120:info:vkd3d-proton:vkd3d_pipeline_library_disk_cache_initial_setup: Parsing stream archive took 0.030 ms.\n259.687:0020:0120:info:vkd3d-proton:vkd3d_pipeline_library_disk_thread_main: Done performing async setup of stream archive.",
+       "stdout_tail": "TGOS-DX {\"api\":\"d3d12\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"adapter\":\"llvmpipe (LLVM 23.1.5, 256 bits)\",\"vendor_device\":\"10005:0000\",\"pixel_in\":\"ff0000ff\",\"pixel_out\":\"0000ffff\"}",
+       "status": "pass"
+      },
+      "dll_source": "/home/tgos/.cache/tgos-bench/upstream/vkd3d-proton-3.1/x64"
+     }
+    },
+    "prefix": {
+     "ok": true,
+     "seconds": 189.7,
+     "rc": 0,
+     "error": null
+    },
+    "xproc_mem": {
+     "rc": 0,
+     "seconds": 4.367,
+     "result": {
+      "api": "xproc",
+      "result": "pass",
+      "stage": "done",
+      "hr": "0x00000000",
+      "win32_error": "0"
+     },
+     "impl": {},
+     "stderr_tail": "",
+     "stdout_tail": "TGOS-DX {\"api\":\"xproc\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"win32_error\":\"0\"}",
+     "status": "pass"
+    },
+    "summary": {
+     "system/d3d9_tri": {
+      "status": "pass",
+      "impl": {
+       "dxvk": "2.7.1",
+       "d3d": "DXVK 2.7.1"
+      },
+      "adapter": "AMD Radeon RX 6700 XT",
+      "stage": "done",
+      "hr": "0x00000000"
+     },
+     "system/d3d10_tri": {
+      "status": "pass",
+      "impl": {
+       "dxvk": "2.7.1",
+       "d3d": "DXVK 2.7.1"
+      },
+      "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+      "stage": "done",
+      "hr": "0x00000000"
+     },
+     "system/d3d11_tri": {
+      "status": "pass",
+      "impl": {
+       "dxvk": "2.7.1",
+       "d3d": "DXVK 2.7.1"
+      },
+      "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+      "stage": "done",
+      "hr": "0x00000000"
+     },
+     "system/d3d12_tri": {
+      "status": "fail",
+      "impl": {
+       "dxvk": "2.7.1",
+       "d3d12": "wine builtin (vkd3d)"
+      },
+      "adapter": null,
+      "stage": "D3D12CreateDevice",
+      "hr": "0x80004002"
+     },
+     "wine_dxgi/d3d12_tri": {
+      "status": "pass",
+      "impl": {
+       "d3d12": "wine builtin (vkd3d)"
+      },
+      "adapter": "NVIDIA GeForce GTX 470",
+      "stage": "done",
+      "hr": "0x00000000"
+     },
+     "vkd3d_proton/d3d12_tri": {
+      "status": "pass",
+      "impl": {
+       "dxvk": "2.7.1",
+       "vkd3d_proton": "3.1.0 (build 4522cc1a8b1347f)",
+       "d3d12": "vkd3d-proton 3.1.0 (build 4522cc1a8b1347f)"
+      },
+      "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+      "stage": "done",
+      "hr": "0x00000000"
+     }
+    },
+    "_boot": {
+     "want": "protected",
+     "cold": false,
+     "select_rc": 0,
+     "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode",
+     "old_boot_id": "0d392c21-a8e0-4b1d-a734-4b8c85cf5fca",
+     "down_after_s": 6.91,
+     "ssh_up_after_s": 23.47,
+     "ok": true,
+     "started_epoch": 1796260792.369705,
+     "serial_scan": {
+      "bad": {},
+      "info": {
+       "login_prompt": 1,
+       "multi_user_reached": 1,
+       "dmar_enabled": 1,
+       "lockdown": 2,
+       "secure_boot_enabled": 2
+      },
+      "lines": 1268
+     },
+     "serial_bytes": 111928,
+     "serial_file": "serial/boot-008-protected.log"
+    }
+   },
+   "general": {
+    "boot": {
+     "mode": "general",
+     "mode_marker": null,
+     "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+    },
+    "hardware_class": "VIRTUAL",
+    "versions": {
+     "wine": "wine-11.21 (Staging)",
+     "rpms": [
+      "mesa-vulkan-drivers 26.2.8-1.fc45",
+      "mingw64-gcc 16.2.1-3.fc45",
+      "mingw64-vkd3d 1.19-2.fc45",
+      "vulkan-loader 1.4.350.0-2.fc45",
+      "wine-core 11.21-1.fc45",
+      "wine-dxvk 2.7.1-7.fc45",
+      "wine-dxvk-d3d10 2.7.1-7.fc45",
+      "wine-dxvk-d3d9 2.7.1-7.fc45",
+      "wine-dxvk-dxgi 2.7.1-7.fc45"
+     ],
+     "d3d9.dll": "/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-d3d9.dll",
+     "d3d10core.dll": "/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-d3d10core.dll",
+     "d3d11.dll": "/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-d3d11.dll",
+     "dxgi.dll": "/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-dxgi.dll",
+     "d3d12.dll": "/usr/lib64/wine-wow64/wine/x86_64-windows/d3d12.dll"
+    },
+    "build": {
+     "d3d9_tri": "/home/tgos/.cache/tgos-bench/dx/bin/d3d9_tri.exe",
+     "d3d10_tri": "/home/tgos/.cache/tgos-bench/dx/bin/d3d10_tri.exe",
+     "d3d11_tri": "/home/tgos/.cache/tgos-bench/dx/bin/d3d11_tri.exe",
+     "d3d12_tri": "/home/tgos/.cache/tgos-bench/dx/bin/d3d12_tri.exe",
+     "xproc_mem": "/home/tgos/.cache/tgos-bench/dx/bin/xproc_mem.exe",
+     "log": "up to date",
+     "rc": 0,
+     "compiler": [
+      "x86_64-w64-mingw32-gcc (GCC) 16.2.1 20261029 (Fedora MinGW 16.2.1-3.fc45)"
+     ]
+    },
+    "configs": {
+     "system": {
+      "d3d9_tri": {
+       "rc": 0,
+       "seconds": 4.656,
+       "result": {
+        "api": "d3d9",
+        "result": "pass",
+        "stage": "done",
+        "hr": "0x00000000",
+        "adapter": "AMD Radeon RX 6700 XT",
+        "vendor_device": "1002:73df",
+        "pixel_in": "ff0000ff",
+        "pixel_out": "0000ffff",
+        "present_hr": "0x00000000"
+       },
+       "impl": {
+        "dxvk": "2.7.1",
+        "d3d": "DXVK 2.7.1"
+       },
+       "stderr_tail": "info:      - Format:             D3D9Format::X8R8G8B8\ninfo:      - Auto Depth Stencil: false\ninfo:                  ^ Format: D3D9Format::Unknown\ninfo:      - Windowed:           true\ninfo:      - Swap effect:        1\ninfo:  DXVK: Using 4 compiler threads\ninfo:  Presenter: Actual swapchain properties:\ninfo:    Format:       VK_FORMAT_B8G8R8A8_UNORM\ninfo:    Color space:  VK_COLOR_SPACE_SRGB_NONLINEAR_KHR\ninfo:    Present mode: VK_PRESENT_MODE_IMMEDIATE_KHR (dynamic: yes)\ninfo:    Buffer size:  111x64\ninfo:    Image count:  4",
+       "stdout_tail": "TGOS-DX {\"api\":\"d3d9\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"adapter\":\"AMD Radeon RX 6700 XT\",\"vendor_device\":\"1002:73df\",\"pixel_in\":\"ff0000ff\",\"pixel_out\":\"0000ffff\",\"present_hr\":\"0x00000000\"}",
+       "status": "pass"
+      },
+      "d3d10_tri": {
+       "rc": 0,
+       "seconds": 4.596,
+       "result": {
+        "api": "d3d10",
+        "result": "pass",
+        "stage": "done",
+        "hr": "0x00000000",
+        "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+        "vendor_device": "10005:0000",
+        "pixel_in": "ff0000ff",
+        "pixel_out": "0000ffff"
+       },
+       "impl": {
+        "dxvk": "2.7.1",
+        "d3d": "DXVK 2.7.1"
+       },
+       "stderr_tail": "info:    Uniform buffer       : 16\ninfo:    Storage buffer       : 16\ninfo:    Uniform texel buffer : 64\ninfo:    Storage texel buffer : 64\ninfo:    Sampled image        : 64\ninfo:    Storage image        : 64\ninfo:  Memory type mask for sparse resources: 0x1\ninfo:  Memory type mask for buffer resources: 0x1, usage: 0x219ff\ninfo:  Creating sampler descriptor heap (64 kB)\ninfo:  DXVK: Graphics pipeline libraries supported\ninfo:  Creating resource descriptor heap (8192 kB)\ninfo:  DXVK: Using 4 compiler threads",
+       "stdout_tail": "TGOS-DX {\"api\":\"d3d10\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"adapter\":\"llvmpipe (LLVM 23.1.5, 256 bits)\",\"vendor_device\":\"10005:0000\",\"pixel_in\":\"ff0000ff\",\"pixel_out\":\"0000ffff\"}",
+       "status": "pass"
+      },
+      "d3d11_tri": {
+       "rc": 0,
+       "seconds": 4.506,
+       "result": {
+        "api": "d3d11",
+        "result": "pass",
+        "stage": "done",
+        "hr": "0x00000000",
+        "feature_level": "0xb100",
+        "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+        "vendor_device": "10005:0000",
+        "pixel_in": "ff0000ff",
+        "pixel_out": "0000ffff"
+       },
+       "impl": {
+        "dxvk": "2.7.1",
+        "d3d": "DXVK 2.7.1"
+       },
+       "stderr_tail": "info:    Uniform buffer       : 16\ninfo:    Storage buffer       : 16\ninfo:    Uniform texel buffer : 64\ninfo:    Storage texel buffer : 64\ninfo:    Sampled image        : 64\ninfo:    Storage image        : 64\ninfo:  Memory type mask for sparse resources: 0x1\ninfo:  Memory type mask for buffer resources: 0x1, usage: 0x219ff\ninfo:  Creating sampler descriptor heap (64 kB)\ninfo:  DXVK: Graphics pipeline libraries supported\ninfo:  Creating resource descriptor heap (8192 kB)\ninfo:  DXVK: Using 4 compiler threads",
+       "stdout_tail": "TGOS-DX {\"api\":\"d3d11\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"feature_level\":\"0xb100\",\"adapter\":\"llvmpipe (LLVM 23.1.5, 256 bits)\",\"vendor_device\":\"10005:0000\",\"pixel_in\":\"ff0000ff\",\"pixel_out\":\"0000ffff\"}",
+       "status": "pass"
+      },
+      "d3d12_tri": {
+       "rc": 1,
+       "seconds": 5.912,
+       "result": {
+        "api": "d3d12",
+        "result": "fail",
+        "stage": "D3D12CreateDevice",
+        "hr": "0x80004002"
+       },
+       "impl": {
+        "dxvk": "2.7.1",
+        "d3d12": "wine builtin (vkd3d)"
+       },
+       "stderr_tail": "info:    OpenVR\ninfo:  OpenVR: could not open registry key, status 2\ninfo:  OpenVR: Failed to locate module\ninfo:    OpenXR\ninfo:  Enabled instance extensions:\ninfo:    VK_EXT_surface_maintenance1\ninfo:    VK_KHR_get_surface_capabilities2\ninfo:    VK_KHR_surface\ninfo:    VK_KHR_win32_surface\ninfo:  Found device: llvmpipe (LLVM 23.1.5, 256 bits) (llvmpipe 26.2.8)\nwarn:  DxgiAdapter::QueryInterface: Unknown interface query\nwarn:  17399d75-964e-4c03-99f8-9d4fd196dd62",
+       "stdout_tail": "TGOS-DX {\"api\":\"d3d12\",\"result\":\"fail\",\"stage\":\"D3D12CreateDevice\",\"hr\":\"0x80004002\"}",
+       "status": "fail"
+      }
+     },
+     "wine_dxgi": {
+      "d3d12_tri": {
+       "rc": 0,
+       "seconds": 5.821,
+       "result": {
+        "api": "d3d12",
+        "result": "pass",
+        "stage": "done",
+        "hr": "0x00000000",
+        "adapter": "NVIDIA GeForce GTX 470",
+        "vendor_device": "10de:06cd",
+        "pixel_in": "ff0000ff",
+        "pixel_out": "0000ffff"
+       },
+       "impl": {
+        "d3d12": "wine builtin (vkd3d)"
+       },
+       "stderr_tail": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\nMESA-EGL: warning: egl: failed to create dri2 screen\nMESA-EGL: warning: egl: failed to create dri2 screen\nMESA-EGL: warning: failed to open /dev/dri/card1: Permission denied\nMESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\nMESA-EGL: warning: egl: failed to create dri2 screen\nMESA-EGL: warning: egl: failed to create dri2 screen\nMESA-EGL: warning: failed to open /dev/dri/card1: Permission denied",
+       "stdout_tail": "TGOS-DX {\"api\":\"d3d12\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"adapter\":\"NVIDIA GeForce GTX 470\",\"vendor_device\":\"10de:06cd\",\"pixel_in\":\"ff0000ff\",\"pixel_out\":\"0000ffff\"}",
+       "status": "pass"
+      },
+      "how": "alternatives --set 'wine-dxgi(x86-64)' /usr/lib64/wine-wow64/wine/x86_64-windows/wine-dxgi.dll (restored to auto)"
+     },
+     "vkd3d_proton": {
+      "d3d12_tri": {
+       "rc": 0,
+       "seconds": 5.293,
+       "result": {
+        "api": "d3d12",
+        "result": "pass",
+        "stage": "done",
+        "hr": "0x00000000",
+        "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+        "vendor_device": "10005:0000",
+        "pixel_in": "ff0000ff",
+        "pixel_out": "0000ffff"
+       },
+       "impl": {
+        "dxvk": "2.7.1",
+        "vkd3d_proton": "3.1.0 (build 4522cc1a8b1347f)",
+        "d3d12": "vkd3d-proton 3.1.0 (build 4522cc1a8b1347f)"
+       },
+       "stderr_tail": "223.380:0020:0024:info:vkd3d-proton:vkd3d_bindless_state_get_bindless_flags: Enabling fast paths for advanced ExecuteIndirect() graphics and compute (EXT_dgc).\n223.380:0020:0024:info:vkd3d-proton:vkd3d_bindless_state_get_bindless_flags: Device supports VK_EXT_mutable_descriptor_type.\n223.587:0020:0024:info:vkd3d-proton:d3d12_device_determine_ray_tracing_tier: DXR support enabled.\n223.587:0020:0024:info:vkd3d-proton:d3d12_device_determine_ray_tracing_tier: DXR 1.1 support enabled.\n223.588:0020:0024:info:vkd3d-proton:vkd3d_pipeline_library_init_disk_cache: Remapping VKD3D_SHADER_CACHE to: vkd3d-proton.cache.\n223.588:0020:0024:info:vkd3d-proton:vkd3d_pipeline_library_init_disk_cache: Attempting to load disk cache from: vkd3d-proton.cache.\n223.589:0020:0120:info:vkd3d-proton:vkd3d_pipeline_library_disk_thread_main: Performing async setup of stream archive ...\n223.589:0020:0120:info:vkd3d-proton:vkd3d_pipeline_library_disk_cache_merge: No write cache exists. No need to merge any disk caches.\n223.589:0020:0120:info:vkd3d-proton:vkd3d_pipeline_library_disk_cache_initial_setup: Merging pipeline libraries took 0.093 ms.\n223.589:0020:0120:info:vkd3d-proton:vkd3d_pipeline_library_disk_cache_initial_setup: Mapping read-only cache took 0.302 ms.\n223.589:0020:0120:info:vkd3d-proton:vkd3d_pipeline_library_disk_cache_initial_setup: Parsing stream archive took 0.032 ms.\n223.589:0020:0120:info:vkd3d-proton:vkd3d_pipeline_library_disk_thread_main: Done performing async setup of stream archive.",
+       "stdout_tail": "TGOS-DX {\"api\":\"d3d12\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"adapter\":\"llvmpipe (LLVM 23.1.5, 256 bits)\",\"vendor_device\":\"10005:0000\",\"pixel_in\":\"ff0000ff\",\"pixel_out\":\"0000ffff\"}",
+       "status": "pass"
+      },
+      "dll_source": "/home/tgos/.cache/tgos-bench/upstream/vkd3d-proton-3.1/x64"
+     }
+    },
+    "prefix": {
+     "ok": true,
+     "seconds": 123.5,
+     "rc": 0,
+     "error": null
+    },
+    "xproc_mem": {
+     "rc": 0,
+     "seconds": 4.848,
+     "result": {
+      "api": "xproc",
+      "result": "pass",
+      "stage": "done",
+      "hr": "0x00000000",
+      "win32_error": "0"
+     },
+     "impl": {},
+     "stderr_tail": "",
+     "stdout_tail": "TGOS-DX {\"api\":\"xproc\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"win32_error\":\"0\"}",
+     "status": "pass"
+    },
+    "summary": {
+     "system/d3d9_tri": {
+      "status": "pass",
+      "impl": {
+       "dxvk": "2.7.1",
+       "d3d": "DXVK 2.7.1"
+      },
+      "adapter": "AMD Radeon RX 6700 XT",
+      "stage": "done",
+      "hr": "0x00000000"
+     },
+     "system/d3d10_tri": {
+      "status": "pass",
+      "impl": {
+       "dxvk": "2.7.1",
+       "d3d": "DXVK 2.7.1"
+      },
+      "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+      "stage": "done",
+      "hr": "0x00000000"
+     },
+     "system/d3d11_tri": {
+      "status": "pass",
+      "impl": {
+       "dxvk": "2.7.1",
+       "d3d": "DXVK 2.7.1"
+      },
+      "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+      "stage": "done",
+      "hr": "0x00000000"
+     },
+     "system/d3d12_tri": {
+      "status": "fail",
+      "impl": {
+       "dxvk": "2.7.1",
+       "d3d12": "wine builtin (vkd3d)"
+      },
+      "adapter": null,
+      "stage": "D3D12CreateDevice",
+      "hr": "0x80004002"
+     },
+     "wine_dxgi/d3d12_tri": {
+      "status": "pass",
+      "impl": {
+       "d3d12": "wine builtin (vkd3d)"
+      },
+      "adapter": "NVIDIA GeForce GTX 470",
+      "stage": "done",
+      "hr": "0x00000000"
+     },
+     "vkd3d_proton/d3d12_tri": {
+      "status": "pass",
+      "impl": {
+       "dxvk": "2.7.1",
+       "vkd3d_proton": "3.1.0 (build 4522cc1a8b1347f)",
+       "d3d12": "vkd3d-proton 3.1.0 (build 4522cc1a8b1347f)"
+      },
+      "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+      "stage": "done",
+      "hr": "0x00000000"
+     }
+    },
+    "_boot": {
+     "want": "general",
+     "cold": false,
+     "select_rc": 0,
+     "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)",
+     "old_boot_id": "b5ddeaed-1243-4931-935f-7198f03d259c",
+     "down_after_s": 1.36,
+     "ssh_up_after_s": 62.8,
+     "ok": true,
+     "started_epoch": 1796261056.2464497,
+     "serial_scan": {
+      "bad": {},
+      "info": {
+       "login_prompt": 1,
+       "multi_user_reached": 1,
+       "lockdown": 2,
+       "secure_boot_enabled": 2
+      },
+      "lines": 1278
+     },
+     "serial_bytes": 112521,
+     "serial_file": "serial/boot-009-general.log"
+    }
+   },
+   "_area_seconds": 493.2
+  },
+  "latency": {
+   "protected": {
+    "boot": {
+     "mode": "protected",
+     "mode_marker": "protected",
+     "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected"
+    },
+    "hardware_class": "VIRTUAL",
+    "captures": {
+     "vulkan_uncapped": {
+      "ok": true,
+      "tool": "vkcube (Vulkan, X11 WSI) + MangoHud frametime log",
+      "fps_limit": null,
+      "seconds": 8,
+      "stats": {
+       "n": 7802,
+       "mean_ms": 1.025,
+       "median_ms": 1.013,
+       "p90_ms": 1.21,
+       "p95_ms": 1.288,
+       "p99_ms": 1.502,
+       "p99_9_ms": 2.305,
+       "max_ms": 3.768,
+       "stdev_ms": 0.168,
+       "fps_mean": 975.7,
+       "fps_1pct_low": 665.9,
+       "stutter_frames_gt_2x_median": 9
+      },
+      "error": null
+     },
+     "vulkan_capped_60": {
+      "ok": true,
+      "tool": "vkcube (Vulkan, X11 WSI) + MangoHud frametime log",
+      "fps_limit": 60,
+      "seconds": 8,
+      "stats": {
+       "n": 480,
+       "mean_ms": 16.666,
+       "median_ms": 16.652,
+       "p90_ms": 17.302,
+       "p95_ms": 17.686,
+       "p99_ms": 18.027,
+       "p99_9_ms": 18.076,
+       "max_ms": 18.08,
+       "stdev_ms": 0.534,
+       "fps_mean": 60.0,
+       "fps_1pct_low": 55.5,
+       "stutter_frames_gt_2x_median": 0,
+       "target_ms": 16.666666666666668,
+       "mean_abs_dev_from_target_ms": 0.365,
+       "within_1ms_of_target_pct": 89.17
+      },
+      "error": null
+     },
+     "d3d11_dxvk_uncapped": {
+      "ok": true,
+      "tool": "d3d11_tri.exe --present (Wine + DXVK, DXGI flip-discard, sync interval 0)",
+      "frames": 3000,
+      "impl": {
+       "dxvk": "2.7.1"
+      },
+      "test_result": "pass",
+      "stats": {
+       "n": 2995,
+       "mean_ms": 2.55,
+       "median_ms": 2.497,
+       "p90_ms": 2.865,
+       "p95_ms": 3.077,
+       "p99_ms": 3.581,
+       "p99_9_ms": 4.918,
+       "max_ms": 5.954,
+       "stdev_ms": 0.292,
+       "fps_mean": 392.1,
+       "fps_1pct_low": 279.2,
+       "stutter_frames_gt_2x_median": 3
+      },
+      "error": null
+     }
+    },
+    "cyclictest": {
+     "ok": true,
+     "cmd": "cyclictest -m -p 90 -t -a -i 1000 -l 8000 -q -h 2000",
+     "threads": [
+      {
+       "thread": 0,
+       "min_us": 5,
+       "avg_us": 71,
+       "max_us": 1499
+      },
+      {
+       "thread": 1,
+       "min_us": 5,
+       "avg_us": 64,
+       "max_us": 1500
+      },
+      {
+       "thread": 2,
+       "min_us": 4,
+       "avg_us": 38,
+       "max_us": 1472
+      },
+      {
+       "thread": 3,
+       "min_us": 8,
+       "avg_us": 32,
+       "max_us": 1338
+      }
+     ],
+     "p99_us": 150,
+     "p99_9_us": 381,
+     "max_us": 1500,
+     "avg_us": 51.2,
+     "error": null
+    },
+    "_boot": {
+     "want": "protected",
+     "cold": false,
+     "select_rc": 0,
+     "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode",
+     "old_boot_id": "da7fefaa-8f59-4884-9db3-e1823a7b82e7",
+     "down_after_s": 4.61,
+     "ssh_up_after_s": 33.9,
+     "ok": true,
+     "started_epoch": 1796261290.4794438,
+     "serial_scan": {
+      "bad": {},
+      "info": {
+       "login_prompt": 1,
+       "multi_user_reached": 1,
+       "dmar_enabled": 1,
+       "lockdown": 2,
+       "secure_boot_enabled": 2
+      },
+      "lines": 1291
+     },
+     "serial_bytes": 113933,
+     "serial_file": "serial/boot-010-protected.log"
+    }
+   },
+   "general": {
+    "boot": {
+     "mode": "general",
+     "mode_marker": null,
+     "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+    },
+    "hardware_class": "VIRTUAL",
+    "captures": {
+     "vulkan_uncapped": {
+      "ok": true,
+      "tool": "vkcube (Vulkan, X11 WSI) + MangoHud frametime log",
+      "fps_limit": null,
+      "seconds": 8,
+      "stats": {
+       "n": 7838,
+       "mean_ms": 1.02,
+       "median_ms": 1.007,
+       "p90_ms": 1.207,
+       "p95_ms": 1.291,
+       "p99_ms": 1.517,
+       "p99_9_ms": 2.134,
+       "max_ms": 5.296,
+       "stdev_ms": 0.176,
+       "fps_mean": 980.3,
+       "fps_1pct_low": 659.3,
+       "stutter_frames_gt_2x_median": 11
+      },
+      "error": null
+     },
+     "vulkan_capped_60": {
+      "ok": true,
+      "tool": "vkcube (Vulkan, X11 WSI) + MangoHud frametime log",
+      "fps_limit": 60,
+      "seconds": 8,
+      "stats": {
+       "n": 451,
+       "mean_ms": 17.728,
+       "median_ms": 16.649,
+       "p90_ms": 17.527,
+       "p95_ms": 17.834,
+       "p99_ms": 60.23,
+       "p99_9_ms": 130.764,
+       "max_ms": 142.792,
+       "stdev_ms": 9.638,
+       "fps_mean": 56.4,
+       "fps_1pct_low": 16.6,
+       "stutter_frames_gt_2x_median": 7,
+       "target_ms": 16.666666666666668,
+       "mean_abs_dev_from_target_ms": 1.512,
+       "within_1ms_of_target_pct": 86.47
+      },
+      "error": null
+     },
+     "d3d11_dxvk_uncapped": {
+      "ok": true,
+      "tool": "d3d11_tri.exe --present (Wine + DXVK, DXGI flip-discard, sync interval 0)",
+      "frames": 3000,
+      "impl": {
+       "dxvk": "2.7.1"
+      },
+      "test_result": "pass",
+      "stats": {
+       "n": 2995,
+       "mean_ms": 2.582,
+       "median_ms": 2.518,
+       "p90_ms": 2.941,
+       "p95_ms": 3.152,
+       "p99_ms": 3.758,
+       "p99_9_ms": 5.057,
+       "max_ms": 5.381,
+       "stdev_ms": 0.326,
+       "fps_mean": 387.3,
+       "fps_1pct_low": 266.1,
+       "stutter_frames_gt_2x_median": 4
+      },
+      "error": null
+     }
+    },
+    "cyclictest": {
+     "ok": true,
+     "cmd": "cyclictest -m -p 90 -t -a -i 1000 -l 8000 -q -h 2000",
+     "threads": [
+      {
+       "thread": 0,
+       "min_us": 18,
+       "avg_us": 44,
+       "max_us": 4138
+      },
+      {
+       "thread": 1,
+       "min_us": 6,
+       "avg_us": 56,
+       "max_us": 4036
+      },
+      {
+       "thread": 2,
+       "min_us": 21,
+       "avg_us": 59,
+       "max_us": 4040
+      },
+      {
+       "thread": 3,
+       "min_us": 8,
+       "avg_us": 57,
+       "max_us": 3982
+      }
+     ],
+     "p99_us": 134,
+     "p99_9_us": 277,
+     "max_us": 4138,
+     "avg_us": 54.0,
+     "error": null
+    },
+    "_boot": {
+     "want": "general",
+     "cold": false,
+     "select_rc": 0,
+     "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)",
+     "old_boot_id": "3d1b9aa5-d141-42c5-8e10-1315cf618f30",
+     "down_after_s": 4.13,
+     "ssh_up_after_s": 28.94,
+     "ok": true,
+     "started_epoch": 1796261389.2431612,
+     "serial_scan": {
+      "bad": {},
+      "info": {
+       "login_prompt": 1,
+       "multi_user_reached": 1,
+       "lockdown": 2,
+       "secure_boot_enabled": 2
+      },
+      "lines": 1279
+     },
+     "serial_bytes": 112529,
+     "serial_file": "serial/boot-011-general.log"
+    }
+   },
+   "_area_seconds": 182.7
+  },
+  "stability": {
+   "protected": {
+    "boot": {
+     "mode": "protected",
+     "mode_marker": "protected",
+     "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected"
+    },
+    "hardware_class": "VIRTUAL",
+    "seconds": 30,
+    "cmd": "stress-ng --timeout 30s --metrics-brief --verify --temp-path /var/tmp/tgos-bench-soak --cpu 2 --cpu-method matrixprod --vm 1 --vm-bytes 25% --hdd 1 --hdd-bytes 512M --switch 1 --futex 1 --fault 1 --mmap 1 --mmap-bytes 128M --sock 1 --timer 1",
+    "stress_ng_rc": 0,
+    "stress_ng_wall_s": 31.351,
+    "stressors": [
+     {
+      "stressor": "cpu",
+      "bogo_ops": 79249,
+      "real_s": 30.0,
+      "bogo_ops_per_s_real": 2641.52
+     },
+     {
+      "stressor": "vm",
+      "bogo_ops": 2538879,
+      "real_s": 30.08,
+      "bogo_ops_per_s_real": 84398.46
+     },
+     {
+      "stressor": "hdd",
+      "bogo_ops": 56333,
+      "real_s": 30.0,
+      "bogo_ops_per_s_real": 1877.56
+     },
+     {
+      "stressor": "switch",
+      "bogo_ops": 7758610,
+      "real_s": 30.0,
+      "bogo_ops_per_s_real": 258615.2
+     },
+     {
+      "stressor": "futex",
+      "bogo_ops": 977735,
+      "real_s": 30.0,
+      "bogo_ops_per_s_real": 32594.95
+     },
+     {
+      "stressor": "fault",
+      "bogo_ops": 3,
+      "real_s": 30.14,
+      "bogo_ops_per_s_real": 0.1
+     },
+     {
+      "stressor": "mmap",
+      "bogo_ops": 425,
+      "real_s": 30.0,
+      "bogo_ops_per_s_real": 14.17
+     },
+     {
+      "stressor": "sock",
+      "bogo_ops": 59873,
+      "real_s": 30.0,
+      "bogo_ops_per_s_real": 1996.1
+     },
+     {
+      "stressor": "timer",
+      "bogo_ops": 974525,
+      "real_s": 30.0,
+      "bogo_ops_per_s_real": 32488.02
+     }
+    ],
+    "verify_failures": [],
+    "same_boot": true,
+    "taint_before": "0",
+    "taint_after": "0",
+    "kernel_log_scan": {},
+    "journal_err_count": 1346,
+    "journal_err_first": [
+     "[    2.025457] localhost kernel: virt/tdx: TDX not supported by the host platform",
+     "[    2.028592] localhost (gene[177]: '/usr/lib/systemd/system-generators/dracut-crypt-generator' failed with exit status 2.",
+     "[    6.239432] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/default.target: Read-only file system",
+     "[    6.239437] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/sockets.target.wants/systemd-resolved-monitor.socket: Read-only file system",
+     "[    6.239440] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/sockets.target.wants/systemd-resolved-varlink.socket: Read-only file system",
+     "[    6.239444] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/multi-user.target.wants/lvm-devices-import.path: Read-only file system",
+     "[    6.239447] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/multi-user.target.wants/lvm-devices-import.service: Read-only file system",
+     "[    6.239455] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/multi-user.target.wants/remote-integritysetup.target: Read-only file system",
+     "[    6.239458] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/sockets.target.wants/systemd-report-sign-tpm2.socket: Read-only file system",
+     "[    6.239461] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/sockets.target.wants/systemd-sysupdate-notify-bootctl.socket: Read-only file system"
+    ],
+    "net_stream": "{\"mode\": \"send\", \"bytes\": 583008256, \"seconds\": 15.027, \"mbit_per_s\": 310.4}",
+    "ok": true,
+    "stress_ng_tail": "stress-ng: metrc: [947] hdd               56333     30.00      0.74      0.45      1877.56       47498.79\nstress-ng: metrc: [947] switch          7758610     30.00      1.92     11.20    258615.20      591380.23\nstress-ng: metrc: [947] futex            977735     30.00      2.80     16.31     32594.95       51176.25\nstress-ng: metrc: [947] fault                 3     30.14      0.00      0.01         0.10         290.81\nstress-ng: metrc: [947] mmap                425     30.00      0.61      8.06        14.17          49.01\nstress-ng: metrc: [947] sock              59873     30.00      1.13     14.69      1996.10        3785.00\nstress-ng: metrc: [947] timer            974525     30.00      0.16     11.17     32488.02       86054.28\nstress-ng: info:  [947] skipped: 0\nstress-ng: info:  [947] passed: 10: cpu (2) vm (1) hdd (1) switch (1) futex (1) fault (1) mmap (1) sock (1) timer (1)\nstress-ng: info:  [947] failed: 0\nstress-ng: info:  [947] metrics untrustworthy: 0\nstress-ng: info:  [947] successful run completed in 30.15 secs",
+    "_boot": {
+     "want": "protected",
+     "cold": false,
+     "select_rc": 0,
+     "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode",
+     "old_boot_id": "26481dad-7849-433a-a9da-9ab24f16fe70",
+     "down_after_s": 1.85,
+     "ssh_up_after_s": 30.97,
+     "ok": true,
+     "started_epoch": 1796261469.2536862,
+     "serial_scan": {
+      "bad": {},
+      "info": {
+       "login_prompt": 1,
+       "multi_user_reached": 1,
+       "dmar_enabled": 1,
+       "lockdown": 2,
+       "secure_boot_enabled": 2
+      },
+      "lines": 1288
+     },
+     "serial_bytes": 113682,
+     "serial_file": "serial/boot-012-protected.log"
+    }
+   },
+   "general": {
+    "boot": {
+     "mode": "general",
+     "mode_marker": null,
+     "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+    },
+    "hardware_class": "VIRTUAL",
+    "seconds": 30,
+    "cmd": "stress-ng --timeout 30s --metrics-brief --verify --temp-path /var/tmp/tgos-bench-soak --cpu 2 --cpu-method matrixprod --vm 1 --vm-bytes 25% --hdd 1 --hdd-bytes 512M --switch 1 --futex 1 --fault 1 --mmap 1 --mmap-bytes 128M --sock 1 --timer 1",
+    "stress_ng_rc": 0,
+    "stress_ng_wall_s": 39.632,
+    "stressors": [
+     {
+      "stressor": "cpu",
+      "bogo_ops": 70527,
+      "real_s": 30.0,
+      "bogo_ops_per_s_real": 2350.81
+     },
+     {
+      "stressor": "vm",
+      "bogo_ops": 2687007,
+      "real_s": 30.05,
+      "bogo_ops_per_s_real": 89428.29
+     },
+     {
+      "stressor": "hdd",
+      "bogo_ops": 68061,
+      "real_s": 30.01,
+      "bogo_ops_per_s_real": 2267.61
+     },
+     {
+      "stressor": "switch",
+      "bogo_ops": 7760550,
+      "real_s": 30.0,
+      "bogo_ops_per_s_real": 258701.29
+     },
+     {
+      "stressor": "futex",
+      "bogo_ops": 1023881,
+      "real_s": 30.0,
+      "bogo_ops_per_s_real": 34129.6
+     },
+     {
+      "stressor": "fault",
+      "bogo_ops": 4,
+      "real_s": 38.85,
+      "bogo_ops_per_s_real": 0.1
+     },
+     {
+      "stressor": "mmap",
+      "bogo_ops": 378,
+      "real_s": 30.01,
+      "bogo_ops_per_s_real": 12.6
+     },
+     {
+      "stressor": "sock",
+      "bogo_ops": 67686,
+      "real_s": 30.0,
+      "bogo_ops_per_s_real": 2256.47
+     },
+     {
+      "stressor": "timer",
+      "bogo_ops": 989982,
+      "real_s": 30.0,
+      "bogo_ops_per_s_real": 33002.69
+     }
+    ],
+    "verify_failures": [],
+    "same_boot": true,
+    "taint_before": "0",
+    "taint_after": "0",
+    "kernel_log_scan": {},
+    "journal_err_count": 1352,
+    "journal_err_first": [
+     "[    2.025457] localhost kernel: virt/tdx: TDX not supported by the host platform",
+     "[    2.028592] localhost (gene[177]: '/usr/lib/systemd/system-generators/dracut-crypt-generator' failed with exit status 2.",
+     "[    6.239432] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/default.target: Read-only file system",
+     "[    6.239437] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/sockets.target.wants/systemd-resolved-monitor.socket: Read-only file system",
+     "[    6.239440] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/sockets.target.wants/systemd-resolved-varlink.socket: Read-only file system",
+     "[    6.239444] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/multi-user.target.wants/lvm-devices-import.path: Read-only file system",
+     "[    6.239447] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/multi-user.target.wants/lvm-devices-import.service: Read-only file system",
+     "[    6.239455] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/multi-user.target.wants/remote-integritysetup.target: Read-only file system",
+     "[    6.239458] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/sockets.target.wants/systemd-report-sign-tpm2.socket: Read-only file system",
+     "[    6.239461] localhost systemd[1]: Failed to preset all unit /etc/systemd/system/sockets.target.wants/systemd-sysupdate-notify-bootctl.socket: Read-only file system"
+    ],
+    "net_stream": "{\"mode\": \"send\", \"bytes\": 6561988608, \"seconds\": 15.003, \"mbit_per_s\": 3498.9}",
+    "ok": true,
+    "stress_ng_tail": "stress-ng: metrc: [949] hdd               68061     30.01      0.92      0.35      2267.61       53275.00\nstress-ng: metrc: [949] switch          7760550     30.00      1.77     11.26    258701.29      595679.63\nstress-ng: metrc: [949] futex           1023881     30.00      2.57     16.65     34129.60       53259.98\nstress-ng: metrc: [949] fault                 4     38.85      0.00      0.01         0.10         455.53\nstress-ng: metrc: [949] mmap                378     30.01      0.57      8.95        12.60          39.72\nstress-ng: metrc: [949] sock              67686     30.00      1.22     15.15      2256.47        4134.85\nstress-ng: metrc: [949] timer            989982     30.00      0.14     11.42     33002.69       85599.25\nstress-ng: info:  [949] skipped: 0\nstress-ng: info:  [949] passed: 10: cpu (2) vm (1) hdd (1) switch (1) futex (1) fault (1) mmap (1) sock (1) timer (1)\nstress-ng: info:  [949] failed: 0\nstress-ng: info:  [949] metrics untrustworthy: 0\nstress-ng: info:  [949] successful run completed in 38.85 secs",
+    "_boot": {
+     "want": "general",
+     "cold": false,
+     "select_rc": 0,
+     "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)",
+     "old_boot_id": "22912d79-7431-4a5c-a5a8-0e88f3531725",
+     "down_after_s": 5.71,
+     "ssh_up_after_s": 32.44,
+     "ok": true,
+     "started_epoch": 1796261547.2297695,
+     "serial_scan": {
+      "bad": {},
+      "info": {
+       "login_prompt": 1,
+       "multi_user_reached": 1,
+       "lockdown": 2,
+       "secure_boot_enabled": 2
+      },
+      "lines": 1271
+     },
+     "serial_bytes": 112033,
+     "serial_file": "serial/boot-013-general.log"
+    }
+   },
+   "_area_seconds": 154.2
+  },
+  "update": {
+   "dry_run": {
+    "rc": 3,
+    "result": {
+     "schema": "tgos-update-reliability/1",
+     "status": "not_applicable",
+     "reason": "target is not a booted bootc/ostree system (ostree_booted=False, bootc rc=127); nothing to cycle",
+     "dry_run": true,
+     "target": "local",
+     "events": [
+      {
+       "check": "preflight",
+       "ok": false,
+       "state": {
+        "ostree_booted": false,
+        "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root",
+        "boot_id": "2c1aa386-6d36-491a-8ea5-0adabfe23c43",
+        "bootc_rc": 127,
+        "booted": null,
+        "staged": null,
+        "rollback": null,
+        "kargs_d": [],
+        "missing_kargs": [],
+        "mode_marker": null,
+        "tgos_mode": {
+         "current_mode": "unmarked",
+         "kernel_cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root",
+         "next_boot": {
+          "mode": "unmarked",
+          "entry": "default",
+          "note": "the default boot entry does not carry tgos.mode=protected (protected parameters missing?)"
+         },
+         "next_entry": null,
+         "default_entry": {
+          "file": "76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf",
+          "title": "Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)",
+          "version": "7.2.11-300.fc45.x86_64",
+          "ostree_index": null,
+          "tgos_mode": null,
+          "options": "no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+         },
+         "general_entries": [],
+         "general_entries_up_to_date": false,
+         "grubenv": "/boot/grub2/grubenv",
+         "switch": {
+          "polkit_action": "org.tgos.mode.switch",
+          "general": "pkexec /usr/libexec/tgos/tgos-mode general [--reboot]",
+          "protected": "pkexec /usr/libexec/tgos/tgos-mode protected [--reboot]"
+         },
+         "errors": [
+          "no protected parameter set found (missing /usr/lib/bootc/kargs.d/10-tgos-protected.toml and no canonical data/protected-kargs.conf)"
+         ]
+        },
+        "general_entries": [],
+        "general_entry_mentions_booted": false,
+        "grubenv_next_entry": ""
+       }
+      }
+     ]
+    },
+    "stderr_tail": "[update 20:01:54] result: not_applicable - target is not a booted bootc/ostree system (ostree_booted=False, bootc rc=127); nothing to cycle\n"
+   },
+   "_area_seconds": 2.4
+  }
+ },
+ "updated": "2026-12-02T19:33:42-06:00",
+ "finished": "2026-12-02T19:33:42-06:00"
+}

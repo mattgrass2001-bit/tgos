@@ -1,0 +1,11 @@
+[Unit]
+Description=diff-verdict review: switch every DMA IOMMU group to lazy invalidation (DMA-FQ) before the TGOS lock
+DefaultDependencies=no
+Before=tgos-protected-hardening.service sysinit.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for g in /sys/kernel/iommu_groups/*; do [ "$(cat $g/type)" = DMA ] || continue; if echo DMA-FQ > $g/type; then echo "group ${g##*/}: DMA -> $(cat $g/type)"; else echo "group ${g##*/}: refused"; fi; done'
+
+[Install]
+WantedBy=sysinit.target

@@ -1,0 +1,37 @@
+# run 2026-12-08T00:44:24Z inside tgos-lab; NEW service.py 72b306ea5af2f0fd, OLD 905b9d375047bdef
+# /srv/tgos-lab/r4b-protocol/tree/src/tgos/verifier/service.py sha256 72b306ea5af2f0fd; python 3.15.2
+# loaded service._JSON_TOKEN is CANDIDATE
+# corpus: 21011 bodies (seeded, own generator)
+
+## A. at every '"' the string alternative must match (never fail and fall through to a rescan)
+   OLD      : 3289509 quote positions, 15391 where the token does not match
+   CANDIDATE: 3289509 quote positions, 0 where the token does not match
+
+## B. json_body_problem() with the CANDIDATE vs the independent oracle (kinds of refusal must be identical)
+   21011 bodies x 3 limit sets: candidate differs from the oracle 0 times (old regex: 125 times, all on bodies with an unterminated string, see C)
+
+## C. None from the candidate => json.loads raises or depth <= max_depth; valid JSON deeper than max_depth is refused
+   3606 valid / 17405 invalid JSON bodies; (valid body, limits) pairs deeper than max_depth: 1497, of which the candidate lets through: 0
+   old vs candidate differ on 125 (body, limits) pairs; json.loads accepts 0 of those bodies
+
+## D. time (s) and longest GIL stall of a second thread (s); OLD only where it finishes in reasonable time
+   -- session request limits (max_bytes 1048576, max_escapes 1024, max_quotes 8192)
+   fam_unterminated           CANDIDATE 128KiB 0.0004s/0.002, 256KiB 0.0007s/0.002, 512KiB 0.0014s/0.003, 1024KiB 0.0028s/0.004 | OLD at 64 KiB: 0.580s (GIL stall 0.582s)
+   fam_pairs_first            CANDIDATE 128KiB 0.0004s/0.002, 256KiB 0.0007s/0.002, 512KiB 0.0013s/0.003, 1024KiB 0.0028s/0.004 | OLD at 64 KiB: 0.586s (GIL stall 0.587s)
+   fam_trailing_backslash     CANDIDATE 128KiB 0.0004s/0.002, 256KiB 0.0007s/0.002, 512KiB 0.0014s/0.003, 1024KiB 0.0025s/0.004 | OLD at 64 KiB: 0.001s (GIL stall 0.002s)
+   fam_many_strings           CANDIDATE 128KiB 0.0009s/0.002, 256KiB 0.0012s/0.003, 512KiB 0.0019s/0.003, 1024KiB 0.0033s/0.005 | OLD at 64 KiB: 0.001s (GIL stall 0.002s)
+   fam_quotes_in_open_string  CANDIDATE 127KiB 0.0004s/0.002, 255KiB 0.0008s/0.002, 511KiB 0.0014s/0.003, 1023KiB 0.0031s/0.004 | OLD at 64 KiB: 0.299s (GIL stall 0.300s)
+   fam_deep_at_limit          CANDIDATE 0KiB 0.0000s/0.002, 0KiB 0.0000s/0.002, 0KiB 0.0000s/0.002, 0KiB 0.0000s/0.002 | OLD at 64 KiB: 0.000s (GIL stall 0.002s)
+   -- evidence limits (max_bytes 33554432, max_escapes 65536, max_quotes 500000)
+   fam_unterminated           CANDIDATE 4096KiB 0.0152s/0.016, 8192KiB 0.0206s/0.014, 16384KiB 0.0409s/0.024, 32768KiB 0.0864s/0.047
+   fam_pairs_first            CANDIDATE 4096KiB 0.0119s/0.007, 8192KiB 0.0209s/0.014, 16384KiB 0.0406s/0.026, 32768KiB 0.0854s/0.047
+   fam_trailing_backslash     CANDIDATE 4096KiB 0.0105s/0.012, 8192KiB 0.0202s/0.014, 16384KiB 0.0404s/0.025, 32768KiB 0.0842s/0.046
+   fam_many_strings           CANDIDATE 3906KiB 0.0411s/0.007, 8056KiB 0.0526s/0.008, 16357KiB 0.0746s/0.009, 32714KiB 0.1189s/0.015 | OLD at 64 KiB: 0.002s (GIL stall 0.003s)
+   fam_quotes_in_open_string  CANDIDATE 4032KiB 0.0142s/0.008, 8128KiB 0.0231s/0.016, 16320KiB 0.0431s/0.028, 32704KiB 0.0862s/0.048
+   fam_deep_at_limit          CANDIDATE 44KiB 0.0001s/0.002, 44KiB 0.0001s/0.002, 44KiB 0.0001s/0.002, 44KiB 0.0001s/0.002 | OLD at 64 KiB: 0.000s (GIL stall 0.002s)
+   OLD on the reviewer's family at the session limit (1 MiB): 9.54s, GIL stall 9.54s -> None
+
+## E. tracemalloc peak while tokenising one 32 MiB string holding 65,536 escapes (plain vs atomic/possessive)
+   CANDIDATE: 1 tokens in 0.0423s, traced peak 8209 KiB
+   ATOMIC   : 1 tokens in 0.0410s, traced peak 2 KiB
+   CANDIDATE and ATOMIC give identical token spans on the whole corpus: True

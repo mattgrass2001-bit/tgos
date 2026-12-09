@@ -1,0 +1,7 @@
+# how the installed GUI launcher starts (packaging/dashboard/launcher.py.in): #!python3 -I, inserts its own sys.path, does NOT clear TGOS_RUN_DIR
+# unprivileged user launches the dashboard with TGOS_RUN_DIR pointing at a status.json they wrote:
+  status source : helper - /tmp/tmp.RabKmyuVjR/status.json
+  verdict shown : 'met' | 'MET'
+# control: no TGOS_RUN_DIR override -> real /run/tgos/status.json
+  status source : none - /run/tgos/status.json
+  verdict shown : 'unknown'

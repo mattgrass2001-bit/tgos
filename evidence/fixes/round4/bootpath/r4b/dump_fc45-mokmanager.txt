@@ -1,0 +1,19 @@
+== fc45-mokmanager: 111 events
+  #  4 PCR 7 EV_EFI_VARIABLE_DRIVER_CONFIG      ccfc4bb32888a345  var SecureBoot (8be4df61) 1B
+  #  5 PCR 7 EV_EFI_VARIABLE_DRIVER_CONFIG      adb6fc232943e39c  var PK (8be4df61) 976B
+  #  6 PCR 7 EV_EFI_VARIABLE_DRIVER_CONFIG      b5432fe20c624811  var KEK (8be4df61) 4042B
+  #  7 PCR 7 EV_EFI_VARIABLE_DRIVER_CONFIG      7717c39e988f4607  var db (d719b2cb) 7636B
+  #  8 PCR 7 EV_EFI_VARIABLE_DRIVER_CONFIG      0e36dcdc458b7359  var dbx (d719b2cb) 21388B
+  #  9 PCR 7 EV_SEPARATOR                       df3f619804a92fdb  b'\x00\x00\x00\x00'
+  # 20 PCR 4 EV_EFI_ACTION                      3d6772b4f84ed475  b'Calling EFI Application from Boot Option'
+  # 25 PCR 4 EV_SEPARATOR                       df3f619804a92fdb  b'\x00\x00\x00\x00'
+  # 29 PCR 7 EV_EFI_VARIABLE_AUTHORITY          4d4a8e2c74133bbd  var db (d719b2cb) 1572B
+  # 31 PCR 4 EV_EFI_BOOT_SERVICES_APPLICATION   9d5c8223265f3119  image Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\EFI\fedora\shimx64.efi
+  # 32 PCR14 EV_IPL                             e8e48e3ad10bc243  b'MokList\x00'
+  # 33 PCR14 EV_IPL                             8d8a3aae50d5d258  b'MokListX\x00'
+  # 34 PCR 7 EV_EFI_VARIABLE_AUTHORITY          bcf4d1ff6bf02f94  var SbatLevel (605dab50) 47B
+  # 35 PCR14 EV_IPL                             4bf5122f344554c5  b'MokListTrusted\x00'
+  # 36 PCR 7 EV_EFI_VARIABLE_AUTHORITY          ad5901fd581e6640  var MokListRT (605dab50) 1135B
+  # 37 PCR 4 EV_EFI_BOOT_SERVICES_APPLICATION   e451b44e33891cbe  image \EFI\fedora\mmx64.efi
+  # 38 PCR 4 EV_EFI_BOOT_SERVICES_APPLICATION   a1f4e105059c2816  image \EFI\fedora\grubx64.efi
+  #104 PCR 4 EV_EFI_BOOT_SERVICES_APPLICATION   a6c6f8826c82bd8c  image 

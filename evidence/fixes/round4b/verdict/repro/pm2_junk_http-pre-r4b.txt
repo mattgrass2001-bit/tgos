@@ -1,0 +1,9 @@
+[verifier] 127.0.0.1 "POST /v1/sessions/2e2a2caa7777b35a051a903fc3fc90f1/evidence HTTP/1.1" 200 -
+--- control: a live holder with integer pid/starttime
+    HTTP 200: signed result, verdict not_met, PM-2 fail
+[verifier] 127.0.0.1 "POST /v1/sessions/960c6d56c6daf2ec13c796b6985975a9/evidence HTTP/1.1" 400 -
+--- junk: holder pid is a JSON array
+    HTTP 400: {"error": "cannot use 'tuple' as a set element (unhashable type: 'list')"}  (no signed result)
+[verifier] 127.0.0.1 "POST /v1/sessions/b647e28c3129f235457151fa9a68fcd3/evidence HTTP/1.1" 400 -
+--- junk: holder starttime is a JSON object
+    HTTP 400: {"error": "cannot use 'tuple' as a set element (unhashable type: 'dict')"}  (no signed result)

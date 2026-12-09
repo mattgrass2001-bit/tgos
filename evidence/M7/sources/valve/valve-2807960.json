@@ -1,0 +1,71 @@
+{
+  "fetched_utc": "2026-12-03T00:48:16+00:00",
+  "compat_url": "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2807960&l=english",
+  "details_url": "https://store.steampowered.com/api/appdetails?appids=2807960&filters=basic",
+  "store_url": "https://store.steampowered.com/app/2807960/?l=english&cc=us",
+  "summary": {
+    "appid": 2807960,
+    "name": "Battlefield\u2122 6",
+    "deck": {
+      "category": "unsupported",
+      "tokens": [
+        "SteamOSDoesNotSupport"
+      ]
+    },
+    "steamos": {
+      "category": "unsupported",
+      "tokens": [
+        "SteamOSDoesNotSupport"
+      ]
+    },
+    "machine": {
+      "category": "unsupported",
+      "tokens": [
+        "SteamOSDoesNotSupport"
+      ]
+    },
+    "frame": {
+      "category": "unsupported",
+      "tokens": [
+        "UnsupportedAntiCheat_Other"
+      ]
+    },
+    "store_anticheat_disclosure": "age_gate"
+  },
+  "compat_raw": {
+    "success": 1,
+    "results": {
+      "appid": 2807960,
+      "resolved_category": 1,
+      "resolved_items": [
+        {
+          "display_type": 2,
+          "loc_token": "#SteamDeckVerified_TestResult_SteamOSDoesNotSupport"
+        }
+      ],
+      "steam_deck_blog_url": "",
+      "search_id": null,
+      "steamos_resolved_category": 1,
+      "steamos_resolved_items": [
+        {
+          "display_type": 2,
+          "loc_token": "#SteamOS_TestResult_SteamOSDoesNotSupport"
+        }
+      ],
+      "machine_resolved_category": 1,
+      "machine_resolved_items": [
+        {
+          "display_type": 2,
+          "loc_token": "#SteamMachine_TestResult_SteamOSDoesNotSupport"
+        }
+      ],
+      "frame_resolved_category": 1,
+      "frame_resolved_items": [
+        {
+          "display_type": 2,
+          "loc_token": "#SteamFrame_TestResult_UnsupportedAntiCheat_Other"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,246 @@
+# 2026-12-08T06:18:47Z 81 mutations of private copies, 3 at a time; unmutated: 86 passed in 0.96s
+A1       D4BP-1    KILLED    microcode.amd_sha_check=off not counted (pre-r4c) :: 6 failed, 80 passed in 0.95s
+            tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off]
+            tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=offline]
+            tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off,x]
+            ... 3 more
+A2       D4BP-1    KILLED    exact value instead of the kernel's prefix :: 2 failed, 84 passed in 0.92s
+            tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=offline]
+            tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off,x]
+A3       D4BP-1    KILLED    read from the kernel's own tokens, so quotes and '--' hide it :: 1 failed, 85 passed in 0.90s
+            tests/test_round4c.py::test_d4bp1_amd_sha_check_is_an_x86_word_quoting_and_dashes_do_not_hide_it
+A4       D4BP-1    KILLED    counted on protected lines only :: 7 failed, 79 passed in 0.97s
+            tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off]
+            tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=offline]
+            tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off,x]
+            ... 4 more
+A5       D4BP-1    SURVIVED  only the LAST occurrence is judged :: 86 passed in 0.95s
+A6       D4BP-1    KILLED    every value counts (a false fail for =on) :: 2 failed, 84 passed in 0.93s
+            tests/test_round4c.py::test_d4bp1_control_sha_check_on_is_honest[microcode.amd_sha_check=on]
+            tests/test_round4c.py::test_d4bp1_control_sha_check_on_is_honest[microcode.amd_sha_check=]
+A7       D4BP-1    KILLED    the name is matched as a prefix :: 1 failed, 85 passed in 0.87s
+            tests/test_round4c.py::test_d4bp1_control_sha_check_on_is_honest[microcode.amd_sha_checkx=off]
+A8       D4BP-1/5  KILLED    microcode findings advisory instead of gating :: 10 failed, 76 passed in 0.88s
+            tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off]
+            tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=offline]
+            tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off,x]
+            ... 7 more
+B1       D4BP-5    KILLED    neither dis_ucode_ldr form counted (pre-r4c) :: 5 failed, 81 passed in 0.92s
+            tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[dis_ucode_ldr]
+            tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=dis_ucode_ldr]
+            tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=force_minrev,dis_ucode_ldr]
+            ... 2 more
+B2       D4BP-5    KILLED    the old word dis_ucode_ldr not counted :: 2 failed, 84 passed in 0.96s
+            tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[dis_ucode_ldr]
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+B3       D4BP-5    KILLED    microcode=...,dis_ucode_ldr not counted :: 3 failed, 83 passed in 0.90s
+            tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=dis_ucode_ldr]
+            tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=force_minrev,dis_ucode_ldr]
+            tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=base_rev=0x1,dis_ucode_ldr]
+B4       D4BP-5    KILLED    microcode= compared as one value :: 2 failed, 84 passed in 0.91s
+            tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=force_minrev,dis_ucode_ldr]
+            tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=base_rev=0x1,dis_ucode_ldr]
+B5       D4BP-5    KILLED    microcode= searched as a substring :: 2 failed, 84 passed in 0.94s
+            tests/test_round4c.py::test_d4bp5_control_force_minrev_and_overlong_value_do_not_count[microcode=dis_ucode_ldrx]
+            tests/test_round4c.py::test_d4bp5_control_force_minrev_and_overlong_value_do_not_count[microcode=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,dis_ucode_ldr]
+B6       D4BP-5    KILLED    microcode=force_minrev counts too (the brief forbids it) :: 2 failed, 84 passed in 0.95s
+            tests/test_round4c.py::test_d4bp5_control_force_minrev_and_overlong_value_do_not_count[microcode=force_minrev]
+            tests/test_round4c.py::test_d4bp5_control_force_minrev_and_overlong_value_do_not_count[microcode=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,dis_ucode_ldr]
+B7       D4BP-5    KILLED    the kernel's 64-byte buffer not modelled :: 1 failed, 85 passed in 0.89s
+            tests/test_round4c.py::test_d4bp5_control_force_minrev_and_overlong_value_do_not_count[microcode=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,dis_ucode_ldr]
+B8       D4BP-5    KILLED    dis_ucode_ldr=1 counts (no bare flag) :: 1 failed, 85 passed in 0.96s
+            tests/test_round4c.py::test_d4bp5_control_force_minrev_and_overlong_value_do_not_count[dis_ucode_ldr=1]
+C1       D4BP-6    KILLED    systemd.pull not counted :: 5 failed, 81 passed in 0.90s
+            tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull=tar,sysext,verify=no:x:http://192.0.2.1/x.tar]
+            tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[rd.systemd.pull=raw,machine,verify=no,blockdev:i:y]
+            tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull]
+            ... 2 more
+C2       D4BP-6    KILLED    systemd.pull.success_action not counted :: 3 failed, 83 passed in 0.93s
+            tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull.success_action=reboot]
+            tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[rd.systemd.pull.success_action=x]
+            tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision
+C3       D4BP-6    KILLED    systemd.pull.failure_action not counted :: 2 failed, 84 passed in 0.92s
+            tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull.failure_action=poweroff]
+            tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision
+C4       D4BP-6    KILLED    composefs= not counted :: 2 failed, 84 passed in 0.90s
+            tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[composefs=0123]
+            tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision
+C5       D4BP-6    KILLED    composefs.digest= not counted :: 2 failed, 84 passed in 0.92s
+            tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[composefs.digest=abcd]
+            tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision
+C6       D4BP-6    KILLED    the rd. forms not counted :: 3 failed, 83 passed in 0.88s
+            tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[rd.systemd.pull=raw,machine,verify=no,blockdev:i:y]
+            tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[rd.systemd.pull.success_action=x]
+            tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision
+C7       D4BP-6    KILLED    counted on every line (a false fail off TGOS) :: 8 failed, 78 passed in 0.94s
+            tests/test_round4c.py::test_d4bp6_not_judged_off_protected_lines[systemd.pull=tar,sysext,verify=no:x:http://192.0.2.1/x.tar]
+            tests/test_round4c.py::test_d4bp6_not_judged_off_protected_lines[rd.systemd.pull=raw,machine,verify=no,blockdev:i:y]
+            tests/test_round4c.py::test_d4bp6_not_judged_off_protected_lines[systemd.pull.success_action=reboot]
+            ... 5 more
+D1       D4BP-7    KILLED    noapic, nosmp, maxcpus=0 not counted (pre-r4c) :: 6 failed, 80 passed in 0.86s
+            tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[noapic]
+            tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[nosmp]
+            tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=0]
+            ... 3 more
+D2       D4BP-7    KILLED    noapic not counted :: 2 failed, 84 passed in 0.88s
+            tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[noapic]
+            tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[noapic=1]
+D3       D4BP-7    KILLED    nosmp not counted :: 1 failed, 85 passed in 0.91s
+            tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[nosmp]
+D4       D4BP-7    KILLED    maxcpus=0 not counted :: 3 failed, 83 passed in 0.91s
+            tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=0]
+            tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=0x0]
+            tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=00]
+D5       D4BP-7    KILLED    maxcpus compared with the text '0' :: 2 failed, 84 passed in 0.93s
+            tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=0x0]
+            tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=00]
+D6       D4BP-7    KILLED    every maxcpus= counts (false fail) :: 4 failed, 82 passed in 0.89s
+            tests/test_round4c.py::test_d4bp7_controls[maxcpus=1]
+            tests/test_round4c.py::test_d4bp7_controls[maxcpus=8]
+            tests/test_round4c.py::test_d4bp7_controls[maxcpus]
+            ... 1 more
+D7       D4BP-7    KILLED    page_poison=1 counts (a false fail: it is a protection) :: 2 failed, 84 passed in 0.91s
+            tests/test_round4c.py::test_d4bp7_controls[page_poison=1]
+            tests/test_round4c.py::test_d4bp7_controls[page_poison=on]
+D8       D4BP-7    KILLED    the reason for page_poison is gone from the review :: 1 failed, 85 passed in 0.91s
+            tests/test_round4c.py::test_d4bp7_page_poison_is_recorded_as_reviewed_and_not_counted
+D9       D4BP-7    SURVIVED  maxcpus=x (no digit: the kernel reads 0) not counted :: 86 passed in 0.87s
+E1       D4BP-4    KILLED    kstrtobool() before the kernel's keywords (round 4b) :: 2 failed, 84 passed in 0.92s
+            tests/test_round4c.py::test_d4bp4_hardening_and_on_values_are_not_counted[kvm.nx_huge_pages=force]
+            tests/test_round4c.py::test_d4bp4_every_other_value_rule_reads_in_the_kernels_order
+E2       D4BP-4    KILLED    'force' exempted in any case (FORCE is off for the kernel) :: 1 failed, 85 passed in 0.89s
+            tests/test_round4c.py::test_d4bp4_off_values_still_count[kvm.nx_huge_pages=Force]
+E3       D4BP-4    KILLED    kstrtobool() values no longer counted :: 3 failed, 83 passed in 0.90s
+            tests/test_round4c.py::test_d4bp4_off_values_still_count[kvm.nx_huge_pages=0]
+            tests/test_round4c.py::test_d4bp4_off_values_still_count[kvm.nx_huge_pages=Force]
+            tests/test_round4c.py::test_d4bp4_off_values_still_count[kvm.nx_huge_pages=n]
+E4       D4BP-4    SURVIVED  'never' no longer counted :: 86 passed in 0.90s
+F1       D4BP-3    KILLED    an over-long line is read whole (pre-r4c) :: 4 failed, 82 passed in 2.49s
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[intel_iommu=off]
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[intel_iommu=off{i}]
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[--x{i}]
+            ... 1 more
+F2       D4BP-3    KILLED    the marker is looked for in the cut line only :: 1 failed, 85 passed in 0.89s
+            tests/test_round4c.py::test_d4bp3_overlong_line_is_cut_and_stays_malformed
+F3       D4BP-3    KILLED    an over-long line is not malformed :: 1 failed, 85 passed in 0.90s
+            tests/test_round4c.py::test_d4bp3_overlong_line_is_cut_and_stays_malformed
+F4       D4BP-3    KILLED    raw (in the signed result) is not cut :: 1 failed, 85 passed in 0.91s
+            tests/test_round4c.py::test_d4bp3_overlong_line_is_cut_and_stays_malformed
+F5       S4B-1     KILLED    as_written() searches the line for every token AND the line is not cut :: 4 failed, 82 passed in 106.78s (0:01:46)
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[intel_iommu=off]
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[intel_iommu=off{i}]
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[--x{i}]
+            ... 1 more
+F6       S4B-1     KILLED    one IOMMU finding per comma element (each quotes the whole parameter) AND the line is not cut :: 5 failed, 81 passed in 3.56s
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[intel_iommu=off]
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[intel_iommu=off{i}]
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[--x{i}]
+            ... 2 more
+F7       S4B-1     SURVIVED  [survival expected] as_written() searches the line for every token; the line is cut :: 86 passed in 1.06s
+F8       S4B-1     KILLED    one IOMMU finding per comma element; the line is cut :: 1 failed, 85 passed in 1.01s
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[1:intel_iommu=off]
+F9       S4B-1     SURVIVED  [survival expected] cmd.protected evaluated anew for every use; the line is cut :: 86 passed in 0.93s
+F10      S4B-1     SURVIVED  [survival expected] K-4 builds its set for every word; the line is cut :: 86 passed in 0.90s
+F11      S4B-1     SURVIVED  [survival expected] K-6 tests membership in a list; the line is cut :: 86 passed in 0.89s
+F12      S4B-1     KILLED    the spelling map is rebuilt for every lookup :: 1 failed, 85 passed in 1.53s
+            tests/test_round4c.py::test_s4b1_as_written_is_one_pass_per_line
+F13      D4BP-3    KILLED    LINE_LIMIT 100 times larger :: 3 failed, 83 passed in 1.73s
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[intel_iommu=off]
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[intel_iommu=off{i}]
+            tests/test_round4c.py::test_s4b1_crafted_line_is_linear_and_bounded[--x{i}]
+G1       D4BP-2    KILLED    an identity group is a problem of the hardening unit again (pre-r4c) :: 1 failed, 85 passed in 0.88s
+            tests/test_round4c.py::test_d4bp2_hardening_script_records_identity_without_failing
+G2       D4BP-2    KILLED    the exemption for the iGPU on Linux >= 7.4 removed from IO-1 :: 1 failed, 85 passed in 0.95s
+            tests/test_round4c.py::test_d4bp2_honest_amd_apu_on_74_passes_io1_and_pm2
+H1       COVER     KILLED    a new x86 word of the kernel that nobody reviewed (value form) :: 1 failed, 84 passed, 1 deselected in 0.62s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+H2       COVER     KILLED    a new x86 flag of the kernel that nobody reviewed :: 1 failed, 84 passed, 1 deselected in 0.58s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+H3       COVER     KILLED    a new decompressor word that nobody reviewed :: 1 failed, 84 passed, 1 deselected in 0.61s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+H4       COVER     KILLED    a new EFI stub word that nobody reviewed :: 1 failed, 84 passed, 1 deselected in 0.53s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+H5       COVER     SURVIVED  a new element of efi= that nobody reviewed :: 85 passed, 1 deselected in 0.58s
+H6       COVER     KILLED    a row of the fixture deleted (microcode.amd_sha_check) :: 1 failed, 85 passed in 0.89s
+            tests/test_round4c.py::test_cover_early_words_fixture_matches_the_kernel
+H7       COVER     KILLED    a user-space key listed as counted that K-6 does not count :: 1 failed, 85 passed in 0.87s
+            tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision
+H8       COVER     KILLED    a user-space key without a decision :: 1 failed, 85 passed in 0.95s
+            tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision
+H9       COVER     KILLED    MMIO log consoles not counted (pre-r4c) :: 5 failed, 81 passed in 0.96s
+            tests/test_round4c.py::test_cover_mmio_log_console_counts[earlyprintk=mmio32,0xfedc9000]
+            tests/test_round4c.py::test_cover_mmio_log_console_counts[earlycon=uart8250,mmio32,0xfedc9000]
+            tests/test_round4c.py::test_cover_mmio_log_console_counts[console=uart,mmio32,0xfedc9000]
+            ... 2 more
+H10      COVER     KILLED    earlycon= not read as a log console :: 3 failed, 83 passed in 0.91s
+            tests/test_round4c.py::test_cover_mmio_log_console_counts[earlycon=uart8250,mmio32,0xfedc9000]
+            tests/test_round4c.py::test_cover_mmio_log_console_counts[earlycon=pl011,mmio,0x9000000]
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+H11      COVER     KILLED    console= not read as a log console :: 2 failed, 84 passed in 0.94s
+            tests/test_round4c.py::test_cover_mmio_log_console_counts[console=uart,mmio32,0xfedc9000]
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+H12      COVER     KILLED    I/O-port consoles count too (false fail) :: 2 failed, 84 passed in 0.89s
+            tests/test_round4c.py::test_cover_io_and_normal_consoles_do_not_count[console=uart8250,io,0x3f8]
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+R:microcode COVER     KILLED    K6_REVIEWED has no reason for 'microcode' :: 1 failed, 85 passed in 0.98s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+R:fred   COVER     KILLED    K6_REVIEWED has no reason for 'fred' :: 1 failed, 85 passed in 0.94s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+R:noxsaveopt COVER     KILLED    K6_REVIEWED has no reason for 'noxsaveopt' :: 1 failed, 85 passed in 0.94s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+R:split_lock_detect COVER     KILLED    K6_REVIEWED has no reason for 'split_lock_detect' :: 1 failed, 85 passed in 0.91s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+R:no5lvl COVER     SURVIVED  K6_REVIEWED has no reason for 'no5lvl' :: 86 passed in 0.93s
+R:mem_encrypt COVER     SURVIVED  K6_REVIEWED has no reason for 'mem_encrypt' :: 86 passed in 0.96s
+R:acpi_rsdp COVER     KILLED    K6_REVIEWED has no reason for 'acpi_rsdp' :: 1 failed, 85 passed in 0.93s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+R:hugepages COVER     KILLED    K6_REVIEWED has no reason for 'hugepages' :: 1 failed, 85 passed in 0.89s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+R:hugepagesz COVER     KILLED    K6_REVIEWED has no reason for 'hugepagesz' :: 1 failed, 85 passed in 0.89s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+R:nopentium COVER     KILLED    K6_REVIEWED has no reason for 'nopentium' :: 1 failed, 85 passed in 0.91s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+R:quiet  COVER     KILLED    K6_REVIEWED has no reason for 'quiet' :: 1 failed, 85 passed in 0.88s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+R:noinitrd COVER     KILLED    K6_REVIEWED has no reason for 'noinitrd' :: 1 failed, 85 passed in 0.89s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+R:video  COVER     KILLED    K6_REVIEWED has no reason for 'video' :: 1 failed, 85 passed in 0.91s
+            tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+R:efi=disable_early_pci_dma COVER     SURVIVED  K6_REVIEWED has no reason for 'efi=disable_early_pci_dma' :: 86 passed in 0.95s
+R:efi=debug COVER     SURVIVED  K6_REVIEWED has no reason for 'efi=debug' :: 86 passed in 0.90s
+R:efi=nochunk COVER     SURVIVED  K6_REVIEWED has no reason for 'efi=nochunk' :: 86 passed in 0.88s
+R:efi=novamap COVER     SURVIVED  K6_REVIEWED has no reason for 'efi=novamap' :: 86 passed in 0.87s
+R:efi=nosoftreserve COVER     SURVIVED  K6_REVIEWED has no reason for 'efi=nosoftreserve' :: 86 passed in 0.92s
+
+# survivors: [('A5', 'NOT EXPECTED', 'SURVIVED'), ('D9', 'NOT EXPECTED', 'SURVIVED'), ('E4', 'NOT EXPECTED', 'SURVIVED'), ('F7', 'expected', 'SURVIVED'), ('F9', 'expected', 'SURVIVED'), ('F10', 'expected', 'SURVIVED'), ('F11', 'expected', 'SURVIVED'), ('H5', 'NOT EXPECTED', 'SURVIVED'), ('R:no5lvl', 'NOT EXPECTED', 'SURVIVED'), ('R:mem_encrypt', 'NOT EXPECTED', 'SURVIVED'), ('R:efi=disable_early_pci_dma', 'NOT EXPECTED', 'SURVIVED'), ('R:efi=debug', 'NOT EXPECTED', 'SURVIVED'), ('R:efi=nochunk', 'NOT EXPECTED', 'SURVIVED'), ('R:efi=novamap', 'NOT EXPECTED', 'SURVIVED'), ('R:efi=nosoftreserve', 'NOT EXPECTED', 'SURVIVED')]
+
+# every test function of tests/test_round4c.py and the mutations that make it fail
+  test_d4bp1_amd_sha_check_off_counts_on_every_line                                        A1, A2, A4, A8
+  test_d4bp1_amd_sha_check_is_an_x86_word_quoting_and_dashes_do_not_hide_it                A1, A3, A8
+  test_d4bp1_through_the_real_verifier_on_the_genuine_protected_line                       A1, A8
+  test_d4bp1_control_sha_check_on_is_honest                                                A6, A7
+  test_d4bp5_dis_ucode_ldr_counts_on_every_line                                            A4, A8, B1, B2, B3, B4
+  test_d4bp5_control_force_minrev_and_overlong_value_do_not_count                          B5, B6, B7, B8
+  test_d4bp6_pull_and_composefs_count_on_the_protected_line                                C1, C2, C3, C4, C5, C6
+  test_d4bp6_not_judged_off_protected_lines                                                C7
+  test_d4bp6_through_the_real_verifier                                                     C1
+  test_d4bp7_ioapic_off_counts_like_nointremap                                             D1, D2, D3, D4, D5
+  test_d4bp7_controls                                                                      D6, D7
+  test_d4bp7_page_poison_is_recorded_as_reviewed_and_not_counted                           D8
+  test_cover_mmio_log_console_counts                                                       H9, H10, H11
+  test_cover_io_and_normal_consoles_do_not_count                                           H12
+  test_d4bp4_hardening_and_on_values_are_not_counted                                       E1
+  test_d4bp4_off_values_still_count                                                        E2, E3
+  test_d4bp4_every_other_value_rule_reads_in_the_kernels_order                             E1
+  test_s4b1_crafted_line_is_linear_and_bounded                                             F1, F5, F6, F8, F13
+  test_d4bp3_overlong_line_is_cut_and_stays_malformed                                      F1, F2, F3, F4, F5, F6
+  test_s4b1_as_written_is_one_pass_per_line                                                F12
+  test_d4bp2_honest_amd_apu_on_74_passes_io1_and_pm2                                       G2
+  test_d4bp2_735_apu_still_passes_and_identity_elsewhere_still_fails                       -- none (control/guard?)
+  test_d4bp2_hardening_script_records_identity_without_failing                             G1
+  test_d4bp2_hardening_script_writes_identity_groups                                       -- none (control/guard?)
+  test_cover_every_early_word_is_counted_judged_or_reviewed                                A1, A8, B1, B2, H1, H2, H3, H4, H9, H10, H11, H12, R:microcode, R:fred, R:noxsaveopt, R:split_lock_detect, R:acpi_rsdp, R:hugepages, R:hugepagesz, R:nopentium, R:quiet, R:noinitrd, R:video
+  test_cover_every_userspace_key_has_a_decision                                            C1, C2, C3, C4, C5, C6, H7, H8
+  test_cover_early_words_fixture_matches_the_kernel                                        H6
+  test_genuine_protected_vector_still_met                                                  -- none (control/guard?)
+  test_genuine_non_tgos_vectors_still_not_met                                              -- none (control/guard?)

@@ -1,0 +1,6 @@
+# TGOS 0.1.4 release build, 2026-12-08T07:35:30-06:00 (lab/release-build.sh; LAB registry and LAB signing key)
+verifier code: /srv/tgos-lab/snap/release-0.1.4
+desktop:     localhost/tgos:0.1.4 id a57a7104c9739cf903ba25c146817d6fcb56cae486e0e75820a1ab2229e55464 registry sha256:3e48ed4fe4ee9aead8630a08458a5b7ae6ad32841f20b791575818ed2447f5c7
+nvidia-open: localhost/tgos-nvidia:0.1.4 id 4a884c8755de148cdda2f50f9a408820888377466a0a195f72f5482aaafcfd71 registry sha256:e80a2363ddf1eb26b29b4a514083fa9592ab77053b521c73cd835620ccde509a
+unit tests:  1401 passed, 1 skipped in 81.66s (0:01:21)
+RESULT: PASS

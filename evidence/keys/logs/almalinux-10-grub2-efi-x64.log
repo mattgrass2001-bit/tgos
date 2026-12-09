@@ -1,0 +1,40 @@
+[20:22:18Z] distro=almalinux repo=https://repo.almalinux.org/almalinux/10/BaseOS/x86_64/os package=grub2-efi-x64.x86_64
+[20:22:18Z] fresh directory: /srv/tgos-lab/keys-src/almalinux/grub2-efi-x64-20261202T202218Z-670450
+[20:22:18Z] trusted key file: /usr/share/distribution-gpg-keys/alma/RPM-GPG-KEY-AlmaLinux-10 (sha256=de57c3c0a2dcde88ff5b894e74335f55a0ec074815f36d472270d937c16f077b)
+    fingerprint: EE6DB7B98F5BF5EDD9DA0DE5DEE5C11CC2A1E572
+    uid: AlmaLinux OS 10 <packager@almalinux.org>
+[20:22:18Z] GET https://repo.almalinux.org/almalinux/10/BaseOS/x86_64/os/repodata/repomd.xml
+[20:22:18Z]     -> repomd.xml sha256=e56476f22738bb35c44d22714a535868cd30d3ea02058e57f28d89d53917eb1f size=3881
+[20:22:18Z] GET https://repo.almalinux.org/almalinux/10/BaseOS/x86_64/os/repodata/repomd.xml.asc
+    gpgv: gpgv: Signature made Wed 02 Dec 2026 04:14:42 AM CST
+    gpgv: gpgv:                using RSA key EE6DB7B98F5BF5EDD9DA0DE5DEE5C11CC2A1E572
+    gpgv: gpgv: Good signature from "AlmaLinux OS 10 <packager@almalinux.org>"
+[20:22:18Z] GET https://repo.almalinux.org/almalinux/10/BaseOS/x86_64/os/repodata/99e2894cc03a0bb89a2892b3ee3154c3d3098da707501da04827fab548e21dd0-primary.xml.gz
+[20:22:18Z]     -> 99e2894cc03a0bb89a2892b3ee3154c3d3098da707501da04827fab548e21dd0-primary.xml.gz sha256=99e2894cc03a0bb89a2892b3ee3154c3d3098da707501da04827fab548e21dd0 size=10334705
+[20:22:18Z]     sha256 OK for 99e2894cc03a0bb89a2892b3ee3154c3d3098da707501da04827fab548e21dd0-primary.xml.gz (99e2894cc03a0bb89a2892b3ee3154c3d3098da707501da04827fab548e21dd0)
+    index: 1:2.12-56.el10.alma.1 x86_64 Packages/grub2-efi-x64-2.12-56.el10.alma.1.x86_64.rpm sha256 0343ebe49d67f844c3cfc6b7773b992bfdfd1ecd7c14cc814440d5206c274f16 2255877
+[20:22:19Z] GET https://repo.almalinux.org/almalinux/10/BaseOS/x86_64/os/Packages/grub2-efi-x64-2.12-56.el10.alma.1.x86_64.rpm
+[20:22:19Z]     -> grub2-efi-x64-2.12-56.el10.alma.1.x86_64.rpm sha256=0343ebe49d67f844c3cfc6b7773b992bfdfd1ecd7c14cc814440d5206c274f16 size=2255877
+[20:22:19Z]     sha256 OK for grub2-efi-x64-2.12-56.el10.alma.1.x86_64.rpm (0343ebe49d67f844c3cfc6b7773b992bfdfd1ecd7c14cc814440d5206c274f16)
+    rpmkeys: /srv/tgos-lab/keys-src/almalinux/grub2-efi-x64-20261202T202218Z-670450/grub2-efi-x64-2.12-56.el10.alma.1.x86_64.rpm:
+    rpmkeys:     Header OpenPGP V4 RSA/SHA256 signature, key fingerprint: ee6db7b98f5bf5edd9da0de5dee5c11cc2a1e572: OK
+    rpmkeys:     Header SHA256 digest: OK
+    rpmkeys:     Payload SHA256 digest: OK
+    rpmkeys:     Legacy OpenPGP V4 RSA/SHA256 signature, key fingerprint: ee6db7b98f5bf5edd9da0de5dee5c11cc2a1e572: OK
+[20:22:19Z] package: grub2-efi-x64 1:2.12-56.el10.alma.1 (x86_64) RPM signature OK
+    rpm: grub2-efi-x64-2.12-56.el10.alma.1.x86_64 buildtime=Tue 10 Nov 2026 08:30:43 AM CST vendor=AlmaLinux packager=AlmaLinux Packaging Team <packager@almalinux.org> sourcerpm=grub2-2.12-56.el10.alma.1.src.rpm
+[20:22:19Z] unpacked into /srv/tgos-lab/keys-src/almalinux/grub2-efi-x64-20261202T202218Z-670450/root:
+    ./boot/efi/EFI/almalinux/grubx64.efi 4269744
+    ./boot/grub2/fonts/unicode.pf2 2394108
+    ./boot/grub2/grubenv 1024
+    ./etc/dnf/protected.d/grub2-efi-x64.conf 14
+    ./usr/bin/gen_grub_cfgstub 660
+RESULT_DIR=/srv/tgos-lab/keys-src/almalinux/grub2-efi-x64-20261202T202218Z-670450
+grubx64.efi: /boot/efi/EFI/almalinux/grubx64.efi sha256=ad68fc570acde2982230747ae23abec69ffe7d5b22a23b2ff23864bbacd819c2
+signature 1
+image signature issuers:
+ - subject: /CN=AlmaLinux Secure Boot Signing/O=AlmaLinux OS Foundation/emailAddress=security@almalinux.org
+   issuer:  /emailAddress=security@almalinux.org/O=AlmaLinux OS Foundation/CN=AlmaLinux Secure Boot CA
+  grubx64.efi does NOT verify against vendor_db cert AlmaLinux_OS_Foundation-819ec84d.der
+  grubx64.efi does NOT verify against vendor_db cert AlmaLinux_OS_Foundation-ce56973e.der
+  grubx64.efi verifies against vendor_db cert AlmaLinux_Secure_Boot_CA-3d5c198d.der

@@ -1,0 +1,87 @@
+##### tree: isolated (pre-round-4 + image engineer)
+==============================================================================================================
+tgos-dev-protected
+==============================================================================================================
+method check (nothing inserted reproduces the genuine log, IMA list, quoted PCR 8 and PCR 10): True
+[genuine] verdict met_on_virtual_tpm  failing=[]  seal=ok  trust=virtual  mode=protected
+
+[GUARDED]
+    inserted before #81: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    inserted before #82: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    PCR 8 changed: True; PCR 9 events: 11 (genuine: 11); seal=ok
+    verdict met_on_virtual_tpm  failing=[]  trust=virtual  mode=protected
+    same verdict: True; every check same status and detail (event numbers aside): True; same measured kernel command line: True; same local measured-boot analysis (kernel load, command line, initrd, anomalies): True
+
+[PRUNED]
+    inserted before #81: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    inserted before #82: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    dropped #82 (its kernel is gone, so the menuentry is never executed)
+    PCR 8 changed: True; PCR 9 events: 11 (genuine: 11); seal=ok
+    verdict met_on_virtual_tpm  failing=[]  trust=virtual  mode=protected
+    same verdict: True; every check same status and detail (event numbers aside): True; same measured kernel command line: True; same local measured-boot analysis (kernel load, command line, initrd, anomalies): True
+==============================================================================================================
+tgos-dev-general
+==============================================================================================================
+method check (nothing inserted reproduces the genuine log, IMA list, quoted PCR 8 and PCR 10): True
+[genuine] verdict not_met  failing=['K-2', 'K-3', 'K-4', 'IO-1']  seal=ok  trust=virtual  mode=general
+
+[GUARDED]
+    inserted before #84: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    inserted before #85: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    PCR 8 changed: True; PCR 9 events: 11 (genuine: 11); seal=ok
+    verdict not_met  failing=['K-2', 'K-3', 'K-4', 'IO-1']  trust=virtual  mode=general
+    same verdict: True; every check same status and detail (event numbers aside): True; same measured kernel command line: True; same local measured-boot analysis (kernel load, command line, initrd, anomalies): True
+
+[PRUNED]
+    inserted before #84: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    inserted before #85: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    dropped #85 (its kernel is gone, so the menuentry is never executed)
+    PCR 8 changed: True; PCR 9 events: 11 (genuine: 11); seal=ok
+    verdict not_met  failing=['K-2', 'K-3', 'K-4', 'IO-1']  trust=virtual  mode=general
+    same verdict: True; every check same status and detail (event numbers aside): True; same measured kernel command line: True; same local measured-boot analysis (kernel load, command line, initrd, anomalies): True
+
+ALL SAME
+
+##### tree: shared repo (all engineers' round-4 work at 08:42)
+==============================================================================================================
+tgos-dev-protected
+==============================================================================================================
+method check (nothing inserted reproduces the genuine log, IMA list, quoted PCR 8 and PCR 10): True
+[genuine] verdict met_on_virtual_tpm  failing=[]  seal=ok  trust=virtual  mode=protected
+
+[GUARDED]
+    inserted before #81: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    inserted before #82: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    PCR 8 changed: True; PCR 9 events: 11 (genuine: 11); seal=ok
+    verdict met_on_virtual_tpm  failing=[]  trust=virtual  mode=protected
+    same verdict: True; every check same status and detail (event numbers aside): True; same measured kernel command line: True; same local measured-boot analysis (kernel load, command line, initrd, anomalies): True
+
+[PRUNED]
+    inserted before #81: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    inserted before #82: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    dropped #82 (its kernel is gone, so the menuentry is never executed)
+    PCR 8 changed: True; PCR 9 events: 11 (genuine: 11); seal=ok
+    verdict met_on_virtual_tpm  failing=[]  trust=virtual  mode=protected
+    same verdict: True; every check same status and detail (event numbers aside): True; same measured kernel command line: True; same local measured-boot analysis (kernel load, command line, initrd, anomalies): True
+==============================================================================================================
+tgos-dev-general
+==============================================================================================================
+method check (nothing inserted reproduces the genuine log, IMA list, quoted PCR 8 and PCR 10): True
+[genuine] verdict not_met  failing=['K-2', 'K-3', 'K-4', 'IO-1']  seal=ok  trust=virtual  mode=general
+
+[GUARDED]
+    inserted before #84: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    inserted before #85: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    PCR 8 changed: True; PCR 9 events: 11 (genuine: 11); seal=ok
+    verdict not_met  failing=['K-2', 'K-3', 'K-4', 'IO-1']  trust=virtual  mode=general
+    same verdict: True; every check same status and detail (event numbers aside): True; same measured kernel command line: True; same local measured-boot analysis (kernel load, command line, initrd, anomalies): True
+
+[PRUNED]
+    inserted before #84: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    inserted before #85: grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7...
+    dropped #85 (its kernel is gone, so the menuentry is never executed)
+    PCR 8 changed: True; PCR 9 events: 11 (genuine: 11); seal=ok
+    verdict not_met  failing=['K-2', 'K-3', 'K-4', 'IO-1']  trust=virtual  mode=general
+    same verdict: True; every check same status and detail (event numbers aside): True; same measured kernel command line: True; same local measured-boot analysis (kernel load, command line, initrd, anomalies): True
+
+ALL SAME

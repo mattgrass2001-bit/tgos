@@ -1,0 +1,43 @@
+### localhost/tgos:dev2: getcap -r /usr /etc /opt (every file capability in the image)
+/usr/bin/arping cap_net_raw=p
+/usr/bin/clockdiff cap_net_raw=p
+/usr/bin/gamescope cap_sys_nice=eip
+/usr/bin/kwin_wayland cap_sys_nice=ep
+/usr/bin/mtr-packet cap_net_raw=ep
+/usr/bin/newgidmap cap_setgid=ep
+/usr/bin/newuidmap cap_setuid=ep
+/usr/libexec/gstreamer-1.0/gst-ptp-helper cap_net_bind_service,cap_net_admin,cap_sys_nice=ep
+/usr/libexec/ksysguard/ksgrd_network_helper cap_net_raw=ep
+/usr/libexec/ksystemstats_intel_helper cap_perfmon=ep
+/usr/libexec/sssd/krb5_child cap_dac_read_search,cap_setgid,cap_setuid=p
+/usr/libexec/sssd/ldap_child cap_dac_read_search=p
+/usr/libexec/sssd/sssd_pam cap_dac_read_search=p
+--- files with cap_sys_rawio: 0
+### localhost/tgos-nvidia:dev: getcap -r /usr /etc /opt (every file capability in the image)
+/usr/bin/arping cap_net_raw=p
+/usr/bin/clockdiff cap_net_raw=p
+/usr/bin/gamescope cap_sys_nice=eip
+/usr/bin/kwin_wayland cap_sys_nice=ep
+/usr/bin/mtr-packet cap_net_raw=ep
+/usr/bin/newgidmap cap_setgid=ep
+/usr/bin/newuidmap cap_setuid=ep
+/usr/libexec/gstreamer-1.0/gst-ptp-helper cap_net_bind_service,cap_net_admin,cap_sys_nice=ep
+/usr/libexec/ksysguard/ksgrd_network_helper cap_net_raw=ep
+/usr/libexec/ksystemstats_intel_helper cap_perfmon=ep
+/usr/libexec/sssd/krb5_child cap_dac_read_search,cap_setgid,cap_setuid=p
+/usr/libexec/sssd/ldap_child cap_dac_read_search=p
+/usr/libexec/sssd/sssd_pam cap_dac_read_search=p
+--- files with cap_sys_rawio: 0
+
+### kernel rule, container WITHOUT CAP_SYS_RAWIO in the bounding set (podman default), running as root
+CapBnd: 00000000800405fb (bit 17 = CAP_SYS_RAWIO: 0)
+/var/tmp/l5/true-ep cap_sys_rawio=ep
+/var/tmp/l5/true-p cap_sys_rawio=p
+bash: line 5: /var/tmp/l5/true-ep: Operation not permitted
+exec true-ep (cap_sys_rawio=ep): rc=126
+exec true-p  (cap_sys_rawio=p, not effective): rc=0
+PermissionError: [Errno 1] Operation not permitted
+
+### control: container WITH CAP_SYS_RAWIO in the bounding set (--cap-add=SYS_RAWIO)
+CapBnd: 00000000800605fb (bit 17 = CAP_SYS_RAWIO: 1)
+exec true-ep (cap_sys_rawio=ep): rc=0

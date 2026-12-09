@@ -1,0 +1,29 @@
+Skeptic (falsefail FF3-1) - bootupd 0.3.2 downgrade behaviour, from the upstream source of the exact version in TGOS 0.1.1
+(bootupd-0.3.2-1.fc45 in localhost/tgos:dev2 and localhost/tgos-nvidia:dev, see sk_image_facts.txt).
+Method: source review with WebFetch on 2026-12-03/04 (tag v0.3.2 of github.com/coreos/bootupd); short excerpts only.
+Why source review: running `bootupctl update` in an unprivileged --network=none container is inconclusive (it needs a
+block device for /boot or /sysroot: sk_bootupd_downgrade.txt, rc=1 "Failed to find block device from /boot or /sysroot").
+
+https://raw.githubusercontent.com/coreos/bootupd/v0.3.2/src/model.rs
+  - ContentMetadata::can_upgrade_to(&self, target) -> Ordering. It does NOT read `timestamp`: when both sides carry
+    `versions` it calls compare_package_slices(), else compare_package_versions(&self.version, &target.version).
+  - enum ComponentUpdatable { NoUpdateAvailable, AtLatestVersion, Upgradable, WouldDowngrade }.
+  - from_metadata(from, to): Ordering::Equal -> AtLatestVersion, Ordering::Less -> Upgradable,
+    Ordering::Greater -> WouldDowngrade; `to` None -> NoUpdateAvailable.
+https://raw.githubusercontent.com/coreos/bootupd/v0.3.2/src/packagesystem.rs
+  - compare_package_versions() parses "grub2-1:2.12-83.fc45,shim-16.1-7" into modules and compare_package_slices()
+    compares name, then rpm_evr (uapi_version::Version). `timestamp` is only written (largest build time), never read.
+  - installed grub2 1:2.12-83.fc45 vs available 1:2.12-81.fc45 (shim equal) -> Ordering::Greater -> WouldDowngrade.
+https://raw.githubusercontent.com/coreos/bootupd/v0.3.2/src/bootupd.rs
+  - client_run_update(): only `ComponentUpdatable::Upgradable => {}` proceeds; every other state hits `_ => continue`
+    (WouldDowngrade is skipped silently, no error).
+  - update(): writes only when inst.meta.can_upgrade_to(available) is Ordering::Less.
+  - print_status(): WouldDowngrade prints "Ignoring downgrade".
+  - No CLI flag/option allows a downgrade.
+The image's own payload metadata carries the per-package EVRs that this comparison uses
+(/usr/lib/bootupd/updates/EFI.json: "versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}]).
+
+Consequence for FF3-1: deployment N+1 (newer grub2) boots -> bootloader-update.service (enabled, ExecStart=/usr/bin/bootupctl
+update) writes its GRUB to the ESP. After `bootc rollback` / ostree:1 / greenboot fallback into deployment N (older grub2),
+the same service computes WouldDowngrade and leaves the newer GRUB on the ESP for as long as N is booted.
+Correction to the reviewer: v0.3.2 orders payloads by rpm EVR, not by EFI.json timestamp; the conclusion is unchanged.

@@ -1,0 +1,2638 @@
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/src/tgos/cli.py repo/src/tgos/cli.py
+--- snap/pre-r4b-20261204/src/tgos/cli.py	2026-12-04 08:35:01.661629900 -0600
++++ repo/src/tgos/cli.py	2026-12-04 13:04:45.753390500 -0600
+@@ -178,7 +178,9 @@
+     v = Verifier(store, WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load(),
+                  Path(args.state), require_physical=args.require_physical,
+                  qualified_signer=args.qualified_signer_check, max_connections=args.max_connections,
+-                 max_appraisals=args.max_appraisals, max_open_sessions=args.max_open_sessions)
++                 max_appraisals=args.max_appraisals, max_open_sessions=args.max_open_sessions,
++                 max_sessions_per_client=args.max_sessions_per_client,
++                 max_connections_per_client=args.max_connections_per_client)
+     serve(v, args.host, args.port)
+     return 0
+ 
+@@ -279,6 +281,12 @@
+                    help="evidence bodies parsed and appraised at once; others wait up to 60 s, then 503 (default 2)")
+     s.add_argument("--max-open-sessions", type=int, default=1024,
+                    help="sessions created but not yet used or expired; more are answered 503 (default 1024)")
++    s.add_argument("--max-sessions-per-client", type=int, default=64,
++                   help="open sessions per client address (IPv4 address or IPv6 /64); more are answered 429 (default 64; "
++                        "behind a reverse proxy every client has the proxy's address: set it to --max-open-sessions)")
++    s.add_argument("--max-connections-per-client", type=int, default=8,
++                   help="concurrent connections per client address; more are answered 503 at once (default 8; behind a "
++                        "reverse proxy set it to --max-connections)")
+     s.set_defaults(fn=cmd_verifier)
+     s = sub.add_parser("verify-result", help="check the signature on a saved attestation result",
+                        epilog="Exit codes: 0 valid for the pinned key, within its signed lifetime (and all --challenge/"
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/src/tgos/policy/checks.py repo/src/tgos/policy/checks.py
+--- snap/pre-r4b-20261204/src/tgos/policy/checks.py	2026-12-04 12:43:19.877726700 -0600
++++ repo/src/tgos/policy/checks.py	2026-12-04 13:09:04.743114600 -0600
+@@ -107,20 +107,26 @@
+         return sum(1 for g in self._group_records() if str(g.get("type", "")).lower() == "identity")
+ 
+     def amd_apu_igpu_identity_groups(self) -> list[dict]:
+-        """Identity-domain IOMMU groups that the kernel itself forces for an AMD APU's integrated GPU (review policy-8).
++        """Identity-domain IOMMU groups that the AMD IOMMU driver gives an AMD APU's integrated GPU by default (review
++        policy-8; premise corrected in round 4b, review DV-R08).
+ 
+-        Mirrors drivers/iommu/amd/iommu.c (mainline / Linux 7.x):
+-          amd_iommu_def_domain_type(dev): not a PCI device -> 0; pdev->untrusted -> IOMMU_DOMAIN_DMA;
+-            quirks_force_identity_mapping(pdev) -> IOMMU_DOMAIN_IDENTITY, unless cc_platform_has(CC_ATTR_MEM_ENCRYPT)
+-          quirks_force_identity_mapping(pdev): pdev->vendor == PCI_VENDOR_ID_ATI (0x1002)
+-            && (pdev->class >> 8) is PCI_CLASS_DISPLAY_VGA (0x0300) or PCI_CLASS_DISPLAY_OTHER (0x0380)
+-            && !(pci_upstream_bridge(pdev) && bridge->vendor == PCI_VENDOR_ID_ATI)     "It is the GPU in an APU"
+-        A group qualifies only if it is 'identity' and EVERY device in it matches that, sits behind an AMD-Vi unit
+-        (sysfs iommu link ivhdN - the quirk belongs to the AMD IOMMU driver), is not removable (untrusted devices always
+-        get DMA domains), and memory encryption is inactive ('sme'/'sev' CPU flags). Stricter than the kernel, the device
+-        must also be bound to its GPU driver (amdgpu, or radeon on old APUs): a DMA card in an internal slot can claim
+-        vendor 0x1002 / class 0x0300 and the kernel would give it the same identity domain, but it cannot pass the GPU
+-        driver's initialisation."""
++        Linux v7.3.5 drivers/iommu/amd/iommu.c (the TGOS kernel is 7.3.5-ogc3.1; there is no
++        quirks_force_identity_mapping() in it - neither in the source nor in the kernel's System.map):
++          amd_iommu_def_domain_type(dev): no driver data -> 0; pdev->untrusted -> IOMMU_DOMAIN_DMA;
++            pdev_pasid_supported(dev_data) && !cc_platform_has(CC_ATTR_MEM_ENCRYPT) && !amd_iommu_snp_en
++            -> IOMMU_DOMAIN_IDENTITY ("By default we use passthrough mode for IOMMUv2 capable device")
++          iommu_init_device(): records the device's ATS/PRI/PASID capabilities (pdev_get_caps) only
++            if ((iommu_default_passthrough() || !amd_iommu_force_isolation) && dev_is_pci(dev) &&
++                amd_iommu_gt_ppr_supported())
++        So the criterion is a PASID-capable device behind an IOMMU with GT/PPR - not the vendor or class - and
++        amd_iommu=force_isolation suppresses it: with force_isolation (TGOS's protected line) the iGPU is translated,
++        and IO-1 does not apply this exemption at all (the caller checks the measured line). An APU's integrated GPU
++        is such a device. TGOS's exemption is narrower than the kernel: a group qualifies only if it is 'identity' and
++        EVERY device in it is an ATI/AMD (0x1002) display-class device (0x0300/0x0380) not behind an ATI bridge (the
++        GPU in an APU, not a discrete card behind its own switch), sits behind an AMD-Vi unit (sysfs iommu link
++        ivhdN), is not removable (untrusted devices always get DMA domains), memory encryption is inactive ('sme'/'sev'
++        CPU flags), and is bound to its GPU driver (amdgpu, or radeon on old APUs): a DMA card in an internal slot can
++        claim vendor 0x1002 / class 0x0300 and be PASID-capable, but it cannot pass the GPU driver's initialisation."""
+         if {"sme", "sev"} & {str(f) for f in (self.cpu_flags or [])}:
+             return []
+         out = []
+@@ -219,6 +225,63 @@
+     return text if isinstance(text, str) and text else None
+ 
+ 
++def _device_authority_warning(mb, wk) -> str | None:
++    """SB-2's disclosure of SPDM device authorities (review FF3-8): measured.device_authority_warning() (boot-path
++    engineer). Should it be missing or fail while the log has device authorities, a generic text still discloses them -
++    a lookup problem must never hide them."""
++    from . import measured
++    auths = list(getattr(mb, "device_authorities", None) or [])
++    fn = getattr(measured, "device_authority_warning", None)
++    text = None
++    if callable(fn):
++        try:
++            text = fn(mb, wk)
++        except Exception:  # noqa: BLE001 - a disclosure text must never break the evaluation
++            text = None
++    if isinstance(text, str) and text:
++        return text
++    if auths:
++        return (f"{len(auths)} SPDM device authorit{'y' if len(auths) == 1 else 'ies'} in PCR 7 (TCG PFP 1.06): they "
++                "verified a device's SPDM identity, not the boot chain, and are not counted as boot authorities; Epic "
++                "has not said whether it accepts them.")
++    return None
++
++
++def _boot_path_summary(bp) -> str:
++    """The accepted boot path with its PCR 4 event numbers, from the places measured.tgos_boot_path() found (review P-MM:
++    never mb.boot_apps[1], which is MokManager when a MOK request was pending). BootPath.summary (boot-path engineer)
++    when it has one, else built from shim_app/mokmanager/grub_app/kernel; '' if the path is incomplete."""
++    s = getattr(bp, "summary", None)
++    if isinstance(s, str) and s:
++        return s
++    shim, mm, grub_app, kernel, grub = (getattr(bp, n, None) for n in ("shim_app", "mokmanager", "grub_app", "kernel",
++                                                                       "grub"))
++    if not (shim and grub_app and kernel and grub):
++        return ""
++    return (f"shim (PCR 4 #{shim.index}) -> " + (f"MokManager (#{mm.index}) -> " if mm else "")
++            + f"{grub.label} (#{grub_app.index}) -> kernel (#{kernel.index})")
++
++
++def _k6_seal_findings(cmd: kcmd.KernelCmdline) -> list[str]:
++    """The measured.ima_seal_params() findings (boot-path engineer's classification) that count in K-6.
++
++    On every line: what keeps IMA from extending PCR 10 or weakens its seal (disables, weakens), and - review DV-R02 -
++    every initcall_blacklist= finding of protected_only: a security-relevant initcall (IOMMU/DMA remapping, TPM, IMA/EVM,
++    an LSM, sysctl registration such as kexec_core_sysctl_init, module signing) or one TGOS does not know to be harmless.
++    Blacklisting one can switch a gating property off while K-4, IO-1 or K-5 pass on the measured request (live:
++    kexec_core_sysctl_init left kexec enabled with K-4 PASS), and a distribution is judged by the same K-6 rule as TGOS.
++    On the protected entry every finding counts (e.g. driver_async_probe= as well). Read defensively: a finding list the
++    other side has not (yet) got is empty, and seal.all() - which carries any list it adds - is preferred."""
++    from . import measured
++    seal = measured.ima_seal_params(cmd)
++    lists = {n: [f for f in (getattr(seal, n, None) or []) if isinstance(f, str)]
++             for n in ("disables", "weakens", "protected_only")}
++    every = seal.all() if callable(getattr(seal, "all", None)) else lists["disables"] + lists["weakens"] + lists["protected_only"]
++    always = set(lists["disables"]) | set(lists["weakens"])
++    return [f for f in dict.fromkeys(f for f in every if isinstance(f, str))
++            if cmd.protected or f in always or "initcall_blacklist" in f]
++
++
+ def _cmdline_remediation(problem: str) -> str | None:
+     """Remediation for kcmd.integrity_problems() strings (owned here)."""
+     if "bootconfig" in problem:
+@@ -326,6 +389,21 @@
+         return None
+ 
+ 
++def _holder_key(h) -> tuple | None:
++    """(pid, starttime) of a CAP_SYS_RAWIO holder record, or None if the record is malformed. Only an int (or text, from
++    an older writer) is used as a pid, and an int, text or nothing as a starttime: a JSON list or object from the
++    attester (or a tampered result file) never reaches a set or a lookup (review DV-R05: it used to raise TypeError)."""
++    if not isinstance(h, dict):
++        return None
++    pid, start = h.get("pid"), h.get("starttime")
++
++    def usable(x) -> bool:
++        return isinstance(x, (int, str)) and not isinstance(x, bool)
++    if not usable(pid) or not (start is None or usable(start)):
++        return None
++    return pid, start
++
++
+ def _umh_bit(text, bit: int = CAP_SYS_RAWIO) -> bool | None:
+     """/proc/sys/kernel/usermodehelper/bset prints the set as two decimal u32 words, low word first."""
+     try:
+@@ -384,19 +462,29 @@
+     # L4: processes that predate the drop keep their own bounding set. Only LIVE holders matter: one that has exited
+     # since does not fail the check, one still running does (it can still write an IOMMU group's type).
+     holders = rec.get("rawio_holders")
++    # (pid, starttime) identifies a process across PID reuse; a record without starttime matches on the pid only.
++    # Review DV-R05: attester (or file) junk must never raise - only an int (or text, from older writers) is used as a pid
++    # or starttime (_holder_key); any other record is malformed: a recorded one cannot be read (UNKNOWN remotely, FAIL
++    # locally), a live one is still a holder (FAIL).
++    listed = hf.get("rawio_holders") if isinstance(hf, dict) and isinstance(hf.get("rawio_holders"), list) else []
++    recorded = {k for k in (_holder_key(h) for h in listed) if k is not None}
++    if any(_holder_key(h) is None for h in listed):
++        missing.append(f"a well-formed list of the CAP_SYS_RAWIO holders at the drop in {HARDENING_FILE} (a malformed "
++                       "holder record: no integer pid)")
+     if rec.get("rawio_scan_error"):
+         missing.append(f"the live CAP_SYS_RAWIO holders (scan failed: {rec.get('rawio_scan_error')})")
+     elif not isinstance(holders, list):
+         missing.append("the live CAP_SYS_RAWIO holders")
+     elif holders:
+-        # (pid, starttime) identifies a process across PID reuse; a record without starttime matches on the pid only
+-        recorded = {(h.get("pid"), h.get("starttime")) for h in (hf.get("rawio_holders") if isinstance(hf, dict) and
+-                    isinstance(hf.get("rawio_holders"), list) else []) if isinstance(h, dict)}
+         shown = []
+         for h in holders[:8]:
+-            h = h if isinstance(h, dict) else {}
+-            seen = (h.get("pid"), h.get("starttime")) in recorded or (h.get("pid"), None) in recorded
+-            shown.append(f"{h.get('pid')}:{h.get('comm')}" + (" (recorded at the drop)" if seen else ""))
++            key = _holder_key(h)
++            if key is None:
++                comm = h.get("comm") if isinstance(h, dict) else None
++                shown.append(f"?:{comm if isinstance(comm, str) else '?'} (malformed holder record)")
++                continue
++            seen = key in recorded or (key[0], None) in recorded
++            shown.append(f"{key[0]}:{h.get('comm')}" + (" (recorded at the drop)" if seen else ""))
+         total = rec.get("rawio_holders_total") if _num(rec.get("rawio_holders_total")) else len(holders)
+         fails.append(f"{total} live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: "
+                      f"{', '.join(shown)}" + (" ..." if total > len(shown) else "")
+@@ -497,8 +585,8 @@
+     if status == PASS:
+         detail = (f"Enforcement in force ({source}): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is "
+                   "not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds "
+-                  "it), " + " and ".join(PM2_UNITS) + " are neither masked nor failed, and every measured sysctl.* value "
+-                  "is in force.")
++                  "it), " + " and ".join(PM2_UNITS) + " are neither masked nor failed, and the measured sysctl values "
++                  "are unchanged since boot (as measured; see K-9 for TGOS's baseline).")
+     else:
+         detail = "; ".join(fails + [f"not {'reported' if remote else 'collected'}: {m}" for m in missing]) + "."
+         detail = f"Protected Gaming Mode enforcement not proven in force ({source}): " + detail
+@@ -584,9 +672,11 @@
+         from .measured import grub_allowlist_for, ima_seal_params, tgos_boot_path
+         boot_path = tgos_boot_path(mb, wk.shims, grub_allowlist_for(wk))
+         if mb.bootloader == "grub" and not boot_path.ok:
+-            problems.append("PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended "
+-                            "after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the "
+-                            "kernel): " + "; ".join((boot_path.problems + boot_path.consistency)[:3]))
++            # Review FF3-6: a neutral prefix - the problems that follow say what happened (applications before shim,
++            # MokManager, an unlisted GRUB after a rollback, post-boot extension...); the prefix must not frame them.
++            problems.append("the boot path is not the one TGOS accepts for PCR 8's GRUB kernel load (shim -> [a listed "
++                            "MokManager] -> an allowlisted GRUB -> one kernel): "
++                            + "; ".join((boot_path.problems + boot_path.consistency)[:3]))
+             queue += [("boot", p) for p in boot_path.problems + boot_path.consistency]
+         seal_params = ima_seal_params(mb.kernel_cmdline)
+         if seal_params.disables:
+@@ -619,8 +709,8 @@
+                       if problems else "")
+         sealed = {"ok": " IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.",
+                   "no-ima-evidence": " No IMA boot_aggregate seal: post-boot PCR extension cannot be excluded."}
+-        path_note = (f" Boot path shim -> {boot_path.grub.label} -> kernel (PCR 4 #{mb.boot_apps[0].index}, "
+-                     f"#{mb.boot_apps[1].index}, #{boot_path.kernel.index})." if boot_path.ok and boot_path.kernel else "")
++        path_summary = _boot_path_summary(boot_path) if boot_path.ok else ""      # review P-MM
++        path_note = f" Boot path: {path_summary}." if path_summary else ""
+         add(Check("MB-2", "Boot chain measurements present and consistent", PASS if not problems else FAIL, "measured",
+                   "; ".join(problems) or (f"{len(mb.boot_apps)} boot applications measured; boot loader: {mb.bootloader}."
+                                           + path_note + sealed.get(ctx.boot_seal or "", "")),
+@@ -662,7 +752,11 @@
+         names = [f"{a.variable}: {(wk.match(a.spki_sha256).name if wk.match(a.spki_sha256) else a.subject)}"
+                  + (" (option-ROM signing CA)" if a in option_rom else "") for a in certs]
+         names += [f"{a.variable}: {a.subject or 'unparseable authority (' + str(len(a.raw_data)) + ' bytes)'}" for a in non_cert]
+-        st = FAIL if (unknown or non_cert or not boot_certs or mb.pcr7_unexplained) else (WARN if option_rom else PASS)
++        # Review FF3-8: SPDM device authorities (TCG PFP 1.06, 'devdb') verified a device, not the boot chain - never a
++        # boot authority and never a failure, but disclosed like option-ROM authorities (WARN).
++        device_warn = _device_authority_warning(mb, wk)
++        st = (FAIL if (unknown or non_cert or not boot_certs or mb.pcr7_unexplained)
++              else (WARN if option_rom or device_warn else PASS))
+         detail = ("Authorities used (PCR 7): " + "; ".join(names)) if (certs or non_cert) else "No certificate authorities measured in PCR 7."
+         if certs and not boot_certs:
+             detail += ". No boot-path authority: only option-ROM authorities are logged."
+@@ -675,12 +769,18 @@
+         if option_rom and st == WARN:
+             detail += (". Option-ROM authorities verified a device option ROM (e.g. a GPU GOP driver), not the boot chain, "
+                        "and are not counted; Epic has not said whether it accepts them (research/R1, open question 8).")
++        if device_warn:
++            detail += (" " if detail.endswith(".") else ". ") + device_warn
++        concerns = [w for w, on in (("a device option ROM", bool(option_rom)),
++                                    ("a device's SPDM authentication", bool(device_warn))) if on]
+         add(Check("SB-2", "Boot chain verified only by well-known keys", st, "measured", detail,
+-                  "" if st == PASS else ("No action needed for the boot chain; the warning concerns a device option ROM."
+-                                         if st == WARN else
++                  "" if st == PASS else ("No action needed for the boot chain; the warning concerns "
++                                         + " and ".join(concerns) + "." if st == WARN else
+                                          "Boot only components signed by well-known keys (see Epic's list); custom-signed boot paths are fine for the general boot entry but not for protected play."),
+                   "EAC-3", {"unknown": [a.subject for a in unknown] + [a.subject or a.variable for a in non_cert],
+-                            "option_rom": [a.subject for a in option_rom]}))
++                            "option_rom": [a.subject for a in option_rom],
++                            "spdm_device_authorities": [str(getattr(a, "subject", "") or getattr(a, "kind", "") or a)
++                                                        for a in (getattr(mb, "device_authorities", None) or [])]}))
+ 
+     first_app = mb.boot_apps[0] if mb is not None and mb.boot_apps else None
+     first_shim = wk.shims.match(first_app.sha256) if first_app else None
+@@ -787,9 +887,9 @@
+         detail = (f"Secure Boot on; first-stage loader {first_shim.label} shim (PCR 4 #{first_app.index}, Authenticode "
+                   f"{first_app.sha256[:16]}..., Microsoft-signed); firmware 'db' authority: "
+                   f"{', '.join(sorted({wk.match(a.spki_sha256).name for a in boot_ca_first}))} (PCR 7 "
+-                  f"#{boot_ca_first[0].index}, before shim's SbatLevel #{shim_start}); boot path shim -> "
+-                  f"{k1_path.grub.label} (PCR 4 #{mb.boot_apps[1].index}) -> kernel (PCR 4 #{k1_path.kernel.index}, "
+-                  f"Authenticode {k1_path.kernel.sha256[:16]}...) loaded by GRUB; "
++                  f"#{boot_ca_first[0].index}, before shim's SbatLevel #{shim_start}); boot path "
++                  f"{_boot_path_summary(k1_path) or 'shim -> ' + k1_path.grub.label + ' -> kernel'} (kernel "
++                  f"Authenticode {k1_path.kernel.sha256[:16]}..., loaded by GRUB); "
+                   "every boot-path verifying authority is well-known"
+                   + (f" ({len(option_rom)} option-ROM authority not counted)" if option_rom else "") + "."
+                   if ok else "; ".join(reasons) + ".")
+@@ -878,14 +978,26 @@
+         # kexec_load_disabled only accepts 1 (min = max = 1), so every occurrence must be exactly "1".
+         kx = cmd.sysctl("kernel/kexec_load_disabled") if cmd else []
+         lookalikes = cmd.sysctl_lookalikes("kernel/kexec_load_disabled") if cmd else []
+-        measured_ok = bool(kx) and all(v == "1" for v in kx) and not cmd_malformed
++        # Review DV-R02: a measured initcall_blacklist= naming kexec_core_sysctl_init keeps the sysctl from being
++        # registered (it is a late initcall, do_sysctl_args() runs after the initcalls), so the measured value "1" is
++        # never applied - "parameter not found" - and kexec stays enabled while the runtime file is simply absent.
++        blocked = kcmd.kexec_sysctl_blocked(cmd) if cmd else []
++        measured_ok = bool(kx) and all(v == "1" for v in kx) and not cmd_malformed and not blocked
+         st = PASS if measured_ok and rt.kexec_load_disabled in (1, None) else FAIL
+         add(Check("K-4", "kexec explicitly disabled at boot", st, "measured",
+                   f"Measured sysctl kernel.kexec_load_disabled values {kx} (sysctl.kernel.kexec_load_disabled or the "
+                   f"'/' form, exact name); runtime kernel.kexec_load_disabled={rt.kexec_load_disabled}." +
+                   (f" Not applied by the kernel (sysctl names are matched exactly): {', '.join(lookalikes)}." if lookalikes else "") +
++                  (f" The measured command line blacklists {', '.join(blocked)} (initcall_blacklist=), the initcall that "
++                   "registers /proc/sys/kernel/kexec_load_disabled (kernel/kexec_core.c, a late initcall; the measured "
++                   "sysctls are applied after every initcall): the kernel cannot apply the measured value ('parameter "
++                   "not found') and kexec stays enabled." if blocked else "") +
+                   (f" The measured command line is malformed ({cmd_malformed})." if cmd_malformed else ""),
+-                  "" if st == PASS else REMEDIATION["kexec"], "EAC-7"))
++                  "" if st == PASS else
++                  ((_kargs_delete([t for t in kcmd.spelled(cmd, "initcall_blacklist")
++                                   if set(t.partition("=")[2].split(",")) & set(blocked)]) + " " if blocked else "")
++                   + REMEDIATION["kexec"]), "EAC-7",
++                  {"measured": kx, "initcall_blacklisted": blocked}))
+ 
+     if rt.lsm or cmd is not None:
+         # The kernel keeps the LAST lsm= (security/lsm_init.c lsm_choose_lsm() stores one pointer) and enables each
+@@ -984,19 +1096,27 @@
+             if rt.iommu_groups == 0:
+                 runtime_r.append("no IOMMU groups: DMA remapping inactive")
+             ident = max(sum(1 for t in domain_types if t.lower() == "identity"), rt.identity_group_count())
+-            # policy-8: the AMD IOMMU driver itself puts an APU's integrated GPU into an identity domain (see
+-            # RuntimeState.amd_apu_igpu_identity_groups). Exempting it only removes this runtime-derived reason; the
+-            # measured reasons above stay, so attester data can avoid a false failure but never create a pass.
+-            exempt = [] if kcmd.mem_encrypt_requested(cmd) else rt.amd_apu_igpu_identity_groups()
++            # policy-8: the AMD IOMMU driver itself gives an APU's integrated GPU (a PASID-capable device) an identity
++            # domain by default (see RuntimeState.amd_apu_igpu_identity_groups). Exempting it only removes this
++            # runtime-derived reason; the measured reasons above stay, so attester data can avoid a false failure but
++            # never create a pass. Review DV-R08: never with amd_iommu=force_isolation on the measured line - the driver
++            # then ignores the PASID capability and translates the iGPU, so an identity iGPU group contradicts it.
++            isolated = kcmd.amd_force_isolation(cmd)
++            candidates = [] if kcmd.mem_encrypt_requested(cmd) else rt.amd_apu_igpu_identity_groups()
++            exempt = [] if isolated else candidates
+             if len(exempt) > ident:                    # inconsistent attester data: no exemption at all
+                 exempt = []
+             if ident - len(exempt):
+-                runtime_r.append(f"{ident - len(exempt)} IOMMU groups in identity (passthrough) domains")
++                runtime_r.append(f"{ident - len(exempt)} IOMMU groups in identity (passthrough) domains"
++                                 + (" (an AMD APU iGPU group is not exempted: with amd_iommu=force_isolation on the "
++                                    "measured line the AMD IOMMU driver translates PASID-capable devices too)"
++                                    if isolated and candidates else ""))
+             if exempt:
+                 notes.append("Exempted: identity group(s) " + ", ".join(
+                     f"{g.get('group')} ({', '.join(str(d.get('address')) for d in g.get('devices', []))})" for g in exempt)
+-                    + " - an AMD APU's integrated GPU, which the kernel forces into an identity domain "
+-                    "(drivers/iommu/amd/iommu.c quirks_force_identity_mapping), bound to its GPU driver.")
++                    + " - an AMD APU's integrated GPU bound to its GPU driver, which the AMD IOMMU driver puts into an "
++                    "identity domain by default because it is PASID-capable (Linux v7.3.5 drivers/iommu/amd/iommu.c "
++                    "amd_iommu_def_domain_type(); not with amd_iommu=force_isolation, which this line does not carry).")
+         if rt.dmar_or_ivrs_present is False:
+             runtime_r.append("firmware exposes no DMAR/IVRS table (IOMMU disabled in BIOS?)")
+         rt_kind = "attester-reported, not TPM-bound" if remote else "runtime"
+@@ -1079,11 +1199,9 @@
+     if cmd is not None:
+         k6 = kcmd.k6_findings(cmd)
+         # Round 3: parameters that keep IMA from extending PCR 10 at boot or weaken its boot_aggregate seal
+-        # (measured.ima_seal_params, checked against Linux v7.3.5); the protected entry needs none of them.
+-        from .measured import ima_seal_params
+-        k6_seal = ima_seal_params(cmd)
+-        k6.gating += [f for f in k6_seal.disables + k6_seal.weakens + (k6_seal.protected_only if cmd.protected else [])
+-                      if f not in k6.gating]
++        # (measured.ima_seal_params, checked against Linux v7.3.5); the protected entry needs none of them. Round 4b
++        # (review DV-R02): its initcall_blacklist= findings count on EVERY line (_k6_seal_findings).
++        k6.gating += [f for f in _k6_seal_findings(cmd) if f not in k6.gating]
+         k6_status = FAIL if k6.gating else WARN if k6.advisory else PASS
+         k6_detail = ("; ".join(k6.gating) + "." if k6.gating else "None of the known weakening or boot-control "
+                      "parameters that count in the verdict are present.")
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/src/tgos/policy/cmdline.py repo/src/tgos/policy/cmdline.py
+--- snap/pre-r4b-20261204/src/tgos/policy/cmdline.py	2026-12-04 12:43:19.891726700 -0600
++++ repo/src/tgos/policy/cmdline.py	2026-12-04 13:06:33.743987500 -0600
+@@ -42,6 +42,9 @@
+     data: bytes = b""                                  # the exact bytes that were tokenised (trailing NULs removed)
+     malformed: list[str] = field(default_factory=list)  # reasons the kernel's view of `data` is not certain
+     dashes: bool = False                               # a bare "--" ended kernel parameter parsing
++    # Round 4b (DV-R04): `params` as the kernel tokenised them, names NOT normalised ('-' kept), in the same order. What
++    # init receives is spelled exactly like this (init/main.c unknown_bootoption() hands over the word itself).
++    words: list[tuple[str, str | None]] = field(default_factory=list)
+ 
+     def last(self, key: str) -> str | None:
+         """Value of the last occurrence (None if absent; '' for a bare flag)."""
+@@ -297,6 +300,7 @@
+     out = KernelCmdline(raw=data.decode("utf-8", "replace"), data=data, malformed=malformed)
+     if strip_image and tokens and tokens[0][0] == "BOOT_IMAGE":
+         out.image = tokens.pop(0)[1] or ""
++    out.words = list(tokens)
+     out.params = [(_normalise_key(k), v) for k, v in tokens]
+     if rest is not None:
+         out.dashes = True
+@@ -312,6 +316,13 @@
+     return k if v is None else f"{k}={v}"
+ 
+ 
++def spelled(cmd: KernelCmdline, key: str) -> list[str]:
++    """Every occurrence of the (normalised) parameter `key` as written on the line - what `rpm-ostree kargs --delete=`
++    has to name (initcall-blacklist=x is initcall_blacklist to the kernel, but only its own spelling deletes it)."""
++    words = cmd.words if len(cmd.words) == len(cmd.params) else list(cmd.params)
++    return [_tok(raw, v) for (k, v), (raw, _) in zip(cmd.params, words) if k == key]
++
++
+ # --- Protected-boot and IOMMU policy (review policy-1, policy-3, policy-6) ------------------------------------------
+ 
+ BOOTCONFIG_WHY = ("'bootconfig' on the measured command line: the kernel then adds parameters from a bootconfig blob in "
+@@ -406,6 +417,16 @@
+             or (not cmd.protected and ("iommu", "nopt") in cmd.params))
+ 
+ 
++def amd_force_isolation(cmd: KernelCmdline | None) -> bool:
++    """amd_iommu=force_isolation in any form the kernel honours: drivers/iommu/amd/init.c parse_amd_iommu_options()
++    (v7.3.5) compares every comma element with strncmp(str, "force_isolation", 15), a prefix, and the flag is sticky.
++    Case-insensitive here (broader than the kernel): it only ever withdraws IO-1's AMD iGPU exemption (DV-R08)."""
++    if cmd is None:
++        return False
++    return any(e.lower().startswith("force_isolation") for k, v in cmd.params if k == "amd_iommu" and v
++               for e in v.split(","))
++
++
+ def iommu_weakening(cmd: KernelCmdline) -> list[str]:
+     """What the IOMMU switches do with kernel semantics, for K-6's report (IO-1 applies the allowlist above)."""
+     out: list[str] = []
+@@ -467,7 +488,9 @@
+ # module.sig_enforce=, the IOMMU switches, sysctl kexec_load_disabled, efi= and bootconfig are evaluated with kernel
+ # semantics in k6_findings() instead. Predicates read values the way the parameter's own parser does (checked against
+ # the TGOS 0.1.1 kernel, systemd 262 and dracut 111: evidence/fixes/round4/verdict/{kernel_facts,systemd_dracut_facts}.txt).
+-_PREFIX_SETUP = ("nosmep", "nosmap")           # __setup() names without '=': obsolete_checksetup() matches a prefix
++# __setup() names without '=': obsolete_checksetup() matches a PREFIX of "name=value" (norandmaps: mm/memory.c
++# disable_randmaps(), a non-early __setup in the TGOS kernel - evidence/fixes/round4b/verdict/kernel_params.txt).
++_PREFIX_SETUP = ("nosmep", "nosmap", "norandmaps")
+ _X86_WORDS = {"nokaslr": "nokaslr", "nousershstk": "nousershstk", "clearcpuid": "clearcpuid="}   # x86 word parser
+ SYSTEMD_FALSE = ("0", "no", "n", "false", "f", "off")   # systemd parse_boolean(): case-insensitive
+ DRACUT_FALSE = ("0", "no", "off")                        # dracut-lib.sh getargbool(): exact, case-sensitive
+@@ -508,6 +531,8 @@
+     "ima_appraise": (_is("off", "fix", "log"), "disables IMA appraisal"),
+     "nosmep": (lambda v: v is not None, "disables SMEP"),
+     "nosmap": (lambda v: v is not None, "disables SMAP"),
++    # Review DV-R04b: user-space ASLR off (randomize_va_space = 0), the user-space counterpart of nokaslr
++    "norandmaps": (lambda v: v is not None, "disables user-space address space randomisation (randomize_va_space 0)"),
+     "rodata": (lambda v: v is not None and (v.lower() == "off" or kstrtobool(v) is False),
+                "makes kernel read-only data writable"),
+     "memmap": (lambda v: v is not None, "hides physical memory from the kernel"),
+@@ -518,7 +543,7 @@
+     "vfio_pci.disable_denylist": (_module_bool_on, "lets VFIO bind devices with known errata that may be exploitable"),
+     # Added from the requirements matrix (TGOS-K-6 gaps)
+     "proc_mem.force_override": (_is("always"), "lets processes write other processes' memory through /proc/<pid>/mem"),
+-    "mitigations": (_is("off"), "disables CPU side-channel mitigations (cross-process data leakage)"),
++    # mitigations= and its per-mitigation equivalents: cpu_mitigation_findings() (review DV-R04b)
+     "clearcpuid": (lambda v: v is not None, "clears CPU feature bits (can remove SMEP/SMAP/UMIP/CET)"),
+     "nousershstk": (lambda v: v is not None, "disables user-space shadow stacks (CET)"),
+     "hardened_usercopy": (lambda v: v is not None and (v.lower() == "off" or kstrtobool(v) is False),
+@@ -554,6 +579,164 @@
+     return k.startswith(("kgdb", "kdb.")) or k == "ekgdboc"
+ 
+ 
++# --- Review DV-R04b: the equivalents of mitigations=off, efi=noruntime and nokaslr -----------------------------------
++# Every CPU-vulnerability switch the TGOS 0.1.1 kernel (7.3.5-ogc3.1.fc45) registers, read from its own __setup table
++# (evidence/fixes/round4b/verdict/kernel_params.txt), with the value each handler compares in its machine code
++# (handler_strings.txt): every one below is an early_param() whose handler disables its mitigation on strcmp(str, "off")
++# (retbleed= on any element of its comma list: a strchr(',') loop). Every occurrence is applied in command-line order;
++# a disabling one counts even if a later one re-enables it (no honest line carries both), and values are compared
++# case-insensitively although strcmp() is not ('OFF' is a no-op on this kernel: counted anyway, fail closed).
++CPU_MITIGATION_OFF = {
++    "spectre_v2": "Spectre v2 (branch target injection) mitigations",
++    "spectre_v2_user": "Spectre v2 mitigations between user processes (IBPB/STIBP)",
++    "spec_store_bypass_disable": "Speculative Store Bypass (Spectre v4) mitigation",
++    "spectre_bhi": "Branch History Injection mitigation",
++    "l1tf": "L1 Terminal Fault mitigations (including KVM's L1D flush)",
++    "mds": "Microarchitectural Data Sampling mitigation",
++    "tsx_async_abort": "TSX Asynchronous Abort mitigation",
++    "mmio_stale_data": "Processor MMIO Stale Data mitigation",
++    "reg_file_data_sampling": "Register File Data Sampling mitigation",
++    "srbds": "Special Register Buffer Data Sampling mitigation",
++    "gather_data_sampling": "Gather Data Sampling (Downfall) mitigation",
++    "retbleed": "Retbleed mitigation",
++    "spec_rstack_overflow": "Speculative Return Stack Overflow (Inception) mitigation",
++    "indirect_target_selection": "Indirect Target Selection mitigation",
++    "tsa": "Transient Scheduler Attacks mitigation",
++    "vmscape": "VMSCAPE mitigation (a guest against host user space)",
++    "pti": "kernel page-table isolation (on Meltdown-affected CPUs any process can then read kernel memory)",
++}
++_LIST_VALUED = ("retbleed",)
++# early_param() flags: the handler ignores its argument, so any occurrence (with or without a value) disables.
++CPU_MITIGATION_FLAGS = {
++    "nopti": "kernel page-table isolation (on Meltdown-affected CPUs any process can then read kernel memory)",
++    "nospectre_v1": "Spectre v1 mitigations (usercopy and swapgs barriers)",
++    "nospectre_v2": "Spectre v2 (branch target injection) mitigations",
++    "nospec_store_bypass_disable": "Speculative Store Bypass (Spectre v4) mitigation",
++}
++# Kernels that read these with the x86 word parser (arch/x86/lib/cmdline.c cmdline_find_option[_bool](), as bugs.c and
++# pti.c did before they became early_param()s) find them as whole words anywhere: quoting and '--' do not hide them.
++_X86_MITIGATION_FLAGS = ("nopti", "nospectre_v2", "nospec_store_bypass_disable")
++_X86_MITIGATION_OPTIONS = ("pti", "spectre_v2", "spectre_v2_user", "spec_store_bypass_disable")
++# kernel/cpu.c attack-vector controls (mitigations=<global>,<vector>,...; match_token() names in the TGOS kernel).
++ATTACK_VECTORS = {"no_user_kernel": "user -> kernel", "no_user_user": "user -> user (between processes)",
++                  "no_guest_host": "guest -> host", "no_guest_guest": "guest -> guest",
++                  "no_cross_thread": "cross-thread (SMT siblings)"}
++# Other switches with the same effect as a counted word: ibt=off is clearcpuid=ibt (which counts); ibt=warn keeps IBT
++# but makes its violations non-fatal (arch/x86 ibt_setup(): strcmp "off" -> setup_clear_cpu_cap(X86_FEATURE_IBT),
++# "warn" -> ibt_fatal = false; non-early __setup("ibt=")). KVM's own switches for the same vulnerabilities are module
++# parameters (kvm.ko, kvm-intel.ko of the TGOS kernel; modprobe applies them from /proc/cmdline): the kernel documents
++# kvm.nx_huge_pages=off as part of mitigations=off, and l1tf=off (counted) as including vmentry_l1d_flush=never.
++_OTHER_OFF = {
++    "ibt": (lambda v: v is not None and v.lower() in ("off", "warn"),
++            "switches the kernel's CET indirect branch tracking off or makes its violations non-fatal (like "
++            "clearcpuid=ibt)"),
++    "kvm.nx_huge_pages": (lambda v: v is not None and (v.lower() in ("off", "never") or kstrtobool(v) is False),
++                          "switches KVM's iTLB multihit mitigation off (part of mitigations=off)"),
++    "kvm_intel.vmentry_l1d_flush": (lambda v: v is not None and v.lower() == "never",
++                                    "switches KVM's L1D flush on VM entry off: a guest can read host memory through "
++                                    "L1TF (part of l1tf=off)"),
++}
++
++
++def _proc_int(v: str) -> int | None:
++    """proc_dointvec() input: an optional '-', then strtoul(base 0): '0x' hex, a leading '0' octal, else decimal."""
++    neg = v.startswith("-")
++    t = v[1:] if neg else v
++    try:
++        n = int(t[2:], 16) if t[:2].lower() == "0x" else int(t[1:] or "0", 8) if t[:1] == "0" else int(t, 10)
++    except ValueError:
++        return None
++    return -n if neg else n
++
++
++def cpu_mitigation_findings(cmd: KernelCmdline) -> list[str]:
++    """K-6 (review DV-R04b): measured switches that turn CPU side-channel mitigations (or an exploit mitigation a counted
++    word also turns off) off, each read with its own parser. One finding per word."""
++    out: list[str] = []
++    words = cmd.words if len(cmd.words) == len(cmd.params) else list(cmd.params)
++    for (k, v), (raw, _) in zip(cmd.params, words):
++        tok = _tok(raw, v)                             # as written: what `rpm-ostree kargs --delete=` has to name
++        low = (v or "").lower()
++        if k == "mitigations" and v is not None:
++            # kernel/cpu.c mitigations_parse_cmdline(): mitigations_parse_global_opt() matches the table 'auto,nosmt',
++            # 'auto', 'off' with strncmp(arg, name, strlen(name)) - a PREFIX - and applies 'off' (every mitigation off,
++            # every attack vector cleared) before it looks at the rest; after the prefix and a ',' each element is an
++            # attack vector (match_token, strsep(',')) whose no_* form switches that class of mitigations off. No later
++            # 'auto' restores a cleared vector.
++            whys = []
++            if low.startswith("off"):
++                whys.append("disables CPU side-channel mitigations (cross-process data leakage)"
++                            + ("" if low == "off" else ": the kernel matches 'off' as a prefix and applies it before it "
++                               "reads the rest of the value"))
++            vectors = [ATTACK_VECTORS[e] for e in dict.fromkeys(low.split(",")) if e in ATTACK_VECTORS]
++            if vectors:
++                whys.append("switches off the CPU side-channel mitigations for the attack vector(s) "
++                            + ", ".join(vectors))
++            if whys:
++                out.append(f"{tok}: " + "; ".join(whys))
++        elif k in CPU_MITIGATION_OFF and v is not None and (
++                "off" in low.split(",") if k in _LIST_VALUED else low == "off"):
++            out.append(f"{tok}: disables the {CPU_MITIGATION_OFF[k]} (cross-process data leakage; part of "
++                       "mitigations=off)")
++        elif k in CPU_MITIGATION_FLAGS:
++            out.append(f"{tok}: disables the {CPU_MITIGATION_FLAGS[k]} (cross-process data leakage; part of "
++                       "mitigations=off)")
++        elif k in _OTHER_OFF and _OTHER_OFF[k][0](v):
++            out.append(f"{tok}: {_OTHER_OFF[k][1]}")
++    seen = {f.split(": ", 1)[0] for f in out}
++    for w in cmd.x86_words():
++        name, eq, value = w.partition("=")
++        if w in seen:
++            continue
++        if (not eq and name in _X86_MITIGATION_FLAGS) or (
++                eq and name in _X86_MITIGATION_OPTIONS and value.lower() == "off"):
++            what = CPU_MITIGATION_FLAGS.get(name) or CPU_MITIGATION_OFF[name]
++            out.append(f"{w}: disables the {what} (an x86 early option on kernels that read it with the x86 word "
++                       "parser: quoting and '--' do not hide it)")
++            seen.add(w)
++    return out
++
++
++def randomize_va_space_findings(cmd: KernelCmdline) -> list[str]:
++    """K-6 (review DV-R04b): a measured sysctl.kernel.randomize_va_space below 2 (full randomisation). The kernel writes
++    every occurrence in turn (proc_dointvec: an optional '-', then base-0 digits); one that is not a plain integer >= 2
++    counts, whatever comes after it (fail closed)."""
++    out = []
++    for k, v in cmd.params:
++        if sysctl_path(k) != "kernel/randomize_va_space" or not v:
++            continue
++        n = _proc_int(v)
++        if n is None or n < 2:
++            out.append(f"{_tok(k, v)}: " + ("disables user-space address space randomisation (randomize_va_space 0)"
++                                            if n == 0 else
++                                            "leaves user-space address space randomisation partial or unproven (only 2 "
++                                            "randomises everything)"))
++    return out
++
++
++# --- Review DV-R02: initcalls the measured line keeps from running ----------------------------------------------------
++# init/main.c (v7.3.5) initcall_blacklist(): __setup("initcall_blacklist=") - every occurrence adds each comma-separated
++# entry (strsep), and initcall_blacklisted() skips an initcall whose kallsyms name strcmp()s equal to one. kernel/
++# kexec_core.c registers /proc/sys/kernel/kexec_load_disabled (and kexec_load_limit_*) in kexec_core_sysctl_init(), a
++# late_initcall (TGOS kernel System.map: __initcall__kmod_kexec_core__664_1105_kexec_core_sysctl_init7), and
++# do_sysctl_args() runs after every initcall: with it blacklisted the measured sysctl.kernel.kexec_load_disabled=1 is
++# "not found" and kexec stays enabled (evidence/fixes/round4/review/diff-verdict/live/live-fix4-dv.txt step K).
++KEXEC_SYSCTL_INITCALLS = ("kexec_core_sysctl_init",)
++
++
++def initcall_blacklist(cmd: KernelCmdline) -> list[str]:
++    """Every entry the kernel blacklists, in order (initcall_blacklist= before any '--'; '-' equals '_' in the name)."""
++    return [e for k, v in cmd.params if k == "initcall_blacklist" and v is not None for e in v.split(",") if e]
++
++
++def kexec_sysctl_blocked(cmd: KernelCmdline) -> list[str]:
++    """The initcall_blacklist entries that keep /proc/sys/kernel/kexec_load_disabled from being registered. Compared
++    case-insensitively and with compiler suffixes ('.isra.0', '.cold') - broader than the kernel's strcmp(), so a
++    spelling that merely might match counts too."""
++    return [e for e in initcall_blacklist(cmd)
++            if any(e.lower() == n or e.lower().startswith(n + ".") for n in KEXEC_SYSCTL_INITCALLS)]
++
++
+ # Protected Gaming Mode only (review IMG-1): words that steer systemd or dracut - which units run, what they run with,
+ # which /usr they run from, or a root shell without login - checked against systemd 262 and dracut 111 as shipped in
+ # TGOS 0.1.1 (evidence/fixes/round4/verdict/systemd_dracut_facts.txt). systemd compares names with '-' equal to '_'
+@@ -590,17 +773,44 @@
+ # generator gives both a password-less root shell on a locked root account; emergency.target skips sysinit.target.
+ # '-b' and '-s' appear as '_b' and '_s' after _normalise_key(). (2, 3, 4 and 5 select ordinary targets.)
+ RUNLEVEL_WORDS = ("emergency", "rescue", "single", "s", "S", "1", "_s", "_b", "rd.emergency", "rd.rescue")
++# Review DV-R04: PID 1's own options. init/main.c (v7.3.5) unknown_bootoption() hands every word the kernel does not
++# know and whose NAME has no '.' to init - without a value as an argv word, with one as an environment word - and
++# set_init_arg() hands over every word after a bare '--'. No kernel parameter of the TGOS kernel starts with '-' or '_'
++# (its __setup and kernel_param tables: evidence/fixes/round4b/verdict/kernel_params.txt), so a dotless word starting
++# with '-' always reaches init. systemd 262 parses PID 1's argv as options (--unit X, --confirm-spawn, --crash-shell,
++# --crash-action, --service-watchdogs, unique prefixes such as --un or --confirm, and the separate-argument form;
++# evidence/fixes/round4/skeptic/diff-verdict/sk_r04_systemd_argv.txt), so EVERY such word counts on the protected entry,
++# which needs none of them.
++PID1_OPTION_WHY = ("a PID 1 option: the kernel hands this unknown word to init (init/main.c unknown_bootoption), and "
++                   "systemd parses its argv as options (--unit X selects the boot target, --confirm-spawn lets units be "
++                   "skipped, --crash-shell gives a root shell; unique prefixes and the separate-argument form included)")
++
++
++def init_option_words(cmd: KernelCmdline) -> list[tuple[str, str | None, str]]:
++    """(normalised name, value, the word as init receives it) for every word starting with '-' that the kernel hands to
++    init: before a bare '--' the dotless ones (a name with '.' is an unused module parameter: dropped), after it all."""
++    words = cmd.words if len(cmd.words) == len(cmd.params) else list(cmd.params)
++    out = [(k, v, _tok(raw, v)) for (k, v), (raw, _) in zip(cmd.params, words)
++           if raw.startswith("-") and "." not in raw]
++    for t in cmd.init_args:
++        if t.startswith("-"):
++            name, eq, value = t.partition("=")
++            out.append((name.replace("-", "_"), value if eq else None, t))
++    return out
+ 
+ 
+ def unit_control_params(cmd: KernelCmdline) -> list[str]:
+-    """IMG-1: unit-control, debug and init-environment words on a PROTECTED line (empty for other lines)."""
++    """IMG-1: unit-control, debug and init-environment words on a PROTECTED line (empty for other lines); DV-R04: and
++    every option word for PID 1 (init_option_words)."""
+     if not cmd.protected:
+         return []
+     out: list[str] = []
++    options = {(k, v): word for k, v, word in init_option_words(cmd)}
+     tokens = list(cmd.params) + [(t.partition("=")[0].replace("-", "_"), t.partition("=")[2] if "=" in t else None)
+                                  for t in cmd.init_args]
+     for k, v in tokens:
+         base = k[3:] if k.startswith("rd.") else k
++        shown = _tok({'_b': '-b', '_s': '-s'}.get(k, k), v)
+         if base in UNIT_CONTROL or k in UNIT_CONTROL:
+             why = UNIT_CONTROL.get(k) or UNIT_CONTROL[base] + (" (initrd form)" if k != base else "")
+         elif v is None and k in RUNLEVEL_WORDS:
+@@ -610,9 +820,11 @@
+                    "shell; SYSTEMD_UNIT_PATH replaces the unit search path)")
+         elif k.startswith("LD_"):
+             why = "puts a dynamic-loader variable into PID 1's environment (LD_PRELOAD loads a library into init)"
++        elif (k, v) in options:
++            why, shown = PID1_OPTION_WHY, options[(k, v)]
+         else:
+             continue
+-        out.append(f"{_tok({'_b': '-b', '_s': '-s'}.get(k, k), v)}: {why} - not allowed on the protected entry")
++        out.append(f"{shown}: {why} - not allowed on the protected entry")
+     return out
+ 
+ 
+@@ -654,6 +866,9 @@
+     efi = [o for k, v in cmd.params if k == "efi" and v for o in v.split(",")]   # parse_option_str(): exact elements
+     if "noruntime" in efi:
+         gate("efi=noruntime: disables EFI runtime services")
++    noefi = [_tok(k, v) for k, v in cmd.params if k == "noefi"]   # early_param: setup_noefi() sets disable_runtime
++    if noefi:                                                      # whatever its value (review DV-R04b)
++        gate(f"{noefi[-1]}: disables EFI runtime services (the same as efi=noruntime)")
+     dma = [o for o in efi if o in ("disable_early_pci_dma", "no_disable_early_pci_dma")]
+     if dma and dma[-1] == "no_disable_early_pci_dma":
+         gate("efi=no_disable_early_pci_dma: devices may DMA freely until the kernel enables the IOMMU")
+@@ -672,6 +887,7 @@
+             word = next((x for x in cmd.x86_words() if x == w or (w.endswith("=") and x.startswith(w))), None)
+             if word is not None:
+                 add(f"{word}: {why} (an x86 early option: quoting and '--' do not hide it)")
++    out.gating += cpu_mitigation_findings(cmd) + randomize_va_space_findings(cmd)     # review DV-R04b
+     kgdb = [_tok(k, v) for k, v in cmd.params if _kgdb_param(k) and k not in DANGEROUS]
+     if kgdb:
+         gate(f"{', '.join(kgdb)}: {_KGDB_WHY}")
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/src/tgos/policy/measured.py repo/src/tgos/policy/measured.py
+--- snap/pre-r4b-20261204/src/tgos/policy/measured.py	2026-12-04 08:36:20.170270900 -0600
++++ repo/src/tgos/policy/measured.py	2026-12-04 13:12:55.191719400 -0600
+@@ -66,6 +66,18 @@
+   * FF3-3, ima_seal_params: an initcall_blacklist= of the protected line is accepted for the known-harmless CPU-frequency
+     and firmware-framebuffer initcalls only (HARMLESS_INITCALLS); an ima_hash= value the kernel rejects is a no-op.
+   * boot_problem_remediation(problem): the specific remediation for every problem kind this module produces.
++
++Round 4b:
++  * M1, PCR 14: shim 15.7+ logs MokPolicy directly after MokListTrusted when that variable exists. _pcr14_positions()
++    accepts it there for a first-stage shim build whose own MOK table logs it there (shim-allowlist.json "pcr14_log",
++    read from the binary by tools/refvalues.py add-pcr14) and only with the digest of 0x00 or 0x01
++    (MOK_POLICY_REQUIRE_NX); the value is reported (MeasuredBoot.mok_policy), never credited. MokSBState is now placed by
++    its digest-bound PCR 7 measurement as well, so relabelling it cannot shift MokListTrusted into MokPolicy's place.
++  * DV-R02 support, ima_seal_params: SECURITY_INITCALLS lists by exact name the TGOS kernel's initcalls that register a
++    measured sysctl or bring up the IOMMU, an LSM or the integrity keyrings (checked against its System.map and Linux
++    v7.3.5; printk_late_init and ir_dev_scope_init were missed by the name fragments); their findings are also in
++    ImaSealParams.security_initcalls, which K-6 counts on every line. blocked_sysctls() names the measured sysctls a
++    line's initcall_blacklist keeps from being registered (K-4: kernel.kexec_load_disabled).
+ """
+ from __future__ import annotations
+ 
+@@ -138,6 +150,14 @@
+ }
+ _PCR7_ACTIONS = {"DMA Protection Disabled": "note", "UEFI Debug Mode": "anomaly"}
+ MOK_MEASUREMENTS = ("MokList", "MokListX", "MokListTrusted")     # shim's PCR 14 order (mok.c mok_state_variable_data)
++# Round 4b (M1). shim 15.7+ (every listed 15.8/16.1 build) logs its MokPolicy variable into PCR 14 directly after
++# MokListTrusted when the variable exists (mok.c: MOK_MIRROR_DELETE_FIRST | MOK_VARIABLE_LOG, .pcr = 14; tpm_log_event:
++# EV_IPL, digest = SHA-256 of the variable's data, event data "MokPolicy"). It is a one-byte bit mask (shim reads
++# data[0] only from a one-byte variable); include/mok.h defines one bit, MOK_POLICY_REQUIRE_NX (pe.c then refuses to load
++# an image with a writable and executable section). Accepted values, by the digest shim logs for them: 0x00 and 0x01.
++MOK_POLICY = "MokPolicy"
++MOK_POLICY_REQUIRE_NX = 0x01
++_MOK_POLICY_BY_DIGEST = {hashlib.sha256(bytes([v])).digest(): v for v in range(256) if not v & ~MOK_POLICY_REQUIRE_NX}
+ GRUB_KERNEL_LOADS = {"linux", "linuxefi", "linux16"}
+ GRUB_INITRD_LOADS = {"initrd", "initrdefi", "initrd16"}
+ GRUB_FOREIGN_BOOTS = {"chainloader", "exit", "multiboot", "multiboot2", "appleloader", "kfreebsd", "knetbsd",
+@@ -184,6 +204,10 @@
+     # device, not the boot chain. Epic has not said whether it accepts them (SB-2: WARN, see device_authority_warning()).
+     device_authorities: list[Authority] = field(default_factory=list)    # EV_EFI_SPDM_DEVICE_AUTHORITY ('devdb')
+     spdm_device_policy: list[str] = field(default_factory=list)          # EV_EFI_SPDM_DEVICE_POLICY ('devdb'), described
++    # Round 4b (M1): the MokPolicy value shim logged into PCR 14 after MokListTrusted, recovered from the digest (None:
++    # not logged). Informational only: PCR 14 is outside the IMA seal and its labels are not digest-bound, so a value
++    # here never makes a check pass.
++    mok_policy: int | None = None
+ 
+ 
+ def _cert_authority(name: str, data: bytes) -> Authority:
+@@ -307,9 +331,10 @@
+             mb.uki_sections.append(ev.text())
+             mb.bootloader = "uki" if mb.bootloader == "unknown" else mb.bootloader
+     _check_event_types(log, mb)
+-    _pcr4_applications(log, mb, shims if shims is not None else default_shim_allowlist())
++    shims = shims if shims is not None else default_shim_allowlist()
++    _pcr4_applications(log, mb, shims)
+     _pcr8_grammar(log, mb)     # a paired GRUB kernel load sets bootloader=grub (with bound UKI sections: anomaly)
+-    _pcr14_positions(log, mb)
++    _pcr14_positions(log, mb, shims)   # needs the PCR 4 applications (which shim build ran) and the PCR 7 authorities
+     _preshim_markers(mb)       # needs the boot loader: off the GRUB path, pre-shim boot attempts stay MB-2 anomalies
+     return mb
+ 
+@@ -573,28 +598,99 @@
+         mb.anomalies.append("both a GRUB kernel load (PCR 8) and UKI sections (PCR 11) are measured - booted kernel ambiguous")
+ 
+ 
+-def _pcr14_positions(log: tcg.EventLog, mb: MeasuredBoot) -> None:
+-    """shim (mok.c) logs MokList, MokListX, then MokListTrusted into PCR 14; the names in the event data are not
+-    hashed, so the digests are bound by position. Anything after them is a post-boot extension."""
++def _first_shim_build(mb: MeasuredBoot, shims):
++    """The allowlisted shim build that ran as the first stage (the first allowlisted PCR 4 application; K-1 separately
++    requires it to be the first application), else None."""
++    match = getattr(shims, "match", None)
++    if not callable(match):
++        return None
++    return next((b for b in (match(a.sha256) for a in mb.boot_apps) if b is not None), None)
++
++
++def _pcr14_positions(log: tcg.EventLog, mb: MeasuredBoot, shims=None) -> None:
++    """shim logs its MOK state into PCR 14 in the order of its table (mok.c mok_state_variable_data[]; 15.8 and 16.1):
++    MokList and MokListX always (MOK_MIRROR_KEYDB adds a dummy entry to an empty list), then - each only when it has data
++    on this boot - MokSBState (image validation disabled), MokListTrusted (MOK_VARIABLE_INVERSE: logged as 0x01 while the
++    MokListTrusted variable does NOT exist, the default) and MokPolicy. The names in the event data are not hashed and the
++    one-byte values collide (MokSBState 1, MokListTrusted 1 and MokPolicy 1 all log SHA-256(0x01)), so the digests are
++    bound by position:
++      * MokList, MokListX: positions 1 and 2;
++      * MokSBState: shim also measures it into PCR 7 (MOK_VARIABLE_MEASURE, tpm_measure_variable: UEFI_VARIABLE_DATA, so
++        the name is digest-bound there) before it logs it here; that PCR 7 fact places it at position 3 whatever its PCR 14
++        label says (a relabelled MokSBState cannot shift MokListTrusted into MokPolicy's place), and a PCR 14 label
++        MokSBState counts too (fail closed either way). Validation disabled is an anomaly;
++      * MokListTrusted: the next position;
++      * MokPolicy (round 4b, M1): directly after MokListTrusted, labelled MokPolicy, only for a first-stage shim build
++        whose table logs it there (data/reference/shim-allowlist.json "pcr14_log") and only with the digest of a value
++        shim defines (0x00 or 0x01 = MOK_POLICY_REQUIRE_NX). The value is recovered from the digest (mb.mok_policy) and
++        only reported: root can append this one event after boot, which hides nothing - the measurement carries no fact
++        TGOS uses. Without MokListTrusted (the variable exists) a MokPolicy event cannot be told from MokListTrusted and
++        stays an anomaly.
++    Anything else is a post-boot extension."""
+     seq = [ev for ev in log.events if ev.pcr == 14 and ev.type != tcg.EV_NO_ACTION
+            and ev.digests.get("sha256") != _SEPARATOR_DIGEST]
+-    for pos, ev in enumerate(seq):
+-        label = ev.text() if ev.type == tcg.EV_IPL else ev.type_name
+-        if pos < len(MOK_MEASUREMENTS):
+-            name = MOK_MEASUREMENTS[pos]
+-            if pos == 2 and label == "MokSBState":
+-                mb.anomalies.append(f"#{ev.index}: shim measured MokSBState - shim's image validation is disabled "
+-                                    "(mokutil --disable-validation)")
+-                continue
+-            mb.mok_event_digests[name] = ev.digests.get("sha256", b"").hex()
+-            if label != name:
+-                mb.anomalies.append(f"#{ev.index}: PCR 14 measurement {pos + 1} is labelled '{label}' but shim always "
+-                                    f"measures {name} there (relabelled event?) - bound by position as {name}")
++    labels = [ev.text() if ev.type == tcg.EV_IPL else ev.type_name for ev in seq]
++    pos = 0
++
++    def bind(name: str) -> None:
++        nonlocal pos
++        ev, label = seq[pos], labels[pos]
++        mb.mok_event_digests[name] = ev.digests.get("sha256", b"").hex()
++        if label == MOK_POLICY and name == "MokListTrusted":
++            mb.anomalies.append(
++                f"#{ev.index}: {P_MOKPOLICY} in place of MokListTrusted (PCR 14 measurement {pos + 1}): shim omits "
++                "MokListTrusted only while the MokListTrusted variable exists (MOK keys untrusted with `mokutil "
++                "--untrust-mok`), and TGOS accepts MokPolicy only directly after MokListTrusted, because MokListTrusted "
++                "and MokPolicy 0x01 log the same digest and labels are not digest-bound - bound by position as "
++                "MokListTrusted")
++        elif label != name:
++            mb.anomalies.append(f"#{ev.index}: PCR 14 measurement {pos + 1} is labelled '{label}' but shim logs {name} "
++                                f"there (relabelled event?) - bound by position as {name}")
++        pos += 1
++
++    for name in MOK_MEASUREMENTS[:2]:
++        if pos < len(seq):
++            bind(name)
++    sbstate7 = next((a for a in mb.authorities if a.variable == "MokSBState"), None)
++    sbstate14 = pos == 2 and pos < len(seq) and (sbstate7 is not None or labels[pos] == "MokSBState")
++    if sbstate7 is not None or sbstate14:
++        where = f" (PCR 7 #{sbstate7.index}, whose digest binds the name)" if sbstate7 is not None else ""
++        mb.anomalies.append(f"#{seq[pos].index if sbstate14 else sbstate7.index}: shim measured MokSBState{where} - "
++                            "shim's image validation is disabled (mokutil --disable-validation)")
++        if sbstate14:
++            pos += 1
++    trusted = pos == (3 if sbstate14 else 2) and pos < len(seq)     # MokList and MokListX bound (and MokSBState)
++    if trusted:
++        bind("MokListTrusted")
++    if trusted and pos < len(seq) and labels[pos] == MOK_POLICY:
++        ev = seq[pos]
++        build = _first_shim_build(mb, shims)
++        value = _MOK_POLICY_BY_DIGEST.get(ev.digests.get("sha256", b""))
++        if build is None:
++            why = "no allowlisted shim build ran as the first stage, so nothing says that this shim logs MokPolicy"
++        elif not build.logs_after("MokListTrusted", MOK_POLICY):
++            why = (f"the {build.label} shim does not log MokPolicy directly after MokListTrusted (its MOK state table as "
++                   f"data/reference/shim-allowlist.json records it: {', '.join(build.pcr14_log) or 'not recorded'})")
++        elif value is None:
++            why = (f"its SHA-256 {ev.digests.get('sha256', b'').hex()} is not that of a one-byte MokPolicy value whose "
++                   f"bits shim defines (0x00, or 0x{MOK_POLICY_REQUIRE_NX:02x} = MOK_POLICY_REQUIRE_NX)")
++        else:
++            why = None
++        if why is None:
++            mb.mok_policy = value
++            meaning = ("MOK_POLICY_REQUIRE_NX: shim refuses to load images with a writable and executable section"
++                       if value & MOK_POLICY_REQUIRE_NX else "no policy bit set")
++            mb.notes.append(f"#{ev.index}: the {build.label} shim logged MokPolicy = 0x{value:02x} ({meaning}) into PCR "
++                            "14 after MokListTrusted (value recovered from the digest; reported only - PCR 14 is outside "
++                            "the IMA seal)")
+         else:
+-            what = (f"duplicate PCR 14 '{label}' measurement" if label in MOK_MEASUREMENTS
+-                    else f"extra PCR 14 measurement '{label}'")
+-            mb.anomalies.append(f"#{ev.index}: {what} after shim's MokList/MokListX/MokListTrusted (post-boot PCR 14 "
+-                                "extension?) - the positional measurements are authoritative")
++            mb.anomalies.append(f"#{ev.index}: {P_MOKPOLICY} directly after shim's MokListTrusted: {why}")
++        pos += 1
++    for ev, label in zip(seq[pos:], labels[pos:]):
++        what = (f"duplicate PCR 14 '{label}' measurement" if label in (*MOK_MEASUREMENTS, "MokSBState", MOK_POLICY)
++                else f"extra PCR 14 measurement '{label}'")
++        mb.anomalies.append(f"#{ev.index}: {what} after shim's MokList/MokListX/MokListTrusted (post-boot PCR 14 "
++                            "extension?) - the positional measurements are authoritative")
+ 
+ 
+ def bind_mok_variables(mb: MeasuredBoot, variables: dict[str, bytes]) -> dict[str, str]:
+@@ -882,6 +978,7 @@
+ P_NOT_GRUB_LOADED = "the kernel was not loaded by GRUB"
+ P_PCR9_STUB = "PCR 9 holds measurements GRUB never makes"
+ P_PCR9_FILES = "GRUB's PCR 9 file measurements do not include"
++P_MOKPOLICY = "PCR 14 MokPolicy measurement that TGOS does not accept"      # round 4b (M1)
+ 
+ 
+ def _logged_name(app: BootApp) -> str:
+@@ -1072,19 +1169,108 @@
+ # denylist misses would be a false pass). The list matches names exactly, as the kernel does.
+ HARMLESS_INITCALLS = frozenset({"acpi_cpufreq_init", "amd_pstate_init", "intel_pstate_init",
+                                 "simpledrm_platform_driver_init", "sysfb_init", "efifb_driver_init", "vesafb_driver_init"})
+-# Name fragments of initcalls TGOS's guarantees depend on, for the wording only (IOMMU/DMA remapping, TPM, IMA/EVM, LSMs,
+-# lockdown, key and revocation lists, sysctl registration such as kexec_core_sysctl_init, module signing).
++# Round 4b (DV-R02 support). Initcalls that register a sysctl TGOS measures (data/protected-kargs.conf) or that bring up
++# what EAC-5/6/7/8 and the IMA seal depend on. A blacklisted one counts on EVERY line (ImaSealParams.security_initcalls):
++# init/main.c skips a blacklisted initcall entirely (do_one_initcall -> initcall_blacklisted(): strcmp of the kallsyms
++# name), and kernel_init() applies the measured sysctl.* parameters (do_sysctl_args) only after every initcall level ran
++# (do_basic_setup -> do_initcalls), so a sysctl whose registration was skipped is left at its default: fs/proc/
++# proc_sysctl.c logs "Failed to set sysctl parameter '...': parameter not found" and the boot goes on. The names are the
++# initcalls of the TGOS kernel 7.3.5-ogc3.1.fc45 (System.map __initcall__kmod_<file>__<n>_<line>_<fn><level> symbols,
++# identical in localhost/tgos:dev2 and localhost/tgos-nvidia:dev), each checked against Linux v7.3.5 at the same source
++# line (evidence/fixes/round4b/bootpath/initcall_classification.txt). Not reachable by initcall_blacklist at all, because
++# they run from security_init() in start_kernel(), not as initcalls (security/lsm_init.c lsm_init_single):
++# kernel.yama.ptrace_scope (yama_init -> yama_init_sysctl), landlock_init, bpf_lsm_init (EAC-8), lockdown_lsm_init.
++SECURITY_INITCALLS = {
++    # measured sysctls
++    "kexec_core_sysctl_init": "registers kernel.kexec_load_disabled (EAC-7, K-4; kernel/kexec_core.c late_initcall)",
++    "printk_late_init": "registers kernel.kptr_restrict and kernel.dmesg_restrict (printk_sysctl_init; "
++                        "kernel/printk/printk.c late_initcall)",
++    "bpf_syscall_sysctl_init": "registers kernel.unprivileged_bpf_disabled (kernel/bpf/syscall.c late_initcall)",
++    "init_events_core_sysctls": "registers kernel.perf_event_paranoid (kernel/events/core.c core_initcall)",
++    # LSM initcalls (security/lsm_init.c): each runs that level's .initcall_* of every enabled LSM (IMA and EVM run from
++    # security_initcall_late/_late_sync, which `disables` reports)
++    "security_initcall_pure": "runs the LSMs' pure initcalls (security/lsm_init.c)",
++    "security_initcall_early": "runs the LSMs' early initcalls (security/lsm_init.c)",
++    "security_initcall_core": "creates securityfs and runs the LSMs' core initcalls, among them lockdown_secfs_init "
++                              "(/sys/kernel/security/lockdown, EAC-6; security/lsm_init.c)",
++    "security_initcall_subsys": "runs the LSMs' subsys initcalls (security/lsm_init.c)",
++    "security_initcall_fs": "runs the LSMs' fs initcalls: IPE's and LoadPin's securityfs, AppArmor's aafs "
++                            "(security/lsm_init.c)",
++    "security_initcall_device": "runs the LSMs' device initcalls: SELinux (selinux_initcall), AppArmor's netfilter hooks "
++                                "(security/lsm_init.c)",
++    # IOMMU (EAC-5, IO-1): intel_iommu_init/amd_iommu_init are not initcalls, pci_iommu_init calls them
++    "pci_iommu_init": "starts the IOMMU driver: x86_init.iommu.iommu_init = intel_iommu_init / amd_iommu_init "
++                      "(arch/x86/kernel/pci-dma.c rootfs_initcall)",
++    "iommu_init": "IOMMU core: iommu_group kset (drivers/iommu/iommu.c core_initcall)",
++    "iommu_subsys_init": "IOMMU default domain type and IOTLB invalidation policy, iommu.passthrough= and iommu.strict= "
++                         "(drivers/iommu/iommu.c subsys_initcall)",
++    "iommu_dev_init": "IOMMU device class /sys/class/iommu (drivers/iommu/iommu-sysfs.c postcore_initcall)",
++    "iommu_dma_init": "IOMMU-backed DMA API (drivers/iommu/dma-iommu.c arch_initcall)",
++    "ir_dev_scope_init": "Intel interrupt-remapping device scopes (drivers/iommu/intel/irq_remapping.c rootfs_initcall)",
++    "dmar_free_unused_resources": "Intel DMAR units (drivers/iommu/intel/dmar.c late_initcall)",
++    "virtio_iommu_drv_init": "virtio-iommu driver (drivers/iommu/virtio-iommu.c)",
++    # integrity keyrings: UEFI db/dbx and shim's MOK lists for kexec, IMA and module signature checks
++    "platform_keyring_init": ".platform keyring (security/integrity/platform_certs/platform_keyring.c device_initcall)",
++    "machine_keyring_init": ".machine keyring (security/integrity/platform_certs/machine_keyring.c device_initcall)",
++    "load_uefi_certs": "loads db/MokListRT into .platform/.machine and dbx/MokListXRT into .blacklist "
++                       "(security/integrity/platform_certs/load_uefi.c late_initcall)",
++    "system_trusted_keyring_init": "builtin trusted keyring for module signatures (EAC-1; certs/system_keyring.c "
++                                   "device_initcall)",
++    "load_system_certificate_list": "loads the builtin module-signing certificates (certs/system_keyring.c "
++                                    "late_initcall)",
++    "blacklist_init": ".blacklist keyring of revoked hashes and certificates (certs/blacklist.c device_initcall)",
++}
++# Measured sysctl -> the initcalls that register it (TGOS kernel and Linux v7.3.5). kernel.yama.ptrace_scope has none.
++SYSCTL_REGISTRARS = {
++    "kernel.kexec_load_disabled": ("kexec_core_sysctl_init",),
++    "kernel.kptr_restrict": ("printk_late_init",),
++    "kernel.dmesg_restrict": ("printk_late_init",),
++    "kernel.unprivileged_bpf_disabled": ("bpf_syscall_sysctl_init",),
++    "kernel.perf_event_paranoid": ("init_events_core_sysctls",),
++    "kernel.yama.ptrace_scope": (),
++}
++# Name fragments for initcalls of OTHER kernels (names the TGOS kernel does not have): a match counts as security-
++# relevant too (fail closed; it over-approximates, e.g. init_kexec_sysctl only creates /sys/kernel/kexec files).
+ _SECURITY_INITCALL_HINTS = ("iommu", "dmar", "ivrs", "tpm", "tis", "crb", "ima", "integrity", "evm", "security", "lsm",
+                             "lockdown", "selinux", "yama", "landlock", "apparmor", "ipe", "bpf", "keyring", "cert",
+                             "blacklist", "uefi", "efi", "sysctl", "kexec", "module", "sig", "seccomp", "random")
+ 
+ 
++def security_initcall_reason(name: str) -> str | None:
++    """Why blacklisting the initcall `name` weakens a measured guarantee, or None for an initcall TGOS does not know as
++    security-relevant (exact kernel name; unknown names of other kernels by their name fragments)."""
++    if name in SECURITY_INITCALLS:
++        return SECURITY_INITCALLS[name]
++    if any(h in name.lower() for h in _SECURITY_INITCALL_HINTS):
++        return "its name suggests IOMMU, TPM, IMA/EVM, LSM, key, sysctl or module-signing code"
++    return None
++
++
++def blocked_sysctls(cmd: kcmd.KernelCmdline | None) -> dict[str, list[str]]:
++    """{measured sysctl: [initcalls of the line's initcall_blacklist= that register it]} (round 4b, DV-R02 support): a
++    sysctl listed here cannot take effect on that boot, whatever its sysctl.* parameter says (do_sysctl_args runs after
++    the initcalls and only reports 'parameter not found'). K-4 uses it for kernel.kexec_load_disabled."""
++    out: dict[str, list[str]] = {}
++    if cmd is None:
++        return out
++    blacklisted = {e for k, v in cmd.params if k == "initcall_blacklist" for e in (v or "").split(",") if e}
++    for key, registrars in SYSCTL_REGISTRARS.items():
++        hit = [r for r in registrars if r in blacklisted]
++        if hit:
++            out[key] = hit
++    return out
++
++
+ @dataclass
+ class ImaSealParams:
+     disables: list[str] = field(default_factory=list)        # IMA cannot extend PCR 10 at boot: a seal can be fabricated
+     weakens: list[str] = field(default_factory=list)         # boot_aggregate not SHA-2 over PCR 0-9, kdump mode, EVM fix
+     protected_only: list[str] = field(default_factory=list)  # no business on a protected line; may affect IMA/TPM init
+     ignored: list[str] = field(default_factory=list)         # present, but without effect on the seal (never a finding)
++    # Round 4b (DV-R02 support): the protected_only findings that blacklist a security-relevant initcall (a sysctl TGOS
++    # measures, the IOMMU, an LSM, integrity keyrings: security_initcall_reason()). A subset of protected_only; K-6 counts
++    # these on EVERY line, the rest of protected_only on protected lines only.
++    security_initcalls: list[str] = field(default_factory=list)
+ 
+     def all(self) -> list[str]:
+         return self.disables + self.weakens + self.protected_only
+@@ -1118,13 +1304,16 @@
+                                     "initialises, so IMA runs in TPM-bypass and never extends PCR 10 at boot")
+             if not (ima_hit or tpm_hit):
+                 other = [e for e in entries if e not in HARMLESS_INITCALLS]
+-                security = [e for e in other if any(h in e.lower() for h in _SECURITY_INITCALL_HINTS)]
++                security = [e for e in other if security_initcall_reason(e) is not None]
+                 unknown = [e for e in other if e not in security]
+                 if security:
+-                    out.protected_only.append(
+-                        f"{tok}: blacklists {', '.join(security)} - a security-relevant initcall (IOMMU/DMA remapping, "
+-                        "TPM, IMA/EVM, an LSM, key or revocation lists, sysctl registration, module signing): the "
+-                        "protected entry never blacklists it")
++                    finding = (f"{tok}: blacklists {', '.join(security)} - a security-relevant initcall ("
++                               + "; ".join(f"{e}: {security_initcall_reason(e)}" for e in security)
++                               + "): the kernel skips a blacklisted initcall entirely, so what it sets up or registers "
++                               "is missing on this boot (a measured sysctl.* value it registers cannot take effect), "
++                               "whatever the boot entry")
++                    out.protected_only.append(finding)
++                    out.security_initcalls.append(finding)
+                 if unknown:
+                     out.protected_only.append(
+                         f"{tok}: blacklists {', '.join(unknown)} - not an initcall TGOS knows to be harmless (only "
+@@ -1233,6 +1422,15 @@
+ _R_SHIM_VALIDATION = ("Re-enable shim's image validation: `sudo mokutil --enable-validation`, confirm it in MokManager on "
+                       "the next boot, then boot TGOS.")
+ _R_DEBUG_MODE = "Turn the firmware's debugger / debug mode off in firmware setup: Secure Boot guarantees do not hold while it is on."
++_R_MOKPOLICY = ("shim logged its MokPolicy variable into PCR 14 in a form TGOS cannot accept (the detail says why). TGOS "
++                "accepts MokPolicy 0x00 or 0x01 (MOK_POLICY_REQUIRE_NX) directly after shim's MokListTrusted measurement, "
++                "from a listed shim build that logs it there. MokPolicy is a boot-services-only UEFI variable (GUID "
++                "605dab50-e046-4300-abb6-3dd810dd8b23) that mokutil cannot change: remove it, or set it to 0 or 1, with "
++                "the tool that set it, e.g. from the UEFI shell `dmpstore -d MokPolicy -guid "
++                "605dab50-e046-4300-abb6-3dd810dd8b23`. If the detail says it is in place of MokListTrusted, shim did "
++                "not measure MokListTrusted because the MokListTrusted variable exists (`mokutil --untrust-mok`); `sudo "
++                "mokutil --trust-mok` (confirmed in MokManager on the next boot) makes shim measure it again, and also "
++                "lets the kernel trust your enrolled MOK keys again.")
+ _R_ANOMALY = ("Reboot cleanly into a TGOS boot menu entry. The event log shows measurements that the boot components never "
+               "make in that place (extended after boot, relabelled, duplicated or out of order); a boot whose log shows "
+               "them is treated as tampering. If it repeats on a clean boot, report the event log (`sudo tgos status "
+@@ -1262,6 +1460,8 @@
+         return _R_DIRECT
+     if "MokSBState" in p:
+         return _R_SHIM_VALIDATION
++    if P_MOKPOLICY in p:
++        return _R_MOKPOLICY
+     if "UEFI Debug Mode" in p:
+         return _R_DEBUG_MODE
+     tokens = list(dict.fromkeys(m.group(1) for m in _SEAL_FINDING.finditer(p)))
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/src/tgos/policy/wellknown.py repo/src/tgos/policy/wellknown.py
+--- snap/pre-r4b-20261204/src/tgos/policy/wellknown.py	2026-12-04 08:12:58.386891100 -0600
++++ repo/src/tgos/policy/wellknown.py	2026-12-04 13:07:39.729370000 -0600
+@@ -18,12 +18,19 @@
+ tpm_log_pe); MokManager resets the machine after any change (MokManager.c enter_mok_menu: mok_changed -> reset_system),
+ so a boot that goes on to GRUB ran it without a change. measured.tgos_boot_path accepts only a digest listed with the
+ shim build that ran (ShimAllowlist.mokmanagers()).
++
++Round 4b (M1): an entry may also record "pcr14_log", the MOK state variables the build logs into PCR 14 in its table
++order (tools/refvalues.py add-pcr14 reads mok_state_variable_data[] from the binary; every listed 15.8/16.1 build logs
++MokList, MokListX, MokSBState, MokListTrusted, MokPolicy, the Ubuntu 15.4 build only the first three). The PCR 14 grammar
++accepts shim's optional MokPolicy measurement only for a build that logs it directly after MokListTrusted
++(ShimBuild.logs_after()).
+ """
+ from __future__ import annotations
+ 
+ import hashlib
+ import json
+-from dataclasses import dataclass, field
++import re
++from dataclasses import dataclass, field, replace
+ from pathlib import Path
+ 
+ from cryptography import x509
+@@ -32,6 +39,7 @@
+ DEFAULT_DIR = Path(__file__).resolve().parents[3] / "data" / "wellknown-keys"
+ DEFAULT_SHIM_ALLOWLIST = Path(__file__).resolve().parents[3] / "data" / "reference" / "shim-allowlist.json"
+ SHIM_ALLOWLIST_FORMAT = "tgos-shim-allowlist/1"
++_MOK_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
+ 
+ # Key roles (data/wellknown-keys/index.json "semantics.roles"). Only these decide how a PCR 7 authority is treated:
+ ROLE_DB = "db"                          # in the UEFI 'db': firmware verifies first-stage loaders (shim) against it
+@@ -50,11 +58,20 @@
+     version: str
+     microsoft_signed_under: tuple[str, ...]
+     mokmanager: tuple[str, ...] = ()      # Authenticode SHA-256 of this package's MokManager image(s) (FF3-4)
++    # Round 4b (M1): the MOK state variables this build logs into PCR 14, in its order (each only when the variable has
++    # data), read from the binary's mok_state_variable_data[] by tools/refvalues.py add-pcr14. () = not recorded: the
++    # PCR 14 grammar then accepts nothing optional after MokListTrusted for this build (fail closed).
++    pcr14_log: tuple[str, ...] = ()
+ 
+     @property
+     def label(self) -> str:
+         return f"{self.distro} {self.release} {self.package} {self.version}".strip()
+ 
++    def logs_after(self, earlier: str, later: str) -> bool:
++        """Whether this build logs `later` into PCR 14 directly after `earlier` (both in its table order)."""
++        log = list(self.pcr14_log)
++        return earlier in log and later in log and log.index(later) == log.index(earlier) + 1
++
+ 
+ def _hex64(value) -> str | None:
+     d = str(value or "").lower() if isinstance(value, str) else ""
+@@ -71,7 +88,11 @@
+         self._by_digest: dict[str, ShimBuild] = {}
+         self._mokmanagers: dict[str, frozenset[str]] = {}
+         for b in builds:
+-            self._by_digest.setdefault(b.authenticode_sha256, b)
++            cur = self._by_digest.setdefault(b.authenticode_sha256, b)
++            if b.pcr14_log and cur.pcr14_log and b.pcr14_log != cur.pcr14_log:
++                raise ValueError(f"{source}: shim build {b.authenticode_sha256} is listed with two PCR 14 log orders")
++            if b.pcr14_log and not cur.pcr14_log:      # the same binary listed twice (Fedora package, Bazzite image)
++                self._by_digest[b.authenticode_sha256] = replace(cur, pcr14_log=b.pcr14_log)
+             self._mokmanagers[b.authenticode_sha256] = (self._mokmanagers.get(b.authenticode_sha256, frozenset())
+                                                         | frozenset(b.mokmanager))
+ 
+@@ -92,7 +113,8 @@
+                 raise ValueError(f"{path}: {d} has no verified Microsoft signature recorded")
+             builds.append(ShimBuild(d, e.get("distro", ""), e.get("release", ""), e.get("package", ""),
+                                     e.get("version", ""), tuple(e["microsoft_signed_under"]),
+-                                    _mokmanager_digests(path, d, e.get("mokmanager", []))))
++                                    _mokmanager_digests(path, d, e.get("mokmanager", [])),
++                                    _pcr14_log(path, d, e.get("pcr14_log"))))
+         return cls(builds, source=str(path))
+ 
+     def match(self, authenticode_hex: str) -> ShimBuild | None:
+@@ -126,6 +148,17 @@
+     return tuple(out)
+ 
+ 
++def _pcr14_log(path: Path, shim: str, listed) -> tuple[str, ...]:
++    """Schema check of an entry's "pcr14_log" (round 4b, M1): absent, or a list of distinct MOK variable names as
++    tools/refvalues.py reads them from the build's table. A malformed list raises (the loader fails closed)."""
++    if listed is None:
++        return ()
++    if not (isinstance(listed, list) and listed and all(isinstance(n, str) and _MOK_NAME.fullmatch(n) for n in listed)
++            and len(set(listed)) == len(listed)):
++        raise ValueError(f"{path}: {shim} 'pcr14_log' is not a list of distinct MOK variable names")
++    return tuple(listed)
++
++
+ @dataclass
+ class WellKnownKey:
+     id: str
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/src/tgos/verifier/service.py repo/src/tgos/verifier/service.py
+--- snap/pre-r4b-20261204/src/tgos/verifier/service.py	2026-12-04 08:38:28.569540200 -0600
++++ repo/src/tgos/verifier/service.py	2026-12-04 13:04:35.061302800 -0600
+@@ -9,6 +9,7 @@
+ import hashlib
+ import hmac
+ import io
++import ipaddress
+ import json
+ import math
+ import os
+@@ -64,6 +65,17 @@
+ MAX_CONNECTIONS = 16
+ IO_TIMEOUT = 30
+ REQUEST_DEADLINE = 120
++# Per CLIENT ADDRESS (review P-SESS: one unauthenticated client filled all 1,024 session slots in 0.19 s and could hold
++# all 16 connection slots). The unit is an IPv4 address, or an IPv6 /64 (client_key). Beyond MAX_SESSIONS_PER_CLIENT
++# open sessions an address gets 429; beyond MAX_CONNECTIONS_PER_CLIENT requests in flight, 503. One address can then
++# hold at most 1/16 of the session table and half of the connection slots: filling them takes 16 (2) addresses.
++# Honest margin: an attestation keeps its session open for the seconds between POST /v1/sessions and its evidence (an
++# abandoned one for at most SESSION_TTL), and each request takes milliseconds up to the appraisal. 64 sessions is 64
++# attestations in progress at once behind ONE address (a NAT; in the lab every QEMU guest reaches the verifier as
++# 127.0.0.1); 8 connections is 8 requests at the same instant. Behind a reverse proxy every client has the proxy's
++# address: raise both to the global limits there and let the proxy limit per client.
++MAX_SESSIONS_PER_CLIENT = 64
++MAX_CONNECTIONS_PER_CLIENT = 8
+ ATTESTER_REPORTED = "attester-reported"
+ PLATFORM_NOTE = ("tpm_* and ek_chain come from the EK certificate chain and are filled in only after credential "
+                  "activation and the quote proved that this TPM holds the AK (basis 'tpm'). virtualization, kernel and os "
+@@ -78,6 +90,28 @@
+     """Refused for capacity (503 + Retry-After), not because the request was wrong."""
+ 
+ 
++class VerifierClientLimit(VerifierBusy):
++    """Refused because THIS client address is at its own limit (429 + Retry-After); others are still served."""
++
++
++def client_key(host) -> str | None:
++    """The unit of the per-client limits for a socket peer address: the IPv4 address; for IPv6 its /64 (the usual
++    allocation of ONE subscriber, who can use any of its 2^64 addresses); an IPv4-mapped IPv6 address counts as its IPv4
++    address. None for no address (in-process callers: no per-client limit); anything unparsable is its own key."""
++    if host is None:
++        return None
++    text = str(host).split("%", 1)[0]          # drop an IPv6 zone index
++    try:
++        ip = ipaddress.ip_address(text)
++    except ValueError:
++        return text[:100]
++    if ip.version == 6:
++        if ip.ipv4_mapped is not None:
++            return str(ip.ipv4_mapped)
++        return str(ipaddress.IPv6Network((int(ip) >> 64 << 64, 64)))
++    return str(ip)
++
++
+ # --- request bodies: bounded BEFORE json.loads (review PROTO-1) ------------------------------------------------------
+ @dataclass(frozen=True)
+ class JsonLimits:
+@@ -104,13 +138,22 @@
+ # A physical machine with 512 IOMMU groups of two devices each needs ~2,100 containers, ~22,000 separators and ~40,000
+ # quotes (runtime.iommu_group_devices); the limits leave about ten times that. The IMA list is ONE base64 string.
+ EVIDENCE_LIMITS = JsonLimits("evidence", MAX_BODY, 32, 20_000, 250_000, 500_000, 65_536)
+-_JSON_TOKEN = re.compile(rb'"[^"\\]*(?:\\.[^"\\]*)*"|[\[\]{}]', re.DOTALL)
++# The depth scan's tokens: a string, or one bracket. A string runs from '"' to the next unescaped '"' - or, if it is never
++# closed, to the END OF THE BODY (review DS-1). The terminator `(?:"|\\?\Z)` therefore always matches once a '"' starts a
++# token: no match attempt ever fails, nothing backtracks, and every byte is scanned once (linear). The round-4 form
++# required a closing '"', so an unterminated string made the attempt fail at its opening quote and again at every
++# escaped quote inside it, each time after scanning to the end: O(escaped quotes x body), ~10 s of CPU with the GIL held
++# for one unauthenticated 1 MiB session request, hours for a 32 MiB evidence body. Brackets after an unterminated
++# string are not counted; json.loads rejects such a body before it builds anything past that string. Verified
++# against an independent byte-state-machine oracle and json.loads: evidence/fixes/round4b/protocol/ds1_verify_candidate.txt.
++_JSON_TOKEN = re.compile(rb'"[^"\\]*(?:\\.[^"\\]*)*(?:"|\\?\Z)|[\[\]{}]', re.DOTALL)
+ 
+ 
+ def json_body_problem(raw: bytes, limits: JsonLimits) -> str | None:
+-    """Why `raw` must not be handed to json.loads, or None. Linear and allocation-free for oversized structures: byte
+-    counts first (C speed), then - only when they are within the limits and could exceed the depth - one pass over the
+-    string and bracket tokens to measure the nesting depth (brackets inside strings do not count)."""
++    """Why `raw` must not be handed to json.loads, or None. Linear in len(raw) for every input and allocation-free for
++    oversized structures: byte counts first (C speed), then - only when they are within the limits and could exceed the
++    depth - one pass over the string and bracket tokens to measure the nesting depth (brackets inside strings do not
++    count; an unterminated string extends to the end of the body)."""
+     if len(raw) > limits.max_bytes:
+         return f"{limits.name} body of {len(raw)} bytes exceeds the limit of {limits.max_bytes} bytes"
+     if not raw.isascii():
+@@ -209,6 +252,7 @@
+     used: bool = False
+     challenge: bytes = b""          # optional relying-party nonce, mixed into the quote nonce
+     ek_public_raw: bytes = b""
++    client: str | None = None       # client_key() of the address that created it (per-client session limit)
+ 
+ 
+ def canonical(obj) -> bytes:
+@@ -335,14 +379,20 @@
+     def __init__(self, trust: ekcert.TrustStore, wellknown: WellKnownKeys, state_dir: Path,
+                  require_physical: bool = False, allow_missing_ek_cert: bool = False,
+                  qualified_signer: str = "report", max_connections: int = MAX_CONNECTIONS,
+-                 max_appraisals: int = MAX_APPRAISALS, max_open_sessions: int = MAX_OPEN_SESSIONS):
++                 max_appraisals: int = MAX_APPRAISALS, max_open_sessions: int = MAX_OPEN_SESSIONS,
++                 max_sessions_per_client: int = MAX_SESSIONS_PER_CLIENT,
++                 max_connections_per_client: int = MAX_CONNECTIONS_PER_CLIENT):
+         """qualified_signer: 'enforce' fails a quote whose TPMS_ATTEST.qualifiedSigner is not the AK's Qualified Name
+         under the presented EK; 'report' only records the comparison in the result. `tgos verifier` enforces; the
+-        library default stays 'report' because simulation harnesses build quotes with placeholder signers."""
++        library default stays 'report' because simulation harnesses build quotes with placeholder signers.
++        The per-client limits (P-SESS) apply to the HTTP front end, which passes each request's client_key(); a value
++        above the global limit means the global limit."""
+         if qualified_signer not in ("enforce", "report"):
+             raise ValueError("qualified_signer must be 'enforce' or 'report'")
+-        if max_connections < 1 or max_appraisals < 1 or max_open_sessions < 1:
+-            raise ValueError("max_connections, max_appraisals and max_open_sessions must be at least 1")
++        if min(max_connections, max_appraisals, max_open_sessions, max_sessions_per_client,
++               max_connections_per_client) < 1:
++            raise ValueError("max_connections, max_appraisals, max_open_sessions, max_sessions_per_client and "
++                             "max_connections_per_client must be at least 1")
+         self.trust, self.wk, self.state = trust, wellknown, Path(state_dir)
+         self.require_physical, self.allow_missing_ek_cert = require_physical, allow_missing_ek_cert
+         self.qualified_signer = qualified_signer
+@@ -352,6 +402,11 @@
+         self.max_appraisals = max_appraisals
+         self.appraisal_slots = threading.BoundedSemaphore(max_appraisals)
+         self.max_open_sessions = max_open_sessions
++        # P-SESS: what ONE client address may hold
++        self.max_sessions_per_client = min(max_sessions_per_client, max_open_sessions)
++        self.max_connections_per_client = min(max_connections_per_client, max_connections)
++        self._client_connections: dict[str, int] = {}
++        self._client_lock = threading.Lock()
+         self._busy_refused, self._busy_logged = 0, 0.0
+         self.state.mkdir(parents=True, exist_ok=True, mode=0o700)
+         keyfile = self.state / "verifier-ed25519.pem"
+@@ -378,16 +433,40 @@
+         with self.lock, open(self.state / "audit.jsonl", "a", encoding="utf-8") as f:
+             f.write(json.dumps(rec, sort_keys=True) + "\n")
+ 
+-    def note_busy(self, client: str) -> None:
+-        """Count connections refused with 503; log/audit at most every 10 s so a flood cannot flood the audit log."""
++    def note_busy(self, client: str, limit: str = "connections") -> None:
++        """Count requests refused for capacity (503/429); log/audit at most every 10 s so a flood cannot flood the
++        audit log. `limit` names the limit that refused the last one."""
+         with self.lock:
+             self._busy_refused += 1
+             now = time.monotonic()
+             if now - self._busy_logged < 10:
+                 return
+             n, self._busy_refused, self._busy_logged = self._busy_refused, 0, now
+-        print(f"[verifier] busy: refused {n} connection(s) with 503 (max {self.max_connections} concurrent)", flush=True)
+-        self._audit("busy", refused=n, last_client=client, max_connections=self.max_connections)
++        print(f"[verifier] busy: refused {n} request(s) for capacity (last: {limit}, client {client}; max "
++              f"{self.max_connections} concurrent, {self.max_connections_per_client} per client address)", flush=True)
++        self._audit("busy", refused=n, last_client=client, last_limit=limit, max_connections=self.max_connections,
++                    max_connections_per_client=self.max_connections_per_client)
++
++    def enter_connection(self, client: str | None) -> bool:
++        """Take one of the client address's connection slots (P-SESS); False when it holds all of its own."""
++        if client is None:
++            return True
++        with self._client_lock:
++            n = self._client_connections.get(client, 0)
++            if n >= self.max_connections_per_client:
++                return False
++            self._client_connections[client] = n + 1
++            return True
++
++    def leave_connection(self, client: str | None) -> None:
++        if client is None:
++            return
++        with self._client_lock:
++            n = self._client_connections.get(client, 0) - 1
++            if n > 0:
++                self._client_connections[client] = n
++            else:
++                self._client_connections.pop(client, None)
+ 
+     def ek_pseudonym(self, ek_public_raw: bytes) -> str:
+         return hmac.new(self.pseudonym_key, ek_public_raw, hashlib.sha256).hexdigest()[:32]
+@@ -398,12 +477,29 @@
+         return base64.b64encode(raw).decode()
+ 
+     # --- step 1 ------------------------------------------------------------------------------------------------
+-    def create_session(self, req: dict) -> dict:
+-        with self.lock:           # cheap early refusal; the insertion below re-checks under the same lock
++    def _refuse_if_full(self, client: str | None) -> None:
++        """Caller holds self.lock and has just called _expire(). Per-client limit first (429), then the global one
++        (503): a client at its own limit is told so even while the table is full."""
++        if client is not None:
++            mine = sum(1 for v in self.sessions.values() if v.client == client)
++            if mine >= self.max_sessions_per_client:
++                raise VerifierClientLimit(f"too many open sessions from this client address ({client}): {mine} (max "
++                                          f"{self.max_sessions_per_client} per address); retry later")
++        if len(self.sessions) >= self.max_open_sessions:
++            raise VerifierBusy(f"verifier busy: {len(self.sessions)} open sessions (max {self.max_open_sessions}); "
++                               "retry later")
++
++    def check_session_capacity(self, client: str | None) -> None:
++        """Raise VerifierClientLimit / VerifierBusy if a session for `client` would be refused now (a cheap early
++        refusal; create_session re-checks when it inserts)."""
++        with self.lock:
+             self._expire()
+-            if len(self.sessions) >= self.max_open_sessions:
+-                raise VerifierBusy(f"verifier busy: {len(self.sessions)} open sessions (max {self.max_open_sessions}); "
+-                                   "retry later")
++            self._refuse_if_full(client)
++
++    def create_session(self, req: dict, client: str | None = None) -> dict:
++        """`client`: client_key() of the requesting address (the HTTP front end always passes it). None, for in-process
++        callers, means no per-client limit; the global limit always applies."""
++        self.check_session_capacity(client)   # before the RSA work; the insertion below re-checks under the lock
+         try:
+             ek = s.parse_public(unb64(req["ek_public"]))
+             ak_raw = unb64(req["ak_public"])
+@@ -441,12 +537,11 @@
+         ek_raw = unb64(req["ek_public"])
+         with self.lock:
+             self._expire()
+-            if len(self.sessions) >= self.max_open_sessions:   # PROTO-1: session memory is bounded too
+-                raise VerifierBusy(f"verifier busy: {len(self.sessions)} open sessions (max {self.max_open_sessions}); "
+-                                   "retry later")
+-            self.sessions[sid] = Session(sid, ek, ak, ak_raw, ek_res, secret, challenge=challenge, ek_public_raw=ek_raw)
++            self._refuse_if_full(client)        # PROTO-1 / P-SESS: session memory is bounded, globally and per client
++            self.sessions[sid] = Session(sid, ek, ak, ak_raw, ek_res, secret, challenge=challenge, ek_public_raw=ek_raw,
++                                         client=client)
+         self._audit("session_created", session=sid, ek_pseudonym=self.ek_pseudonym(ek_raw), ak_name=ak.name.hex(),
+-                    ek_ok=ek_res.ok, ek_trust=ek_res.trust, ek_problems=ek_res.problems)
++                    ek_ok=ek_res.ok, ek_trust=ek_res.trust, ek_problems=ek_res.problems, client=client)
+         return {"session_id": sid, "expires_in": SESSION_TTL,
+                 "challenge": req.get("challenge"),
+                 "credential": base64.b64encode(credential.tpm2_tools_credential_file(id_obj, enc_secret)).decode(),
+@@ -652,8 +747,12 @@
+         return self._sock.recv_into(buf)
+ 
+ 
+-def _busy_response(server: str) -> bytes:
+-    body = json.dumps({"error": "verifier busy: too many concurrent connections; retry later"}).encode()
++BUSY_ALL = "verifier busy: too many concurrent connections; retry later"
++BUSY_CLIENT = "verifier busy: too many concurrent connections from this client address; retry later"
++
++
++def _busy_response(server: str, reason: str = BUSY_ALL) -> bytes:
++    body = json.dumps({"error": reason}).encode()
+     return (f"HTTP/1.0 503 Service Unavailable\r\nServer: {server}\r\nContent-Type: application/json\r\n"
+             f"Retry-After: 5\r\nConnection: close\r\nContent-Length: {len(body)}\r\n\r\n").encode() + body
+ 
+@@ -673,19 +772,26 @@
+ 
+         def handle(self):
+             # Concurrency cap (review verifier-10): a slot per connection, never waited for. Without a free slot the
+-            # client gets 503 at once, so stalled clients cannot pin more than max_connections workers.
+-            if not verifier.http_slots.acquire(blocking=False):
+-                return self._busy()
++            # client gets 503 at once, so stalled clients cannot pin more than max_connections workers. P-SESS: first
++            # one of the client address's own max_connections_per_client slots, so one address cannot take them all.
++            client = client_key(self.client_address[0])
++            if not verifier.enter_connection(client):
++                return self._busy(BUSY_CLIENT, "connections per client")
+             try:
+-                super().handle()
++                if not verifier.http_slots.acquire(blocking=False):
++                    return self._busy()
++                try:
++                    super().handle()
++                finally:
++                    verifier.http_slots.release()
+             finally:
+-                verifier.http_slots.release()
++                verifier.leave_connection(client)
+ 
+-        def _busy(self):
+-            verifier.note_busy(self.client_address[0])
++        def _busy(self, reason: str = BUSY_ALL, limit: str = "connections"):
++            verifier.note_busy(self.client_address[0], limit)
+             try:
+                 self.connection.settimeout(2)
+-                self.connection.sendall(_busy_response(self.server_version))
++                self.connection.sendall(_busy_response(self.server_version, reason))
+                 self.connection.shutdown(socket.SHUT_WR)
+                 end = time.monotonic() + 1.0          # drain what the client already sent, so closing does not reset
+                 while (left := end - time.monotonic()) > 0:   # the connection before it has read the 503
+@@ -730,6 +836,13 @@
+                 verifier._audit("refused", path=self.path[:200], client=self.client_address[0], reason=reason[:300])
+             self._send(code, {"error": reason}, headers)
+ 
++        def _capacity_refusal(self, exc: VerifierBusy, discard: int = 0) -> None:
++            """429 when this client address is at its own limit (P-SESS), 503 when the verifier is; both Retry-After."""
++            per_client = isinstance(exc, VerifierClientLimit)
++            verifier.note_busy(self.client_address[0], "sessions per client" if per_client else "open sessions")
++            return self._refuse(429 if per_client else 503, str(exc), discard=discard, audit=False,
++                                headers={"Retry-After": "5"})
++
+         def do_GET(self):  # noqa: N802
+             if self.path == "/v1/verifier":
+                 self._send(200, {"name": "tgos-dev-verifier", "version": __version__, "disclaimer": DISCLAIMER,
+@@ -738,6 +851,9 @@
+                                  "max_connections": verifier.max_connections,
+                                  "max_appraisals": verifier.max_appraisals,
+                                  "max_open_sessions": verifier.max_open_sessions,
++                                 "max_sessions_per_client": verifier.max_sessions_per_client,
++                                 "max_connections_per_client": verifier.max_connections_per_client,
++                                 "client_unit": "IPv4 address or IPv6 /64",
+                                  "max_body": {"session_request": SESSION_LIMITS.max_bytes,
+                                               "evidence": EVIDENCE_LIMITS.max_bytes}})
+             elif self.path == "/healthz":
+@@ -770,11 +886,17 @@
+                 return self._refuse(413, f"{limits.name} body of {length} bytes exceeds this verifier's limit of "
+                                          f"{limits.max_bytes} bytes{hint}",
+                                     discard=length if length <= 4 * limits.max_bytes else 0)
++            client = client_key(self.client_address[0])
+             if endpoint == "evidence":
+                 try:
+                     verifier._open_session(sid)          # a dict lookup: refused before the body is buffered
+                 except VerifierError as exc:
+                     return self._refuse(400, str(exc), discard=length)
++            else:
++                try:                                     # P-SESS: a full table or an address at its own session
++                    verifier.check_session_capacity(client)   # limit is refused before the body is buffered
++                except VerifierBusy as exc:
++                    return self._capacity_refusal(exc, discard=length)
+             try:
+                 raw = self.rfile.read(length)
+             except OSError as exc:            # TimeoutError included: deadline or per-operation timeout
+@@ -789,22 +911,22 @@
+             try:
+                 if endpoint == "evidence":    # bounded parsing + appraisal memory: max_appraisals at a time
+                     if not verifier.appraisal_slots.acquire(timeout=APPRAISAL_WAIT):
+-                        verifier.note_busy(self.client_address[0])
++                        verifier.note_busy(self.client_address[0], "appraisals")
+                         return self._refuse(503, "verifier busy appraising other evidence; retry later (the session "
+                                                  "stays open until it expires)", audit=False,
+                                             headers={"Retry-After": "5"})
+                     slot = verifier.appraisal_slots
+                 body = parse_request_json(raw, limits)
+                 raw = None
+-                answer = verifier.create_session(body) if endpoint == "sessions" else verifier.appraise(sid, body)
++                answer = (verifier.create_session(body, client=client) if endpoint == "sessions"
++                          else verifier.appraise(sid, body))
+                 body = None
+                 if slot is not None:          # free the appraisal slot before writing to a possibly slow client
+                     slot.release()
+                     slot = None
+                 return self._send(200, answer)
+-            except VerifierBusy as exc:
+-                verifier.note_busy(self.client_address[0])
+-                return self._refuse(503, str(exc), audit=False, headers={"Retry-After": "5"})
++            except VerifierBusy as exc:       # VerifierClientLimit included
++                return self._capacity_refusal(exc)
+             except (VerifierError, ValueError, KeyError, TypeError) as exc:
+                 verifier._audit("refused", path=self.path[:200], client=self.client_address[0], reason=str(exc)[:300])
+                 return self._send(400, {"error": str(exc)})
+@@ -825,40 +947,70 @@
+     """ThreadingHTTPServer with a hard bound on handler threads (review verifier-10). The handler's per-verifier slots
+     already answer 503 beyond max_connections; this bound also caps the threads that write those 503s, so a connection
+     flood cannot make the accept loop start unbounded threads. Beyond it, the accept loop answers 503 itself
+-    (non-blocking) and closes."""
++    (non-blocking) and closes. P-SESS: one client address may use at most `max_threads_per_client` of the threads
++    (default: all), so its flood is answered by the accept loop and the other addresses keep their threads."""
+     daemon_threads = True
+     request_queue_size = 64
+ 
+-    def __init__(self, server_address, handler, max_threads: int):
++    def __init__(self, server_address, handler, max_threads: int, max_threads_per_client: int | None = None):
+         self._thread_slots = threading.BoundedSemaphore(max_threads)
++        self.max_threads_per_client = max_threads if max_threads_per_client is None else max_threads_per_client
++        self._client_threads: dict[str | None, int] = {}
++        self._client_lock = threading.Lock()
+         super().__init__(server_address, handler)
+ 
++    def _refuse_now(self, request, reason: str = BUSY_ALL) -> None:
++        try:
++            request.setblocking(False)
++            request.send(_busy_response(f"tgos-dev-verifier/{__version__}", reason))
++        except OSError:
++            pass
++        self.shutdown_request(request)
++
++    def _client_done(self, client: str | None) -> None:
++        with self._client_lock:
++            n = self._client_threads.get(client, 0) - 1
++            if n > 0:
++                self._client_threads[client] = n
++            else:
++                self._client_threads.pop(client, None)
++
+     def process_request(self, request, client_address):
++        client = client_key(client_address[0] if isinstance(client_address, tuple) and client_address else None)
++        with self._client_lock:
++            n = self._client_threads.get(client, 0)
++            admitted = n < self.max_threads_per_client
++            if admitted:
++                self._client_threads[client] = n + 1
++        if not admitted:
++            return self._refuse_now(request, BUSY_CLIENT)
+         if not self._thread_slots.acquire(blocking=False):
+-            try:
+-                request.setblocking(False)
+-                request.send(_busy_response(f"tgos-dev-verifier/{__version__}"))
+-            except OSError:
+-                pass
+-            self.shutdown_request(request)
+-            return
++            self._client_done(client)
++            return self._refuse_now(request)
+         try:
+-            threading.Thread(target=self._process_then_release, args=(request, client_address), daemon=True).start()
++            threading.Thread(target=self._process_then_release, args=(request, client_address, client),
++                             daemon=True).start()
+         except BaseException:
+             self._thread_slots.release()
++            self._client_done(client)
+             self.shutdown_request(request)
+             raise
+ 
+-    def _process_then_release(self, request, client_address):
++    def _process_then_release(self, request, client_address, client=None):
+         try:
+             self.process_request_thread(request, client_address)
+         finally:
+             self._thread_slots.release()
++            self._client_done(client)
+ 
+ 
+ def serve(verifier: Verifier, host: str = "127.0.0.1", port: int = 8080) -> None:
+-    httpd = VerifierHTTPServer((host, port), make_handler(verifier), max_threads=2 * verifier.max_connections + 8)
++    # Threads: every connection slot, as many again for threads writing a 503 (each <= ~3 s), + 8. One client address
++    # gets at most twice its own connection slots, so its flood cannot take the threads of the others (P-SESS).
++    httpd = VerifierHTTPServer((host, port), make_handler(verifier), max_threads=2 * verifier.max_connections + 8,
++                               max_threads_per_client=2 * verifier.max_connections_per_client)
+     print(f"[verifier] listening on http://{host}:{port}  (DEVELOPMENT verifier; key {verifier.public_key_b64[:16]}…; "
+-          f"max {verifier.max_connections} concurrent connections; qualifiedSigner check: {verifier.qualified_signer})",
+-          flush=True)
++          f"max {verifier.max_connections} concurrent connections, {verifier.max_connections_per_client} per client "
++          f"address; max {verifier.max_open_sessions} open sessions, {verifier.max_sessions_per_client} per client "
++          f"address; qualifiedSigner check: {verifier.qualified_signer})", flush=True)
+     httpd.serve_forever()
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/tests/test_cmdline_semantics.py repo/tests/test_cmdline_semantics.py
+--- snap/pre-r4b-20261204/tests/test_cmdline_semantics.py	2026-12-04 12:43:20.008552200 -0600
++++ repo/tests/test_cmdline_semantics.py	2026-12-04 13:09:38.466441700 -0600
+@@ -429,10 +429,16 @@
+     return _device(kw.pop("address"), kw.pop("vendor"), kw.pop("cls"), **kw)
+ 
+ 
++# Round 4b (review DV-R08): the kernel gives a PASID-capable iGPU an identity domain only WITHOUT
++# amd_iommu=force_isolation, so the exemption is exercised on a line without it (allowed, not required, by IO-1).
++NO_FORCE_ISOLATION = STOCK_ARGV + [a for a in PROTECTED if a != "amd_iommu=force_isolation"]
++
++
+ @pytest.mark.parametrize("mode", ["local", "remote"])
+ def test_amd_apu_igpu_identity_group_is_exempted(mode):
+-    _, c, v = appraise(STOCK_ARGV + PROTECTED, mode, **amd_runtime(_igpu()))
+-    assert c["IO-1"].status == PASS and "quirks_force_identity_mapping" in c["IO-1"].detail, c["IO-1"].detail
++    _, c, v = appraise(NO_FORCE_ISOLATION, mode, **amd_runtime(_igpu()))
++    assert c["IO-1"].status == PASS and "PASID-capable" in c["IO-1"].detail, c["IO-1"].detail
++    assert "amd_iommu_def_domain_type" in c["IO-1"].detail and "quirks_force_identity_mapping" not in c["IO-1"].detail
+     assert c["IO-1"].evidence["amd_apu_igpu_exempt"] == ["13"] and v["state"] == "met"
+ 
+ 
+@@ -453,30 +459,30 @@
+ def test_other_identity_groups_still_fail_io1(devices, flags, why):
+     rt = amd_runtime(*devices) if flags is None else amd_runtime(*devices, flags=flags)
+     for mode in ("local", "remote"):
+-        _, c, v = appraise(STOCK_ARGV + PROTECTED, mode, **rt)
++        _, c, v = appraise(NO_FORCE_ISOLATION, mode, **rt)
+         assert c["IO-1"].status == FAIL and "1 IOMMU groups in identity" in c["IO-1"].detail, (why, c["IO-1"].detail)
+         assert v["state"] == "not_met"
+ 
+ 
+ def test_mem_encrypt_on_the_command_line_voids_the_igpu_exemption():
+-    _, c, _ = appraise(STOCK_ARGV + PROTECTED + ["mem_encrypt=on"], "local", **amd_runtime(_igpu()))
++    _, c, _ = appraise(NO_FORCE_ISOLATION + ["mem_encrypt=on"], "local", **amd_runtime(_igpu()))
+     assert c["IO-1"].status == FAIL
+ 
+ 
+ def test_igpu_exemption_never_turns_a_measured_failure_into_a_pass():
+     for extra in (["iommu=pt"], ["amd_iommu=off"], ["bootconfig"]):
+-        _, c, v = appraise(STOCK_ARGV + PROTECTED + extra, "remote", **amd_runtime(_igpu()))
++        _, c, v = appraise(NO_FORCE_ISOLATION + extra, "remote", **amd_runtime(_igpu()))
+         assert c["IO-1"].status == FAIL and v["state"] == "not_met"
+ 
+ 
+ def test_attester_cannot_inflate_exemptions():
+     rt = amd_runtime(_igpu())
+     rt["iommu_domain_types"] = ["identity"] * 2 + ["DMA-FQ"] * 12      # two identity groups, only one is the iGPU
+-    _, c, _ = appraise(STOCK_ARGV + PROTECTED, "remote", **rt)
++    _, c, _ = appraise(NO_FORCE_ISOLATION, "remote", **rt)
+     assert c["IO-1"].status == FAIL and "1 IOMMU groups in identity" in c["IO-1"].detail
+     rt = amd_runtime(_igpu())
+     rt["iommu_group_devices"] = "not a list"
+-    assert appraise(STOCK_ARGV + PROTECTED, "remote", **rt)[1]["IO-1"].status == FAIL
++    assert appraise(NO_FORCE_ISOLATION, "remote", **rt)[1]["IO-1"].status == FAIL
+ 
+ 
+ def _link(target: Path, link: Path) -> None:
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/tests/test_dashboard_packaging.py repo/tests/test_dashboard_packaging.py
+--- snap/pre-r4b-20261204/tests/test_dashboard_packaging.py	2026-12-03 22:46:16.107634200 -0600
++++ repo/tests/test_dashboard_packaging.py	2026-12-04 13:08:52.894842400 -0600
+@@ -78,6 +78,41 @@
+     assert "[Install]" not in attest_lines                                          # on demand only
+ 
+ 
++def unit_entries(path: Path) -> dict[str, dict[str, list[str]]]:
++    """A systemd unit file as {section: {key: [every value, in order]}}; comments and blank lines skipped."""
++    out: dict[str, dict[str, list[str]]] = {}
++    section: dict[str, list[str]] = {}
++    for line in path.read_text().splitlines():
++        line = line.strip()
++        if not line or line.startswith(("#", ";")):
++            continue
++        if line.startswith("[") and line.endswith("]"):
++            section = out.setdefault(line[1:-1], {})
++            continue
++        key, _, value = line.partition("=")
++        section.setdefault(key.strip(), []).append(value.strip())
++    return out
++
++
++def test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth(dest):
++    """Review DV-R07: plymouthd starts in the initrd, before Protected Gaming Mode drops CAP_SYS_RAWIO, and is a live
++    holder until the splash ends, so PM-2 rightly fails while it runs: the boot snapshot is ordered after
++    plymouth-quit-wait.service. Ordering ONLY: a requirement on a plymouth unit would fail or pull in plymouth where it
++    is absent; nothing may be ordered Before= this unit's successors; default dependencies and the oneshot boot start
++    in multi-user.target stay as they were. (Unit ordering in the TGOS image and live boots without plymouth:
++    evidence/fixes/round4b/protocol/dvr07_*.txt.)"""
++    unit = unit_entries(dest / "usr/lib/systemd/system/tgos-status.service")
++    after = " ".join(unit["Unit"].get("After", [])).split()
++    assert "plymouth-quit-wait.service" in after and {"local-fs.target", "tpm2.target"} <= set(after)
++    for key in ("Wants", "Requires", "Requisite", "BindsTo", "PartOf", "Upholds", "Before", "Conflicts", "OnFailure",
++                "OnSuccess", "PropagatesStopTo", "StopPropagatedFrom", "JoinsNamespaceOf"):
++        assert key not in unit["Unit"], key
++    assert unit["Unit"].get("DefaultDependencies", ["yes"]) == ["yes"]
++    assert unit["Service"]["Type"] == ["oneshot"] and unit["Install"]["WantedBy"] == ["multi-user.target"]
++    attest = unit_entries(dest / "usr/lib/systemd/system/tgos-attest.service")
++    assert not any("plymouth" in v for vals in attest["Unit"].values() for v in vals)   # on demand, after login
++
++
+ def test_polkit_action_and_rule(dest):
+     root = ET.parse(dest / "usr/share/polkit-1/actions/org.tgos.dashboard.policy").getroot()
+     action = root.find("action")
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/tests/test_round4b_protocol.py repo/tests/test_round4b_protocol.py
+--- snap/pre-r4b-20261204/tests/test_round4b_protocol.py	1969-12-31 18:00:00.000000000 -0600
++++ repo/tests/test_round4b_protocol.py	2026-12-04 13:08:03.265594100 -0600
+@@ -0,0 +1,428 @@
++"""Round-4b protocol fixes (evidence/fixes/round4b/lead-brief.md):
++
++DS-1   json_body_problem()'s depth scan was O(escaped quotes x body): one unterminated string holding the allowed number
++       of escaped quotes froze the whole verifier (GIL held in sre) for ~10 s per unauthenticated 1 MiB session
++       request and for hours per 32 MiB evidence body. The token regex now lets an unterminated string run to the end
++       of the body, so no match attempt ever fails and the scan is linear.
++P-SESS per-client-address limits: one address may hold at most max_sessions_per_client open sessions (429 beyond),
++       max_connections_per_client connections in the handler (503 beyond) and twice that many server threads (the
++       accept loop answers 503 beyond), so one client can no longer fill the session table or take every slot.
++
++Every test here fails on the pre-round-4b tree (/srv/tgos-lab/snap/pre-r4b-20261204; counterfactual run in
++evidence/fixes/round4b/protocol/counterfactual-pre-r4b.txt). New names are looked up inside the tests, so that run
++fails test by test rather than at collection. Simulated: the TPM (test_protocol_hardening.QNTPM). DV-R07 (the boot
++snapshot waits for plymouth) is tested with the other packaging tests in test_dashboard_packaging.py.
++"""
++from __future__ import annotations
++
++import base64
++import json
++import os
++import random
++import socket
++import subprocess
++import sys
++import threading
++import time
++from pathlib import Path
++
++import pytest
++
++import test_protocol_hardening as ph
++from tgos import cli
++from tgos.evidence import derive_nonce
++from tgos.tpm import ekcert
++from tgos.verifier import service
++
++BS, QT = b"\\", b'"'
++
++
++def _b64(b: bytes) -> str:
++    return base64.b64encode(b).decode()
++
++
++# =====================================================================================================================
++# DS-1: the pre-scan is linear for every body
++# =====================================================================================================================
++def crafted(limits, size: int, pairs_first: bool = False) -> bytes:
++    """The reviewer's body (review-summary DS-1): ONE unterminated string holding max_escapes escaped quotes, filler,
++    and max_depth + 1 separate '[]' pairs. It passes every byte gate and forces the depth scan; its depth is 1."""
++    head, tail = QT + (BS + QT) * limits.max_escapes, b"[]" * (limits.max_depth + 1)
++    filler = b"a" * (size - len(head) - len(tail))
++    return tail + head + filler if pairs_first else head + filler + tail
++
++
++# Runs in a child process: a regex scan that holds the GIL cannot be interrupted from inside the test process, but a
++# child can be killed. It times the handler's whole pre-parse step, parse_request_json (pre-scan + json.loads).
++_CHILD = r"""
++import json, sys, time
++sys.dont_write_bytecode = True
++from tgos.verifier import service as svc
++BS, QT = b"\\", b'"'
++def crafted(lim, size, first):
++    head, tail = QT + (BS + QT) * lim.max_escapes, b"[]" * (lim.max_depth + 1)
++    filler = b"a" * (size - len(head) - len(tail))
++    return tail + head + filler if first else head + filler + tail
++S, E = svc.SESSION_LIMITS, svc.EVIDENCE_LIMITS
++for name, lim, first in (("session", S, False), ("session-pairs-first", S, True), ("evidence", E, False)):
++    raw = crafted(lim, lim.max_bytes, first)
++    t = time.perf_counter()
++    try:
++        svc.parse_request_json(raw, lim)
++        outcome = "parsed"
++    except svc.VerifierError as exc:
++        outcome = str(exc)[:120]
++    print(json.dumps({"case": name, "bytes": len(raw), "seconds": time.perf_counter() - t, "outcome": outcome}),
++          flush=True)
++"""
++
++
++def test_ds1_crafted_bodies_at_the_endpoint_limits_are_refused_in_linear_time():
++    src = Path(service.__file__).resolve().parents[2]          # the tree under test (also for counterfactual runs)
++    env = dict(os.environ, PYTHONPATH=str(src), PYTHONDONTWRITEBYTECODE="1")
++    try:
++        out = subprocess.run([sys.executable, "-c", _CHILD], capture_output=True, text=True, env=env, timeout=30)
++    except subprocess.TimeoutExpired as exc:
++        partial = exc.stdout.decode() if isinstance(exc.stdout, bytes) else exc.stdout
++        pytest.fail(f"the pre-scan of the crafted bodies did not finish within 30 s (super-linear); done: {partial!r}")
++    assert out.returncode == 0, out.stderr[-2000:]
++    rows = {r["case"]: r for r in map(json.loads, out.stdout.splitlines())}
++    assert set(rows) == {"session", "session-pairs-first", "evidence"}
++    assert rows["session"]["bytes"] == service.MAX_SESSION_BODY and rows["evidence"]["bytes"] == service.MAX_BODY
++    bound = {"session": 1.0, "session-pairs-first": 1.0, "evidence": 5.0}      # measured: 0.003 s, 0.003 s, 0.09 s
++    for case, row in rows.items():
++        assert row["seconds"] < bound[case], row                   # round 4: ~10 s, ~10 s, hours (GIL held)
++        assert "not valid JSON" in row["outcome"], row             # refused by json.loads, never parsed
++    assert "Unterminated string" in rows["session"]["outcome"] and "Unterminated string" in rows["evidence"]["outcome"]
++
++
++def oracle_problem(raw: bytes, limits) -> str | None:
++    """Independent reference for json_body_problem(): the byte gates in the documented order, then the nesting depth
++    by a byte state machine (no regex). A string runs to the next unescaped '"', or to the end of the body."""
++    if len(raw) > limits.max_bytes:
++        return "bytes"
++    if not raw.isascii():
++        return "ascii"
++    if max(raw.count(b"[") + raw.count(b"{"), raw.count(b"]") + raw.count(b"}")) > limits.max_containers:
++        return "containers"
++    if raw.count(b",") + raw.count(b":") > limits.max_items:
++        return "items"
++    if raw.count(QT) > limits.max_quotes:
++        return "quotes"
++    if raw.count(BS) > limits.max_escapes:
++        return "escapes"
++    depth, i, in_string = 0, 0, False
++    while i < len(raw):
++        c = raw[i]
++        if in_string:
++            if c == 0x5C:
++                i += 2
++                continue
++            in_string = c != 0x22
++        elif c == 0x22:
++            in_string = True
++        elif c in (0x5B, 0x7B):
++            depth += 1
++            if depth > limits.max_depth:
++                return "depth"
++        elif c in (0x5D, 0x7D):
++            depth -= 1
++        i += 1
++    return None
++
++
++_KINDS = (("bytes", "exceeds the limit"), ("ascii", "ASCII"), ("containers", "arrays/objects"), ("items", "keys/values"),
++          ("quotes", "JSON strings"), ("escapes", "escape sequences"), ("depth", "nested deeper"))
++
++
++def problem_kind(problem: str | None) -> str | None:
++    return None if problem is None else next((k for k, needle in _KINDS if needle in problem), problem)
++
++
++def json_depth(o) -> int:
++    if isinstance(o, (list, dict)):
++        return 1 + max((json_depth(x) for x in (o.values() if isinstance(o, dict) else o)), default=0)
++    return 0
++
++
++def ds1_corpus(seed: int = 20261204, n: int = 1500) -> list[bytes]:
++    rnd = random.Random(seed)
++
++    def value(depth: int):
++        r = rnd.random()
++        if depth <= 0 or r < 0.25:
++            return rnd.choice([7, None, True, "".join(rnd.choice('a[]{}"\\,: ') for _ in range(rnd.randint(0, 8)))])
++        if r < 0.6:
++            return [value(depth - 1) for _ in range(rnd.randint(0, 3))]
++        return {rnd.choice(['k', '"', '[', '\\']): value(depth - 1) for _ in range(rnd.randint(0, 3))}
++
++    out = [b"", QT, BS, QT + BS, b'"\\"', b'"\\\\"', b'["\\"]', b'"[[[[', b'[[[["', b'[[[["]]]]', b"[" * 12 + QT]
++    for _ in range(n):
++        doc = json.dumps(value(rnd.randint(0, 12))).encode()
++        k = rnd.randint(0, len(doc))
++        out += [doc, doc[:k], doc[:k] + QT + doc[k:], doc[:k] + BS + doc[k:], doc + BS, QT + doc,
++                bytes(rnd.choice(b'ab[]{}",:\\ ') for _ in range(rnd.randint(0, 40)))]
++    return out
++
++
++def test_ds1_prescan_agrees_with_an_independent_byte_state_machine():
++    """Same answer as the oracle on every body (valid JSON, truncated, stray quotes and backslashes, byte soup); and
++    never lets json.loads build a structure deeper than max_depth. The round-4 regex disagreed on bodies with an
++    unterminated string (it counted the brackets inside it)."""
++    wide = service.JsonLimits("wide", 1 << 30, 3, 1 << 30, 1 << 30, 1 << 30, 1 << 30)    # only the depth decides
++    tight = service.JsonLimits("tight", 1 << 20, 2, 40, 1 << 20, 1 << 20, 4)
++    corpus = ds1_corpus()
++    differences, deep_valid = [], 0
++    for raw in corpus:
++        try:
++            obj, valid = json.loads(raw), True
++        except ValueError:
++            obj, valid = None, False
++        for limits in (service.SESSION_LIMITS, service.EVIDENCE_LIMITS, wide, tight):
++            got = service.json_body_problem(raw, limits)
++            if problem_kind(got) != oracle_problem(raw, limits):
++                differences.append((limits.name, raw[:60], got, oracle_problem(raw, limits)))
++            if valid and json_depth(obj) > limits.max_depth:
++                deep_valid += 1
++                assert got is not None, (limits.name, raw[:80])       # never None for a deeper valid document
++    assert differences == []
++    assert deep_valid > 500                                            # the safety check above is not vacuous
++
++
++@pytest.fixture
++def live(tmp_path):
++    tpm = ph.QNTPM(tmp_path / "t")
++    v = ph.verifier_for(tpm, tmp_path / "state", qualified_signer="enforce")
++    httpd, port = ph._server(service.make_handler(v), service.VerifierHTTPServer, max_threads=40)
++    yield tpm, v, port
++    httpd.shutdown()
++    httpd.server_close()
++
++
++def http(port: int, method: str, path: str, body: bytes = b"", source: str | None = None,
++         timeout: float = 60) -> tuple[int, dict, dict]:
++    """One request from `source` (any 127.x.y.z address reaches the loopback listener; the verifier sees that address).
++    Returns (status, headers, JSON body)."""
++    sock = socket.create_connection(("127.0.0.1", port), timeout=timeout,
++                                    source_address=(source, 0) if source else None)
++    try:
++        sock.sendall(f"{method} {path} HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n"
++                     f"Content-Length: {len(body)}\r\n\r\n".encode() + body)
++        data = b""
++        while chunk := sock.recv(65536):
++            data += chunk
++    finally:
++        sock.close()
++    head, _, rest = data.partition(b"\r\n\r\n")
++    lines = head.decode(errors="replace").split("\r\n")
++    headers = dict(line.split(": ", 1) for line in lines[1:] if ": " in line)
++    return int(lines[0].split(" ", 2)[1]), headers, json.loads(rest or b"{}")
++
++
++def test_ds1_one_crafted_session_request_no_longer_freezes_the_verifier(live):
++    """The reviewer's live repro (s1_live: one unauthenticated 1 MiB POST /v1/sessions answered after 9.98 s, /healthz
++    stalled 9.68 s) through the real HTTP handler: refused at once, and /healthz is answered meanwhile."""
++    _, v, port = live
++    result = {}
++
++    def attack():
++        t = time.monotonic()
++        result["code"], _, result["doc"] = http(port, "POST", "/v1/sessions", crafted(service.SESSION_LIMITS,
++                                                                                     service.MAX_SESSION_BODY))
++        result["seconds"] = time.monotonic() - t
++
++    t = threading.Thread(target=attack)
++    t.start()
++    time.sleep(0.05)
++    t0 = time.monotonic()
++    assert http(port, "GET", "/healthz")[0] == 200
++    healthz = time.monotonic() - t0
++    t.join(timeout=60)
++    assert result["code"] == 400 and "Unterminated string" in result["doc"]["error"]
++    assert result["seconds"] < 2.0, result["seconds"]            # round 4: ~10 s
++    assert healthz < 1.0, healthz                                  # round 4: stalled for the whole scan
++
++
++# =====================================================================================================================
++# P-SESS: per-client-address limits
++# =====================================================================================================================
++def test_client_key_is_an_ipv4_address_or_an_ipv6_slash_64():
++    key = service.client_key
++    assert key("203.0.113.7") == "203.0.113.7" and key("203.0.113.8") == "203.0.113.8"
++    assert key("2001:db8:1:2:aaaa::1") == key("2001:db8:1:2:ffff:ffff:ffff:ffff") == "2001:db8:1:2::/64"
++    assert key("2001:db8:1:3::1") == "2001:db8:1:3::/64"                     # the next /64 is another client
++    assert key("::ffff:203.0.113.7") == "203.0.113.7"                        # IPv4-mapped = the IPv4 address
++    assert key("fe80::1%eth0") == "fe80::/64" and key("::1") == "::/64"
++    assert key(None) is None and key("not-an-address") == "not-an-address"
++
++
++def _req(tpm) -> dict:
++    return {"ek_public": _b64(tpm.ek_public), "ak_public": _b64(tpm.ak_public), "ek_certificate": _b64(tpm.ek_cert_der)}
++
++
++def test_one_client_address_can_no_longer_fill_the_session_table(tmp_path):
++    """The prover's session_cap_lockout.py (round 4): one client with an EK certificate that chains to NO anchor filled
++    all 1,024 slots and the honest TPM was refused. Now that client stops at MAX_SESSIONS_PER_CLIENT (64) with
++    VerifierClientLimit (HTTP 429), other addresses are served, and the global cap still holds across addresses."""
++    honest = ph.QNTPM(tmp_path / "h")
++    attacker = ph.QNTPM(tmp_path / "a")                            # its EK CA is not a trust anchor of the verifier
++    v = ph.verifier_for(honest, tmp_path / "state")
++    assert (v.max_open_sessions, v.max_sessions_per_client) == (1024, 64)
++    for _ in range(64):
++        assert v.create_session(_req(attacker), client="203.0.113.7")["ek_certificate"]["ok"] is False
++    with pytest.raises(service.VerifierClientLimit, match=r"from this client address \(203\.0\.113\.7\): 64 \(max 64"):
++        v.create_session(_req(attacker), client="203.0.113.7")
++    assert v.create_session(_req(honest), client="198.51.100.9")["ek_certificate"]["ok"] is True
++    assert len(v.sessions) == 65
++    small = ph.verifier_for(honest, tmp_path / "s2", max_open_sessions=4, max_sessions_per_client=2)
++    for client in ("192.0.2.1", "192.0.2.1", "192.0.2.2", "192.0.2.2"):
++        small.create_session(_req(honest), client=client)
++    with pytest.raises(service.VerifierBusy, match="4 open sessions") as exc:   # global cap: 503, not 429
++        small.create_session(_req(honest), client="192.0.2.3")
++    assert not isinstance(exc.value, service.VerifierClientLimit)
++
++
++def test_honest_attesters_behind_one_address_keep_working(tmp_path):
++    """NAT margin: 64 attestations in progress at once behind ONE address all get sessions; finished (used) sessions
++    free their slots at once, so a NAT that completes its attestations is never locked out."""
++    tpm = ph.QNTPM(tmp_path / "t")
++    v = ph.verifier_for(tpm, tmp_path / "state", qualified_signer="enforce")
++    nat = "192.0.2.10"
++    opened = []
++    for _ in range(64):
++        sess = v.create_session(_req(tpm), client=nat)
++        opened.append((sess["session_id"], tpm.activate_credential(base64.b64decode(sess["credential"]))))
++    with pytest.raises(service.VerifierClientLimit):
++        v.create_session(_req(tpm), client=nat)
++    for sid, secret in opened[:3]:                                  # three of them finish their attestation
++        r = v.appraise(sid, ph.body(tpm, sid, derive_nonce(sid, secret)))
++        assert r["result"]["session_id"] == sid and r["result"]["quote"]["ok"] is True
++    for _ in range(3):
++        v.create_session(_req(tpm), client=nat)                    # their slots are free again
++    with pytest.raises(service.VerifierClientLimit):
++        v.create_session(_req(tpm), client=nat)
++
++
++def test_the_per_client_session_limit_over_http(tmp_path):
++    """Through the real handler: 429 + Retry-After for the address at its limit, refused before its body is buffered;
++    another address is still served; the audit log records the creating address."""
++    tpm = ph.QNTPM(tmp_path / "t")
++    v = ph.verifier_for(tpm, tmp_path / "state", max_sessions_per_client=3)
++    httpd, port = ph._server(service.make_handler(v), service.VerifierHTTPServer, max_threads=8)
++    try:
++        body = json.dumps(_req(tpm)).encode()
++        for _ in range(3):
++            assert http(port, "POST", "/v1/sessions", body, source="127.0.0.1")[0] == 200
++        code, headers, doc = http(port, "POST", "/v1/sessions", body, source="127.0.0.1")
++        assert code == 429 and headers.get("Retry-After") == "5"
++        assert "too many open sessions from this client address (127.0.0.1): 3 (max 3 per address)" in doc["error"]
++        assert http(port, "POST", "/v1/sessions", body, source="127.0.0.2")[0] == 200
++        created = [json.loads(x) for x in (v.state / "audit.jsonl").read_text().splitlines()
++                   if json.loads(x)["event"] == "session_created"]
++        assert [e["client"] for e in created] == ["127.0.0.1"] * 3 + ["127.0.0.2"]
++        info = http(port, "GET", "/v1/verifier")[2]
++        assert (info["max_sessions_per_client"], info["max_connections_per_client"]) == (3, 8)
++        assert info["client_unit"] == "IPv4 address or IPv6 /64"
++    finally:
++        httpd.shutdown()
++        httpd.server_close()
++
++
++def _stall(port: int, source: str) -> socket.socket:
++    """A connection that sends headers announcing a body and then nothing: it holds its slot until the deadline."""
++    sock = socket.create_connection(("127.0.0.1", port), timeout=10, source_address=(source, 0))
++    sock.sendall(b"POST /v1/sessions HTTP/1.1\r\nHost: x\r\nContent-Length: 100000\r\n\r\n{")
++    return sock
++
++
++def _first_line_and_body(port: int, source: str, request: bytes = b"GET /healthz HTTP/1.0\r\n\r\n") -> tuple[int, str]:
++    sock = socket.create_connection(("127.0.0.1", port), timeout=10, source_address=(source, 0))
++    try:
++        if request:
++            sock.sendall(request)
++        data = b""
++        while chunk := sock.recv(65536):
++            data += chunk
++    except OSError:
++        pass
++    finally:
++        sock.close()
++    head, _, rest = data.partition(b"\r\n\r\n")
++    return int(head.split(b" ", 2)[1]), rest.decode(errors="replace")
++
++
++def test_one_client_address_cannot_take_every_connection_slot(tmp_path):
++    """verifier-10 left 'one client can hold all 16 slots'. Now one address holds at most max_connections_per_client
++    of them; its next connection gets 503 'from this client address' and other addresses are still served."""
++    v = service.Verifier(ekcert.TrustStore(), ph.WK, tmp_path / "state", max_connections=4,
++                         max_connections_per_client=2)
++    httpd, port = ph._server(service.make_handler(v), service.VerifierHTTPServer, max_threads=16)
++    held = []
++    try:
++        held = [_stall(port, "127.0.0.1") for _ in range(2)]
++        assert ph._wait(lambda: v._client_connections.get("127.0.0.1") == 2)
++        code, text = _first_line_and_body(port, "127.0.0.1")
++        assert code == 503 and "from this client address" in text
++        assert v.http_slots._value == 2                            # the refused one never took a global slot
++        assert _first_line_and_body(port, "127.0.0.2")[0] == 200
++        for sock in held:
++            sock.close()
++        assert ph._wait(lambda: "127.0.0.1" not in v._client_connections and v.http_slots._value == 4)
++        assert _first_line_and_body(port, "127.0.0.1")[0] == 200
++    finally:
++        for sock in held:
++            sock.close()
++        httpd.shutdown()
++        httpd.server_close()
++
++
++def test_a_connection_flood_from_one_address_leaves_threads_for_the_others(tmp_path):
++    """The accept loop gives one address at most max_threads_per_client threads (serve(): twice its connection slots);
++    beyond that it answers 503 itself, so a flood from one address no longer exhausts the threads of everyone."""
++    v = service.Verifier(ekcert.TrustStore(), ph.WK, tmp_path / "state", max_connections=8)
++    httpd, port = ph._server(service.make_handler(v), service.VerifierHTTPServer, max_threads=6,
++                             max_threads_per_client=3)
++    held = []
++    try:
++        held = [_stall(port, "127.0.0.1") for _ in range(3)]
++        assert ph._wait(lambda: httpd._client_threads.get("127.0.0.1") == 3)
++        code, text = _first_line_and_body(port, "127.0.0.1", request=b"")      # answered by the accept loop
++        assert code == 503 and "from this client address" in text
++        assert httpd._client_threads.get("127.0.0.1") == 3
++        assert _first_line_and_body(port, "127.0.0.2")[0] == 200
++        for sock in held:
++            sock.close()
++        assert ph._wait(lambda: not httpd._client_threads and v.http_slots._value == 8)
++    finally:
++        for sock in held:
++            sock.close()
++        httpd.shutdown()
++        httpd.server_close()
++
++
++def test_serve_gives_each_address_twice_its_connection_slots_in_threads(tmp_path, monkeypatch):
++    built = {}
++
++    class Recorder:
++        def __init__(self, address, handler, max_threads, max_threads_per_client=None):
++            built.update(max_threads=max_threads, max_threads_per_client=max_threads_per_client)
++
++        def serve_forever(self):
++            return None
++
++    monkeypatch.setattr(service, "VerifierHTTPServer", Recorder)
++    v = service.Verifier(ekcert.TrustStore(), ph.WK, tmp_path / "state")
++    service.serve(v, "127.0.0.1", 0)
++    assert built == {"max_threads": 2 * 16 + 8, "max_threads_per_client": 2 * 8}
++
++
++def test_verifier_cli_passes_the_per_client_limits(tmp_path, monkeypatch):
++    seen = []
++    monkeypatch.setattr(service, "serve", lambda v, host, port: seen.append(v))
++    assert cli.main(["verifier", "--state", str(tmp_path / "a")]) == 0
++    assert (seen[0].max_sessions_per_client, seen[0].max_connections_per_client) == (64, 8)
++    assert cli.main(["verifier", "--state", str(tmp_path / "b"), "--max-sessions-per-client", "1024",
++                     "--max-connections-per-client", "99"]) == 0
++    assert (seen[1].max_sessions_per_client, seen[1].max_connections_per_client) == (1024, 16)   # capped at global
++    with pytest.raises(ValueError, match="at least 1"):
++        service.Verifier(ekcert.TrustStore(), ph.WK, tmp_path / "c", max_sessions_per_client=0)
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/data/reference/shim-allowlist.json repo/data/reference/shim-allowlist.json
+--- snap/pre-r4b-20261204/data/reference/shim-allowlist.json	2026-12-04 08:21:41.183794900 -0600
++++ repo/data/reference/shim-allowlist.json	2026-12-04 13:07:46.275604900 -0600
+@@ -83,7 +83,14 @@
+         "evidence/keys/logs/almalinux-10-shim-x64.log",
+         "evidence/keys/logs/almalinux-10-shim-x64-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "c84e8605b1b2f69d7f09dbc09aebffba0fa4beb1a50f87f60b08876be05cd884",
+@@ -157,7 +164,14 @@
+         "evidence/keys/logs/almalinux-8-shim-x64.log",
+         "evidence/keys/logs/almalinux-8-shim-x64-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "c84e8605b1b2f69d7f09dbc09aebffba0fa4beb1a50f87f60b08876be05cd884",
+@@ -240,7 +254,14 @@
+         "evidence/keys/logs/almalinux-9-shim-x64.log",
+         "evidence/keys/logs/almalinux-9-shim-x64-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "80a66d53a945d2286fcadd780fae1c225aa732079cd67b5225dc78aaab4e2ff8",
+@@ -282,7 +303,14 @@
+         "evidence/keys/logs/debian-bookworm-shim-signed.log",
+         "evidence/keys/logs/debian-bookworm-shim-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "f4166948f7adafa71e45c7ca5d30d97f78f382ecf1e3c8e4767b1ec1770cd52f",
+@@ -324,7 +352,14 @@
+         "evidence/keys/logs/debian-trixie-shim-signed.log",
+         "evidence/keys/logs/debian-trixie-shim-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f",
+@@ -415,6 +450,13 @@
+           ],
+           "retrieved": "2026-12-04"
+         }
++      ],
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
+       ]
+     },
+     {
+@@ -475,7 +517,14 @@
+         "evidence/keys/logs/rocky-10-shim-x64.log",
+         "evidence/keys/logs/rocky-10-shim-x64-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "147250b3fd0ef9e4079004e768a59aaa47b87bcc99e971ff4ea52acc93380417",
+@@ -526,7 +575,14 @@
+         "evidence/keys/logs/rocky-8-shim-x64.log",
+         "evidence/keys/logs/rocky-8-shim-x64-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "ac49fc8b833c3dfad02540e07fe1bb8bf0c38648883bfce0cf06b0ecff6e8dec",
+@@ -592,7 +648,14 @@
+         "evidence/keys/logs/rocky-9-shim-x64.log",
+         "evidence/keys/logs/rocky-9-shim-x64-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "724de6844dd0fe618ba5776c7bca0728be38a6544e24e44ef259b987b7abce80",
+@@ -640,7 +703,14 @@
+         "evidence/keys/logs/ubuntu-noble-shim-signed.log",
+         "evidence/keys/logs/ubuntu-noble-shim-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "dbffd70a2c43fd2c1931f18b8f8c08c5181db15f996f747dfed34def52fad036",
+@@ -680,7 +750,12 @@
+         "evidence/keys/logs/ubuntu-noble-shim-signed.log",
+         "evidence/keys/logs/ubuntu-noble-shim-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState"
++      ]
+     },
+     {
+       "authenticode_sha256": "5fdb237be3eaad02622da4cc0945e1578eea8dfc981ac351b80bd95687649602",
+@@ -721,7 +796,14 @@
+         "evidence/keys/logs/ubuntu-stonking-shim-signed.log",
+         "evidence/keys/logs/ubuntu-resolute-shim-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "98a7fb4df6de7e9c57602d7599dc56d5c84685bf61862cdc4fbf8c58ae4367b5",
+@@ -770,7 +852,14 @@
+         "evidence/keys/logs/ubuntu-stonking-shim-signed.log",
+         "evidence/keys/logs/ubuntu-resolute-shim-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "dbffd70a2c43fd2c1931f18b8f8c08c5181db15f996f747dfed34def52fad036",
+@@ -811,7 +900,12 @@
+         "evidence/keys/logs/ubuntu-stonking-shim-signed.log",
+         "evidence/keys/logs/ubuntu-resolute-shim-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState"
++      ]
+     },
+     {
+       "authenticode_sha256": "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f",
+@@ -870,7 +964,14 @@
+       "logs": [
+         "evidence/keys/logs/ublue-bazzite.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "07797e52548d05cef15d100980e48acb4109f103375b4088ffcfe759beb107d1",
+@@ -912,7 +1013,14 @@
+         "evidence/keys/logs/opensuse-tumbleweed-shim.log",
+         "evidence/keys/logs/opensuse-tumbleweed-shim-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "a6e3c502d07ac562042c6d4e223b5bfc26bd75bb9489691b5ab5ecb0681d9863",
+@@ -954,7 +1062,14 @@
+         "evidence/keys/logs/opensuse-tumbleweed-shim.log",
+         "evidence/keys/logs/opensuse-tumbleweed-shim-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "f327bfe0e31193974df9fa68b621a2c87d154ef2986059ce16fc6d0bd7537a96",
+@@ -994,7 +1109,14 @@
+         "evidence/keys/logs/opensuse-leap-15.6-shim.log",
+         "evidence/keys/logs/opensuse-leap-15.6-shim-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "761abe18b1fb57a2c6afdf6d2849eb86da4504718973cd5046a975df581a1c80",
+@@ -1036,7 +1158,14 @@
+         "evidence/keys/logs/opensuse-leap-16.0-shim.log",
+         "evidence/keys/logs/opensuse-leap-16.0-shim-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     },
+     {
+       "authenticode_sha256": "d42f13eb5cb2d2a6166351755f77b2d9311141d94b17f3ca9ffc51412134479c",
+@@ -1078,7 +1207,14 @@
+         "evidence/keys/logs/opensuse-leap-16.0-shim.log",
+         "evidence/keys/logs/opensuse-leap-16.0-shim-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "pcr14_log": [
++        "MokList",
++        "MokListX",
++        "MokSBState",
++        "MokListTrusted",
++        "MokPolicy"
++      ]
+     }
+   ]
+ }
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/tools/refvalues.py repo/tools/refvalues.py
+--- snap/pre-r4b-20261204/tools/refvalues.py	2026-12-04 08:21:23.554884600 -0600
++++ repo/tools/refvalues.py	2026-12-04 13:07:00.230146600 -0600
+@@ -29,6 +29,11 @@
+                            # holds a listed shim build, and record each whose Authenticode signature verifies under a
+                            # vendor CA that this shim build embeds (so this shim accepts it) with that shim's entry
+                            # (the entry whose package_url is URL)
++  refvalues.py add-pcr14 --root DIR [--root DIR ...] [--allowlist FILE]
++                           # round 4b (M1): record each listed build's PCR 14 log order ("pcr14_log": the MOK state
++                           # variables it logs into PCR 14, read from the binary's mok_state_variable_data[] table) from
++                           # a copy of the build under a root (file path, SHA-256 and Authenticode digest must match);
++                           # add-package records it for new builds and `verify --root` re-reads it
+ 
+ Authenticode digest (Microsoft "Windows Authenticode Portable Executable Signature Format", EDK2 HashPeImage):
+   1. hash the headers up to SizeOfHeaders, skipping OptionalHeader.CheckSum and the Certificate Table data directory
+@@ -395,6 +400,10 @@
+             info["vendor_certs"].append({"owner_guid": c["owner"], "subject": cert.subject.rfc4514_string(),
+                                          "spki_sha256": fp, "cert_sha256": hashlib.sha256(c["der"]).hexdigest(),
+                                          "wellknown_id": k.id if k else None})
++        try:                                     # round 4b (M1): what this build logs into PCR 14, read from its table
++            info["pcr14_log"] = shim_pcr14_log(data)
++        except (ValueError, AuthenticodeError, struct.error):
++            pass
+     return info
+ 
+ 
+@@ -448,6 +457,144 @@
+     return found
+ 
+ 
++# --- shim's PCR 14 log order (round 4b, M1) ---------------------------------------------------------------------------
++# shim logs its MOK state into PCR 14 in the order of its table mok_state_variable_data[] (mok.c): every entry whose flags
++# include MOK_VARIABLE_LOG and whose .pcr is 14, each only when the variable has data on that boot (import_mok_state ->
++# import_one_mok_state -> maybe_mirror_one_mok_variable -> mirror_one_mok_variable -> tpm_log_event(): EV_IPL, digest =
++# SHA-256 of the variable data, event data = the ASCII name). The table is read from the BINARY, so the PCR 14 grammar
++# (policy/measured.py) accepts what the build that ran actually logs, not what a source version suggests. Layouts of
++# struct mok_state_variable on x86-64 (pointers and UINTN 8 bytes; name8 is always the 2nd member):
++#   shim 15.4         name, name8, rtname, rtname8, guid, data, data_size, categorize_addend, addend, addend_size,
++#                     build_cert, build_cert_size; u32 yes_attr, no_attr, flags; UINTN pcr; state        -> 128 bytes
++#   shim 15.5 - 15.8  + user_cert, user_cert_size before build_cert                                      -> 144 bytes
++#   shim 16.x         + format (mok_variable_format_helper_t *) at the end                               -> 152 bytes
++# (sources: rhboot/shim 15.4 mok.c, 15.8 and 16.1 include/mok.h; evidence/fixes/round4b/bootpath/fetch_sources.log).
++MOK_VARIABLE_MEASURE = 0x04
++MOK_VARIABLE_LOG = 0x08
++MOK_TABLE_LAYOUTS = {128: (104, 112), 144: (120, 128), 152: (120, 128)}   # entry size -> (flags offset, pcr offset)
++
++
++def _pe_map(data: bytes) -> tuple[int, list[tuple[int, int, int, int]]]:
++    """(ImageBase, [(VirtualAddress, VirtualSize, PointerToRawData, SizeOfRawData)]) of a PE32+ image."""
++    pe_layout(data)                                            # validates the headers (raises AuthenticodeError)
++    pe = struct.unpack_from("<I", data, 0x3C)[0]
++    nsec, opt_size = struct.unpack_from("<H", data, pe + 6)[0], struct.unpack_from("<H", data, pe + 20)[0]
++    opt = pe + 24
++    if struct.unpack_from("<H", data, opt)[0] != 0x20B:
++        raise AuthenticodeError("not a PE32+ image")
++    base = struct.unpack_from("<Q", data, opt + 24)[0]
++    secs = [struct.unpack_from("<IIII", data, opt + opt_size + 40 * i + 8) for i in range(nsec)]
++    return base, [(va, vsize, rptr, rsize) for vsize, va, rsize, rptr in secs]
++
++
++def _va_offset(base: int, secs, va: int) -> int | None:
++    rva = va - base
++    for sva, _vsize, rptr, rsize in secs:
++        if sva <= rva < sva + rsize:
++            return rptr + rva - sva
++    return None
++
++
++def _offset_va(base: int, secs, off: int) -> int | None:
++    for sva, _vsize, rptr, rsize in secs:
++        if rptr <= off < rptr + rsize:
++            return base + sva + off - rptr
++    return None
++
++
++def shim_mok_table(data: bytes) -> list[dict]:
++    """[{"name", "flags", "pcr"}] of the shim binary's mok_state_variable_data[] in table order. The table is located by
++    the entry whose name8 points to "MokList" and whose name points to L"MokList"; its entry size is the distance to the
++    entry whose name8 is "MokListX" and must be a known layout; every entry is cross-checked (its UCS-2 name equals its
++    ASCII name8, pcr <= 23). Raises ValueError when no table with a known layout is found (fail closed)."""
++    data = bytes(data)
++    base, secs = _pe_map(data)
++
++    def ascii_at(va: int) -> str | None:
++        off = _va_offset(base, secs, va)
++        if off is None:
++            return None
++        end = data.find(b"\0", off)
++        return data[off:end].decode("ascii") if end > off and data[off:end].isascii() else None
++
++    def ucs2_is(va: int, text: str) -> bool:
++        off = _va_offset(base, secs, va)
++        want = (text + "\0").encode("utf-16-le")
++        return off is not None and data[off:off + len(want)] == want
++
++    tables = []
++    pos = data.find(b"MokList\0")
++    while pos >= 0:
++        va = _offset_va(base, secs, pos)
++        ref = data.find(struct.pack("<Q", va)) if va is not None else -1
++        while ref >= 8:
++            start = ref - 8                                     # name8 is the 2nd member
++            if ucs2_is(struct.unpack_from("<Q", data, start)[0], "MokList"):
++                for size, (flags_off, pcr_off) in MOK_TABLE_LAYOUTS.items():
++                    if start + size + 16 <= len(data) and ascii_at(struct.unpack_from("<Q", data, start + size + 8)[0]) == "MokListX":
++                        tables.append((start, size, flags_off, pcr_off))
++            ref = data.find(struct.pack("<Q", va), ref + 1)
++        pos = data.find(b"MokList\0", pos + 1)
++    if len({t[:2] for t in tables}) != 1:
++        raise ValueError(f"no single MOK state table with a known layout ({len(tables)} candidates)")
++    start, size, flags_off, pcr_off = tables[0]
++    rows = []
++    for k in range(64):
++        s = start + k * size
++        if s + size > len(data):
++            break
++        name_ptr = struct.unpack_from("<Q", data, s)[0]
++        if name_ptr == 0:
++            return rows
++        name8 = ascii_at(struct.unpack_from("<Q", data, s + 8)[0])
++        flags, pcr = struct.unpack_from("<I", data, s + flags_off)[0], struct.unpack_from("<Q", data, s + pcr_off)[0]
++        if not name8 or not ucs2_is(name_ptr, name8) or pcr > 23:
++            raise ValueError(f"MOK state table entry {k} does not decode as a {size}-byte entry")
++        rows.append({"name": name8, "flags": flags, "pcr": pcr})
++    raise ValueError("MOK state table without a terminating entry")
++
++
++def shim_pcr14_log(data: bytes) -> list[str]:
++    """The MOK state variables this shim build logs into PCR 14, in its order (each only when the variable has data)."""
++    return [r["name"] for r in shim_mok_table(data) if r["flags"] & MOK_VARIABLE_LOG and r["pcr"] == 14]
++
++
++def cmd_add_pcr14(args) -> None:
++    """Record every listed build's PCR 14 log order ("pcr14_log"), read from a copy of its binary under a --root: the
++    allowlist's own file path, file SHA-256 and Authenticode digest must all match. A build without such a copy keeps
++    what it has (no field = the PCR 14 grammar accepts nothing optional for it: fail closed)."""
++    path = Path(args.allowlist)
++    doc = _read(path)
++    changed = 0
++    for e in doc["entries"]:
++        orders = set()
++        for root in args.root:
++            for f in e["files"]:
++                p = Path(root) / f["path"].lstrip("/")
++                if not p.is_file() or p.is_symlink():
++                    continue
++                data = p.read_bytes()
++                if hashlib.sha256(data).hexdigest() != f["sha256"] or authenticode_digest(data).hex() != e["authenticode_sha256"]:
++                    continue
++                try:
++                    orders.add(tuple(shim_pcr14_log(data)))
++                except ValueError as exc:
++                    print(f"SKIP {p}: {exc}")
++        if len(orders) > 1:
++            sys.exit(f"{e['authenticode_sha256']}: copies of one build disagree: {sorted(orders)}")
++        if not orders:
++            print(f"NONE {e['authenticode_sha256'][:16]}... {e['distro']} {e['release']} {e['version']}: no matching copy")
++            continue
++        order = list(orders.pop())
++        changed += e.get("pcr14_log") != order
++        e["pcr14_log"] = order
++        print(f"PCR14 {e['authenticode_sha256'][:16]}... {e['distro']} {e['release']} {e['version']}: {', '.join(order)}")
++    if changed:
++        doc["updated"] = args.retrieved
++    _write(path, doc)
++    print(f"{changed} entr{'y' if changed == 1 else 'ies'} changed in {path}")
++
++
+ def cmd_add_package(args) -> None:
+     root = Path(args.root)
+     path = Path(args.allowlist)
+@@ -469,6 +616,8 @@
+             "package_url": args.package_url, "package_sha256": args.package_sha256, "package_verified": args.verified,
+             "logs": list(args.log or []), "retrieved": args.retrieved,
+         }
++        if info.get("pcr14_log"):
++            entry["pcr14_log"] = info["pcr14_log"]
+         doc["entries"] = [e for e in doc["entries"] if not (e["authenticode_sha256"] == digest and e["package_url"] == args.package_url)]
+         doc["entries"].append(entry)
+         added += 1
+@@ -792,6 +941,13 @@
+                         problems.append(f"{p}: file sha256 differs from the allowlist")
+                     elif authenticode_digest(data).hex() != e["authenticode_sha256"]:
+                         problems.append(f"{p}: Authenticode digest differs from the allowlist")
++                    elif "pcr14_log" in e:                     # round 4b (M1): re-read the binary's MOK state table
++                        try:
++                            if shim_pcr14_log(data) != e["pcr14_log"]:
++                                problems.append(f"{p}: PCR 14 log order {shim_pcr14_log(data)} differs from the "
++                                                f"allowlist's pcr14_log {e['pcr14_log']}")
++                        except ValueError as exc:
++                            problems.append(f"{p}: pcr14_log listed, but the MOK state table cannot be read: {exc}")
+             cas = {i: c for i, c in vendor_cas().items() if i in shim_vendor_ca_ids(e)}
+             for m in e.get("mokmanager", []):
+                 for f in m.get("files", []):
+@@ -911,6 +1067,10 @@
+     s.set_defaults(fn=cmd_add_package)
+     s = sub.add_parser("verify"); s.add_argument("--allowlist", default=str(DEFAULT_SHIM_ALLOWLIST))
+     s.add_argument("--root", action="append"); s.set_defaults(fn=cmd_verify)
++    s = sub.add_parser("add-pcr14"); s.add_argument("--root", action="append", required=True)
++    s.add_argument("--allowlist", default=str(DEFAULT_SHIM_ALLOWLIST))
++    s.add_argument("--retrieved", default=f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%d}")
++    s.set_defaults(fn=cmd_add_pcr14)
+     args = p.parse_args()
+     args.fn(args)
+ 
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/packaging/dashboard/README.md repo/packaging/dashboard/README.md
+--- snap/pre-r4b-20261204/packaging/dashboard/README.md	2026-12-04 08:37:31.655056800 -0600
++++ repo/packaging/dashboard/README.md	2026-12-04 13:08:57.488799900 -0600
+@@ -10,7 +10,7 @@
+ | Component | Runs as | What it does |
+ |---|---|---|
+ | `tgos-dashboard` (GUI) | the desktop user (unprivileged) | Reads `/run/tgos/status.json` (a fixed path: only a root-owned file that nobody else can write, in a root-owned directory that nobody else can write, is used and labelled "Root status helper"; anything else is refused with an error notice), the attestation result, `games.yaml` and `/etc/tgos/attestation.conf`; re-verifies the attestation signature; renders. Never measures or infers anything itself. `TGOS_RUN_DIR` is ignored unless `--testing-env-run-dir` is given, and data read that way is shown as UNTRUSTED TEST DATA with privileged actions disabled. |
+-| `tgos-status.service` | root (hardened, no network) | `tgos-dashboard-helper status`: runs exactly `tgos status --json` (tgos.status.collectors + tgos.policy.checks) in-process, adds a `meta` block (time, boot id, boot time, TPM reset counter via `tpm2_readclock`, kernel, virtualization) and writes `/run/tgos/status.json` (0644) atomically. Enabled at boot (`multi-user.target`), re-run on demand. |
++| `tgos-status.service` | root (hardened, no network) | `tgos-dashboard-helper status`: runs exactly `tgos status --json` (tgos.status.collectors + tgos.policy.checks) in-process, adds a `meta` block (time, boot id, boot time, TPM reset counter via `tpm2_readclock`, kernel, virtualization) and writes `/run/tgos/status.json` (0644) atomically. Enabled at boot (`multi-user.target`), re-run on demand. The boot run is ordered `After=plymouth-quit-wait.service` (ordering only, no dependency): plymouthd predates the Protected Gaming Mode capability drop and fails PM-2 until the splash ends. Without plymouth the ordering is void. |
+ | `tgos-attest.service` | root | `tgos-dashboard-helper attest`: remote attestation (`tgos.agent.agent.attest`) to `VERIFIER_URL` from `/etc/tgos/attestation.conf`, run record in `/run/tgos/attest-last.json`, then refreshes the snapshot. On demand only. |
+ | polkit rule `50-tgos-dashboard.rules` | polkitd | The user of the **active local** session may `start`/`restart` exactly these two parameterless units without a password. Nothing else. |
+ | polkit action `org.tgos.dashboard.run-tgos` | polkitd | Labels `pkexec <TGOS_BIN> …` (admin authentication, same as polkit's default for pkexec): used for `tgos mode protected|general --reboot`, and as a fallback for `tgos status --json` / `tgos attest` when the units are absent. |
+diff -ruN '--exclude=__pycache__' snap/pre-r4b-20261204/packaging/dashboard/tgos-status.service repo/packaging/dashboard/tgos-status.service
+--- snap/pre-r4b-20261204/packaging/dashboard/tgos-status.service	2026-12-03 22:46:17.396819400 -0600
++++ repo/packaging/dashboard/tgos-status.service	2026-12-04 13:08:29.745216700 -0600
+@@ -4,7 +4,13 @@
+ # Runs `tgos status --json` (tgos.status.collectors + tgos.policy.checks) as root and writes
+ # /run/tgos/status.json (0644) for the unprivileged dashboard. Started at boot and on demand
+ # (`systemctl start tgos-status.service`; a polkit rule lets the active local user do that).
+-After=local-fs.target tpm2.target
++# The boot snapshot waits for the end of the boot splash (review DV-R07): plymouthd starts in the
++# initrd, before Protected Gaming Mode drops CAP_SYS_RAWIO, and keeps it until it exits; PM-2 fails
++# while it runs, so an earlier snapshot showed an honest boot as not met. After= only orders: it
++# pulls nothing in, and nothing plymouth waits for is ordered after this unit, so it cannot
++# deadlock. Without plymouth (not installed or masked) it is void; with plymouth disabled
++# (plymouth.enable=0) `plymouth --wait` returns at once. Run later, the snapshot never waits.
++After=local-fs.target tpm2.target plymouth-quit-wait.service
+ StartLimitIntervalSec=60
+ StartLimitBurst=10
+ 

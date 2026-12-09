@@ -1,0 +1,41 @@
+# round-3 re-run of vfy_verifier/v5_runtime_only.py against the current tree (2026-12-03T23:47:30Z)
+# policy: cc726a0d3bc2  src/tgos/policy/checks.py 49814c1e3ac7  src/tgos/policy/cmdline.py 2fa2686e3062  src/tgos/policy/measured.py 31a781e1ebf0  src/tgos/verifier/service.py 
+
+--- K5-a  no lsm= measured; kernel lacks BPF LSM; honest agent (control)
+   measured lsm= present: False; runtime overrides {'lsm': ['lockdown', 'capability', 'yama', 'selinux', 'landlock']}
+   VERDICT=not_met failing=[]
+   K-5: unknown [runtime] No lsm= on the measured command line; active LSMs lockdown,capability,yama,selinux,landlock (attester-reported, not TPM-bound). Protected Ga
+   signed platform: {'virtualization': 'none', 'kernel': '7.2.11-300.fc45.x86_64', 'os': 'fedora 45'}
+
+--- K5-b  same boot; agent claims 'bpf' in lsm
+   measured lsm= present: False; runtime overrides {'lsm': ['lockdown', 'capability', 'yama', 'selinux', 'landlock', 'bpf']}
+   VERDICT=not_met failing=[]
+   K-5: unknown [runtime] No lsm= on the measured command line; active LSMs lockdown,capability,yama,selinux,landlock,bpf (attester-reported, not TPM-bound). Protecte
+   signed platform: {'virtualization': 'none', 'kernel': '7.2.11-300.fc45.x86_64', 'os': 'fedora 45'}
+
+--- K5-c  measured lsm=...bpf... but CONFIG_BPF_LSM absent (lsm=bpf ignored); agent claims bpf
+   measured lsm= present: True; runtime overrides {'lsm': ['lockdown', 'capability', 'yama', 'selinux', 'landlock', 'bpf']}
+   VERDICT=met failing=[]
+   K-5: pass [measured+attester-reported] Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf requests bpf. Active LSMs lockdown,capability,yama,selinux,landlock,bpf (attes
+   signed platform: {'virtualization': 'none', 'kernel': '7.2.11-300.fc45.x86_64', 'os': 'fedora 45'}
+
+--- K5-d  agent sends empty lsm list
+   measured lsm= present: False; runtime overrides {'lsm': []}
+   VERDICT=not_met failing=[]
+   K-5: unknown [runtime] No lsm= on the measured command line; active LSMs not reported (attester-reported, not TPM-bound). Protected Gaming Mode measures lsm=...,bp
+   signed platform: {'virtualization': 'none', 'kernel': '7.2.11-300.fc45.x86_64', 'os': 'fedora 45'}
+
+--- MB3   agent sends proc_cmdline='' ; virtualization='none' on a VM
+   measured lsm= present: False; runtime overrides {'proc_cmdline': '', 'virtualization': 'none'}
+   VERDICT=not_met failing=[]
+   MB-3: unknown [runtime] The attester reported no usable /proc/cmdline (attester-reported runtime value missing or not text), so the running kernel cannot be compare
+   VIRT-1: unknown [runtime] The attester reports virtualization 'none' (attester-reported, not TPM-bound): not proof of bare metal - a physical TPM can be passed throug
+   signed platform: {'virtualization': 'none', 'kernel': '7.2.11-300.fc45.x86_64', 'os': 'fedora 45'}
+
+--- MB3'  agent sends a mismatching proc_cmdline (kexec) -- control
+   measured lsm= present: False; runtime overrides {'proc_cmdline': 'BOOT_IMAGE=/vmlinuz root=/dev/sda', 'virtualization': 'kvm'}
+   VERDICT=not_met failing=[]
+   MB-3: fail [runtime] Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot; basis: attester-reported /proc/cmdline vs mea
+   VIRT-1: warn [runtime] Running under kvm (attester-reported, not TPM-bound; TPM trust: physical). Results validate software behaviour only; anti-cheat vendors may 
+   signed platform: {'virtualization': 'kvm', 'kernel': '7.2.11-300.fc45.x86_64', 'os': 'fedora 45'}
+# exit code: 0

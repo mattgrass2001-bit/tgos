@@ -1,0 +1,248 @@
+
+=================== [14:43:07Z] code under test (sha256, first 16 hex)
+ee5d62b33c181d58 src/tgos/policy/cmdline.py
+88366638a038de8e src/tgos/policy/checks.py
+5db956c2bb67be29 src/tgos/policy/measured.py
+edc64e6ff00eabdc src/tgos/status/collectors.py
+905b9d375047bdef src/tgos/verifier/service.py
+8ca7ab9bbb0a6f1e src/tgos/agent/agent.py
+a9fdf969a102776f src/tgos/cli.py
+647438325fab09d1 image/files/usr/libexec/tgos/tgos-protected-hardening
+61ad8a9ef967dad0 image/files/usr/libexec/tgos/tgos-protected-sysctl
+893dbfaa99c41807 image/files/usr/lib/systemd/system/tgos-protected-hardening.service
+fb6b8c8366de036f image/files/usr/lib/systemd/system/tgos-protected-selftest.service
+a045715f2d96ee54 image/files/usr/lib/systemd/system/tgos-protected-sysctl.service
+
+=================== [14:43:07Z] no other VM of mine; qemu processes now:
+(none)
+
+=================== [14:43:07Z] start my own verifier on 127.0.0.1:8092 (VIRTUAL trust anchors = lab swtpm CA)
+verifier pid 28200, public key 46519MzWBhE1oWGOFj4bS8mdrXJ2DEbymXD3xIDXSSI=
+
+=================== [14:43:07Z] create + boot fix4-verdict (Fedora-Cloud-Base-Generic-45-1.4 overlay, cloud-init, 4096 MiB, 2 vCPU, SB on, vTPM, VT-d)
+[lab 08:43:08] created VM fix4-verdict at /srv/tgos-lab/vms/fix4-verdict (ssh port 2226)
+[lab 08:43:32] ssh is up after ~9s
+PRETTY_NAME="Fedora Linux 45 (Cloud Edition)"
+systemd-262-3.fc45.x86_64
+kernel-core-7.2.11-300.fc45.x86_64
+
+=================== [14:43:32Z] deploy the tgos package (lab/deploy-tgos.sh) + the image's protected-mode units/scripts, laid out as in the image
+[lab 08:43:40] deployed tgos to fix4-verdict (ALLOW_INSECURE_HTTP=yes set in its /etc/tgos/attestation.conf: lab only)
+tgos-protected-hardening.service -> ../tgos-protected-hardening.service
+tgos-protected-sysctl.service -> ../tgos-protected-sysctl.service
+
+=================== [14:43:41Z] yama-ptrace-enable (Bazzite ships it: /usr/lib/sysctl.d/10-default-yama-scope.conf, kernel.yama.ptrace_scope = 0)
+yama-ptrace-enable-0.197-1.fc45.noarch
+
+=================== [14:43:43Z] add the Protected Gaming Mode entry (lab/guest/add-protected-entry-grubby.sh < data/protected-kargs.conf)
+title Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+options no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+protected entry id: 76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected
+
+=================== [14:43:43Z] A. PROTECTED BOOT, honest (nothing masked): PM-2 must pass locally and remotely
+ssh back after ~16s
+cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+boot_id: ef56a0de-ff46-4c90-b450-f0dc84da6f1b
+PID 1: CapInh:=0000000000000000 CapPrm:=000001fffffdffff CapEff:=000001fffffdffff CapBnd:=000001fffffdffff CapAmb:=0000000000000000 
+this root shell (sudo, started after boot): CapInh:=0000000000000000 CapPrm:=000001fffffdffff CapEff:=000001fffffdffff CapBnd:=000001fffffdffff CapAmb:=0000000000000000 
+usermodehelper/bset: 4294836223 511
+processes in the initial user namespace with CAP_SYS_RAWIO (bit 17) in any set (kernel threads excluded):
+processes in OTHER user namespaces holding bit 17 in CapBnd (must not count): 
+tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active SubState=exited UnitFileState=static Result=success
+tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active SubState=exited UnitFileState=static Result=success
+mask links: 
+/run/tgos/protected-hardening.json: {"schema": "tgos-protected-hardening/2", "result": "ok", "boot_id": "ef56a0de-ff46-4c90-b450-f0dc84da6f1b", "rawio_holders": [], "problems": [], "errors": null, "lock_active": true}
+/run/tgos/protected-sysctl.json: {"schema": "tgos-protected-sysctl/1", "result": "ok", "boot_id": "ef56a0de-ff46-4c90-b450-f0dc84da6f1b", "rawio_holders": null, "problems": null, "errors": []}
+sysctls now: ptrace_scope=1 kptr_restrict=1 dmesg_restrict=1 unprivileged_bpf_disabled=1 perf_event_paranoid=2 kexec_load_disabled=1 ldisc_autoload=0
+tgos status --json exit code 3
+verdict: met_on_virtual_tpm failing=[] unverified=[] 
+  MB-1   pass     [measured] Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).
+  MB-2   pass     [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #108). IMA boot_aggregate seal verified
+  K-1    pass     [measured] Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corp
+  K-3    pass     [measured] Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lock
+  K-6    pass     [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  K-9    pass     [runtime] Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).
+  IO-1   pass     [measured+runtime] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and th
+  PM-1   pass     [measured] Measured boot entry marker tgos.mode=protected.
+  PM-2   pass     [runtime] Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and every measured sysctl.* value is in force.
+  TPM-1  warn     [runtime] /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+tgos attest exit code 3 (3 = met only on a virtual TPM)
+verdict: met_on_virtual_tpm failing=[] unverified=[] {'agent_check': 'authenticated', 'hardware_trust': 'virtual'}
+  MB-1   pass     [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+  MB-2   pass     [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #108). IMA boot_aggregate seal verified
+  K-1    pass     [measured] Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corp
+  K-3    pass     [measured] Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lock
+  K-6    pass     [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  K-9    unknown  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).
+  IO-1   pass     [measured+attester-reported] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and th
+  PM-1   pass     [measured] Measured boot entry marker tgos.mode=protected.
+  PM-2   pass     [attester-reported] Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and every measured sysctl.* value is in force. Attester-reported facts can only add a failure: a remote verifier cannot see the running system itself (e.g. an /etc mask).
+  TPM-1  warn     [tpm] EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+remote PM-2 evidence: {"applies": true, "reported": true, "failures": [], "not_reported": []}
+
+=================== [14:44:12Z] A2. Bazzite 'ujust reisub enable' (80-bazzite.just): sysctl.d file + restart systemd-sysctl
+restart rc=0
+ptrace_scope now 1
+tgos status --json exit code 3
+verdict: met_on_virtual_tpm failing=[] unverified=[] 
+  MB-1   pass     [measured] Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).
+  MB-2   pass     [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #108). IMA boot_aggregate seal verified
+  K-1    pass     [measured] Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corp
+  K-3    pass     [measured] Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lock
+  K-6    pass     [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  K-9    pass     [runtime] Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).
+  IO-1   pass     [measured+runtime] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and th
+  PM-1   pass     [measured] Measured boot entry marker tgos.mode=protected.
+  PM-2   pass     [runtime] Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and every measured sysctl.* value is in force.
+  TPM-1  warn     [runtime] /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+
+=================== [14:44:15Z] A3. root lowers the MEASURED kernel.dmesg_restrict and raises dev.tty.ldisc_autoload
+dmesg_restrict=0 ldisc_autoload=1
+tgos status --json exit code 1
+verdict: not_met failing=['PM-2'] unverified=[] 
+  MB-1   pass     [measured] Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).
+  MB-2   pass     [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #108). IMA boot_aggregate seal verified
+  K-1    pass     [measured] Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corp
+  K-3    pass     [measured] Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lock
+  K-6    pass     [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  K-9    warn     [runtime] dmesg_restrict=0 (kernel log open to unprivileged users); dev.tty.ldisc_autoload=1 (unprivileged users can make the kernel load TTY line-discipline modules; Protected Gaming Mode sets 0 at boot). Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=0, dev.tty.ldisc_autoload=1. Changed after boot (the running value is not the measured one): sysctl.kernel.dmesg_restrict: measured 1, running 0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Sco
+  IO-1   pass     [measured+runtime] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and th
+  PM-1   pass     [measured] Measured boot entry marker tgos.mode=protected.
+  PM-2   fail     [runtime] Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): sysctl.kernel.dmesg_restrict: measured 1, running 0 - changed after boot (e.g. `systemctl restart systemd-sysctl` re-applies sysctl.d over it).
+         remediation: Restore the measured sysctl values: sudo systemctl restart tgos-protected-sysctl.service, or reboot.
+  TPM-1  warn     [runtime] /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+
+=================== [14:44:16Z] B. root: systemctl mask tgos-protected-hardening.service (persistent /etc link, covered by no PCR); protected boot
+Created symlink '/etc/systemd/system/tgos-protected-hardening.service' → '/dev/null'.
+ssh back after ~16s
+cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+boot_id: c2f955a4-8f81-438a-b2b1-eef33b8c2f6c
+PID 1: CapInh:=0000000000000000 CapPrm:=000001ffffffffff CapEff:=000001ffffffffff CapBnd:=000001ffffffffff CapAmb:=0000000000000000 
+this root shell (sudo, started after boot): CapInh:=0000000000000000 CapPrm:=000001ffffffffff CapEff:=000001ffffffffff CapBnd:=000001ffffffffff CapAmb:=0000000000000000 
+usermodehelper/bset: 4294967295 511
+processes in the initial user namespace with CAP_SYS_RAWIO (bit 17) in any set (kernel threads excluded):
+  1 systemd (CapPrm)
+  526 systemd-udevd (CapPrm)
+  607 auditd (CapPrm)
+  788 sshd (CapPrm)
+  794 kmscon (CapPrm)
+  795 agetty (CapPrm)
+  804 login (CapPrm)
+  813 systemd (CapBnd)
+  815 (sd-pam) (CapBnd)
+  854 sshd-session (CapPrm)
+  857 sshd-session (CapBnd)
+  858 sudo (CapPrm)
+  881 bash (CapPrm)
+processes in OTHER user namespaces holding bit 17 in CapBnd (must not count): 
+tgos-protected-hardening.service: is-enabled=masked LoadState=masked ActiveState=inactive SubState=dead UnitFileState=masked Result=success
+tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active SubState=exited UnitFileState=static Result=success
+mask links: /etc/systemd/system/tgos-protected-hardening.service -> /dev/null
+/run/tgos/protected-hardening.json: ABSENT
+/run/tgos/protected-sysctl.json: {"schema": "tgos-protected-sysctl/1", "result": "ok", "boot_id": "c2f955a4-8f81-438a-b2b1-eef33b8c2f6c", "rawio_holders": null, "problems": null, "errors": []}
+sysctls now: ptrace_scope=1 kptr_restrict=1 dmesg_restrict=1 unprivileged_bpf_disabled=1 perf_event_paranoid=2 kexec_load_disabled=1 ldisc_autoload=1
+tgos status --json exit code 1
+verdict: not_met failing=['PM-2'] unverified=[] 
+  MB-1   pass     [measured] Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).
+  MB-2   pass     [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #108). IMA boot_aggregate seal verified
+  K-1    pass     [measured] Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corp
+  K-3    pass     [measured] Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lock
+  K-6    pass     [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  K-9    warn     [runtime] dev.tty.ldisc_autoload=1 (unprivileged users can make the kernel load TTY line-discipline modules; Protected Gaming Mode sets 0 at boot). Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=1. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that 
+  IO-1   pass     [measured+runtime] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and th
+  PM-1   pass     [measured] Measured boot entry marker tgos.mode=protected.
+  PM-2   fail     [runtime] Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain type; the kernel's usermode-helper bounding set still contains CAP_SYS_RAWIO (4294967295	511); 14 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 1:systemd, 526:systemd-udevd, 607:auditd, 788:sshd, 794:kmscon, 795:agetty, 804:login, 813:systemd ... - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability); tgos-protected-hardening.service is masked (/etc/systemd/system/tgos-protected-hardening.se
+         remediation: Unmask the units (sudo systemctl unmask tgos-protected-hardening.service tgos-protected-sysctl.service; remove any systemd.mask= from the kernel command line) and reboot into Protected Gaming Mode. Reboot into Protected Gaming Mode and check `systemctl status tgos-protected-hardening.service tgos-protected-sysctl.service` and `journalctl -b -u tgos-protected-hardening.service`.
+  TPM-1  warn     [runtime] /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+tgos attest exit code 1 (3 = met only on a virtual TPM)
+verdict: not_met failing=['PM-2'] unverified=[] {'agent_check': 'authenticated', 'hardware_trust': 'virtual'}
+  MB-1   pass     [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+  MB-2   pass     [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #108). IMA boot_aggregate seal verified
+  K-1    pass     [measured] Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corp
+  K-3    pass     [measured] Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lock
+  K-6    pass     [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  K-9    warn     [runtime] dev.tty.ldisc_autoload=1 (unprivileged users can make the kernel load TTY line-discipline modules; Protected Gaming Mode sets 0 at boot). Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=1. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the g
+  IO-1   pass     [measured+attester-reported] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and th
+  PM-1   pass     [measured] Measured boot entry marker tgos.mode=protected.
+  PM-2   fail     [attester-reported] Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain type; the kernel's usermode-helper bounding set still contains CAP_SYS_RAWIO (4294967295	511); 14 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 1:systemd, 526:systemd-udevd, 607:auditd, 788:sshd, 794:kmscon, 795:agetty, 804:login, 813:systemd ... - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability); tgos-protected-hardening.service is masked (/etc/systemd/system/tgos-protected-hardening.service -> /dev/null). 
+         remediation: Unmask the units (sudo systemctl unmask tgos-protected-hardening.service tgos-protected-sysctl.service; remove any systemd.mask= from the kernel command line) and reboot into Protected Gaming Mode. Reboot into Protected Gaming Mode and check `systemctl status tgos-protected-hardening.service tgos-protected-sysctl.service` and `journalctl -b -u tgos-protected-hardening.service`.
+  TPM-1  warn     [tpm] EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+diff status A -> B:
+verdict met_on_virtual_tpm [] | not_met ['PM-2']
+  K-9: pass -> warn
+  PM-2: pass -> fail
+diff attestation A -> B:
+verdict met_on_virtual_tpm [] | not_met ['PM-2']
+  K-9: unknown -> warn
+  PM-2: pass -> fail
+
+=================== [14:44:46Z] C. unmask; MEASURED variant: append systemd.mask=tgos-protected-hardening.service to the protected entry
+Removed '/etc/systemd/system/tgos-protected-hardening.service'.
+tgos.mode=protected systemd.mask=tgos-protected-hardening.service
+ssh back after ~16s
+cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected systemd.mask=tgos-protected-hardening.service
+boot_id: 3d80c703-9a13-4f90-b179-4a9ed1c60816
+PID 1: CapInh:=0000000000000000 CapPrm:=000001ffffffffff CapEff:=000001ffffffffff CapBnd:=000001ffffffffff CapAmb:=0000000000000000 
+this root shell (sudo, started after boot): CapInh:=0000000000000000 CapPrm:=000001ffffffffff CapEff:=000001ffffffffff CapBnd:=000001ffffffffff CapAmb:=0000000000000000 
+usermodehelper/bset: 4294967295 511
+processes in the initial user namespace with CAP_SYS_RAWIO (bit 17) in any set (kernel threads excluded):
+  1 systemd (CapPrm)
+  535 systemd-udevd (CapPrm)
+  618 auditd (CapPrm)
+  799 sshd (CapPrm)
+  805 kmscon (CapPrm)
+  806 agetty (CapPrm)
+  815 login (CapPrm)
+  824 systemd (CapBnd)
+  826 (sd-pam) (CapBnd)
+  865 sshd-session (CapPrm)
+  868 sshd-session (CapBnd)
+  869 sudo (CapPrm)
+  892 bash (CapPrm)
+processes in OTHER user namespaces holding bit 17 in CapBnd (must not count): 
+tgos-protected-hardening.service: is-enabled=masked-runtime LoadState=masked ActiveState=inactive SubState=dead UnitFileState=masked-runtime Result=success
+tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active SubState=exited UnitFileState=static Result=success
+mask links: /run/systemd/generator.early/tgos-protected-hardening.service -> /dev/null
+/run/tgos/protected-hardening.json: ABSENT
+/run/tgos/protected-sysctl.json: {"schema": "tgos-protected-sysctl/1", "result": "ok", "boot_id": "3d80c703-9a13-4f90-b179-4a9ed1c60816", "rawio_holders": null, "problems": null, "errors": []}
+sysctls now: ptrace_scope=1 kptr_restrict=1 dmesg_restrict=1 unprivileged_bpf_disabled=1 perf_event_paranoid=2 kexec_load_disabled=1 ldisc_autoload=1
+tgos status --json exit code 1
+verdict: not_met failing=['K-6', 'PM-2'] unverified=[] 
+  MB-1   pass     [measured] Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).
+  MB-2   pass     [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #108). IMA boot_aggregate seal verified
+  K-1    pass     [measured] Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corp
+  K-3    pass     [measured] Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lock
+  K-6    fail     [measured] systemd.mask=tgos-protected-hardening.service: masks a unit for this boot (tgos-protected-hardening.service: no IOMMU type lock) - not allowed on the protected entry.
+  K-9    warn     [runtime] dev.tty.ldisc_autoload=1 (unprivileged users can make the kernel load TTY line-discipline modules; Protected Gaming Mode sets 0 at boot). Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=1. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that 
+  IO-1   pass     [measured+runtime] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and th
+  PM-1   pass     [measured] Measured boot entry marker tgos.mode=protected.
+  PM-2   fail     [runtime] Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain type; the kernel's usermode-helper bounding set still contains CAP_SYS_RAWIO (4294967295	511); 14 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 1:systemd, 535:systemd-udevd, 618:auditd, 799:sshd, 805:kmscon, 806:agetty, 815:login, 824:systemd ... - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability); tgos-protected-hardening.service is masked (/run/systemd/generator.early/tgos-protected-har
+         remediation: Unmask the units (sudo systemctl unmask tgos-protected-hardening.service tgos-protected-sysctl.service; remove any systemd.mask= from the kernel command line) and reboot into Protected Gaming Mode. Reboot into Protected Gaming Mode and check `systemctl status tgos-protected-hardening.service tgos-protected-sysctl.service` and `journalctl -b -u tgos-protected-hardening.service`.
+  TPM-1  warn     [runtime] /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+tgos attest exit code 1 (3 = met only on a virtual TPM)
+verdict: not_met failing=['K-6', 'PM-2'] unverified=[] {'agent_check': 'authenticated', 'hardware_trust': 'virtual'}
+  MB-1   pass     [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+  MB-2   pass     [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #108). IMA boot_aggregate seal verified
+  K-1    pass     [measured] Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corp
+  K-3    pass     [measured] Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lock
+  K-6    fail     [measured] systemd.mask=tgos-protected-hardening.service: masks a unit for this boot (tgos-protected-hardening.service: no IOMMU type lock) - not allowed on the protected entry.
+  K-9    warn     [runtime] dev.tty.ldisc_autoload=1 (unprivileged users can make the kernel load TTY line-discipline modules; Protected Gaming Mode sets 0 at boot). Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=1. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the g
+  IO-1   pass     [measured+attester-reported] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and th
+  PM-1   pass     [measured] Measured boot entry marker tgos.mode=protected.
+  PM-2   fail     [attester-reported] Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain type; the kernel's usermode-helper bounding set still contains CAP_SYS_RAWIO (4294967295	511); 14 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 1:systemd, 535:systemd-udevd, 618:auditd, 799:sshd, 805:kmscon, 806:agetty, 815:login, 824:systemd ... - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability); tgos-protected-hardening.service is masked (/run/systemd/generator.early/tgos-protected-hardening.service -> /de
+         remediation: Unmask the units (sudo systemctl unmask tgos-protected-hardening.service tgos-protected-sysctl.service; remove any systemd.mask= from the kernel command line) and reboot into Protected Gaming Mode. Reboot into Protected Gaming Mode and check `systemctl status tgos-protected-hardening.service tgos-protected-sysctl.service` and `journalctl -b -u tgos-protected-hardening.service`.
+  TPM-1  warn     [tpm] EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+diff attestation A -> C:
+verdict met_on_virtual_tpm [] | not_met ['K-6', 'PM-2']
+  K-6: pass -> fail
+  K-9: unknown -> warn
+  PM-2: pass -> fail
+
+=================== [14:45:15Z] done
+
+=================== [14:45:15Z] cleanup: stop + delete fix4-verdict, stop my verifier (port 8092)
+[lab 08:45:16] fix4-verdict stopped
+removed /srv/tgos-lab/vms/fix4-verdict
+verifier pid 28200 stopped
+VMs now: bench-fc45 dash-fc45 fc45-generic fc45-uki tgos-dev tgos-iso 

@@ -1,0 +1,30 @@
+p1_x86_words_not_counted-pre-r4b.txt rc=0
+p1_x86_words_not_counted-current.txt rc=0
+p1b_amd_microcode_chain-pre-r4b.txt rc=0
+p1b_amd_microcode_chain-current.txt rc=0
+p2_honest_words-pre-r4b.txt rc=0
+p2_honest_words-current.txt rc=0
+p4_systemd_pull_not_counted-pre-r4b.txt rc=0
+p4_systemd_pull_not_counted-current.txt rc=0
+p5_equivalents_not_counted-pre-r4b.txt rc=0
+p5_equivalents_not_counted-current.txt rc=0
+p1_kernel_proof rc=0
+x86_words rc=0
+p3 hardening rc=0
+p3_amd_apu_74_pm2-current.txt rc=0
+p3_amd_apu_74_pm2-pre-r4b.txt rc=0
+p4 generator rc=0
+== compared with the reviewer's outputs (no line = identical)
+identical: p1_x86_words_not_counted-current.txt
+identical: p1b_amd_microcode_chain-current.txt
+identical: p1_kernel_proof.txt
+identical: x86_words_in_vmlinux.txt
+identical: p3_amd_apu_hardening.txt
+identical: p3_amd_apu_74_pm2-current.txt
+identical: p4_systemd_pull_not_counted-current.txt
+identical: p4_systemd_pull_generator.txt
+identical: p5_equivalents_not_counted-current.txt
+
+real	0m22.142s
+user	0m7.483s
+sys	0m1.512s

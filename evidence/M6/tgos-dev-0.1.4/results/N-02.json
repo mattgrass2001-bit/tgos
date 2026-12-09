@@ -1,0 +1,158 @@
+{
+  "id": "N-02",
+  "title": "No TPM attached (VM started without vTPM)",
+  "category": "negative",
+  "requirement": "EAC v2 req. 2 (TPM 2.0) - TPM-1, MB-1",
+  "phase": "no-tpm",
+  "precondition": {
+    "boot_mode": "protected",
+    "secure_boot": "on",
+    "vtpm": "off",
+    "viommu": "on"
+  },
+  "action": "Boot the protected entry with --tpm off; tgos status, the dashboard's view of it (root helper snapshot + view-model, as tgos-status.service and the GUI do), and tgos attest",
+  "expected": "local status not_met with TPM-1 and MB-1 fail; the dashboard shows NOT MET with the TPM tile failed; remote attestation impossible (agent cannot create keys / quote)",
+  "outcome": "PASS",
+  "observed": {
+    "local": {
+      "verdict": "not_met",
+      "failing_eac_v2": [
+        "TPM-1",
+        "MB-1",
+        "K-2",
+        "K-3",
+        "K-4"
+      ],
+      "failing_all": [
+        "TPM-1",
+        "MB-1",
+        "K-2",
+        "K-3",
+        "K-4"
+      ],
+      "warnings": [
+        "VIRT-1"
+      ],
+      "statuses": {
+        "TPM-1": "fail",
+        "MB-1": "fail",
+        "SB-1": "pass",
+        "K-2": "fail",
+        "K-3": "fail",
+        "K-4": "fail",
+        "K-5": "pass",
+        "IO-1": "pass",
+        "K-6": "unknown",
+        "K-7": "pass",
+        "K-8": "pass",
+        "K-9": "pass",
+        "CPU-1": "pass",
+        "PM-2": "n/a",
+        "VIRT-1": "warn"
+      },
+      "details": {
+        "TPM-1": "/dev/tpm0 present=False, TPM major version=None; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
+        "MB-1": "No usable TCG event log: Event log unreadable (run as root) or not provided by firmware.",
+        "K-2": "Measured command line: effective lockdown=None, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=0; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).",
+        "K-3": "Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= value on the measured command line, e.g. Secure Boot auto-lockdown), which EAC v2 does not accept.",
+        "K-4": "Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.",
+        "K-6": "No measured kernel command line (no GRUB kernel_cmdline event in the event log), so whether a weakening or boot-control parameter was passed cannot be shown.",
+        "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
+      }
+    },
+    "dashboard": {
+      "helper": "wrote /var/tmp/tgos-suite/out/dashboard-status.json: EAC v2 local verdict not_met",
+      "verdict": {
+        "state": "not_met",
+        "label": "NOT MET",
+        "status": "fail",
+        "failing": [
+          {
+            "id": "TPM-1",
+            "title": "TPM 2.0 present"
+          },
+          {
+            "id": "MB-1",
+            "title": "Measured boot log bound to TPM"
+          },
+          {
+            "id": "K-2",
+            "title": "Kernel module signatures enforced"
+          },
+          {
+            "id": "K-3",
+            "title": "Kernel lockdown (integrity) explicitly enabled at boot"
+          },
+          {
+            "id": "K-4",
+            "title": "kexec explicitly disabled at boot"
+          }
+        ],
+        "unknown": [
+          "K-6"
+        ]
+      },
+      "mode": "Unknown (no measured kernel command line)",
+      "platform_banner": "VIRTUAL MACHINE (kvm): firmware, Secure Boot and TPM results describe VIRTUAL hardware (e.g. OVMF, swtpm). They validate the software path only and do not establish physical platform trust.",
+      "tiles": {
+        "boot_mode": "UNKNOWN: Unknown (no measured kernel command line)",
+        "secure_boot": "PASS: Enabled",
+        "tpm": "FAIL: No usable TPM 2.0 found",
+        "measured_boot": "FAIL: Event log missing, not bound to the TPM, or inconsistent (not evaluated: MB-2)",
+        "kernel_signature": "NOT EVALUATED: Not evaluated (no data for K-1)",
+        "module_integrity": "FAIL: Unsigned modules can load (or one is loaded)",
+        "lockdown": "FAIL: Not explicitly enabled at boot",
+        "kexec": "FAIL: Not disabled at boot",
+        "bpf_lsm": "PASS: BPF LSM active",
+        "iommu": "PASS: DMA remapping on, passthrough off",
+        "cmdline_integrity": "UNKNOWN: Could not be determined",
+        "enforcement": "N/A: Not a TGOS Protected Gaming Mode boot",
+        "attestation": "WARNING: UNAUTHENTICATED - no verifier key pinned (VERIFIER_PUBLIC_KEY), so the attestation result is not used."
+      },
+      "notices": []
+    },
+    "remote": {
+      "attestation_possible": false,
+      "error": "ERROR: Could not load tcti, got: \"device:/dev/tpmrm0\""
+    }
+  },
+  "caught_by": [
+    "TPM-1 (fail)",
+    "MB-1 (fail)",
+    "K-2 (fail)",
+    "K-3 (fail)",
+    "K-4 (fail)",
+    "dashboard: NOT MET, TPM tile 'FAIL: No usable TPM 2.0 found'",
+    "attestation impossible: ERROR: Could not load tcti, got: \"device:/dev/tpmrm0\""
+  ],
+  "evidence": [
+    "evidence/M6/tgos-dev-0.1.4/phases/no-tpm/precondition.txt",
+    "evidence/M6/tgos-dev-0.1.4/phases/no-tpm/serial-console.txt",
+    "evidence/M6/tgos-dev-0.1.4/phases/no-tpm/measured-boot.json",
+    "evidence/M6/tgos-dev-0.1.4/N-02/local-status.json",
+    "evidence/M6/tgos-dev-0.1.4/N-02/dashboard-model.json",
+    "evidence/M6/tgos-dev-0.1.4/N-02/remote-attestation.txt"
+  ],
+  "notes": [],
+  "started": "2026-12-08T07:57:19",
+  "duration_s": 1.7,
+  "precondition_observed": {
+    "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "no",
+    "dmar_table": "yes",
+    "iommu_groups": "6",
+    "iommu_types": "DMAx6,",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "1",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
+    "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 28.0,
+    "transition": "power cycle (VM configuration {'sb': 'off', 'tpm': 'on', 'iommu': 'on', 'vars': ''} -> {'sb': 'on', 'tpm': 'off', 'iommu': 'on', 'vars': ''})",
+    "measured_kernel_cmdline": null
+  }
+}

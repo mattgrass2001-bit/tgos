@@ -1,0 +1,79 @@
+{
+  "id": "P-04",
+  "title": "Quote freshness: every attestation uses a new session nonce; stale sessions are refused",
+  "category": "positive",
+  "requirement": "D-004 (nonce = SHA-256('tgos-attest-v1'||session||activated secret)); replay resistance",
+  "phase": "protected",
+  "precondition": {
+    "boot_mode": "protected",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on"
+  },
+  "action": "Two consecutive honest attestations; then correct evidence for a new session is built at once but submitted 125 s later (measured on the verifier's clock), i.e. after the 120 s session lifetime",
+  "expected": "both fresh attestations verified (met_on_virtual_tpm) with distinct sessions and quote clocks increasing within one TPM reset; the late submission is refused (HTTP 400)",
+  "outcome": "PASS",
+  "observed": {
+    "fresh_runs": [
+      {
+        "session_id": "bf992c1d5c3e481d068cb4f6fa2eba88",
+        "verdict": "met_on_virtual_tpm",
+        "quote_ok": true,
+        "tpm_clock_ms": 3712851,
+        "reset_count": 19,
+        "restart_count": 0
+      },
+      {
+        "session_id": "8d75365f9ab4b8bbda14f91e2535daa5",
+        "verdict": "met_on_virtual_tpm",
+        "quote_ok": true,
+        "tpm_clock_ms": 3716144,
+        "reset_count": 19,
+        "restart_count": 0
+      }
+    ],
+    "late_submission": {
+      "step": "submit saved evidence",
+      "http_status": 400,
+      "verifier_response": {
+        "error": "unknown, expired or already used session"
+      }
+    },
+    "lab_seconds_between_prepare_and_submit": 125.8,
+    "guest_clock_rate_vs_lab_clock": 1.0
+  },
+  "caught_by": [
+    "verifier refused stale session (HTTP 400): unknown, expired or already used session"
+  ],
+  "evidence": [
+    "evidence/M6/tgos-dev-0.1.2/phases/protected/precondition.txt",
+    "evidence/M6/tgos-dev-0.1.2/phases/protected/serial-console.txt",
+    "evidence/M6/tgos-dev-0.1.2/phases/protected/eventlog.bin",
+    "evidence/M6/tgos-dev-0.1.2/phases/protected/measured-boot.json",
+    "evidence/M6/tgos-dev-0.1.2/P-04/attestation-1.json",
+    "evidence/M6/tgos-dev-0.1.2/P-04/attestation-2.json",
+    "evidence/M6/tgos-dev-0.1.2/P-04/stale-session.json"
+  ],
+  "notes": [],
+  "started": "2026-12-08T02:28:25",
+  "duration_s": 133.3,
+  "precondition_observed": {
+    "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "6",
+    "iommu_types": "DMAx6,",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "1",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
+    "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 31.7,
+    "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1"
+  }
+}

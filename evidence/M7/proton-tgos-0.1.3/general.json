@@ -1,0 +1,104 @@
+{
+ "mode": "general",
+ "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+ "image": "45.20261125-tgos.0.1.3",
+ "lockdown": "[none] integrity confidentiality",
+ "ptrace_scope": "0",
+ "virtualization": "kvm",
+ "umu": "umu-launcher-1.4.4-1.fc45.x86_64",
+ "tests": {
+  "d3d9_tri": {
+   "rc": 0,
+   "seconds": 6.5,
+   "result": {
+    "api": "d3d9",
+    "result": "pass",
+    "stage": "done",
+    "hr": "0x00000000",
+    "adapter": "AMD Radeon RX 6700 XT",
+    "vendor_device": "1002:73df",
+    "pixel_in": "ff0000ff",
+    "pixel_out": "0000ffff",
+    "present_hr": "0x00000000"
+   },
+   "dxvk": "v3.2-24-gac01fcec0d7d0ec-GE-Proton",
+   "vkd3d_proton": null,
+   "stdout_tail": ""
+  },
+  "d3d10_tri": {
+   "rc": 0,
+   "seconds": 2.4,
+   "result": {
+    "api": "d3d10",
+    "result": "pass",
+    "stage": "done",
+    "hr": "0x00000000",
+    "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+    "vendor_device": "0005:0000",
+    "pixel_in": "ff0000ff",
+    "pixel_out": "0000ffff"
+   },
+   "dxvk": "v3.2-24-gac01fcec0d7d0ec-GE-Proton",
+   "vkd3d_proton": null,
+   "stdout_tail": ""
+  },
+  "d3d11_tri": {
+   "rc": 0,
+   "seconds": 4.2,
+   "result": {
+    "api": "d3d11",
+    "result": "pass",
+    "stage": "done",
+    "hr": "0x00000000",
+    "feature_level": "0xb100",
+    "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+    "vendor_device": "0005:0000",
+    "pixel_in": "ff0000ff",
+    "pixel_out": "0000ffff"
+   },
+   "dxvk": "v3.2-24-gac01fcec0d7d0ec-GE-Proton",
+   "vkd3d_proton": null,
+   "stdout_tail": ""
+  },
+  "d3d12_tri": {
+   "rc": 0,
+   "seconds": 2.4,
+   "result": {
+    "api": "d3d12",
+    "result": "pass",
+    "stage": "done",
+    "hr": "0x00000000",
+    "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+    "vendor_device": "0005:0000",
+    "pixel_in": "ff0000ff",
+    "pixel_out": "0000ffff"
+   },
+   "dxvk": "v3.2-24-gac01fcec0d7d0ec-GE-Proton",
+   "vkd3d_proton": "vkd3d-proton - build: 16ff748bd71a866+ (v3.2-GE-Proton(dirty)+).",
+   "stdout_tail": ""
+  },
+  "xproc_mem": {
+   "rc": 0,
+   "seconds": 2.6,
+   "result": {
+    "api": "xproc",
+    "result": "pass",
+    "stage": "done",
+    "hr": "0x00000000",
+    "win32_error": "0"
+   },
+   "dxvk": null,
+   "vkd3d_proton": null,
+   "stdout_tail": ""
+  }
+ },
+ "proton_installed": {
+  "GE-Proton11-17-x86_64": "1796543759 GE-Proton11-17"
+ },
+ "runtime": {
+  "/home/tgos/.local/share/umu/steamrt4/VERSIONS.txt": [
+   "steamrt4\t4.0.20261110.268882\tsteamrt4\t4.0.20261110.268882\t# steamrt4_platform_4.0.20261110.268882/"
+  ]
+ },
+ "ok": true
+}

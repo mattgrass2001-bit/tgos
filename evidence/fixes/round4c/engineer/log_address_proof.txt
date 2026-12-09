@@ -1,0 +1,31 @@
+# COVER/round 4c: the kernel maps a command-line address as a log console. TGOS 7.3.5-ogc3.1 vmlinux, from its machine code.
+# Only the mmio* forms early_ioremap() a physical address; io, and a bare 0x<addr> (COM1 0x3f8) are I/O ports and are NOT counted.
+
+## setup_early_printk (earlyprintk=): the mmio32 branch calls early_ioremap on the parsed address, then sets the serial out hooks
+     8490f007 mov    $0xffffffff8343a14d,%rsi   ; "mmio32"
+     8490f058 call   0xffffffff8285f2a0   ; <simple_strtoul>
+     8490f065 call   0xffffffff84943b10   ; <early_ioremap>
+     8490f08b mov    $0xffffffff813a49a0,%rdx   ; <mem32_serial_out>
+     8490f092 mov    $0xffffffff8288e030,%rsi   ; <__SCT__serial_out>
+     8490f099 mov    $0xffffffff83e4af40,%rdi   ; <__SCK__serial_out>
+     8490f0e0 call   0xffffffff8285f2a0   ; <simple_strtoul>
+     8490f116 call   0xffffffff81209db0   ; <early_console_register>
+     8490f14d call   0xffffffff81209db0   ; <early_console_register>
+     8490f157 mov    $0xffffffff8343a154,%rsi   ; ",ttyS"
+     8490f197 call   0xffffffff81209db0   ; <early_console_register>
+     8490f1ca call   0xffffffff81209db0   ; <early_console_register>
+
+## uart_parse_earlycon (earlycon= and its console= alias): mmio/mmio16/mmio32/mmio32be/mmio32native, then io, then a bare 0x
+     820fe7de mov    $0xffffffff83488cfe,%rsi   ; "mmio,"
+     820fe848 mov    $0xffffffff83488d04,%rsi   ; "mmio16,"
+     820fe86b mov    $0xffffffff83488d0c,%rsi   ; "mmio32,"
+     820fe883 mov    $0xffffffff83488d14,%rsi   ; "mmio32be,"
+     820fe8b7 mov    $0xffffffff83488d1e,%rsi   ; "mmio32native,"
+     820fe8cf cmpb   $0x6f,0x1(%rbx) 
+     820fe904 cmpb   $0x78,0x1(%rbx) 
+  (cmpb 0x69/0x6f = "io", cmpb 0x30/0x78 = "0x": both branches are port/ambiguous, reached only when no mmio keyword matched)
+
+## the earlycon table and console= alias (param_setup_earlycon_console_alias jmps into param_setup_earlycon):
+     8496e654 call   0xffffffff8139c340   ; <__fentry__>
+     8496e663 jmp    0xffffffff8496e600   ; <param_setup_earlycon>
+     8496e667 jmp    0xffffffff8288dbb0   ; <__pi___x86_return_thunk>

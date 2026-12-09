@@ -1,0 +1,46 @@
+[    0.000000] Command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root intel_iommu=on iommu.passthroug
+[    0.000003] kvm-clock: using sched offset of 2918538323 cycles
+[    0.000004] clocksource: kvm-clock: mask: 0xffffffffffffffff max_cycles: 0x1cd42e4dffb, max_idle_ns: 881590591483 ns
+[    0.011613] clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1910969940391419 ns
+[    0.034629] Kernel command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root intel_iommu=on iommu.pas
+[    0.067839] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
+[    0.222626] clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+[    0.241896] clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x6a464827a2b, max_idle_ns: 881590616020 ns
+[    0.587828] clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+[    0.635370] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x6a464827a2b, max_idle_ns: 881590616020 ns
+[ SKIP ] Ordering cycle found, skipping dbus.socket
+[ SKIP ] Ordering cycle found, skipping sockets.target
+[ SKIP ] Ordering cycle found, skipping imports.target
+[ SKIP ] Ordering cycle found, skipping auditd.service
+[ SKIP ] Ordering cycle found, skipping systemd-tmpfiles-setup.service
+[ SKIP ] Ordering cycle found, skipping systemd-sysext.service
+[    4.986930] systemd[1]: Created slice system-sshd\x2dkeygen.slice - Slice /system/sshd-keygen.
+[  OK  ] Created slice system-sshd\x2dkeygen.slice - Slice /system/sshd-keygen.
+[    4.989403] systemd[1]: Created slice system-systemd\x2dimport.slice - Slice /system/systemd-import.
+[  OK  ] Created slice system-systemd\x2dimice - Slice /system/systemd-import.
+[    5.173623] systemd[1]: Starting systemd-network-generator.service - Generate Network Units from Kernel Command Line...
+         Starting systemd-resolved.service - Network Name Resolution...
+[  OK  ] Started systemd-resolved.service - Network Name Resolution.
+[  OK  ] Reached target nss-lookup.target - Host and Network Name Lookups.[    5.349777] audit: type=1130 audit(1796704633.102:28): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-resolved comm="systemd" exe="/usr
+[  OK  ] Listening on systemd-importd.sockeDisk Image Download Service Socket.
+[  OK  ] Listening on systemd-sysext.socket System Extension Image Management.
+[  OK  ] Reached target network-pre.target - Preparation for Network.
+[  OK  ] Reached target network.target - Network.
+[  OK  ] Listening on sshd-unix-local.socketemd-ssh-generator, AF_UNIX Local).
+         Starting cloud-init-network.service - Cloud-init: Network Stage...
+[  OK  ] Reached target sshd-keygen.target.
+[FAILED] Failed to start systemd-logind.service - User Login Management.
+[  OK  ] Listening on dbus.socket - D-Bus System Message Bus Socket.
+         Starting dbus-broker.service - D-Bus System Message Bus...
+[  OK  ] Started dbus-broker.service - D-Bus System Message Bus.
+[  OK  ] Finished cloud-init-network.service - Cloud-init: Network Stage.
+[  OK  ] Reached target network-online.target - Network is Online.
+         Starting sshd.service - OpenSSH server daemon...
+         Starting systemd-import@run-extensad of http://10.0.2.2:8092/x.tar...
+[  OK  ] Started sshd.service - OpenSSH server daemon.
+         Starting systemd-importd.service - Disk Image Download Service...
+[  OK  ] Started systemd-importd.service - Disk Image Download Service.
+[FAILED] Failed to start systemd-import@runload of http://10.0.2.2:8092/x.tar.
+See 'systemctl status systemd-import@run-extensions-x.service' for details.
+fix4b-sk4bp login: [   37.362921] kauditd_printk_skb: 49 callbacks suppressed
+[   37.362923] audit: type=1131 audit(1796704665.117:83): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-importd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'

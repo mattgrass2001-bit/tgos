@@ -1,0 +1,71 @@
+# 2026-12-08T00:44:47Z Python 3.15.2
+################ A-r4b-fixed: /srv/tgos-lab/r4b-protocol/tree/src/tgos/verifier/service.py sha256 72b306ea5af2f0fd
+# verifier pid 52358 (python3), threads now 1
+
+## session1: 1 crafted request(s) of 1048576 bytes
+   baseline /healthz latency: 0.002s, 0.000s, 0.000s
+   crafted request(s) answered after (s, status, body): [(0.0, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}')]
+   wall time of the phase: 0.3 s
+   during the phase: 2 probe(s); slowest /healthz ('healthz', 0.0, 'HTTP/1.0 200 OK'); slowest honest session ('honest-session', 0.0, 'HTTP/1.0 200 OK')
+   all probes: [('healthz', 0.0, 'HTTP/1.0 200 OK'), ('honest-session', 0.0, 'HTTP/1.0 200 OK')]
+   after: /healthz HTTP/1.0 200 OK in 0.000s
+
+## session4: 4 crafted request(s) of 1048576, 1048576, 1048576, 1048576 bytes
+   baseline /healthz latency: 0.000s, 0.000s, 0.000s
+   crafted request(s) answered after (s, status, body): [(0.01, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}'), (0.01, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}'), (0.01, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}'), (0.02, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}')]
+   wall time of the phase: 0.3 s
+   during the phase: 2 probe(s); slowest /healthz ('healthz', 0.0, 'HTTP/1.0 200 OK'); slowest honest session ('honest-session', 0.0, 'HTTP/1.0 200 OK')
+   all probes: [('healthz', 0.0, 'HTTP/1.0 200 OK'), ('honest-session', 0.0, 'HTTP/1.0 200 OK')]
+   after: /healthz HTTP/1.0 200 OK in 0.000s
+
+# opened session f09252a4... with the genuine vector's public EK/AK/certificate
+
+## evidence256k: 1 crafted request(s) of 262144 bytes
+   baseline /healthz latency: 0.000s, 0.000s, 0.000s
+   crafted request(s) answered after (s, status, body): [(0.01, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}')]
+   wall time of the phase: 0.3 s
+   during the phase: 2 probe(s); slowest /healthz ('healthz', 0.0, 'HTTP/1.0 200 OK'); slowest honest session ('honest-session', 0.0, 'HTTP/1.0 200 OK')
+   all probes: [('healthz', 0.0, 'HTTP/1.0 200 OK'), ('honest-session', 0.0, 'HTTP/1.0 200 OK')]
+   after: /healthz HTTP/1.0 200 OK in 0.000s
+# verifier CPU time used (utime+stime, s): 0.1
+# verifier log tail:
+[verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/f09252a476107fb07759ac8f3b67835d/evidence HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -
+################ B-pre-r4b: /srv/tgos-lab/snap/pre-r4b-20261204/src/tgos/verifier/service.py sha256 905b9d375047bdef
+# verifier pid 52440 (python3), threads now 1
+
+## session1: 1 crafted request(s) of 1048576 bytes
+   baseline /healthz latency: 0.002s, 0.000s, 0.000s
+   crafted request(s) answered after (s, status, body): [(10.19, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}')]
+   wall time of the phase: 10.2 s
+   during the phase: 2 probe(s); slowest /healthz ('healthz', 9.89, 'HTTP/1.0 200 OK'); slowest honest session ('honest-session', 0.0, 'HTTP/1.0 200 OK')
+   all probes: [('healthz', 9.89, 'HTTP/1.0 200 OK'), ('honest-session', 0.0, 'HTTP/1.0 200 OK')]
+   after: /healthz HTTP/1.0 200 OK in 0.001s
+
+## session4: 4 crafted request(s) of 1048576, 1048576, 1048576, 1048576 bytes
+   baseline /healthz latency: 0.000s, 0.000s, 0.000s
+   crafted request(s) answered after (s, status, body): [(20.3, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}'), (30.47, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}'), (30.47, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}'), (40.65, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}')]
+   wall time of the phase: 40.7 s
+   during the phase: 2 probe(s); slowest /healthz ('healthz', 30.17, 'HTTP/1.0 200 OK'); slowest honest session ('honest-session', 10.18, 'HTTP/1.0 200 OK')
+   all probes: [('healthz', 30.17, 'HTTP/1.0 200 OK'), ('honest-session', 10.18, 'HTTP/1.0 200 OK')]
+   after: /healthz HTTP/1.0 200 OK in 0.000s
+
+# opened session fdab0c61... with the genuine vector's public EK/AK/certificate
+
+## evidence256k: 1 crafted request(s) of 262144 bytes
+   baseline /healthz latency: 0.000s, 0.000s, 0.000s
+   crafted request(s) answered after (s, status, body): [(110.22, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}')]
+   wall time of the phase: 110.2 s
+   during the phase: 2 probe(s); slowest /healthz ('healthz', 109.92, 'HTTP/1.0 200 OK'); slowest honest session ('honest-session', 0.0, 'HTTP/1.0 200 OK')
+   all probes: [('healthz', 109.92, 'HTTP/1.0 200 OK'), ('honest-session', 0.0, 'HTTP/1.0 200 OK')]
+   after: /healthz HTTP/1.0 200 OK in 0.000s
+# verifier CPU time used (utime+stime, s): 161.5
+# verifier log tail:
+[verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/fdab0c6134b5e8b2a25053df3f0b6209/evidence HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -

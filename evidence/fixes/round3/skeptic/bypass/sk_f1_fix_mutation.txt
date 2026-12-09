@@ -1,0 +1,9 @@
+line: (genuine protected)
+  K-6: pass basis=measured | in result.checks: True
+  verdict(current): met_on_virtual_tpm failing=[]
+  verdict(+K-6,PM-1,K-8): met_on_virtual_tpm failing=[]
+line: init=/bin/sh
+  K-6: fail basis=measured | in result.checks: True
+  verdict(current): met_on_virtual_tpm failing=[]
+  verdict(+K-6,PM-1,K-8): not_met failing=['K-6']
+  K-6 detail: init=/bin/sh: replaces the init process

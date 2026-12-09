@@ -1,0 +1,9 @@
+[verifier] 127.0.0.1 "POST /v1/sessions/237cdc59bec13e6761c3d037b5ac31b1/evidence HTTP/1.1" 200 -
+--- control: a live holder with integer pid/starttime
+    HTTP 200: signed result, verdict not_met, PM-2 fail
+[verifier] 127.0.0.1 "POST /v1/sessions/86da89619bc325661657ea2b590a059e/evidence HTTP/1.1" 200 -
+--- junk: holder pid is a JSON array
+    HTTP 200: signed result, verdict not_met, PM-2 fail
+[verifier] 127.0.0.1 "POST /v1/sessions/f0476edf91961298d77ef824025e7bc5/evidence HTTP/1.1" 200 -
+--- junk: holder starttime is a JSON object
+    HTTP 200: signed result, verdict not_met, PM-2 fail

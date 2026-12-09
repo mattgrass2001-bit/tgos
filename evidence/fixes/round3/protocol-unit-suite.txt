@@ -1,0 +1,6 @@
+# full unit suite, repo tree, 2026-12-04T00:05:20Z (PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/)
+..................................................s..................... [ 96%]
+..................                                                       [100%]
+593 passed, 1 skipped in 21.57s
+# owned/new test files only:
+103 passed in 11.68s

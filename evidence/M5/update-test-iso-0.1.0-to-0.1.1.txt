@@ -1,0 +1,78 @@
+# tgos-iso update test, 2026-12-03T22:27:53-06:00 - VIRTUAL lab. ISO-installed TGOS 0.1.0 with layered bench packages (staged before the host reboot)
+[lab 22:27:53] started tgos-iso (pid 11484; sb=on tpm=on iommu=on; ssh 127.0.0.1:2228)
+[lab 22:28:30] ssh is up after ~15s
+ssh up after 0s
+State: idle
+Deployments:
+● ostree-unverified-registry:localhost/tgos:dev
+                   Digest: sha256:e666f2c719bd5b582216953016e71a3d7b29ea8d5ed27f6e9ea7b8aab617948e
+                  Version: 45.20261125-tgos.0.1.0 (2026-11-25T15:40:35Z)
+
+  ostree-unverified-registry:localhost/tgos:dev
+                   Digest: sha256:e666f2c719bd5b582216953016e71a3d7b29ea8d5ed27f6e9ea7b8aab617948e
+                  Version: 45.20261125-tgos.0.1.0 (2026-11-25T15:40:35Z)
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=da615147-1fd8-4600-9c0c-894a509c9655 vconsole.keymap= rootflags=subvol=root rw bluetooth.disable_ertm=1
+=== trust configuration (same as tgos-dev)
+
+=================== [04:28:31Z] trust configuration in tgos-iso (what a published TGOS image would ship in /etc)
+policy for registry.tgos.lab:5000/tgos: [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+default: [{'type': 'reject'}] | docker catch-all: [{'type': 'insecureAcceptAnything'}]
+=== bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos:0.1.1 (the documented path)
+layers already present: 0; layers needed: 258 (4.5 GB)
+Deploying...done (20 seconds)
+Pruned images: 0 (layers: 0, objsize: 160.3 MB)
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.1
+  Version: 45.20261125-tgos.0.1.1
+  Digest: sha256:881e1c32b7924bdcaad249c2acbd4397fc0acb5842b1e374986105c3784694e0
+rc=0
+State: idle
+Deployments:
+  ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.1
+                   Digest: sha256:881e1c32b7924bdcaad249c2acbd4397fc0acb5842b1e374986105c3784694e0
+                  Version: 45.20261125-tgos.0.1.1 (2026-11-25T15:40:35Z)
+
+● ostree-unverified-registry:localhost/tgos:dev
+                   Digest: sha256:e666f2c719bd5b582216953016e71a3d7b29ea8d5ed27f6e9ea7b8aab617948e
+                  Version: 45.20261125-tgos.0.1.0 (2026-11-25T15:40:35Z)
+
+  ostree-unverified-registry:localhost/tgos:dev
+                   Digest: sha256:e666f2c719bd5b582216953016e71a3d7b29ea8d5ed27f6e9ea7b8aab617948e
+                  Version: 45.20261125-tgos.0.1.0 (2026-11-25T15:40:35Z)
+=== reboot
+ssh up after 26s
+State: idle
+Deployments:
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.1
+                   Digest: sha256:881e1c32b7924bdcaad249c2acbd4397fc0acb5842b1e374986105c3784694e0
+                  Version: 45.20261125-tgos.0.1.1 (2026-11-25T15:40:35Z)
+
+  ostree-unverified-registry:localhost/tgos:dev
+                   Digest: sha256:e666f2c719bd5b582216953016e71a3d7b29ea8d5ed27f6e9ea7b8aab617948e
+                  Version: 45.20261125-tgos.0.1.0 (2026-11-25T15:40:35Z)
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=da615147-1fd8-4600-9c0c-894a509c9655 vconsole.keymap= rootflags=subvol=root rw bluetooth.disable_ertm=1
+--- ptrace_scope=1 kexec_load_disabled=1 lockdown=none [integrity] confidentiality
+Current boot: protected
+Next boot:    unknown (?) - the one-shot selection (grubenv) is readable by root only here: run `sudo tgos mode status`
+  General mode entries and the next-boot selection are readable by root only on this system: run `sudo tgos mode status`
+{
+  "schema": "tgos-protected-sysctl/1",
+  "time": 1796358750,
+  "applied": [
+    {
+      "sysctl": "kernel.kexec_load_disabled",
+      "measured": "1",
+      "before": "1",
+      "after": "1"
+    },
+    {
+      "sysctl": "kernel.yama.ptrace_scope",
+      "measured": "1",
+      "before": "0",
+      "after": "1"
+    },
+    {
+      "sysctl": "kernel.kptr_restrict",
+      "measured": "1",
+      "before": "1",
+local verdict: met_on_virtual_tpm []
+# finished 2026-12-03T22:32:39-06:00

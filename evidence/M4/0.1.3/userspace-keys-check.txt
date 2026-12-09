@@ -1,0 +1,9 @@
+# The command-line keys that the user space of localhost/tgos:0.1.3 reads (same method as evidence/fixes/round4c/engineer/userspace_keys.sh), compared with the list
+# from the 0.1.1 image, which K-6's review and tests/fixtures/kernel/userspace-keys-tgos-0.1.1.tsv are based on.
+# command-line keys read by the user space of localhost/tgos:0.1.3 (baf6dd507523); userspace_keys_in_image.py
+# systemd-262.1-1.fc45.x86_64 dracut-111-5.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 bootc-1.17.1-1.fc45.x86_64 
+keys in 0.1.3: 262; keys in 0.1.1: 262; keys in the fixture: 262
+only in 0.1.3: none
+only in 0.1.1: none
+in 0.1.3 without a decision in the fixture: none
+RESULT: PASS (the same keys)

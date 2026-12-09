@@ -1,0 +1,29 @@
+== Fri Dec  4 05:19:15 AM UTC 2026  image localhost/tgos:dev2 (3976bb8e01d5)
+bootupd-0.3.2-1.fc45.x86_64
+this deployment payload (/usr/lib/bootupd/updates/EFI.json): {"timestamp":"2026-11-25T02:10:04.527285991Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+
+=== esp-newer: ESP (bootupd-state.json) records grub2-1:2.12-84.fc45,shim-16.1-7 @ 2027-01-15T00:00:00Z
+--- bootupctl status
+Available components: BIOS EFI
+--- bootupctl status --json
+{"components":["BIOS","EFI"]}
+--- bootupctl update (bootloader-update.service ExecStart); rc and output:
+error: Finding block device from boot or sysroot: Failed to find block device from /boot or /sysroot
+rc=1
+--- state afterwards: {"installed":{"EFI":{"meta":{"timestamp":"2027-01-15T00:00:00Z","version":"grub2-1:2.12-84.fc45,shim-16.1-7"},"filetree":null,"adopted-from":null}},"pending":null,"static-configs":null}
+
+=== esp-older: ESP (bootupd-state.json) records grub2-1:2.12-81.fc45,shim-16.1-7 @ 2026-10-01T00:00:00Z
+--- bootupctl status
+Available components: BIOS EFI
+--- bootupctl status --json
+{"components":["BIOS","EFI"]}
+
+=== esp-same: ESP (bootupd-state.json) records grub2-1:2.12-83.fc45,shim-16.1-7 @ 2026-11-25T02:10:04.527285991Z
+--- bootupctl status
+Available components: BIOS EFI
+--- bootupctl status --json
+{"components":["BIOS","EFI"]}
+--- bootupctl update (bootloader-update.service ExecStart); rc and output:
+error: Finding block device from boot or sysroot: Failed to find block device from /boot or /sysroot
+rc=1
+--- state afterwards: {"installed":{"EFI":{"meta":{"timestamp":"2026-11-25T02:10:04.527285991Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7"},"filetree":null,"adopted-from":null}},"pending":null,"static-configs":null}

@@ -1,0 +1,240 @@
+
+=================== [00:01:17Z] boot tgos-iso (default entry = Protected Gaming Mode; Secure Boot, vTPM, vIOMMU)
+[lab 18:01:17] started tgos-iso (pid 72043; sb=on tpm=on iommu=on; ssh 127.0.0.1:2228)
+[lab 18:01:42] ssh is up after ~9s
+tgos.mode=protected
+none [integrity] confidentiality
+kvm
+CapBnd:	000001fffffdffff
+
+=================== [00:01:42Z] download Epic's installer inside the VM over HTTPS (https://modules-cdn.eac-prod.on.epicgames.com/service/linux_x64/easyanticheat_eos_setup)
+HTTP/2 200 
+content-length: 3797400
+last-modified: Wed, 02 Dec 2026 12:35:31 GMT
+etag: "066ce5fbb8819586ab4ec902389625f5"
+-rw-r--r--. 1 tgos tgos 3797400 Dec  4 00:01 easyanticheat_eos_setup
+f7ca164b189b88197ed8a7041bae54310f51d859ed26853c83703e1be8d4580c  easyanticheat_eos_setup
+easyanticheat_eos_setup: ELF 64-bit LSB pie executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=6831d660444a169dceda73a867c4a0bf383ed181, for GNU/Linux 3.2.0, stripped
+
+=================== [00:01:43Z] installer usage (help output only)
+Easy Anti-Cheat Service
+This single binary functions as both a self-installer and a systemd service executable. systemd listens on the
+service's socket and starts the service when an Easy Anti-Cheat protected game launches. The service stops again
+when the game exits. The service is shared between all games on the system that use Easy Anti-Cheat, both natively
+and via compatibility layers like Wine or Proton. A list of installed games is stored on disk and when the last game
+using the service is uninstalled, the service itself will be removed, unless it was installed as standalone.
+Each user who plays is authorized through a file representing their UID in /var/lib/easyanticheat_eos/authorizedusers/.
+The user is the one named by --uid, or else the user who runs the install, through pkexec or sudo if used.
+
+General dependencies: systemd 249 or newer, procfs
+Additional immutable OS dependencies (e.g. SteamOS, Silverblue, Bazzite): systemd-sysext, mke2fs
+
+The following arguments are supported:
+  install: (requires root privileges)
+	Installs the Easy Anti-Cheat service for the provided Epic Online Services Product Id, and authorizes the user.
+	Should this be the first Easy Anti-Cheat protected game on the system, the service binary will be copied
+	to /usr/local/bin/easyanticheat_eos. The systemd units are installed in /usr/lib/systemd/system.
+	If a service binary is already installed, then the existing file's version will be checked and updated if appropriate.
+
+	If the OS appears to be immutable (/usr is read only), is known to be immutable (e.g. SteamOS), or is
+	overriden by --immutable=1, then a systemd-sysext will be generated and installed instead of writing directly
+	to /usr.
+
+	Args:
+	  productid: Epic Online Services product identifier, or standalone to install the service for every game
+	             until it is uninstalled with "uninstall standalone"
+
+	Examples: pkexec ./EasyAntiCheat_EOS_Setup install standalone
+	          EasyAntiCheat_EOS_Setup install 95e760e6a6a447c28dc50db3e78d060f --uid=1000
+
+  uninstall: (requires root privileges)
+	Uninstalls the Easy Anti-Cheat service for the provided Epic Online Services Product Id.
+	Should this be the last remaining Easy Anti-Cheat protected game installed on the system, the service itself will be
+	removed from the system. "uninstall standalone" removes the service regardless of the games still installed.
+	In addition, the cache directory at ~/.cache/com.epicgames.easyanticheat will be removed.
+	The installed service binary performs the uninstall, whichever setup is run.
+
+	Args:
+	  productid: Epic Online Services product identifier, or standalone
+
+
+=================== [00:01:43Z] state before installation
+(no EAC/Epic units)
+
+=================== [00:01:45Z] INSTALL with Epic's documented command: sudo ./easyanticheat_eos_setup install standalone
+Logfile: /home/tgos/.cache/com.epicgames.easyanticheat/service.log
+enabled
+Using extensions 'easyanticheat_eos.raw'.
+Merged extensions into '/usr'.
+Easy Anti-Cheat is now installed. The service starts automatically when a protected game launches.
+Marked the installation as standalone, for every game.
+Authorized user 1000 (tgos).
+installer exit code: 0
+
+=================== [00:01:46Z] what the installer changed (files newer than the marker; /proc /sys /run /tmp /var/tmp/eac excluded)
+/dev
+/usr
+--- units:
+easyanticheat_eos.service                             static          -
+easyanticheat_eos.socket                              static          -
+=== systemctl cat easyanticheat_eos.service
+# /usr/lib/systemd/system/easyanticheat_eos.service
+# Easy Anti-Cheat Service
+# systemd starts this service through easyanticheat_eos.socket when a game that relies on it launches, and it
+# stops when the game exits.
+[Unit]
+Description=Easy Anti-Cheat (Epic Online Services)
+Documentation=https://easy.ac
+Requires=easyanticheat_eos.socket
+StartLimitIntervalSec=10
+StartLimitBurst=20
+
+[Service]
+ExecStart=/usr/local/bin/easyanticheat_eos
+Type=notify
+NotifyAccess=main
+NonBlocking=yes
+TimeoutStartSec=10
+Environment="EAC_MODE_SERVICE=1"
+
+# /usr/lib/systemd/system/service.d/10-timeout-abort.conf
+# This file is part of the systemd package.
+# See https://fedoraproject.org/wiki/Changes/Shorter_Shutdown_Timer.
+#
+# To facilitate debugging when a service fails to stop cleanly,
+# TimeoutStopFailureMode=abort is set to "crash" services that fail to stop in
+# the time allotted. This will cause the service to be terminated with SIGABRT
+# and a coredump to be generated.
+#
+# To undo this configuration change, create a mask file:
+#   sudo mkdir -p /etc/systemd/system/service.d
+#   sudo ln -sv /dev/null /etc/systemd/system/service.d/10-timeout-abort.conf
+
+[Service]
+TimeoutStopFailureMode=abort
+=== status easyanticheat_eos.service
+○ easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)
+     Loaded: loaded (/usr/lib/systemd/system/easyanticheat_eos.service; static)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: inactive (dead)
+TriggeredBy: ● easyanticheat_eos.socket
+       Docs: https://easy.ac
+=== systemctl cat easyanticheat_eos.socket
+# /usr/lib/systemd/system/easyanticheat_eos.socket
+# Easy Anti-Cheat Service socket
+# systemd holds this socket for the Easy Anti-Cheat service. No Easy Anti-Cheat process runs while it is only
+# listening. A connection starts the service, and the anti-cheat module is only loaded when a protected game
+# launches. The service stops again when the last protected game exits.
+[Unit]
+Description=Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches
+Documentation=https://easy.ac
+
+[Socket]
+ListenSequentialPacket=@easyanticheat_eos
+=== status easyanticheat_eos.socket
+● easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches
+     Loaded: loaded (/usr/lib/systemd/system/easyanticheat_eos.socket; static)
+     Active: active (listening) since Fri 2026-12-04 00:01:46 UTC; 1s ago
+ Invocation: 0dd912e8abcd42198ff660930fd99c13
+   Triggers: ● easyanticheat_eos.service
+       Docs: https://easy.ac
+     Listen: @easyanticheat_eos (SequentialPacket)
+
+Dec 04 00:01:46 bazzite systemd[1]: Listening on easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches.
+
+=================== [00:01:47Z] SELinux denials and journal since the installation
+2026-12-04T00:01:31+00:00 bazzite systemd[1]: lvm-devices-import.service: Deactivated successfully.
+2026-12-04T00:01:31+00:00 bazzite tgos-dashboard-helper[1956]: wrote /run/tgos/status.json: EAC v2 local verdict met_on_virtual_tpm
+2026-12-04T00:01:31+00:00 bazzite systemd[1]: tgos-mok-check.service: Deactivated successfully.
+2026-12-04T00:01:31+00:00 bazzite systemd[1]: unbound-anchor.service: Deactivated successfully.
+2026-12-04T00:01:31+00:00 bazzite systemd[1]: tgos-bootentries.service: Deactivated successfully.
+2026-12-04T00:01:31+00:00 bazzite systemd[1]: tgos-status.service: Deactivated successfully.
+2026-12-04T00:01:31+00:00 bazzite systemd[1]: Reached target nss-user-lookup.target - User and Group Name Lookups.
+2026-12-04T00:01:32+00:00 bazzite systemd[1]: Reached target network.target - Network.
+2026-12-04T00:01:33+00:00 bazzite systemd[1]: Reached target nfs-client.target - NFS client services.
+2026-12-04T00:01:33+00:00 bazzite systemd[1]: Reached target remote-fs-pre.target - Preparation for Remote File Systems.
+2026-12-04T00:01:33+00:00 bazzite systemd[1]: Reached target remote-cryptsetup.target - Remote Encrypted Volumes.
+2026-12-04T00:01:33+00:00 bazzite systemd[1]: Reached target remote-fs.target - Remote File Systems.
+2026-12-04T00:01:33+00:00 bazzite systemd[1]: Reached target remote-integritysetup.target - Remote Integrity Protected Volumes.
+2026-12-04T00:01:33+00:00 bazzite systemd[1]: Reached target remote-veritysetup.target - Remote Verity Protected Volumes.
+2026-12-04T00:01:33+00:00 bazzite systemd[1]: Reached target network-online.target - Network is Online.
+2026-12-04T00:01:33+00:00 bazzite systemd[1]: Reached target timers.target - Timer Units.
+2026-12-04T00:01:34+00:00 bazzite systemd[1]: bazzite-flatpak-manager.service: Deactivated successfully.
+2026-12-04T00:01:34+00:00 bazzite systemd[1]: Reached target getty.target - Login Prompts.
+2026-12-04T00:01:34+00:00 bazzite systemd[1]: Reached target boot-complete.target - Boot Completion Check.
+2026-12-04T00:01:34+00:00 bazzite systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+2026-12-04T00:01:34+00:00 bazzite systemd[1]: Reached target multi-user.target - Multi-User System.
+2026-12-04T00:01:41+00:00 bazzite systemd[2634]: Reached target paths.target - Paths.
+2026-12-04T00:01:41+00:00 bazzite systemd[2634]: Reached target timers.target - Timers.
+2026-12-04T00:01:41+00:00 bazzite systemd[2634]: Reached target sockets.target - Sockets.
+2026-12-04T00:01:41+00:00 bazzite systemd[2634]: Reached target basic.target - Basic System.
+2026-12-04T00:01:41+00:00 bazzite systemd[2634]: Reached target default.target - Main User Target.
+2026-12-04T00:01:42+00:00 bazzite systemd[1]: session-1.scope: Deactivated successfully.
+2026-12-04T00:01:42+00:00 bazzite systemd[1]: session-3.scope: Deactivated successfully.
+2026-12-04T00:01:43+00:00 bazzite systemd[1]: session-4.scope: Deactivated successfully.
+2026-12-04T00:01:43+00:00 bazzite systemd[1]: session-5.scope: Deactivated successfully.
+2026-12-04T00:01:44+00:00 bazzite sudo[3059]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/touch /var/tmp/eac/.before
+2026-12-04T00:01:44+00:00 bazzite systemd[1]: NetworkManager-dispatcher.service: Deactivated successfully.
+2026-12-04T00:01:46+00:00 bazzite systemd[1]: session-6.scope: Deactivated successfully.
+2026-12-04T00:01:46+00:00 bazzite audit[3144]: USER_CMD pid=3144 uid=1000 auid=1000 ses=7 subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 msg='cwd="/var/tmp/eac" cmd=2E2F65617379616E746963686561745F656F735F736574757020696E7374616C6C207374616E64616C6F6E65 exe="/usr/bin/sudo" terminal=? res=success'
+2026-12-04T00:01:46+00:00 bazzite sudo[3144]:     tgos : PWD=/var/tmp/eac ; USER=root ; COMMAND=./easyanticheat_eos_setup install standalone
+2026-12-04T00:01:46+00:00 bazzite systemd[1]: Listening on easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches.
+2026-12-04T00:01:46+00:00 bazzite systemd[1]: session-7.scope: Deactivated successfully.
+2026-12-04T00:01:47+00:00 bazzite sudo[3398]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/find / -xdev ( -path /proc -o -path /sys -o -path /run -o -path /tmp -o -path /var/tmp/eac -o -path /var/log/journal -o -path /var/lib/systemd -o -path /var/cache ) -prune -o -newer /var/tmp/eac/.before -print
+2026-12-04T00:01:47+00:00 bazzite systemd[1]: session-8.scope: Deactivated successfully.
+2026-12-04T00:01:48+00:00 bazzite systemd[1]: session-9.scope: Deactivated successfully.
+
+=================== [00:01:48Z] service in Protected Gaming Mode: try starting it (it is meant to run only while a protected game runs)
+=== start easyanticheat_eos.service
+● easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)
+     Loaded: loaded (/usr/lib/systemd/system/easyanticheat_eos.service; static)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Fri 2026-12-04 00:01:49 UTC; 3s ago
+ Invocation: 8b81e81c926445bbbebe4a1c36f86f3e
+TriggeredBy: ● easyanticheat_eos.socket
+       Docs: https://easy.ac
+   Main PID: 3661 (easyanticheat_e)
+      Tasks: 1 (limit: 6692)
+     Memory: 4.1M (peak: 4.3M)
+        CPU: 4ms
+     CGroup: /system.slice/easyanticheat_eos.service
+             └─3661 /usr/local/bin/easyanticheat_eos
+
+Dec 04 00:01:48 bazzite systemd[1]: Starting easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)...
+Dec 04 00:01:49 bazzite easyanticheat_eos[3661]: [EAC] [Service] [Info] [640] Running service, version 0.1.7.
+Dec 04 00:01:49 bazzite systemd[1]: Started easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services).
+Starting easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)...
+[EAC] [Service] [Info] [640] Running service, version 0.1.7.
+Started easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services).
+--- capabilities of PID 3661:
+CapInh:	0000000000000000
+CapPrm:	000001fffffdffff
+CapEff:	000001fffffdffff
+CapBnd:	000001fffffdffff
+CapAmb:	0000000000000000
+lrwxrwxrwx. 1 root root 0 Dec  4 00:01 /proc/3661/exe -> /usr/local/bin/easyanticheat_eos
+system_u:system_r:unconfined_service_t:s0 
+Stopping 'easyanticheat_eos.service', but its triggering units are still active:
+easyanticheat_eos.socket
+=== start easyanticheat_eos.socket
+● easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches
+     Loaded: loaded (/usr/lib/systemd/system/easyanticheat_eos.socket; static)
+     Active: active (listening) since Fri 2026-12-04 00:01:46 UTC; 8s ago
+ Invocation: 0dd912e8abcd42198ff660930fd99c13
+   Triggers: ● easyanticheat_eos.service
+       Docs: https://easy.ac
+     Listen: @easyanticheat_eos (SequentialPacket)
+
+Dec 04 00:01:46 bazzite systemd[1]: Listening on easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches.
+Listening on easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches.
+
+=================== [00:01:54Z] UNINSTALL with Epic's documented command: sudo easyanticheat_eos_setup uninstall standalone
+Logfile: /home/tgos/.cache/com.epicgames.easyanticheat/service.log
+No extensions found.
+Unmerged '/usr'.
+Easy Anti-Cheat has been uninstalled.
+uninstaller exit code: 0
+(no EAC/Epic units left)
+/dev

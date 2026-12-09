@@ -1,0 +1,9 @@
+# refvalues.py add-mokmanager, 2026-12-04T14:21:40Z, package root /srv/tgos-lab/keys-src/fedora/shim-x64-20261202T201108Z-638048/root (rpm -K: see checksig.log)
+/srv/tgos-lab/keys-src/fedora/shim-x64-20261202T201108Z-638048/shim-x64-16.1-7.x86_64.rpm:
+    Header OpenPGP V4 RSA/SHA256 signature, key fingerprint: 4f50a6114cd5c6976a7f1179655a4b02f577861e: OK
+    Header SHA256 digest: OK
+    Payload SHA256 digest: OK
+ADD  MokManager e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c with shim 9d5c8223265f3119... (Fedora 45 shim-x64 16.1-7): signed under fedora-secure-boot-ca-20200709  files: /usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+1 MokManager build(s) recorded in /mnt/c/Users/user/Claude Code/Trusted Gaming Linux/data/reference/shim-allowlist.json
+20 allowlisted shim builds
+OK

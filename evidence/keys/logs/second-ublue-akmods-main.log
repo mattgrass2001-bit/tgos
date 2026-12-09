@@ -1,0 +1,30 @@
+[20:19:04Z] repository https://github.com/ublue-os/akmods ref=main
+[20:19:04Z] fresh directory: /srv/tgos-lab/keys-src/second-source/ublue-os_akmods-main-20261202T201904Z-668506
+[20:19:04Z] GET https://api.github.com/repos/ublue-os/akmods/commits/main
+[20:19:04Z]     -> commit.json sha256=068a921d21686ccbec2e09fc12a17f46d1417795251924f724390a95e4e931dc size=8571
+    resolved commit: 6b77095b5454c9baa7fa202e17245fb9c1db3f32 2026-11-29T19:48:02Z - chore(deps): update ghcr.io/ublue-os/devcontainer:latest docker digest to 4fd4d8f (#654)
+[20:19:04Z] GET https://raw.githubusercontent.com/ublue-os/akmods/6b77095b5454c9baa7fa202e17245fb9c1db3f32/certs/public_key.der
+[20:19:04Z]     -> certs_public_key.der sha256=4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 size=1466
+[20:19:04Z]     git blob sha1 of certs/public_key.der: cc56e52433606f0a8cb5098ec1d082ca9ae4d8d9
+    /srv/tgos-lab/keys-src/second-source/ublue-os_akmods-main-20261202T201904Z-668506/certs_public_key.der
+      subject: 1.2.840.113549.1.9.1=security@universal-blue.org,CN=ublue kernel,OU=kernel signing,O=Universal Blue
+      issuer:  1.2.840.113549.1.9.1=security@universal-blue.org,CN=ublue kernel,OU=kernel signing,O=Universal Blue
+      serial:  7df87af5dee738d9fac2f8a38219374be0a180a7
+      valid: 2024-07-11 .. 2124-06-17  key: RSA-4096  CA: False  self-signed: True
+      spki-sha256: d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9
+      cert-sha256: 4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1
+[20:19:05Z] GET https://raw.githubusercontent.com/ublue-os/akmods/6b77095b5454c9baa7fa202e17245fb9c1db3f32/certs/production/KSIGN_20240711.der
+[20:19:05Z]     -> certs_production_KSIGN_20240711.der sha256=4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 size=1466
+[20:19:05Z]     git blob sha1 of certs/production/KSIGN_20240711.der: cc56e52433606f0a8cb5098ec1d082ca9ae4d8d9
+    /srv/tgos-lab/keys-src/second-source/ublue-os_akmods-main-20261202T201904Z-668506/certs_production_KSIGN_20240711.der
+      subject: 1.2.840.113549.1.9.1=security@universal-blue.org,CN=ublue kernel,OU=kernel signing,O=Universal Blue
+      issuer:  1.2.840.113549.1.9.1=security@universal-blue.org,CN=ublue kernel,OU=kernel signing,O=Universal Blue
+      serial:  7df87af5dee738d9fac2f8a38219374be0a180a7
+      valid: 2024-07-11 .. 2124-06-17  key: RSA-4096  CA: False  self-signed: True
+      spki-sha256: d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9
+      cert-sha256: 4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1
+[20:19:05Z] GET https://raw.githubusercontent.com/ublue-os/akmods/6b77095b5454c9baa7fa202e17245fb9c1db3f32/certs/production/signing-keys
+[20:19:05Z]     -> certs_production_signing-keys sha256=3c134041b4a512fb75db86889e10abbce32e307132c94c4562253310641e7623 size=15
+[20:19:05Z]     git blob sha1 of certs/production/signing-keys: 173a535fbdd610843d305821bf3bb34ce49812e8
+[20:19:05Z]     (not a certificate)
+RESULT_DIR=/srv/tgos-lab/keys-src/second-source/ublue-os_akmods-main-20261202T201904Z-668506

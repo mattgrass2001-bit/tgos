@@ -1,0 +1,13 @@
+# 2026-12-08T01:06:30Z Python 3.15.2
+################ pre-r4b: cmdline.py 00153efcf24a, service.py 905b9d375047
+# attacker: 60000 distinct words, event log 1.23 MB, evidence body 1.67 MB, EK chain ok=False
+# honest attester at another address, 3 s after the attacker: HTTP 200 after 0.0 s: signed result, verdict not_met
+# /healthz from that address meanwhile: HTTP 200 after 0.00 s
+# attacker's two requests: [(200, 0.4, 'not_met'), (200, 0.4, 'not_met')]
+# verifier CPU used: 0.5 s
+################ current: cmdline.py 1bc2448f9870, service.py a92adc3fb6a1
+# attacker: 60000 distinct words, event log 1.23 MB, evidence body 1.67 MB, EK chain ok=False
+# honest attester at another address, 3 s after the attacker: HTTP 503 after 60.1 s: verifier busy appraising other evidence; retry later (the session stays open until it expires)
+# /healthz from that address meanwhile: HTTP 200 after 0.12 s
+# attacker's two requests: [('TimeoutError', 150.1, 'timed out'), ('TimeoutError', 150.1, 'timed out')]
+# verifier CPU used: 150.3 s

@@ -1,0 +1,1 @@
+  non-protected line, N=20,000: appraise 41.08 s, verdict not_met

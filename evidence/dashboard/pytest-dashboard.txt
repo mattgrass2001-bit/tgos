@@ -1,0 +1,64 @@
+# 2026-12-02T14:42:30-06:00 PYTHONPATH=src python3 -m pytest -v -p no:cacheprovider tests/test_dashboard_*.py (tgos-lab, python Python 3.15.2)
+============================= test session starts ==============================
+platform linux -- Python 3.15.2, pytest-9.1.1, pluggy-1.6.0 -- /usr/sbin/python3
+rootdir: /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569
+collecting ... collected 52 items
+
+tests/test_dashboard_model.py::test_every_check_is_shown_with_basis_and_local_provenance PASSED
+tests/test_dashboard_model.py::test_general_boot_verdict_failures_and_remediation PASSED
+tests/test_dashboard_model.py::test_protected_boot_all_eac_checks_pass_but_virtual_is_labelled PASSED
+tests/test_dashboard_model.py::test_boot_mode_comes_from_measured_pm1 PASSED
+tests/test_dashboard_model.py::test_mode_switch_actions PASSED
+tests/test_dashboard_model.py::test_attestation_current_boot_valid_signature_virtual_tpm PASSED
+tests/test_dashboard_model.py::test_attestation_from_previous_boot_is_flagged PASSED
+tests/test_dashboard_model.py::test_attestation_freshness_by_timestamps_when_no_tpm_counter PASSED
+tests/test_dashboard_model.py::test_tampered_attestation_is_rejected PASSED
+tests/test_dashboard_model.py::test_pinned_verifier_key PASSED
+tests/test_dashboard_model.py::test_no_attestation_and_attest_action PASSED
+tests/test_dashboard_model.py::test_attestation_config_parser PASSED
+tests/test_dashboard_model.py::test_pick_newest_attestation PASSED
+tests/test_dashboard_model.py::test_games_platform_readiness_is_separate_from_publisher_status PASSED
+tests/test_dashboard_model.py::test_games_on_general_boot_and_edge_cases PASSED
+tests/test_dashboard_model.py::test_undetermined_check_never_counts_as_satisfied PASSED
+tests/test_dashboard_model.py::test_missing_or_invalid_game_list PASSED
+tests/test_dashboard_model.py::test_helper_snapshot_staleness PASSED
+tests/test_dashboard_model.py::test_no_status_data_is_explicit PASSED
+tests/test_dashboard_model.py::test_helper_error_snapshot_is_shown_as_error PASSED
+tests/test_dashboard_model.py::test_dump_model_does_not_need_gtk PASSED
+tests/test_dashboard_model.py::test_real_snapshot_written_by_tgos_status_service PASSED
+tests/test_dashboard_model.py::test_fc45_generic_both_boots PASSED
+tests/test_dashboard_model.py::test_every_capture_builds_and_serialises[fc45-generic-general] PASSED
+tests/test_dashboard_model.py::test_every_capture_builds_and_serialises[fc45-generic-protected] PASSED
+tests/test_dashboard_model.py::test_every_capture_builds_and_serialises[dash-fc45-default-noattest] PASSED
+tests/test_dashboard_model.py::test_every_capture_builds_and_serialises[dash-fc45-default-attested] PASSED
+tests/test_dashboard_model.py::test_every_capture_builds_and_serialises[dash-fc45-protected-prevattest] PASSED
+tests/test_dashboard_model.py::test_every_capture_builds_and_serialises[dash-fc45-protected-attested] PASSED
+tests/test_dashboard_helper.py::test_parse_readclock PASSED
+tests/test_dashboard_helper.py::test_run_tgos_status_captures_exactly_what_the_cli_prints PASSED
+tests/test_dashboard_helper.py::test_snapshot_adds_meta_and_keeps_status_verbatim PASSED
+tests/test_dashboard_helper.py::test_snapshot_on_collector_failure_is_an_error_not_a_status PASSED
+tests/test_dashboard_helper.py::test_collect_meta_fields PASSED
+tests/test_dashboard_helper.py::test_write_atomic_world_readable PASSED
+tests/test_dashboard_helper.py::test_helper_refuses_unprivileged_runs PASSED
+tests/test_dashboard_helper.py::test_attest_without_verifier_records_error PASSED
+tests/test_dashboard_helper.py::test_attest_unreachable_verifier_records_error PASSED
+tests/test_dashboard_helper.py::test_attest_success_records_state PASSED
+tests/test_dashboard_helper.py::test_command_plans PASSED
+tests/test_dashboard_helper.py::test_unit_installed PASSED
+tests/test_dashboard_helper.py::test_interpret_refresh PASSED
+tests/test_dashboard_helper.py::test_interpret_mode_switch PASSED
+tests/test_dashboard_helper.py::test_interpret_attest PASSED
+tests/test_dashboard_packaging.py::test_files_and_modes PASSED
+tests/test_dashboard_packaging.py::test_no_placeholders_left PASSED
+tests/test_dashboard_packaging.py::test_units PASSED
+tests/test_dashboard_packaging.py::test_polkit_action_and_rule PASSED
+tests/test_dashboard_packaging.py::test_desktop_file PASSED
+tests/test_dashboard_packaging.py::test_launchers_run_the_real_code PASSED
+tests/test_dashboard_packaging.py::test_gtk_front_end_compiles_and_imports_only_the_model_layer PASSED
+tests/test_dashboard_packaging.py::test_install_rejects_relative_paths PASSED
+
+============================== 52 passed in 1.62s ==============================
+
+# full suite
+.....................                                                    [100%]
+164 passed, 1 skipped in 3.51s

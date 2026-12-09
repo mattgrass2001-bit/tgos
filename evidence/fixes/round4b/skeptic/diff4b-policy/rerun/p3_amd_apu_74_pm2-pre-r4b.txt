@@ -1,0 +1,11 @@
+# tree: /srv/tgos-lab/snap/pre-r4b-20261204
+Linux 7.3.5 (TGOS 0.1.1): iGPU translated                  met_on_virtual_tpm   failing=[] IO-1=pass PM-2=pass K-6=pass
+    IO-1: nts Microsoft's Kernel DMA Protection requirement logs that PCR 7 event, and no TPM measurement records the IOMMU state.
+    PM-2: Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and every measured sysctl.* value is in force. Attester-reported facts can only add a failu
+    PM-2 remediation: 
+    local tgos status: met failing=[] IO-1=pass PM-2=pass
+Linux 7.4: the kernel itself identity-maps the iGPU        not_met              failing=['PM-2'] IO-1=pass PM-2=fail K-6=pass
+    IO-1: Exempted: identity group(s) 4 (0000:c4:00.0) - an AMD APU's integrated GPU, which the kernel forces into an identity domain (drivers/iommu/amd/iommu.c quirks_force_identity_mapping), bound to its GPU driver.
+    PM-2: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): /run/tgos/protected-hardening.json reports result 'degraded': IOMMU groups already in identity (passthrough) domains at boot: 4; tgos-protected-hardening.service failed (ActiveState=failed, Result=exit-code). Attester-reported facts can only add a failure: a remote verifier cannot see the running system itself (e.g. an /etc mask
+    PM-2 remediation: Reboot into Protected Gaming Mode and check `systemctl status tgos-protected-hardening.service tgos-protected-sysctl.service` and `journalctl -b -u tgos-protected-hardening.service`.
+    local tgos status: not_met failing=['PM-2'] IO-1=pass PM-2=fail

@@ -1,0 +1,12 @@
+# genuine vectors, repo tree, 2026-12-03T23:49:15Z
+# (1) qualifiedSigner of the genuine quotes
+fc45-generic        qualifiedSigner 000b76bc630bea9858efa87933b580a152507f5c1024a5545ebab2a8448799996c42  QN(EK->AK) 000b76bc630bea9858efa87933b580a152507f5c1024a5545ebab2a8448799996c42  equal=True  verify_quote(enforced).ok=True  resetCount=3
+fc45-uki            qualifiedSigner 000b0afb53a3b0e1bd689a132d44dd8151b2dd26fe5ea312b369a289283c7b408d5a  QN(EK->AK) 000b0afb53a3b0e1bd689a132d44dd8151b2dd26fe5ea312b369a289283c7b408d5a  equal=True  verify_quote(enforced).ok=True  resetCount=3
+tgos-dev-general    qualifiedSigner 000b199bbca0d7692165dc8e6d9364c954270d461bfb70de14e75d5426f1e1f313f8  QN(EK->AK) 000b199bbca0d7692165dc8e6d9364c954270d461bfb70de14e75d5426f1e1f313f8  equal=True  verify_quote(enforced).ok=True  resetCount=8
+tgos-dev-protected  qualifiedSigner 000bc260c5d6411f82cf5417ea37a8882472ee7dd96c1d008326e906a24d357841d6  QN(EK->AK) 000bc260c5d6411f82cf5417ea37a8882472ee7dd96c1d008326e906a24d357841d6  equal=True  verify_quote(enforced).ok=True  resetCount=7
+
+# (2) verdicts with the qualified signer enforced
+fc45-generic        verdict=not_met             failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] hardware_trust=virtual seal=ok qualifiedSigner matches=True MB-3=unknown: Attester-reported /proc/cmdline equals the measured kernel_cmdline (no
+fc45-uki            verdict=not_met             failing=['MB-2', 'K-1', 'K-3'] unverified=['K-5'] hardware_trust=virtual seal=ok qualifiedSigner matches=True MB-3=unknown: The TPM-bound event log measures no kernel command line (no GRUB kerne
+tgos-dev-general    verdict=not_met             failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] hardware_trust=virtual seal=ok qualifiedSigner matches=True MB-3=unknown: Attester-reported /proc/cmdline equals the measured kernel_cmdline (no
+tgos-dev-protected  verdict=met_on_virtual_tpm  failing=[] unverified=[] hardware_trust=virtual seal=ok qualifiedSigner matches=True MB-3=unknown: Attester-reported /proc/cmdline equals the measured kernel_cmdline (no

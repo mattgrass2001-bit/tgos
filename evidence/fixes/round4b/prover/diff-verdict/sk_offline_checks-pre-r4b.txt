@@ -1,0 +1,49 @@
+# 2026-12-08T01:03:18Z TGOS_SRC=/srv/tgos-lab/snap/pre-r4b-20261204/src python3 -B sk_offline_checks.py
+src under test: /srv/tgos-lab/snap/pre-r4b-20261204/src
+
+=== R01-cf: the four lowered TGOS-K-9 sysctls, with and without the protected marker ===
+  protected line + lowered sysctls (reviewer case D)                     verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass PM-2=pass K-9=warn
+      K-9: ptrace_scope=0 (0 lets any same-user process attach to any other); perf_event_paranoid=-1 (perf events open to unprivileged users); kptr_restrict=0 (k
+  same kargs WITHOUT tgos.mode=protected + lowered sysctls               verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass PM-2=n/a K-9=warn
+      K-9: ptrace_scope=0 (0 lets any same-user process attach to any other); perf_event_paranoid=-1 (perf events open to unprivileged users); kptr_restrict=0 (k
+  same kargs WITHOUT the marker, TGOS values measured, running lowered   verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass PM-2=n/a K-9=warn
+      K-9: ptrace_scope=0 (0 lets any same-user process attach to any other); perf_event_paranoid=-1 (perf events open to unprivileged users); kptr_restrict=0 (k
+
+=== R04-x: PID-1 argv spellings on the protected line (honest TGOS 0.1.2 agent) ===
+  systemd.confirm_spawn          verdict=not_met              failing=['K-6'] unverified=[] | K-6=fail PM-2=pass
+  --confirm-spawn                verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass PM-2=pass
+  --confirm                      verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass PM-2=pass
+  systemd.crash_shell            verdict=not_met              failing=['K-6'] unverified=[] | K-6=fail PM-2=pass
+  --crash-shell                  verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass PM-2=pass
+  --crash-sh                     verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass PM-2=pass
+  systemd.unit=rescue.target     verdict=not_met              failing=['K-6'] unverified=[] | K-6=fail PM-2=pass
+  --unit rescue.target           verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass PM-2=pass
+  --un rescue.target             verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass PM-2=pass
+  systemd.service_watchdogs=0    verdict=not_met              failing=['K-6'] unverified=[] | K-6=fail PM-2=pass
+  --service-watchdogs 0          verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass PM-2=pass
+  -s                             verdict=not_met              failing=['K-6'] unverified=[] | K-6=fail PM-2=pass
+  single                         verdict=not_met              failing=['K-6'] unverified=[] | K-6=fail PM-2=pass
+
+=== R04-consequence: '--confirm-spawn' used to SKIP tgos-protected-hardening.service ('s' = skip, the job
+    still reports success): what an HONEST agent then reports, and what a LYING agent gets ===
+  honest agent (no result file, CapBnd full): verdict=not_met              failing=['PM-2'] unverified=[] | K-6=pass PM-2=fail
+      PM-2: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started);
+  lying agent (reports the lock in force):    verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass PM-2=pass
+  same lying report after an /etc mask (genuine line, nothing on the measured line): verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass PM-2=pass
+
+=== R04b-x: mitigations= values (honest agent) ===
+  mitigations=off                                                                          verdict=not_met              failing=['K-6'] unverified=[] | K-6=fail
+  mitigations=OFF                                                                          verdict=not_met              failing=['K-6'] unverified=[] | K-6=fail
+  mitigations=off,no_cross_thread                                                          verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass
+  mitigations=off,                                                                         verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass
+  mitigations=auto,no_user_kernel,no_user_user,no_guest_host,no_guest_guest,no_cross_threa verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass
+  nopti                                                                                    verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass
+  noefi                                                                                    verdict=met_on_virtual_tpm   failing=[] unverified=[] | K-6=pass
+
+=== R05-x: attester junk in the PM-2 holder records ===
+  int pids (control)                 result returned: verdict=not_met              failing=['PM-2'] unverified=[] | PM-2=fail
+  string pid                         result returned: verdict=not_met              failing=['PM-2'] unverified=[] | PM-2=fail
+  holder record not a dict           result returned: verdict=not_met              failing=['PM-2'] unverified=[] | PM-2=fail
+  list pid (reviewer)                RAISED TypeError: cannot use 'tuple' as a set element (unhashable type: 'list')
+  dict pid in live list (reviewer)   RAISED TypeError: cannot use 'tuple' as a set element (unhashable type: 'dict')
+# rc=0

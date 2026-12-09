@@ -1,0 +1,56 @@
+
+=================== [15:25:35Z] qemu processes now:
+(none)
+[lab 09:25:36] created VM fix4-dv2 at /srv/tgos-lab/vms/fix4-dv2 (ssh port 2226)
+[lab 09:26:00] ssh is up after ~9s
+systemd-262-3.fc45.x86_64
+dracut-111-4.fc45.x86_64
+kernel-core-7.2.11-300.fc45.x86_64
+root L 2026-10-28 -1 -1 -1 -1
+-rwxr-xr-x   1 root     root         1704 Sep  9 00:00 usr/bin/dracut-emergency
+-rw-r--r--   1 root     root          683 Sep  9 00:00 usr/lib/systemd/system/dracut-emergency.service
+-rw-r--r--   2 root     root            0 Sep  9 00:00 usr/lib/systemd/system/emergency.service
+-rw-r--r--   2 root     root          694 Sep  9 00:00 usr/lib/systemd/system/rescue.service
+-rw-r--r--   1 root     root          500 Sep  9 00:00 usr/lib/systemd/system/rescue.target
+options no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+options now: no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected --unit x
+
+=================== [15:26:02Z] boot the protected entry + '--unit x' once; watch the serial console
+ssh reachable after the '--unit x' boot: no
+[[0;32m  OK  [0m] Stopped [0;1;39msystemd-network-generator.…[0mork Units from Kernel Command Line.
+[[0;32m  OK  [0m] Reached target [0;1;39mumount.target[0m - Unmount All Filesystems.
+[[0;32m  OK  [0m] Reached target [0;1;39mshutdown.target[0m - System Shutdown.
+[[0;32m  OK  [0m] Reached target [0;1;39mfinal.target[0m - Late Shutdown Services.
+[[0;32m  OK  [0m] Reached target [0;1;39mreboot.target[0m - System Reboot.
+[    0.000000] Command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected --unit x
+[    0.018756] Kernel command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected --unit x
+[    0.018915] Unknown kernel command line parameters "--unit x", will be passed to user space.
+[    0.379985] iommu: Default domain type: Translated (set via kernel command line)
+[    0.380883] iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line)
+[    0.621931] Freeing initrd memory: 45064K
+[    2.078351] systemd[1]: Running in initrd.
+[0;1;39mBooting initrd of [0m[0;38;2;60;110;180mFedora Linux 45 (Cloud Edition) dracut-111-4.fc45 (Initramfs)[0m[0;1;39m.[0m
+[    2.146986] systemd[1]: Failed to load unit x: Unit name x is not valid.
+[    2.147863] systemd[1]: Falling back to rescue.target.
+[    2.148691] systemd[1]: Queued start job for default target rescue.target.
+[    2.160688] systemd[1]: Reached target cryptsetup.target - Local Encrypted Volumes.
+[[0;32m  OK  [0m] Reached target [0;1;39mcryptsetup.target[0m - Local Encrypted Volumes.
+[    2.162459] systemd[1]: Reached target swap.target - Swaps.
+[[0;32m  OK  [0m] Reached target [0;1;39mswap.target[0m - Swaps.
+[[0;32m  OK  [0m] Started [0;1;39mrescue.service[0m - Emergency Shell.
+[[0;32m  OK  [0m] Reached target [0;1;39mlocal-fs-pre.target[0m…Preparation for Local File Systems.
+[[0;32m  OK  [0m] Reached target [0;1;39mlocal-fs.target[0m - Local File Systems.
+[[0;32m  OK  [0m] Reached target [0;1;39msysinit.target[0m - System Initialization.
+[[0;32m  OK  [0m] Reached target [0;1;39mrescue.target[0m - Rescue Mode.
+Entering emergency mode. Exit the shell to continue.
+Press Enter for system maintenance
+[?2004hdracut:/root# echo MARK-BEGIN; id; echo "pid1=$(tr '' ' ' </proc/1/cmdline)"; gr ep -o -- '--unit x' /proc/cmdline; echo "initrd=$(test -e /etc/initrd-release &&  echo yes)"; grep CapBnd /proc/self/status; cat /sys/kernel/security/lockdown; e cho MARK-END
+--unit x
+initrd=yes
+
+=================== [15:31:23Z] done
+
+=================== [15:31:23Z] cleanup: stop + delete fix4-dv2
+[lab 09:31:54] fix4-dv2 stopped
+removed /srv/tgos-lab/vms/fix4-dv2
+VMs now: bench-fc45 dash-fc45 fc45-generic fc45-uki tgos-dev tgos-iso 

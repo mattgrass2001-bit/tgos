@@ -1,0 +1,44 @@
+   1200 trace           not_met  cpu   0.01 s  peak    0.4 MiB  result     39.2 KiB  longest remediation 4571
+   1200 trace1          met      cpu   0.01 s  peak    0.2 MiB  result      9.7 KiB  longest remediation 102
+   1200 trace2          not_met  cpu   0.01 s  peak    0.2 MiB  result     14.8 KiB  longest remediation 2512
+   1200 earlyprintk     not_met  cpu   0.01 s  peak    0.2 MiB  result     37.9 KiB  longest remediation 4571
+   1200 efifb           not_met  cpu   0.01 s  peak    0.2 MiB  result     14.7 KiB  longest remediation 2506
+   1200 efifb-many      not_met  cpu   0.01 s  peak    0.2 MiB  result     37.8 KiB  longest remediation 4699
+   1200 nolapic         not_met  cpu   0.01 s  peak    0.4 MiB  result     60.6 KiB  longest remediation 7123
+   1200 quotes          not_met  cpu   0.01 s  peak    0.2 MiB  result     28.2 KiB  longest remediation 9844
+   1200 quotes-many     not_met  cpu   0.01 s  peak    0.3 MiB  result     22.3 KiB  longest remediation 9063
+   1200 nolapic-quotes  not_met  cpu   0.01 s  peak    0.2 MiB  result     35.2 KiB  longest remediation 9848
+  16000 trace           not_met  cpu   0.03 s  peak    1.1 MiB  result    324.3 KiB  longest remediation 188
+  16000 trace1          not_met  cpu   0.01 s  peak    0.4 MiB  result     11.0 KiB  longest remediation 188
+  16000 trace2          not_met  cpu   0.01 s  peak    0.4 MiB  result     42.2 KiB  longest remediation 188
+  16000 earlyprintk     not_met  cpu   0.02 s  peak    0.9 MiB  result    308.8 KiB  longest remediation 188
+  16000 efifb           not_met  cpu   0.02 s  peak    0.4 MiB  result     42.1 KiB  longest remediation 188
+  16000 efifb-many      not_met  cpu   0.02 s  peak    0.9 MiB  result    291.5 KiB  longest remediation 188
+  16000 nolapic         not_met  cpu   0.04 s  peak    2.2 MiB  result    470.1 KiB  longest remediation 74675
+  16000 quotes          not_met  cpu   0.01 s  peak    0.5 MiB  result    127.1 KiB  longest remediation 63374
+  16000 quotes-many     not_met  cpu   0.03 s  peak    1.1 MiB  result    116.9 KiB  longest remediation 80232
+  16000 nolapic-quotes  not_met  cpu   0.01 s  peak    0.5 MiB  result    173.2 KiB  longest remediation 63370
+ 200000 trace           not_met  cpu   0.08 s  peak    2.3 MiB  result    324.3 KiB  longest remediation 188
+ 200000 trace1          not_met  cpu   0.07 s  peak    2.8 MiB  result     11.0 KiB  longest remediation 188
+ 200000 trace2          not_met  cpu   0.07 s  peak    2.8 MiB  result     42.2 KiB  longest remediation 188
+ 200000 earlyprintk     not_met  cpu   0.08 s  peak    2.3 MiB  result    308.8 KiB  longest remediation 188
+ 200000 efifb           not_met  cpu   0.07 s  peak    2.8 MiB  result     42.1 KiB  longest remediation 188
+ 200000 efifb-many      not_met  cpu   0.08 s  peak    2.3 MiB  result    291.6 KiB  longest remediation 188
+ 200000 nolapic         not_met  cpu   0.10 s  peak    2.8 MiB  result    470.1 KiB  longest remediation 74675
+ 200000 quotes          not_met  cpu   0.08 s  peak    4.1 MiB  result    127.1 KiB  longest remediation 63374
+ 200000 quotes-many     not_met  cpu   0.09 s  peak    2.7 MiB  result    116.9 KiB  longest remediation 80232
+ 200000 nolapic-quotes  not_met  cpu   0.08 s  peak    4.1 MiB  result    173.2 KiB  longest remediation 63370
+lifetimes
+   0 -> ('expired', "EXPIRED at 1970-01-01 00:00:01 UTC (1796721308 s ago by this machine's clock)")
+   -1000000000000000 -> ('expired', "EXPIRED at -31686769-06-29 22:13:25 UTC (1000001796721304 s ago by this machine's clock)")
+   100000000000000000 -> ('valid', "valid until 100000000000000640 (99999998203279328 s left by this machine's clock)")
+   1000000000000000000000 -> ('invalid', "no valid expires_at (expires_at is not a finite number: '1000000000000000000000000000000000000000'), so it is never current")
+   1e+308 -> ('invalid', 'implausible lifetime expires_at - issued_at = 0 s (must be more than 0 and at most 86400 s), so it is never current')
+   -0.5 -> ('expired', "EXPIRED at 1970-01-01 00:00:00 UTC (1796721308 s ago by this machine's clock)")
+   True -> ('invalid', "no valid issued_at (not a finite number: 'True'), so it is never current")
+   1 -> ('invalid', "no valid expires_at (expires_at is not a finite number: '2'), so it is never current")
+   36028797018963968 -> ('valid', "valid until 1141709097-06-13 06:36:08 UTC (36028795222243260 s left by this machine's clock)")
+   -4611686018427387904 -> ('expired', "EXPIRED at -4611686018427385856 (4611686020224107520 s ago by this machine's clock)")
+   nan -> ('invalid', "no valid issued_at (not a finite number: 'nan'), so it is never current")
+   None -> ('invalid', 'no valid expires_at (expires_at missing: older TGOS verifiers did not set it), so it is never current')
+   67767976233532799 -> ('invalid', 'implausible lifetime expires_at - issued_at = 0 s (must be more than 0 and at most 86400 s), so it is never current')

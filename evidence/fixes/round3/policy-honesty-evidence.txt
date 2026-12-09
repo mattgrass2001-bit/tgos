@@ -1,0 +1,82 @@
+# round-3 policy-honesty evidence (2026-12-03T23:46:52Z); generator: scratchpad/r3/honesty_evidence.py; all TPM results VIRTUAL (simulated TPM, virtual EK anchor)
+
+=== A. Protected Gaming Mode boot (genuine fc45-generic GRUB vector + protected-kargs.conf, sealed), honest runtime
+verdict=met_on_virtual_tpm failing=[] unverified=[] hardware_trust=virtual quote_ok=True seal=ok
+  TPM-1  warn    [tpm] EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel tgos-sim
+  IO-1   pass    [measured+attester-reported] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU hardware state, attester-reported and not TPM-bound (it can only add failures): 6 IOMMU groups, domain types ['DMA-FQ'], DMAR/IVRS table present. Not provable remotely: that the hardware IOMMU is active - only firmware that implements Microsoft's Kernel DMA Protection requirement logs that PCR 7 event, and no TPM measurement records the IOMMU state.
+  IO-2   pass    [measured] iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+  K-5    pass    [measured+attester-reported] Measured (TPM-bound): lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (attester-reported, not TPM-bound) - the attester's report is not proof that this kernel was built with CONFIG_BPF_LSM. A measured lsm= proves the request only: the kernel enables bpf only if it was built with CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build options are not measured (threat-model R14).
+  K-8    pass    [measured] nokaslr on measured command line: False; randomize_va_space=not reported (attester-reported, not TPM-bound).
+  K-9    (not emitted)
+  VIRT-1 warn    [tpm] VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (attester-reported virtualization: 'kvm'). Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+=== B. Same boot; attester omits every runtime IOMMU fact and claims virtualization 'none' (vfy_agent v1 (3))
+verdict=met_on_virtual_tpm failing=[] unverified=[] hardware_trust=virtual quote_ok=True seal=ok
+  TPM-1  warn    [tpm] EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel tgos-sim
+  IO-1   pass    [measured+attester-reported] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU hardware state, attester-reported and not TPM-bound (it can only add failures): IOMMU groups not reported, DMAR/IVRS presence not reported. Not provable remotely: that the hardware IOMMU is active - only firmware that implements Microsoft's Kernel DMA Protection requirement logs that PCR 7 event, and no TPM measurement records the IOMMU state.
+  IO-2   pass    [measured] iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+  K-5    pass    [measured+attester-reported] Measured (TPM-bound): lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (attester-reported, not TPM-bound) - the attester's report is not proof that this kernel was built with CONFIG_BPF_LSM. A measured lsm= proves the request only: the kernel enables bpf only if it was built with CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build options are not measured (threat-model R14).
+  K-8    pass    [measured] nokaslr on measured command line: False; randomize_va_space=not reported (attester-reported, not TPM-bound).
+  K-9    (not emitted)
+  VIRT-1 warn    [tpm] VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (attester-reported virtualization: 'none', contradicted by the virtual TPM). Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+=== C. Same boot, firmware measured EV_EFI_ACTION 'DMA Protection Disabled' into PCR 7 before the separator; attester claims DMAR + 6 translated groups (exp7 / v1_io1 D)
+verdict=not_met failing=['IO-1'] unverified=[] hardware_trust=virtual quote_ok=True seal=ok
+  TPM-1  warn    [tpm] EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel tgos-sim
+  IO-1   fail    [measured] [measured] the firmware measured 'DMA Protection Disabled' into PCR 7 (#9): VT-d/AMD-Vi or its DMA protection is disabled or lowered in firmware on this boot.
+  IO-2   pass    [measured] iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+  K-5    pass    [measured+attester-reported] Measured (TPM-bound): lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (attester-reported, not TPM-bound) - the attester's report is not proof that this kernel was built with CONFIG_BPF_LSM. A measured lsm= proves the request only: the kernel enables bpf only if it was built with CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build options are not measured (threat-model R14).
+  K-8    pass    [measured] nokaslr on measured command line: False; randomize_va_space=not reported (attester-reported, not TPM-bound).
+  K-9    (not emitted)
+  VIRT-1 warn    [tpm] VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (attester-reported virtualization: 'kvm'). Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+=== D. Hiding attempt: the TPM holds C's PCR 7, the uploaded log drops the DMA event
+verdict=not_met failing=['TPM-1', 'MB-1', 'MB-2'] unverified=['SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1'] hardware_trust=virtual quote_ok=False seal=missing
+  MB-1   fail    [measured] PCR digest in quote does not match the supplied/replayed PCR values; No prefix of the IMA measurement list reproduces the quoted PCR 10.
+  IO-1   unknown [measured+attester-reported] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU hardware state, attester-reported and not TPM-bound (it can only add failures): 6 IOMMU groups, domain types ['DMA-FQ'], DMAR/IVRS table present. Not provable remotely: that the hardware IOMMU is active - only firmware that implements Microsoft's Kernel DMA Protection requirement logs that PCR 7 event, and no TPM measurement records the IOMMU state.
+
+=== E. Genuine vector fc45-generic (general boot, genuine vTPM quote values and IMA list); attester claims 'none'
+verdict=not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] hardware_trust=virtual quote_ok=True seal=ok
+  TPM-1  warn    [tpm] EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel tgos-sim
+  MB-2   pass    [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #103). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  IO-1   fail    [measured] [measured] intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - '' is not TPM-bound); [measured] passthrough not explicitly disabled (iommu.passthrough=0) on measured command line.
+  K-5    unknown [runtime] No lsm= on the measured command line; active LSMs not reported (attester-reported, not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.
+  VIRT-1 warn    [tpm] VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (attester-reported virtualization: 'none', contradicted by the virtual TPM). Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+=== E. Genuine vector fc45-uki (general boot, genuine vTPM quote values and IMA list); attester claims 'none'
+verdict=not_met failing=['MB-2', 'K-1'] unverified=[] hardware_trust=virtual quote_ok=True seal=ok
+  TPM-1  warn    [tpm] EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel tgos-sim
+  MB-2   fail    [measured] no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)
+  IO-1   (not emitted)
+  K-5    (not emitted)
+  VIRT-1 warn    [tpm] VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (attester-reported virtualization: 'none', contradicted by the virtual TPM). Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+=== F. policy-3: iommu.passthrough / iommu.strict spellings on the protected line (remote, physical anchor policy)
+  iommu.passthrough=0        IO-1=pass  IO-2=pass  verdict=met
+  iommu.passthrough=n        IO-1=pass  IO-2=pass  verdict=met
+  iommu.passthrough=no       IO-1=pass  IO-2=pass  verdict=met
+  iommu.passthrough=No       IO-1=pass  IO-2=pass  verdict=met
+  iommu.passthrough=off      IO-1=pass  IO-2=pass  verdict=met
+  iommu.passthrough=OFF      IO-1=pass  IO-2=pass  verdict=met
+  iommu.passthrough=false    IO-1=fail  IO-2=pass  verdict=not_met
+  iommu.passthrough=f        IO-1=fail  IO-2=pass  verdict=not_met
+  iommu.passthrough=disable  IO-1=fail  IO-2=pass  verdict=not_met
+  iommu.passthrough=0x1      IO-1=fail  IO-2=pass  verdict=not_met
+  iommu.passthrough=01       IO-1=fail  IO-2=pass  verdict=not_met
+  iommu.passthrough=off,pt   IO-1=fail  IO-2=pass  verdict=not_met
+  iommu.passthrough=1        IO-1=fail  IO-2=pass  verdict=not_met
+  iommu.passthrough=on       IO-1=fail  IO-2=pass  verdict=not_met
+  iommu.strict=1        IO-1=pass  IO-2=pass  verdict=met
+  iommu.strict=y        IO-1=pass  IO-2=pass  verdict=met
+  iommu.strict=yes      IO-1=pass  IO-2=pass  verdict=met
+  iommu.strict=on       IO-1=pass  IO-2=pass  verdict=met
+  iommu.strict=ON       IO-1=pass  IO-2=pass  verdict=met
+  iommu.strict=true     IO-1=fail  IO-2=warn  verdict=not_met
+  iommu.strict=enable   IO-1=fail  IO-2=warn  verdict=not_met
+  iommu.strict=1,0      IO-1=fail  IO-2=pass  verdict=not_met
+  iommu.strict=10       IO-1=fail  IO-2=pass  verdict=not_met
+  iommu.strict=0        IO-1=fail  IO-2=warn  verdict=not_met
+  iommu.strict=off      IO-1=fail  IO-2=warn  verdict=not_met
+
+# source hashes: src/tgos/policy/checks.py=cc726a0d3bc2 src/tgos/policy/cmdline.py=49814c1e3ac7 src/tgos/policy/measured.py=2fa2686e3062 src/tgos/verifier/service.py=31a781e1ebf0
+# exit code: 0

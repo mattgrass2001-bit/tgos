@@ -1,0 +1,27 @@
+# Negative signed-update test, re-run 2026-12-03T22:24:05-06:00 with one manifest digest per variant - VIRTUAL lab
+# Why: the first run pushed the same image as tgos:0.1.1 (signed), :unsigned and :foreign. Sigstore attachments are
+# stored per manifest digest (tag sha256-<digest>.sig), so all three tags carried the lab key's signature and bootc
+# correctly accepted them (evidence/M5/update-test-0.1.0-to-0.1.1.txt, step 'negative'): a test-design error, not a
+# TGOS or bootc fault. Each variant is now a one-label rebuild with its own config and manifest digest.
+
+=================== [04:24:06Z] publish localhost/tgos:dev2 (tgos 0.1.1) to registry.tgos.lab:5000
+tgos:0.1.1 signed with the lab update key (116s)
+tgos:unsigned pushed without a signature (localhost/tgos-update-test:unsigned)
+tgos:foreign signed with the untrusted key (localhost/tgos-update-test:foreign)
+--- digests: 0.1.1 sha256:881e1c32b7924bdcaad249c2acbd4397fc0acb5842b1e374986105c3784694e0 | unsigned sha256:59e86bb86f977ed8e6b44f157db6fbee6cdc4939612646967cee31a5df3575d0 | foreign sha256:7e3de65c431b1f43e07126ceafb45c9a99c5d7ba961a94cb693ff1d9b80e0a57
+--- tags: {"name":"tgos","tags":["foreign","unsigned","0.1.1","sha256-881e1c32b7924bdcaad249c2acbd4397fc0acb5842b1e374986105c3784694e0.sig","sha256-7e3de65c431b1f43e07126ceafb45c9a99c5d7ba961a94cb693ff1d9b80e0a57.sig"]}
+### publish rc=0
+
+=================== [04:27:32Z] bootc switch to registry.tgos.lab:5000/tgos:unsigned (must be refused)
+error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: A signature was required, but no signature exists
+rc=1
+staged after refusal: None
+
+=================== [04:27:34Z] bootc switch to registry.tgos.lab:5000/tgos:foreign (must be refused)
+error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+rc=1
+staged after refusal: None
+### negative rc=0
+booted: registry.tgos.lab:5000/tgos:0.1.1 45.20261125-tgos.0.1.1
+staged: None
+# finished 2026-12-03T22:27:36-06:00

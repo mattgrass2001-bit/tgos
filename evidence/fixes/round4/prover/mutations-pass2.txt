@@ -1,0 +1,30 @@
+# 2026-12-04T15:15:21Z mutation check on the private copy /srv/tgos-lab/prover4/tree
+# KILLED = at least one targeted round-4 test fails with the mutation; SURVIVED = all pass (a test gap)
+V24  D-008         SURVIVED K-6 without a measured command line passes instead of UNKNOWN [src/tgos/policy/checks.py] :: 185 passed in 0.65s
+V25  D-008         KILLED   remote incomplete PM-2 report passes [src/tgos/policy/checks.py] :: 3 failed, 223 passed in 8.95s
+        tests/test_verdict_r4.py::test_pm2_remote_incomplete_report_is_unknown[bad0]
+        tests/test_verdict_r4.py::test_pm2_remote_incomplete_report_is_unknown[bad1]
+        tests/test_verdict_r4.py::test_pm2_remote_incomplete_report_is_unknown[bad2]
+V26  IMG-1         KILLED   a failed enforcement unit is not a PM-2 failure [src/tgos/policy/checks.py] :: 1 failed, 184 passed in 0.64s
+        tests/test_verdict_r4.py::test_pm2_local_fails_when_enforcement_is_not_in_force[changes11-failed]
+V27  IMG-1         KILLED   usermodehelper/bset with CAP_SYS_RAWIO ignored [src/tgos/policy/checks.py] :: 2 failed, 183 passed in 0.67s
+        tests/test_verdict_r4.py::test_pm2_local_fails_when_enforcement_is_not_in_force[changes6-usermode-helper bounding set still contains CAP_SYS_RAWIO]
+        tests/test_verdict_r4.py::test_img1_part_b_local_status_sees_the_unmeasured_mask
+V28  IMG-1         KILLED   PID 1 CapBnd with CAP_SYS_RAWIO ignored [src/tgos/policy/checks.py] :: 3 failed, 182 passed in 0.65s
+        tests/test_verdict_r4.py::test_pm2_local_fails_when_enforcement_is_not_in_force[changes5-PID 1's capability bounding set still contains CAP_SYS_RAWIO]
+        tests/test_verdict_r4.py::test_pm2_remote_reported_failing_fails[changes1-CAP_SYS_RAWIO]
+        tests/test_verdict_r4.py::test_img1_part_b_local_status_sees_the_unmeasured_mask
+V29  IMG-1         SURVIVED hardening file need not report the lock active [src/tgos/policy/checks.py] :: 185 passed in 0.67s
+V30  F1            KILLED   a bare systemd.debug_shell (no value) is read as off [src/tgos/policy/cmdline.py] :: 3 failed, 182 passed in 0.66s
+        tests/test_verdict_r4.py::test_f1_measured_weakening_or_unit_control_parameter_is_not_met[systemd.debug_shell]
+        tests/test_verdict_r4.py::test_img1_unit_control_and_debug_words_count_on_a_protected_line[systemd.debug_shell]
+        tests/test_verdict_r4.py::test_img1_unit_control_and_debug_words_count_on_a_protected_line[rd.systemd.debug_shell]
+B9   FF3-1         KILLED   the union also applies off a booted ostree system (e.g. a verifier host) [src/tgos/policy/measured.py] :: 1 failed, 47 passed in 0.42s
+        tests/test_bootpath_r4.py::test_ff3_1_the_union_is_for_local_appraisal_on_ostree_only
+P9   L2            KILLED   no label for the attester-reported basis [src/tgos/dashboard/model.py] :: 35 failed, 35 passed in 8.37s
+        tests/test_round4_protocol.py::test_the_dashboard_never_shows_an_expired_or_lifetime_less_result_as_current
+        tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag
+        tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted
+        tests/test_round4_protocol.py::test_the_status_snapshot_is_used_only_when_root_owned_and_not_writable_by_others
+        ... 31 more
+# survivors/anchor problems: 2

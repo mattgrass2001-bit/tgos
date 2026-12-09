@@ -1,0 +1,10 @@
+=== fc45-mokmanager: PCR 4 applications #31 shimx64.efi 9d5c8223265f, #37 mmx64.efi e451b44e3389, #38 grubx64.efi a1f4e105059c, #104 EV_EFI_BOOT_SERVICES_APPLICATION a6c6f8826c82
+    verdict not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']
+    MB-2 pass: 4 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #104). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    K-1 pass: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (PCR 4 #37) -> kernel (PCR 4 #104, Authenticode a6c6f8826c82bd8c...) loaded by GRUB; every boot-path verifying authority is well-kno
+    SB-2 pass: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+=== fc45-generic: PCR 4 applications #31 shimx64.efi 9d5c8223265f, #37 grubx64.efi a1f4e105059c, #103 EV_EFI_BOOT_SERVICES_APPLICATION a6c6f8826c82
+    verdict not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']
+    MB-2 pass: 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #103). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    K-1 pass: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (PCR 4 #37) -> kernel (PCR 4 #103, Authenticode a6c6f8826c82bd8c...) loaded by GRUB; every boot-path verifying authority is well-kno
+    SB-2 pass: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)

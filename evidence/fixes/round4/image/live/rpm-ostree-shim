@@ -1,0 +1,52 @@
+#!/usr/bin/python3 -I
+"""LAB SHIM installed as /usr/local/bin/rpm-ostree on the classic Fedora 45 test VM fix4-img (round 4, image engineer).
+
+Fedora Cloud has no rpm-ostree; lab/image-runtime-checks.sh step c calls `rpm-ostree kargs --append=X|--delete=X`
+and `rpm-ostree status`. Here a karg change edits the `options` line of the default BLS entry (grubenv saved_entry),
+which is what the change amounts to for GRUB's measurement of the protected entry's `linux` line (PCR 8). On a TGOS
+image tgos-bootentries(-finalize).service then rewrite the General entries for the new deployment (they need
+/run/ostree-booted, so they do not run on this classic VM): the shim runs `tgos bootentries regenerate` in their
+place. Not part of TGOS; deleted with the VM.
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+
+def default_entry() -> Path:
+    env = subprocess.run(["grub2-editenv", "list"], capture_output=True, text=True, check=True).stdout
+    saved = next(line.split("=", 1)[1] for line in env.splitlines() if line.startswith("saved_entry="))
+    return Path("/boot/loader/entries") / f"{saved}.conf"
+
+
+def edit(add: str | None = None, delete: str | None = None) -> None:
+    f = default_entry()
+    out = []
+    for line in f.read_text().splitlines():
+        if line.startswith("options "):
+            words = line.split()[1:]
+            if delete is not None:
+                words = [w for w in words if w != delete]
+            if add is not None:
+                words.append(add)
+            line = "options " + " ".join(words)
+        out.append(line)
+    f.write_text("\n".join(out) + "\n")
+    print(f"lab shim: {'appended ' + add if add else 'removed ' + str(delete)} {'to' if add else 'from'} {f}")
+    regen = subprocess.run(["/usr/local/bin/tgos", "bootentries", "regenerate"], capture_output=True, text=True)
+    print(f"lab shim: tgos bootentries regenerate (what the image's tgos-bootentries units do): rc={regen.returncode} "
+          f"{(regen.stdout + regen.stderr).strip()[:200]}")
+
+
+args = sys.argv[1:]
+if len(args) == 2 and args[0] == "kargs" and args[1].startswith("--append="):
+    edit(add=args[1].split("=", 1)[1])
+elif len(args) == 2 and args[0] == "kargs" and args[1].startswith("--delete="):
+    edit(delete=args[1].split("=", 1)[1])
+elif args[:1] == ["status"]:
+    f = default_entry()
+    print(f"lab shim (classic Fedora, no ostree): default entry {f}")
+    print(next((line for line in f.read_text().splitlines() if line.startswith("title ")), "")[:200])
+else:
+    print(f"lab shim: unsupported: {' '.join(args)}", file=sys.stderr)
+    sys.exit(2)

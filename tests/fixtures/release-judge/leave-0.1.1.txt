@@ -1,0 +1,27 @@
+# trimmed from evidence/M5/leave-test-0.1.1.txt (VIRTUAL lab, real output)
+=================== [04:42:57Z] before: tgos-dev
+--- os-release: NAME="TGOS" VERSION="45.20261125-tgos.0.1.1 (Bazzite 45.20261125, Kinoite)" BUILD_ID="TGOS 0.1.1 dev-20261204 on Bazzite Stable (F45.20261125)" IMAGE_VERSION="45.20261125-tgos.0.1.1" 
+booted    registry.tgos.lab:5000/tgos:0.1.1 45.20261125-tgos.0.1.1 sha256:881e1c32b792
+staged    None None 
+rollback  localhost/tgos:dev 45.20261125-tgos.0.1.0 sha256:e609d1e38ddd
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protect
+--- /boot/grub2/custom.cfg
+1:### BEGIN TGOS GENERAL MODE ENTRIES (managed by 'tgos bootentries regenerate' - do not edit this block) ###
+27:### END TGOS GENERAL MODE ENTRIES ###
+--- TGOS software: tgos=/usr/bin/tgos; units: tgos-attest.service tgos-bootentries-finalize.service tgos-bootentries.service tgos-mok-check.service tgos-protected-hardening.service tgos-protected-selftest.service tgos-protected-sysctl.service tgos-status.service 
+error: recipe `check-anticheat` failed with exit code 127
+=================== [04:42:59Z] guest policy for registry.tgos.lab:5000/bazzite (Bazzite's own /etc/containers/policy.json applies; the image is unsigned in the lab registry)
+=================== [04:42:59Z] bootc switch registry.tgos.lab:5000/bazzite:45.20261125
+rc=0
+=================== [04:47:04Z] reboot into stock Bazzite
+=================== [04:47:45Z] after: tgos-dev
+--- os-release: NAME="Bazzite" VERSION="45.20261125 (Kinoite)" BUILD_ID="Stable (F45.20261125)" 
+booted    registry.tgos.lab:5000/bazzite:45.20261125 45.20261125 sha256:6a470ff4cc6d
+staged    None None 
+rollback  registry.tgos.lab:5000/tgos:0.1.1 45.20261125-tgos.0.1.1 sha256:881e1c32b792
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+--- /boot/grub2/custom.cfg
+1:### BEGIN TGOS GENERAL MODE ENTRIES (managed by 'tgos bootentries regenerate' - do not edit this block) ###
+27:### END TGOS GENERAL MODE ENTRIES ###
+--- TGOS software: tgos=absent; units: 
+error: recipe `check-anticheat` failed with exit code 127

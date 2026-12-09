@@ -1,0 +1,214 @@
+#!/usr/bin/bash
+# TGOS Protected Gaming Mode runtime hardening (tgos-protected-hardening.service, protected boots only).
+#
+# 1. IOMMU domain type lock: CAP_SYS_RAWIO leaves the system-wide capability bounding set.
+#    Gap: root can give an IOMMU group whose devices have no driver bound an "identity" (passthrough) default
+#    domain at runtime by writing /sys/kernel/iommu_groups/<n>/type; DMA from that device then bypasses
+#    translation and undoes the measured iommu.passthrough=0 / iommu.strict=1. The kernel gates that write only on
+#    CAP_SYS_ADMIN + CAP_SYS_RAWIO (iommu_group_store_type()), not on lockdown (research R1/R6).
+#    Mechanism: PID 1's own CapabilityBoundingSet= (systemd-system.conf(5)), set by a drop-in in /run (this boot
+#    only) and applied with `systemctl daemon-reexec` right after the switch to the real root. PID 1 then removes
+#    CAP_SYS_RAWIO from its bounding set and from the kernel's usermode-helper set, so every process started
+#    afterwards (udev, D-Bus, logins, sudo, pkexec, systemd-run, ...) is created without it. A capability dropped
+#    from a bounding set cannot be regained until reboot: this binds root in every SELinux domain (permissive ones
+#    included) and in every user namespace (the kernel checks the initial namespace).
+#    Cost: under lockdown=integrity most CAP_SYS_RAWIO uses (/dev/mem, /dev/port, ioperm/iopl, MSR writes, PCI BAR
+#    mmap) are refused anyway; what Protected Gaming Mode loses on top is raw SCSI/ATA pass-through for commands the
+#    kernel does not consider safe (SMART on SATA disks, hdparm), MSR reads and FIBMAP. A program file with a forced
+#    (effective) cap_sys_rawio file capability cannot be executed at all in Protected Gaming Mode, not even by root:
+#    the capability is outside the bounding set, so execve() fails with EPERM (security/commoncap.c
+#    bprm_caps_from_vfs_caps()), e.g. Fedora's realtime-tests /usr/bin/cyclictest (cap_sys_rawio=ep; DEVELOPMENT.md
+#    E-040). Neither TGOS image ships such a file (getcap -r /usr finds only cap_sys_nice, cap_net_raw,
+#    cap_setuid/cap_setgid, cap_perfmon, cap_net_admin/cap_net_bind_service and cap_dac_read_search), so only tools
+#    a user adds are affected; a copy without file capabilities, or General mode, runs them. Games, Steam, gamescope
+#    and controllers do not use CAP_SYS_RAWIO (they run unprivileged). General (developer) mode keeps stock behaviour.
+# 2. dev.tty.ldisc_autoload=0: unprivileged users can no longer auto-load TTY line-discipline modules.
+#
+# Never touches firmware state, boot entries or persistent files. Results: journal + /run/tgos/protected-hardening.json
+# (schema tgos-protected-hardening/2). Round 4 added "boot_id" (/proc/sys/kernel/random/boot_id of the boot that wrote
+# the file; /run is per boot, a reader compares it with its own) and "rawio_holders" ([{"pid", "comm", "starttime"}]:
+# processes that predate the drop and still had CAP_SYS_RAWIO in their bounding set when it ran, starttime = field 22
+# of /proc/PID/stat, so that a reused PID is not mistaken for them). The file reports what this script did; it cannot
+# report that the script did NOT run: a mask (`systemctl mask` in /etc, or systemd.mask= on the kernel command line)
+# or a replaced ExecStart= leaves no file of this boot and nothing in the journal from here. `tgos status` (check
+# PM-2, basis runtime) therefore checks the lock itself: unit state, this file's boot_id and result, PID 1's bounding
+# set, usermodehelper/bset and live CAP_SYS_RAWIO holders.
+set -uo pipefail
+# The self-test below recognises the kernel's refusal by its text, and a service gets the system's language (/etc/locale.conf). Without this
+# line the lock was active but reported as broken, and PM-2 failed, on every system that was not set up in English ("Keine Berechtigung";
+# DEVELOPMENT.md E-051).
+export LC_ALL=C
+
+STATE_DIR=/run/tgos
+OUT="$STATE_DIR/protected-hardening.json"
+DROPIN_DIR=/run/systemd/system.conf.d
+DROPIN="$DROPIN_DIR/50-tgos-protected-mode.conf"
+CAP_SYS_RAWIO=17
+UNIT=tgos-protected-hardening.service
+SELFTEST_OUT="$STATE_DIR/protected-selftest.txt"
+log() { echo "<$1>$2"; }          # journald priority prefix (3 err, 4 warning, 5 notice, 6 info)
+capbnd() { awk '/^CapBnd:/ {print $2}' "/proc/$1/status" 2>/dev/null; }
+has_rawio() { [[ -n "$1" ]] && (( (16#$1 >> CAP_SYS_RAWIO) & 1 )); }
+
+mkdir -p -m 0755 "$STATE_DIR"
+problems=()
+
+if [[ "${1:-}" == --selftest ]]; then
+  # Run by tgos-protected-selftest.service, i.e. in a process PID 1 created AFTER the bounding-set drop. Writes a
+  # DMA group's current type back to it, choosing a group whose devices all have a driver bound: without
+  # CAP_SYS_RAWIO the kernel answers EACCES before looking at anything; with it, EPERM (driver bound) - no change
+  # either way. "Permission denied" therefore proves the lock; no IOMMU domain is ever modified by this test.
+  {
+    echo "capbnd=$(capbnd self)"
+    res="skipped (no DMA group with every device bound yet)"
+    for g in /sys/kernel/iommu_groups/*; do
+      [[ "$(cat "$g/type" 2>/dev/null)" == DMA ]] || continue
+      n=0; bound=1
+      for d in "$g"/devices/*; do n=$((n + 1)); [[ -e "$d/driver" ]] || bound=0; done
+      (( n > 0 && bound == 1 )) || continue
+      if err="$( { echo DMA >"$g/type"; } 2>&1 )"; then res="accepted group=${g##*/}"
+      else res="refused group=${g##*/} error=${err##*: }"; fi
+      break
+    done
+    echo "write=$res"
+  } >"$SELFTEST_OUT.tmp" && mv -f "$SELFTEST_OUT.tmp" "$SELFTEST_OUT"
+  exit 0
+fi
+
+if ! grep -qE '(^|[[:space:]])tgos\.mode=protected([[:space:]]|$)' /proc/cmdline; then
+  log 5 "not a Protected Gaming Mode boot; nothing to do"
+  exit 0
+fi
+
+# --- 1. drop CAP_SYS_RAWIO from PID 1's bounding set ----------------------------------------------------------
+bnd_before="$(capbnd 1)"
+reexec="not needed (already dropped)"
+if has_rawio "$bnd_before"; then
+  install -d -m 0755 "$DROPIN_DIR"
+  printf '%s\n' "# Written by $UNIT on a Protected Gaming Mode boot (/run: this boot only)." \
+    "[Manager]" "CapabilityBoundingSet=~CAP_SYS_RAWIO" >"$DROPIN.tmp" && mv -f "$DROPIN.tmp" "$DROPIN"
+  if systemctl daemon-reexec; then
+    # systemctl returns once the old instance disconnects; the new one drops the capability while it starts up,
+    # before it answers on its private socket again.
+    for _ in $(seq 300); do systemctl show -p Version --value >/dev/null 2>&1 && break; sleep 0.1; done
+    reexec="ok"
+  else
+    reexec="FAILED"; problems+=("systemctl daemon-reexec failed")
+  fi
+fi
+bnd_after="$(capbnd 1)"
+pid1_rawio=yes; has_rawio "$bnd_after" || pid1_rawio=no
+[[ $pid1_rawio == no ]] || problems+=("PID 1 still has CAP_SYS_RAWIO in its bounding set (CapBnd $bnd_after)")
+umh="$(tr -s '[:space:]' ' ' </proc/sys/kernel/usermodehelper/bset 2>/dev/null)"; umh="${umh% }"
+umh_rawio=unknown
+if [[ -n "$umh" ]]; then
+  umh_lo="${umh%% *}"; umh_rawio=no; (( (umh_lo >> CAP_SYS_RAWIO) & 1 )) && umh_rawio=yes
+fi
+[[ $umh_rawio == no ]] || problems+=("kernel usermode-helper bounding set still contains CAP_SYS_RAWIO ($umh)")
+
+# --- self-test in a NEW process started by PID 1 (this script itself predates the drop) ------------------------
+# tgos-protected-selftest.service runs `$0 --selftest` (see the top of this file) as a fresh child of PID 1.
+# (systemd-run cannot be used this early: it needs the D-Bus broker; systemctl talks to PID 1 directly.)
+rm -f "$SELFTEST_OUT"
+systemctl start tgos-protected-selftest.service 2>&1 | sed 's/^/selftest unit: /'
+selftest="$(cat "$SELFTEST_OUT" 2>/dev/null)"
+st_capbnd="$(sed -n 's/^capbnd=//p' <<<"$selftest")"
+st_rawio=unknown; [[ -n "$st_capbnd" ]] && { st_rawio=no; has_rawio "$st_capbnd" && st_rawio=yes; }
+[[ $st_rawio == no ]] || problems+=("a new process still gets CAP_SYS_RAWIO (self-test: $(tr '\n' ' ' <<<"${selftest:-no output}"))")
+st_write="$(sed -n 's/^write=//p' <<<"$selftest")"
+case "$st_write" in
+  refused*"Permission denied"*|skipped*) ;;
+  *) problems+=("IOMMU type write self-test: ${st_write:-no result}") ;;
+esac
+
+# --- processes that predate the drop and still hold CAP_SYS_RAWIO in their bounding set ----------------------
+# (kernel threads excluded). Expected: none that can run administrator-chosen programs - udev, audit, LVM and
+# everything after sysinit.target are ordered after this unit; early daemons such as journald have their own
+# restricted bounding sets. Seen in practice: plymouthd, started in the initrd, which quits when the boot splash ends
+# (L4, evidence/M5/tgos-dev-protected.txt). Reported, not killed: the result file lists them ("rawio_holders") and
+# `tgos status` (PM-2) fails while such a process - or a child it forked, which inherits its bounding set - is still
+# alive, since root could take it over (ptrace) and use its CAP_SYS_RAWIO. A process chooses its own comm (up to 15
+# bytes, newlines included), so comm is reduced to printable ASCII and cannot forge another line of the list.
+holders=()
+for p in /proc/[0-9]*; do
+  pid="${p##*/}"
+  [[ -e "$p/exe" ]] || continue                                   # kernel thread
+  grep -qs "/$UNIT\$" "$p/cgroup" && continue                        # this unit's own processes
+  b="$(capbnd "$pid")"; has_rawio "$b" || continue
+  comm="$(LC_ALL=C head -c 64 "$p/comm" 2>/dev/null | LC_ALL=C tr -d '\n' | LC_ALL=C tr -c '[:print:]' '?')"
+  st="$(LC_ALL=C tr -d '\n' <"$p/stat" 2>/dev/null)"; st="${st##*) }"   # fields after "pid (comm) ", from field 3
+  read -r -a stf <<<"$st"; start="${stf[19]:-}"                       # field 22: starttime (clock ticks since boot)
+  [[ "$start" =~ ^[0-9]+$ ]] || start=""
+  holders+=("$pid:$start:$comm")
+done
+boot_id="$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)"
+
+# --- 2. sysctl ---------------------------------------------------------------------------------------------------
+ldisc="unavailable"
+if [[ -w /proc/sys/dev/tty/ldisc_autoload ]]; then
+  if sysctl -q -w dev.tty.ldisc_autoload=0; then ldisc="$(cat /proc/sys/dev/tty/ldisc_autoload)"
+  else problems+=("sysctl dev.tty.ldisc_autoload=0 failed"); fi
+fi
+
+# --- IOMMU inventory ----------------------------------------------------------------------------------------------
+# Recorded ("identity_groups"), but not a problem of this unit: an identity (passthrough) group is judged by IO-1, which
+# reads the same groups at status and attestation time and knows the one honest case. Since Linux 7.4 the AMD IOMMU driver
+# itself puts an APU's integrated GPU into an identity domain, whatever amd_iommu=force_isolation says. As a problem here it
+# made the result 'degraded' and the unit failed, so PM-2 failed the honest machine that IO-1 passes (review D4BP-2).
+groups=0; identity=(); types=()
+for g in /sys/kernel/iommu_groups/*; do
+  [[ -e "$g/type" ]] || continue
+  groups=$((groups + 1))
+  t="$(cat "$g/type" 2>/dev/null || echo unreadable)"
+  types+=("$t")
+  [[ "$t" == identity ]] && identity+=("${g##*/}")
+done
+(( ${#identity[@]} == 0 )) || log 5 "IOMMU groups in identity (passthrough) domains at boot: ${identity[*]} (recorded in $OUT; tgos status judges them in IO-1)"
+
+result=ok; (( ${#problems[@]} == 0 )) || result=degraded
+python3 -I - "$OUT" "$result" "$bnd_before" "$bnd_after" "$reexec" "$pid1_rawio" "$umh" "$umh_rawio" "$st_capbnd" \
+  "$st_rawio" "$st_write" "$groups" "$ldisc" "$(printf '%s\n' "${types[@]}")" "$(printf '%s\n' "${identity[@]}")" \
+  "$(printf '%s\n' "${holders[@]}")" "$(printf '%s\n' "${problems[@]}")" "$boot_id" <<'PY'
+import json, os, sys, time
+(out, result, bnd_before, bnd_after, reexec, pid1_rawio, umh, umh_rawio, st_capbnd, st_rawio, st_write, groups, ldisc,
+ types, ident, holders, problems, boot_id) = sys.argv[1:19]
+lines = lambda s: [x for x in s.splitlines() if x]
+rawio_holders = []
+for h in lines(holders):                      # "pid:starttime:comm" (comm last: it may contain ':')
+    pid, start, comm = h.split(":", 2)
+    rawio_holders.append({"pid": int(pid), "comm": comm, "starttime": int(start) if start.isdigit() else None})
+doc = {
+    "schema": "tgos-protected-hardening/2", "time": int(time.time()), "result": result,
+    # the boot this file describes (/run is per boot; a reader compares it with its own boot_id)
+    "boot_id": boot_id.strip() or None,
+    # processes started before the CAP_SYS_RAWIO drop that still had it in their bounding set when the drop ran
+    "rawio_holders": rawio_holders,
+    "iommu_type_lock": {
+        "mechanism": "CAP_SYS_RAWIO removed from PID 1's capability bounding set (systemd CapabilityBoundingSet= "
+                     "drop-in in /run + daemon-reexec); the kernel requires CAP_SYS_RAWIO to change an IOMMU group's type",
+        "active": pid1_rawio == "no" and st_rawio == "no",
+        "pid1_capbnd_before": bnd_before, "pid1_capbnd_after": bnd_after, "daemon_reexec": reexec,
+        "pid1_has_cap_sys_rawio": pid1_rawio == "yes", "usermodehelper_bset": umh,
+        "usermodehelper_has_cap_sys_rawio": umh_rawio,
+        "self_test": {"new_process_capbnd": st_capbnd, "new_process_has_cap_sys_rawio": st_rawio,
+                      "iommu_type_write": st_write},
+        "earlier_processes_with_cap_sys_rawio": [f"{h['pid']}:{h['comm']}" for h in rawio_holders],
+    },
+    "dev.tty.ldisc_autoload": ldisc,
+    "iommu_groups": int(groups), "iommu_group_types": sorted(set(lines(types))), "identity_groups": lines(ident),
+    "problems": lines(problems),
+}
+tmp = out + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(doc, f, indent=2)
+os.chmod(tmp, 0o644)
+os.replace(tmp, out)
+PY
+
+(( ${#holders[@]} == 0 )) || log 5 "started before the bounding-set drop and still holding CAP_SYS_RAWIO (pid:starttime:comm; recorded in $OUT, tgos status fails PM-2 while one is alive): ${holders[*]}"
+if [[ $result == ok ]]; then
+  log 6 "IOMMU domain type lock active: CAP_SYS_RAWIO dropped from PID 1's bounding set (CapBnd $bnd_before -> $bnd_after), self-test: ${st_write}; $groups IOMMU groups ($(printf '%s\n' "${types[@]}" | sort -u | tr '\n' ' ')); dev.tty.ldisc_autoload=$ldisc"
+  exit 0
+fi
+for p in "${problems[@]}"; do log 3 "$p"; done
+exit 1

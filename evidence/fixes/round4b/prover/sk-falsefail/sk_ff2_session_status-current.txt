@@ -1,0 +1,12 @@
+# 2026-12-08T01:08:20Z PYTHONPATH=src:tests python3 -B sk-falsefail/sk_ff2_session_status.py 
+store: 53 anchors, 334 intermediates, 0 skipped
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+--- control: ek_chain empty
+    HTTP 200 {"ek_certificate.ok": true}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+--- ek_chain = [P_TGL 00002004 issuing CA] (parses strictly)
+    HTTP 200 {"ek_certificate.ok": true}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+--- ek_chain = [OnDie CA CSME Intermediate CA] (hash-pinned genuine Intel cert)
+    HTTP 200 {"ek_certificate.ok": true}
+# rc=0

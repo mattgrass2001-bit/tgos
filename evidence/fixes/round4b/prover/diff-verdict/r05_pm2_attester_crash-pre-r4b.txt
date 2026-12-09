@@ -1,0 +1,4 @@
+# 2026-12-08T01:03:17Z TGOS_SRC=/srv/tgos-lab/snap/pre-r4b-20261204/src python3 -B r05_pm2_attester_crash.py
+[unhashable pid in the hardening file's rawio_holders] Verifier.appraise RAISED TypeError: cannot use 'tuple' as a set element (unhashable type: 'list')  (HTTP: 400, session consumed, no verdict)
+[unhashable pid in the live holder list] Verifier.appraise RAISED TypeError: cannot use 'tuple' as a set element (unhashable type: 'dict')  (HTTP: 400, session consumed, no verdict)
+# rc=0

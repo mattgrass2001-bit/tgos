@@ -1,0 +1,104 @@
+--- /srv/tgos-lab/snap/pre-r4c-lead-20261208/src/tgos/policy/cmdline.py	2026-12-08 01:38:16.156663043 -0600
++++ /srv/tgos-lab/repo/src/tgos/policy/cmdline.py	2026-12-08 01:37:58.504015500 -0600
+@@ -490,11 +490,17 @@
+                           neither intel_iommu_init() nor amd_iommu_init() finds a unit. Any occurrence counts: only
+                           acpi=force undoes it, acpi=strict and others do not.
+       initcall_blacklist= an IOMMU initcall, e.g. pci_iommu_init (arch/x86/kernel/pci-dma.c, rootfs_initcall), which calls
+-                          x86_init.iommu.iommu_init = intel_iommu_init / amd_iommu_init (they are not initcalls)."""
++                          x86_init.iommu.iommu_init = intel_iommu_init / amd_iommu_init (they are not initcalls).
++      nolapic             arch/x86/kernel/apic/apic.c setup_nolapic() (early_param, ignores a value): no local APIC, so there is
++                          no interrupt vector for the IOMMU's fault reports and the driver gives up ('DMAR: No free IRQ vectors',
++                          'DMAR: Initialization failed', 0 IOMMU groups). Found by booting the TGOS kernel with every parameter it
++                          knows (round 4c, lead: evidence/fixes/round4c/lead/param_sweep.py and its results)."""
+     out = []
+     for k, v, tok in (cmd.tokens if cmd is not None else ()):
+         if k == "acpi" and v == "off":
+             out.append(f"{tok}: the kernel reads no ACPI tables, finds no DMAR/IVRS table and starts no IOMMU")
++        elif k == "nolapic":
++            out.append(f"{tok}: without the CPU's local APIC the IOMMU driver gets no interrupt and does not start")
+         elif k == "initcall_blacklist":
+             hit = [e for e in (v or "").split(",") if any(h in e.lower() for h in ("iommu", "dmar", "ivrs"))]
+             if hit:
+@@ -723,7 +729,7 @@
+     "nopentium": "not a parameter: a value of mem=, which counts whatever its value",
+     "quiet": "fewer messages",
+     "noinitrd": "the EFI stub loads no initrd: without it TGOS finds no root file system and does not start",
+-    "video": "a display mode",
++    "video": "a display mode (video=efifb:...base:<address> counts: log_address_findings())",
+     "efi=disable_early_pci_dma": "a protection: no DMA from PCI devices until the IOMMU runs (its counterpart "
+                                  "efi=no_disable_early_pci_dma counts)",
+     "efi=debug": "more messages of the EFI stub",
+@@ -934,9 +940,13 @@
+     """Whether earlyprintk=/earlycon=/console=<v> makes the kernel map a physical address and write its log there (an MMIO
+     console) rather than drive an I/O-port UART or a named tty. Read from the TGOS kernel v7.3.5 sources
+     (evidence/fixes/round4c/engineer/correction/log_console_proof.txt; provenance fetch_sources.log there):
+-      earlyprintk=   setup_early_printk(): only an 'mmio32' element reaches early_mmio_serial_init() -> early_ioremap(). After
+-                     'serial'/'ttyS', or a bare '0x', early_serial_init() programs an I/O PORT (outb), so those do NOT map
+-                     memory. (arch/x86/kernel/early_printk.c; the decompressor's console=uart8250,io, path is a port too.)
++      earlyprintk=   setup_early_printk() (arch/x86/kernel/early_printk.c) tests its words at EVERY byte of the value, not per
++                     comma element: 'mmio32' anywhere reaches early_mmio_serial_init() -> early_ioremap(), so xmmio32,0x... and
++                     keepmmio32,0x... map memory as well (review NEW-1 of round 4c's second proof; booted:
++                     evidence/fixes/round4c/lead/words_boot.txt). 'pciserial,force,<device>' does the same with the memory
++                     behind BAR 0 of ANY PCI device; without 'force' only a serial port is accepted. After 'serial'/'ttyS', or
++                     a bare '0x', early_serial_init() programs an I/O PORT (outb): no memory. (The decompressor's
++                     console=uart8250,io, path is a port too.)
+       earlycon= and its console= alias   uart_parse_earlycon() (drivers/tty/serial/serial_core.c) returns UPIO_MEM for
+                      mmio/mmio16/mmio32/mmio32be/mmio32native AND for a bare '0x<addr>' in the field right after '<name>,'
+                      - its own comment: '<addr> ... the returned iotype will be UPIO_MEM'. parse_options() then sets
+@@ -947,9 +957,7 @@
+                      /dev/kmsg -> kernel-memory write primitive, so it must count too."""
+     els = v.split(",")
+     if key == "earlyprintk":
+-        # setup_early_printk() scans for the 'mmio32' form (-> early_mmio_serial_init() -> early_ioremap()); 'serial'/'ttyS'
+-        # and a bare '0x' drive an I/O-port UART (early_serial_init() -> outb). Any mmio element (fail closed on a debug word).
+-        return any(e.startswith("mmio") for e in els)
++        return "mmio" in v or ("pciserial" in v and "force" in v)      # anywhere in the value, like the kernel's own scan
+     # earlycon= and its console= alias: uart_parse_earlycon() reads ONLY the field right after '<name>,' (els[1]) for the
+     # iotype - mmio/mmio16/mmio32/mmio32be/mmio32native, OR a bare '0x<addr>' (UPIO_MEM), both early_ioremap()ped. 'io' is an
+     # I/O port and a bare '<name>' (no field) uses the firmware SPCR table. els[1] is never a bare 0x in an honest serial
+@@ -958,16 +966,35 @@
+ 
+ 
+ def log_address_findings(cmd: KernelCmdline) -> list[str]:
+-    """K-6, every line: a kernel log console mapped at a physical memory address from the command line (found while completing
+-    the early words, COVER). The kernel early_ioremap()s that address - memory like any other, nothing checks that a serial
+-    port is there - and writes each character of its log to it, so whoever writes to /dev/kmsg changes kernel memory, whatever
+-    lockdown= says. The MMIO forms are judged by _log_console_mmio() from the TGOS kernel sources; an I/O-port UART ('io,' or
+-    an earlyprintk/decompressor bare 0x), a named tty (console=ttyS0) and a bare earlycon (firmware SPCR) map no memory and
+-    are not counted, so an honest serial console does not fail."""
+-    return list(dict.fromkeys(
+-        f"{tok}: maps a physical memory address given on the command line as a kernel log console - whoever writes to "
+-        "/dev/kmsg can change kernel memory with it, although lockdown is on" for k, v, tok in cmd.tokens
+-        if v and k in ("earlyprintk", "earlycon", "console") and _log_console_mmio(k, v)))
++    """K-6, every line: words that make the kernel map a physical memory address given on the command line and write there.
++    Nothing checks what is at that address, so the word is a way to change kernel memory, whatever lockdown= says.
++      earlyprintk=, earlycon=, console=   a kernel log console (found while completing the early words, COVER). The kernel
++                        early_ioremap()s the address and writes each character of its log to it: /dev/kmsg is the pen. The
++                        MMIO forms are judged by _log_console_mmio(); an I/O-port UART ('io,' or an earlyprintk/decompressor
++                        bare 0x), a named tty (console=ttyS0) and a bare earlycon (firmware SPCR) map no memory and are not
++                        counted, so an honest serial console does not fail.
++      trace_instance=<name>@<address>:<size>   kernel/trace/trace.c enable_instances() (v7.3.5): an address that starts with a
++                        digit is mapped writable (map_pages()) as the instance's ring buffer, and trace_marker_raw writes
++                        binary data of root's choice into it. tracefs is closed by lockdown=confidentiality only. @<name> is
++                        memory the kernel itself reserved (reserve_mem=): not counted. Any '@<digit>' counts, because the value
++                        is split at tabs once more. Booted: evidence/fixes/round4c/lead/words_boot.txt.
++      video=efifb:...base:<address>   drivers/video/fbdev/efifb.c efifb_setup(): the frame buffer the console draws on, where
++                        efifb drives the screen (simpledrm normally does). efifb:off, :nobgrt and modes are not counted."""
++    out = []
++    for k, v, tok in cmd.tokens:
++        if not v:
++            continue
++        if k in ("earlyprintk", "earlycon", "console") and _log_console_mmio(k, v):
++            what = "a kernel log console - whoever writes to /dev/kmsg"
++        elif k == "trace_instance" and re.search("@[0-9]", v):
++            what = "a trace buffer - whoever writes to its trace_marker_raw file"
++        elif k == "video" and v.startswith("efifb:") and any(e.startswith("base:") for e in v[6:].split(",")):
++            what = "the frame buffer - whoever draws on the console"
++        else:
++            continue
++        out.append(f"{tok}: maps a physical memory address given on the command line as {what} can change kernel memory with it, "
++                   "although lockdown is on")
++    return list(dict.fromkeys(out))
+ 
+ 
+ # --- Review DV-R02: the initcall that registers /proc/sys/kernel/kexec_load_disabled ----------------------------------

@@ -1,0 +1,72 @@
+# re-run of review/top/exp5_http.py  against the current tree (2026-12-03T22:21:35Z)
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+1 JSON list body       : HTTP/1.0 400 Bad Request | /0.1.0 Python/3.15.2 Date: Thu, 03 Dec 2026 22:21:35 GMT Content-Type: application/json Content-Length: 47  {"error": "request body must be a JSON object"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+2 ek_public is a number: HTTP/1.0 400 Bad Request | , 03 Dec 2026 22:21:35 GMT Content-Type: application/json Content-Length: 78  {"error": "argument should be a bytes-like object or ASCII string, not 'int'"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+3 ek_chain [null]      : HTTP/1.0 400 Bad Request | :21:35 GMT Content-Type: application/json Content-Length: 94  {"error": "malformed key material: TPMT_PUBLIC: truncated (need 2 bytes at offset 0, have 0)"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+4 bad Content-Length   : HTTP/1.0 400 Bad Request | dev-verifier/0.1.0 Python/3.15.2 Date: Thu, 03 Dec 2026 22:21:35 GMT Content-Type: application/json Content-Length: 35  {"error": "invalid Content-Length"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 500 -
+5 nested JSON          : HTTP/1.0 500 Internal Server Error | .2 Date: Thu, 03 Dec 2026 22:21:35 GMT Content-Type: application/json Content-Length: 65  {"error": "internal error while processing the request (logged)"}
+6 slow bodies: server threads before/after 50 stalled clients: 2 52
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions/993710dcb7a20831f6565961589e1195/evidence HTTP/1.1" 400 -
+7 garbage evidence (third party knowing sid): HTTP/1.0 400 Bad Request | er/0.1.0 Python/3.15.2 Date: Thu, 03 Dec 2026 22:21:36 GMT Content-Type: application/json Content-Length: 45  {"error": "unsupported evidence format None"}
+[verifier] 127.0.0.1 "POST /v1/sessions/993710dcb7a20831f6565961589e1195/evidence HTTP/1.1" 400 -
+  then the genuine evidence: HTTP/1.0 400 Bad Request |  Python/3.15.2 Date: Thu, 03 Dec 2026 22:21:36 GMT Content-Type: application/json Content-Length: 53  {"error": "unknown, expired or already used session"}
+[verifier] 127.0.0.1 "POST /v1/sessions/ea414ebf80b63dde3a9813cd646611e9/evidence HTTP/1.1" 400 -
+8 runtime.tainted='x' (type confusion): HTTP/1.0 400 Bad Request | 15.2 Date: Thu, 03 Dec 2026 22:21:36 GMT Content-Type: application/json Content-Length: 63  {"error": "unsupported operand type(s) for &: 'str' and 'int'"}
+[verifier] 127.0.0.1 "POST /v1/sessions/ec2a14c918b4ef8301d0c4508972a1aa/evidence HTTP/1.1" 400 -
+9 evidence with swapped AK: HTTP/1.0 400 Bad Request | : Thu, 03 Dec 2026 22:21:36 GMT Content-Type: application/json Content-Length: 73  {"error": "evidence keys differ from the keys bound at session creation"}
+audit records written: none
+# exit code: 0

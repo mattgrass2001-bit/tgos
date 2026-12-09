@@ -1,0 +1,63 @@
+[20:14:56Z] ===== /boot/efi/EFI/BOOT/BOOTX64.EFI
+[20:14:56Z] shim: /srv/tgos-lab/keys-src/rocky/shim-x64-20261202T201406Z-643109/root/boot/efi/EFI/BOOT/BOOTX64.EFI sha256=8c9fcbb3f416a6ae39ded84519c61dc9743b0b90bab18907b1cc86f6ab1f932c
+[20:14:56Z] sbverify --list:
+    warning: data remaining[908064 vs 1036024]: gaps between PE/COFF sections?
+    signature 1
+    image signature issuers:
+     - /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+    image signature issuers:
+     - /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+[20:14:56Z]     Authenticode chain to microsoft-uefi-ca-2011: Signature verification OK
+[20:14:56Z]     Authenticode chain to microsoft-uefi-ca-2023: Signature verification OK
+[20:14:56Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=8c9fcbb3f416a6ae39ded84519c61dc9743b0b90bab18907b1cc86f6ab1f932c  .vendor_cert form: vendor_cert
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.rocky,3,Rocky Linux,shim,16.1,security@rockylinux.org
+    [vendor_cert #0]
+      subject: 1.2.840.113549.1.9.1=security@rockylinux.org,CN=Rocky Linux Secure Boot Root CA,OU=Release engineering team,O=Rocky Enterprise Software Foundation,L=Dover,ST=Delaware,C=US
+      issuer:  1.2.840.113549.1.9.1=security@rockylinux.org,CN=Rocky Linux Secure Boot Root CA,OU=Release engineering team,O=Rocky Enterprise Software Foundation,L=Dover,ST=Delaware,C=US
+      serial:  106c571ceeaf2924c0aa85e5aab485429ab1d886
+      valid: 2021-06-20 .. 2031-06-18  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: e82cbfa3e0c9174e2dcc5c12ad82b85ff60d6a1693c61cbe17f7b6fc4ad2a421
+      cert-sha256: bbeba8b37ab5d2289ff1e820527c852c5e9ee713ab8d14fc899ee60dd7464227
+    [vendor_dbx] 0 certificates, 13 hashes
+[20:14:56Z] /boot/efi/EFI/rocky/shim.efi is identical to /boot/efi/EFI/BOOT/BOOTX64.EFI (sha256 8c9fcbb3f416a6ae39ded84519c61dc9743b0b90bab18907b1cc86f6ab1f932c)
+[20:14:56Z] /boot/efi/EFI/rocky/shimx64.efi is identical to /boot/efi/EFI/BOOT/BOOTX64.EFI (sha256 8c9fcbb3f416a6ae39ded84519c61dc9743b0b90bab18907b1cc86f6ab1f932c)
+[20:14:56Z] ===== /boot/efi/EFI/rocky/shimx64-rocky.efi
+[20:14:56Z] shim: /srv/tgos-lab/keys-src/rocky/shim-x64-20261202T201406Z-643109/root/boot/efi/EFI/rocky/shimx64-rocky.efi sha256=abfcf1f5ac75e272e1ce7e3dfa45f70c207c160f4c449ce01d9674d69734ee22
+[20:14:56Z] sbverify --list:
+    warning: data remaining[891208 vs 1019168]: gaps between PE/COFF sections?
+    signature 1
+    image signature issuers:
+     - /C=US/ST=Delaware/L=Dover/O=Rocky Enterprise Software Foundation/OU=Release engineering team/CN=Rocky Linux Secure Boot Root CA
+    image signature certificates:
+     - subject: /C=US/ST=Delaware/L=Dover/O=Rocky Enterprise Software Foundation/OU=Release engineering team/CN=Rocky Linux Shim Signing Cert 101
+       issuer:  /C=US/ST=Delaware/L=Dover/O=Rocky Enterprise Software Foundation/OU=Release engineering team/CN=Rocky Linux Secure Boot Root CA
+[20:14:56Z]     Authenticode chain to microsoft-uefi-ca-2011: no (not signed under this CA)
+[20:14:56Z]     Authenticode chain to microsoft-uefi-ca-2023: no (not signed under this CA)
+[20:14:56Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=abfcf1f5ac75e272e1ce7e3dfa45f70c207c160f4c449ce01d9674d69734ee22  .vendor_cert form: vendor_cert
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.rocky,3,Rocky Linux,shim,16.1,security@rockylinux.org
+    [vendor_cert #0]
+      subject: 1.2.840.113549.1.9.1=security@rockylinux.org,CN=Rocky Linux Secure Boot Root CA,OU=Release engineering team,O=Rocky Enterprise Software Foundation,L=Dover,ST=Delaware,C=US
+      issuer:  1.2.840.113549.1.9.1=security@rockylinux.org,CN=Rocky Linux Secure Boot Root CA,OU=Release engineering team,O=Rocky Enterprise Software Foundation,L=Dover,ST=Delaware,C=US
+      serial:  106c571ceeaf2924c0aa85e5aab485429ab1d886
+      valid: 2021-06-20 .. 2031-06-18  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: e82cbfa3e0c9174e2dcc5c12ad82b85ff60d6a1693c61cbe17f7b6fc4ad2a421
+      cert-sha256: bbeba8b37ab5d2289ff1e820527c852c5e9ee713ab8d14fc899ee60dd7464227
+    [vendor_dbx] 0 certificates, 13 hashes
+[20:14:57Z] inspected 2 distinct shim binaries

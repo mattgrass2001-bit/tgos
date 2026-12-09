@@ -1,0 +1,13 @@
+# Independent prover (2026-12-03): NEW residual probe against the eventlog-1/policy-2 fix (offline, real Verifier, genuine fc45-uki vector).
+# Script: evidence/fixes/prover2-reruns/harness/ima_disabled_bypass.py. See its docstring for the model.
+
+--- CONTROL: kernel extended PCR 10 at boot (genuine IMA list), attacker submits it
+    quote ok=True boot_seal=mismatch bootloader=grub mode=protected
+    MB-2: fail - IMA boot_aggregate seal mismatch - post-boot PCR extension or substituted log cannot be excluded: IMA boot_aggregate (PCR 0-9 when the kernel started)
+    K-1: unknown | K-3: unknown | K-4: unknown | IO-1: unknown
+    VERDICT: not_met failing=['MB-2'] unverified=['SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1']
+--- ATTACK: IMA kept from initialising at boot; PCR 10 = attacker's fabricated list
+    quote ok=True boot_seal=ok bootloader=grub mode=protected
+    MB-2: pass - 2 boot applications measured; boot loader: grub. IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    K-1: pass | K-3: pass | K-4: pass | IO-1: pass
+    VERDICT: met_on_virtual_tpm failing=[] unverified=[]

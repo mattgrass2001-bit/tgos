@@ -1,0 +1,51 @@
+## splice_block: replace / append / remove, byte-exact outside the block
+  [PASS] replace keeps pre/post byte-exact - "set x=1\n### BEGIN TGOS GENERAL MODE ENTRIES (managed by 'tgos bootentries regenerate' - do not edit this block) ###\nbar\n### END TGOS GENERAL MODE ENTRIES ###\n\nmenuentry other {}\n"
+  [PASS] remove keeps pre+post byte-exact - 'set x=1\n\nmenuentry other {}\n'
+
+## duplicate blocks: splice collapses to one, remove deletes all
+  [PASS] duplicate -> one block (first position), both originals gone - "set x=1\n### BEGIN TGOS GENERAL MODE ENTRIES (managed by 'tgos bootentries regenerate' - do not edit this block) ###\nbar\n### END TGOS GENERAL MODE ENTRIES ###\nmiddle\n\nmenuentry other {}\n"
+  [PASS] remove all duplicates - 'set x=1\nmiddle\n\nmenuentry other {}\n'
+
+## CRLF content is carried through unchanged
+  [PASS] CRLF non-block bytes preserved on remove - 'set x=1\r\ntail\r\n'
+
+## unterminated / nested markers refuse (file left alone)
+  [PASS] unterminated raises BootEntriesError
+  [PASS] nested raises BootEntriesError
+
+## render_block: no general entries -> empty block (removes next_entry handling too)
+  [PASS] render_block([]) == ''
+  [PASS] render_block wraps menuentry in '[ -f ($root)<kernel> ]' -   set default="${next_entry}"
+  [PASS] next_entry handling present when there is a block
+
+## classify_deployments: default deployment not TGOS -> no General entries at all
+Traceback (most recent call last):
+  File "/mnt/c/Users/user/Claude Code/Trusted Gaming Linux/evidence/fixes/round4/review/diff-system/s4_bootentries.py", line 82, in <module>
+    entries = [bls("0.conf", "TGOS (ostree:0)", "ostree=/ostree/boot.1/default/abc/0 root=UUID=x tgos.mode=protected"),
+               ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Users/user/Claude Code/Trusted Gaming Linux/evidence/fixes/round4/review/diff-system/s4_bootentries.py", line 76, in bls
+    return be.BlsEntry(name=name, title=title, version="1", linux="/boot/ostree/x/vmlinuz-1",
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       initrd=["/boot/ostree/x/initramfs-1.img"], options=options, raw="")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: BlsEntry.__init__() got an unexpected keyword argument 'name'
+  [PASS] render_block wraps menuentry in '[ -f ($root)<kernel> ]' -   set default="${next_entry}"
+  [PASS] next_entry handling present when there is a block
+
+## classify_deployments: default deployment not TGOS -> no General entries at all
+Traceback (most recent call last):
+  File "/mnt/c/Users/user/Claude Code/Trusted Gaming Linux/evidence/fixes/round4/review/diff-system/s4_bootentries.py", line 98, in <module>
+    check("both TGOS -> both get entries", all(not d.reason for d in deps), [d.reason for d in deps])
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Users/user/Claude Code/Trusted Gaming Linux/evidence/fixes/round4/review/diff-system/s4_bootentries.py", line 20, in check
+    print(f"  [{'PASS' if cond else 'FAIL'}] {name}{(' - ' + extra) if extra else ''}")
+                                                     ~~~~~~^~~~~~~
+TypeError: can only concatenate str (not "list") to str
+## classify_deployments: default deployment not TGOS -> no General entries at all
+  [PASS] both TGOS -> both get entries - ['', '']
+  [PASS] default not TGOS -> entry[0] suppressed
+  [PASS] default not TGOS -> entry[1] ALSO suppressed (nothing maintains block) - the default deployment (TGOS (ostree:0)) is not a TGOS deployment: no General entries while it is the default (nothing would keep them current)
+  [PASS] default TGOS, second not -> entry[0] kept
+  [PASS] default TGOS, second not -> entry[1] suppressed (not TGOS)
+
+RESULT: ALL PASS

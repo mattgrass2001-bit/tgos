@@ -1,0 +1,210 @@
+
+=================== [08:21:35Z] 0. baseline: tgos-dev
+    PRETTY_NAME="TGOS (Bazzite-based)"
+    IMAGE_VERSION="45.20261125-tgos.0.1.2"
+    0.1.2
+    State: idle
+    Deployments:
+    ● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.2
+                       Digest: sha256:5d603cfcf7b0555b2f2c6407630afe7a20f218fe99f5c8de764b573245db479a
+                      Version: 45.20261125-tgos.0.1.2 (2026-11-25T15:40:35Z)
+    
+      ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.1
+                       Digest: sha256:881e1c32b7924bdcaad249c2acbd4397fc0acb5842b1e374986105c3784694e0
+                      Version: 45.20261125-tgos.0.1.1 (2026-11-25T15:40:35Z)
+    cmdline: ...bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+    PID 1 CapBnd 000001fffffdffff; usermodehelper/bset 4294836223 511 
+    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=5207281 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=7133159 
+    ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0
+    /run/tgos/protected-hardening.json result ok | boot_id this boot | rawio_holders [{'pid': 468, 'comm': 'plymouthd', 'starttime': 217}]
+    /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
+    /run/sysctl.d/99-tgos-protected.conf: -kernel.kexec_load_disabled = 1 -kernel.yama.ptrace_scope = 1 -kernel.kptr_restrict = 1 -kernel.dmesg_restrict = 1 -kernel.unprivileged_bpf_disabled = 1 -kernel.perf_event_paranoid = 2 
+    PCR 8 GRUB events of custom.cfg (L3: '[ -f <kernel> ]' guard before each General menuentry; no PCR 9 file event for it):
+      #77 PCR8 grub_cmd: [ -f (hd0,gpt3)/grub2/custom.cfg ]
+      #78 PCR8 grub_cmd: source (hd0,gpt3)/grub2/custom.cfg
+      #79 PCR9 (hd0,gpt3)/grub2/custom.cfg
+      #80 PCR8 grub_cmd: [ -n  ]
+      #81 PCR8 grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ]
+      #82 PCR8 grub_cmd: menuentry TGOS (Bazzite-based) (ostree:0) - General (developer) mode --id tgos-general-0 --unrestricted {
+      #83 PCR8 grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ]
+      #84 PCR8 grub_cmd: menuentry TGOS (Bazzite-based) (ostree:1) - General (developer) mode --id tgos-general-1 --unrestricted {
+      #85 PCR8 grub_cmd: load_video
+      #86 PCR8 grub_cmd: insmod all_video
+      #87 PCR8 grub_cmd: set gfxpayload=keep
+      #88 PCR8 grub_cmd: insmod gzio
+      #89 PCR8 grub_cmd: linux (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=
+    tgos status exit code 3
+    state=met_on_virtual_tpm
+    failing=-
+    PM-2=pass :: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since
+    K-9=pass :: Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot
+    tgos attest exit code 3 (3 = met only on a virtual TPM)
+    state=met_on_virtual_tpm
+    failing=-
+    PM-2=pass :: Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; s
+    K-6=pass :: None of the known weakening or boot-control parameters that count in the verdict are present.
+>>> 0 baseline: PASS - local met_on_virtual_tpm with PM-2 pass, remote met_on_virtual_tpm
+    BLS entries: /boot/loader.1/entries
+      [protected] TGOS (Bazzite-based) (ostree:0)  (ostree-2.conf; TGOS, General entry tgos-general-0)
+      [protected] TGOS (Bazzite-based) (ostree:1)  (ostree-1.conf; TGOS, General entry tgos-general-1)
+    /boot/grub2/custom.cfg: TGOS block present, up to date
+      tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+      tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+>>> d (baseline): PASS - tgos bootentries status: up to date (exit 0)
+
+=================== [08:21:40Z] a1. systemctl mask tgos-protected-hardening.service + reboot
+    Created symlink '/etc/systemd/system/tgos-protected-hardening.service' → '/dev/null'.
+ssh up after 16s
+boot finished: running (boot_id ee6f6ffa-f010-492c-83c9-3d79e3a392de)
+    cmdline: ...bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+    PID 1 CapBnd 000001ffffffffff; usermodehelper/bset 4294967295 511 
+    tgos-protected-hardening.service: is-enabled=masked LoadState=masked ActiveState=inactive Result=success ExecMainStartTimestampMonotonic=0 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=6784472 
+    ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=1
+    /run/tgos/protected-hardening.json - No such file or directory
+    /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
+    /run/sysctl.d/99-tgos-protected.conf: -kernel.kexec_load_disabled = 1 -kernel.yama.ptrace_scope = 1 -kernel.kptr_restrict = 1 -kernel.dmesg_restrict = 1 -kernel.unprivileged_bpf_disabled = 1 -kernel.perf_event_paranoid = 2 
+    tgos status exit code 1
+    state=not_met
+    failing=PM-2
+    PM-2=fail :: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain t
+    tgos attest exit code 1 (3 = met only on a virtual TPM)
+    state=not_met
+    failing=PM-2
+    PM-2=fail :: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain type; the kernel's use
+    K-6=pass :: None of the known weakening or boot-control parameters that count in the verdict are present.
+    (INFO: remote result not_met, PM-2 fail: an /etc mask is never measured; the agent's report is attester-reported)
+>>> a1 masked: PASS - local not_met with PM-2 failing
+    BLS entries: /boot/loader.1/entries
+      [protected] TGOS (Bazzite-based) (ostree:0)  (ostree-2.conf; TGOS, General entry tgos-general-0)
+      [protected] TGOS (Bazzite-based) (ostree:1)  (ostree-1.conf; TGOS, General entry tgos-general-1)
+    /boot/grub2/custom.cfg: TGOS block present, up to date
+      tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+      tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+>>> d (a-masked): PASS - tgos bootentries status: up to date (exit 0)
+
+=================== [08:22:13Z] a2. systemctl unmask tgos-protected-hardening.service + reboot
+    Removed '/etc/systemd/system/tgos-protected-hardening.service'.
+ssh up after 16s
+boot finished: running (boot_id d9961a2b-61d0-4047-985d-97bd494c09bf)
+    cmdline: ...bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+    PID 1 CapBnd 000001fffffdffff; usermodehelper/bset 4294836223 511 
+    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=5148609 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=6913830 
+    ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0
+    /run/tgos/protected-hardening.json result ok | boot_id this boot | rawio_holders [{'pid': 475, 'comm': 'plymouthd', 'starttime': 219}]
+    /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
+    /run/sysctl.d/99-tgos-protected.conf: -kernel.kexec_load_disabled = 1 -kernel.yama.ptrace_scope = 1 -kernel.kptr_restrict = 1 -kernel.dmesg_restrict = 1 -kernel.unprivileged_bpf_disabled = 1 -kernel.perf_event_paranoid = 2 
+    tgos status exit code 3
+    state=met_on_virtual_tpm
+    failing=-
+    PM-2=pass :: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since
+    tgos attest exit code 3 (3 = met only on a virtual TPM)
+    state=met_on_virtual_tpm
+    failing=-
+    PM-2=pass :: Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; s
+>>> a2 unmasked: PASS - local met_on_virtual_tpm with PM-2 pass (remote: met_on_virtual_tpm)
+    BLS entries: /boot/loader.1/entries
+      [protected] TGOS (Bazzite-based) (ostree:0)  (ostree-2.conf; TGOS, General entry tgos-general-0)
+      [protected] TGOS (Bazzite-based) (ostree:1)  (ostree-1.conf; TGOS, General entry tgos-general-1)
+    /boot/grub2/custom.cfg: TGOS block present, up to date
+      tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+      tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+>>> d (a-unmasked): PASS - tgos bootentries status: up to date (exit 0)
+
+=================== [08:22:43Z] b. systemctl restart systemd-sysctl (ujust reisub's command)
+    restart rc=0
+    tgos-protected-sysctl.service ExecMainStartTimestampMonotonic before=6913830 after=18843671 (re-ran (PartOf=))
+    kernel.yama.ptrace_scope now: 1
+    cmdline: ...bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+    PID 1 CapBnd 000001fffffdffff; usermodehelper/bset 4294836223 511 
+    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=5148609 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=18843671 
+    ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0
+    /run/tgos/protected-hardening.json result ok | boot_id this boot | rawio_holders [{'pid': 475, 'comm': 'plymouthd', 'starttime': 219}]
+    /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
+    /run/sysctl.d/99-tgos-protected.conf: -kernel.kexec_load_disabled = 1 -kernel.yama.ptrace_scope = 1 -kernel.kptr_restrict = 1 -kernel.dmesg_restrict = 1 -kernel.unprivileged_bpf_disabled = 1 -kernel.perf_event_paranoid = 2 
+    tgos status exit code 3
+    state=met_on_virtual_tpm
+    failing=-
+    PM-2=pass :: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since
+    K-9=pass :: Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot
+>>> b sysctl restart: PASS - ptrace_scope stays 1, PM-2 pass, K-9 pass (verdict met_on_virtual_tpm)
+
+=================== [08:22:47Z] c1. rpm-ostree kargs --append=systemd.mask=tgos-protected-hardening.service + reboot
+    Pruned images: 1 (layers: 258)
+    Freed: 1.3 MB (pkgcache branches: 0)
+    Changes queued for next boot. Run "systemctl reboot" to start a reboot
+    rc=0
+ssh up after 78s
+boot finished: running (boot_id e084af5d-c6c3-4447-9993-8730d49becf4)
+    booted with systemd.mask=tgos-protected-hardening.service
+    cmdline: ...id=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 systemd.mask=tgos-protected-hardening.service
+    PID 1 CapBnd 000001ffffffffff; usermodehelper/bset 4294967295 511 
+    tgos-protected-hardening.service: is-enabled=masked-runtime LoadState=masked ActiveState=inactive Result=success ExecMainStartTimestampMonotonic=0 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=7594997 
+    ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=1
+    /run/tgos/protected-hardening.json - No such file or directory
+    /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
+    /run/sysctl.d/99-tgos-protected.conf: -kernel.kexec_load_disabled = 1 -kernel.yama.ptrace_scope = 1 -kernel.kptr_restrict = 1 -kernel.dmesg_restrict = 1 -kernel.unprivileged_bpf_disabled = 1 -kernel.perf_event_paranoid = 2 
+    tgos attest exit code 1 (3 = met only on a virtual TPM)
+    state=not_met
+    failing=K-6,PM-2
+    K-6=fail :: systemd.mask=tgos-protected-hardening.service: masks a unit for this boot (tgos-protected-hardening.service: no IOMMU type lock) - not allowed on the protected entry.
+    PM-2=fail :: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain type; the kernel's use
+    tgos status exit code 1
+    state=not_met
+    failing=K-6,PM-2
+    K-6=fail :: systemd.mask=tgos-protected-hardening.service: masks a unit for this boot (tgos-protected-hardening.service: no IOMMU type lock) - not allowed on the protected entry.
+    PM-2=fail :: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain t
+>>> c1 karg remote: PASS - remote attestation not_met naming K-6
+>>> c1 karg local: PASS - local status not_met naming K-6 (PM-2 fail)
+    BLS entries: /boot/loader.0/entries
+      [protected] TGOS (Bazzite-based) (ostree:0)  (ostree-2.conf; TGOS, General entry tgos-general-0)
+      [protected] TGOS (Bazzite-based) (ostree:1)  (ostree-1.conf; TGOS, General entry tgos-general-1)
+    /boot/grub2/custom.cfg: TGOS block present, up to date
+      tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+      tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+>>> d (c-karg): PASS - tgos bootentries status: up to date (exit 0)
+
+=================== [08:25:19Z] c2. rpm-ostree kargs --delete=systemd.mask=tgos-protected-hardening.service + reboot
+    Pruned images: 1 (layers: 1)
+    Freed: 1.5 MB (pkgcache branches: 0)
+    Changes queued for next boot. Run "systemctl reboot" to start a reboot
+    rc=0
+ssh up after 46s
+boot finished: running (boot_id 93f52a13-d64d-4600-9f72-6c6aa7648aa4)
+    tgos attest exit code 3 (3 = met only on a virtual TPM)
+    state=met_on_virtual_tpm
+    failing=-
+    K-6=pass :: None of the known weakening or boot-control parameters that count in the verdict are present.
+    tgos status exit code 3
+    state=met_on_virtual_tpm
+    failing=-
+    K-6=pass :: None of the known weakening or boot-control parameters that count in the verdict are present.
+    PM-2=pass :: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since
+>>> c2 karg deleted: PASS - remote and local met_on_virtual_tpm
+    BLS entries: /boot/loader.1/entries
+      [protected] TGOS (Bazzite-based) (ostree:0)  (ostree-2.conf; TGOS, General entry tgos-general-0)
+      [protected] TGOS (Bazzite-based) (ostree:1)  (ostree-1.conf; TGOS, General entry tgos-general-1)
+    /boot/grub2/custom.cfg: TGOS block present, up to date
+      tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+      tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+>>> d (c-clean): PASS - tgos bootentries status: up to date (exit 0)
+
+=================== [08:26:56Z] summary (tgos-dev, raw JSON in /srv/tgos-lab/repo/evidence/M5/0.1.2/runtime-checks)
+PASS  0 baseline: local met_on_virtual_tpm with PM-2 pass, remote met_on_virtual_tpm
+PASS  d (baseline): tgos bootentries status: up to date (exit 0)
+PASS  a1 masked: local not_met with PM-2 failing
+PASS  d (a-masked): tgos bootentries status: up to date (exit 0)
+PASS  a2 unmasked: local met_on_virtual_tpm with PM-2 pass (remote: met_on_virtual_tpm)
+PASS  d (a-unmasked): tgos bootentries status: up to date (exit 0)
+PASS  b sysctl restart: ptrace_scope stays 1, PM-2 pass, K-9 pass (verdict met_on_virtual_tpm)
+PASS  c1 karg remote: remote attestation not_met naming K-6
+PASS  c1 karg local: local status not_met naming K-6 (PM-2 fail)
+PASS  d (c-karg): tgos bootentries status: up to date (exit 0)
+PASS  c2 karg deleted: remote and local met_on_virtual_tpm
+PASS  d (c-clean): tgos bootentries status: up to date (exit 0)
+FAILED steps: 0
+RESULT: PASS (every runtime check)

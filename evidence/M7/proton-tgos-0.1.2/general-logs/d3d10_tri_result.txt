@@ -1,0 +1,1 @@
+TGOS-DX {"api":"d3d10","result":"pass","stage":"done","hr":"0x00000000","adapter":"llvmpipe (LLVM 23.1.5, 256 bits)","vendor_device":"0005:0000","pixel_in":"ff0000ff","pixel_out":"0000ffff"}

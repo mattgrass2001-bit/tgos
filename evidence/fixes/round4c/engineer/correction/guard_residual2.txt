@@ -1,0 +1,12 @@
+word                                   OLD guard              NEW guard              flagged-now?
+efi                                    other-check/reviewed   reviewed               
+efi=debug                              reviewed               reviewed               
+efi=novamap                            reviewed               reviewed               
+efi=no_disable_early_pci_dma           counted                counted                
+efi=an_unreviewed_future_element       other-check/reviewed   None                   YES (would be a finding)
+no5lvl                                 reviewed               reviewed               
+mem_encrypt                            reviewed               reviewed               
+mem_encrypt=on                         reviewed               reviewed               
+
+# the only change: efi=<unreviewed element> is 'other-check/reviewed' (OLD, rubber-stamped) -> None (NEW, flagged).
+# every CURRENT efi word stays counted/reviewed, so the completeness test still passes; no verdict changes.

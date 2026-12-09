@@ -1,0 +1,69 @@
+image: localhost/tgos:dev2  (3976bb8e01d5)
+kernel: 7.3.5-ogc3.1.fc45.x86_64
+--- config (selected)
+# CONFIG_BOOT_CONFIG_EMBED is not set
+# CONFIG_BOOT_CONFIG_FORCE is not set
+# CONFIG_CMDLINE_BOOL is not set
+# CONFIG_DEBUG_FS_ALLOW_NONE is not set
+# CONFIG_EFI_DISABLE_PCI_DMA is not set
+# CONFIG_KEXEC_SIG_FORCE is not set
+# CONFIG_KGDB_KDB is not set
+# CONFIG_MODULE_SIG_FORCE is not set
+# CONFIG_PROC_MEM_FORCE_PTRACE is not set
+# CONFIG_PROC_MEM_NO_FORCE is not set
+CONFIG_ARCH_HAS_EARLY_DEBUG=y
+CONFIG_BOOT_CONFIG=y
+CONFIG_DEBUG_FS=y
+CONFIG_DEBUG_FS_ALLOW_ALL=y
+CONFIG_EFI_SBAT_FILE=""
+CONFIG_IMA_APPRAISE=y
+CONFIG_IMA_APPRAISE_BOOTPARAM=y
+CONFIG_IMA_ARCH_POLICY=y
+CONFIG_INTEGRITY_MACHINE_KEYRING=y
+CONFIG_INTEGRITY_PLATFORM_KEYRING=y
+CONFIG_KALLSYMS=y
+CONFIG_KALLSYMS_ALL=y
+CONFIG_KEXEC=y
+CONFIG_KEXEC_BZIMAGE_VERIFY_SIG=y
+CONFIG_KEXEC_FILE=y
+CONFIG_KEXEC_SIG=y
+CONFIG_KGDB=y
+CONFIG_KGDB_HONOUR_BLOCKLIST=y
+CONFIG_KGDB_SERIAL_CONSOLE=y
+CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE=y
+CONFIG_MODULE_SIG=y
+CONFIG_PROC_MEM_ALWAYS_FORCE=y
+CONFIG_RANDOMIZE_BASE=y
+CONFIG_SECURITY_LOCKDOWN_LSM=y
+CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y
+CONFIG_SERIAL_8250=y
+CONFIG_SERIAL_8250_CONSOLE=y
+CONFIG_SERIAL_EARLYCON=y
+CONFIG_STRICT_KERNEL_RWX=y
+CONFIG_VFIO=m
+CONFIG_VFIO_NOIOMMU=y
+CONFIG_VFIO_PCI=m
+--- System.map: initcall entries / handlers (level suffix: 1 core .. 6 device, 7 late, rootfs)
+ffffffff812219e0 t kgdb_initial_breakpoint
+ffffffff815bc4e0 T kgdb_register_io_module
+ffffffff819ed410 T do_sysctl_args
+ffffffff848dbef0 t initcall_blacklist
+ffffffff848f5750 t pci_iommu_init
+ffffffff8492a0c0 t kexec_core_sysctl_init
+ffffffff8492c180 t opt_kgdb_wait
+ffffffff84951230 t lockdown_param
+ffffffff8496efd0 t kgdboc_earlycon_init
+ffffffff84bbbcc8 d __setup_initcall_blacklist
+ffffffff84bbd288 d __setup_opt_kgdb_wait
+ffffffff84bbdb40 d __setup_lockdown_param
+ffffffff84bbe110 d __setup_kgdboc_earlycon_init
+ffffffff84bbe140 d __setup_kgdboc_option_setup
+ffffffff84bbeca4 d __initcall__kmod_pci_dma__459_187_pci_iommu_initrootfs
+ffffffff84bbf05c d __initcall__kmod_kgdboc__479_653_init_kgdboc6
+ffffffff84bbf34c d __initcall__kmod_kexec_core__664_1105_kexec_core_sysctl_init7
+ffffffff84bbf520 d __initcall__kmod_kgdboc__477_649_kgdboc_earlycon_late_initcon
+--- SBAT section in the shipped vmlinuz (EFI_SBAT_FILE)
+section .setup size 12288
+section .compat size 4096
+section .text size 19632128
+section .data size 4608

@@ -1,0 +1,67 @@
+# 2026-12-04T15:49:20Z Python 3.15.2; load 0.59 0.50 0.52; nproc 20
+
+################ A-current: /srv/tgos-lab/repo/src/tgos/verifier/service.py sha256 905b9d375047bdef
+# verifier pid 536422: python3 -m tgos verifier --host 127.0.0.1 --port 8094 --state /srv/tgos-lab/verifier-r4-sk...
+
+## P0 sanity
+   GET /healthz -> HTTP/1.0 200 OK in 0.001 s
+   GET /healthz -> HTTP/1.0 200 OK in 0.000 s
+   honest POST /v1/sessions (2224 B, genuine public EK/AK/cert) -> HTTP/1.0 200 OK in 0.001 s
+
+## P1 one crafted POST /v1/sessions, 1048576 B, backslashes 1024, quotes 1025, opening brackets 9
+   crafted request answered after 9.95 s: HTTP/1.0 400 Bad Request {"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}
+   meanwhile: 5 /healthz probes, slowest 9.85 s; 2 honest session requests, slowest 9.45 s; statuses ['200 OK']
+   probes: [('healthz', 0.0, '200 OK'), ('honest-session', 0.0, '200 OK'), ('healthz', 0.0, '200 OK'), ('healthz', 0.0, '200 OK'), ('healthz', 9.85, '200 OK'), ('honest-session', 9.45, '200 OK'), ('healthz', 0.0, '200 OK')]
+
+## P2 fire-and-forget: 3 crafted 1 MiB session bodies, client closes each socket right after sending
+   all 3 bodies sent in 0.00 s; the attacker is gone. Next GET /healthz -> HTTP/1.0 200 OK after 19.80 s
+   then an honest POST /v1/sessions -> HTTP/1.0 200 OK after 10.04 s
+
+## P3 evidence path: session 19c99d05... opened with the genuine public data; ONE crafted evidence body 262144 B, backslashes 8192, opening brackets 33
+   crafted evidence answered after 19.14 s: HTTP/1.0 400 Bad Request {"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}
+   meanwhile: 5 /healthz probes, slowest 19.04 s; 2 honest session requests, slowest 18.64 s; statuses ['200 OK']
+
+## after all phases: GET /healthz -> HTTP/1.0 200 OK in 0.000 s
+# client wall time 61 s; verifier CPU (utime+stime) 59.5 s; alive: yes
+# verifier log: 12 session POSTs logged; non-access lines:
+      6 Traceback (most recent call last):
+      6 ----------------------------------------
+      6 
+      3 tgos.verifier.service.VerifierError: request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)
+      3     super().handle()
+      3     self.wfile.write(data)
+      3     self._sock.sendall(b)
+      3     self.RequestHandlerClass(request, client_address, self)
+
+################ B-pre-r4: /srv/tgos-lab/snap/pre-r4-20261203/src/tgos/verifier/service.py sha256 31a781e1ebf00d04
+# verifier pid 536503: python3 -m tgos verifier --host 127.0.0.1 --port 8094 --state /srv/tgos-lab/verifier-r4-sk...
+
+## P0 sanity
+   GET /healthz -> HTTP/1.0 200 OK in 0.001 s
+   GET /healthz -> HTTP/1.0 200 OK in 0.000 s
+   honest POST /v1/sessions (2224 B, genuine public EK/AK/cert) -> HTTP/1.0 200 OK in 0.001 s
+
+## P1 one crafted POST /v1/sessions, 1048576 B, backslashes 1024, quotes 1025, opening brackets 9
+   crafted request answered after 0.00 s: HTTP/1.0 400 Bad Request {"error": "Unterminated string starting at: line 1 column 1 (char 0)"}
+   meanwhile: 4 /healthz probes, slowest 0.00 s; 1 honest session requests, slowest 0.00 s; statuses ['200 OK']
+   probes: [('healthz', 0.0, '200 OK'), ('honest-session', 0.0, '200 OK'), ('healthz', 0.0, '200 OK'), ('healthz', 0.0, '200 OK'), ('healthz', 0.0, '200 OK')]
+
+## P2 fire-and-forget: 3 crafted 1 MiB session bodies, client closes each socket right after sending
+   all 3 bodies sent in 0.00 s; the attacker is gone. Next GET /healthz -> HTTP/1.0 200 OK after 0.00 s
+   then an honest POST /v1/sessions -> HTTP/1.0 200 OK after 0.00 s
+
+## P3 evidence path: session 620db263... opened with the genuine public data; ONE crafted evidence body 262144 B, backslashes 8192, opening brackets 33
+   crafted evidence answered after 0.00 s: HTTP/1.0 400 Bad Request {"error": "Unterminated string starting at: line 1 column 1 (char 0)"}
+   meanwhile: 4 /healthz probes, slowest 0.00 s; 1 honest session requests, slowest 0.00 s; statuses ['200 OK']
+
+## after all phases: GET /healthz -> HTTP/1.0 200 OK in 0.001 s
+# client wall time 2 s; verifier CPU (utime+stime) 0.1 s; alive: yes
+# verifier log: 10 session POSTs logged; non-access lines:
+      6 Traceback (most recent call last):
+      6 ----------------------------------------
+      6 
+      3     super().handle()
+      3     self.wfile.write(data)
+      3     self._sock.sendall(b)
+      3     self.RequestHandlerClass(request, client_address, self)
+      3     self.handle_one_request()

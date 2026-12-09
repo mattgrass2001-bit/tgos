@@ -1,0 +1,6 @@
+# 2026-12-08T04:50:39Z the reviewer's scripts (temporary directory changed) on the candidate fix-complete: cmdline.py b6f0ad3499a0, checks.py ac2981a8edec
+  N=  2,000 cmdline~  0.0 MiB  whole evidence body   0.2 MiB  pre-scan=PASS  appraise     0.01 s  MB-2=fail verdict=not_met
+  N=  8,000 cmdline~  0.1 MiB  whole evidence body   0.4 MiB  pre-scan=PASS  appraise     0.02 s  MB-2=fail verdict=not_met
+  N= 20,000 cmdline~  0.3 MiB  whole evidence body   0.9 MiB  pre-scan=PASS  appraise     0.03 s  MB-2=fail verdict=not_met
+  N= 40,000 cmdline~  0.6 MiB  whole evidence body   1.7 MiB  pre-scan=PASS  appraise     0.04 s  MB-2=fail verdict=not_met
+  non-protected line, N=20,000: appraise 0.03 s, verdict not_met

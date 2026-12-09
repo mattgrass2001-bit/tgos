@@ -1,0 +1,66 @@
+# 2026-12-08T04:45:48Z Python 3.15.2
+# pre-r4b: cmdline.py 00153efcf24a, checks.py 82b6fc4085bc
+# current: cmdline.py 1bc2448f9870, checks.py b518486be169
+# fix-map: cmdline.py 6530744b5505, checks.py 6bb6e2592016
+# fix-bound: cmdline.py 187cf5b6506e, checks.py b518486be169
+# fix-complete: cmdline.py b6f0ad3499a0, checks.py ac2981a8edec
+## 'intel_iommu=off' on the measured line of tgos-dev-protected, 20,000 words
+   pre-r4b       tgos-dev-protected  intel_iommu=off           n=   20,000 body  0.91 MiB  appraise    0.12 s CPU  text    1.4 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   current       tgos-dev-protected  intel_iommu=off           n=   20,000 body  0.91 MiB  appraise   31.17 s CPU  text    1.4 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-map       tgos-dev-protected  intel_iommu=off           n=   20,000 body  0.91 MiB  appraise    0.17 s CPU  text    1.4 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-bound     tgos-dev-protected  intel_iommu=off           n=   20,000 body  0.91 MiB  appraise    0.09 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-complete  tgos-dev-protected  intel_iommu=off           n=   20,000 body  0.91 MiB  appraise    0.03 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+## 'intel_iommu=off' on the measured line of fc45-generic, 20,000 words
+   pre-r4b       fc45-generic        intel_iommu=off           n=   20,000 body  0.89 MiB  appraise   14.11 s CPU  text    1.4 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   current       fc45-generic        intel_iommu=off           n=   20,000 body  0.89 MiB  appraise   44.80 s CPU  text    1.4 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-map       fc45-generic        intel_iommu=off           n=   20,000 body  0.89 MiB  appraise   13.91 s CPU  text    1.4 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-bound     fc45-generic        intel_iommu=off           n=   20,000 body  0.89 MiB  appraise    0.12 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-complete  fc45-generic        intel_iommu=off           n=   20,000 body  0.89 MiB  appraise    0.03 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+## 'iommu' on the measured line of tgos-dev-protected, 20,000 words
+   pre-r4b       tgos-dev-protected  iommu                     n=   20,000 body  0.40 MiB  appraise    0.07 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   current       tgos-dev-protected  iommu                     n=   20,000 body  0.40 MiB  appraise   14.17 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-map       tgos-dev-protected  iommu                     n=   20,000 body  0.40 MiB  appraise    0.11 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-bound     tgos-dev-protected  iommu                     n=   20,000 body  0.40 MiB  appraise    0.24 s CPU  text    0.0 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-complete  tgos-dev-protected  iommu                     n=   20,000 body  0.40 MiB  appraise    0.02 s CPU  text    0.0 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+## 'iommu' on the measured line of fc45-generic, 20,000 words
+   pre-r4b       fc45-generic        iommu                     n=   20,000 body  0.38 MiB  appraise   12.45 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   current       fc45-generic        iommu                     n=   20,000 body  0.38 MiB  appraise   25.59 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-map       fc45-generic        iommu                     n=   20,000 body  0.38 MiB  appraise   12.29 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-bound     fc45-generic        iommu                     n=   20,000 body  0.38 MiB  appraise    0.45 s CPU  text    0.0 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-complete  fc45-generic        iommu                     n=   20,000 body  0.38 MiB  appraise    0.02 s CPU  text    0.0 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+## '--x distinct' on the measured line of tgos-dev-protected, 20,000 words
+   pre-r4b       tgos-dev-protected  --x distinct              n=   20,000 body  0.53 MiB  appraise    0.06 s CPU  text    0.0 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   current       tgos-dev-protected  --x distinct              n=   20,000 body  0.53 MiB  appraise   24.10 s CPU  text    6.9 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-map       tgos-dev-protected  --x distinct              n=   20,000 body  0.53 MiB  appraise    0.16 s CPU  text    6.9 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-bound     tgos-dev-protected  --x distinct              n=   20,000 body  0.53 MiB  appraise    0.25 s CPU  text    0.7 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-complete  tgos-dev-protected  --x distinct              n=   20,000 body  0.53 MiB  appraise    0.03 s CPU  text    0.7 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+## '--x distinct' on the measured line of fc45-generic, 20,000 words
+   pre-r4b       fc45-generic        --x distinct              n=   20,000 body  0.51 MiB  appraise    0.06 s CPU  text    0.0 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   current       fc45-generic        --x distinct              n=   20,000 body  0.51 MiB  appraise    0.10 s CPU  text    0.0 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-map       fc45-generic        --x distinct              n=   20,000 body  0.51 MiB  appraise    0.10 s CPU  text    0.0 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-bound     fc45-generic        --x distinct              n=   20,000 body  0.51 MiB  appraise    0.02 s CPU  text    0.0 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-complete  fc45-generic        --x distinct              n=   20,000 body  0.51 MiB  appraise    0.02 s CPU  text    0.0 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+## 'initcall kexec, distinct' on the measured line of tgos-dev-protected, 20,000 words
+   pre-r4b       tgos-dev-protected  initcall kexec, distinct  n=   20,000 body  2.51 MiB  appraise    0.31 s CPU  text   11.5 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   current       tgos-dev-protected  initcall kexec, distinct  n=   20,000 body  2.51 MiB  appraise   10.47 s CPU  text    3.3 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-map       tgos-dev-protected  initcall kexec, distinct  n=   20,000 body  2.51 MiB  appraise   10.39 s CPU  text    3.3 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-bound     tgos-dev-protected  initcall kexec, distinct  n=   20,000 body  2.51 MiB  appraise    0.06 s CPU  text    0.2 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-complete  tgos-dev-protected  initcall kexec, distinct  n=   20,000 body  2.51 MiB  appraise    0.06 s CPU  text    0.2 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+## 'initcall kexec, distinct' on the measured line of fc45-generic, 20,000 words
+   pre-r4b       fc45-generic        initcall kexec, distinct  n=   20,000 body  2.49 MiB  appraise    0.23 s CPU  text    0.0 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   current       fc45-generic        initcall kexec, distinct  n=   20,000 body  2.49 MiB  appraise   10.63 s CPU  text    3.2 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-map       fc45-generic        initcall kexec, distinct  n=   20,000 body  2.49 MiB  appraise   10.47 s CPU  text    3.2 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-bound     fc45-generic        initcall kexec, distinct  n=   20,000 body  2.49 MiB  appraise    0.06 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-complete  fc45-generic        initcall kexec, distinct  n=   20,000 body  2.49 MiB  appraise    0.06 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+## 'mem + initcall' on the measured line of tgos-dev-protected, 20,000 words
+   pre-r4b       tgos-dev-protected  mem + initcall            n=   20,000 body  0.98 MiB  appraise    0.17 s CPU  text    7.2 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   current       tgos-dev-protected  mem + initcall            n=   20,000 body  0.98 MiB  appraise    9.72 s CPU  text    0.6 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-map       tgos-dev-protected  mem + initcall            n=   20,000 body  0.98 MiB  appraise    0.16 s CPU  text    0.6 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-bound     tgos-dev-protected  mem + initcall            n=   20,000 body  0.98 MiB  appraise    0.20 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-complete  tgos-dev-protected  mem + initcall            n=   20,000 body  0.98 MiB  appraise    0.03 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+## 'mem + initcall' on the measured line of fc45-generic, 20,000 words
+   pre-r4b       fc45-generic        mem + initcall            n=   20,000 body  0.96 MiB  appraise    0.13 s CPU  text    0.0 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   current       fc45-generic        mem + initcall            n=   20,000 body  0.96 MiB  appraise    9.58 s CPU  text    0.6 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-map       fc45-generic        mem + initcall            n=   20,000 body  0.96 MiB  appraise    0.14 s CPU  text    0.6 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-bound     fc45-generic        mem + initcall            n=   20,000 body  0.96 MiB  appraise    0.20 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met
+   fix-complete  fc45-generic        mem + initcall            n=   20,000 body  0.96 MiB  appraise    0.03 s CPU  text    0.1 MB  MB-2 fail, K-6 fail, IO-1 fail, verdict not_met

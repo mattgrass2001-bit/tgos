@@ -1,0 +1,4 @@
+7.2.11-300.fc45.x86_64
+BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root
+none [integrity] confidentiality
+lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm

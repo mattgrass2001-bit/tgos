@@ -1,0 +1,90 @@
+# re-run of review/vfy_verifier/v10_http.py  against the current tree (2026-12-03T22:27:07Z)
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+1 body = []                         : HTTP/1.0 400 Bad Request {"error": "request body must be a JSON object"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+2 ek_public = 1                     : HTTP/1.0 400 Bad Request {"error": "argument should be a bytes-like object or ASCII string, not 'int'"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+3 Content-Length: abc               : HTTP/1.0 400 Bad Request {"error": "invalid Content-Length"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 500 -
+4 200k nested arrays                : HTTP/1.0 500 Internal Server Error {"error": "internal error while processing the request (logged)"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+  control: missing field -> KeyError: HTTP/1.0 400 Bad Request {"error": "malformed key material: 'ek_public'"}
+[verifier] 127.0.0.1 "POST /v1/sessions/1fe8e6213762f61bf238b62a76453203/evidence HTTP/1.1" 400 -
+5 runtime.tainted='x'               : HTTP/1.0 400 Bad Request {"error": "unsupported operand type(s) for &: 'str' and 'int'"}
+[verifier] 127.0.0.1 "POST /v1/sessions/1fe8e6213762f61bf238b62a76453203/evidence HTTP/1.1" 400 -
+  retry same session with good body  : HTTP/1.0 400 Bad Request {"error": "unknown, expired or already used session"}
+[verifier] 127.0.0.1 "POST /v1/sessions/a741e8e644a94803afd2654a156eb906/evidence HTTP/1.1" 200 -
+6 event log truncated after header  : HTTP/1.0 200 OK {"result": {"format": "tgos-attestation-result/1", "verifier": {"name": "tgos-dev-verifier", "version": "0.1.0", "mode":
+[verifier] 127.0.0.1 "POST /v1/sessions/69003ceddb2f681ac97f93c023eb0c13/evidence HTTP/1.1" 400 -
+7 third party posts {'x':1} to sid  : HTTP/1.0 400 Bad Request {"error": "unsupported evidence format None"}
+[verifier] 127.0.0.1 "POST /v1/sessions/69003ceddb2f681ac97f93c023eb0c13/evidence HTTP/1.1" 400 -
+  genuine evidence afterwards        : HTTP/1.0 400 Bad Request {"error": "unknown, expired or already used session"}
+8 60 stalled clients: handler threads 2 -> 62 (Handler.timeout=30)
+  after 3 more seconds still blocked: 62
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions/83dd6272f4ee26f676215ac706b56fae/evidence HTTP/1.1" 400 -
+9 evidence with swapped AK          : HTTP/1.0 400 Bad Request {"error": "evidence keys differ from the keys bound at session creation"}
+[verifier] 127.0.0.1 "POST /v1/sessions/be3d295867623d1337819b6e98d3a341/evidence HTTP/1.1" 200 -
+10 genuine run                      : HTTP/1.0 200 OK {"result": {"format": "tgos-attestation-resu
+audit records in results/: 4
+  record contains quote message / event log / EK / AK: {'event_log': False, 'quote_message': False, 'ek_public': False, 'ak_public': False, '"message"': False}
+# exit code: 0

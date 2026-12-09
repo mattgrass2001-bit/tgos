@@ -1,0 +1,23 @@
+# 2026-12-02T19:09:54-06:00 regenerate the lab Protected Gaming Mode entry from the current data/protected-kargs.conf (D-006: ptrace_scope=1)
+0905292ccddca2877a026d5c69048588b19a184743d209654a01d35f12e7a20d  /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/data/protected-kargs.conf
+source entry: /boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf
+title Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+version 7.2.11-300.fc45.x86_64
+linux /boot/vmlinuz-7.2.11-300.fc45.x86_64
+initrd /boot/initramfs-7.2.11-300.fc45.x86_64.img
+options no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+grub_users $grub_users
+grub_arg --unrestricted
+grub_class fedora
+
+Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+env_block=512+1
+saved_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64
+boot_success=1
+next_entry=
+boot_success=0
+boot_indeterminate=0
+/boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf:title Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)
+/boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf:options no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root
+/boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf:title Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+/boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf:options no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected

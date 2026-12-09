@@ -1,0 +1,17 @@
+# re-run of review/vfy_verifier/v7_v8_v14_swtpm.py  against the current tree (2026-12-03T22:30:50Z)
+=== verifier-7 / verifier-14: TPM has NO EK certificate at 0x01C00002
+  NV indices: (none)
+  agent.prepare_keys -> ek_certificate: None
+  agent NV EK indices referenced: ['0x01c00002', '0x01c0000a'] | online EK certificate fallback (tpm2_getekcertificate): True
+  `tgos attest` returned rc = 2
+  escaped to the user: attestation failed: verifier refused (400): EK certificate required (TPM provenance cannot be established without it)
+
+=== verifier-8: EK certificate DER ending in 0xFF at 0x01C00002
+  minted 231 certs until one ended in 0xFF; length 553
+  nvdefine: 0 nvwrite: 0
+  NV holds 553 bytes; agent.prepare_keys returned 553 bytes
+  validate(exact NV bytes): (True, 'physical', [])
+  validate(agent bytes)   : (True, 'physical', [])
+  verifier session ek_certificate summary: {'ok': True, 'trust': 'physical'} -> TPM-1 can only FAIL (ek_ok False) for this genuine TPM, on every attestation
+  split_der_sequence(NV bytes)[0] == DER: True
+# exit code: 0

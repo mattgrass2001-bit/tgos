@@ -1,0 +1,167 @@
+kernel 7.3.5-ogc3.1.fc45.x86_64: mitigations_parse_cmdline 0xffffffff8491b8f0 .. 0xffffffff8491ba10
+  call 0xffffffff81218110 = _printk
+  call 0xffffffff8139c340 = __fentry__
+  call 0xffffffff81e0fc40 = match_token
+  call 0xffffffff8285dba0 = strsep
+  call 0xffffffff82879c20 = __stack_chk_fail
+  call 0xffffffff8491b840 = mitigations_parse_global_opt
+--- string arguments loaded before each strncmp (address -> text), and the length register:
+--- full disassembly of mitigations_parse_cmdline:
+ffffffff8491b8f0 <.init.text+0x408f0>:
+ffffffff8491b8f0:	endbr64
+ffffffff8491b8f4:	call   0xffffffff8139c340
+ffffffff8491b8f9:	push   %rbx
+ffffffff8491b8fa:	xor    %r9d,%r9d
+ffffffff8491b8fd:	sub    $0x10,%rsp
+ffffffff8491b901:	mov    %gs:0x4eb6ff(%rip),%rbx        # 0xffffffff84e07008
+ffffffff8491b909:	mov    %rbx,0x8(%rsp)
+ffffffff8491b90e:	mov    %rdi,%rbx
+ffffffff8491b911:	mov    %r9,(%rsp)
+ffffffff8491b915:	call   0xffffffff8491b840
+ffffffff8491b91a:	mov    -0x142cee0(%rip),%edx        # 0xffffffff834eea40
+ffffffff8491b920:	test   %edx,%edx
+ffffffff8491b922:	jne    0xffffffff8491b934
+ffffffff8491b924:	xor    %edi,%edi
+ffffffff8491b926:	mov    %edi,-0x142cee4(%rip)        # 0xffffffff834eea48
+ffffffff8491b92c:	mov    %edi,-0x142ceee(%rip)        # 0xffffffff834eea44
+ffffffff8491b932:	jmp    0xffffffff8491b943
+ffffffff8491b934:	cmp    $0x2,%edx
+ffffffff8491b937:	jne    0xffffffff8491b943
+ffffffff8491b939:	movl   $0x2,-0x142ceff(%rip)        # 0xffffffff834eea44
+ffffffff8491b943:	cltq
+ffffffff8491b945:	add    %rbx,%rax
+ffffffff8491b948:	mov    (%rax),%dl
+ffffffff8491b94a:	test   %dl,%dl
+ffffffff8491b94c:	je     0xffffffff8491b9ed
+ffffffff8491b952:	inc    %rax
+ffffffff8491b955:	mov    %rax,(%rsp)
+ffffffff8491b959:	cmp    $0x2c,%dl
+ffffffff8491b95c:	je     0xffffffff8491b99c
+ffffffff8491b95e:	mov    %rbx,%rsi
+ffffffff8491b961:	mov    $0xffffffff8333b090,%rdi
+ffffffff8491b968:	call   0xffffffff81218110
+ffffffff8491b96d:	jmp    0xffffffff8491b9ed
+ffffffff8491b96f:	xor    %edx,%edx
+ffffffff8491b971:	mov    $0xffffffff82a35900,%rsi
+ffffffff8491b978:	mov    %rbx,%rdi
+ffffffff8491b97b:	call   0xffffffff81e0fc40
+ffffffff8491b980:	cmp    $0x4,%eax
+ffffffff8491b983:	je     0xffffffff8491b9d4
+ffffffff8491b985:	jg     0xffffffff8491b9de
+ffffffff8491b987:	cmp    $0x3,%eax
+ffffffff8491b98a:	je     0xffffffff8491b9cb
+ffffffff8491b98c:	cmp    $0x2,%eax
+ffffffff8491b98f:	je     0xffffffff8491b9c2
+ffffffff8491b991:	test   %eax,%eax
+ffffffff8491b993:	jne    0xffffffff8491b9b5
+ffffffff8491b995:	movb   $0x0,-0x142cf54(%rip)        # 0xffffffff834eea48
+ffffffff8491b99c:	mov    $0xffffffff83467c86,%rsi
+ffffffff8491b9a3:	mov    %rsp,%rdi
+ffffffff8491b9a6:	call   0xffffffff8285dba0
+ffffffff8491b9ab:	mov    %rax,%rbx
+ffffffff8491b9ae:	test   %rax,%rax
+ffffffff8491b9b1:	je     0xffffffff8491b9ed
+ffffffff8491b9b3:	jmp    0xffffffff8491b96f
+ffffffff8491b9b5:	dec    %eax
+ffffffff8491b9b7:	jne    0xffffffff8491b9de
+ffffffff8491b9b9:	movb   $0x0,-0x142cf77(%rip)        # 0xffffffff834eea49
+ffffffff8491b9c0:	jmp    0xffffffff8491b99c
+ffffffff8491b9c2:	movb   $0x0,-0x142cf7f(%rip)        # 0xffffffff834eea4a
+ffffffff8491b9c9:	jmp    0xffffffff8491b99c
+ffffffff8491b9cb:	movb   $0x0,-0x142cf87(%rip)        # 0xffffffff834eea4b
+ffffffff8491b9d2:	jmp    0xffffffff8491b99c
+ffffffff8491b9d4:	xor    %esi,%esi
+ffffffff8491b9d6:	mov    %esi,-0x142cf98(%rip)        # 0xffffffff834eea44
+ffffffff8491b9dc:	jmp    0xffffffff8491b99c
+ffffffff8491b9de:	mov    %rbx,%rsi
+ffffffff8491b9e1:	mov    $0xffffffff8333b0d0,%rdi
+ffffffff8491b9e8:	call   0xffffffff81218110
+ffffffff8491b9ed:	mov    0x8(%rsp),%rax
+  table 0xffffffff82a35900+8: -> 'no_user_kernel'
+  table 0xffffffff82a35900+24: -> 'no_user_user'
+  table 0xffffffff82a35900+40: -> 'no_guest_host'
+  table 0xffffffff82a35900+56: -> 'no_guest_guest'
+  string at 0xffffffff8491b96f: '1ÒHÇÆ'
+  option table entry 0: name='auto,nosmt' -> cpu_mitigations=2 (matched with strncmp(arg, name, strlen(name)): a PREFIX)
+  option table entry 1: name='auto' -> cpu_mitigations=1 (matched with strncmp(arg, name, strlen(name)): a PREFIX)
+  option table entry 2: name='off' -> cpu_mitigations=0 (matched with strncmp(arg, name, strlen(name)): a PREFIX)
+--- every access to cpu_mitigations (0xffffffff834eea40, written by mitigations_parse_global_opt) in this function:
+18:ffffffff8491b91a:	mov    -0x142cee0(%rip),%edx        # 0xffffffff834eea40
+--- every call to _printk (error paths) and what follows (no write-back of cpu_mitigations on error):
+39:ffffffff8491b968:	call   0xffffffff81218110
+40-ffffffff8491b96d:	jmp    0xffffffff8491b9ed
+41-ffffffff8491b96f:	xor    %edx,%edx
+42-ffffffff8491b971:	mov    $0xffffffff82a35900,%rsi
+--
+75:ffffffff8491b9e8:	call   0xffffffff81218110
+76-ffffffff8491b9ed:	mov    0x8(%rsp),%rax
+77-ffffffff8491b9f2:	sub    %gs:0x4eb60e(%rip),%rax        # 0xffffffff84e07008
+78-ffffffff8491b9fa:	je     0xffffffff8491ba01
+kernel 7.3.5-ogc3.1.fc45.x86_64: mitigations_parse_global_opt 0xffffffff8491b840 .. 0xffffffff8491b8e0
+  call 0xffffffff8139c340 = __fentry__
+  call 0xffffffff81f25db0 = __ubsan_handle_out_of_bounds
+  call 0xffffffff8285d0a0 = strncmp
+  call 0xffffffff8285d210 = strlen
+--- string arguments loaded before each strncmp (address -> text), and the length register:
+--- full disassembly of mitigations_parse_global_opt:
+ffffffff8491b840 <.init.text+0x40840>:
+ffffffff8491b840:	call   0xffffffff8139c340
+ffffffff8491b845:	push   %r14
+ffffffff8491b847:	mov    %rdi,%r14
+ffffffff8491b84a:	push   %r13
+ffffffff8491b84c:	push   %r12
+ffffffff8491b84e:	push   %rbp
+ffffffff8491b84f:	push   %rbx
+ffffffff8491b850:	xor    %ebx,%ebx
+ffffffff8491b852:	mov    %ebx,%r12d
+ffffffff8491b855:	cmp    $0x2,%ebx
+ffffffff8491b858:	jbe    0xffffffff8491b869
+ffffffff8491b85a:	movslq %ebx,%rsi
+ffffffff8491b85d:	mov    $0xffffffff83e65ac0,%rdi
+ffffffff8491b864:	call   0xffffffff81f25db0
+ffffffff8491b869:	mov    %rbx,%rax
+ffffffff8491b86c:	shl    $0x4,%rax
+ffffffff8491b870:	mov    -0x7d5ca698(%rax),%r13
+ffffffff8491b877:	mov    %r13,%rdi
+ffffffff8491b87a:	call   0xffffffff8285d210
+ffffffff8491b87f:	mov    %r13,%rsi
+ffffffff8491b882:	mov    %r14,%rdi
+ffffffff8491b885:	mov    %rax,%rdx
+ffffffff8491b888:	mov    %rax,%rbp
+ffffffff8491b88b:	call   0xffffffff8285d0a0
+ffffffff8491b890:	test   %eax,%eax
+ffffffff8491b892:	jne    0xffffffff8491b8c0
+ffffffff8491b894:	mov    %r12d,%ebx
+ffffffff8491b897:	cmp    $0x2,%r12d
+ffffffff8491b89b:	jbe    0xffffffff8491b8ac
+ffffffff8491b89d:	movslq %r12d,%rsi
+ffffffff8491b8a0:	mov    $0xffffffff83e65aa0,%rdi
+ffffffff8491b8a7:	call   0xffffffff81f25db0
+ffffffff8491b8ac:	shl    $0x4,%rbx
+ffffffff8491b8b0:	mov    -0x7d5ca6a0(%rbx),%eax
+ffffffff8491b8b6:	mov    %eax,-0x142ce7c(%rip)        # 0xffffffff834eea40
+ffffffff8491b8bc:	mov    %ebp,%eax
+ffffffff8491b8be:	jmp    0xffffffff8491b8cb
+ffffffff8491b8c0:	inc    %rbx
+ffffffff8491b8c3:	cmp    $0x3,%rbx
+ffffffff8491b8c7:	jne    0xffffffff8491b852
+ffffffff8491b8c9:	xor    %eax,%eax
+ffffffff8491b8cb:	pop    %rbx
+ffffffff8491b8cc:	pop    %rbp
+ffffffff8491b8cd:	pop    %r12
+ffffffff8491b8cf:	pop    %r13
+ffffffff8491b8d1:	pop    %r14
+ffffffff8491b8d3:	jmp    0xffffffff8288dbb0
+ffffffff8491b8d8:	nopl   0x0(%rax,%rax,1)
+  table 0xffffffff83e65aa0+0: -> 'kernel/cpu.c'
+  table 0xffffffff83e65aa0+16: -> 'ÿÿ'
+  table 0xffffffff83e65aa0+32: -> 'kernel/cpu.c'
+  table 0xffffffff83e65aa0+48: -> 'ÿÿ'
+  table 0xffffffff83e65ac0+0: -> 'kernel/cpu.c'
+  table 0xffffffff83e65ac0+16: -> 'ÿÿ'
+  option table entry 0: name='auto,nosmt' -> cpu_mitigations=2 (matched with strncmp(arg, name, strlen(name)): a PREFIX)
+  option table entry 1: name='auto' -> cpu_mitigations=1 (matched with strncmp(arg, name, strlen(name)): a PREFIX)
+  option table entry 2: name='off' -> cpu_mitigations=0 (matched with strncmp(arg, name, strlen(name)): a PREFIX)
+--- every access to cpu_mitigations (0xffffffff834eea40, written by mitigations_parse_global_opt) in this function:
+42:ffffffff8491b8b6:	mov    %eax,-0x142ce7c(%rip)        # 0xffffffff834eea40
+--- every call to _printk (error paths) and what follows (no write-back of cpu_mitigations on error):

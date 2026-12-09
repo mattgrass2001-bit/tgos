@@ -1,0 +1,14 @@
+## grub2-editenv: grub2-tools-minimal-2.12-83.fc45.x86_64
+## 1. tgos reads what grub2-editenv wrote
+{'boot_success': '1', 'menu_auto_hide': '1'}
+## 2. tgos writes next_entry (what tgos mode general does); grub2-editenv lists it
+boot_success=1
+menu_auto_hide=1
+next_entry=tgos-general-0
+size: 1024 bytes
+## 3. grub2-reboot style unset by grub2-editenv; tgos sees no pending selection
+{'boot_success': '1', 'menu_auto_hide': '1'}
+## 4. tgos clears it (tgos mode protected) after grub2-editenv set it
+boot_success=1
+menu_auto_hide=1
+size: 1024 bytes

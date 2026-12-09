@@ -1,0 +1,13 @@
+# 2026-12-04T15:12:55Z prover re-run on the CURRENT tree (service.py 905b9d375047bdef, cli.py a9fdf969a102776f, sources.py 8756c2b11eb9a6bc)
+# tgos 0.1.1
+
+== OBS-1 verify-result and a result without expires_at ==
+  round-3 result has expires_at=1796397776 (issued_at=1796397176, RESULT_TTL=600)
+  verify-result on a week-old result WITH NO expires_at (pinned key): rc=1 :: signature valid (pinned key) but the result is not current: no valid expires_at (expires_at missing: older TGOS verifiers did not set it), so it is never current
+  (rejected)
+  control: a result WITH a past expires_at: rc=1 :: signature valid (pinned key) but the result is not current: implausible lifetime expires_at - issued_at = -10 s (must be more than 0 and at most 86400 s), so it is never current
+
+== OBS-2 dashboard local-status source is $TGOS_RUN_DIR/status.json (no signature) ==
+  dashboard status source: none path=/run/tgos/status.json
+  dashboard verdict tile:  state='unknown' label='NO DATA'
+  !! the unprivileged GUI shows a forged local verdict from a user-writable file (impact: the viewer's own screen only; the signed-attestation panel is NOT affected - it re-checks the pinned key)

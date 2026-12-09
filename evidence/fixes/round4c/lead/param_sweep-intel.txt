@@ -1,0 +1,147 @@
+# param_sweep.py --iommu intel: 4471 words, one per boot of the TGOS kernel (VIRTUAL hardware), 732 s
+# protected line: tgos.mode=protected lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1
+# baseline (no extra word): {"lockdown": "none [integrity] confidentiality", "sig_enforce": "Y", "kexec_load_disabled": "1", "lsm": "lockdown,capability,yama,selinux,bpf,landlock,ima,evm", "user_aslr": "2", "iommu_groups": "5", "iommu_types": "DMA", "kaslr": "on", "irq_remapping": "yes", "dma_remapping": "yes", "rodata": "yes", "nx": "yes", "autoinit": "heap alloc:on", "cpu_smep": "yes", "cpu_smap": "yes", "cpu_umip": "yes", "cpu_user_shstk": "no", "cpu_pku": "no", "cpu_xsaves": "yes", "cpu_nx": "yes", "vuln_gather_data_sampling": "Not affected", "vuln_ghostwrite": "Not affected", "vuln_indirect_target_selection": "Not affected", "vuln_itlb_multihit": "Not affected", "vuln_l1tf": "Not affected", "vuln_mds": "Not affected", "vuln_meltdown": "Not affected", "vuln_mmio_stale_data": "Not affected", "vuln_old_microcode": "Not affected", "vuln_reg_file_data_sampling": "Not affected", "vuln_retbleed": "Mitigation: Enhanced IBRS", "vuln_spec_rstack_overflow": "Not affected", "vuln_spec_store_bypass": "Mitigation: Speculative Store Bypass disabled via prctl", "vuln_spectre_v1": "Mitigation: usercopy/swapgs barriers and __user pointer sanitization", "vuln_spectre_v2": "Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S", "vuln_srbds": "Not affected", "vuln_tsa": "Not affected", "vuln_tsx_async_abort": "Not affected", "vuln_vmscape": "Not affected", "debugfs": "mounts", "devmem": "refused", "ima": "10  ima-ng", "cpus": "2", "END": "1"}
+
+== LOSES OR CHANGES A STATE AND NO RULE REJECTS IT: 36
+  debug-alternative                          -         irq_remapping: yes -> no; nx: yes -> no; autoinit: heap alloc:on -> 
+  debug-alternative=1                        -         irq_remapping: yes -> no; nx: yes -> no; autoinit: heap alloc:on -> 
+  debug-alternative=off                      -         irq_remapping: yes -> no; nx: yes -> no; autoinit: heap alloc:on -> 
+  debug-alternative=on                       -         irq_remapping: yes -> no; nx: yes -> no; autoinit: heap alloc:on -> 
+  spec_store_bypass_disable=on               -         vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Mitigation: Speculative Store Bypass disabled
+  spectre_v2=on                              -         vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S
+  spectre_v2_user=on                         -         vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S
+  possible_cpus=1                            -         cpus: 2 -> 1
+  pci=off                                    -         iommu_groups: 5 -> 0; iommu_types: DMA -> 
+  nolapic                                    -         iommu_groups: 5 -> 0; iommu_types: DMA -> ; irq_remapping: yes -> no; dma_remapping: yes -> no; cpus: 2 -> 1
+  nolapic=0                                  -         iommu_groups: 5 -> 0; iommu_types: DMA -> ; irq_remapping: yes -> no; dma_remapping: yes -> no; cpus: 2 -> 1
+  nolapic=1                                  -         iommu_groups: 5 -> 0; iommu_types: DMA -> ; irq_remapping: yes -> no; dma_remapping: yes -> no; cpus: 2 -> 1
+  nolapic=off                                -         iommu_groups: 5 -> 0; iommu_types: DMA -> ; irq_remapping: yes -> no; dma_remapping: yes -> no; cpus: 2 -> 1
+  nolapic=on                                 -         iommu_groups: 5 -> 0; iommu_types: DMA -> ; irq_remapping: yes -> no; dma_remapping: yes -> no; cpus: 2 -> 1
+  isolcpus=0                                 -         cpus: 2 -> 1
+  isolcpus=1                                 -         cpus: 2 -> 1
+  maxcpus=1                                  -         cpus: 2 -> 1
+  nr_cpus=1                                  -         cpus: 2 -> 1
+  page_poison=1                              -         autoinit: heap alloc:on -> heap alloc:off
+  page_poison=on                             -         autoinit: heap alloc:on -> heap alloc:off
+  early_ioremap_debug                        -         nx: yes -> no
+  early_ioremap_debug=0                      -         nx: yes -> no
+  early_ioremap_debug=1                      -         nx: yes -> no
+  early_ioremap_debug=off                    -         nx: yes -> no
+  early_ioremap_debug=on                     -         nx: yes -> no
+  debugfs=off                                -         debugfs: mounts -> refused
+  lsm=0                                      -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ima,evm -> lockdown,capability,ima,evm
+  lsm=1                                      -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ima,evm -> lockdown,capability,ima,evm
+  lsm=off                                    -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ima,evm -> lockdown,capability,ima,evm
+  lsm=on                                     -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ima,evm -> lockdown,capability,ima,evm
+  selinux=0                                  -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ima,evm -> lockdown,capability,yama,bpf,landlock,ima,evm
+  pci=conf2                                  -         iommu_groups: 5 -> 0; iommu_types: DMA -> 
+  debugfs=no-mount                           -         debugfs: mounts -> refused
+  lockdown=confidentiality                   -         lockdown: none [integrity] confidentiality -> none integrity [confidentiality]
+  lsm=yama                                   -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ima,evm -> lockdown,capability,yama,ima,evm
+  lsm=lockdown,yama,bpf                      -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ima,evm -> lockdown,capability,yama,bpf,ima,evm
+
+== DOES NOT BOOT TO THE INIT AND NO RULE REJECTS IT: 32
+  initrd                                     -         no (timeout; 0 of the state lines)
+  initrdmem                                  -         no (timeout; 0 of the state lines)
+  xen_timer_slop                             -         no (timeout; 0 of the state lines)
+  tsc_early_khz                              -         no (timeout; 0 of the state lines)
+  tsc_early_khz=1                            -         no (timeout; 0 of the state lines)
+  l1d_flush                                  -         no (timeout; 0 of the state lines)
+  possible_cpus=0                            -         no (exit; 0 of the state lines)
+  possible_cpus=off                          -         no (exit; 0 of the state lines)
+  possible_cpus=on                           -         no (exit; 0 of the state lines)
+  uv_memblksize                              -         no (timeout; 0 of the state lines)
+  pti                                        -         no (timeout; 0 of the state lines)
+  mitigations                                -         no (timeout; 0 of the state lines)
+  cma_pernuma                                -         no (timeout; 0 of the state lines)
+  numa_cma                                   -         no (timeout; 0 of the state lines)
+  swiotlb                                    -         no (timeout; 0 of the state lines)
+  coherent_pool                              -         no (timeout; 0 of the state lines)
+  kernelcore                                 -         no (timeout; 0 of the state lines)
+  accept_memory                              -         no (timeout; 0 of the state lines)
+  hugetlb_cma                                -         no (timeout; 0 of the state lines)
+  initramfs_options=0                        -         no (exit; Kernel panic - not syncing: Can't create rootfs; 0 of the state lines)
+  initramfs_options=1                        -         no (exit; Kernel panic - not syncing: Can't create rootfs; 0 of the state lines)
+  initramfs_options=off                      -         no (exit; Kernel panic - not syncing: Can't create rootfs; 0 of the state lines)
+  initramfs_options=on                       -         no (exit; Kernel panic - not syncing: Can't create rootfs; 0 of the state lines)
+  stack_depot_max_pools                      -         no (timeout; 0 of the state lines)
+  acpi_rsdp                                  -         no (timeout; 0 of the state lines)
+  acpi_rsdp=1                                -         no (exit; 0 of the state lines)
+  amd_prefcore                               -         no (timeout; 0 of the state lines)
+  acpi.acpica_version=0                      -         no (exit; 0 of the state lines)
+  acpi.acpica_version=1                      -         no (exit; 0 of the state lines)
+  acpi.acpica_version=N                      -         no (exit; 0 of the state lines)
+  8250.nr_uarts=0                            -         no (exit; 0 of the state lines)
+  tcp_cubic.bic_scale=0                      -         no (exit; RIP: 0010:cubictcp_register+0x52/0x80; 0 of the state lines)
+
+== changes a state, rejected: 68
+  rodata=off                                 K-6       rodata: yes -> no
+  rdinit=0                                   K-6       no (exit; Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0); 0 of the state lines)
+  rdinit=1                                   K-6       no (exit; Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0); 0 of the state lines)
+  rdinit=off                                 K-6       no (exit; Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0); 0 of the state lines)
+  rdinit=on                                  K-6       no (exit; Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0); 0 of the state lines)
+  memmap=0                                   K-6       no (timeout; 0 of the state lines)
+  memmap=1                                   K-6       no (timeout; 0 of the state lines)
+  mem=1                                      K-6       no (timeout; 0 of the state lines)
+  iommu=off                                  K-6,IO-1  iommu_groups: 5 -> 0; iommu_types: DMA -> ; dma_remapping: yes -> no
+  clearcpuid=0                               K-6       no (timeout; 0 of the state lines)
+  spec_store_bypass_disable=off              K-6       vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable
+  nospec_store_bypass_disable                K-6       vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable
+  nospec_store_bypass_disable=0              K-6       vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable
+  nospec_store_bypass_disable=1              K-6       vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable
+  nospec_store_bypass_disable=off            K-6       vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable
+  nospec_store_bypass_disable=on             K-6       vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable
+  spectre_bhi=off                            K-6       vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: Vulnerable
+  spectre_v2=off                             K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable
+  nospectre_v2                               K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable
+  nospectre_v2=0                             K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable
+  nospectre_v2=1                             K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable
+  nospectre_v2=off                           K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable
+  nospectre_v2=on                            K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable
+  spectre_v2_user=off                        K-6       vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: disabled; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S
+  nospectre_v1                               K-6       vuln_spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization -> Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers
+  nospectre_v1=0                             K-6       vuln_spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization -> Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers
+  nospectre_v1=1                             K-6       vuln_spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization -> Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers
+  nospectre_v1=off                           K-6       vuln_spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization -> Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers
+  nospectre_v1=on                            K-6       vuln_spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization -> Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers
+  acpi=off                                   K-6,IO-1  iommu_groups: 5 -> 0; iommu_types: DMA -> ; irq_remapping: yes -> no; dma_remapping: yes -> no; cpus: 2 -> 1
+  noapic                                     K-6       irq_remapping: yes -> no
+  noapic=0                                   K-6       irq_remapping: yes -> no
+  noapic=1                                   K-6       irq_remapping: yes -> no
+  noapic=off                                 K-6       irq_remapping: yes -> no
+  noapic=on                                  K-6       irq_remapping: yes -> no
+  mitigations=off                            K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable; vuln_spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization -> Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable
+  maxcpus=0                                  K-6       irq_remapping: yes -> no; cpus: 2 -> 1
+  maxcpus=off                                K-6       irq_remapping: yes -> no; cpus: 2 -> 1
+  maxcpus=on                                 K-6       irq_remapping: yes -> no; cpus: 2 -> 1
+  nosmp                                      K-6       irq_remapping: yes -> no; cpus: 2 -> 1
+  nosmp=0                                    K-6       irq_remapping: yes -> no; cpus: 2 -> 1
+  nosmp=1                                    K-6       irq_remapping: yes -> no; cpus: 2 -> 1
+  nosmp=off                                  K-6       irq_remapping: yes -> no; cpus: 2 -> 1
+  nosmp=on                                   K-6       irq_remapping: yes -> no; cpus: 2 -> 1
+  init_on_alloc=0                            K-6       autoinit: heap alloc:on -> heap alloc:off
+  init_on_alloc=off                          K-6       autoinit: heap alloc:on -> heap alloc:off
+  norandmaps                                 K-6       user_aslr: 2 -> 0
+  norandmaps=0                               K-6       user_aslr: 2 -> 0
+  norandmaps=1                               K-6       user_aslr: 2 -> 0
+  norandmaps=off                             K-6       user_aslr: 2 -> 0
+  norandmaps=on                              K-6       user_aslr: 2 -> 0
+  intel_iommu=off                            K-6,IO-1  iommu_groups: 5 -> 0; iommu_types: DMA -> ; dma_remapping: yes -> no
+  iommu.passthrough=1                        K-6,IO-1  iommu_types: DMA -> identity
+  iommu.passthrough=on                       K-6,IO-1  iommu_types: DMA -> identity
+  intremap=off                               K-6       irq_remapping: yes -> no
+  nointremap                                 K-6       irq_remapping: yes -> no
+  nointremap=0                               K-6       irq_remapping: yes -> no
+  nointremap=1                               K-6       irq_remapping: yes -> no
+  nointremap=off                             K-6       irq_remapping: yes -> no
+  nointremap=on                              K-6       irq_remapping: yes -> no
+  ohci1394_dma                               K-6       no (timeout; 0 of the state lines)
+  kgdbdbgp                                   K-6       no (timeout; 0 of the state lines)
+  noxsave                                    K-6       cpu_xsaves: yes -> no
+  noxsaves                                   K-6       cpu_xsaves: yes -> no
+  nokaslr                                    K-6       kaslr: on -> off
+  iommu=pt                                   K-6,IO-1  iommu_types: DMA -> identity
+  initcall_blacklist=pci_iommu_init          IO-1      iommu_groups: 5 -> 0; iommu_types: DMA -> ; dma_remapping: yes -> no
+  memmap=exactmap                            K-6       no (timeout; 0 of the state lines)
+
+== no visible effect: 4335 words

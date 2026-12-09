@@ -1,0 +1,12 @@
+## (1) genuine tgos-dev-protected assembled as the agent would send it
+   body 95142 bytes, ascii=True: json_body_problem -> None  (PASS)
+
+## (2) synthetic physical machine: N IOMMU groups x 2 devices each in runtime.iommu_group_devices
+     64 groups: body     99 KiB, containers    263/20000, separators    3162/250000, quotes    5292/500000 -> PASS
+    256 groups: body    184 KiB, containers   1031/20000, separators   12570/250000, quotes   21036/500000 -> PASS
+    512 groups: body    299 KiB, containers   2055/20000, separators   25114/250000, quotes   42028/500000 -> PASS
+   1024 groups: body    528 KiB, containers   4103/20000, separators   50202/250000, quotes   84012/500000 -> PASS
+   2048 groups: body    987 KiB, containers   8199/20000, separators  100378/250000, quotes  167980/500000 -> PASS
+
+## (3) session request with a 16-certificate ek_chain (the max the verifier admits)
+   body 363 KiB: json_body_problem -> None  (PASS)

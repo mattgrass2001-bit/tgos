@@ -1,0 +1,24 @@
+# 2026-12-04T15:25:29Z prover re-run of round-3 f1_verdict_omits_k6.py on the PRE-ROUND-4 snapshot src
+K-6 in EAC_V2_CHECKS verdict set? False | verdict set = ('TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1')
+
+parameter added to protected cmdline   VERDICT                K-6   MB-2
+--------------------------------------------------------------------------------
+(none / baseline protected)            met_on_virtual_tpm     pass  pass
+init=/bin/sh                           met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+rdinit=/sbin/evil                      met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+rd.break                               met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+rd.shell                               met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+systemd.debug_shell                    met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+kgdboc=ttyS0,115200                    met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+kgdbwait                               met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+vfio_pci.ids=10de:2484                 met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+mem=4G                                 met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+memmap=1M$0x1000                       met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+rodata=off                             met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+ima_appraise=off                       met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+efi=no_disable_early_pci_dma           met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+nokaslr                                met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+nosmep                                 met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+mitigations=off                        met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+debugfs=on                             met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail
+proc_mem.force_override=always         met_on_virtual_tpm     fail  pass  <<< met despite K-6 fail

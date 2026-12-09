@@ -1,0 +1,20 @@
+[20:28:31Z] fresh directory: /srv/tgos-lab/keys-src/second-source/files-20261202T202831Z-672506
+[20:28:32Z] GET https://src.fedoraproject.org/rpms/shim-unsigned-x64/raw/rawhide/f/fedora-ca-20200709.cer
+[20:28:32Z]     -> 1-fedora-ca-20200709.cer sha256=a3b384810d48f1666d5df01c0684c5f5325b57ef5dee5223d9bf66aeefef332e size=1119
+    /srv/tgos-lab/keys-src/second-source/files-20261202T202831Z-672506/1-fedora-ca-20200709.cer
+      subject: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US
+      issuer:  CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US
+      serial:  2239af04130c4444b3f377edbe1af786
+      valid: 2020-07-13 .. 2037-01-19  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: a4dd15ca4435f5d222d4e0aa149561b71aaa6ee5b09b810613914900508a176c
+      cert-sha256: a3b384810d48f1666d5df01c0684c5f5325b57ef5dee5223d9bf66aeefef332e
+[20:28:32Z] GET https://src.fedoraproject.org/rpms/shim-unsigned-x64/raw/f45/f/fedora-ca-20200709.cer
+[20:28:32Z]     -> 2-fedora-ca-20200709.cer sha256=a3b384810d48f1666d5df01c0684c5f5325b57ef5dee5223d9bf66aeefef332e size=1119
+    /srv/tgos-lab/keys-src/second-source/files-20261202T202831Z-672506/2-fedora-ca-20200709.cer
+      subject: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US
+      issuer:  CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US
+      serial:  2239af04130c4444b3f377edbe1af786
+      valid: 2020-07-13 .. 2037-01-19  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: a4dd15ca4435f5d222d4e0aa149561b71aaa6ee5b09b810613914900508a176c
+      cert-sha256: a3b384810d48f1666d5df01c0684c5f5325b57ef5dee5223d9bf66aeefef332e
+RESULT_DIR=/srv/tgos-lab/keys-src/second-source/files-20261202T202831Z-672506

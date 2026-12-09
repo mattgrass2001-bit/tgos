@@ -1,0 +1,42 @@
+# Skeptic (diff4b-system), S4B-1: candidate 'fix-map' against the current tree (cmdline.py 1bc2448f9870, checks.py b518486be169). Tested in a private copy only;
+# the repository was not changed. Results: fix_unit_suites.txt, other_paths.txt, live_nearcap.txt, fix_differential.txt, shape_sweep.txt.
+--- a/src/tgos/policy/checks.py
++++ b/src/tgos/policy/checks.py
+@@ -1197,7 +1197,7 @@
+         bad_iommu = kcmd.iommu_allowlist_violations(cmd) if cmd is not None else []
+         prevented = kcmd.iommu_prevented(cmd)
+         if bad_iommu or prevented:
+-            io_remedies.append(_kargs_delete([kcmd.as_written(cmd, t) for t in bad_iommu]
++            io_remedies.append(_kargs_delete(kcmd.as_written_all(cmd, bad_iommu)
+                                              + [_first_token(p) for p in prevented]))
+         if len(measured_r) > len(fw_dma_off) + (1 if bad_iommu else 0) + len(prevented) or runtime_r:
+             io_remedies.append(REMEDIATION["iommu"])
+@@ -1241,7 +1241,7 @@
+                      "parameters that count in the verdict are present.")
+         if k6.advisory:
+             k6_detail += " Reported, not counted: " + "; ".join(k6.advisory) + "."
+-        k6_tokens = [kcmd.as_written(cmd, _first_token(f)) for f in k6.gating]
++        k6_tokens = kcmd.as_written_all(cmd, [_first_token(f) for f in k6.gating])
+         add(Check("K-6", "No integrity-weakening or boot-control kernel parameters", k6_status, "measured", k6_detail,
+                   "" if k6_status == PASS else
+                   (_kargs_delete(k6_tokens) if k6.gating and all(k6_tokens) else
+--- a/src/tgos/policy/cmdline.py
++++ b/src/tgos/policy/cmdline.py
+@@ -326,7 +326,16 @@
+     """`token` ("name=value" with the normalised name a finding shows) as the line spells it: only that spelling deletes
+     it with `rpm-ostree kargs --delete=` (the kernel takes initcall-blacklist=x for initcall_blacklist=x, rpm-ostree does
+     not). `token` itself if the line has no such parameter."""
+-    return next((_tok(r, v) for k, v, r in (cmd.spelled() if cmd is not None else []) if _tok(k, v) == token), token)
++    return as_written_all(cmd, [token])[0]
++
++
++def as_written_all(cmd: KernelCmdline | None, tokens: list[str]) -> list[str]:
++    """as_written() of every token, in one pass over the line (review S4B-1: one pass per token made the appraisal of a
++    crafted line quadratic)."""
++    spelling: dict[str, str] = {}
++    for k, v, r in (cmd.spelled() if cmd is not None else []):
++        spelling.setdefault(_tok(k, v), _tok(r, v))
++    return [spelling.get(t, t) for t in tokens]
+ 
+ 
+ # --- Protected-boot and IOMMU policy (review policy-1, policy-3, policy-6) ------------------------------------------

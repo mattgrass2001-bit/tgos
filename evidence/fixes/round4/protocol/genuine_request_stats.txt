@@ -1,0 +1,13 @@
+# 86 genuine evidence documents (lab verifier stores + tests/vectors), python 3.15.2
+# per-document maxima over all genuine evidence bodies (as the agent serialises them):
+  bytes           127496
+  max_depth       6
+  containers      32
+  commas+colons   340
+  quotes          548
+  backslashes     0
+  brackets_raw    32
+  all ASCII       True
+  largest ima_log (base64 chars) 45928; largest event_log (base64 chars) 72700
+# largest rebuilt session request (no TPM-stored chain, 64-byte challenge): {'bytes': 2345, 'ascii': True, 'max_depth': 2, 'containers': 2, 'commas+colons': 9, 'quotes': 18, 'backslashes': 0, 'brackets_raw': 2} from /srv/tgos-lab/verifier/results/evidence-00dfbce182629f6ec7742708e427a229c327e99d8a38b072520821bb2305e336.json
+# theoretical maximum session request the verifier admits (16 x 16384-byte chain certificates, 16 KiB EK certificate): {'bytes': 373255, 'ascii': True, 'max_depth': 2, 'containers': 2, 'commas+colons': 24, 'quotes': 50, 'backslashes': 0, 'brackets_raw': 2}

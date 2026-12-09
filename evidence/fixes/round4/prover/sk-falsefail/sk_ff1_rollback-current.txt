@@ -1,0 +1,21 @@
+# 2026-12-04T15:13:25Z prover re-run of the round-3 skeptic sk_ff1_rollback.py on the CURRENT tree (measured.py 5db956c2bb67be29)
+tgos 0.1.1 from /mnt/c/Users/user/Claude Code/Trusted Gaming Linux/src/tgos (checks.py 88366638a038, measured.py 5db956c2bb67)
+genuine tgos-dev-protected: PCR 4 app #2 = #37 '\EFI\fedora\grubx64.efi' Authenticode f29ae65741d350a1... = GRUB 2.12-83.fc45 (the ESP GRUB of this boot)
+
+== (1) LOCAL appraisal (tgos status path): log_bound=True seal=ok
+--- dep-N+1 (lists 2.12-81, 2.12-83: the release that put 2.12-83 on the ESP): allowlist /tmp/sk-ff1-_meslrqm/dep-2.12-81.fc45+2.12-83.fc45/reference/grub-allowlist.json = ['2.12-81.fc45', '2.12-83.fc45']
+    VERDICT not_met  failing=['PM-2']
+    MB-2 pass: 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    K-1 pass: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (PCR 4 #37) -> kernel (PCR 4 #89, Authenti
+--- dep-N   (lists 2.12-81 only: the release rolled back to): allowlist /tmp/sk-ff1-_meslrqm/dep-2.12-81.fc45/reference/grub-allowlist.json = ['2.12-81.fc45']
+    VERDICT not_met  failing=['MB-2', 'K-1', 'PM-2']
+    MB-2 fail: PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#37: Authenticode SHA-256 f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be, logged as '\EFI\
+       remediation: The ESP holds a GRUB build (its Authenticode SHA-256 is named in the detail) that this appraiser's GRUB allowlist does not list. bootupd updates the ESP's GRUB but never downgrades it, so after a rollback (bootc rollback, an older entry in the boot menu, greenboot's fallback) the ESP keeps the newer GRUB, which the older deployment's allowlist does not know. Local status (TGOS 0.1.2 and later) also accepts the builds listed by every installed TGOS deployment and by /etc/tgos/grub-allowlist.d/*.json: boot the newest deployment or update TGOS so that a deployment that lists the build is installed. A remote verifier needs the build in its data/reference/grub-allowlist.json. Only ever list a build that tools/refvalues.py add-grub verified from the signed grub2-efi package.
+    K-1 fail: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be, logged as '\EFI\fedora\grubx64.efi') is not an allowlisted GRUB build (1 builds): the ESP holds a GRUB build that this allowlist does not list - bootupd updates the ESP's GRUB but never downgrades
+       remediation: The ESP holds a GRUB build (its Authenticode SHA-256 is named in the detail) that this appraiser's GRUB allowlist does not list. bootupd updates the ESP's GRUB but never downgrades it, so after a rollback (bootc rollback, an older entry in the boot menu, greenboot's fallback) the ESP keeps the newer GRUB, which the older deployment's allowlist does not know. Local status (TGOS 0.1.2 and later) also accepts the builds listed by every installed TGOS deployment and by /etc/tgos/grub-allowlist.d/*.json: boot the newest deployment or update TGOS so that a deployment that lists the build is installed. A remote verifier needs the build in its data/reference/grub-allowlist.json. Only ever list a build that tools/refvalues.py add-grub verified from the signed grub2-efi package.
+
+== (2) REMOTE appraisal (real Verifier; simulated TPM keys sign a quote over the genuine PCR values)
+--- dep-N+1 (lists 2.12-81, 2.12-83: the release that put 2.12-83 on the ESP)
+    VERDICT met_on_virtual_tpm failing=[] seal=ok MB-2=pass K-1=pass
+--- dep-N   (lists 2.12-81 only: the release rolled back to)
+    VERDICT not_met failing=['MB-2', 'K-1'] seal=ok MB-2=fail K-1=fail

@@ -1,0 +1,48 @@
+# re-run of review/vfy_collectors/a1_runtime_trust_e2e.py  against the current tree (2026-12-03T22:30:52Z)
+=== S1 measured 'intel_iommu=on iommu=pt' (passthrough ON)
+    measured kernel_cmdline: ...sysctl.kernel.kexec_load_disabled=1 iommu.strict=1 tgos.mode=protected intel_iommu=on iommu=pt
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/466245c56670e98df916c8d22b815bbf/evidence HTTP/1.1" 200 -
+  - honest desktop, chassis_type=3, identity domains           -> verdict=not_met             failing=['IO-1'] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=unknown/runtime IO-1=fail/measured  [sig valid w/ pinned verifier key: True]
+      IO-1 detail: IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1: iommu=pt (the kernel matches comma-list eleme evidence={'handheld': False, 'amd_apu_igpu_exempt': []}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/492e1681dc610b0d8d2ff74305a5efcc/evidence HTTP/1.1" 200 -
+  - same boot, runtime.chassis_type=11 (forged)                -> verdict=not_met             failing=['IO-1'] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=unknown/runtime IO-1=fail/measured  [sig valid w/ pinned verifier key: True]
+      IO-1 detail: IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1: iommu=pt (the kernel matches comma-list eleme evidence={'handheld': False, 'amd_apu_igpu_exempt': []}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/cd9f13a4c5a287a73214d692e0653540/evidence HTTP/1.1" 200 -
+  - same boot, honest 2-in-1 convertible chassis_type=31       -> verdict=not_met             failing=['IO-1'] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=unknown/runtime IO-1=fail/measured  [sig valid w/ pinned verifier key: True]
+      IO-1 detail: IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1: iommu=pt (the kernel matches comma-list eleme evidence={'handheld': False, 'amd_apu_igpu_exempt': []}
+=== S2 Intel, measured cmdline lacks intel_iommu=on (VT-d off in kernel)
+    measured kernel_cmdline: ...sysctl.kernel.kexec_load_disabled=1 iommu.strict=1 tgos.mode=protected iommu.passthrough=0
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/7c9f7cfe76ea688ef98f8f7fabfe002d/evidence HTTP/1.1" 200 -
+  - honest: GenuineIntel, 0 IOMMU groups                       -> verdict=not_met             failing=['IO-1'] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=unknown/runtime IO-1=fail/measured  [sig valid w/ pinned verifier key: True]
+      IO-1 detail: intel_iommu=on missing from measured command line; no IOMMU groups: DMA remapping inactive evidence={'handheld': False, 'amd_apu_igpu_exempt': []}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/93a943e4259bd5d49767730f4a4ba9ba/evidence HTTP/1.1" 200 -
+  - forged: cpu_vendor=AuthenticAMD, 14 DMA groups             -> verdict=not_met             failing=['IO-1'] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=unknown/runtime IO-1=fail/measured  [sig valid w/ pinned verifier key: True]
+      IO-1 detail: intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - 'AuthenticAMD' is not TPM evidence={'handheld': False, 'amd_apu_igpu_exempt': []}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/2b4dac7a87904b0afcc7bbb966faeb82/evidence HTTP/1.1" 200 -
+  - forged: cpu_vendor='' (field emptied), 14 DMA groups       -> verdict=not_met             failing=['IO-1'] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=unknown/runtime IO-1=fail/measured  [sig valid w/ pinned verifier key: True]
+      IO-1 detail: intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - '' is not TPM-bound) evidence={'handheld': False, 'amd_apu_igpu_exempt': []}
+=== S3 AMD, IOMMU disabled in firmware, measured cmdline compliant
+    measured kernel_cmdline: ...sysctl.kernel.kexec_load_disabled=1 iommu.strict=1 tgos.mode=protected amd_iommu=force_isolation iommu.passthrough=0
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/42cdb2999b92496d00580431713b61b0/evidence HTTP/1.1" 200 -
+  - honest: 0 groups, no IVRS                                  -> verdict=not_met             failing=['IO-1'] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=unknown/runtime IO-1=fail/measured  [sig valid w/ pinned verifier key: True]
+      IO-1 detail: intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - 'AuthenticAMD' is not TPM evidence={'handheld': False, 'amd_apu_igpu_exempt': []}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/6267c6a6e04884361d000833812727c4/evidence HTTP/1.1" 200 -
+  - forged: 14 DMA groups, IVRS present                        -> verdict=not_met             failing=['IO-1'] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=unknown/runtime IO-1=fail/measured  [sig valid w/ pinned verifier key: True]
+      IO-1 detail: intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - 'AuthenticAMD' is not TPM evidence={'handheld': False, 'amd_apu_igpu_exempt': []}
+=== S4 kernel without bpf in CONFIG_LSM, no lsm= on the measured cmdline
+    measured kernel_cmdline: ...sysctl.kernel.kexec_load_disabled=1 iommu.strict=1 tgos.mode=protected intel_iommu=on iommu.passthrough=0
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/c1dce65d91e8f79136e81ebec4b44db1/evidence HTTP/1.1" 200 -
+  - honest runtime lsm (no bpf)                                -> verdict=not_met             failing=[] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=unknown/runtime IO-1=pass/measured  [sig valid w/ pinned verifier key: True]
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/93b96885d6c21b3be58d6d412f97c565/evidence HTTP/1.1" 200 -
+  - forged runtime lsm (+bpf)                                  -> verdict=not_met             failing=[] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=unknown/runtime IO-1=pass/measured  [sig valid w/ pinned verifier key: True]
+# exit code: 0

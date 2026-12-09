@@ -1,0 +1,29 @@
+[Unit]
+Description=TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Protected boots only (tgos.mode=protected is one of the measured protected parameters); General (developer)
+# mode boots keep stock behaviour.
+ConditionKernelCommandLine=tgos.mode=protected
+# Runs right after the switch to the real root: before sysinit.target (so before D-Bus, logins, the desktop and
+# every user session) and before the early daemons that can execute administrator-chosen programs (udev RUN+=
+# rules, audit dispatcher plugins, LVM dmeventd). Everything started after the daemon-reexec in ExecStart= gets
+# PID 1's reduced capability bounding set.
+DefaultDependencies=no
+Before=sysinit.target shutdown.target
+Before=systemd-udevd.service auditd.service dm-event.service lvm2-monitor.service multipathd.service
+Conflicts=shutdown.target
+# Static unit: pulled in by /usr/lib/systemd/system/sysinit.target.wants/ (part of the immutable image), so
+# `systemctl disable` cannot drop it. A mask can: `systemctl mask` (a link in /etc that no PCR covers) or
+# systemd.mask=tgos-protected-hardening.service on the kernel command line (systemd-debug-generator). The unit then
+# never runs: it writes no result file for this boot and logs nothing, and PID 1 keeps CAP_SYS_RAWIO. This unit
+# cannot make a mask visible. `tgos status` detects it (PM-2, basis runtime: unit masked or failed,
+# /run/tgos/protected-hardening.json missing, not ok or from another boot_id, CAP_SYS_RAWIO still in PID 1's bounding
+# set or in usermodehelper/bset); a systemd.mask= on the measured command line also fails K-6 in remote attestation.
+# A remote verifier cannot see an /etc mask: it only gets attester-reported runtime facts, which can add a failure
+# but never prove the lock.
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos/tgos-protected-hardening
+TimeoutStartSec=90

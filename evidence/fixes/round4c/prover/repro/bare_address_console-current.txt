@@ -1,0 +1,11 @@
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+== COUNTED (mmio keyword)
+  earlycon=uart8250,mmio,0x10000000                        not_met              failing=['K-6'] K-6=fail
+  console=uart,mmio32,0x10000000                           not_met              failing=['K-6'] K-6=fail
+== GAP (bare 0x = mmio, uncounted)
+  earlycon=uart8250,0x10000000                             met_on_virtual_tpm   failing=[] K-6=pass
+  console=uart8250,0x10000000                              met_on_virtual_tpm   failing=[] K-6=pass
+  console=uart,0x10000000                                  met_on_virtual_tpm   failing=[] K-6=pass
+== honest/port (correctly met)
+  earlycon=uart8250,io,0x3f8                               met_on_virtual_tpm   failing=[] K-6=pass
+  console=ttyS0,115200n8                                   met_on_virtual_tpm   failing=[] K-6=pass

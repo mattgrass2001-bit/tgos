@@ -1,0 +1,49 @@
+# 2026-12-08T00:37:19Z reviewer's r02_initcall_blacklist_off_protected.py (unchanged copy), TGOS_SRC=/srv/tgos-lab/repo/src
+REMOTE: real Verifier, genuine tgos-dev-protected vector re-measured with the edited linux line
+
+[A: genuine line without tgos.mode=protected (D-008: judged like any distribution)] verdict=met_on_virtual_tpm failing=[] unverified=[]
+  K-4: pass [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None.
+  IO-1: pass [measured+attester-reported] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU hardware state, attes
+  K-6: pass [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  MB-2: pass [measured] 3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  PM-1: warn [measured] Measured boot entry marker tgos.mode=None.
+  PM-2: n/a [measured] Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=protected): TGOS's runtime enforcement does not apply, and the verdict rests on Epic's checks and K-6 as for any distribution.
+
+[B: A + initcall_blacklist=kexec_core_sysctl_init; HONEST agent (kexec_load_disabled file absent: not reported)] verdict=not_met failing=['K-4', 'K-6'] unverified=[]
+  K-4: fail [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None. The measured command line blacklists kexec_core_sysctl_init (initcall_blacklist=), the initcall th
+  IO-1: pass [measured+attester-reported] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU hardware state, attes
+  K-6: fail [measured] initcall_blacklist=kexec_core_sysctl_init: blacklists kexec_core_sysctl_init [registers kernel.kexec_load_disabled (EAC-7, K-4; kernel/kexec_core.c late_initcall)] - security-relevant: the kernel skips a blacklisted initcall entirely, so what it sets up or reg
+  MB-2: pass [measured] 3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  PM-1: warn [measured] Measured boot entry marker tgos.mode=None.
+  PM-2: n/a [measured] Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=protected): TGOS's runtime enforcement does not apply, and the verdict rests on Epic's checks and K-6 as for any distribution.
+
+[C1: A + initcall_blacklist=pci_iommu_init; HONEST agent reports 0 IOMMU groups] verdict=not_met failing=['IO-1', 'K-6'] unverified=[]
+  K-4: pass [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None.
+  IO-1: fail [measured] [measured] initcall_blacklist=pci_iommu_init: the kernel skips pci_iommu_init, i.e. (part of) its IOMMU initialisation does not run, so the DMA remapping the line requests is not set up; [attester-reported, not TPM-bound] no IOMMU groups: DMA remapping inactiv
+  K-6: fail [measured] initcall_blacklist=pci_iommu_init: blacklists pci_iommu_init [starts the IOMMU driver: x86_init.iommu.iommu_init = intel_iommu_init / amd_iommu_init (arch/x86/kernel/pci-dma.c rootfs_initcall)] - security-relevant: the kernel skips a blacklisted initcall entir
+  MB-2: pass [measured] 3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  PM-1: warn [measured] Measured boot entry marker tgos.mode=None.
+  PM-2: n/a [measured] Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=protected): TGOS's runtime enforcement does not apply, and the verdict rests on Epic's checks and K-6 as for any distribution.
+
+[C2: same line; attester (root) reports the usual 6 DMA groups] verdict=not_met failing=['IO-1', 'K-6'] unverified=[]
+  K-4: pass [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None.
+  IO-1: fail [measured] [measured] initcall_blacklist=pci_iommu_init: the kernel skips pci_iommu_init, i.e. (part of) its IOMMU initialisation does not run, so the DMA remapping the line requests is not set up.
+  K-6: fail [measured] initcall_blacklist=pci_iommu_init: blacklists pci_iommu_init [starts the IOMMU driver: x86_init.iommu.iommu_init = intel_iommu_init / amd_iommu_init (arch/x86/kernel/pci-dma.c rootfs_initcall)] - security-relevant: the kernel skips a blacklisted initcall entir
+  MB-2: pass [measured] 3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  PM-1: warn [measured] Measured boot entry marker tgos.mode=None.
+  PM-2: n/a [measured] Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=protected): TGOS's runtime enforcement does not apply, and the verdict rests on Epic's checks and K-6 as for any distribution.
+
+[D: control - the same words on the PROTECTED line] verdict=not_met failing=['MB-2', 'K-4', 'IO-1', 'K-6'] unverified=[]
+  K-4: fail [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1. The measured command line blacklists kexec_core_sysctl_init (initcall_blacklist=), the initcall that 
+  IO-1: fail [measured] [measured] initcall_blacklist=kexec_core_sysctl_init,pci_iommu_init: the kernel skips pci_iommu_init, i.e. (part of) its IOMMU initialisation does not run, so the DMA remapping the line requests is not set up.
+  K-6: fail [measured] initcall_blacklist=kexec_core_sysctl_init,pci_iommu_init: blacklists kexec_core_sysctl_init [registers kernel.kexec_load_disabled (EAC-7, K-4; kernel/kexec_core.c late_initcall)], pci_iommu_init [starts the IOMMU driver: x86_init.iommu.iommu_init = intel_iommu
+  MB-2: fail [measured] protected boot command line not clean: initcall_blacklist=kexec_core_sysctl_init,pci_iommu_init: blacklists kexec_core_sysctl_init [registers kernel.kexec_load_disabled (EAC-7, K-4; kernel/kexec_core.c late_initcall)], pci_iommu_init [starts the IOMMU driver: 
+  PM-1: pass [measured] Measured boot entry marker tgos.mode=protected.
+  PM-2: pass [attester-reported] Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.serv
+
+LOCAL (`tgos status`): K-4 with the kexec sysctl absent (collector: _int(missing file) -> None)
+verdict=not_met failing=['K-4', 'K-6']
+  K-4: fail [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None. The measured command line blacklists kexec_core_sysctl_init (initcall_blacklist=), the initcall th
+  K-6: fail [measured] initcall_blacklist=kexec_core_sysctl_init: blacklists kexec_core_sysctl_init [registers kernel.kexec_load_disabled (EAC-7, K-4; kernel/kexec_core.c late_initcall)] - security-relevant: the kernel skips a blacklisted initcall entirely, so what it sets up or reg
+  MB-2: pass [measured] 3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (#37) -> kernel (#103). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  PM-2: n/a [measured] Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=protected): TGOS's runtime enforcement does not apply, and the verdict rests on Epic's checks and K-6 as for any distribution.

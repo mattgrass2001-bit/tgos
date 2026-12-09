@@ -1,0 +1,29 @@
+image present: ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+python3-3.15.2-1.fc45.x86_64
+python3-gobject-3.58.1-6.fc45.x86_64
+python3-gobject-base-3.58.1-6.fc45.x86_64
+gtk4-4.24.1-1.fc45.x86_64
+libadwaita-1.10.0-2.fc45.x86_64
+polkit-127-5.fc45.x86_64
+tpm2-tools-5.8-1.fc45.x86_64
+python3-pyyaml-6.0.3-6.fc45.x86_64
+python3-cryptography-50.0.0-1.fc45.x86_64
+adwaita-icon-theme-51.0-1.fc45.noarch
+breeze-icon-theme-6.32.0-1.fc45.noarch
+systemd-262.1-1.fc45.x86_64
+desktop-file-utils-0.28-8.fc45.x86_64
+PyGObject import OK: GTK 4 24 Adw 1 10
+10-systemd-logind-root-ignore-inhibitors.rules.example
+11-fedora-kde-policy.rules
+20-privileged-ruser.rules
+30-waydroid.rules
+50-default.rules
+empower.rules
+org.a11y.brlapi.rules
+org.fedoraproject.FirewallD1.desktop.rules.choice
+org.fedoraproject.FirewallD1.rules
+org.freedesktop.Flatpak.rules
+/usr/lib/systemd/system/tpm2.target
+systemd 262 (262.1-1.fc45)
+NAME="Bazzite"
+VERSION="45.20261125 (Kinoite)"

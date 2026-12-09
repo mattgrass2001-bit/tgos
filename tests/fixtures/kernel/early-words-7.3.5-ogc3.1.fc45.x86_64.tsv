@@ -1,0 +1,46 @@
+# Command-line words the TGOS kernel looks up outside its __setup and kernel_param tables, read from its machine code by
+# evidence/fixes/round4c/engineer/early_words_in_kernel.py (COVER, round 4c). vmlinuz SHA-256 4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016,
+# System.map SHA-256 8cddfc651c51aac073b6723945f4580f4a6f4030eccba4a2591be185feda3bd7 (7.3.5-ogc3.1.fc45.x86_64, localhost/tgos:dev2).
+# part<TAB>lookup<TAB>word<TAB>where. cmdline_find_option*: the x86 word parser (whole words, no quoting, no '--' stop).
+vmlinux	cmdline_find_option	clearcpuid	cpu_parse_early_param
+vmlinux	cmdline_find_option	fred	cpu_parse_early_param
+vmlinux	cmdline_find_option	microcode	load_ucode_bsp
+vmlinux	cmdline_find_option	microcode.amd_sha_check	load_ucode_amd_bsp
+vmlinux	cmdline_find_option	setcpuid	cpu_parse_early_param
+vmlinux	cmdline_find_option	split_lock_detect	sld_state_setup
+vmlinux	cmdline_find_option_bool	dis_ucode_ldr	load_ucode_bsp
+vmlinux	cmdline_find_option_bool	nousershstk	cpu_parse_early_param
+vmlinux	cmdline_find_option_bool	noxsave	cpu_parse_early_param
+vmlinux	cmdline_find_option_bool	noxsaveopt	cpu_parse_early_param
+vmlinux	cmdline_find_option_bool	noxsaves	cpu_parse_early_param
+EFI stub	next_arg	efi	efi_parse_options
+EFI stub	next_arg	mem_encrypt	efi_parse_options
+EFI stub	next_arg	no5lvl	efi_parse_options
+EFI stub	next_arg	noinitrd	efi_parse_options
+EFI stub	next_arg	nokaslr	efi_parse_options
+EFI stub	next_arg	quiet	efi_parse_options
+EFI stub	next_arg	video	efi_parse_options
+EFI stub	parse_option_str	efi=debug	efi_parse_options
+EFI stub	parse_option_str	efi=disable_early_pci_dma	efi_parse_options
+EFI stub	parse_option_str	efi=no_disable_early_pci_dma	efi_parse_options
+EFI stub	parse_option_str	efi=nochunk	efi_parse_options
+EFI stub	parse_option_str	efi=nosoftreserve	efi_parse_options
+EFI stub	parse_option_str	efi=novamap	efi_parse_options
+EFI stub	parse_option_str	mem_encrypt=off	efi_parse_options
+EFI stub	parse_option_str	mem_encrypt=on	efi_parse_options
+EFI stub	strstr	hugepages	parse_options (physical KASLR)
+EFI stub	strstr	mem	parse_options (physical KASLR)
+EFI stub	strstr	memmap	parse_options (physical KASLR)
+decompressor	cmdline_find_option	acpi
+decompressor	cmdline_find_option	acpi_rsdp
+decompressor	cmdline_find_option	console
+decompressor	cmdline_find_option	earlyprintk
+decompressor	cmdline_find_option_bool	mem_encrypt=off
+decompressor	cmdline_find_option_bool	mem_encrypt=on
+decompressor	cmdline_find_option_bool	no5lvl
+decompressor	cmdline_find_option_bool	nokaslr
+decompressor	next_arg	hugepages	KASLR memory options
+decompressor	next_arg	hugepagesz	KASLR memory options
+decompressor	next_arg	mem	KASLR memory options
+decompressor	next_arg	memmap	KASLR memory options
+decompressor	next_arg	nopentium	KASLR memory options

@@ -1,0 +1,32 @@
+[20:12:58Z] distro=debian suite=bookworm package=shim-signed keyring=/srv/tgos-lab/keys-src/trust/debian-archive.gpg
+[20:12:58Z] fresh directory: /srv/tgos-lab/keys-src/debian/bookworm-shim-signed-20261202T201258Z-638634
+[20:12:58Z] GET https://deb.debian.org/debian/dists/bookworm/InRelease
+[20:12:58Z]     -> InRelease sha256=77737fa4b34f2693e982cc9ee35736816c35a7778fc2d326cc1bbf5b301fe1aa size=151075
+    gpgv: gpgv: Signature made Sat 11 Jul 2026 05:17:11 AM CDT
+    gpgv: gpgv:                using RSA key 4CB50190207B4758A3F73A796ED0E7B82643E131
+    gpgv: gpgv: Good signature from "Debian Archive Automatic Signing Key (12/bookworm) <ftpmaster@debian.org>"
+    gpgv: gpgv: Signature made Sat 11 Jul 2026 05:17:12 AM CDT
+    gpgv: gpgv:                using RSA key B8E5F13176D2A7A75220028078DBA3BC47EF2265
+    gpgv: gpgv: Good signature from "Debian Archive Automatic Signing Key (13/trixie) <ftpmaster@debian.org>"
+    gpgv: gpgv: Signature made Sat 11 Jul 2026 05:19:01 AM CDT
+    gpgv: gpgv:                using EDDSA key 4D64FEC119C2029067D6E791F8D2585B8783D481
+    gpgv: gpgv: Good signature from "Debian Stable Release Key (12/bookworm) <debian-release@lists.debian.org>"
+    InRelease: Origin: Debian
+    InRelease: Label: Debian
+    InRelease: Suite: oldstable
+    InRelease: Version: 12.15
+    InRelease: Codename: bookworm
+    InRelease: Date: Sat, 11 Jul 2026 10:16:37 UTC
+[20:12:59Z] GET https://deb.debian.org/debian/dists/bookworm/main/binary-amd64/Packages.xz
+[20:12:59Z]     -> Packages.xz sha256=9e0b5aabb2465b3d2e7a7fe27f9913846277833f7a2826e7767acccff5b588c5 size=8790396
+[20:12:59Z]     sha256 OK for Packages.xz (9e0b5aabb2465b3d2e7a7fe27f9913846277833f7a2826e7767acccff5b588c5)
+    index: 1.51~1+deb12u1+16.1-2~deb12u1 amd64 pool/main/s/shim-signed/shim-signed_1.51~1+deb12u1+16.1-2~deb12u1_amd64.deb c2acf5e559664bbadb7ce5789f9a321f39754a34854d3097b8cc0369df513b3b 350384
+[20:12:59Z] GET https://deb.debian.org/debian/pool/main/s/shim-signed/shim-signed_1.51~1+deb12u1+16.1-2~deb12u1_amd64.deb
+[20:12:59Z]     -> shim-signed_1.51~1+deb12u1+16.1-2~deb12u1_amd64.deb sha256=c2acf5e559664bbadb7ce5789f9a321f39754a34854d3097b8cc0369df513b3b size=350384
+[20:12:59Z]     sha256 OK for shim-signed_1.51~1+deb12u1+16.1-2~deb12u1_amd64.deb (c2acf5e559664bbadb7ce5789f9a321f39754a34854d3097b8cc0369df513b3b)
+[20:12:59Z] package: shim-signed 1.51~1+deb12u1+16.1-2~deb12u1 (amd64) from https://deb.debian.org/debian/pool/main/s/shim-signed/shim-signed_1.51~1+deb12u1+16.1-2~deb12u1_amd64.deb
+[20:12:59Z] unpacked into /srv/tgos-lab/keys-src/debian/bookworm-shim-signed-20261202T201258Z-638634/root:
+    ./usr/lib/shim/shimx64.efi.signed 1048504
+    ./usr/share/doc/shim-signed/changelog.gz 2556
+    ./usr/share/doc/shim-signed/copyright 2090
+RESULT_DIR=/srv/tgos-lab/keys-src/debian/bookworm-shim-signed-20261202T201258Z-638634

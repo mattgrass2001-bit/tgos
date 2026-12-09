@@ -1,0 +1,288 @@
+# output of vm_genuine_boots.sh; only change: 206 lines 'tar: ...: time stamp ... is N s in the future' (guest clock ahead) removed
+== 2026-12-07T17:46:35-06:00 other VMs running: 
+[lab 17:46:35] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+[lab 17:46:35] created VM fix4b-bp-mokpolicy at /srv/tgos-lab/vms/fix4b-bp-mokpolicy (ssh port 2226)
+[lab 17:46:35] started fix4b-bp-mokpolicy (pid 7180; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+[lab 17:47:00] ssh is up after ~9s
+== guest facts (first boot, none of the variables set)
+shim-x64-16.1-7.x86_64
+grub2-efi-x64-2.12-81.fc45.x86_64
+kernel-core-7.2.11-300.fc45.x86_64
+mokutil-0.7.2-7.fc45.x86_64
+SecureBoot enabled
+351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  /boot/efi/EFI/fedora/shimx64.efi
+BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root
+mokutil mentions MokPolicy: 0
+Boot0000 Boot0001 Boot0002 Boot0003 BootCurrent BootOrder db dbx HSIStatus KEK MokListRT MokListTrustedRT MokListXRT PK SbatLevelRT SecureBoot SetupMode SignatureSupport Timeout VariableInfo 
+
+== M/mokpolicy01: boot with MokPolicy=01 (attributes NV|BS)
+[lab 17:47:02] fix4b-bp-mokpolicy stopped
+variable store: MokPolicy : byte: 0x01;
+[lab 17:47:07] started fix4b-bp-mokpolicy (pid 7614; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+[lab 17:47:23] ssh is up after ~6s
+serial: 
+captured: 23 files, tpm2_checkquote ok; shim's mirrors: MokPolicyRT=01 MokListTrustedRT=01 
+  #32 PCR 14 EV_IPL 'MokList' e8e48e3ad10bc243... 
+  #33 PCR 14 EV_IPL 'MokListX' 8d8a3aae50d5d258... 
+  #35 PCR 14 EV_IPL 'MokListTrusted' 4bf5122f344554c5... = SHA-256(0x01)
+  #36 PCR 14 EV_IPL 'MokPolicy' 4bf5122f344554c5... = SHA-256(0x01)
+  #37 PCR 7 EV_EFI_VARIABLE_AUTHORITY 'MokListRT' ad5901fd581e6640... 
+  event log replay equals the TPM's PCR 7 and 14: True
+  measured.interpret: anomalies [] mok_policy 1
+
+== M/mokpolicy00: boot with MokPolicy=00 (attributes NV|BS)
+[lab 17:47:25] fix4b-bp-mokpolicy stopped
+variable store: MokPolicy : byte: 0x00;
+[lab 17:47:30] started fix4b-bp-mokpolicy (pid 8015; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+[lab 17:47:47] ssh is up after ~6s
+serial: 
+captured: 23 files, tpm2_checkquote ok; shim's mirrors: MokPolicyRT=00 MokListTrustedRT=01 
+  #32 PCR 14 EV_IPL 'MokList' e8e48e3ad10bc243... 
+  #33 PCR 14 EV_IPL 'MokListX' 8d8a3aae50d5d258... 
+  #35 PCR 14 EV_IPL 'MokListTrusted' 4bf5122f344554c5... = SHA-256(0x01)
+  #36 PCR 14 EV_IPL 'MokPolicy' 6e340b9cffb37a98... = SHA-256(0x00)
+  #37 PCR 7 EV_EFI_VARIABLE_AUTHORITY 'MokListRT' ad5901fd581e6640... 
+  event log replay equals the TPM's PCR 7 and 14: True
+  measured.interpret: anomalies [] mok_policy 0
+
+== M/untrusted: boot with MokListTrusted=01 MokPolicy=01 (attributes NV|BS)
+[lab 17:47:49] fix4b-bp-mokpolicy stopped
+variable store: MokListTrusted : byte: 0x01;MokPolicy : byte: 0x01;
+[lab 17:47:54] started fix4b-bp-mokpolicy (pid 8408; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+[lab 17:48:10] ssh is up after ~6s
+serial: 
+captured: 23 files, tpm2_checkquote ok; shim's mirrors: MokPolicyRT=01 
+  #32 PCR 14 EV_IPL 'MokList' e8e48e3ad10bc243... 
+  #33 PCR 14 EV_IPL 'MokListX' 8d8a3aae50d5d258... 
+  #35 PCR 14 EV_IPL 'MokPolicy' 4bf5122f344554c5... = SHA-256(0x01)
+  #36 PCR 7 EV_EFI_VARIABLE_AUTHORITY 'MokListRT' ad5901fd581e6640... 
+  event log replay equals the TPM's PCR 7 and 14: True
+  measured.interpret: anomalies ['#35: PCR 14 MokPolicy measurement that TGOS does not accept in place of MokListTrusted (PCR 14 measurement 3): shim omits MokListTrusted only while the MokListTrusted variable exists (MOK keys untrusted with `mokutil --untrust-mok`), and TGOS accepts MokPolicy only directly after MokListTrusted, because MokListTrusted and MokPolicy 0x01 log the same digest and labels are not digest-bound - bound by position as MokListTrusted'] mok_policy None
+
+== M/insecure: boot with MokSBState=01 MokPolicy=01 (attributes NV|BS)
+[lab 17:48:12] fix4b-bp-mokpolicy stopped
+variable store: MokPolicy : byte: 0x01;MokSBState : byte: 0x01;
+[lab 17:48:17] started fix4b-bp-mokpolicy (pid 9380; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+[lab 17:48:34] ssh is up after ~6s
+serial:       1 Booting in insecure mode;
+captured: 23 files, tpm2_checkquote ok; shim's mirrors: MokPolicyRT=01 MokSBStateRT=01 MokListTrustedRT=01 
+  #32 PCR 14 EV_IPL 'MokList' e8e48e3ad10bc243... 
+  #33 PCR 14 EV_IPL 'MokListX' 8d8a3aae50d5d258... 
+  #34 PCR 7 EV_EFI_VARIABLE_AUTHORITY 'MokSBState' 85771835c3c01bf8... 
+  #35 PCR 14 EV_IPL 'MokSBState' 4bf5122f344554c5... = SHA-256(0x01)
+  #37 PCR 14 EV_IPL 'MokListTrusted' 4bf5122f344554c5... = SHA-256(0x01)
+  #38 PCR 14 EV_IPL 'MokPolicy' 4bf5122f344554c5... = SHA-256(0x01)
+  event log replay equals the TPM's PCR 7 and 14: True
+  measured.interpret: anomalies ["#35: shim measured MokSBState (PCR 7 #34, whose digest binds the name) - shim's image validation is disabled (mokutil --disable-validation)"] mok_policy 1
+
+== I: remove the variables, power off, snapshot the disk
+[lab 17:48:37] fix4b-bp-mokpolicy stopped
+[lab 17:48:40] started fix4b-bp-mokpolicy (pid 9537; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+[lab 17:48:57] ssh is up after ~6s
+== names in the guest kernel's System.map (the function and, if it is one, its initcall entry)
+kexec_core_sysctl_init: 1 function(s); initcall: __initcall__kmod_kexec_core__649_1105_kexec_core_sysctl_init7 
+printk_late_init: 1 function(s); initcall: __initcall__kmod_printk__724_4472_printk_late_init7 
+bpf_syscall_sysctl_init: 1 function(s); initcall: __initcall__kmod_syscall__1136_6824_bpf_syscall_sysctl_init7 
+init_events_core_sysctls: 1 function(s); initcall: __initcall__kmod_core__822_616_init_events_core_sysctls1 
+yama_init: 1 function(s); initcall: 
+pci_iommu_init: 1 function(s); initcall: __initcall__kmod_pci_dma__450_189_pci_iommu_initrootfs 
+crypto_sha256_mod_init: 1 function(s); initcall: __initcall__kmod_sha256__427_401_crypto_sha256_mod_init6 
+crypto_sha1_mod_init: 1 function(s); initcall: __initcall__kmod_sha1__426_226_crypto_sha1_mod_init6 
+ecdh_init: 1 function(s); initcall: __initcall__kmod_ecdh_generic__423_243_ecdh_init6 
+acpi_init: 1 function(s); initcall: __initcall__kmod_acpi__654_1646_acpi_init4 
+init_ima: 1 function(s); initcall: 
+security_initcall_late: 1 function(s); initcall: __initcall__kmod_lsm_init__593_568_security_initcall_late7 
+
+== I/control: sysctl.kernel.kexec_load_disabled=1 sysctl.kernel.kptr_restrict=2 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 sysctl.kernel.yama.ptrace_scope=1 intel_iommu=on
+[lab 17:49:01] fix4b-bp-mokpolicy stopped
+[lab 17:49:01] started fix4b-bp-mokpolicy (pid 9729; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root sysctl.kernel.kexec_load_disabled=1 sysctl.kernel.kptr_restrict=2 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 sysctl.kernel.yama.ptrace_scope=1 intel_iommu=on
+dmesg: 
+[    0.000000] Command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a
+[    0.021499] Kernel command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8
+[    0.559177] DMAR: Intel(R) Virtualization Technology for Directed I/O
+[    0.654008] device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+[    0.696140] Loaded X.509 cert 'Fedora IMA CA: a8a00c31663f853f9c6ff2564872e378af026b28'
+[    0.708878] ima: Allocated hash algorithm: sha256
+[    2.084393] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPT
+[    4.556293] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPT
+[    5.006851] systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+  /proc/sys/kernel/kexec_load_disabled: 1
+  /proc/sys/kernel/kptr_restrict: 2
+  /proc/sys/kernel/dmesg_restrict: 1
+  /proc/sys/kernel/unprivileged_bpf_disabled: 1
+  /proc/sys/kernel/perf_event_paranoid: 2
+  /proc/sys/kernel/yama/ptrace_scope: 1
+  IOMMU groups: 6; /sys/kernel/security/ima: 5682; /dev/tpm0: present
+  sha256:
+    8 : 0x36E98B6273C820FB4017B8662EA4871939B32885D4E79EC585DAAEFB34E3E60D
+    10: 0x8A81EE60D77DBE7412B1BB3972689ECCA64F9C93DC46350BD9E538C813CC3717
+
+== I/sysctls: initcall_blacklist=kexec_core_sysctl_init,printk_late_init,bpf_syscall_sysctl_init,init_events_core_sysctls,yama_init,yama_init_sysctl sysctl.kernel.kexec_load_disabled=1 sysctl.kernel.kptr_restrict=2 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 sysctl.kernel.yama.ptrace_scope=1 intel_iommu=on
+[lab 17:49:20] fix4b-bp-mokpolicy stopped
+[lab 17:49:20] started fix4b-bp-mokpolicy (pid 9877; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root initcall_blacklist=kexec_core_sysctl_init,printk_late_init,bpf_syscall_sysctl_init,init_events_core_sysctls,yama_init,yama_init_sysctl sysctl.kernel.kexec_load_disabled=1 sysctl.kernel.kptr_restrict=2 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 sysctl.kernel.yama.ptrace_scope=1 intel_iommu=on
+dmesg: 
+[    0.000000] Command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a
+[    0.021387] Kernel command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8
+[    0.021434] blacklisting initcall kexec_core_sysctl_init
+[    0.021436] blacklisting initcall printk_late_init
+[    0.021437] blacklisting initcall bpf_syscall_sysctl_init
+[    0.021439] blacklisting initcall init_events_core_sysctls
+[    0.021440] blacklisting initcall yama_init
+[    0.021442] blacklisting initcall yama_init_sysctl
+[    0.260163] initcall init_events_core_sysctls blacklisted
+[    0.563550] DMAR: Intel(R) Virtualization Technology for Directed I/O
+[    0.659008] device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+[    0.688803] initcall printk_late_init blacklisted
+[    0.688913] initcall kexec_core_sysctl_init blacklisted
+[    0.689708] initcall bpf_syscall_sysctl_init blacklisted
+[    0.699689] Loaded X.509 cert 'Fedora IMA CA: a8a00c31663f853f9c6ff2564872e378af026b28'
+[    0.712227] ima: Allocated hash algorithm: sha256
+[    1.007805] Failed to set sysctl parameter 'kernel.kexec_load_disabled=1': parameter not found
+[    1.008734] Failed to set sysctl parameter 'kernel.kptr_restrict=2': parameter not found
+[    1.009443] Failed to set sysctl parameter 'kernel.dmesg_restrict=1': parameter not found
+[    1.010297] Failed to set sysctl parameter 'kernel.unprivileged_bpf_disabled=1': parameter not found
+[    1.011035] Failed to set sysctl parameter 'kernel.perf_event_paranoid=2': parameter not found
+[    2.089201] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPT
+[    4.547550] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPT
+  /proc/sys/kernel/kexec_load_disabled: ABSENT
+  /proc/sys/kernel/kptr_restrict: ABSENT
+  /proc/sys/kernel/dmesg_restrict: ABSENT
+  /proc/sys/kernel/unprivileged_bpf_disabled: ABSENT
+  /proc/sys/kernel/perf_event_paranoid: ABSENT
+  /proc/sys/kernel/yama/ptrace_scope: 1
+  IOMMU groups: 6; /sys/kernel/security/ima: 5682; /dev/tpm0: present
+  sha256:
+    8 : 0xDDBFB8BC73A82969728A78E81C9ECEE9E2B4E78B0A27F3E073DA43E97C508E4E
+    10: 0x0BC840C2BA2BEAD690F7516A9C61CC659F671597B357221B907B5850446EBE68
+
+== I/iommu: initcall_blacklist=pci_iommu_init intel_iommu=on
+[lab 17:49:39] fix4b-bp-mokpolicy stopped
+[lab 17:49:39] started fix4b-bp-mokpolicy (pid 9980; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root initcall_blacklist=pci_iommu_init intel_iommu=on
+dmesg: 
+[    0.000000] Command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a
+[    0.021342] Kernel command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8
+[    0.021387] blacklisting initcall pci_iommu_init
+[    0.545114] initcall pci_iommu_init blacklisted
+[    0.646878] device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+[    0.691374] Loaded X.509 cert 'Fedora IMA CA: a8a00c31663f853f9c6ff2564872e378af026b28'
+[    0.706283] ima: Allocated hash algorithm: sha256
+[    2.064723] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPT
+[    4.489140] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPT
+[    4.835447] systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+  /proc/sys/kernel/kexec_load_disabled: 0
+  /proc/sys/kernel/kptr_restrict: 0
+  /proc/sys/kernel/dmesg_restrict: 1
+  /proc/sys/kernel/unprivileged_bpf_disabled: 2
+  /proc/sys/kernel/perf_event_paranoid: 2
+  /proc/sys/kernel/yama/ptrace_scope: 1
+  IOMMU groups: 0; /sys/kernel/security/ima: 5682; /dev/tpm0: present
+  sha256:
+    8 : 0x4D029D0A9D4F371918ECB33CFA38A1F6A532E9334C3CCAA6103A50A6C7069633
+    10: 0x1F9C92553120C311B8CC586FBB87E27CA2B6250C3CB94B4AC7BEEF521A0F6CA7
+
+== I/ecdh: initcall_blacklist=ecdh_init
+[lab 17:49:57] fix4b-bp-mokpolicy stopped
+[lab 17:49:57] started fix4b-bp-mokpolicy (pid 10088; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root initcall_blacklist=ecdh_init
+dmesg: 
+[    0.000000] Command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a
+[    0.021687] Kernel command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8
+[    0.021733] blacklisting initcall ecdh_init
+[    0.564141] initcall ecdh_init blacklisted
+[    0.644815] device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+[    0.688474] Loaded X.509 cert 'Fedora IMA CA: a8a00c31663f853f9c6ff2564872e378af026b28'
+[    0.701908] ima: Allocated hash algorithm: sha256
+[    0.718569] tpm tpm0: crypto ecdh allocation failed
+[    0.720779] ima: Error Communicating to TPM chip, result: -2
+[    1.345955] tpm tpm0: crypto ecdh allocation failed
+[    1.347406] ima: Error Communicating to TPM chip, result: -2
+[    1.358911] tpm tpm0: crypto ecdh allocation failed
+[    1.360395] ima: Error Communicating to TPM chip, result: -2
+[    1.368143] tpm tpm0: crypto ecdh allocation failed
+[    1.369855] ima: Error Communicating to TPM chip, result: -2
+[    2.085100] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPT
+[    2.391529] tpm tpm0: crypto ecdh allocation failed
+[    2.393577] ima: Error Communicating to TPM chip, result: -2
+[    3.805275] tpm tpm0: crypto ecdh allocation failed
+[    3.807089] ima: Error Communicating to TPM chip, result: -2
+[    3.816104] tpm tpm0: crypto ecdh allocation failed
+[    3.817791] ima: Error Communicating to TPM chip, result: -2
+[    3.824973] tpm tpm0: crypto ecdh allocation failed
+[    3.826393] ima: Error Communicating to TPM chip, result: -2
+[    3.832980] tpm tpm0: crypto ecdh allocation failed
+[    3.834747] ima: Error Communicating to TPM chip, result: -2
+[    4.510762] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPT
+[    4.593392] tpm tpm0: crypto ecdh allocation failed
+[    4.595190] ima: Error Communicating to TPM chip, result: -2
+[    4.605592] tpm tpm0: crypto ecdh allocation failed
+  /proc/sys/kernel/kexec_load_disabled: 0
+  /proc/sys/kernel/kptr_restrict: 0
+  /proc/sys/kernel/dmesg_restrict: 1
+  /proc/sys/kernel/unprivileged_bpf_disabled: 2
+  /proc/sys/kernel/perf_event_paranoid: 2
+  /proc/sys/kernel/yama/ptrace_scope: 1
+  IOMMU groups: 0; /sys/kernel/security/ima: 5682; /dev/tpm0: present
+  sha256:
+    8 : 0xEF8F3655164FCF715BE0C68DA436952FBA232E7652214551B4EB55D2FA3184CB
+    10: 0x0000000000000000000000000000000000000000000000000000000000000000
+
+== I/sha256: initcall_blacklist=crypto_sha256_mod_init
+[lab 17:50:15] fix4b-bp-mokpolicy stopped
+[lab 17:50:15] started fix4b-bp-mokpolicy (pid 10262; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root initcall_blacklist=crypto_sha256_mod_init
+dmesg: 
+[    0.000000] Command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a
+[    0.022507] Kernel command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8
+[    0.022566] blacklisting initcall crypto_sha256_mod_init
+[    0.572844] initcall crypto_sha256_mod_init blacklisted
+[    0.754819] device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+[    0.799878] Loaded X.509 cert 'Fedora IMA CA: a8a00c31663f853f9c6ff2564872e378af026b28'
+[    0.816800] ima: Can not allocate sha256 (reason: -2)
+[    2.179033] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPT
+[    4.624872] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPT
+[    4.976247] systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+  /proc/sys/kernel/kexec_load_disabled: 0
+  /proc/sys/kernel/kptr_restrict: 0
+  /proc/sys/kernel/dmesg_restrict: 1
+  /proc/sys/kernel/unprivileged_bpf_disabled: 2
+  /proc/sys/kernel/perf_event_paranoid: 2
+  /proc/sys/kernel/yama/ptrace_scope: 1
+  IOMMU groups: 0; /sys/kernel/security/ima: ABSENT; /dev/tpm0: present
+  sha256:
+    8 : 0xD515A35F9A30244B06107713DDD5D64134AB963197118B9B18C0CFD8AE483A65
+    10: 0x0000000000000000000000000000000000000000000000000000000000000000
+
+== I/acpi: initcall_blacklist=acpi_init
+[lab 17:50:33] fix4b-bp-mokpolicy stopped
+[lab 17:50:33] started fix4b-bp-mokpolicy (pid 10603; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root initcall_blacklist=acpi_init
+dmesg: 
+[    0.000000] Command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a
+[    0.038860] Kernel command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8
+[    0.038908] blacklisting initcall acpi_init
+[    0.316170] initcall acpi_init blacklisted
+[    0.652479] device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+[    0.702023] Loaded X.509 cert 'Fedora IMA CA: a8a00c31663f853f9c6ff2564872e378af026b28'
+[    0.711824] ima: No TPM chip found, activating TPM-bypass!
+[    0.716376] ima: Allocated hash algorithm: sha256
+[    2.085208] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPT
+[    4.495844] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPT
+[    4.864837] systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+  /proc/sys/kernel/kexec_load_disabled: 0
+  /proc/sys/kernel/kptr_restrict: 0
+  /proc/sys/kernel/dmesg_restrict: 1
+  /proc/sys/kernel/unprivileged_bpf_disabled: 2
+  /proc/sys/kernel/perf_event_paranoid: 2
+  /proc/sys/kernel/yama/ptrace_scope: 1
+  IOMMU groups: 0; /sys/kernel/security/ima: 5195; /dev/tpm0: ABSENT
+== 2026-12-07T17:50:50-06:00 done
+== 2026-12-07T17:50:50-06:00 stop and delete fix4b-bp-mokpolicy
+[lab 17:51:20] forcing fix4b-bp-mokpolicy off
+[lab 17:51:21] fix4b-bp-mokpolicy stopped
+VM directories left: bench-fc45 dash-fc45 fc45-generic fc45-uki fix4b-protocol tgos-dev tgos-iso 
+qemu processes of fix4b-bp-mokpolicy left: 0

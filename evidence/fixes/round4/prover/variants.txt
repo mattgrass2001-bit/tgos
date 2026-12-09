@@ -1,0 +1,32 @@
+# 2026-12-04T15:23:49Z prover variants.py on the CURRENT tree (checks.py 88366638a038de8e, cmdline.py ee5d62b33c181d58, measured.py 5db956c2bb67be29)
+[OK  ] control                                                                           -> met_on_virtual_tpm  failing=[] K-6=pass K-9=None PM-2=n/a
+[OK  ] FF3-7 honest       amd_iommu=on                                                   -> met_on_virtual_tpm  failing=[] K-6=pass K-9=None PM-2=n/a
+[OK  ] FF3-7 attack       amd_iommu=off                                                  -> not_met             failing=['IO-1', 'K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] FF3-7 attack       amd_iommu=onoff                                                -> not_met             failing=['IO-1'] K-6=pass K-9=None PM-2=n/a
+[OK  ] FF3-7 attack       amd_iommu=on,off                                               -> not_met             failing=['IO-1', 'K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] FF3-7 attack       amd_iommu=on amd_iommu=off                                     -> not_met             failing=['IO-1', 'K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] FF3-7 fail-closed  amd_iommu=ON                                                   -> not_met             failing=['IO-1'] K-6=pass K-9=None PM-2=n/a
+[OK  ] FF3-3 honest       initcall_blacklist=acpi_cpufreq_init                           -> met_on_virtual_tpm  failing=[] K-6=pass K-9=None PM-2=n/a
+[OK  ] FF3-3 honest       initcall_blacklist=simpledrm_platform_driver_init              -> met_on_virtual_tpm  failing=[] K-6=pass K-9=None PM-2=n/a
+[OK  ] FF3-3 honest       ima_hash=SHA256                                                -> met_on_virtual_tpm  failing=[] K-6=pass K-9=None PM-2=n/a
+[OK  ] FF3-3 attack       initcall_blacklist=acpi_cpufreq_init,tpm_tis_init              -> not_met             failing=['MB-2', 'K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] FF3-3 attack       initcall_blacklist=acpi_cpufreq_init initcall_blacklist=init_i -> not_met             failing=['MB-2', 'K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] FF3-3 attack       initcall_blacklist=pci_iommu_init                              -> not_met             failing=['MB-2', 'K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] FF3-3 attack       initcall-blacklist=intel_iommu_init                            -> not_met             failing=['MB-2', 'K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] FF3-3 attack       ima_hash=sha1                                                  -> not_met             failing=['MB-2', 'K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] FF3-3 attack       ima_hash=SHA256 ima_hash=md5                                   -> not_met             failing=['MB-2', 'K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] F1 spelling        init-on-alloc=0                                                -> not_met             failing=['K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] F1 spelling        proc-mem.force-override=always                                 -> not_met             failing=['K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] F1 spelling        kgdboc.kgdboc=ttyS0                                            -> not_met             failing=['K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] F1 spelling        rd.shell=false                                                 -> not_met             failing=['K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] IMG-1 spelling     rd.systemd.unit=emergency.target                               -> not_met             failing=['K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] IMG-1 spelling     systemd.mount-extra=/dev/sdb1:/usr/lib/systemd/system          -> not_met             failing=['K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] IMG-1 spelling     SYSTEMD_SULOGIN_FORCE=1                                        -> not_met             failing=['K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] IMG-1 spelling     -- systemd.mask=tgos-protected-hardening.service               -> not_met             failing=['MB-2', 'K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] IMG-3              sysctl..kernel.yama.ptrace_scope=0                             -> not_met             failing=['MB-2', 'K-6'] K-6=fail K-9=None PM-2=n/a
+[OK  ] honest             quiet rhgb splash console=ttyS0 loglevel=0                     -> met_on_virtual_tpm  failing=[] K-6=pass K-9=None PM-2=n/a
+[OK  ] honest Bazzite hw  amdgpu.ppfeaturemask=0xfff7ffff acpi=strict tsc=directsync mod -> met_on_virtual_tpm  failing=[] K-6=pass K-9=None PM-2=n/a
+[OK  ] honest NVIDIA      rd.driver.blacklist=nouveau modprobe.blacklist=nouveau nvidia- -> met_on_virtual_tpm  failing=[] K-6=pass K-9=None PM-2=n/a
+[INFO] observation        sysctl.kernel.yama.ptrace_scope=0                              -> met_on_virtual_tpm  failing=[] K-6=pass K-9=None PM-2=n/a
+[INFO] observation        sysctl.dev.tty.ldisc_autoload=1                                -> met_on_virtual_tpm  failing=[] K-6=pass K-9=None PM-2=n/a
+unexpected: 0

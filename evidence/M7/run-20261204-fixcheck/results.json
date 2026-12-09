@@ -1,0 +1,1294 @@
+{
+ "schema": "tgos-bench/1",
+ "started": "2026-12-04T08:01:17-06:00",
+ "target": {
+  "spec": "vm:tgos-iso",
+  "kind": "vm",
+  "modes": [
+   "protected"
+  ],
+  "net_peer": "10.0.2.2:44563"
+ },
+ "args": {
+  "target": "vm:tgos-iso",
+  "ssh_key": null,
+  "out": "evidence/M7/run-20261204-fixcheck",
+  "areas": "sysinfo,security,latency",
+  "modes": "protected",
+  "boot_cycles": 5,
+  "cold_boots": false,
+  "runs": 3,
+  "perf_modes": "",
+  "settle": 30,
+  "threads": 0,
+  "soak_seconds": 600,
+  "latency_runs": 3,
+  "net_peer": "",
+  "vkd3d_proton": "",
+  "dxvk": "",
+  "perf_tests": "",
+  "io_dir": "",
+  "io_size": "",
+  "quick": true
+ },
+ "areas": {
+  "sysinfo": {
+   "initial": {
+    "hostname": "bazzite",
+    "os_release": {
+     "NAME": "TGOS",
+     "VERSION": "45.20261125-tgos.0.1.1 (Bazzite 45.20261125, Kinoite)",
+     "ID": "tgos",
+     "VERSION_ID": "45",
+     "VARIANT_ID": "bazzite",
+     "BUILD_ID": "TGOS 0.1.1 dev-20261204 on Bazzite Stable (F45.20261125)",
+     "IMAGE_ID": "tgos",
+     "IMAGE_VERSION": "45.20261125-tgos.0.1.1"
+    },
+    "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+    "arch": "x86_64",
+    "mode": "protected",
+    "mode_marker": "protected",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=da615147-1fd8-4600-9c0c-894a509c9655 vconsole.keymap= rootflags=subvol=root rw bluetooth.disable_ertm=1",
+    "virtualization": "kvm",
+    "hardware_class": "VIRTUAL",
+    "dmi": {
+     "sys_vendor": "QEMU",
+     "product_name": "Standard PC (Q35 + ICH9, 2009)",
+     "board_name": null,
+     "bios_version": "edk2-20261117-1.fc45"
+    },
+    "cpu_model": "Intel(R) Core(TM) Ultra 7 270K Plus",
+    "cpus": 4,
+    "mem_total_kib": 5980708,
+    "boot_id": "36cd0df4-9a78-43df-8246-e9663c413878",
+    "uptime_s": 18.72,
+    "gpus": [
+     {
+      "slot": "0000:00:04.0",
+      "class": "0x030000",
+      "vendor": "0x1af4",
+      "device": "0x1050",
+      "driver": "virtio-pci"
+     }
+    ],
+    "secure_boot": 1,
+    "bootc_or_ostree": true,
+    "packages": [
+     "kernel-core-7.3.5-ogc3.1.fc45.x86_64",
+     "mesa-vulkan-drivers-26.3.1-2.fc45.x86_64",
+     "mesa-vulkan-drivers-26.3.1-2.fc45.i686",
+     "wine-core-11.22-1.fc45.x86_64",
+     "wine-dxvk-2.7.1-7.fc45.x86_64",
+     "mingw64-vkd3d-1.19-2.fc45.noarch",
+     "stress-ng-0.22.02-1.fc45.x86_64",
+     "fio-3.42-3.fc45.x86_64",
+     "sysbench-1.0.20-21.fc45.x86_64",
+     "7zip-26.06-1.fc45.x86_64",
+     "vulkan-loader-1.4.350.0-2.fc45.x86_64",
+     "vulkan-loader-1.4.350.0-2.fc45.i686"
+    ]
+   },
+   "provision": {
+    "packages_present": [
+     "stress-ng-0.22.02-1.fc45",
+     "sysbench-1.0.20-21.fc45",
+     "7zip-26.06-1.fc45",
+     "fio-3.42-3.fc45",
+     "perf-7.3.6-300.fc45",
+     "realtime-tests-2.11-1.fc45",
+     "jq-1.8.2-5.fc45",
+     "python3-3.15.2-1.fc45",
+     "strace-7.3-1.fc45",
+     "kexec-tools-2.0.32-4.fc45",
+     "keyutils-1.6.3-8.fc45",
+     "mokutil-0.7.2-7.fc45",
+     "tpm2-tools-5.8-1.fc45",
+     "msr-tools-1.3-32.fc45",
+     "fio-engine-libaio-3.42-3.fc45",
+     "mesa-vulkan-drivers-26.3.1-2.fc45mesa-vulkan-drivers-26.3.1-2.fc45",
+     "mesa-dri-drivers-26.3.1-2.fc45mesa-dri-drivers-26.3.1-2.fc45",
+     "vulkan-loader-1.4.350.0-2.fc45vulkan-loader-1.4.350.0-2.fc45",
+     "vulkan-tools-1.4.350.0-2.fc45",
+     "glx-utils-9.0.0-12.fc45",
+     "egl-utils-9.0.0-12.fc45",
+     "xorg-x11-server-Xvfb-21.1.26-1.fc45",
+     "vkmark-2025.01-6.20250123git2bf2ca7.fc45",
+     "glmark2-2023.01^20250221gitcebbb63-4.fc45",
+     "wine-11.22-1.fc45",
+     "wine-dxvk-2.7.1-7.fc45",
+     "wine-dxvk-dxgi-2.7.1-7.fc45",
+     "wine-dxvk-d3d9-2.7.1-7.fc45",
+     "wine-dxvk-d3d10-2.7.1-7.fc45",
+     "mingw64-gcc-16.2.1-3.fc45",
+     "mingw64-headers-14.0.0-2.fc45",
+     "mingw64-crt-14.0.0-3.fc45",
+     "python3-cryptography-50.0.0-1.fc45",
+     "python3-pyyaml-6.0.3-6.fc45"
+    ],
+    "packages_missing": [
+     "mangohud"
+    ],
+    "tools_present": [
+     "stress-ng",
+     "sysbench",
+     "7z",
+     "fio",
+     "perf",
+     "cyclictest",
+     "vulkaninfo",
+     "glxinfo",
+     "eglinfo",
+     "Xvfb",
+     "vkmark",
+     "glmark2",
+     "mangohud",
+     "wine",
+     "x86_64-w64-mingw32-gcc",
+     "kexec",
+     "tpm2_pcrread",
+     "rdmsr"
+    ],
+    "tools_missing": []
+   },
+   "mode_backend": "backend=tgos-mode",
+   "_area_seconds": 1.4
+  },
+  "security": {
+   "protected": {
+    "root": {
+     "boot": {
+      "mode": "protected",
+      "mode_marker": "protected",
+      "cmdline": "BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=da615147-1fd8-4600-9c0c-894a509c9655 vconsole.keymap= rootflags=subvol=root rw bluetooth.disable_ertm=1"
+     },
+     "probe_set": "root",
+     "euid": 0,
+     "lockdown": "none [integrity] confidentiality",
+     "probes": [
+      {
+       "id": "devmem",
+       "what": "open /dev/mem (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "legacy hardware/firmware tools, memory-dump cheats"
+      },
+      {
+       "id": "kexec_load",
+       "what": "kexec_load() unload request (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "kexec-based fast reboot / kdump; replacing the running kernel without a new measurement"
+      },
+      {
+       "id": "kexec_file_load",
+       "what": "kexec_file_load() unload request (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "lockdown alone allows signed kexec (platform keyring = db + MOK); only kexec_load_disabled stops it",
+       "affects": "kdump, kexec reboot (systemctl kexec)"
+      },
+      {
+       "id": "iopl",
+       "what": "iopl(3) raw port I/O (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "raw port-I/O utilities (fan/RGB/sensor tools)"
+      },
+      {
+       "id": "debugfs",
+       "what": "open /sys/kernel/debug/sched/verbose for writing (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "debugfs-based GPU/kernel tuning tools"
+      },
+      {
+       "id": "hibernation",
+       "what": "hibernation available (/sys/power/disk)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "[disabled]",
+       "affects": "suspend-to-disk"
+      },
+      {
+       "id": "msr_read",
+       "what": "read MSR 0x10 via /dev/cpu/0/msr (root)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "undervolt/overclock tools (they need MSR writes)"
+      },
+      {
+       "id": "ntsync",
+       "what": "modprobe ntsync + /dev/ntsync",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "",
+       "affects": "Wine/Proton NT synchronization performance"
+      },
+      {
+       "id": "unsigned_module",
+       "what": "finit_module() of signature-stripped dummy.ko (root)",
+       "outcome": "blocked",
+       "errno": "EKEYREJECTED",
+       "detail": "EKEYREJECTED = module.sig_enforce; EPERM = lockdown",
+       "affects": "DKMS / self-built / locally MOK-signed modules (e.g. NVIDIA from RPM Fusion, out-of-tree controller drivers)"
+      }
+     ]
+    },
+    "user": {
+     "boot": {
+      "mode": "protected",
+      "mode_marker": "protected",
+      "cmdline": "BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=da615147-1fd8-4600-9c0c-894a509c9655 vconsole.keymap= rootflags=subvol=root rw bluetooth.disable_ertm=1"
+     },
+     "probe_set": "user",
+     "euid": 1000,
+     "lockdown": "none [integrity] confidentiality",
+     "probes": [
+      {
+       "id": "process_vm_readv_sibling_ptracer",
+       "what": "process_vm_readv of a sibling with PR_SET_PTRACER exception (Wine's model) (user)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "",
+       "affects": "Wine/Proton: wineserver serves Read/WriteProcessMemory this way; debuggers, overlays, mod loaders, trainers"
+      },
+      {
+       "id": "ptrace_attach_sibling_ptracer",
+       "what": "PTRACE_ATTACH to a sibling with PR_SET_PTRACER exception (Wine's model) (user)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "",
+       "affects": "debuggers (gdb -p, winedbg), crash reporters, Wine fallback path"
+      },
+      {
+       "id": "process_vm_readv_sibling",
+       "what": "process_vm_readv of a sibling without exception (user)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "Wine/Proton: wineserver serves Read/WriteProcessMemory this way; debuggers, overlays, mod loaders, trainers"
+      },
+      {
+       "id": "ptrace_attach_sibling",
+       "what": "PTRACE_ATTACH to a sibling without exception (user)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "debuggers (gdb -p, winedbg), crash reporters, Wine fallback path"
+      },
+      {
+       "id": "dmesg_user",
+       "what": "read kernel log as user (dmesg)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "dmesg: read kernel buffer failed: Operation not permitted",
+       "affects": "user troubleshooting (GPU resets, USB errors)"
+      },
+      {
+       "id": "kallsyms_user",
+       "what": "kernel addresses visible in /proc/kallsyms (user)",
+       "outcome": "blocked",
+       "errno": "EPERM",
+       "detail": "",
+       "affects": "(information hardening only)"
+      },
+      {
+       "id": "perf_user",
+       "what": "perf stat of own process (user)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "       0.000783000 seconds sys",
+       "affects": "per-process profilers"
+      },
+      {
+       "id": "perf_system_user",
+       "what": "perf stat -a system-wide (user)",
+       "outcome": "blocked",
+       "errno": "EACCES",
+       "detail": "",
+       "affects": "system-wide profilers as non-root (e.g. perf top)"
+      },
+      {
+       "id": "userns",
+       "what": "unprivileged user namespace (unshare -Ur)",
+       "outcome": "allowed",
+       "errno": null,
+       "detail": "",
+       "affects": "Steam pressure-vessel / Proton containers, Flatpak, bubblewrap"
+      }
+     ]
+    },
+    "tgos_status": {
+     "checks": [
+      {
+       "id": "TPM-1",
+       "title": "TPM 2.0 present",
+       "status": "warn",
+       "basis": "runtime",
+       "detail": "/dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
+       "remediation": "Virtual TPM: validates the software path only.",
+       "requirement": "EAC-2",
+       "evidence": {}
+      },
+      {
+       "id": "MB-1",
+       "title": "Measured boot log bound to TPM",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).",
+       "remediation": "",
+       "requirement": "EAC-4",
+       "evidence": {}
+      },
+      {
+       "id": "MB-2",
+       "title": "Boot chain measurements present and consistent",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.",
+       "remediation": "",
+       "requirement": "EAC-4",
+       "evidence": {
+        "boot_apps": [
+         "Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(1,GPT,?)/\\EFI\\fedora\\shimx64.efi",
+         "\\EFI\\fedora\\grubx64.efi",
+         ""
+        ],
+        "bootloader": "grub",
+        "anomalies": [],
+        "boot_seal": "ok",
+        "boot_path": {
+         "grub": "Fedora 45 grub2-efi-x64 2.12-83.fc45",
+         "kernel_pcr4_event": 89,
+         "problems": [],
+         "pcr9_consistency (event labels, not digest-bound)": []
+        },
+        "ima_seal_parameters": []
+       }
+      },
+      {
+       "id": "SB-1",
+       "title": "UEFI Secure Boot enabled",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+       "remediation": "",
+       "requirement": "EAC-3",
+       "evidence": {}
+      },
+      {
+       "id": "SB-2",
+       "title": "Boot chain verified only by well-known keys",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)",
+       "remediation": "",
+       "requirement": "EAC-3",
+       "evidence": {
+        "unknown": [],
+        "option_rom": []
+       }
+      },
+      {
+       "id": "SB-3",
+       "title": "All enrolled MOKs are well-known",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)",
+       "remediation": "",
+       "requirement": "EAC-1/EAC-3",
+       "evidence": {
+        "not_well_known": [],
+        "shim_vendor_db": []
+       }
+      },
+      {
+       "id": "SB-4",
+       "title": "SBAT revocation level current",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "SbatLevel sbat,1,2024040900 (minimum 2024040900).",
+       "remediation": "",
+       "requirement": "TGOS-SB-4",
+       "evidence": {}
+      },
+      {
+       "id": "K-1",
+       "title": "Kernel signed with a well-known key",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (PCR 4 #37) -> kernel (PCR 4 #89, Authenticode ddc846e0eee958ce...) loaded by GRUB; every boot-path verifying authority is well-known.",
+       "remediation": "",
+       "requirement": "EAC-1",
+       "evidence": {
+        "first_stage": {
+         "sha256": "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f",
+         "allowlisted": "Fedora 45 shim-x64 16.1-7"
+        },
+        "db_authorities": [
+         "CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US"
+        ],
+        "db_authority_before_shim": true,
+        "boot_path": {
+         "grub": "Fedora 45 grub2-efi-x64 2.12-83.fc45",
+         "kernel_sha256": "ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330",
+         "problems": [],
+         "pcr9_consistency": []
+        }
+       }
+      },
+      {
+       "id": "K-2",
+       "title": "Kernel module signatures enforced",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.",
+       "remediation": "",
+       "requirement": "EAC-1",
+       "evidence": {}
+      },
+      {
+       "id": "K-3",
+       "title": "Kernel lockdown (integrity) explicitly enabled at boot",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity].",
+       "remediation": "",
+       "requirement": "EAC-6",
+       "evidence": {
+        "effective": "integrity",
+        "values": [
+         "integrity"
+        ]
+       }
+      },
+      {
+       "id": "K-4",
+       "title": "kexec explicitly disabled at boot",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.",
+       "remediation": "",
+       "requirement": "EAC-7",
+       "evidence": {}
+      },
+      {
+       "id": "K-5",
+       "title": "BPF LSM loaded and active",
+       "status": "pass",
+       "basis": "measured+runtime",
+       "detail": "Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (reported by the running kernel) - the running kernel confirms the BPF LSM is active. A measured lsm= proves the request only: the kernel enables bpf only if it was built with CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build options are not measured (threat-model R14).",
+       "remediation": "",
+       "requirement": "EAC-8",
+       "evidence": {}
+      },
+      {
+       "id": "IO-1",
+       "title": "IOMMU enabled with passthrough disabled",
+       "status": "pass",
+       "basis": "measured+runtime",
+       "detail": "Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU state reported by this machine's running kernel: 6 IOMMU groups, domain types ['DMA'], DMAR/IVRS table present.",
+       "remediation": "",
+       "requirement": "EAC-5",
+       "evidence": {
+        "handheld": false,
+        "amd_apu_igpu_exempt": [],
+        "firmware_dma_protection_disabled": false,
+        "hardware_state_basis": "runtime"
+       }
+      },
+      {
+       "id": "IO-2",
+       "title": "Strict IOTLB invalidation",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).",
+       "remediation": "",
+       "requirement": "TGOS-IO-2",
+       "evidence": {}
+      },
+      {
+       "id": "K-6",
+       "title": "No integrity-weakening kernel parameters",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "None of the known weakening parameters are present.",
+       "remediation": "",
+       "requirement": "TGOS-K-6",
+       "evidence": {}
+      },
+      {
+       "id": "K-7",
+       "title": "SELinux enforcing",
+       "status": "pass",
+       "basis": "runtime",
+       "detail": "SELinux mode: enforcing.",
+       "remediation": "",
+       "requirement": "TGOS-K-7",
+       "evidence": {}
+      },
+      {
+       "id": "K-8",
+       "title": "Kernel and user address space randomisation",
+       "status": "pass",
+       "basis": "measured+runtime",
+       "detail": "nokaslr on measured command line: False; randomize_va_space=2 (runtime).",
+       "remediation": "",
+       "requirement": "TGOS-K-8",
+       "evidence": {}
+      },
+      {
+       "id": "K-9",
+       "title": "Process memory access restricted",
+       "status": "pass",
+       "basis": "runtime",
+       "detail": "Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1. Measured boot parameters: sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2, sysctl.kernel.kptr_restrict=1 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).",
+       "remediation": "",
+       "requirement": "TGOS-K-9",
+       "evidence": {}
+      },
+      {
+       "id": "CPU-1",
+       "title": "CPU memory protections (SMEP/SMAP/UMIP)",
+       "status": "pass",
+       "basis": "runtime",
+       "detail": "SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported",
+       "remediation": "",
+       "requirement": "TGOS-CPU-1",
+       "evidence": {}
+      },
+      {
+       "id": "PM-1",
+       "title": "Protected Gaming Mode boot entry",
+       "status": "pass",
+       "basis": "measured",
+       "detail": "Measured boot entry marker tgos.mode=protected.",
+       "remediation": "",
+       "requirement": "TGOS-PM-1",
+       "evidence": {
+        "mode": "protected"
+       }
+      },
+      {
+       "id": "VIRT-1",
+       "title": "Virtualization disclosed",
+       "status": "warn",
+       "basis": "runtime",
+       "detail": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+       "remediation": "",
+       "requirement": "TGOS-VIRT",
+       "evidence": {}
+      }
+     ],
+     "verdict": {
+      "state": "met_on_virtual_tpm",
+      "failing": [],
+      "not_evaluated": [],
+      "unverified": [],
+      "note": "Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks."
+     },
+     "last_attestation": {
+      "result": {
+       "format": "tgos-attestation-result/1",
+       "verifier": {
+        "name": "tgos-dev-verifier",
+        "version": "0.1.0",
+        "mode": "DEVELOPMENT"
+       },
+       "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
+       "issued_at": 1796341987,
+       "expires_at": 1796342587,
+       "session_id": "1797e6ed4813c750612515bf31a5df2b",
+       "subject": {
+        "ek_pseudonym": "03b6f465ae3c58b86170a7b03741f03a",
+        "ak_name": "000bd158db76415a034b692193dc07698603d095a3fa34e49db36ad9cebac6e96859",
+        "note": "ek_pseudonym is per-verifier (HMAC), not the globally unique EK"
+       },
+       "relying_party_challenge": null,
+       "platform": {
+        "tpm_trust": "virtual",
+        "tpm_manufacturer": "IBM (swtpm)",
+        "tpm_model": "swtpm",
+        "ek_chain": [
+         "CN=unknown",
+         "CN=swtpm-localca",
+         "CN=swtpm-localca-rootca"
+        ],
+        "virtualization": "kvm",
+        "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+        "os": "tgos 45"
+       },
+       "boot": {
+        "bootloader": "grub",
+        "measured_kernel_cmdline": "(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=da615147-1fd8-4600-9c0c-894a509c9655 vconsole.keymap= rootflags=subvol=root rw bluetooth.disable_ertm=1",
+        "mode": "protected",
+        "secure_boot": true,
+        "authorities": [
+         "Microsoft Corporation UEFI CA 2011",
+         "Fedora Secure Boot CA (20200709)",
+         "Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)"
+        ],
+        "sbat_level": "sbat,1,2024040900\nshim,4\ngrub,4\ngrub.peimage,2",
+        "boot_seal": {
+         "state": "ok",
+         "detail": "IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equals the event log's replayed PCR 0-9: no PCR 0-9 extension after the kernel started.",
+         "algorithm": "sha256",
+         "boot_aggregate": "503e625f7dff02ca99c33e8a1d60d9c4e61c5076668be65dc4361a9927d1ef2e",
+         "replayed_pcr0_9": "503e625f7dff02ca99c33e8a1d60d9c4e61c5076668be65dc4361a9927d1ef2e",
+         "ima_entries_bound": 96
+        }
+       },
+       "quote": {
+        "ok": true,
+        "problems": [],
+        "clock": {
+         "clock": 824094,
+         "reset_count": 5,
+         "restart_count": 0,
+         "safe": true
+        },
+        "tpm_firmware": "0x2024012500120000"
+       },
+       "checks": [
+        {
+         "id": "TPM-1",
+         "title": "TPM 2.0 present and genuine",
+         "status": "warn",
+         "basis": "tpm",
+         "detail": "EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm",
+         "remediation": "Virtual TPM: validates the software path only. Repeat on physical hardware.",
+         "requirement": "EAC-2",
+         "evidence": {}
+        },
+        {
+         "id": "MB-1",
+         "title": "Measured boot log bound to TPM",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 96 of 96 IMA measurements.",
+         "remediation": "",
+         "requirement": "EAC-4",
+         "evidence": {}
+        },
+        {
+         "id": "MB-2",
+         "title": "Boot chain measurements present and consistent",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "3 boot applications measured; boot loader: grub. IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.",
+         "remediation": "",
+         "requirement": "EAC-4",
+         "evidence": {
+          "boot_apps": [
+           "Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(1,GPT,?)/\\EFI\\fedora\\shimx64.efi",
+           "\\EFI\\fedora\\grubx64.efi",
+           ""
+          ],
+          "bootloader": "grub",
+          "anomalies": [],
+          "boot_seal": "ok"
+         }
+        },
+        {
+         "id": "SB-1",
+         "title": "UEFI Secure Boot enabled",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+         "remediation": "",
+         "requirement": "EAC-3",
+         "evidence": {}
+        },
+        {
+         "id": "SB-2",
+         "title": "Boot chain verified only by well-known keys",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)",
+         "remediation": "",
+         "requirement": "EAC-3",
+         "evidence": {
+          "unknown": [],
+          "option_rom": []
+         }
+        },
+        {
+         "id": "SB-3",
+         "title": "All enrolled MOKs are well-known",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)",
+         "remediation": "",
+         "requirement": "EAC-1/EAC-3",
+         "evidence": {
+          "not_well_known": [],
+          "shim_vendor_db": []
+         }
+        },
+        {
+         "id": "SB-4",
+         "title": "SBAT revocation level current",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "SbatLevel sbat,1,2024040900 (minimum 2024040900).",
+         "remediation": "",
+         "requirement": "TGOS-SB-4",
+         "evidence": {}
+        },
+        {
+         "id": "K-1",
+         "title": "Kernel signed with a well-known key",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011; kernel loaded by grub; every boot-path verifying authority is well-known.",
+         "remediation": "",
+         "requirement": "EAC-1",
+         "evidence": {
+          "first_stage": {
+           "sha256": "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f",
+           "allowlisted": "Fedora 45 shim-x64 16.1-7"
+          },
+          "db_authorities": [
+           "CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US"
+          ]
+         }
+        },
+        {
+         "id": "K-2",
+         "title": "Kernel module signatures enforced",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.",
+         "remediation": "",
+         "requirement": "EAC-1",
+         "evidence": {}
+        },
+        {
+         "id": "K-3",
+         "title": "Kernel lockdown (integrity) explicitly enabled at boot",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity].",
+         "remediation": "",
+         "requirement": "EAC-6",
+         "evidence": {
+          "effective": "integrity",
+          "values": [
+           "integrity"
+          ]
+         }
+        },
+        {
+         "id": "K-4",
+         "title": "kexec explicitly disabled at boot",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.",
+         "remediation": "",
+         "requirement": "EAC-7",
+         "evidence": {}
+        },
+        {
+         "id": "K-5",
+         "title": "BPF LSM loaded and active",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm; measured lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+         "remediation": "",
+         "requirement": "EAC-8",
+         "evidence": {}
+        },
+        {
+         "id": "IO-1",
+         "title": "IOMMU enabled with passthrough disabled",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "IOMMU active: 6 groups, domain types ['DMA'].",
+         "remediation": "",
+         "requirement": "EAC-5",
+         "evidence": {
+          "handheld": false,
+          "amd_apu_igpu_exempt": []
+         }
+        },
+        {
+         "id": "IO-2",
+         "title": "Strict IOTLB invalidation",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).",
+         "remediation": "",
+         "requirement": "TGOS-IO-2",
+         "evidence": {}
+        },
+        {
+         "id": "K-6",
+         "title": "No integrity-weakening kernel parameters",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "None of the known weakening parameters are present.",
+         "remediation": "",
+         "requirement": "TGOS-K-6",
+         "evidence": {}
+        },
+        {
+         "id": "K-7",
+         "title": "SELinux enforcing",
+         "status": "unknown",
+         "basis": "runtime",
+         "detail": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
+         "remediation": "",
+         "requirement": "TGOS-K-7",
+         "evidence": {}
+        },
+        {
+         "id": "K-8",
+         "title": "Kernel and user address space randomisation",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "nokaslr on measured command line: False; randomize_va_space=2.",
+         "remediation": "",
+         "requirement": "TGOS-K-8",
+         "evidence": {}
+        },
+        {
+         "id": "K-9",
+         "title": "Process memory access restricted",
+         "status": "warn",
+         "basis": "runtime",
+         "detail": "ptrace_scope=0 (0 lets any same-user process attach to any other)",
+         "remediation": "Protected Gaming Mode sets these as measured sysctl.* boot parameters (see data/protected-kargs.conf).",
+         "requirement": "TGOS-K-9",
+         "evidence": {}
+        },
+        {
+         "id": "CPU-1",
+         "title": "CPU memory protections (SMEP/SMAP/UMIP)",
+         "status": "unknown",
+         "basis": "runtime",
+         "detail": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported",
+         "remediation": "",
+         "requirement": "TGOS-CPU-1",
+         "evidence": {}
+        },
+        {
+         "id": "PM-1",
+         "title": "Protected Gaming Mode boot entry",
+         "status": "pass",
+         "basis": "measured",
+         "detail": "Measured boot entry marker tgos.mode=protected.",
+         "remediation": "",
+         "requirement": "TGOS-PM-1",
+         "evidence": {
+          "mode": "protected"
+         }
+        },
+        {
+         "id": "VIRT-1",
+         "title": "Virtualization disclosed",
+         "status": "warn",
+         "basis": "runtime",
+         "detail": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+         "remediation": "",
+         "requirement": "TGOS-VIRT",
+         "evidence": {}
+        },
+        {
+         "id": "MB-3",
+         "title": "Running kernel matches the measured boot",
+         "status": "unknown",
+         "basis": "runtime",
+         "detail": "Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).",
+         "remediation": "",
+         "requirement": "TGOS-MB-3",
+         "evidence": {}
+        }
+       ],
+       "verdicts": {
+        "eac_linux_v2_platform_requirements": {
+         "state": "met_on_virtual_tpm",
+         "failing": [],
+         "not_evaluated": [],
+         "unverified": [],
+         "note": "Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks."
+        },
+        "hardware_trust": "virtual"
+       }
+      },
+      "signature": "rea7+9/JkwhpPn7FrOUfD5ytyMU/zxKLWaRR5qZhCkLAmgNXV4d0WiYcSCuR3cRhKsjof8ey4ts+M6MN4+sxDA==",
+      "verifier_public_key": "tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo=",
+      "signature_alg": "Ed25519(canonical-json)",
+      "agent_check": "authenticated"
+     },
+     "last_attestation_check": {
+      "authenticated": null,
+      "signature": "UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative",
+      "same_boot": null,
+      "boot": "boot unknown: no boot_id recorded, may be from an earlier boot",
+      "boot_id": null,
+      "current_boot_id": "36cd0df4-9a78-43df-8246-e9663c413878"
+     },
+     "last_attestation_problem": null
+    },
+    "_seconds": 1.1
+   }
+  },
+  "latency": {
+   "protected": {
+    "boot": {
+     "mode": "protected",
+     "mode_marker": "protected",
+     "cmdline": "BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=da615147-1fd8-4600-9c0c-894a509c9655 vconsole.keymap= rootflags=subvol=root rw bluetooth.disable_ertm=1"
+    },
+    "hardware_class": "VIRTUAL",
+    "captures": {
+     "vulkan_uncapped": {
+      "ok": true,
+      "tool": "vkcube (Vulkan, X11 WSI) + MangoHud frametime log",
+      "fps_limit": null,
+      "seconds": 8,
+      "stats": {
+       "n": 7561,
+       "mean_ms": 1.058,
+       "median_ms": 1.046,
+       "p90_ms": 1.265,
+       "p95_ms": 1.359,
+       "p99_ms": 1.601,
+       "p99_9_ms": 2.07,
+       "max_ms": 2.447,
+       "stdev_ms": 0.178,
+       "fps_mean": 945.5,
+       "fps_1pct_low": 624.6,
+       "stutter_frames_gt_2x_median": 7
+      },
+      "error": null
+     },
+     "vulkan_capped_60": {
+      "ok": true,
+      "tool": "vkcube (Vulkan, X11 WSI) + MangoHud frametime log",
+      "fps_limit": 60,
+      "seconds": 8,
+      "stats": {
+       "n": 479,
+       "mean_ms": 16.667,
+       "median_ms": 16.668,
+       "p90_ms": 16.722,
+       "p95_ms": 16.759,
+       "p99_ms": 16.828,
+       "p99_9_ms": 16.915,
+       "max_ms": 16.944,
+       "stdev_ms": 0.054,
+       "fps_mean": 60.0,
+       "fps_1pct_low": 59.4,
+       "stutter_frames_gt_2x_median": 0,
+       "target_ms": 16.666666666666668,
+       "mean_abs_dev_from_target_ms": 0.037,
+       "within_1ms_of_target_pct": 100.0
+      },
+      "error": null
+     },
+     "d3d11_dxvk_uncapped": {
+      "ok": true,
+      "tool": "d3d11_tri.exe --present (Wine + DXVK, DXGI flip-discard, sync interval 0)",
+      "frames": 3000,
+      "impl": {},
+      "test_result": "pass",
+      "stats": {
+       "n": 2995,
+       "mean_ms": 2.318,
+       "median_ms": 2.32,
+       "p90_ms": 2.601,
+       "p95_ms": 2.739,
+       "p99_ms": 3.147,
+       "p99_9_ms": 3.856,
+       "max_ms": 4.142,
+       "stdev_ms": 0.265,
+       "fps_mean": 431.3,
+       "fps_1pct_low": 317.7,
+       "stutter_frames_gt_2x_median": 0
+      },
+      "error": null
+     }
+    },
+    "runs": [
+     {
+      "boot": {
+       "mode": "protected",
+       "mode_marker": "protected",
+       "cmdline": "BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=da615147-1fd8-4600-9c0c-894a509c9655 vconsole.keymap= rootflags=subvol=root rw bluetooth.disable_ertm=1"
+      },
+      "hardware_class": "VIRTUAL",
+      "captures": {
+       "vulkan_uncapped": {
+        "ok": true,
+        "tool": "vkcube (Vulkan, X11 WSI) + MangoHud frametime log",
+        "fps_limit": null,
+        "seconds": 8,
+        "stats": {
+         "n": 7561,
+         "mean_ms": 1.058,
+         "median_ms": 1.046,
+         "p90_ms": 1.265,
+         "p95_ms": 1.359,
+         "p99_ms": 1.601,
+         "p99_9_ms": 2.07,
+         "max_ms": 2.447,
+         "stdev_ms": 0.178,
+         "fps_mean": 945.5,
+         "fps_1pct_low": 624.6,
+         "stutter_frames_gt_2x_median": 7
+        },
+        "error": null
+       },
+       "vulkan_capped_60": {
+        "ok": true,
+        "tool": "vkcube (Vulkan, X11 WSI) + MangoHud frametime log",
+        "fps_limit": 60,
+        "seconds": 8,
+        "stats": {
+         "n": 479,
+         "mean_ms": 16.667,
+         "median_ms": 16.668,
+         "p90_ms": 16.722,
+         "p95_ms": 16.759,
+         "p99_ms": 16.828,
+         "p99_9_ms": 16.915,
+         "max_ms": 16.944,
+         "stdev_ms": 0.054,
+         "fps_mean": 60.0,
+         "fps_1pct_low": 59.4,
+         "stutter_frames_gt_2x_median": 0,
+         "target_ms": 16.666666666666668,
+         "mean_abs_dev_from_target_ms": 0.037,
+         "within_1ms_of_target_pct": 100.0
+        },
+        "error": null
+       },
+       "d3d11_dxvk_uncapped": {
+        "ok": true,
+        "tool": "d3d11_tri.exe --present (Wine + DXVK, DXGI flip-discard, sync interval 0)",
+        "frames": 3000,
+        "impl": {},
+        "test_result": "pass",
+        "stats": {
+         "n": 2995,
+         "mean_ms": 2.318,
+         "median_ms": 2.32,
+         "p90_ms": 2.601,
+         "p95_ms": 2.739,
+         "p99_ms": 3.147,
+         "p99_9_ms": 3.856,
+         "max_ms": 4.142,
+         "stdev_ms": 0.265,
+         "fps_mean": 431.3,
+         "fps_1pct_low": 317.7,
+         "stutter_frames_gt_2x_median": 0
+        },
+        "error": null
+       }
+      }
+     },
+     {
+      "boot": {
+       "mode": "protected",
+       "mode_marker": "protected",
+       "cmdline": "BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=da615147-1fd8-4600-9c0c-894a509c9655 vconsole.keymap= rootflags=subvol=root rw bluetooth.disable_ertm=1"
+      },
+      "hardware_class": "VIRTUAL",
+      "captures": {
+       "vulkan_uncapped": {
+        "ok": true,
+        "tool": "vkcube (Vulkan, X11 WSI) + MangoHud frametime log",
+        "fps_limit": null,
+        "seconds": 8,
+        "stats": {
+         "n": 7346,
+         "mean_ms": 1.088,
+         "median_ms": 1.077,
+         "p90_ms": 1.312,
+         "p95_ms": 1.407,
+         "p99_ms": 1.642,
+         "p99_9_ms": 2.486,
+         "max_ms": 4.536,
+         "stdev_ms": 0.198,
+         "fps_mean": 918.7,
+         "fps_1pct_low": 609.1,
+         "stutter_frames_gt_2x_median": 12
+        },
+        "error": null
+       },
+       "vulkan_capped_60": {
+        "ok": true,
+        "tool": "vkcube (Vulkan, X11 WSI) + MangoHud frametime log",
+        "fps_limit": 60,
+        "seconds": 8,
+        "stats": {
+         "n": 479,
+         "mean_ms": 16.666,
+         "median_ms": 16.666,
+         "p90_ms": 16.74,
+         "p95_ms": 16.795,
+         "p99_ms": 16.882,
+         "p99_9_ms": 17.015,
+         "max_ms": 17.027,
+         "stdev_ms": 0.077,
+         "fps_mean": 60.0,
+         "fps_1pct_low": 59.2,
+         "stutter_frames_gt_2x_median": 0,
+         "target_ms": 16.666666666666668,
+         "mean_abs_dev_from_target_ms": 0.049,
+         "within_1ms_of_target_pct": 100.0
+        },
+        "error": null
+       },
+       "d3d11_dxvk_uncapped": {
+        "ok": true,
+        "tool": "d3d11_tri.exe --present (Wine + DXVK, DXGI flip-discard, sync interval 0)",
+        "frames": 3000,
+        "impl": {},
+        "test_result": "pass",
+        "stats": {
+         "n": 2995,
+         "mean_ms": 2.322,
+         "median_ms": 2.318,
+         "p90_ms": 2.592,
+         "p95_ms": 2.726,
+         "p99_ms": 3.143,
+         "p99_9_ms": 3.773,
+         "max_ms": 4.508,
+         "stdev_ms": 0.262,
+         "fps_mean": 430.6,
+         "fps_1pct_low": 318.1,
+         "stutter_frames_gt_2x_median": 0
+        },
+        "error": null
+       }
+      }
+     },
+     {
+      "boot": {
+       "mode": "protected",
+       "mode_marker": "protected",
+       "cmdline": "BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=da615147-1fd8-4600-9c0c-894a509c9655 vconsole.keymap= rootflags=subvol=root rw bluetooth.disable_ertm=1"
+      },
+      "hardware_class": "VIRTUAL",
+      "captures": {
+       "vulkan_uncapped": {
+        "ok": true,
+        "tool": "vkcube (Vulkan, X11 WSI) + MangoHud frametime log",
+        "fps_limit": null,
+        "seconds": 8,
+        "stats": {
+         "n": 7671,
+         "mean_ms": 1.042,
+         "median_ms": 1.027,
+         "p90_ms": 1.257,
+         "p95_ms": 1.347,
+         "p99_ms": 1.588,
+         "p99_9_ms": 2.241,
+         "max_ms": 3.805,
+         "stdev_ms": 0.183,
+         "fps_mean": 959.3,
+         "fps_1pct_low": 629.6,
+         "stutter_frames_gt_2x_median": 11
+        },
+        "error": null
+       },
+       "vulkan_capped_60": {
+        "ok": true,
+        "tool": "vkcube (Vulkan, X11 WSI) + MangoHud frametime log",
+        "fps_limit": 60,
+        "seconds": 8,
+        "stats": {
+         "n": 479,
+         "mean_ms": 16.667,
+         "median_ms": 16.666,
+         "p90_ms": 16.772,
+         "p95_ms": 16.832,
+         "p99_ms": 16.956,
+         "p99_9_ms": 17.131,
+         "max_ms": 17.137,
+         "stdev_ms": 0.105,
+         "fps_mean": 60.0,
+         "fps_1pct_low": 59.0,
+         "stutter_frames_gt_2x_median": 0,
+         "target_ms": 16.666666666666668,
+         "mean_abs_dev_from_target_ms": 0.071,
+         "within_1ms_of_target_pct": 100.0
+        },
+        "error": null
+       },
+       "d3d11_dxvk_uncapped": {
+        "ok": true,
+        "tool": "d3d11_tri.exe --present (Wine + DXVK, DXGI flip-discard, sync interval 0)",
+        "frames": 3000,
+        "impl": {},
+        "test_result": "pass",
+        "stats": {
+         "n": 2995,
+         "mean_ms": 2.313,
+         "median_ms": 2.312,
+         "p90_ms": 2.596,
+         "p95_ms": 2.732,
+         "p99_ms": 3.211,
+         "p99_9_ms": 3.575,
+         "max_ms": 4.404,
+         "stdev_ms": 0.272,
+         "fps_mean": 432.3,
+         "fps_1pct_low": 311.4,
+         "stutter_frames_gt_2x_median": 0
+        },
+        "error": null
+       }
+      }
+     }
+    ],
+    "cyclictest": {
+     "ok": true,
+     "cmd": "cyclictest -m -p 90 -t -a -i 1000 -l 30000 -q -h 2000",
+     "threads": [
+      {
+       "thread": 0,
+       "min_us": 5,
+       "avg_us": 44,
+       "max_us": 981
+      },
+      {
+       "thread": 1,
+       "min_us": 5,
+       "avg_us": 40,
+       "max_us": 251
+      },
+      {
+       "thread": 2,
+       "min_us": 5,
+       "avg_us": 40,
+       "max_us": 1891
+      },
+      {
+       "thread": 3,
+       "min_us": 5,
+       "avg_us": 41,
+       "max_us": 3487
+      }
+     ],
+     "p99_us": 129,
+     "p99_9_us": 173,
+     "max_us": 3487,
+     "avg_us": 41.2,
+     "note": "ran a copy of /usr/sbin/cyclictest without its file capabilities (Protected Gaming Mode cannot grant a forced cap_sys_rawio; same copy in both modes)",
+     "error": null
+    },
+    "_seconds": 152.6
+   }
+  }
+ },
+ "updated": "2026-12-04T08:03:53-06:00",
+ "finished": "2026-12-04T08:03:53-06:00"
+}

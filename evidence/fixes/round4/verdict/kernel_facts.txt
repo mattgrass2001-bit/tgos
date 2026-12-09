@@ -1,0 +1,120 @@
+image: localhost/tgos:dev2 (3976bb8e01d5); kernel 7.3.5-ogc3.1.fc45.x86_64
+vmlinuz sha256 4da7444c0b19515b
+payload: zstd frame at offset 21196; vmlinux 81741996 bytes, ELF magic: 177ELF
+=== FF3-7: amd_iommu=on is not an option (parse_amd_iommu_options logs 'Unknown option')
+--- strings matching: Unknown option - 
+929848:5AMD-Vi: Unknown option - '%s'
+929953:5DMAR: Unknown option - '%s'
+--- strings matching: ^(fullflush|force_enable|force_isolation|off|pgtbl_v1|pgtbl_v2|irtcachedis|nohugepages|v2_pgsizes_only)$
+473022:off
+527170:off
+672357:off
+674510:off
+674511:off
+674675:off
+674712:off
+674714:off
+674723:off
+674724:off
+674765:off
+674766:off
+675031:off
+675045:off
+675046:off
+675087:off
+675246:off
+675247:off
+675275:off
+675341:off
+=== ima_appraise= under Secure Boot (K-6 review)
+--- strings matching: ignoring ima_appraise
+924244:6ima: Secure boot enabled: ignoring ima_appraise=%s option
+CONFIG_IMA_APPRAISE=y
+CONFIG_IMA_ARCH_POLICY=y
+CONFIG_IMA_APPRAISE_BOOTPARAM=y
+=== kgdb / kdb (K-6 review): lockdown reason order (entries before 'integrity' are blocked by lockdown=integrity)
+472949:none
+516130:none
+517946:none
+672341:none
+674064:none
+923759:use of kgdb/kdb to write kernel RAM
+923760:use of kgdb/kdb to read kernel RAM
+950048:unsigned module loading
+950049:/dev/mem,kmem,port
+950060:debugfs access
+950072:confidentiality
+1008274:integrity
+1025746:none
+CONFIG_KGDB=y
+CONFIG_KGDB_HONOUR_BLOCKLIST=y
+CONFIG_KGDB_SERIAL_CONSOLE=y
+CONFIG_KGDB_TESTS=y
+CONFIG_KGDB_LOW_LEVEL_TRAP=y
+kgdb boot parameter names present as strings in vmlinux (exact-line count):
+  kgdboc             13
+  kgdbwait           1
+  kgdbdbgp           5
+  kgdboc_earlycon    2
+  ekgdboc            1
+  kgdbcon            1
+  kgdbts             2
+  kdb                1
+  cmd_enable         0
+built-in module parameters (modules.builtin.modinfo) of kgdb/kdb:
+kgdboc.license=GPL
+kgdboc.file=drivers/tty/serial/kgdboc
+kgdboc.description=KGDB Console TTY Driver
+kgdboc.parm=kgdboc:<serial_device>[,baud]
+kgdbts.parm=kgdbts:<A|V1|V2>[F#|S#][N#]
+=== VFIO (K-6 review: vfio_pci.ids with the IOMMU translating)
+CONFIG_VFIO=m
+CONFIG_VFIO_IOMMU_TYPE1=m
+CONFIG_VFIO_NOIOMMU=y
+CONFIG_VFIO_PCI=m
+CONFIG_IOMMUFD=m
+modinfo -p vfio:
+enable_unsafe_noiommu_mode:Enable UNSAFE, no-IOMMU mode.  This mode provides no device isolation, no DMA translation, no host kernel protection, cannot be used for device assignment to virtual machines, requires RAWIO permissions, and will taint the kernel.  If you do not know what this is for, step away. (default: false) (bool)
+modinfo -p vfio_pci:
+ids:Initial PCI IDs to add to the vfio driver, format is "vendor:device[:subvendor[:subdevice[:class[:class_mask]]]]" and multiple comma separated entries can be specified (string)
+disable_denylist:Disable use of device denylist. Disabling the denylist allows binding to devices with known errata that may lead to exploitable stability or security issues when accessed by untrusted users. (bool)
+modinfo -p vfio_iommu_type1:
+allow_unsafe_interrupts:Enable VFIO IOMMU support for on platforms without interrupt remapping support. (bool)
+modinfo -p iommufd:
+allow_unsafe_interrupts:Allow IOMMUFD to bind to devices even if the platform cannot isolate the MSI interrupt window. Enabling this is a security weakness. (bool)
+=== x86 early words / other K-6 entries present in this kernel (exact-line count)
+  nokaslr                    0
+  nousershstk                1
+  clearcpuid                 2
+  mitigations                1
+  rodata                     1
+  proc_mem.force_override    1
+  hardened_usercopy          1
+  init_on_alloc              2
+  debugfs                    2
+  memmap                     2
+  mem                        2
+  efi                        3
+  nosmep                     0
+  nosmap                     0
+CONFIG_X86_USER_SHADOW_STACK=y
+CONFIG_RANDOMIZE_BASE=y
+CONFIG_PROC_MEM_ALWAYS_FORCE=y
+CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y
+CONFIG_HARDENED_USERCOPY=y
+CONFIG_DEBUG_FS_ALLOW_ALL=y
+=== sysctl: dmesg_restrict and ldisc_autoload exist (IMG-2)
+--- strings matching: ^dmesg_restrict$
+940869:dmesg_restrict
+--- strings matching: ^ldisc_autoload$
+958832:ldisc_autoload
+CONFIG_LDISC_AUTOLOAD=y
+CONFIG_SECURITY_DMESG_RESTRICT=y
+=== process_sysctl_arg: messages for sysctl words the kernel could not apply (IMG-3)
+--- strings matching: set sysctl parameter
+921758:3Failed to set sysctl parameter '%s=%s': parameter not found
+921759:3Failed to set sysctl parameter '%s=%s': permission denied (read-only?)
+921760:3Error %pe opening proc file to set sysctl parameter '%s=%s'
+921761:3Failed to set sysctl parameter '%s=%s': invalid value
+921762:3Error %pe writing to proc file to set sysctl parameter '%s=%s'
+921763:3Wrote only %zd bytes of %d writing to proc file %s to set sysctl parameter '%s=%s

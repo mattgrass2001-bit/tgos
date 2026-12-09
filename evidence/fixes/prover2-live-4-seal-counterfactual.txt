@@ -1,0 +1,26 @@
+# Independent prover re-run (2026-12-03): counterfactual on the LIVE evidence bundles stored by the lab verifier
+# (/srv/tgos-lab/verifier/results/evidence-<sha256>.json). Same appraisal steps offline, verdict with the IMA
+# boot_aggregate seal as deployed vs. with the seal check removed. Script: prove/tools/live_counterfactual.py
+# Sessions: 5201f108 = UKI grubchain/IMA honest (task b), c05d5cad = UKI single/IMA honest (task b),
+#           5dad9d99 = GRUB append-attack.py (task a), 6b14ee39 = honest protected boot (task c), 992ceeca = honest general boot
+
+=== session 5201f108fa1382b6c3d11f766423e5ab (bundle evidence-69146534e5f6ffe...): live verdict not_met, live seal mismatch
+    offline: quote signature+PCR digest ok=True; seal=mismatch; grammar anomalies=[]
+    with the IMA seal (as deployed)        -> not_met             failing=['MB-2'] unverified=['SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1']
+    seal check removed (counterfactual)    -> met_on_virtual_tpm  failing=[] unverified=[]
+=== session c05d5cad3b9f53a5a85f58d63772c854 (bundle evidence-805c2763c4b507a...): live verdict not_met, live seal mismatch
+    offline: quote signature+PCR digest ok=True; seal=mismatch; grammar anomalies=["#57: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous"]
+    with the IMA seal (as deployed)        -> not_met             failing=['MB-2', 'K-1', 'K-2', 'K-3', 'K-4'] unverified=['SB-1', 'SB-2', 'SB-3', 'K-5', 'IO-1']
+    seal check removed (counterfactual)    -> not_met             failing=['MB-2', 'K-1', 'K-2', 'K-3', 'K-4'] unverified=['K-5', 'IO-1']
+=== session 5dad9d99725db5b198c494d81714c62c (bundle evidence-97923e64957951d...): live verdict not_met, live seal mismatch
+    offline: quote signature+PCR digest ok=True; seal=mismatch; grammar anomalies=["#111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous"]
+    with the IMA seal (as deployed)        -> not_met             failing=['MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified=['SB-1', 'SB-2', 'SB-3', 'K-5']
+    seal check removed (counterfactual)    -> not_met             failing=['MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']
+=== session 6b14ee3918da3a9d23cf7f3e18b06539 (bundle evidence-ef64b7b4f4b878c...): live verdict met_on_virtual_tpm, live seal ok
+    offline: quote signature+PCR digest ok=True; seal=ok; grammar anomalies=[]
+    with the IMA seal (as deployed)        -> met_on_virtual_tpm  failing=[] unverified=[]
+    seal check removed (counterfactual)    -> met_on_virtual_tpm  failing=[] unverified=[]
+=== session 992ceecabaaa4fb1f8a5bed124ff0e74 (bundle evidence-686b0ab9d14e026...): live verdict not_met, live seal ok
+    offline: quote signature+PCR digest ok=True; seal=ok; grammar anomalies=[]
+    with the IMA seal (as deployed)        -> not_met             failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']
+    seal check removed (counterfactual)    -> not_met             failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']

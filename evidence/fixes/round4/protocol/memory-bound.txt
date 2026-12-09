@@ -1,0 +1,21 @@
+# python 3.15.2; MAX_BODY 33554432, session cap 1048576, MAX_CONNECTIONS 16, MAX_APPRAISALS 2, MAX_OPEN_SESSIONS 1024
+## A. reviewer payloads (~32 MiB): peak RSS increase of the parse step, fresh process each
+#  kind          path  body_MiB  peak_increase_MiB  amplification  outcome
+   ints          old      32.0                170           5.3x  list
+   ints          new      32.0                  0           0.0x  refused: evidence has more than 250000 JSON keys/values
+   empty-lists   old      32.0                813          25.4x  list
+   empty-lists   new      32.0                  0           0.0x  refused: evidence has more than 20000 JSON arrays/objects
+   empty-dicts   old      32.0                813          25.4x  list
+   empty-dicts   new      32.0                  0           0.0x  refused: evidence has more than 20000 JSON arrays/objects
+   nested-lists  old      32.0               1508          47.1x  list
+   nested-lists  new      32.0                  0           0.0x  refused: evidence has more than 20000 JSON arrays/objects
+## B. worst body the round-4 evidence pre-scan still admits (limits exhausted, 32 MiB)
+   body 32.0 MiB: peak increase 45 MiB (1.4x)  ADMITTED
+## C. honest maximum-size evidence through create_session + appraise (realistic IMA entries)
+   IMA list ~8 MiB -> evidence body 10.7 MiB: peak increase 35 MiB (baseline RSS 98 MiB)  met_on_virtual_tpm/seal=ok/ima_entries=58847
+   IMA list ~23 MiB -> evidence body 30.7 MiB: peak increase 98 MiB (baseline RSS 189 MiB)  met_on_virtual_tpm/seal=ok/ima_entries=158132
+## D. a TPM-holding client (session AK, valid quote) sends an IMA list of minimal 33-byte entries
+   300000 entries -> evidence body 12.7 MiB: peak increase 122 MiB  seal=missing: The first IMA measurement is '' in PCR 10, not the kernel's
+   754656 entries -> evidence body 31.7 MiB: peak increase 123 MiB  seal=missing: IMA measurement list rejected: too many entries
+## bound = idle verifier (~64 MiB) + MAX_CONNECTIONS buffered evidence bodies + MAX_APPRAISALS x worst parse/appraisal peak (B, C, D)
+   64 + 16 x 32 + 2 x 123 = 822 MiB  (lab/verifier-start.sh MemoryMax default 2G = 2048 MiB)

@@ -1,0 +1,398 @@
+"""TPM 2.0 structure (un)marshalling needed by an independent attestation verifier.
+
+Implements, from the TPM 2.0 Library Specification Part 2 (Structures), exactly the subset a verifier needs:
+TPMS_ATTEST (quotes), TPMT_SIGNATURE, TPML_PCR_SELECTION, TPM2B_PUBLIC/TPMT_PUBLIC (RSA + ECC keys) and
+object Names. Everything is big-endian ("canonical") as marshalled by the TPM. No TPM access happens here.
+"""
+from __future__ import annotations
+
+import hashlib
+import struct
+from dataclasses import dataclass, field
+
+# --- Constants (TPM 2.0 Part 2) -------------------------------------------------------------------------------
+TPM_GENERATED_VALUE = 0xFF544347  # "\xffTCG": only the TPM itself may produce attestation data with this magic
+
+TPM_ST_ATTEST_CERTIFY = 0x8017
+TPM_ST_ATTEST_QUOTE = 0x8018
+
+ALG_RSA = 0x0001
+ALG_SHA1 = 0x0004
+ALG_HMAC = 0x0005
+ALG_AES = 0x0006
+ALG_KEYEDHASH = 0x0008
+ALG_XOR = 0x000A
+ALG_SHA256 = 0x000B
+ALG_SHA384 = 0x000C
+ALG_SHA512 = 0x000D
+ALG_NULL = 0x0010
+ALG_SM3_256 = 0x0012
+ALG_RSASSA = 0x0014
+ALG_RSAES = 0x0015
+ALG_RSAPSS = 0x0016
+ALG_OAEP = 0x0017
+ALG_ECDSA = 0x0018
+ALG_ECDH = 0x0019
+ALG_ECDAA = 0x001A
+ALG_ECSCHNORR = 0x001C
+ALG_ECC = 0x0023
+ALG_SYMCIPHER = 0x0025
+ALG_SHA3_256 = 0x0027
+ALG_SHA3_384 = 0x0028
+ALG_SHA3_512 = 0x0029
+ALG_CFB = 0x0043
+
+HASH_ALGS = {
+    ALG_SHA1: "sha1",
+    ALG_SHA256: "sha256",
+    ALG_SHA384: "sha384",
+    ALG_SHA512: "sha512",
+    ALG_SHA3_256: "sha3_256",
+    ALG_SHA3_384: "sha3_384",
+    ALG_SHA3_512: "sha3_512",
+}
+HASH_ALG_IDS = {v: k for k, v in HASH_ALGS.items()}
+DIGEST_SIZES = {ALG_SHA1: 20, ALG_SHA256: 32, ALG_SHA384: 48, ALG_SHA512: 64,
+                ALG_SHA3_256: 32, ALG_SHA3_384: 48, ALG_SHA3_512: 64, ALG_SM3_256: 32}
+
+ECC_NIST_P256 = 0x0003
+ECC_NIST_P384 = 0x0004
+ECC_NIST_P521 = 0x0005
+ECC_CURVES = {ECC_NIST_P256: "secp256r1", ECC_NIST_P384: "secp384r1", ECC_NIST_P521: "secp521r1"}
+
+# Permanent hierarchy handles (TPM 2.0 Part 2, TPM_RH). The Name - and the Qualified Name - of a hierarchy is its
+# handle, marshalled as 4 big-endian bytes (Part 1, "Names" / "Qualified Name").
+TPM_RH_OWNER = 0x40000001
+TPM_RH_NULL = 0x40000007
+TPM_RH_ENDORSEMENT = 0x4000000B
+TPM_RH_PLATFORM = 0x4000000C
+
+# TPMA_OBJECT bits
+OA_FIXED_TPM = 1 << 1
+OA_ST_CLEAR = 1 << 2
+OA_FIXED_PARENT = 1 << 4
+OA_SENSITIVE_DATA_ORIGIN = 1 << 5
+OA_USER_WITH_AUTH = 1 << 6
+OA_ADMIN_WITH_POLICY = 1 << 7
+OA_NO_DA = 1 << 10
+OA_ENCRYPTED_DUPLICATION = 1 << 11
+OA_RESTRICTED = 1 << 16
+OA_DECRYPT = 1 << 17
+OA_SIGN_ENCRYPT = 1 << 18
+
+ATTRIBUTE_NAMES = {
+    OA_FIXED_TPM: "fixedTPM", OA_ST_CLEAR: "stClear", OA_FIXED_PARENT: "fixedParent",
+    OA_SENSITIVE_DATA_ORIGIN: "sensitiveDataOrigin", OA_USER_WITH_AUTH: "userWithAuth",
+    OA_ADMIN_WITH_POLICY: "adminWithPolicy", OA_NO_DA: "noDA", OA_ENCRYPTED_DUPLICATION: "encryptedDuplication",
+    OA_RESTRICTED: "restricted", OA_DECRYPT: "decrypt", OA_SIGN_ENCRYPT: "sign",
+}
+
+
+class TPMParseError(ValueError):
+    """Raised when a TPM structure is malformed. Verifiers must treat this as an attestation failure."""
+
+
+def hash_name(alg: int) -> str:
+    try:
+        return HASH_ALGS[alg]
+    except KeyError:
+        raise TPMParseError(f"unsupported hash algorithm 0x{alg:04x}") from None
+
+
+def tpm_hash(alg: int, data: bytes) -> bytes:
+    return hashlib.new(hash_name(alg), data).digest()
+
+
+class Reader:
+    """Bounds-checked big-endian reader. Every read fails loudly instead of returning short data."""
+
+    def __init__(self, data: bytes, what: str = "structure"):
+        self.data = bytes(data)
+        self.pos = 0
+        self.what = what
+
+    def take(self, n: int) -> bytes:
+        if n < 0 or self.pos + n > len(self.data):
+            raise TPMParseError(f"{self.what}: truncated (need {n} bytes at offset {self.pos}, have {len(self.data) - self.pos})")
+        out = self.data[self.pos:self.pos + n]
+        self.pos += n
+        return out
+
+    def u8(self) -> int:
+        return self.take(1)[0]
+
+    def u16(self) -> int:
+        return struct.unpack(">H", self.take(2))[0]
+
+    def u32(self) -> int:
+        return struct.unpack(">I", self.take(4))[0]
+
+    def u64(self) -> int:
+        return struct.unpack(">Q", self.take(8))[0]
+
+    def tpm2b(self) -> bytes:
+        return self.take(self.u16())
+
+    def remaining(self) -> int:
+        return len(self.data) - self.pos
+
+    def expect_end(self) -> None:
+        if self.remaining():
+            raise TPMParseError(f"{self.what}: {self.remaining()} unexpected trailing bytes")
+
+
+# --- PCR selections -------------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class PCRSelection:
+    hash_alg: int
+    pcrs: tuple[int, ...]
+
+    @property
+    def hash(self) -> str:
+        return hash_name(self.hash_alg)
+
+
+def parse_pcr_selection_list(r: Reader) -> list[PCRSelection]:
+    count = r.u32()
+    if count > 16:
+        raise TPMParseError(f"TPML_PCR_SELECTION: implausible count {count}")
+    out = []
+    for _ in range(count):
+        alg = r.u16()
+        size = r.u8()
+        if size > 8:
+            raise TPMParseError(f"TPMS_PCR_SELECTION: sizeofSelect {size} too large")
+        bitmap = r.take(size)
+        pcrs = tuple(i for i in range(size * 8) if bitmap[i // 8] & (1 << (i % 8)))
+        out.append(PCRSelection(alg, pcrs))
+    return out
+
+
+def marshal_pcr_selection_list(selections: list[PCRSelection]) -> bytes:
+    out = struct.pack(">I", len(selections))
+    for sel in selections:
+        size = max(3, (max(sel.pcrs) // 8 + 1) if sel.pcrs else 3)
+        bitmap = bytearray(size)
+        for p in sel.pcrs:
+            bitmap[p // 8] |= 1 << (p % 8)
+        out += struct.pack(">HB", sel.hash_alg, size) + bytes(bitmap)
+    return out
+
+
+# --- TPMS_ATTEST ----------------------------------------------------------------------------------------------
+@dataclass
+class ClockInfo:
+    clock: int
+    reset_count: int
+    restart_count: int
+    safe: bool
+
+
+@dataclass
+class Attest:
+    magic: int
+    type: int
+    qualified_signer: bytes
+    extra_data: bytes
+    clock_info: ClockInfo
+    firmware_version: int
+    pcr_selections: list[PCRSelection] = field(default_factory=list)  # quotes only
+    pcr_digest: bytes = b""                                            # quotes only
+    raw: bytes = b""
+
+    @property
+    def is_quote(self) -> bool:
+        return self.type == TPM_ST_ATTEST_QUOTE
+
+
+def parse_attest(data: bytes) -> Attest:
+    """Parse a marshalled TPMS_ATTEST (as output by tpm2_quote -m). Accepts a TPM2B_ATTEST wrapper too."""
+    data = bytes(data)
+    if len(data) >= 6 and struct.unpack(">I", data[:4])[0] != TPM_GENERATED_VALUE:
+        size = struct.unpack(">H", data[:2])[0]
+        if size == len(data) - 2:
+            data = data[2:]
+    r = Reader(data, "TPMS_ATTEST")
+    magic = r.u32()
+    typ = r.u16()
+    signer = r.tpm2b()
+    extra = r.tpm2b()
+    if len(signer) > 66 or len(extra) > 64:  # TPM2B_NAME <= 2+64, TPM2B_DATA <= sizeof(TPMT_HA)
+        raise TPMParseError("TPMS_ATTEST qualifiedSigner/extraData larger than the TPM allows")
+    clock = ClockInfo(r.u64(), r.u32(), r.u32(), bool(r.u8()))
+    fw = r.u64()
+    att = Attest(magic, typ, signer, extra, clock, fw, raw=data)
+    if typ == TPM_ST_ATTEST_QUOTE:
+        att.pcr_selections = parse_pcr_selection_list(r)
+        att.pcr_digest = r.tpm2b()
+        r.expect_end()
+    return att
+
+
+# --- TPMT_SIGNATURE -------------------------------------------------------------------------------------------
+@dataclass
+class Signature:
+    sig_alg: int
+    hash_alg: int
+    rsa_sig: bytes = b""
+    ecc_r: bytes = b""
+    ecc_s: bytes = b""
+
+
+def parse_signature(data: bytes) -> Signature:
+    r = Reader(data, "TPMT_SIGNATURE")
+    alg = r.u16()
+    if alg in (ALG_RSASSA, ALG_RSAPSS):
+        sig = Signature(alg, r.u16(), rsa_sig=r.tpm2b())
+    elif alg in (ALG_ECDSA, ALG_ECSCHNORR):
+        sig = Signature(alg, r.u16(), ecc_r=r.tpm2b(), ecc_s=r.tpm2b())
+    else:
+        raise TPMParseError(f"unsupported signature algorithm 0x{alg:04x}")
+    r.expect_end()
+    return sig
+
+
+# --- TPMT_PUBLIC ----------------------------------------------------------------------------------------------
+@dataclass
+class PublicArea:
+    type: int
+    name_alg: int
+    attributes: int
+    auth_policy: bytes
+    sym_alg: int = ALG_NULL
+    sym_bits: int = 0
+    sym_mode: int = ALG_NULL
+    scheme: int = ALG_NULL
+    scheme_hash: int = ALG_NULL
+    rsa_bits: int = 0
+    rsa_exponent: int = 65537
+    rsa_modulus: bytes = b""
+    ecc_curve: int = 0
+    ecc_kdf: int = ALG_NULL
+    ecc_x: bytes = b""
+    ecc_y: bytes = b""
+    raw: bytes = b""  # marshalled TPMT_PUBLIC (input to the Name hash)
+
+    def has(self, attr: int) -> bool:
+        return bool(self.attributes & attr)
+
+    def attribute_names(self) -> list[str]:
+        return [n for bit, n in sorted(ATTRIBUTE_NAMES.items()) if self.attributes & bit]
+
+    @property
+    def name(self) -> bytes:
+        """TPM object Name: nameAlg || H_nameAlg(TPMT_PUBLIC)."""
+        return struct.pack(">H", self.name_alg) + tpm_hash(self.name_alg, self.raw)
+
+    @property
+    def kind(self) -> str:
+        return {ALG_RSA: "rsa", ALG_ECC: "ecc"}.get(self.type, f"0x{self.type:04x}")
+
+    def public_key(self):
+        """Return a `cryptography` public key object for RSA/ECC areas."""
+        from cryptography.hazmat.primitives.asymmetric import ec, rsa
+
+        if self.type == ALG_RSA:
+            return rsa.RSAPublicNumbers(self.rsa_exponent, int.from_bytes(self.rsa_modulus, "big")).public_key()
+        if self.type == ALG_ECC:
+            curve_name = ECC_CURVES.get(self.ecc_curve)
+            if not curve_name:
+                raise TPMParseError(f"unsupported ECC curve 0x{self.ecc_curve:04x}")
+            curve = {"secp256r1": ec.SECP256R1(), "secp384r1": ec.SECP384R1(), "secp521r1": ec.SECP521R1()}[curve_name]
+            return ec.EllipticCurvePublicNumbers(int.from_bytes(self.ecc_x, "big"),
+                                                 int.from_bytes(self.ecc_y, "big"), curve).public_key()
+        raise TPMParseError(f"no public key for object type 0x{self.type:04x}")
+
+
+def hierarchy_qualified_name(handle: int) -> bytes:
+    """Qualified Name of a hierarchy (= its Name): the 4-byte handle (TPM 2.0 Part 1, Qualified Name)."""
+    return struct.pack(">I", handle)
+
+
+def qualified_name(parent_qn: bytes, child: PublicArea) -> bytes:
+    """TPM 2.0 Part 1, Qualified Name: QN(child) = nameAlg || H_nameAlg(QN(parent) || Name(child)), with the child's
+    nameAlg, as the TPM puts it into TPMS_ATTEST.qualifiedSigner."""
+    return struct.pack(">H", child.name_alg) + tpm_hash(child.name_alg, parent_qn + child.name)
+
+
+def ak_qualified_name_under_ek(ek: PublicArea, ak: PublicArea) -> bytes:
+    """QN of an AK created as a child of the primary EK in the endorsement hierarchy (`tpm2_createak -C ek.ctx`, what
+    the TGOS agent does): QN(EK) = H(TPM_RH_ENDORSEMENT || Name(EK)), QN(AK) = H(QN(EK) || Name(AK)).
+    Checked against the genuine fc45-generic and fc45-uki vTPM quotes (tests/vectors/*/quote.msg)."""
+    return qualified_name(qualified_name(hierarchy_qualified_name(TPM_RH_ENDORSEMENT), ek), ak)
+
+
+def _parse_sym_def_object(r: Reader, pub: PublicArea) -> None:
+    pub.sym_alg = r.u16()
+    if pub.sym_alg != ALG_NULL:
+        pub.sym_bits = r.u16()
+        pub.sym_mode = r.u16()
+
+
+def parse_public(data: bytes, sized: bool | None = None) -> PublicArea:
+    """Parse TPM2B_PUBLIC (size-prefixed, as written by tpm2_createak/-createek -u) or a bare TPMT_PUBLIC."""
+    data = bytes(data)
+    if sized is None:
+        sized = len(data) >= 2 and struct.unpack(">H", data[:2])[0] == len(data) - 2
+    if sized:
+        outer = Reader(data, "TPM2B_PUBLIC")
+        data = outer.tpm2b()
+        outer.expect_end()
+    r = Reader(data, "TPMT_PUBLIC")
+    pub = PublicArea(type=r.u16(), name_alg=r.u16(), attributes=r.u32(), auth_policy=r.tpm2b(), raw=data)
+    if pub.type == ALG_RSA:
+        _parse_sym_def_object(r, pub)
+        pub.scheme = r.u16()
+        if pub.scheme in (ALG_RSASSA, ALG_RSAPSS, ALG_OAEP):
+            pub.scheme_hash = r.u16()
+        elif pub.scheme not in (ALG_NULL, ALG_RSAES):
+            raise TPMParseError(f"unsupported RSA scheme 0x{pub.scheme:04x}")
+        pub.rsa_bits = r.u16()
+        exp = r.u32()
+        pub.rsa_exponent = exp or 65537
+        pub.rsa_modulus = r.tpm2b()
+        if len(pub.rsa_modulus) * 8 != pub.rsa_bits:
+            raise TPMParseError("RSA modulus length does not match keyBits")
+    elif pub.type == ALG_ECC:
+        _parse_sym_def_object(r, pub)
+        pub.scheme = r.u16()
+        if pub.scheme != ALG_NULL:
+            pub.scheme_hash = r.u16()
+            if pub.scheme == ALG_ECDAA:
+                r.u16()  # count
+        pub.ecc_curve = r.u16()
+        pub.ecc_kdf = r.u16()
+        if pub.ecc_kdf != ALG_NULL:
+            r.u16()  # kdf hash
+        pub.ecc_x = r.tpm2b()
+        pub.ecc_y = r.tpm2b()
+    else:
+        raise TPMParseError(f"unsupported object type 0x{pub.type:04x}")
+    r.expect_end()
+    return pub
+
+
+def check_attestation_key(pub: PublicArea) -> list[str]:
+    """Return the reasons `pub` is NOT acceptable as an attestation key (empty list == acceptable).
+
+    A restricted signing key whose private part was generated inside the TPM and can never leave it is what
+    guarantees the TPM only signs structures it produced itself (TPM_GENERATED_VALUE)."""
+    problems = []
+    required = {OA_FIXED_TPM: "fixedTPM", OA_FIXED_PARENT: "fixedParent",
+                OA_SENSITIVE_DATA_ORIGIN: "sensitiveDataOrigin", OA_RESTRICTED: "restricted",
+                OA_SIGN_ENCRYPT: "sign"}
+    for bit, name in required.items():
+        if not pub.has(bit):
+            problems.append(f"AK lacks {name}")
+    if pub.has(OA_DECRYPT):
+        problems.append("AK must not be a decryption key")
+    if pub.type == ALG_RSA and pub.rsa_bits < 2048:
+        problems.append("RSA AK shorter than 2048 bits")
+    if pub.name_alg not in (ALG_SHA256, ALG_SHA384, ALG_SHA512):
+        problems.append("AK nameAlg weaker than SHA-256")
+    # The AK must carry a fixed signing scheme with a strong hash, so it can never sign SHA-1 quotes.
+    if pub.scheme not in (ALG_RSASSA, ALG_RSAPSS, ALG_ECDSA):
+        problems.append("AK has no fixed RSASSA/RSAPSS/ECDSA signing scheme")
+    elif pub.scheme_hash not in (ALG_SHA256, ALG_SHA384, ALG_SHA512):
+        problems.append("AK signing scheme uses a hash weaker than SHA-256")
+    return problems

@@ -1,0 +1,251 @@
+"""Read the dashboard's inputs. Runs unprivileged (in the GUI process); it only reads files that the root helper
+(or the attestation agent) wrote with world-readable permissions, plus the packaged game list and attestation config.
+
+Nothing here measures the platform. The status always comes from the policy engine run as root.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import stat
+from pathlib import Path
+from urllib.parse import urlparse
+
+from .model import AttestationConfig, Inputs
+
+# The TRUSTED status location is fixed (review PROTO-3): the root helper (tgos-status.service) writes it, and only a
+# root-owned file that nobody else can write, in a root-owned directory that nobody else can write, is labelled
+# 'Root status helper'. TGOS_RUN_DIR is honoured only behind the explicit testing flag (gather(env_run_dir=True),
+# --testing-env-run-dir): everything read that way is shown as UNTRUSTED test data and privileged actions are off.
+RUN_DIR = Path("/run/tgos")
+STATUS_SNAPSHOT = RUN_DIR / "status.json"
+ATTEST_RUN = RUN_DIR / "attest-last.json"
+TESTING_RUN_DIR_ENV = "TGOS_RUN_DIR"
+ATTESTATION_LATEST = Path("/var/lib/tgos/attestation/latest.json")
+ATTESTATION_CONF = Path("/etc/tgos/attestation.conf")
+# <root>/src/tgos/dashboard/sources.py -> <root>/data (same layout rule as tgos.policy.wellknown.DEFAULT_DIR)
+PACKAGE_DATA = Path(__file__).resolve().parents[3] / "data"
+GAMES_CANDIDATES = (
+    PACKAGE_DATA / "games" / "games.yaml",
+    Path("/usr/share/tgos/data/games/games.yaml"),
+    Path("/usr/share/tgos/games/games.yaml"),
+)
+MAX_JSON = 16 * 1024 * 1024
+
+
+def read_json(path: Path) -> tuple[dict | None, str]:
+    try:
+        st = path.stat()
+        if st.st_size > MAX_JSON:
+            return None, f"{path} is too large ({st.st_size} bytes)"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return None, f"{path} does not contain a JSON object"
+        return data, ""
+    except FileNotFoundError:
+        return None, ""
+    except PermissionError:
+        return None, f"{path} is not readable by this user"
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return None, f"{path}: {exc}"
+
+
+def _not_root_only(st: os.stat_result) -> str | None:
+    """Why a file or directory is not under root's sole control, or None."""
+    if st.st_uid != 0:
+        return f"owned by uid {st.st_uid}, not root"
+    if st.st_mode & 0o022:
+        return f"writable by group or others (mode {stat.S_IMODE(st.st_mode):04o})"
+    return None
+
+
+def read_root_json(path: Path) -> tuple[dict | None, str, str]:
+    """Read a JSON object that only root can have written (review PROTO-3). Returns (data, error, refusal): refusal is
+    non-empty - and data None - when the file or its directory is not root-owned, is writable by group/others, or the
+    file is not a regular file (a symlink is not followed). A missing file is (None, "", "")."""
+    directory = path.parent
+    try:
+        dst = os.lstat(directory)
+    except FileNotFoundError:
+        return None, "", ""
+    except OSError as exc:
+        return None, f"{directory}: {exc}", ""
+    why = "not a directory" if not stat.S_ISDIR(dst.st_mode) else _not_root_only(dst)
+    if why:
+        return None, "", f"{directory} is {why}"
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))
+    except FileNotFoundError:
+        return None, "", ""
+    except PermissionError:
+        return None, f"{path} is not readable by this user", ""
+    except OSError as exc:            # ELOOP: a symbolic link
+        return None, "", f"{path} cannot be opened safely ({exc.strerror or exc})"
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        why = "not a regular file" if not stat.S_ISREG(st.st_mode) else _not_root_only(st)
+        if why:
+            return None, "", f"{path} is {why}"
+        if st.st_size > MAX_JSON:
+            return None, f"{path} is too large ({st.st_size} bytes)", ""
+        raw = f.read(MAX_JSON + 1)
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return None, f"{path}: {exc}", ""
+    if not isinstance(data, dict):
+        return None, f"{path} does not contain a JSON object", ""
+    return data, "", ""
+
+
+def parse_attestation_conf(text: str, path: str = str(ATTESTATION_CONF)) -> AttestationConfig:
+    """KEY=VALUE lines (systemd EnvironmentFile compatible); '#' comments; keys case-insensitive.
+
+    VERIFIER_URL         http(s) URL of the attestation verifier
+    VERIFIER_PUBLIC_KEY  base64 Ed25519 public key of that verifier. REQUIRED for attestation: without it no result
+                         can be authenticated, so the dashboard never shows one as valid and does not offer the action
+    ALLOW_INSECURE_HTTP  yes = allow plain http:// to a non-loopback verifier (lab networks only)
+    """
+    cfg = AttestationConfig(path=path, present=True)
+    for n, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = re.match(r"^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$", line)
+        if not m:
+            cfg.problems.append(f"{path}:{n}: not a KEY=VALUE line")
+            continue
+        key, value = m.group(1).upper(), m.group(2).strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        if key == "VERIFIER_URL":
+            u = urlparse(value)
+            if u.scheme not in ("http", "https") or not u.netloc:
+                cfg.problems.append(f"{path}:{n}: VERIFIER_URL must be an http(s) URL")
+            else:
+                cfg.verifier_url = value
+        elif key == "VERIFIER_PUBLIC_KEY":
+            cfg.verifier_public_key = value or None
+        elif key == "ALLOW_INSECURE_HTTP":
+            cfg.allow_insecure_http = value.lower() in ("1", "yes", "true", "on")
+    return cfg
+
+
+def load_attestation_conf(path: Path = ATTESTATION_CONF) -> AttestationConfig:
+    try:
+        return parse_attestation_conf(path.read_text(encoding="utf-8"), str(path))
+    except FileNotFoundError:
+        return AttestationConfig(path=str(path), present=False)
+    except (OSError, UnicodeDecodeError) as exc:
+        return AttestationConfig(path=str(path), present=True, problems=[f"{path}: {exc}"])
+
+
+def find_games_file(explicit: str | None = None) -> Path | None:
+    if explicit:
+        return Path(explicit)
+    env = os.environ.get("TGOS_GAMES_FILE")
+    if env:
+        return Path(env)
+    for p in GAMES_CANDIDATES:
+        if p.exists():
+            return p
+    return None
+
+
+def load_games(explicit: str | None = None) -> tuple[dict | None, str, str]:
+    path = find_games_file(explicit)
+    if path is None:
+        where = ", ".join(str(p) for p in GAMES_CANDIDATES)
+        return None, "", f"Game list not installed (looked for {where})."
+    try:
+        import yaml
+    except ImportError:
+        return None, str(path), "PyYAML is not installed; cannot read the game list."
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None, str(path), f"Game list not found: {path}"
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+        return None, str(path), f"Game list unreadable: {exc}"
+    return data, str(path), ""
+
+
+def local_boot_id() -> str | None:
+    try:
+        return Path("/proc/sys/kernel/random/boot_id").read_text().strip() or None
+    except OSError:
+        return None
+
+
+def tgos_command() -> str:
+    import shutil
+    return shutil.which("tgos") or "/usr/bin/tgos"
+
+
+def pick_attestation(status: dict | None, latest: dict | None) -> tuple[dict | None, str]:
+    """The snapshot embeds the attestation the root helper read; the agent's latest.json may be newer (e.g. right after
+    `pkexec tgos attest`). Use whichever was issued later. Signatures are verified later, in the model."""
+    def issued(d):
+        try:
+            return float(d["result"]["issued_at"])
+        except (KeyError, TypeError, ValueError):
+            return -1.0
+    emb = status.get("last_attestation") if isinstance(status, dict) else None
+    emb = emb if isinstance(emb, dict) else None
+    if emb is None and latest is None:
+        return None, ""
+    if latest is not None and (emb is None or issued(latest) > issued(emb)):
+        return latest, str(ATTESTATION_LATEST)
+    return emb, "embedded in the status snapshot"
+
+
+def gather(status_file: str | None = None, games_file: str | None = None, attestation_file: str | None = None,
+           attestation_conf: str | None = None, status_override: dict | None = None,
+           status_override_source: str = "pkexec", env_run_dir: bool = False) -> Inputs:
+    """Collect every input. status_override is used for data obtained directly from `pkexec tgos status --json`.
+    env_run_dir (--testing-env-run-dir): read status.json / attest-last.json from $TGOS_RUN_DIR, shown as UNTRUSTED test
+    data (source 'testing'); without it TGOS_RUN_DIR is ignored and only the root helper's /run/tgos is read."""
+    from .actions import ATTEST_UNIT, STATUS_UNIT, mode_helper, unit_installed
+    inp = Inputs(tgos_command=tgos_command(), local_boot_id=local_boot_id(), mode_helper=mode_helper(),
+                 status_unit=unit_installed(STATUS_UNIT), attest_unit=unit_installed(ATTEST_UNIT))
+    env_dir = os.environ.get(TESTING_RUN_DIR_ENV) or ""
+    testing_dir = Path(env_dir) if (env_run_dir and env_dir) else None
+    if env_dir and testing_dir is None:
+        inp.source_notes.append(f"{TESTING_RUN_DIR_ENV} is set but ignored: the dashboard reads the root status helper's "
+                                f"{RUN_DIR} only (for development: --testing-env-run-dir, shown as untrusted).")
+    if status_override is not None:
+        inp.status, inp.status_source, inp.status_path = status_override, status_override_source, ""
+    elif status_file:
+        p = Path(status_file)
+        inp.status, err = read_json(p)
+        inp.status_source, inp.status_path = "file", str(p)
+        inp.status_error = err or ("" if inp.status is not None else f"{p} not found")
+    elif testing_dir is not None:
+        p = testing_dir / STATUS_SNAPSHOT.name
+        inp.status, err = read_json(p)
+        inp.status_source, inp.status_path = "testing", str(p)
+        inp.status_error = err or ("" if inp.status is not None else f"{p} not found")
+    else:
+        inp.status, err, refusal = read_root_json(STATUS_SNAPSHOT)
+        inp.status_path = str(STATUS_SNAPSHOT)
+        inp.status_source = "helper" if inp.status is not None else "none"
+        inp.status_error = err
+        if refusal:
+            inp.status_refused = (f"Refused the status snapshot: {refusal}. Only a snapshot written by root "
+                                  "(tgos-status.service) is shown; use Refresh to measure this machine again.")
+    if attestation_file:
+        latest, err = read_json(Path(attestation_file))
+        inp.attestation, inp.attestation_path, inp.attestation_error = latest, attestation_file, err
+    else:
+        latest, err = (None, "") if status_file else read_json(ATTESTATION_LATEST)
+        inp.attestation, inp.attestation_path = pick_attestation(inp.status, latest)
+        inp.attestation_error = err if inp.attestation is None else ""
+    if testing_dir is not None and not status_file:
+        inp.attest_run, _ = read_json(testing_dir / ATTEST_RUN.name)
+    elif not status_file:
+        run, _, _ = read_root_json(ATTEST_RUN)
+        inp.attest_run = run
+    inp.config = load_attestation_conf(Path(attestation_conf) if attestation_conf else ATTESTATION_CONF)
+    inp.games, inp.games_path, inp.games_error = load_games(games_file)
+    return inp

@@ -1,0 +1,14 @@
+# 2026-12-04T04:18:43Z tgos 0.1.1, service.py sha256 31a781e1ebf00d04
+# verifier unit r3review-protocol-verifier pid 10060, MemoryMax=4294967296 (4 GiB), default --max-connections 16
+body: 33554304 bytes (32.0 MiB) JSON array of nested empty lists (depth 32)
+before        : VmHWM:  35504 kB VmRSS:  35504 kB | /healthz -> HTTP/1.0 200 OK
+1 request     : HTTP/1.0 400 Bad Request {"error": "request body must be a JSON object"} (4.8s)
+after 1       : VmHWM: 1643800 kB VmRSS:  38100 kB | /healthz -> HTTP/1.0 200 OK
+concurrent c0 : HTTP/1.0 400 Bad Request {"error": "request body must be a JSON object"} (3.8s)
+concurrent c1 : HTTP/1.0 400 Bad Request {"error": "request body must be a JSON object"} (25.6s)
+concurrent c2 : HTTP/1.0 400 Bad Request {"error": "request body must be a JSON object"} (22.1s)
+concurrent c3 : HTTP/1.0 400 Bad Request {"error": "request body must be a JSON object"} (22.0s)
+after 4 at once: VmHWM: 3316760 kB VmRSS: 173888 kB | /healthz -> HTTP/1.0 200 OK
+# unit state after the test:
+ActiveState=active SubState=running MainPID=10060 Result=success 
+# cleaned up: unit stopped/reset, state dir removed

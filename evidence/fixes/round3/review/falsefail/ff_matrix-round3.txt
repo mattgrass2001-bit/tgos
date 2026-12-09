@@ -1,0 +1,97 @@
+Fri Dec  4 04:42:53 AM UTC 2026
+tgos imported from /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/src/tgos (checks.py 8f19607b1d91, measured.py 4a9c331d3e5c)
+base vector tgos-dev-protected: Calling #20, PCR7 separator #9, db authority #29, SbatLevel #34, MokListTrusted #35, PCR 4 apps shim #31 GRUB #37 kernel #89, PCI ROM driver #14
+--- C0 control: genuine tgos-dev-protected
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+--- C1 control: genuine tgos-dev-general (General mode, expected not_met)
+    VERDICT not_met  failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']  seal=ok quote_ok=True
+    IO-1 fail: [measured] intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - '' is not TPM-bound); [measured] passthrough not explicitly disabled (iommu.passthrough=0) on measured command line.
+--- P1 firmware UI visited before booting TGOS (OVMF: ESC/F2, 'systemctl reboot --firmware-setup' or GRUB 'UEFI Firmware Settings', then Continue/Boot Manager): UiApp in PCR 4 before 'Calling'
+    VERDICT not_met  failing=['MB-2', 'K-1'] unverified=[]  seal=ok quote_ok=True
+    MB-2 fail: event-log structure shows post-boot PCR extension or an ambiguous boot: #21: firmware action 'Calling EFI Application from Boot Option' in PCR 4 after the first boot application (#20) - a boot application returned to the firmware and another boot attempt followed (or PCR 4 was extended after boot): the chain that started the kernel is ambiguous; PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#32: Authenticode SHA-256 9d5c
+    K-1 fail: unknown first-stage boot application (PCR 4 #20: Authenticode SHA-256 930deaf55c08327b..., logged as 'Fv(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)') - not a Microsoft-signed shim build in the reference allowlist (16 builds); it ran before the allowlisted Fedora 45 shim-x64 16.1-7 shim (#32), which nothing may precede; event-log anomalies (see MB-2); boot path: second PCR 4 boot application (#32: Authenticode SHA-256 9d5c8223265f3119..., logged as 'Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\EFI\fedora\shimx64.efi') is not an allowlisted GRUB build (2 buil
+--- P2 control: first boot option failed to load (stale entry / no media / PXE timeout), nothing measured: Calling, Returning, Calling, shim
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+--- P3 first boot option's application ran and returned (e.g. removable media loader that exits), then the TGOS entry: Calling, X, Returning, Calling, shim
+    VERDICT not_met  failing=['MB-2', 'K-1'] unverified=[]  seal=ok quote_ok=True
+    MB-2 fail: event-log structure shows post-boot PCR extension or an ambiguous boot: #30: firmware action 'Returning from EFI Application from Boot Option' in PCR 4 after the first boot application (#29) - a boot application returned to the firmware and another boot attempt followed (or PCR 4 was extended after boot): the chain that started the kernel is ambiguous; #31: firmware action 'Calling EFI Application from Boot Option' in PCR 4 after the first boot application (#29) - a boot application returned to the firmware and another boot attempt followed (or PCR 4 was extended after boot): the chain that st
+    K-1 fail: unknown first-stage boot application (PCR 4 #29: Authenticode SHA-256 eb6e53719bafa43a..., logged as '\EFI\BOOT\BOOTX64.EFI') - not a Microsoft-signed shim build in the reference allowlist (16 builds); it ran before the allowlisted Fedora 45 shim-x64 16.1-7 shim (#34), which nothing may precede; event-log anomalies (see MB-2); boot path: second PCR 4 boot application (#34: Authenticode SHA-256 9d5c8223265f3119..., logged as 'Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\EFI\fedora\shimx64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel or U
+--- P4 EV_OMIT_BOOT_DEVICE_EVENTS (PFP) in PCR 4 instead of the boot-attempt actions
+    VERDICT not_met  failing=['MB-2', 'K-1'] unverified=[]  seal=ok quote_ok=True
+    MB-2 fail: event-log structure shows post-boot PCR extension or an ambiguous boot: #21: firmware action 'Calling EFI Application from Boot Option' in PCR 4 after the first boot application (#20) - a boot application returned to the firmware and another boot attempt followed (or PCR 4 was extended after boot): the chain that started the kernel is ambiguous; PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#32: Authenticode SHA-256 9d5c
+    K-1 fail: unknown first-stage boot application (PCR 4 #20: Authenticode SHA-256 b3566b8752d884bb..., logged as 'EV_OMIT_BOOT_DEVICE_EVENTS') - not a Microsoft-signed shim build in the reference allowlist (16 builds); it ran before the allowlisted Fedora 45 shim-x64 16.1-7 shim (#32), which nothing may precede; event-log anomalies (see MB-2); boot path: second PCR 4 boot application (#32: Authenticode SHA-256 9d5c8223265f3119..., logged as 'Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\EFI\fedora\shimx64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel
+--- P5 pending MOK request (e.g. mokutil --import of an already-enrolled key, mokutil --timeout/--trust-mok request) and MokManager timed out / 'Continue boot': shim, MokManager, GRUB, kernel
+    VERDICT not_met  failing=['MB-2', 'K-1'] unverified=[]  seal=ok quote_ok=True
+    MB-2 fail: PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#37: Authenticode SHA-256 53a2e1d5bd1cd3d7..., logged as '\EFI\fedora\mmx64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel or UKI that shim started directly (UEFI boot entry with LoadOptions, GRUB skipped) is measured here, and measurements appended after boot can never take this place
+    K-1 fail: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 53a2e1d5bd1cd3d7..., logged as '\EFI\fedora\mmx64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel or UKI that shim started directly (UEFI boot entry with LoadOptions, GRUB skipped) is measured here, and measurements appended after boot can never take this place.
+--- S1 PFP 1.06 SPDM device policy event (EV_EFI_SPDM_DEVICE_POLICY) in PCR 7
+    VERDICT not_met  failing=['MB-2', 'SB-2', 'K-1'] unverified=[]  seal=ok quote_ok=True
+    MB-2 fail: event-log structure shows post-boot PCR extension or an ambiguous boot: #9: event type 0x800000e3 in PCR 7, which its boot component never logs (relabelled event?)
+    SB-2 fail: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel). PCR 7 events the policy cannot evaluate (#9 0x800000e3): an authority may be hidden behind a relabelled event type.
+    K-1 fail: PCR 7 events that cannot be evaluated (#9 0x800000e3); event-log anomalies (see MB-2).
+--- S3 control: GPU option ROM verified by 'Microsoft Option ROM UEFI CA 2023' during PCI enumeration (authority logged before BDS)
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+    SB-2 warn: Authorities used (PCR 7): db: Microsoft Option ROM UEFI CA 2023 (option-ROM signing CA); db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel). Option-ROM authorities verified a device option ROM (e.g. a GPU GOP driver), not the boot chain, and are not counted; Epic has not said whether it accepts them (research/R1, open question 8).
+--- S4 firmware logs EV_EFI_ACTION 'DMA Protection Disabled' in PCR 7 (VT-d/AMD-Vi on, firmware pre-boot / Kernel DMA Protection setting off)
+    VERDICT not_met  failing=['IO-1'] unverified=[]  seal=ok quote_ok=True
+    IO-1 fail: [measured] the firmware measured 'DMA Protection Disabled' into PCR 7 (#9): VT-d/AMD-Vi or its DMA protection is disabled or lowered in firmware on this boot.
+--- M1 shim logs MokPolicy (present only when the MokPolicy variable is set) after MokListTrusted
+    VERDICT not_met  failing=['MB-2', 'K-1'] unverified=[]  seal=ok quote_ok=True
+    MB-2 fail: event-log structure shows post-boot PCR extension or an ambiguous boot: #36: extra PCR 14 measurement 'MokPolicy' after shim's MokList/MokListX/MokListTrusted (post-boot PCR 14 extension?) - the positional measurements are authoritative
+    K-1 fail: event-log anomalies (see MB-2).
+--- G1 ESP holds a newer Fedora-signed GRUB build than the allowlist (rollback after an update, rebase from a newer Bazzite, or an ESP shared with another Fedora install; bootupd never downgrades)
+    VERDICT not_met  failing=['MB-2', 'K-1'] unverified=[]  seal=ok quote_ok=True
+    MB-2 fail: PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#37: Authenticode SHA-256 537c811dceb1c34d..., logged as '\EFI\fedora\grubx64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel or UKI that shim started directly (UEFI boot entry with LoadOptions, GRUB skipped) is measured here, and measurements appended after boot can never take this place
+    K-1 fail: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 537c811dceb1c34d..., logged as '\EFI\fedora\grubx64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel or UKI that shim started directly (UEFI boot entry with LoadOptions, GRUB skipped) is measured here, and measurements appended after boot can never take this place.
+--- K1 initcall_blacklist=acpi_cpufreq_init (old amd-pstate advice)
+    VERDICT not_met  failing=['MB-2'] unverified=[]  seal=ok quote_ok=True
+    MB-2 fail: protected boot command line not clean: initcall_blacklist=acpi_cpufreq_init: the protected entry never blacklists initcalls (a blacklisted initcall can keep a security subsystem or the TPM driver from initialising)
+    K-6 fail: initcall_blacklist=acpi_cpufreq_init: the protected entry never blacklists initcalls (a blacklisted initcall can keep a security subsystem or the TPM driver from initialising)
+--- K2 initcall_blacklist=simpledrm_platform_driver_init (old NVIDIA/simpledrm advice)
+    VERDICT not_met  failing=['MB-2'] unverified=[]  seal=ok quote_ok=True
+    MB-2 fail: protected boot command line not clean: initcall_blacklist=simpledrm_platform_driver_init: the protected entry never blacklists initcalls (a blacklisted initcall can keep a security subsystem or the TPM driver from initialising)
+    K-6 fail: initcall_blacklist=simpledrm_platform_driver_init: the protected entry never blacklists initcalls (a blacklisted initcall can keep a security subsystem or the TPM driver from initialising)
+--- K3 ima_hash=SHA256 (invalid spelling: match_string() is case-sensitive, the kernel keeps sha256)
+    VERDICT not_met  failing=['MB-2'] unverified=[]  seal=ok quote_ok=True
+    MB-2 fail: protected boot command line not clean: ima_hash=SHA256: IMA's boot_aggregate is no longer a SHA-256/384/512 digest of PCR 0-9 (in the SHA-1 bank it covers PCR 0-7 only, so PCR 8/9 are not sealed)
+    K-6 fail: ima_hash=SHA256: IMA's boot_aggregate is no longer a SHA-256/384/512 digest of PCR 0-9 (in the SHA-1 bank it covers PCR 0-7 only, so PCR 8/9 are not sealed)
+--- K4 control: bazzite-hardware-setup kargs (handheld/Framework/OneXFly/Slide/TSC fixes)
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+--- K5 control: LUKS + NVIDIA + quiet boot kargs
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+--- K6 amd_iommu=on (no-op on Linux: 'Unknown option'; common in VFIO guides)
+    VERDICT not_met  failing=['IO-1'] unverified=[]  seal=ok quote_ok=True
+    IO-1 fail: [measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case): amd_iommu=on (the kernel matches comma-list elements by prefix: 'iommu=pt,' is passthrough, 'intel_iommu=offline' is off; booleans must be plain words that every kernel version reads the same way).
+--- K7 control: mitigations=off (TGOS-only K-6, not an EAC v2 check)
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+    K-6 fail: mitigations=off: disables CPU side-channel mitigations (cross-process data leakage)
+--- T1 control: SHA-1 + SHA-256 + SHA-384 banks allocated [{'recomputed': 67, 'placeholder': 30}]
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+--- T2 control: SHA-256 bank only (SHA-1 bank disabled in firmware) [{'recomputed': 67, 'placeholder': 30}]
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+--- T3 control: SHA-1 + SHA-256 + SHA-384 + SM3_256 banks (Intel PTT, all banks) [{'recomputed': 67, 'placeholder': 30}]
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+
+=== summary (EAC v2 rows not 'pass')
+C0   met_on_virtual_tpm     TPM-1
+C1   not_met                TPM-1, K-2, K-3, K-4, K-5, IO-1
+P1   not_met                TPM-1, MB-2, K-1
+P2   met_on_virtual_tpm     TPM-1
+P3   not_met                TPM-1, MB-2, K-1
+P4   not_met                TPM-1, MB-2, K-1
+P5   not_met                TPM-1, MB-2, K-1
+S1   not_met                TPM-1, MB-2, SB-2, K-1
+S3   met_on_virtual_tpm     TPM-1, SB-2
+S4   not_met                TPM-1, IO-1
+M1   not_met                TPM-1, MB-2, K-1
+G1   not_met                TPM-1, MB-2, K-1
+K1   not_met                TPM-1, MB-2
+K2   not_met                TPM-1, MB-2
+K3   not_met                TPM-1, MB-2
+K4   met_on_virtual_tpm     TPM-1
+K5   met_on_virtual_tpm     TPM-1
+K6   not_met                TPM-1, IO-1
+K7   met_on_virtual_tpm     TPM-1
+T1   met_on_virtual_tpm     TPM-1
+T2   met_on_virtual_tpm     TPM-1
+T3   met_on_virtual_tpm     TPM-1

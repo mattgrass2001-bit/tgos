@@ -1,0 +1,95 @@
+# TGOS image build (2026-12-08T13:31:56Z, lab/image-build.sh)
+tag:               localhost/tgos-nvidia:0.1.4
+image id:          4a884c8755de148cdda2f50f9a408820888377466a0a195f72f5482aaafcfd71
+manifest digest:   sha256:20557eb1d2dcd0cd40a4c120809d8ab9e82bac8a6036a1809a90f4b0611d87b3
+size (bytes):      12606787943
+build seconds:     36
+base image:        ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89 (Bazzite 45.20261125, created 2026-11-25T15:40:48Z)
+tgos version:      0.1.4   image version: 45.20261125-tgos.0.1.4   build id: dev-20261208
+SOURCE_DATE_EPOCH: 1795621248 (--rewrite-timestamp)
+context digest:    00e38412c42a4de0a4065e5d946b63418ca205154104f2e4ee0a80997ff1a91f (sha256 of the sorted per-file sha256 list, /srv/tgos-lab/build/ctx.sha256)
+podman:            podman version 6.2.1
+
+## layers (newest first)
+edc855ef547c 0B /bin/sh -c #(nop) LABEL org.opencontainers...
+<missing> 1.02kB |10 BASE_DIGEST=sha256:98a6a6a31670cbfa005...
+1598bcb3d337 4.11MB |10 BASE_DIGEST=sha256:98a6a6a31670cbfa005...
+b69d47e20c1e 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+<missing> 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+<missing> 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+
+## labels
+containers.bootc=1
+io.artifacthub.package.logo-url=
+io.artifacthub.package.readme-url=
+io.buildah.version=1.42.1
+io.tgos.base.bazzite-revision=b42cdec64f91b8218ff710724099cce6245805e0
+io.tgos.base.bazzite-version=45.20261125
+io.tgos.base.image=ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+io.tgos.protected-kargs=/usr/lib/bootc/kargs.d/10-tgos-protected.toml
+io.tgos.variant=nvidia-open
+io.tgos.version=0.1.4
+org.opencontainers.image.base.digest=sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+org.opencontainers.image.base.name=ghcr.io/ublue-os/bazzite-nvidia-open
+org.opencontainers.image.created=2026-11-25T15:40:48Z
+org.opencontainers.image.description=TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware.
+org.opencontainers.image.documentation=/usr/share/doc/tgos/image-README.md
+org.opencontainers.image.licenses=Apache-2.0
+org.opencontainers.image.revision=dev-20261208
+org.opencontainers.image.source=
+org.opencontainers.image.title=TGOS
+org.opencontainers.image.url=
+org.opencontainers.image.vendor=TGOS project (based on Bazzite by Universal Blue)
+org.opencontainers.image.version=45.20261125-tgos.0.1.4
+ostree.bootable=true
+ostree.linux=7.3.5-ogc3.1.fc45.x86_64
+quay.expires-after=
+rpmostree.inputhash=
+version=45.20261125-tgos.0.1.4
+
+## build log (tail, without the per-file install trace)
++ TGOS_BIN=/usr/bin/tgos
++ bash /ctx/packaging/dashboard/install.sh /
+running packaging hook /ctx/packaging/dashboard/install.sh
+tgos-dashboard: installed into / (prefix /usr, helper /usr/libexec/tgos/tgos-dashboard-helper, tgos CLI /usr/bin/tgos)
++ shopt -u nullglob
++ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
++ /usr/bin/tgos --version
+0.1.4
++ /usr/bin/tgos bootentries --help
++ /usr/bin/tgos mode --help
++ bash -n /usr/libexec/tgos/tgos-protected-hardening
++ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/bin/tgos
++ python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-mode
++ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/bin/tgos
++ python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-mok-check
++ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/bin/tgos
++ python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-protected-sysctl
++ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/bin/tgos
++ python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/bin/tgos
++ /usr/libexec/tgos/tgos-mode --bogus
++ python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.policy.wellknown import WellKnownKeys; print(len(WellKnownKeys.load().keys), "well-known keys")'
+13 well-known keys
+++ boot_path_digest
+++ find /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot -xdev -type f
+++ LC_ALL=C
+++ sort
+++ xargs -r sha256sum
+++ sha256sum
+++ cut '-d ' -f1
++ BOOT_AFTER=91e41ef9eed13c4179ca67b75762892c9d27d6bd484b2964463e25d4719416f4
++ echo 'boot path digest before=91e41ef9eed13c4179ca67b75762892c9d27d6bd484b2964463e25d4719416f4 after=91e41ef9eed13c4179ca67b75762892c9d27d6bd484b2964463e25d4719416f4'
++ tee /usr/share/tgos/build/boot-path-digest.txt
+boot path digest before=91e41ef9eed13c4179ca67b75762892c9d27d6bd484b2964463e25d4719416f4 after=91e41ef9eed13c4179ca67b75762892c9d27d6bd484b2964463e25d4719416f4
++ [[ 91e41ef9eed13c4179ca67b75762892c9d27d6bd484b2964463e25d4719416f4 == 91e41ef9eed13c4179ca67b75762892c9d27d6bd484b2964463e25d4719416f4 ]]
++ rm -rf '/var/tmp/*' /var/cache/dnf '/var/log/dnf*' '/var/lib/dnf/history*'
+--> 1598bcb3d337
+[2/2] STEP 13/14: RUN bootc container lint
+Checks passed: 14
+Checks skipped: 1
+--> edc855ef547c
+[2/2] STEP 14/14: LABEL org.opencontainers.image.title="TGOS"       org.opencontainers.image.description="TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware."       org.opencontainers.image.version="${TGOS_IMAGE_VERSI
+[2/2] COMMIT localhost/tgos-nvidia:0.1.4
+--> 4a884c8755de
+Successfully tagged localhost/tgos-nvidia:0.1.4
+4a884c8755de148cdda2f50f9a408820888377466a0a195f72f5482aaafcfd71

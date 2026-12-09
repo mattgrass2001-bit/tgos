@@ -1,0 +1,315 @@
+"""tgos command line: local status, remote attestation, development verifier."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+from . import __version__
+
+SYMBOL = {"pass": "PASS", "fail": "FAIL", "warn": "WARN", "unknown": "????", "n/a": " n/a"}
+
+
+def _print_checks(checks: list[dict], verdict: dict, header: str) -> None:
+    print(header)
+    for c in checks:
+        print(f"  [{SYMBOL.get(c['status'], c['status'])}] {c['id']:6} {c['title']}  ({c['basis']})")
+        print(f"           {c['detail']}")
+        if c["status"] in ("fail", "warn") and c.get("remediation"):
+            print(f"           -> {c['remediation']}")
+    print(f"\nEAC Linux v2 platform requirements: {verdict['state'].upper()}"
+          + (f"  failing: {', '.join(verdict['failing'])}" if verdict["failing"] else ""))
+    print(f"  {verdict['note']}")
+
+
+# Exit codes (documented in docs/protected-gaming-mode.md): 0 met, 1 not met, 2 error, 3 met only on a virtual TPM,
+# 4 insufficient privilege, 5 result NOT authenticated (no pinned verifier key: never authoritative, whatever verdict
+# it carries). Verdict exit codes always come with complete output. `tgos verify-result`: 0 valid for the pinned key
+# (and every --challenge/--expect-* matches), 1 invalid/expired/mismatch, 2 unreadable input, 5 no key pinned.
+EXIT = {"met": 0, "not_met": 1, "met_on_virtual_tpm": 3}
+EXIT_ERROR, EXIT_PRIVILEGE, EXIT_UNAUTHENTICATED = 2, 4, 5
+UNAUTHENTICATED_BANNER = ("UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY "
+                          "in /etc/tgos/attestation.conf). Anyone able to answer for the verifier could have produced it; "
+                          "it is NOT authoritative, whatever verdict it shows (exit code 5).")
+
+
+def _latest_path() -> Path:
+    from .agent.agent import latest_path
+    return Path(str(latest_path()))
+
+
+def _load_last_attestation() -> tuple[dict | None, str]:
+    latest = _latest_path()
+    if not latest.exists():
+        return None, ""
+    try:
+        data = json.loads(latest.read_text())
+        data["result"]["verdicts"]["eac_linux_v2_platform_requirements"]["state"]  # noqa: B018 - shape check
+        return data, ""
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return None, f"last attestation unreadable ({exc.__class__.__name__})"
+
+
+def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | None, now: float | None = None) -> dict:
+    """How far the saved result can be relied on HERE: its signature re-checked with the pinned key (the agent's own
+    annotations are unsigned and never trusted), whether the agent recorded it during this boot (agent-10), and its
+    signed lifetime (review PROTO-2: a result without a valid expires_at is never current). `current` is true only for
+    an authenticated result of this boot (or of an unknown boot) within its lifetime."""
+    from .verifier.service import result_lifetime, verify_result_signature
+
+    if not pinned_key:
+        auth, text = None, "UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative"
+    elif verify_result_signature(att, pinned_key):
+        auth, text = True, "authenticated with the pinned verifier key"
+    else:
+        auth, text = False, "SIGNATURE DOES NOT VERIFY with the pinned VERIFIER_PUBLIC_KEY: ignore this result"
+    rec = att.get("boot_id") if isinstance(att.get("boot_id"), str) else None
+    if rec and boot_id:
+        same = rec == boot_id
+        boot_text = "recorded during this boot" if same else f"FROM AN EARLIER BOOT (boot_id {rec}, this boot {boot_id})"
+    else:
+        same, boot_text = None, "boot unknown: no boot_id recorded, may be from an earlier boot"
+    lifetime, lifetime_text = result_lifetime(att.get("result"), now)
+    if lifetime != "valid":
+        lifetime_text = "NOT CURRENT: " + lifetime_text
+    return {"authenticated": auth, "signature": text, "same_boot": same, "boot": boot_text,
+            "boot_id": rec, "current_boot_id": boot_id, "lifetime": lifetime, "lifetime_text": lifetime_text,
+            "current": bool(auth and same is not False and lifetime == "valid")}
+
+
+def cmd_status(args) -> int:
+    from .policy.checks import eac_v2_verdict, evaluate
+    from .policy.wellknown import WellKnownKeys
+    from .status import collectors
+
+    if hasattr(os, "geteuid") and os.geteuid() != 0:
+        # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
+        # made-up evidence (review agent-6).
+        print("tgos status must run as root (it reads the TPM event log and EFI variables). Use sudo, or the "
+              "TGOS Security dashboard.", file=sys.stderr)
+        return EXIT_PRIVILEGE
+    rt = collectors.collect_runtime()
+    local = collectors.collect_local_measured_boot()
+    checks = evaluate(local.measured, rt, WellKnownKeys.load(), local.context)
+    verdict = eac_v2_verdict(checks)
+    attestation, att_problem = _load_last_attestation()
+    att_check = None
+    if attestation:
+        from .agent.agent import _config, current_boot_id
+        att_check = describe_last_attestation(attestation, _config().get("VERIFIER_PUBLIC_KEY") or None,
+                                              current_boot_id())
+    if args.json:
+        print(json.dumps({"checks": [c.to_dict() for c in checks], "verdict": verdict,
+                          "last_attestation": attestation, "last_attestation_check": att_check,
+                          "last_attestation_problem": att_problem or None}, indent=2))
+    else:
+        _print_checks([c.to_dict() for c in checks], verdict,
+                      f"TGOS platform status (local measurements; kernel {rt.kernel_release}, virt={rt.virtualization})")
+        if attestation:
+            r = attestation["result"]
+            print(f"\nLast remote attestation (saved; {att_check['boot']}): "
+                  f"{r['verdicts']['eac_linux_v2_platform_requirements']['state']} "
+                  f"- {att_check['signature']} - {att_check['lifetime_text']} "
+                  f"(TPM trust: {r['verdicts'].get('hardware_trust')}, verifier {r.get('verifier', {}).get('name')} "
+                  f"{r.get('verifier', {}).get('mode')}, issued_at {r.get('issued_at')})")
+        elif att_problem:
+            print(f"\n{att_problem}")
+    return EXIT.get(verdict["state"], 1)
+
+
+def cmd_attest(args) -> int:
+    from .agent.agent import AgentError, attest
+
+    try:
+        challenge = bytes.fromhex(args.challenge) if args.challenge else None
+        signed = attest(args.verifier, pinned_key=args.verifier_key, challenge=challenge,
+                        allow_insecure_http=True if args.allow_insecure_http else None)
+    except (AgentError, ValueError, OSError) as exc:
+        print(f"attestation failed: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    r = signed["result"]
+    authenticated = signed.get("agent_check") == "authenticated"
+    if args.json:
+        print(json.dumps(signed, indent=2))
+        if not authenticated:
+            print(UNAUTHENTICATED_BANNER, file=sys.stderr)
+    else:
+        if not authenticated:
+            print(UNAUTHENTICATED_BANNER + "\n")
+        _print_checks(r["checks"], r["verdicts"]["eac_linux_v2_platform_requirements"],
+                      f"Remote attestation by {r['verifier']['name']} ({r['verifier']['mode']}) — TPM trust: {r['platform']['tpm_trust']}"
+                      + ("" if authenticated else "  [UNAUTHENTICATED]"))
+        if not authenticated:
+            print("\n" + UNAUTHENTICATED_BANNER)
+        print(f"\n{r['disclaimer']}")
+    if not authenticated:
+        return EXIT_UNAUTHENTICATED
+    return EXIT.get(r["verdicts"]["eac_linux_v2_platform_requirements"]["state"], 1)
+
+
+def cmd_verifier(args) -> int:
+    from .policy.wellknown import WellKnownKeys
+    from .tpm.ekcert import TrustStore
+    from .verifier.service import Verifier, serve
+
+    store = TrustStore()
+    for p in args.trust_virtual or []:
+        store.add_file(Path(p), "virtual")
+    for p in args.trust_virtual_intermediate or []:
+        store.add_file(Path(p), "virtual", as_intermediate=True)
+    for d in args.trust_physical_dir or []:
+        store.add_dir(Path(d), "physical")
+    for d in args.physical_intermediates_dir or []:
+        skipped = store.add_dir(Path(d), "physical", as_intermediate=True)
+        if skipped:
+            print(f"[verifier] {len(skipped)} intermediates in {d} not usable (non-strict encoding and not pinned, or "
+                  "not verifiable); chains through them fail closed", flush=True)
+            for item in skipped:
+                print(f"[verifier]   {item[:200]}", flush=True)
+    # FF3-2: hash-pinned non-strict intermediates are used only after their signature over the original TBS bytes
+    # verified with a configured anchor (verify_lenient runs again here in case anchors were added after them).
+    store.verify_lenient()
+    for li in store.lenient_intermediates:
+        print(f"[verifier] pinned non-strict intermediate {li.label} ({li.subject}): "
+              + (f"usable, signature verified over its original TBS bytes with {li.verified_by.label}" if li.verified_by
+                 else f"NOT used ({li.problem}); chains through it fail closed"), flush=True)
+    v = Verifier(store, WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load(),
+                 Path(args.state), require_physical=args.require_physical,
+                 qualified_signer=args.qualified_signer_check, max_connections=args.max_connections,
+                 max_appraisals=args.max_appraisals, max_open_sessions=args.max_open_sessions,
+                 # Per client address (P-SESS). The defaults follow the global limits: a fixed default at or above a
+                 # lowered --max-connections or --max-open-sessions would switch the per-address limit off.
+                 max_sessions_per_client=(max(1, args.max_open_sessions // 16) if args.max_sessions_per_client is None
+                                          else args.max_sessions_per_client),
+                 max_connections_per_client=(max(1, args.max_connections // 2) if args.max_connections_per_client is None
+                                             else args.max_connections_per_client))
+    serve(v, args.host, args.port)
+    return 0
+
+
+def cmd_verify_result(args) -> int:
+    import base64
+    import time
+
+    from .agent.agent import _config
+    from .verifier.service import result_lifetime, verify_result_signature
+
+    try:
+        signed = json.loads(Path(args.file).read_text())
+        if not isinstance(signed, dict) or not isinstance(signed.get("result"), dict):
+            raise ValueError("not a signed attestation result")
+        want_challenge = base64.b64encode(bytes.fromhex(args.challenge)).decode() if args.challenge else None
+    except (OSError, ValueError) as exc:
+        print(f"cannot check {args.file}: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    pinned = args.public_key or _config().get("VERIFIER_PUBLIC_KEY")
+    if not pinned:
+        # A result can be re-signed by anyone who embeds their own key (review verifier-4/agent-3).
+        consistent = verify_result_signature(signed)
+        print("UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is "
+              f"only {'consistent with' if consistent else 'NOT EVEN consistent with'} the key embedded in the file.")
+        return EXIT_UNAUTHENTICATED
+    if not verify_result_signature(signed, pinned):
+        print("SIGNATURE INVALID for the pinned verifier key")
+        return 1
+    r = signed["result"]
+    subject = r.get("subject") if isinstance(r.get("subject"), dict) else {}
+    problems = []
+    # PROTO-2: a missing or invalid expires_at is a failure, never "valid forever" (results of older TGOS verifiers
+    # carry none); an expired result fails as before.
+    lifetime, lifetime_text = result_lifetime(r, time.time())
+    if lifetime == "expired":
+        problems.append(f"the result {lifetime_text}")
+    elif lifetime != "valid":
+        problems.append(f"the result is not current: {lifetime_text}")
+    if want_challenge is not None and r.get("relying_party_challenge") != want_challenge:
+        problems.append(f"relying-party challenge mismatch (result carries {r.get('relying_party_challenge')!r})")
+    for flag, key in (("expect_ak_name", "ak_name"), ("expect_ek_pseudonym", "ek_pseudonym")):
+        want = getattr(args, flag)
+        if want and str(subject.get(key, "")).lower() != want.strip().lower():
+            problems.append(f"subject.{key} is {subject.get(key)!r}, expected {want.strip().lower()!r}")
+    if problems:
+        print("signature valid (pinned key) but " + "; ".join(problems))
+        return 1
+    checked = [n for n, v in (("challenge", want_challenge), ("AK name", args.expect_ak_name),
+                              ("EK pseudonym", args.expect_ek_pseudonym)) if v]
+    print("signature valid (pinned verifier key)" + (f"; {', '.join(checked)} as expected" if checked else "")
+          + f"; {lifetime_text}")
+    return 0
+
+
+def cmd_mode(args) -> int:
+    from .mode import cli_main
+
+    return cli_main(args)
+
+
+def cmd_bootentries(args) -> int:
+    from .bootentries import cli_main
+
+    return cli_main(args)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="tgos", description="TGOS platform integrity tooling")
+    p.add_argument("--version", action="version", version=__version__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("status", help="evaluate this machine from local measurements")
+    s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_status)
+    s = sub.add_parser("attest", help="attest this machine to a verifier",
+                       epilog="Exit codes: 0 met, 1 not met, 2 error/refused, 3 met only on a virtual TPM, "
+                              "5 result not authenticated (no pinned verifier key).")
+    s.add_argument("--verifier", required=True); s.add_argument("--json", action="store_true")
+    s.add_argument("--verifier-key", help="pin the verifier's Ed25519 public key (base64); default VERIFIER_PUBLIC_KEY in "
+                                          "/etc/tgos/attestation.conf. Without a pinned key the result is never authoritative (exit 5)")
+    s.add_argument("--challenge", help="relying-party challenge, hex (8-64 bytes), bound into the quote nonce")
+    s.add_argument("--allow-insecure-http", action="store_true",
+                   help="allow plain http:// to a non-loopback verifier (lab networks only: the EK certificate and event "
+                        "log cross the network in clear); default ALLOW_INSECURE_HTTP in /etc/tgos/attestation.conf")
+    s.set_defaults(fn=cmd_attest)
+    s = sub.add_parser("verifier", help="run the development verifier")
+    s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8080)
+    s.add_argument("--state", default="/var/lib/tgos-verifier"); s.add_argument("--wellknown")
+    s.add_argument("--trust-virtual", action="append", help="PEM root for virtual (lab) TPMs")
+    s.add_argument("--trust-virtual-intermediate", action="append")
+    s.add_argument("--trust-physical-dir", action="append", help="directory of TPM manufacturer root CAs (e.g. data/tpm-roots/physical)")
+    s.add_argument("--physical-intermediates-dir", action="append", help="directory of TPM manufacturer intermediate CAs (e.g. data/tpm-roots/intermediates)")
+    s.add_argument("--require-physical", action="store_true")
+    s.add_argument("--qualified-signer-check", choices=("enforce", "report"), default="enforce",
+                   help="enforce (default): a quote whose qualifiedSigner is not the AK's qualified name under the EK fails")
+    s.add_argument("--max-connections", type=int, default=16,
+                   help="concurrent connections served; more are answered 503 at once (default 16)")
+    s.add_argument("--max-appraisals", type=int, default=2,
+                   help="evidence bodies parsed and appraised at once; others wait up to 60 s, then 503 (default 2)")
+    s.add_argument("--max-open-sessions", type=int, default=1024,
+                   help="sessions created but not yet used or expired; more are answered 503 (default 1024)")
+    s.add_argument("--max-sessions-per-client", type=int,
+                   help="open sessions per client address (all of 127.0.0.0/8 counts as one); more are answered 429 "
+                        "(default 1/16 of --max-open-sessions, so 64). Behind a reverse proxy every client has the "
+                        "proxy's address: set it to --max-open-sessions there")
+    s.add_argument("--max-connections-per-client", type=int,
+                   help="connections served at once per client address; more wait up to 10 s, then get 429 (default half "
+                        "of --max-connections, so 8). Behind a reverse proxy set it to --max-connections")
+    s.set_defaults(fn=cmd_verifier)
+    s = sub.add_parser("verify-result", help="check the signature on a saved attestation result",
+                       epilog="Exit codes: 0 valid for the pinned key, within its signed lifetime (and all --challenge/"
+                              "--expect-* match), 1 invalid, expired, no valid expires_at, or mismatch, 2 unreadable "
+                              "input, 5 no verifier key pinned (unauthenticated).")
+    s.add_argument("file"); s.add_argument("--public-key", help="the verifier's Ed25519 public key (base64) to authenticate against")
+    s.add_argument("--challenge", help="the relying-party challenge (hex) the result must carry")
+    s.add_argument("--expect-ak-name", help="the AK Name (hex, as in result.subject.ak_name) the result must name")
+    s.add_argument("--expect-ek-pseudonym", help="the EK pseudonym (hex, result.subject.ek_pseudonym) the result must name")
+    s.set_defaults(fn=cmd_verify_result)
+    from . import bootentries as _be, mode as _mode  # light modules (no third-party imports)
+    s = sub.add_parser("mode", help="show or switch the boot mode (Protected Gaming Mode / General developer mode)")
+    _mode.add_arguments(s); s.set_defaults(fn=cmd_mode)
+    s = sub.add_parser("bootentries", help="regenerate/show the General (developer) mode GRUB entries")
+    _be.add_arguments(s); s.set_defaults(fn=cmd_bootentries)
+    args = p.parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

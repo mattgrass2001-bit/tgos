@@ -1,0 +1,16 @@
+[20:19:05Z] repository https://github.com/ublue-os/akmods ref=1fb299e90f3a
+[20:19:05Z] fresh directory: /srv/tgos-lab/keys-src/second-source/ublue-os_akmods-1fb299e90f3a-20261202T201905Z-668591
+[20:19:06Z] GET https://api.github.com/repos/ublue-os/akmods/commits/1fb299e90f3a
+[20:19:06Z]     -> commit.json sha256=ea05e9bcff8a21f0c16b0ccb8f3a356ffca4efbf5f0915bcad5981c015076212 size=4679
+    resolved commit: 1fb299e90f3af359b70c304b720eb33121e7e3db 2023-05-28T20:31:12Z - chore: update akmods pubkey
+[20:19:06Z] GET https://raw.githubusercontent.com/ublue-os/akmods/1fb299e90f3af359b70c304b720eb33121e7e3db/certs/public_key.der
+[20:19:06Z]     -> certs_public_key.der sha256=c01ef5e7fb9f6108fc58735f7eeb4dec084764a8aac404831e0ce3f9da63757d size=1528
+[20:19:06Z]     git blob sha1 of certs/public_key.der: 98507ab7602836a1866c07b492516cde8894cfd3
+    /srv/tgos-lab/keys-src/second-source/ublue-os_akmods-1fb299e90f3a-20261202T201905Z-668591/certs_public_key.der
+      subject: CN=ublue akmods\ ,C=XX,ST=None,L=None,1.2.840.113549.1.9.1=jorge.castro@gmail.com,OU=akmods,O=Universal Blue
+      issuer:  CN=ublue akmods\ ,C=XX,ST=None,L=None,1.2.840.113549.1.9.1=jorge.castro@gmail.com,OU=akmods,O=Universal Blue
+      serial:  176e3ce672da64b6f4272f7392f5a46f3cce8636
+      valid: 2023-05-18 .. 2033-05-15  key: RSA-4096  CA: False  self-signed: True
+      spki-sha256: f661b5ac6f3c759633d8f098a50663ea0bc0431cdeaca03bf5fd5dafa44a30db
+      cert-sha256: c01ef5e7fb9f6108fc58735f7eeb4dec084764a8aac404831e0ce3f9da63757d
+RESULT_DIR=/srv/tgos-lab/keys-src/second-source/ublue-os_akmods-1fb299e90f3a-20261202T201905Z-668591

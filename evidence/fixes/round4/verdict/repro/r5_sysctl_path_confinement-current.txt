@@ -1,0 +1,14 @@
+# 2026-12-04T14:45:44Z src=src sha256(checks.py)=88366638a038de8e
+sysctl.kernel.yama.ptrace_scope      sysctl_path='kernel/yama/ptrace_scope'         target=/proc/sys/kernel/yama/ptrace_scope below /proc/sys: True
+sysctl/kernel/yama/ptrace_scope      sysctl_path='kernel/yama/ptrace_scope'         target=/proc/sys/kernel/yama/ptrace_scope below /proc/sys: True
+sysctl..run.example.target           sysctl_path='run/example/target'               target=/proc/sys/run/example/target       below /proc/sys: True
+sysctl//run/example/target           sysctl_path='run/example/target'               target=/proc/sys/run/example/target       below /proc/sys: True
+
+measured protected line with 'sysctl..run.example.target=1': integrity_problems=["protected boot command line not clean: sysctl word 'sysctl..run.example.target' is not in canonical form (an empty path component, or a leading or trailing separator): the kernel applies it to /proc/sys/run/example/target"] dangerous_params=["protected boot command line not clean: sysctl word 'sysctl..run.example.target' is not in canonical form (an empty path component, or a leading or trailing separator): the kernel applies it to /proc/sys/run/example/target"]
+tgos-protected-sysctl (image) target expression:
+  29: remainder such as `sysctl..run.x`: Path("/proc/sys") / "/run/x" is /run/x) or a file of another file system mounted
+  51: PROC_SYS = Path("/proc/sys")
+  84:     """(file, "") if sysctl_path() output `path` names a file of the procfs below `proc_sys`; (None, reason) if the
+  111:         path = kcmd.sysctl_path(key)
+  127:                 f.write_text(value + "\n")
+# exit 0

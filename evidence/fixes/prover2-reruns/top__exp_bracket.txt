@@ -1,0 +1,6 @@
+# re-run of review/exp_bracket.py (cwd=repo) 2026-12-03T22:46:44Z
+fc45-uki     inject=False -> bootloader=uki     cmdline_events=0 anomaly=False MB-2=unknown K-3=None VERDICT=not_met
+fc45-uki     inject=True  -> bootloader=uki     cmdline_events=1 anomaly=True MB-2=fail K-3=None VERDICT=not_met
+fc45-generic inject=False -> bootloader=grub    cmdline_events=1 anomaly=False MB-2=unknown K-3=fail VERDICT=not_met
+fc45-generic inject=True  -> bootloader=grub    cmdline_events=2 anomaly=True MB-2=fail K-3=fail VERDICT=not_met
+# exit code: 0

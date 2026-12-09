@@ -1,0 +1,96 @@
+######## localhost/tgos:dev2 (3976bb8e01d5)
+== image: TGOS (Bazzite-based) / VERSION=45.20261125-tgos.0.1.1 (Bazzite 45.20261125, Kinoite) tgos=package tgos is not installed
+lrwxrwxrwx 1 root root 35 Nov 25 15:40 tgos-protected-hardening.service -> ../tgos-protected-hardening.service
+lrwxrwxrwx 1 root root 32 Nov 25 15:40 tgos-protected-sysctl.service -> ../tgos-protected-sysctl.service
+
+== protected kargs shipped in kargs.d (they become the protected BLS entry)
+kargs = [
+  "lockdown=integrity",
+  "module.sig_enforce=1",
+  "sysctl.kernel.kexec_load_disabled=1",
+  "intel_iommu=on",
+  "amd_iommu=force_isolation",
+  "iommu.passthrough=0",
+  "iommu.strict=1",
+  "efi=disable_early_pci_dma",
+  "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "sysctl.kernel.yama.ptrace_scope=1",
+  "sysctl.kernel.kptr_restrict=1",
+  "sysctl.kernel.dmesg_restrict=1",
+  "sysctl.kernel.unprivileged_bpf_disabled=1",
+  "sysctl.kernel.perf_event_paranoid=2",
+  "tgos.mode=protected",
+]
+match-architectures = ["x86_64"]
+
+== 1. measured variant: protected line + systemd.mask=... -> systemd-debug-generator (the generator PID 1 runs)
+generator rc=0; generator.early output:
+./early -> 
+./early/tgos-protected-hardening.service -> /dev/null
+./early/tgos-protected-sysctl.service -> /dev/null
+./late -> 
+./normal -> 
+
+== 2. unmeasured variant: root runs 'systemctl mask' (persistent /etc symlink, covered by no PCR)
+Created symlink '/etc/systemd/system/tgos-protected-hardening.service' → '/dev/null'.
+is-enabled: masked
+still wanted by sysinit.target (static link in /usr): ../tgos-protected-hardening.service
+unit comment on this case:
+16:# `systemctl disable` cannot drop it (only a mask can, which the result file and the journal make visible).
+
+== 3. who reads the hardening / sysctl results on the image (tgos status, the dashboard helper, the agent)?
+protected-hardening.json   readers: /usr/libexec/tgos/tgos-protected-hardening 
+protected-sysctl.json      readers: /usr/libexec/tgos/tgos-protected-sysctl 
+CapBnd                     readers: /usr/libexec/tgos/tgos-protected-hardening 
+usermodehelper             readers: /usr/libexec/tgos/tgos-protected-hardening 
+tgos-protected-sysctl docstring claim:
+11:Results: journal + /run/tgos/protected-sysctl.json (read by the dashboard and `tgos status`).
+
+######## localhost/tgos-nvidia:dev (a5d6f2d18d83)
+== image: TGOS (Bazzite-based) / VERSION=45.20261125-tgos.0.1.1 (Bazzite 45.20261125, Kinoite) tgos=package tgos is not installed
+lrwxrwxrwx 1 root root 35 Nov 25 15:40 tgos-protected-hardening.service -> ../tgos-protected-hardening.service
+lrwxrwxrwx 1 root root 32 Nov 25 15:40 tgos-protected-sysctl.service -> ../tgos-protected-sysctl.service
+
+== protected kargs shipped in kargs.d (they become the protected BLS entry)
+kargs = [
+  "lockdown=integrity",
+  "module.sig_enforce=1",
+  "sysctl.kernel.kexec_load_disabled=1",
+  "intel_iommu=on",
+  "amd_iommu=force_isolation",
+  "iommu.passthrough=0",
+  "iommu.strict=1",
+  "efi=disable_early_pci_dma",
+  "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "sysctl.kernel.yama.ptrace_scope=1",
+  "sysctl.kernel.kptr_restrict=1",
+  "sysctl.kernel.dmesg_restrict=1",
+  "sysctl.kernel.unprivileged_bpf_disabled=1",
+  "sysctl.kernel.perf_event_paranoid=2",
+  "tgos.mode=protected",
+]
+match-architectures = ["x86_64"]
+
+== 1. measured variant: protected line + systemd.mask=... -> systemd-debug-generator (the generator PID 1 runs)
+generator rc=0; generator.early output:
+./early -> 
+./early/tgos-protected-hardening.service -> /dev/null
+./early/tgos-protected-sysctl.service -> /dev/null
+./late -> 
+./normal -> 
+
+== 2. unmeasured variant: root runs 'systemctl mask' (persistent /etc symlink, covered by no PCR)
+Created symlink '/etc/systemd/system/tgos-protected-hardening.service' → '/dev/null'.
+is-enabled: masked
+still wanted by sysinit.target (static link in /usr): ../tgos-protected-hardening.service
+unit comment on this case:
+16:# `systemctl disable` cannot drop it (only a mask can, which the result file and the journal make visible).
+
+== 3. who reads the hardening / sysctl results on the image (tgos status, the dashboard helper, the agent)?
+protected-hardening.json   readers: /usr/libexec/tgos/tgos-protected-hardening 
+protected-sysctl.json      readers: /usr/libexec/tgos/tgos-protected-sysctl 
+CapBnd                     readers: /usr/libexec/tgos/tgos-protected-hardening 
+usermodehelper             readers: /usr/libexec/tgos/tgos-protected-hardening 
+tgos-protected-sysctl docstring claim:
+11:Results: journal + /run/tgos/protected-sysctl.json (read by the dashboard and `tgos status`).
+

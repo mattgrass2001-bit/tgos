@@ -1,0 +1,18 @@
+# 2026-12-08T01:08:24Z PYTHONPATH=src:tests python3 -B sk-image/sk_k6_unit_control.py 
+genuine measured protected line: 821 bytes, protected=True, integrity_problems=[], K-6 findings=[]
+EAC v2 verdict rows: ('TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6', 'PM-2') (K-6 is not one of them)
+
+appended word                                        integrity_problems (MB-2/IO-1)   K-6 findings
+systemd.mask=tgos-protected-hardening.service        NONE                             systemd.mask=tgos-protected-hardening.service: masks a unit for this b
+systemd.mask=tgos-protected-sysctl.service           NONE                             systemd.mask=tgos-protected-sysctl.service: masks a unit for this boot
+rd.systemd.mask=tgos-protected-hardening.service     NONE                             rd.systemd.mask=tgos-protected-hardening.service: masks a unit for thi
+systemd.unit=emergency.target                        NONE                             systemd.unit=emergency.target: selects the boot target (emergency.targ
+systemd.wants=debug-shell.service                    NONE                             systemd.wants=debug-shell.service: adds a unit to the boot transaction
+systemd.run=/usr/bin/true                            NONE                             systemd.run=/usr/bin/true: runs a command line as a root service at bo
+systemd.setenv=X=1                                   NONE                             systemd.setenv=X=1: sets environment variables for every process PID 1
+systemd.confirm_spawn=1                              NONE                             systemd.confirm_spawn=1: makes PID 1 ask on the console before startin
+systemd.service_watchdogs=0                          NONE                             systemd.service_watchdogs=0: switches service watchdogs and their emer
+systemd.debug_shell=1                                NONE                             systemd.debug_shell=1: starts a root debug shell
+rd.break                                             NONE                             rd.break: drops to an initramfs shell
+init=/bin/bash                                       NONE                             init=/bin/bash: replaces the init process
+# rc=0

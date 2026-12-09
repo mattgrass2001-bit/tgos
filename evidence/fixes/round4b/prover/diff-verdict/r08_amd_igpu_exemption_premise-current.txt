@@ -1,0 +1,40 @@
+# 2026-12-08T01:03:12Z TGOS_SRC=/srv/tgos-lab/repo/src python3 -B r08_amd_igpu_exemption_premise.py
+quirks_force_identity_mapping in v7.3.5 amd/iommu.c: ABSENT
+--- v7.3.5 drivers/iommu/amd/iommu.c:740
+	if ((iommu_default_passthrough() || !amd_iommu_force_isolation) &&
+	    dev_is_pci(dev) && amd_iommu_gt_ppr_supported()) {
+		dev_data->flags = pdev_get_caps(to_pci_dev(dev));
+--- v7.3.5 drivers/iommu/amd/iommu.c:3157
+static int amd_iommu_def_domain_type(struct device *dev)
+{
+	struct iommu_dev_data *dev_data;
+
+	dev_data = dev_iommu_priv_get(dev);
+	if (!dev_data)
+		return 0;
+
+	/* Always use DMA domain for untrusted device */
+	if (dev_is_pci(dev) && to_pci_dev(dev)->untrusted)
+		return IOMMU_DOMAIN_DMA;
+
+	/*
+	 * Do not identity map IOMMUv2 capable devices when:
+	 *  - memory encryption is active, because some of those devices
+	 *    (AMD GPUs) don't have the encryption bit in their DMA-mask
+	 *    and require remapping.
+	 *  - SNP is enabled, because it prohibits DTE[Mode]=0.
+	 */
+	if (pdev_pasid_supported(dev_data) &&
+	    !cc_platform_has(CC_ATTR_MEM_ENCRYPT) &&
+	    !amd_iommu_snp_en) {
+		return IOMMU_DOMAIN_IDENTITY;
+	}
+
+	return 0;
+
+[any distribution / unmarked line WITHOUT amd_iommu=force_isolation (iGPU identity = kernel default); local] verdict=met failing=[]
+  IO-1: pass sent. Exempted: identity group(s) 13 (0000:c4:00.0) - an AMD APU's integrated GPU bound to its GPU driver, which the AMD IOMMU driver itself puts into an identity domain (drivers/iommu/amd/iommu.c amd_iommu_def_domain_type(): up to Linux 7.3 because it is PASID-capable and amd_iommu=force_isolation is not set, since 7.4 always).
+
+[any distribution / unmarked line WITHOUT amd_iommu=force_isolation (iGPU identity = kernel default); remote] verdict=met failing=[]
+  IO-1: pass tate. Exempted: identity group(s) 13 (0000:c4:00.0) - an AMD APU's integrated GPU bound to its GPU driver, which the AMD IOMMU driver itself puts into an identity domain (drivers/iommu/amd/iommu.c amd_iommu_def_domain_type(): up to Linux 7.3 because it is PASID-capable and amd_iommu=force_isolation is not set, since 7.4 always).
+# rc=0

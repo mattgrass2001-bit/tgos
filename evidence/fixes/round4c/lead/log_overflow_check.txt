@@ -1,0 +1,9 @@
+# debug-alternative and early_ioremap_debug only LOOK like a loss in param_sweep: they print so much that the lines the sweep's init looks for in
+# dmesg fall out of the kernel's log buffer. States that do not come from the log (IOMMU groups, CPU flags, sysfs) did not change. Below: the serial
+# console of the same kernel with debug-alternative=1 (2 CPUs, emulated VT-d, VIRTUAL), where every line is kept: all protections are there.
+console log: 2764188 bytes
+[    0.000000] Kernel is locked down from command line; see man kernel_lockdown.7
+[    0.000000] NX (Execute Disable) protection: active
+[    0.038165] mem auto-init: stack:all(zero), heap alloc:on, heap free:off
+[    0.180302] DMAR-IR: Enabled IRQ remapping in x2apic mode
+[   27.271503] DMAR: Intel(R) Virtualization Technology for Directed I/O

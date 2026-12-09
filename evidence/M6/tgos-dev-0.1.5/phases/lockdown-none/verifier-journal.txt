@@ -1,0 +1,2 @@
+2026-12-08T11:39:07-06:00 lab-pc python3[731049]: [verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+2026-12-08T11:39:07-06:00 lab-pc python3[731049]: [verifier] 127.0.0.1 "POST /v1/sessions/9155f3ed97fc6d3280ccb2b8b762286c/evidence HTTP/1.1" 200 -

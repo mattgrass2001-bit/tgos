@@ -1,0 +1,44 @@
+{
+  "pages": {
+    "overview": {
+      "window": true,
+      "full": true,
+      "full_size": [
+        1280,
+        1469
+      ]
+    },
+    "checks": {
+      "window": true,
+      "full": true,
+      "full_size": [
+        1280,
+        2087
+      ]
+    },
+    "games": {
+      "window": true,
+      "full": true,
+      "full_size": [
+        1280,
+        2505
+      ]
+    },
+    "attestation": {
+      "window": true,
+      "full": true,
+      "full_size": [
+        1280,
+        2171
+      ]
+    }
+  },
+  "size": [
+    1280,
+    900
+  ],
+  "gtk": "4.24.2",
+  "adw": "1.10.0",
+  "renderer": "CairoRenderer",
+  "display": "GdkWaylandDisplay"
+}

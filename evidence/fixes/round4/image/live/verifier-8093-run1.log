@@ -1,0 +1,13 @@
+[verifier] listening on http://127.0.0.1:8093  (DEVELOPMENT verifier; key BV9peldzKrO7ZHho…; max 16 concurrent connections; qualifiedSigner check: enforce)
+[verifier] 127.0.0.1 "GET /v1/verifier HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "GET /v1/verifier HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/378ab988b96c2d707271dce6e66d08d5/evidence HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/f03588c43922ffa1f3b5f596b27b7290/evidence HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/e70378d109f0217a9d4e51cc795fb33a/evidence HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/d6a828dc6cb081c072b0db2d3f6e90d6/evidence HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/fcaca4e0c66f9f0ea476f7cc35f21772/evidence HTTP/1.1" 200 -

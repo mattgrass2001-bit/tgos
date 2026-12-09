@@ -1,0 +1,10 @@
+sysctl.kernel.yama.ptrace_scope      sysctl_path='kernel/yama/ptrace_scope'         target=/proc/sys/kernel/yama/ptrace_scope below /proc/sys: True
+sysctl/kernel/yama/ptrace_scope      sysctl_path='kernel/yama/ptrace_scope'         target=/proc/sys/kernel/yama/ptrace_scope below /proc/sys: True
+sysctl..run.example.target           sysctl_path='/run/example/target'              target=/run/example/target                below /proc/sys: False
+sysctl//run/example/target           sysctl_path='/run/example/target'              target=/run/example/target                below /proc/sys: False
+
+measured protected line with 'sysctl..run.example.target=1': integrity_problems=[] dangerous_params=[]
+tgos-protected-sysctl (image) target expression:
+  38:             path = kcmd.sysctl_path(key)
+  41:             f = Path("/proc/sys") / path
+  46:                     f.write_text(value + "\n")

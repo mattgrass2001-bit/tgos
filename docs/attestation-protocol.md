@@ -1,0 +1,567 @@
+# TGOS Attestation Protocol
+
+This document specifies the evidence exchanged between the TGOS attestation **agent** (attester) and the TGOS
+**development verifier**, the cryptographic bindings that make a single quote meaningful, and the exact failure
+semantics. It is written from the code of TGOS 0.1.5: [evidence.py](../src/tgos/evidence.py),
+[verifier/service.py](../src/tgos/verifier/service.py), [agent/agent.py](../src/tgos/agent/agent.py),
+[cli.py](../src/tgos/cli.py), [tpm/quote.py](../src/tgos/tpm/quote.py),
+[tpm/credential.py](../src/tgos/tpm/credential.py), [tpm/ekcert.py](../src/tgos/tpm/ekcert.py),
+[eventlog/tcg.py](../src/tgos/eventlog/tcg.py), [eventlog/ima.py](../src/tgos/eventlog/ima.py),
+[policy/measured.py](../src/tgos/policy/measured.py), [policy/checks.py](../src/tgos/policy/checks.py).
+
+**Status:** the protocol is **[VERIFIED against a genuine (virtual) TPM]** end-to-end: credential activation
+cross-checked against a real swtpm (DEVELOPMENT.md E-009), and full remote attestation of the TGOS 0.1.5 image with the
+0.1.5 verifier (E-052). All attestations to date used a **virtual** TPM and are labelled so. On physical
+hardware only two parts were checked, on one Windows PC with Intel PTT: the EK certificate chain (E-015), and the replay of
+the firmware's event log, which equals the TPM's PCR values (E-053). Neither is an attestation of TGOS.
+
+The verifier is explicitly a **development** verifier (decision D-004). Its results are **not** an Epic / Easy
+Anti-Cheat / BattlEye / RICOCHET decision; every result carries that disclaimer.
+
+---
+
+## 1. Design in one paragraph
+
+The verifier sends a random secret sealed to the machine's Endorsement Key and bound to the Attestation Key's
+Name (TPM2_MakeCredential). Only a TPM that holds that EK, with that AK loaded, can recover it
+(TPM2_ActivateCredential). The agent then derives the quote nonce from that recovered secret, so **one**
+`TPM2_Quote` proves, together: the AK lives in the certified TPM (residency), and the quote is fresh
+(the verifier chose the secret this session). The verifier replays the TCG event log and the IMA list, requires them to
+reproduce the TPM-signed PCR digest, interprets only digest-bound event data, runs the shared policy engine, classifies
+the TPM as physical/virtual/untrusted from its EK-certificate chain, and returns an Ed25519-signed result.
+
+---
+
+## 2. Endpoints
+
+HTTP/JSON, served on `127.0.0.1:8080` by default ([verifier/service.py](../src/tgos/verifier/service.py)
+`serve`). Guests in the lab reach it at `http://10.0.2.2:8080`. The verifier itself speaks plain HTTP over IPv4; TLS needs
+a reverse proxy in front of it.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/v1/verifier` | verifier identity: name, version, disclaimer, Ed25519 public key, `require_physical_tpm`, `qualified_signer_check` (`enforce` or `report`), and the limits in force (§2.1): `max_connections`, `max_connections_per_client`, `max_appraisals`, `max_open_sessions`, `max_sessions_per_client`, `max_body` (`session_request`, `evidence`) |
+| `GET` | `/healthz` | liveness |
+| `POST` | `/v1/sessions` | step 1 — enrol EK/AK, receive a MakeCredential challenge |
+| `POST` | `/v1/sessions/<id>/evidence` | step 3 — submit evidence, receive a signed attestation result |
+
+### 2.1 Limits
+
+The path is routed before any byte of the body is read, and an unknown path is never parsed. Before the JSON parser runs,
+a scan that takes linear time for every body bounds the structure.
+
+| What | Limit (option of `tgos verifier`) | Beyond it |
+|---|---|---|
+| Request body | session request 1 MiB; evidence 32 MiB (it carries the IMA list) | `413`; a body of up to 4 times the limit is drained, so that the client reads the reason |
+| JSON structure of a session request | depth 8; 64 arrays and objects; 4,096 separators; 4,096 strings; 1,024 escapes; ASCII only | `400`, never parsed |
+| JSON structure of evidence | depth 32; 20,000 arrays and objects; 250,000 separators; 250,000 strings; 65,536 escapes; ASCII only | `400`, never parsed |
+| Open sessions, in total | 1,024 (`--max-open-sessions`) | `503` |
+| Open sessions per client address | 64 (`--max-sessions-per-client`, default 1/16 of the total) | `429` |
+| Connections served at once, in total | 16 (`--max-connections`) | `503` at once |
+| Connections served at once per client address | 8 (`--max-connections-per-client`, default half of the total) | the connection waits up to 10 s until another one of its address ends, then `429`; from the 33rd simultaneous connection of one address on, `429` at once |
+| Evidence parsed and appraised at once | 2 (`--max-appraisals`) | waits up to 60 s, then `503` |
+| IMA list | 300,000 entries (a genuine SHA-2 list that fits into 32 MiB has at most about 286,000) | the list is rejected: no IMA seal, PCR 10 cannot be derived, and TPM-1, MB-1 and MB-2 fail (§6) |
+| Measured command line | the first 16 KiB are read; the kernel accepts 2,047 bytes | malformed: MB-2, K-2, K-3, K-4, IO-1 and K-6 fail |
+| Time to deliver a request | 30 s per socket operation, 120 s in total | connection closed |
+| Session | 120 s, single use | `400` |
+
+`503` means that the verifier is at its limit, `429` that this client address is at its own. Both carry `Retry-After: 5`.
+Neither is a verdict: nothing is signed, and a session that was open stays open until it expires. The agent prints the
+reason (exit code 2) and does not retry by itself.
+
+**Client address** means the IPv4 address. All of 127.0.0.0/8 counts as one, because a local process can use any of it.
+Machines behind one NAT share that address's limits, and so do all lab guests, which QEMU shows as 127.0.0.1. A session
+is open only while its attestation runs (0 or 1 s, counted in whole seconds, in 87 lab attestations with virtual TPMs),
+so 64 sessions mean 64 attestations at the same moment. 32 simultaneous evidence uploads from one address were all
+served ([measurement](../evidence/fixes/round4b/protocol/psess_nat_burst.txt)).
+
+**Behind a reverse proxy** every client has the proxy's address. Start the verifier with
+`--max-sessions-per-client 1024 --max-connections-per-client 16` (the global limits, which switches the per-address limits
+off) and limit clients in the proxy.
+
+**What these limits do not stop:** two client addresses together can occupy all connection slots, and 16 can fill the
+session table. CPU time per address is not limited. Every appraised evidence body is kept on disk in `<state>/results/`
+without a size limit. A verifier on a public network needs a proxy with its own limits and a quota for its state directory
+([threat-model.md §4.5](threat-model.md#45-development-verifier)).
+
+---
+
+## 3. Round trip 1 — session creation (EK/AK enrolment + challenge)
+
+### 3.1 Request `POST /v1/sessions`
+
+```json
+{ "ek_public": "<b64 TPM2B_PUBLIC>",
+  "ek_certificate": "<b64 DER X.509>",   // null if the TPM has none: tgos verifier then refuses the session
+  "ek_chain": ["<b64 DER X.509>"],       // optional, at most 16 certificates of at most 16 KiB each
+  "ak_public":  "<b64 TPM2B_PUBLIC>",
+  "challenge": "<b64, 8 to 64 bytes>" }  // optional: the relying party's own nonce (tgos attest --challenge <hex>)
+```
+
+- `ek_public` — the EK recreated deterministically from the TPM's endorsement seed (`tpm2_createek -G rsa`).
+- `ak_public` — a **restricted signing** AK created as a child of the EK
+  (`tpm2_createak -C ek.ctx -G rsa -g sha256 -s rsassa`). The quote must name it:
+  TPMS_ATTEST.qualifiedSigner = QN(AK) (§7 step 3a).
+- `ek_certificate` — read from TPM NV (`0x01c00002`, RSA). Some fTPMs store none. The agent then asks the TPM vendor's
+  service (`tpm2_getekcertificate`), unless `ONLINE_EK_CERT=no` is set in `/etc/tgos/attestation.conf`
+  ([agent.py](../src/tgos/agent/agent.py) `prepare_keys`).
+- `ek_chain` — certificates the TPM itself stores for its EK chain (NV `0x01c00100` to `0x01c001ff`; Intel On-Die CA
+  platforms need them). They are untrusted: they only help to build a path to an anchor the verifier already trusts.
+- `challenge` — a relying party, for example a game server, can tie the result to its own request (§5.2).
+
+### 3.2 Verifier processing ([service.py](../src/tgos/verifier/service.py) `create_session`)
+
+1. Parse `ek_public`, `ak_public` (TPM2B_PUBLIC, big-endian — [structures.py](../src/tgos/tpm/structures.py)).
+2. **AK attribute check** (`check_attestation_key`): must have `fixedTPM`, `fixedParent`,
+   `sensitiveDataOrigin`, `restricted`, `sign`; must **not** be `decrypt`; RSA ≥ 2048; nameAlg ≥ SHA-256; a fixed
+   signing scheme (RSASSA, RSAPSS or ECDSA) with SHA-256 or stronger.
+   A restricted signing key whose private part can never leave the TPM is what guarantees the TPM only signs
+   structures it generated itself (magic `TPM_GENERATED_VALUE`).
+3. **EK certificate validation** (`ekcert.validate_ek_certificate`): chain to a trusted anchor; the certificate's
+   public key must equal the supplied EK (`_same_key`); classify the anchor `physical` or `virtual`. A chain that does
+   not validate does not end the session: the result is then `untrusted`, TPM-1 fails and names the problem.
+4. Generate a 32-byte random `secret`; compute `(id_object, enc_secret) = MakeCredential(EK, secret, Name(AK))`.
+5. Store a single-use session; return the challenge.
+
+Some TPM vendor certificates are not strict DER. An intermediate CA of that kind is used only if
+`data/tpm-roots/index.json` pins exactly that file, and only after its signature over its original bytes verified with a
+configured anchor. This matters for Intel's On-Die CSME intermediate, the only issuer for the Tiger Lake generation. A
+non-strict certificate that a TPM supplies in `ek_chain` is ignored with a warning
+([data/tpm-roots/README.md](../data/tpm-roots/README.md)).
+
+### 3.3 Response
+
+```json
+{ "session_id": "<32 hex>",
+  "expires_in": 120,
+  "challenge": "<as sent, or null>",
+  "credential": "<b64 tpm2-tools credential file>",
+  "ek_certificate": { "ok": true, "trust": "physical|virtual|untrusted",
+                      "manufacturer": "...", "model": "...",
+                      "problems": [], "warnings": [] } }
+```
+
+`credential` is serialized exactly like `tpm2_makecredential -o` (magic `0xBADCC0DE`, version 1) so the standard
+`tpm2_activatecredential` consumes it ([credential.py](../src/tgos/tpm/credential.py)
+`tpm2_tools_credential_file`).
+
+---
+
+## 4. Agent between the round trips
+
+1. `secret = tpm2_activatecredential(AK, EK, credential)` — needs an endorsement-hierarchy policy session
+   (`tpm2_policysecret -c e`). **Only** the TPM holding this EK, with this AK loaded, succeeds; a credential
+   bound to a different Name is refused by the TPM with `0x1df` (integrity) — demonstrated in E-009
+   ([credential-xcheck.txt](../evidence/E-005/credential-xcheck.txt)).
+2. **`nonce = SHA-256( b"tgos-attest-v1" ‖ session_id ‖ secret ‖ challenge )`**
+   ([evidence.py](../src/tgos/evidence.py) `derive_nonce`; `challenge` is empty if none was sent).
+3. `tpm2_quote` over the SHA-256 bank, PCRs **0–15** (see §6), with `-q <nonce>`; also read the quoted PCR
+   values (`-o`).
+4. Directly after the quote, read IMA's measurement list (`/sys/kernel/security/ima/binary_runtime_measurements`). The
+   list only grows, so it then holds every entry the quoted PCR 10 covers.
+5. Gather the firmware event log (`/sys/kernel/security/tpm0/binary_bios_measurements`), the MOK variables
+   (`MokListRT`, `MokListXRT`, `MokListTrustedRT`, `SbatLevelRT` from `/sys/firmware/efi/mok-variables/`), and
+   runtime facts (§5.1).
+
+---
+
+## 5. Round trip 2 — evidence submission
+
+### 5.1 Request `POST /v1/sessions/<id>/evidence` — the `Evidence` bundle (`format: "tgos-evidence/1"`)
+
+```json
+{ "format": "tgos-evidence/1",
+  "session_id": "<id>",
+  "ek_public": "<b64>", "ek_certificate": "<b64|null>", "ak_public": "<b64>",
+  "quote": { "message":  "<b64 TPMS_ATTEST>",
+             "signature":"<b64 TPMT_SIGNATURE>",
+             "pcrs": { "sha256": { "0":"<hex>", "...": "...", "15":"<hex>" } } },
+  "event_log": "<b64 TCG crypto-agile log>",
+  "ima_log": "<b64 IMA binary_runtime_measurements|null>",
+  "uefi_variables": { "MokListRT":"<b64>", "MokListXRT":"<b64>", "MokListTrustedRT":"<b64>", "SbatLevelRT":"<b64>" },
+  "runtime": { "...RuntimeState, see below..." },
+  "agent":   { "name":"tgos-agent", "version":"...", "time": 0 } }
+```
+
+`quote.pcrs` are the attester's *read* of the PCRs. For a usable event log the verifier uses them **only** for PCRs it
+cannot replay (11, 12, 13, 15). For the policy-relevant PCRs it substitutes replayed values (§7), and PCR 10 always comes
+from the IMA list. Without a usable event log MB-1 fails.
+
+**Runtime facts.** `runtime` is the agent's `RuntimeState` ([policy/checks.py](../src/tgos/policy/checks.py)): kernel
+release, `/proc/cmdline`, lockdown state, active LSMs, taint, IOMMU groups and their devices, SELinux state, CPU flags,
+virtualization and others. None of it is bound to the TPM. Agents since 0.1.2 also send these fields; `null` or missing
+means "not reported":
+
+| Field | Content |
+|---|---|
+| `dmesg_restrict`, `ldisc_autoload` | running values of `kernel.dmesg_restrict` and `dev.tty.ldisc_autoload` |
+| `sysctl_values` | running values of TGOS's sysctls and of every `sysctl.*` word in `/proc/cmdline`, e.g. `{"kernel/yama/ptrace_scope": "1"}` |
+| `protected_enforcement` | the facts PM-2 judges (schema `tgos-pm2-facts/1`), sent only if `/proc/cmdline` carries `tgos.mode=protected`: `boot_id`; the result files `hardening` and `sysctl` from `/run/tgos`; `pid1_capbnd` and `usermodehelper_bset`; the live processes that hold `CAP_SYS_RAWIO` (`rawio_holders`, at most 64, and `rawio_holders_total`); `units` with mask and failure state; and the errors met while reading them |
+
+Every field *inside* `runtime` may hold any JSON type. The policy checks the types it uses: a wrong type never makes a
+counted check pass, and the attester still gets a signed result, not an HTTP error. Unknown fields are ignored.
+
+**Admission before consumption.** The single-use session is consumed only by evidence that
+
+1. parses as `tgos-evidence/1` (the fields of the bundle are type-checked, and the refusal names a bad one);
+2. carries this session's id, EK and AK;
+3. has a quote that is the session's activation token: signed by the session's AK over
+   `derive_nonce(session_id, activated secret, challenge)`.
+
+Anything else gets HTTP 400 "… (session left open)". It is audited and not signed, and the session stays usable until it
+expires. Somebody who only knows a session id (from a URL, logs or plain-HTTP traffic) can therefore not burn it. A quote
+over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
+
+### 5.2 Response — the signed attestation result
+
+```json
+{ "result": {
+    "format": "tgos-attestation-result/1",
+    "verifier": { "name":"tgos-dev-verifier", "version":"...", "mode":"DEVELOPMENT" },
+    "disclaimer": "Result of the TGOS DEVELOPMENT verifier ... NOT an attestation accepted by Epic Games / Easy Anti-Cheat ...",
+    "issued_at": 1796722900, "expires_at": 1796723500, "session_id": "<id>",
+    "subject": { "ek_pseudonym":"<32 hex>", "ak_name":"<hex>", "note":"..." },
+    "relying_party_challenge": "<b64|null>",
+    "platform": { "tpm_trust":"physical|virtual|untrusted", "tpm_manufacturer":"...", "tpm_model":"...",
+                  "ek_chain":[...], "virtualization":"...", "kernel":"...", "os":"...",
+                  "basis": { "tpm_trust":"tpm", "...":"...", "kernel":"attester-reported" },
+                  "attester_reported": ["virtualization","kernel","os"], "note":"..." },
+    "boot": { "bootloader":"grub|uki|unknown", "measured_kernel_cmdline":"...", "mode":"protected|general|unknown",
+              "secure_boot": true, "authorities":[...], "sbat_level":"...",
+              "boot_seal": { "state":"ok|mismatch|missing|no-ima-evidence", "detail":"...", "...":"..." } },
+    "quote": { "ok": true, "problems":[], "clock":{...}, "tpm_firmware":"0x...",
+               "qualified_signer": { "value":"<hex>", "expected":"<hex>", "matches":true, "enforced":true, "rule":"..." } },
+    "checks": [ { "id":"TPM-1", "title":"...", "status":"pass|fail|warn|unknown|n/a", "basis":"...", "detail":"...",
+                  "remediation":"...", "requirement":"EAC-2", "evidence":{...} }, ... ],
+    "verdicts": { "eac_linux_v2_platform_requirements": { "state":"met|met_on_virtual_tpm|not_met",
+                                                          "failing":[...], "not_evaluated":[...], "unverified":[...],
+                                                          "counted_checks":["TPM-1", ..., "IO-1", "K-6", "PM-2"],
+                                                          "note":"..." },
+                  "hardware_trust":"physical|virtual|untrusted" } },
+  "signature": "<b64 Ed25519 over canonical(result)>",
+  "verifier_public_key": "<b64 raw Ed25519>",
+  "signature_alg": "Ed25519(canonical-json)" }
+```
+
+**Lifetime.** A result may be relied on until `expires_at`, 600 s after `issued_at`. A result without a valid
+`expires_at` (older TGOS verifiers did not set one), or with a lifetime of 0 or less or over 24 hours, is never current:
+`tgos verify-result` exits 1, and `tgos status` and the dashboard show it as not current. An expired result also exits
+1. The reader's own clock decides; an `issued_at` in the future is not refused.
+
+**Who the result is about.** `subject.ak_name` is the AK's Name. `subject.ek_pseudonym` identifies the TPM to this verifier
+only; it is an HMAC of the EK with a secret of the verifier, not the EK. `relying_party_challenge` repeats the challenge of
+the session request. A relying party checks all three with
+`tgos verify-result FILE --public-key KEY --challenge HEX --expect-ak-name HEX --expect-ek-pseudonym HEX`.
+
+**Check basis.** Each check's `basis` says what decided it:
+
+| `basis` | Meaning |
+|---|---|
+| `measured` | the replayed, quote-bound event log |
+| `tpm` | EK chain, credential activation, quote |
+| `runtime` | reported by the running system. In remote attestation that is attester-reported and not TPM-bound, so such a row can warn, fail or be `unknown`, but never pass |
+| `measured+attester-reported` (remote), `measured+runtime` (local) | a pass rests on measured boot parameters (the request), while the state they requested is only reported: the IOMMU hardware for IO-1, the active LSM set for K-5, `randomize_va_space` for K-8 |
+| `attester-reported` (PM-2, remote) | the machine's own report about its running state. It can add a failure. A pass on this basis says only what the attester claims |
+
+Reported state can add failures; it is never proof. `platform.virtualization`, `kernel` and `os` are attester-reported too.
+
+**Verdict lists.** `counted_checks` lists the checks the verdict counts (§10). `failing` names those that failed,
+`unverified` those that are `unknown`, and `not_evaluated` those that are missing. The verdict is `not_met` if any of the
+three lists has an entry.
+
+A real signed example (TGOS 0.1.5, protected boot, virtual TPM), as `tgos attest --json` prints it, with the agent's
+annotations of §7b:
+[evidence/M5/0.1.5/update-after-0.1.5-attest.json](../evidence/M5/0.1.5/update-after-0.1.5-attest.json).
+
+---
+
+## 6. PCR selection
+
+| Set | PCRs | Role |
+|---|---|---|
+| **Quoted** (`QUOTE_PCRS`) | 0-15 | signed by the AK in the quote ([evidence.py](../src/tgos/evidence.py)). |
+| **Bound / replayed** (`REQUIRED_BOUND_PCRS`) | 0,1,2,3,4,5,6,7,8,9,14 | reproducible from the firmware event log. The verifier **requires the quote to cover these** and uses the *replayed* value, never the attester's reported value, for every policy decision. |
+| **IMA seal** | 10 | derived only by replaying the IMA list the agent sends, never taken from the attester (below). |
+
+**The IMA seal.** The verifier replays IMA's `binary_runtime_measurements` (SHA-256 of each entry's template data;
+violations extend all-ones) and uses the shortest prefix that reproduces the quote's `pcrDigest`. The first entry,
+`boot_aggregate` = SHA-256(PCR 0‖…‖PCR 9), was read by the kernel before user space started. It must equal the replayed
+event log's PCR 0-9. Replay alone proves *what* PCRs 0-9 hold; the seal proves that it was there *when the kernel started*,
+so nothing was extended and appended after boot. Seal states ([eventlog/ima.py](../src/tgos/eventlog/ima.py)):
+
+| State | Meaning | Effect in remote attestation |
+|---|---|---|
+| `ok` | `boot_aggregate` is TPM-bound and equals the replayed PCR 0-9 | none |
+| `mismatch` | it is TPM-bound and differs | MB-2 fails; no other measured check than MB-1 can pass |
+| `missing` | IMA evidence was sent, but no TPM-bound SHA-2 `boot_aggregate` could be established | as for `mismatch`. If the list was rejected or does not reproduce PCR 10, the quote does not verify either, and TPM-1 and MB-1 fail |
+| `no-ima-evidence` | no IMA list was sent | no measured check other than MB-1 can pass. If IMA did extend the quoted PCR 10, its value cannot be derived, the quote does not verify, and TPM-1 and MB-1 fail too |
+
+The policy does not depend on the seal alone, because IMA can be kept from extending PCR 10. The boot path is anchored in
+PCR 4 order (§10, K-1), the firmware `db` authority in PCR 7 order (before shim's SbatLevel), and the measured command line
+may not keep IMA from extending PCR 10 (`measured.ima_seal_params`). PCR 14 is not covered by `boot_aggregate` (§9).
+
+PCRs 11/12/13/15 are quoted (so covered by the signature) but not independently replayed from the firmware log;
+TGOS boots shim→GRUB, so the competitive configuration lives in PCR 8 (bound), not PCR 11 (UKI).
+
+---
+
+## 7. Cryptographic bindings (the core of the protocol)
+
+The checks are made in [service.py](../src/tgos/verifier/service.py) (`_admit`, then `appraise`) and
+[tpm/quote.py](../src/tgos/tpm/quote.py) (`verify_quote`). Steps 1 to 4 except 3a decide admission (§5.1): if one fails, the
+evidence is refused with HTTP 400 and the session stays open. If step 3a, 5 or 6 fails, the result is a signed `not_met`
+with `quote.ok=false`.
+
+1. **Keys match the session.** `ev.ak_public == session.ak`, and the parsed `ev.ek_public` equals the session EK.
+2. **Quote is TPM-generated.** `TPMS_ATTEST.magic == TPM_GENERATED_VALUE (0xFF544347)` and
+   `type == TPM_ST_ATTEST_QUOTE (0x8018)`.
+3. **Signature.** The AK's fixed scheme (RSASSA/SHA-256 by default) must match the signature; the signature must
+   verify over the exact `TPMS_ATTEST` bytes. A one-bit change to the quote ⇒ signature fails (E-008
+   `test_modified_quote_rejected`).
+3a. **qualifiedSigner.** `TPMS_ATTEST.qualifiedSigner` must equal QN(AK) = nameAlg‖H(QN(EK)‖Name(AK)), where
+   QN(EK) = nameAlg‖H(TPM_RH_ENDORSEMENT 0x4000000B‖Name(EK)) (TPM 2.0 Part 1, Qualified Name). Checked against the
+   genuine quotes of fc45-generic, fc45-uki, tgos-dev-general and tgos-dev-protected
+   ([vectors](../evidence/fixes/round3/protocol-genuine-vectors.txt)). On a live swtpm, an AK under the SRK carries the
+   TPM_RH_OWNER form and is rejected. `tgos verifier` enforces it by default (`--qualified-signer-check report` only
+   records it); a mismatch fails the quote (TPM-1/MB-1 fail, hardware_trust untrusted). The `Verifier` class
+   defaults to `report` only for simulation harnesses whose synthetic quotes carry placeholder signers.
+4. **Freshness + residency (one check).** `extraData == derive_nonce(session_id, secret, challenge)`. Because the secret
+   came back only from `ActivateCredential`, a matching nonce proves the AK is resident in the certified TPM
+   **and** the quote is fresh (E-008 `test_wrong_nonce_rejected`).
+5. **Required-PCR coverage.** The quote's PCR selection must include every `REQUIRED_BOUND_PCRS` entry, so a
+   partial quote cannot be substituted.
+6. **PCR digest binds the logs.** The verifier replays the event log, substitutes the replayed values for the
+   bound PCRs and the IMA replay for PCR 10, and recomputes
+   `pcrDigest = H(concatenated PCR values in selection order)`; it must equal the quote's `pcrDigest`. Every value must
+   have exactly the bank's digest size. A forged event digest breaks this (E-008
+   `test_forged_event_digest_breaks_quote_binding`).
+7. **EK provenance.** The EK certificate chains to a trusted anchor and its key equals the EK; the anchor's
+   class (`physical`/`virtual`) sets `hardware_trust`. `virtual` is never upgraded to `physical`
+   ([ekcert.py](../src/tgos/tpm/ekcert.py)).
+8. **Result integrity.** The whole result is Ed25519-signed over canonical (sorted-key, compact) JSON. A tampered
+   result (e.g. `hardware_trust` flipped to `physical`) fails `verify_result_signature` ⇒ `tgos verify-result`
+   prints `SIGNATURE INVALID for the pinned verifier key` and exits 1 (E-011).
+
+### 7b. Result authentication on the attester
+
+`tgos attest` accepts a result only for its own session. The result is **authenticated** only when its Ed25519
+signature verifies with a pinned key (`--verifier-key` or `VERIFIER_PUBLIC_KEY` in `/etc/tgos/attestation.conf`).
+Without a pin it prints an UNAUTHENTICATED banner, saves `latest.json` with `authenticated=false` and exits 5 whatever
+the verdict. Plain `http://` to a non-loopback verifier is refused before any TPM work unless `--allow-insecure-http`
+or `ALLOW_INSECURE_HTTP=yes` is given (lab networks only: the EK certificate and event log would travel in clear).
+Redirects are never followed. A malformed self-signed answer is refused before it is saved or printed.
+
+`/var/lib/tgos/attestation/latest.json` carries the unsigned agent annotations `agent_check`, `authenticated`, `boot_id`
+and `verifier_url`. `tgos status` and the dashboard re-verify the signature with their own pinned key and check the signed
+lifetime. They compare the result's boot with the running one: `tgos status` by the recorded `boot_id`, the dashboard
+preferably by the TPM reset counter in the signed quote. They never trust `agent_check` or `authenticated`.
+
+| Exit code | `tgos attest` | `tgos verify-result` |
+|---|---|---|
+| 0 | met | valid for the pinned key, within its lifetime, and every `--challenge`/`--expect-*` matches |
+| 1 | not met | signature invalid, expired, no valid `expires_at`, or a mismatch |
+| 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key, malformed answer | the file cannot be read or is not a signed result |
+| 3 | met only on a virtual TPM | not used |
+| 5 | not authenticated: no key pinned | no key pinned |
+
+---
+
+## 8. Event-log data ↔ digest binding
+
+The TCG `EventType` and most event *data* are **not** covered by the PCR digest; only the digest is. So a policy
+may read event data **only** where the data re-hashes to the extended digest
+([eventlog/tcg.py](../src/tgos/eventlog/tcg.py) `check_event_data`). Rules enforced:
+
+| Event type | What must hash to the digest |
+|---|---|
+| `EV_SEPARATOR` | the raw data (reject the `00000001h` error separator) |
+| `EV_EFI_ACTION` / `EV_ACTION` | the data, or the data minus trailing NULs |
+| `EV_EFI_VARIABLE_DRIVER_CONFIG` / `EV_EFI_VARIABLE_AUTHORITY`, and the SPDM device events `EV_EFI_SPDM_DEVICE_POLICY` / `EV_EFI_SPDM_DEVICE_AUTHORITY` | the whole `UEFI_VARIABLE_DATA` structure |
+| `EV_IPL` in PCR 8 (GRUB) | the string **after** the known prefix (`kernel_cmdline: `, `grub_cmd: `, `module_cmdline: `, `grub_kernel_cmdline `), with or without a trailing NUL |
+
+`check_all(log)` returns every event whose data contradicts its digest. `interpret()` **skips** those events
+when deriving boot facts ([policy/measured.py](../src/tgos/policy/measured.py)), and MB-2 fails. PE images and GRUB PCR-9
+file events are never judged by their description strings: shim, MokManager and GRUB are identified by digest, and the
+PCR 9 labels serve only as a consistency check.
+
+Data↔digest binding stops *content forgery*. It does not stop root from *appending* a well-formed, correctly hashed event
+after boot and extending the live PCR to match. Against that the policy uses the first occurrence of every fact and treats
+duplicates as anomalies that fail MB-2 and K-1. It finds the command line by its place after GRUB's `linux` command, not by
+its label. The IMA seal and the boot-path anchor (§6, §10) close the cases where no genuine event exists. See
+[threat-model.md §5, R1](threat-model.md#5-residual-risks-stated-plainly).
+
+---
+
+## 9. MOK binding via PCR 14
+
+shim measures the MOK lists into PCR 14 but the event **data is only the name** (`MokList`/`MokListX`/
+`MokListTrusted`); the digest is over the full mirrored list contents, which are not in the log. So the attester
+supplies the raw `MokListRT`/`MokListXRT`/`MokListTrustedRT` variables, and the verifier checks
+`SHA-256(variable) == PCR-14 event digest` ([policy/measured.py](../src/tgos/policy/measured.py)
+`bind_mok_variables` → `bound`/`mismatch`/`missing`/`not-measured`). Only when `MokList` is `bound` does SB-3
+parse the certificates and require each to be on the SPKI-pinned well-known list
+([policy/wellknown.py](../src/tgos/policy/wellknown.py)). On TGOS and Bazzite the list holds two certificates: the Fedora
+Secure Boot CA, which shim mirrors into it, and the enrolled Universal Blue key. Stock Fedora shows only the first.
+
+shim logs PCR 14 in the order of its own table: `MokList`, `MokListX`, then, each only when it has data on that boot,
+`MokSBState` (shim's image validation is disabled: an anomaly), `MokListTrusted` and `MokPolicy`. The names are not hashed,
+so the verifier binds the digests by position. `MokPolicy` is accepted once, directly after `MokListTrusted`, only for a
+shim build whose table logs it there (`pcr14_log` in `data/reference/shim-allowlist.json`) and only with the digest of 0x00
+or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1.
+
+---
+
+## 10. Trust levels and verdict semantics
+
+- **TPM trust** (`hardware_trust`): `physical` (chains to a TPM-manufacturer root), `virtual` (swtpm/lab CA),
+  `untrusted` (no chain). `--require-physical` makes the verifier fail TPM-1 unless `physical`.
+- **TPM-1 status:** `pass` only on a physical TPM with EK ok + AK bound + quote ok; `warn` on a virtual TPM;
+  `fail` otherwise. If the AK is bound and the quote verified but the EK chain is incomplete, the remediation names a gap
+  in the verifier's trust store, not a firmware setting.
+- **SB-2** shows option-ROM authorities and SPDM device authorities (TCG PFP 1.06) as `warn`. They verified a device, not
+  the boot chain, and are never counted as boot authorities.
+- **K-1 (boot path)** requires all of these:
+  - Secure Boot is on, and the event log has no anomaly (§8) and no PCR 7 event the policy cannot evaluate;
+  - the first PCR 4 application is an allowlisted shim;
+  - a well-known boot-CA `db` authority is logged before shim's SbatLevel (PCR 7 order);
+  - the boot path is shim → the MokManager listed with that shim build (only when a MOK request was pending) → an
+    allowlisted GRUB build (`data/reference/grub-allowlist.json`) → exactly one more application, the kernel, which GRUB
+    loaded with a single `linux` command (PCR 8);
+  - MokList and MokListX are in PCR 14;
+  - GRUB's PCR 9 measurements name the kernel and initrd and carry no EFI-stub tags (labels only);
+  - every boot-path authority is well-known.
+
+  K-1 does not compare the kernel or the initrd with a reference, so an old but validly signed kernel passes
+  (threat-model R10). A GRUB build that the verifier's list does not have fails K-1 and MB-2 until the operator adds it
+  (threat-model R13).
+- **K-5 (remote)** passes if the measured `lsm=` requests bpf and the attester reports bpf as active. Only the request is
+  proven; whether the kernel has `CONFIG_BPF_LSM` is attester-reported (threat-model R14). Without a measured `lsm=` or
+  without the report K-5 is `unknown`.
+- **IO-1 (remote)** passes on what a quote can prove: the measured IOMMU parameters (`intel_iommu=on`, passthrough off,
+  allowlisted spellings, nothing that keeps the IOMMU from starting) and no firmware `DMA Protection Disabled`
+  EV_EFI_ACTION in PCR 7. That event, required by Microsoft's Kernel DMA Protection OEM rules (TCG PFP 1.06 has none),
+  fails IO-1. Whether the IOMMU hardware is active is not measured; attester-reported groups, domain types and DMAR/IVRS
+  can only add failures. A verifier that sees only a quote and these logs cannot know more; the basis
+  `measured+attester-reported` and the detail say so.
+- **K-6** fails if the measured command line has a word that weakens a protection or takes over the boot, for example
+  `init=/bin/sh`, `mitigations=off`, `microcode.amd_sha_check=off` or, on the protected entry, `systemd.mask=`. It is a
+  reject list: a word TGOS has not reviewed passes (threat-model R14). `vfio_pci.ids=`, `ima_appraise=`, `selinux=0` and
+  `enforcing=0` are reported as `warn` and do not count; neither do values that K-2, K-3 or K-4 judge, such as
+  `lockdown=none`. The words that select the deployment (`ostree=`, `roothash=`, `usrhash=`, `systemd.verity_*`) are not
+  judged (threat-model R10). Without a measured command line K-6 is `unknown`. The list is in
+  [policy/cmdline.py](../src/tgos/policy/cmdline.py).
+- **PM-2 (remote)** rests on the facts the attester reports (§5.1). Reported failing gives `fail`, reported OK gives
+  `pass` (basis `attester-reported`), reported incompletely gives `unknown`. If the attester reports nothing, for
+  example an agent older than 0.1.2, PM-2 is `n/a`. On a boot without measured `tgos.mode=protected` it is `n/a`, or
+  `unknown` if the event log or the IMA seal does not verify. It can add a failure, never prove enforcement: a remote
+  verifier never sees a unit masked in `/etc`, and a lying attester can report "ok" (threat-model R2).
+- **VIRT-1** is always present in a remote result: `warn`/`tpm` when the EK chains to a virtual anchor, whatever the
+  attester reports; `warn`/`runtime` when the attester discloses virtualization; `unknown`/`runtime` when it claims none
+  (never proof of bare metal).
+- **MB-3** is always present in a remote result. `fail` if the attester-reported `/proc/cmdline` differs from the measured
+  line; `unknown` if they are equal, because the report proves nothing, or if one of them is missing.
+- **EAC v2 verdict** (`eac_v2_verdict`, decision D-009). It counts `VERDICT_CHECKS` in
+  [policy/checks.py](../src/tgos/policy/checks.py): Epic's 12 published checks (TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1,
+  K-2, K-3, K-4, K-5, IO-1), **K-6**, and **PM-2**, which applies to TGOS protected boots only.
+  - `not_met` — any of the 14 fails, is `unknown` or is missing;
+  - `met_on_virtual_tpm` — none of that, but TPM-1 is `warn` (virtual TPM);
+  - `met` — none of that, on a physical TPM.
+
+  `warn` in SB-2 or K-6 and `n/a` in PM-2 do not prevent a `met`. All other checks are informational.
+
+In remote attestation a TPM whose EK chains to a virtual anchor can therefore **never** yield `met`, only
+`met_on_virtual_tpm` — the honesty invariant. `tgos status` checks no EK certificate and recognises a virtual TPM only by
+systemd-detect-virt (threat-model R7).
+
+---
+
+## 11. Failure semantics
+
+| Condition | Result |
+|---|---|
+| unknown path | `404`; the body is drained, never parsed |
+| no `Content-Length` (e.g. a chunked body) | `411` |
+| body above the endpoint's limit, JSON structure above its limits, or a non-ASCII body | `413` or `400` (§2.1); never parsed |
+| the verifier is at a limit: connections, open sessions, or no free appraisal slot within 60 s | `503`, `Retry-After: 5` (§2.1) |
+| this client address is at its own limit: open sessions, or none of its connections ends within 10 s | `429`, `Retry-After: 5` (§2.1) |
+| request not delivered within 120 s (30 s per socket operation) | connection closed |
+| malformed key material / bad AK attributes | `400` with reason (`VerifierError`) |
+| missing EK certificate | `400` "EK certificate required" |
+| EK certificate does not chain to a trusted anchor, or belongs to another key | session opens; the result has `hardware_trust` `untrusted`, TPM-1 `fail` with the reason |
+| unknown / expired / already-used session | `400` before the body is buffered |
+| evidence malformed, for another session, with other keys, or whose quote (signature, nonce) is not this session's activation token | `400` "… (session left open)", nothing signed, session NOT consumed |
+| qualifiedSigner ≠ QN(AK under EK) (enforce) | `quote.ok=false`, TPM-1/MB-1 fail, `hardware_trust` `untrusted` |
+| quote does not cover the required PCRs, or its PCR digest does not match the replayed logs | `quote.ok=false`, TPM-1/MB-1 fail |
+| event log missing or malformed (cannot be parsed, or has no SHA-256 digests) | MB-1 `fail` with the reason; MB-2, SB-2, SB-3 and K-1 are missing (`not_evaluated`), and no other measured check can pass; verdict `not_met` |
+| IMA list rejected, for example with more than 300,000 entries | `boot_seal` `missing`, `quote.ok=false` (PCR 10 cannot be derived); TPM-1, MB-1 and MB-2 `fail` |
+| any counted check fails | that check `fail`, verdict `not_met`, `failing[]` lists it |
+| a counted check is `unknown` or missing | verdict `not_met`; `unverified[]` or `not_evaluated[]` lists it |
+| unexpected internal error | `500`, logged; nothing signed |
+| tampered result | `verify_result_signature` false ⇒ `tgos verify-result` prints `SIGNATURE INVALID …`, exit 1 |
+| result expired or without a valid `expires_at` | `tgos verify-result` exit 1; `tgos status` shows `NOT CURRENT` |
+
+Failures are explicit and localised. A boot with the hardening unit masked by `systemd.mask=` fails exactly K-6 and PM-2,
+and the details name the word and the unit ([evidence/M5/0.1.5/runtime-checks.txt](../evidence/M5/0.1.5/runtime-checks.txt)).
+
+---
+
+## 12. Privacy
+
+- The **EK certificate and EK public key are a permanent, globally-unique hardware identifier**
+  ([research/R9 §H](../research/R9-attestation-prior-art.md)); the firmware log carries SMBIOS serials (PCR 1)
+  and GPT GUIDs (PCR 5). Anti-cheat vendors may *want* EK linkability for bans, which conflicts with privacy.
+- **TGOS defaults:** local self-check (`tgos status`) needs no network and no EK disclosure; the EK is disclosed
+  only at explicit attestation. The dev verifier requires no account, and its results name the TPM by a pseudonym, not by
+  the EK (§5.2).
+- If the TPM stores no RSA EK certificate, `tgos attest` asks the TPM vendor's service for it, so the vendor sees a lookup
+  derived from the EK. `ONLINE_EK_CERT=no` in `/etc/tgos/attestation.conf` prevents that; the development verifier then
+  refuses the session for lack of a certificate.
+- `tgos attest` refuses plain `http://` to non-loopback verifiers unless explicitly allowed (lab), so the EK
+  certificate and the event log cross the network only over TLS by default.
+- The development verifier **stores every appraised evidence body**, with the EK certificate and the full event log, and an
+  audit log in its state directory. It never deletes them. Whoever runs it must decide how long to keep them.
+- **Planned:** digests-only upload for privacy-sensitive PCRs (1/5/15 — replay needs only the digest); SRK-parented
+  AKs so quote counters are obfuscated per key (this needs the SRK public area in the evidence, so the verifier can
+  check qualifiedSigner = H(H(TPM_RH_OWNER‖Name(SRK))‖Name(AK)), a formula confirmed on swtpm). The current agent uploads
+  the full firmware log; see [threat-model.md §4.7](threat-model.md#47-privacy-a6).
+
+---
+
+## 13. How a commercial vendor could consume or replace this
+
+The agent produces **standard TPM artifacts** — a TPM2_Quote, the EK certificate, the TCG firmware event log, the IMA
+list, the raw MOK variables — plus optional runtime context. Any verifier that understands these formats can appraise
+them; the dev verifier is not privileged.
+
+- **Replace the verifier.** The agent takes a `--verifier URL`. A vendor could run an endpoint that speaks this protocol
+  with its own policy, trust anchors and **EK root store**, and sign with its own key. None is known to exist. Epic's
+  EOS already runs a server-side, remote-attestation "system requirements" service (paid advanced service, [research/R1
+  §1.2](../research/R1-eac-linux-v2.md)); EAC Linux v2's "secure boot with attestation" plausibly plugs into it.
+- **Consume the evidence.** The quote and the logs are standard formats, which Keylime and Microsoft Azure Attestation
+  also replay ([research/R9 §I](../research/R9-attestation-prior-art.md), [research/R3
+  §3](../research/R3-windows-platform-security-and-maa.md)). The JSON bundle around them is TGOS's own, so another
+  verifier needs a converter; none has been written or tested. The dev verifier exists so a vendor can **audit** the
+  reference appraisal (about 7,600 lines of Python with comments), not so TGOS makes the accept/reject decision.
+- **What TGOS never does:** produce an artifact shaped like a vendor token, use vendor names/logos as issuers, or imply
+  acceptance. Every result says that it comes from the TGOS DEVELOPMENT verifier and that it is "NOT an attestation
+  accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor" ([research/R9
+  §G](../research/R9-attestation-prior-art.md)).
+
+---
+
+## 14. RATS (RFC 9334) role mapping
+
+| RATS role | TGOS |
+|---|---|
+| **Attester** | `agent/agent.py` on the gaming machine (TPM + tpm2-tools) |
+| **Verifier** | `verifier/service.py` (development) — or a vendor's verifier in production |
+| **Relying Party** | the anti-cheat vendor / game server that decides whether to admit the session |
+| **Endorser** | the TPM manufacturer (EK certificate) and the well-known signing-key owners |
+| **Reference Value Provider** | TGOS, with the digests of accepted shim, MokManager and GRUB builds in `data/reference/`; for the kernel and initrd **[PLANNED]** ([research/R9 §E](../research/R9-attestation-prior-art.md)) |
+| **Evidence** | the `tgos-evidence/1` bundle |
+| **Attestation Result** | the `tgos-attestation-result/1` signed object |
+
+Freshness follows RFC 9334 §10 (verifier nonce). Topology is background-check-style (attester → verifier →
+signed result the relying party trusts). A production mapping to **EAR / AR4SI** output (clearly labelled as a
+local check, using the `incomplete` tier for anything TGOS cannot appraise) is the recommended next step
+([research/R9 §G](../research/R9-attestation-prior-art.md)) and is **[PLANNED]**, not implemented.

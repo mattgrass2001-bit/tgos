@@ -1,0 +1,20 @@
+# 2026-12-08T01:08:07Z PYTHONPATH=src:tests python3 -B falsefail/ff_ekchain.py 
+trust store: 52 anchors, 334 usable intermediates, 0 skipped intermediates
+
+== skipped intermediates: usable twin? certificates in the store that only it can issue
+
+== validate_ek_certificate() chain walk from the genuine Intel On-Die issuing CA (key-mismatch problem filtered)
+  TGL_PROD_00002004_OnDie_CA.cer     anchor=intel/OnDie_CA_RootCA_Certificate.cer         problems=[]
+  EBG_PROD_00002001_OnDie_CA.cer     anchor=intel/OnDie_CA_RootCA_Certificate.cer         problems=[]
+  MCC_PROD_00001881_OnDie_CA.cer     anchor=intel/OnDie_CA_RootCA_Certificate.cer         problems=[]
+  ADL_PROD_00002226_ODCA_CA2.cer     anchor=intel/ODCA_CA2_CSME_Intermediate.cer          problems=[]
+  MTP_00003145_ODCA_CA2.cer          anchor=intel/ODCA_CA2_CSME_Intermediate.cer          problems=[]
+Traceback (most recent call last):
+  File "/srv/tgos-lab/repo/evidence/fixes/round4b/prover/falsefail/ff_ekchain.py", line 104, in <module>
+    main()
+    ~~~~^^
+  File "/srv/tgos-lab/repo/evidence/fixes/round4b/prover/falsefail/ff_ekchain.py", line 80, in main
+    _, csme = lenient["OnDie_CA_CSME_Intermediate.cer"]
+              ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'OnDie_CA_CSME_Intermediate.cer'
+# rc=1

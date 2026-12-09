@@ -1,0 +1,27 @@
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+== protected line: the REAL Verifier, honest sealed boot, VIRTUAL TPM
+  + (nothing: control)                                     met_on_virtual_tpm   failing=[] K-6=pass K-3=pass MB-2=pass PM-2=pass
+  + clearcpuid=smep                                        not_met              failing=['K-6'] K-6=fail K-3=pass MB-2=pass PM-2=pass
+  + mitigations=off                                        not_met              failing=['K-6'] K-6=fail K-3=pass MB-2=pass PM-2=pass
+  + spec_rstack_overflow=microcode                         not_met              failing=['K-6'] K-6=fail K-3=pass MB-2=pass PM-2=pass
+  + microcode.amd_sha_check=off                            met_on_virtual_tpm   failing=[] K-6=pass K-3=pass MB-2=pass PM-2=pass
+      K-6 detail: None of the known weakening or boot-control parameters that count in the verdict are present.
+  + dis_ucode_ldr                                          met_on_virtual_tpm   failing=[] K-6=pass K-3=pass MB-2=pass PM-2=pass
+      K-6 detail: None of the known weakening or boot-control parameters that count in the verdict are present.
+  + microcode=dis_ucode_ldr                                met_on_virtual_tpm   failing=[] K-6=pass K-3=pass MB-2=pass PM-2=pass
+      K-6 detail: None of the known weakening or boot-control parameters that count in the verdict are present.
+  + microcode=force_minrev,dis_ucode_ldr                   met_on_virtual_tpm   failing=[] K-6=pass K-3=pass MB-2=pass PM-2=pass
+      K-6 detail: None of the known weakening or boot-control parameters that count in the verdict are present.
+== without tgos.mode=protected: the REAL Verifier, honest sealed boot, VIRTUAL TPM
+  + (nothing: control)                                     met_on_virtual_tpm   failing=[] K-6=pass K-3=pass MB-2=pass PM-2=n/a
+  + clearcpuid=smep                                        not_met              failing=['K-6'] K-6=fail K-3=pass MB-2=pass PM-2=n/a
+  + mitigations=off                                        not_met              failing=['K-6'] K-6=fail K-3=pass MB-2=pass PM-2=n/a
+  + spec_rstack_overflow=microcode                         not_met              failing=['K-6'] K-6=fail K-3=pass MB-2=pass PM-2=n/a
+  + microcode.amd_sha_check=off                            met_on_virtual_tpm   failing=[] K-6=pass K-3=pass MB-2=pass PM-2=n/a
+      K-6 detail: None of the known weakening or boot-control parameters that count in the verdict are present.
+  + dis_ucode_ldr                                          met_on_virtual_tpm   failing=[] K-6=pass K-3=pass MB-2=pass PM-2=n/a
+      K-6 detail: None of the known weakening or boot-control parameters that count in the verdict are present.
+  + microcode=dis_ucode_ldr                                met_on_virtual_tpm   failing=[] K-6=pass K-3=pass MB-2=pass PM-2=n/a
+      K-6 detail: None of the known weakening or boot-control parameters that count in the verdict are present.
+  + microcode=force_minrev,dis_ucode_ldr                   met_on_virtual_tpm   failing=[] K-6=pass K-3=pass MB-2=pass PM-2=n/a
+      K-6 detail: None of the known weakening or boot-control parameters that count in the verdict are present.

@@ -1,0 +1,15 @@
+# 2026-12-07T23:53:45Z python3 -B evidence/fixes/round4b/bootpath/ima_mem.py
+python 3.15.2
+tree     case      entries  bytes/entry in list  live bytes/entry  peak RSS +MiB  parse s  PCR 10 replay / first entry
+pre-r4b  genuine    149968                  165               693            107     0.31  9382c27c8e652860 ('boot_aggregate', 'sha256', 2)
+now      genuine    149968                  165               333             50     0.28  9382c27c8e652860 ('boot_aggregate', 'sha256', 2)
+pre-r4b  short      286000                   89               541            105     0.57  ec260952db2d4f2a ('/a', 'sha256', 2)
+now      short      286000                   89               257             18     0.59  ec260952db2d4f2a ('/a', 'sha256', 2)
+genuine: live bytes per entry 693 -> 333 (52 % less), peak RSS increase 107 -> 50 MiB; same entry count, same PCR 10 replay and same first entry: True
+short: live bytes per entry 541 -> 257 (52 % less), peak RSS increase 105 -> 18 MiB; same entry count, same PCR 10 replay and same first entry: True
+
+# verifier level (ima_mem_appraisal.py)
+pre-r4b  D: 300,000 minimal entries     body  12.7 MiB: peak RSS increase  120 MiB (baseline 86)  seal=missing: The first IMA measurement is '' in PCR 10, not the kernel's
+pre-r4b  C: honest IMA list of ~8 MiB   body  10.7 MiB: peak RSS increase   34 MiB (baseline 99)  met_on_virtual_tpm/seal=ok/ima_entries=58847
+now      D: 300,000 minimal entries     body  12.7 MiB: peak RSS increase   89 MiB (baseline 84)  seal=missing: The first IMA measurement is '' in PCR 10, not the kernel's
+now      C: honest IMA list of ~8 MiB   body  10.7 MiB: peak RSS increase   29 MiB (baseline 84)  met_on_virtual_tpm/seal=ok/ima_entries=58847

@@ -1,0 +1,69 @@
+
+===== deploy tgos (src/tgos incl. dashboard) to dash-fc45 =====
+tar: src/tgos/tpm: time stamp 2026-12-02 20:11:51 is 20586.973849589 s in the future
+[lab 14:28:19] deployed tgos to dash-fc45
+
+===== install packaging/dashboard with install.sh (DESTDIR=/) =====
+tar: dashboard/org.tgos.Dashboard.svg: time stamp 2026-12-02 20:17:20 is 20914.671243273 s in the future
+tgos-dashboard: installed into / (prefix /usr, helper /usr/libexec/tgos/tgos-dashboard-helper, tgos CLI /usr/local/bin/tgos)
+Failed to restart polkit.service: Unit polkit.service not found.
+
+===== systemd-analyze verify =====
+verify exit=0
+
+===== polkit sees the action (pkaction) and loaded the rule without errors =====
+bash: line 1: pkaction: command not found
+
+===== kernel command line of this boot =====
+BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+
+===== tgos-status.service (root, hardened) -> /run/tgos/status.json =====
+start exit=0
+Result=success
+ExecMainStatus=0
+total 20
+-rw-r--r--. 1 root root 18813 Dec  2 14:28 status.json
+wrote /run/tgos/status.json: EAC v2 local verdict met
+tgos-status.service: Deactivated successfully.
+Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+
+===== hardening does not change results: unit snapshot vs unhardened sudo tgos status --json =====
+meta: {"format": "tgos-status-snapshot/1", "generated_at": 1796221728, "euid": 0, "status_exit_code": 0, "boot_id": "1144456e-4b58-4ede-bd4f-1ef0315a7ec8", "boot_time": 1796221158, "tpm_clock": {"reset_count": 4, "restart_count": 0}, "tpm_clock_error": "", "kernel_release": "7.2.11-300.fc45.x86_64", "os": "Fedora Linux 45 (Cloud Edition)", "virtualization": "kvm", "error": ""}
+identical checks/verdict/last_attestation: True
+
+===== systemd-analyze security (exposure) =====
+→ Overall exposure level for tgos-status.service: 5.2 MEDIUM 😐
+→ Overall exposure level for tgos-attest.service: 5.9 MEDIUM 😐
+
+===== attestation configuration + tgos-attest.service =====
+VERIFIER_URL=http://10.0.2.2:8080
+VERIFIER_PUBLIC_KEY=tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo=
+start exit=0
+{
+  "format": "tgos-attest-run/1",
+  "started_at": 1796221730,
+  "verifier_url": "http://10.0.2.2:8080",
+  "ok": true,
+  "state": "met_on_virtual_tpm",
+  "error": "",
+  "finished_at": 1796221731
+}
+tgos-attest.service: Deactivated successfully.
+Finished tgos-attest.service - TGOS remote attestation to the administrator-configured verifier.
+snapshot last_attestation: met_on_virtual_tpm mode protected quote reset_count 4 | current TPM reset_count {'reset_count': 4, 'restart_count': 0}
+
+===== unprivileged SSH (remote, not an active local session) may NOT start the unit without authentication =====
+Failed to start tgos-status.service: Access denied
+See system logs and 'systemctl status tgos-status.service' for details.
+exit=4
+Seat=
+Remote=yes
+Active=yes
+
+===== dashboard view-model as the unprivileged user, from the real snapshot (--dump-model, no GTK) =====
+exit=0
+source: helper 2026-12-02 14:28:51 UTC stale: False
+verdict: MET (VIRTUAL MACHINE) | mode: Protected Gaming Mode
+attestation: MET ON VIRTUAL TPM - validates the software path only | signature: Ed25519 signature valid | pinned: True | same_boot: True | Current boot: the TPM reset counter in the signed quote (4) equals this boot's (4).
+actions: [('refresh', True, ''), ('attest', True, 'pkexec /usr/local/bin/tgos attest --verifier http://10.0.2.2:8080 --json'), ('mode_protected', False, 'pkexec /usr/local/bin/tgos mode protected --reboot'), ('mode_general', True, 'pkexec /usr/local/bin/tgos mode general --reboot')]
+saved real helper snapshot -> tests/fixtures/snapshot-dash-fc45-protected.json (18813 bytes)

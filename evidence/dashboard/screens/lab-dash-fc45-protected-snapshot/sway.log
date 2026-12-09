@@ -1,0 +1,36 @@
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.006 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.007 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.007 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.007 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.007 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.007 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.007 [ERROR] [wlr] [xwayland/sockets.c:79] /tmp/.X11-unix is not a directory
+00:00:00.007 [ERROR] [wlr] [xwayland/sockets.c:200] No display available in the first 33
+00:00:00.007 [ERROR] [sway/server.c:766] Failed to start Xwayland
+2026-12-02 14:35:30 - [main.c:328] Could not find config for output HEADLESS-1 ((null))

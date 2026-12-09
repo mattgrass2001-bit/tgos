@@ -1,0 +1,31 @@
+# re-run of review/v_tpm/t3_e2e.py /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569 /tmp/prover2-t3out against the current tree (2026-12-03T22:18:10Z)
+simulated TPM PCR 11/12/13/14/15: ['00000000', '00000000', '00000000', 'c816cb16', '00000000']
+--- A honest evidence
+   ek_trust=physical quote.ok=True quote.problems=[]
+   {'TPM-1': 'pass', 'MB-1': 'pass', 'MB-2': 'pass', 'SB-1': 'pass', 'SB-2': 'pass', 'SB-3': 'fail', 'K-1': 'pass', 'K-2': 'pass', 'K-3': 'pass', 'K-4': 'pass', 'K-5': 'pass', 'IO-1': 'pass'}
+   SB-3 detail: 2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); CN=Rogue Kernel Module Signing MOK
+   MB-1 detail: Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equal
+   boot_seal: ok
+   VERDICT: not_met | failing: ['SB-3'] | unverified: []
+--- B forged log (all PCR-14 events stripped), normal 32-byte PCR values
+   ek_trust=physical quote.ok=False quote.problems=['PCR digest in quote does not match the supplied/replayed PCR values']
+   {'TPM-1': 'fail', 'MB-1': 'fail', 'MB-2': 'fail', 'SB-1': 'unknown', 'SB-2': 'unknown', 'SB-3': 'fail', 'K-1': 'unknown', 'K-2': 'unknown', 'K-3': 'unknown', 'K-4': 'unknown', 'K-5': 'unknown', 'IO-1': 'unknown'}
+   SB-3 detail: shim verified part of the boot chain but no PCR 14 MOK measurements are present.
+   MB-1 detail: PCR digest in quote does not match the supplied/replayed PCR values; No prefix of the IMA measurement list rep
+   boot_seal: missing
+   VERDICT: not_met | failing: ['TPM-1', 'MB-1', 'MB-2', 'SB-3'] | unverified: ['SB-1', 'SB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1']
+--- C forged log + length-smuggled unbound PCRs 13/15
+   ek_trust=physical quote.ok=False quote.problems=["'PCR 13 (sha256) value has length 64, expected 32'"]
+   {'TPM-1': 'fail', 'MB-1': 'fail', 'MB-2': 'fail', 'SB-1': 'unknown', 'SB-2': 'unknown', 'SB-3': 'fail', 'K-1': 'unknown', 'K-2': 'unknown', 'K-3': 'unknown', 'K-4': 'unknown', 'K-5': 'unknown', 'IO-1': 'unknown'}
+   SB-3 detail: shim verified part of the boot chain but no PCR 14 MOK measurements are present.
+   MB-1 detail: 'PCR 13 (sha256) value has length 64, expected 32'; No prefix of the IMA measurement list reproduces the quote
+   boot_seal: missing
+   VERDICT: not_met | failing: ['TPM-1', 'MB-1', 'MB-2', 'SB-3'] | unverified: ['SB-1', 'SB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1']
+--- D attack C against a length-checked expected_pcr_digest (in-memory patch = proposed fix)
+   ek_trust=physical quote.ok=False quote.problems=["'PCR 13 (sha256) value has wrong length 64'"]
+   {'TPM-1': 'fail', 'MB-1': 'fail', 'MB-2': 'fail', 'SB-1': 'unknown', 'SB-2': 'unknown', 'SB-3': 'fail', 'K-1': 'unknown', 'K-2': 'unknown', 'K-3': 'unknown', 'K-4': 'unknown', 'K-5': 'unknown', 'IO-1': 'unknown'}
+   SB-3 detail: shim verified part of the boot chain but no PCR 14 MOK measurements are present.
+   MB-1 detail: 'PCR 13 (sha256) value has wrong length 64'; No prefix of the IMA measurement list reproduces the quoted PCR 1
+   boot_seal: missing
+   VERDICT: not_met | failing: ['TPM-1', 'MB-1', 'MB-2', 'SB-3'] | unverified: ['SB-1', 'SB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1']
+# exit code: 0

@@ -1,0 +1,14 @@
+# re-run of review/vfy_collectors/a4_local_vtpm.py  against the current tree (2026-12-03T22:40:05Z)
+this TPM's TPM2_PT_MANUFACTURER: ['raw: 0x49424D00', 'value: "IBM"']
+tgos status (text)     rc=3:
+    [WARN] TPM-1  TPM 2.0 present  (runtime)
+    /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+    [WARN] VIRT-1 Virtualization disclosed  (runtime)
+    Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+    EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+    Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+tgos status --json   rc=3 verdict.state='met_on_virtual_tpm' TPM-1=warn (TPM 2.0 present) VIRT-1=warn
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/84b5f7b39b53490e8f3feab89a3fe06a/evidence HTTP/1.1" 200 -
+tgos attest --json     rc=3 verdict.state='met_on_virtual_tpm' TPM-1=warn hardware_trust=virtual
+# exit code: 0

@@ -1,0 +1,6 @@
+# 2026-12-08T01:05:44Z env PYTHONPATH=/srv/tgos-lab/snap/pre-r4b-20261204/src:/srv/tgos-lab/repo/tests python3 session_cap_lockout.py
+MAX_OPEN_SESSIONS=1024, SESSION_TTL=120s
+attacker (EK certificate chains to no trust anchor) opened 1024 sessions in 0.20s (5181/s), last ek_certificate ok=False
+honest TPM (EK chains to the trusted anchor): REFUSED - verifier busy: 1024 open sessions (max 1024); retry later
+refill rate needed to keep the table full: 8.5 sessions/s
+# rc=0

@@ -1,0 +1,21 @@
+Fri Dec  4 05:21:55 AM UTC 2026
+tgos 0.1.1 from /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/src/tgos (checks.py 8f19607b1d91, measured.py 4a9c331d3e5c)
+genuine tgos-dev-protected: PCR 4 app #2 = #37 '\EFI\fedora\grubx64.efi' Authenticode f29ae65741d350a1... = GRUB 2.12-83.fc45 (the ESP GRUB of this boot)
+
+== (1) LOCAL appraisal (tgos status path): log_bound=True seal=ok
+--- dep-N+1 (lists 2.12-81, 2.12-83: the release that put 2.12-83 on the ESP): allowlist /tmp/sk-ff1-0bvd4ydf/dep-2.12-81.fc45+2.12-83.fc45/reference/grub-allowlist.json = ['2.12-81.fc45', '2.12-83.fc45']
+    VERDICT met_on_virtual_tpm  failing=[]
+    MB-2 pass: 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    K-1 pass: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (PCR 4 #37) -> kernel (PCR 4 #89, Authenti
+--- dep-N   (lists 2.12-81 only: the release rolled back to): allowlist /tmp/sk-ff1-0bvd4ydf/dep-2.12-81.fc45/reference/grub-allowlist.json = ['2.12-81.fc45']
+    VERDICT not_met  failing=['MB-2', 'K-1']
+    MB-2 fail: PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#37: Authenticode SHA-256 f29ae65741d350a1..., logged as '\EFI\fedora\grubx64.efi') is not an allowlisted GR
+       remediation: Boot through shim + GRUB or systemd-boot with TPM measurements enabled; do not use a boot loader that skips measurements.
+    K-1 fail: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 f29ae65741d350a1..., logged as '\EFI\fedora\grubx64.efi') is not an allowlisted GRUB build (1 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel or UKI that shim started directly (UEFI boot entry with LoadOptions, GRUB skipped) is measured here, and
+       remediation: Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a firmware boot entry is not accepted.
+
+== (2) REMOTE appraisal (real Verifier; simulated TPM keys sign a quote over the genuine PCR values)
+--- dep-N+1 (lists 2.12-81, 2.12-83: the release that put 2.12-83 on the ESP)
+    VERDICT met_on_virtual_tpm failing=[] seal=ok MB-2=pass K-1=pass
+--- dep-N   (lists 2.12-81 only: the release rolled back to)
+    VERDICT not_met failing=['MB-2', 'K-1'] seal=ok MB-2=fail K-1=fail

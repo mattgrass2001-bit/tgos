@@ -1,0 +1,8 @@
+=================== [23:48:30Z] part 3: next boot of fc45-uki (agent-10: result saved during the previous boot)
+[lab 17:48:30] started fc45-uki (pid 69015; sb=on tpm=on iommu=on; ssh 127.0.0.1:2223)
+[lab 17:48:47] ssh is up after ~6s
+boot_id now: 18df399d-1a57-44dd-ba86-70521f03859c
+boot_id in latest.json: a445dc43-f4ed-404f-8d59-8e187442711b
+Last remote attestation (saved; FROM AN EARLIER BOOT (boot_id a445dc43-f4ed-404f-8d59-8e187442711b, this boot 18df399d-1a57-44dd-ba86-70521f03859c)): not_met - SIGNATURE DOES NOT VERIFY with the pinned VERIFIER_PUBLIC_KEY: ignore this result (TPM trust: virtual, verifier tgos-dev-verifier DEVELOPMEN
+last_attestation_check: {'authenticated': False, 'signature': 'SIGNATURE DOES NOT VERIFY with the pinned VERIFIER_PUBLIC_KEY: ignore this result', 'same_boot': False, 'boot': 'FROM AN EARLIER BOOT (boot_id a445dc43-f4ed-404f-8d59-8e187442711b, this boot 18df399d-1a57-44dd-ba86-70521f03859c)', 'boot_id': 'a445dc43-f4ed-404f-8d59-8e187442711b', 'current_boot_id': '18df399d-1a57-44dd-ba86-70521f03859c'}
+[lab 17:48:49] fc45-uki stopped

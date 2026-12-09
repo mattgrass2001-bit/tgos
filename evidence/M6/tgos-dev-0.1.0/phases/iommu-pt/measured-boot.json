@@ -1,0 +1,759 @@
+{
+  "eventlog_bytes": 54421,
+  "events": 102,
+  "replay_matches_tpm_pcrs": {
+    "0": true,
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true,
+    "5": true,
+    "6": true,
+    "7": true,
+    "8": true,
+    "9": true,
+    "14": true
+  },
+  "tpm_pcrs_sha256": {
+    "0": "b5484d821fc2027c4095e7f25d652022235eb89dfb129c7313be48bbd1c77097",
+    "1": "323be95c59e9b15fe78653d261299f7e5b060ab877c3786487abe403ef4b8f0d",
+    "2": "2ef8e58d741c2bb0a4cc3459c2638cc61a7f680d267cb3540c1d70d7fbc21031",
+    "3": "3d458cfe55cc03ea1f443f1562beec8df51c75e14a9fcf9a7234a13f198e7969",
+    "4": "cb30fd50011e18ada535dd7fecdd4430d2a1a118b0f13320b18fcacf173a3a04",
+    "5": "13f5c3f2afc1d430aa6484854a620a3282fff1e075f598008f9a4e4af1fa6c81",
+    "6": "3d458cfe55cc03ea1f443f1562beec8df51c75e14a9fcf9a7234a13f198e7969",
+    "7": "eadc303c7bee3566320dd530ad024021bb1ec2f2e36aa58af97b23253cd853a8",
+    "8": "8cf92cee990abc67448f4b5478c81cbe3bb83755cade35673d1b4dcf0f1a25ef",
+    "9": "61063bd0c6d00bf4889107e540a16a17a71c634d01f910366fc09d6ac925c69b",
+    "14": "6efb67fefae23cc6e3ea40ee49f4eff5786fb8b0f97d5aeff0075c814b46577f"
+  },
+  "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 iommu=pt",
+  "kernel_cmdline_events": 1,
+  "secure_boot": true,
+  "pk_kek_db_dbx_present": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "pcr7_authorities": [
+    "CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US",
+    "SbatLevel",
+    "CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\\, Inc.,L=Cambridge,ST=Massachusetts,C=US",
+    "1.2.840.113549.1.9.1=security@universal-blue.org,CN=ublue kernel,OU=kernel signing,O=Universal Blue"
+  ],
+  "pcr14_mok_digests": {
+    "MokList": "79b5c96061901a32c8999db0d325b3cd41b9090c5d246ea3c0689e4b0a9583f6",
+    "MokListX": "8d8a3aae50d5d25838c95c034aadce7b548c9a952eb7925e366eda537c59c3b0",
+    "MokListTrusted": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+  },
+  "boot_apps": [
+    "Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi",
+    "\\EFI\\fedora\\grubx64.efi",
+    ""
+  ],
+  "event_list": [
+    {
+      "i": 1,
+      "pcr": 0,
+      "type": "EV_S_CRTM_VERSION",
+      "sha256": "96f35b300eb33ce2c70635e2ff1e1e5d38be1a89f5799c19d43ce2e9bebc2290",
+      "text": "edk2-20261117-1.fc45"
+    },
+    {
+      "i": 2,
+      "pcr": 0,
+      "type": "EV_EFI_PLATFORM_FIRMWARE_BLOB",
+      "sha256": "ca0074be9a38c0de77341d9ca9335b7e7924016e5ce5e24d1601c8f0fce5ea16"
+    },
+    {
+      "i": 3,
+      "pcr": 0,
+      "type": "EV_EFI_PLATFORM_FIRMWARE_BLOB",
+      "sha256": "c3b229439d8cb0b56c30836e57f141309a4f923be2e27658d6ad5eb11c384e11"
+    },
+    {
+      "i": 4,
+      "pcr": 7,
+      "type": "EV_EFI_VARIABLE_DRIVER_CONFIG",
+      "sha256": "ccfc4bb32888a345bc8aeadaba552b627d99348c767681ab3141f5b01e40a40e",
+      "text": "SecureBoot"
+    },
+    {
+      "i": 5,
+      "pcr": 7,
+      "type": "EV_EFI_VARIABLE_DRIVER_CONFIG",
+      "sha256": "adb6fc232943e39c374bf4782b6c697f43c39fca1f4b51dfceda21164e19a893",
+      "text": "PK"
+    },
+    {
+      "i": 6,
+      "pcr": 7,
+      "type": "EV_EFI_VARIABLE_DRIVER_CONFIG",
+      "sha256": "b5432fe20c624811cb0296391bfdf948ebd02f0705ab8229bea09774023f0ebf",
+      "text": "KEK"
+    },
+    {
+      "i": 7,
+      "pcr": 7,
+      "type": "EV_EFI_VARIABLE_DRIVER_CONFIG",
+      "sha256": "7717c39e988f4607e8109ba6ee6882766862bea359a7d698a52b6563c012d3ec",
+      "text": "db"
+    },
+    {
+      "i": 8,
+      "pcr": 7,
+      "type": "EV_EFI_VARIABLE_DRIVER_CONFIG",
+      "sha256": "0e36dcdc458b73594af9201c74d5a1a72a7f7a2de4d9e71ad9d85f37ec3dbe13",
+      "text": "dbx"
+    },
+    {
+      "i": 9,
+      "pcr": 7,
+      "type": "EV_SEPARATOR",
+      "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+    },
+    {
+      "i": 10,
+      "pcr": 1,
+      "type": "EV_PLATFORM_CONFIG_FLAGS",
+      "sha256": "71a878a32ea8e2643d5ed49507f846fa75e973783b0fa0ee1dcae8bfc2c26cbf",
+      "text": "ACPI DATA"
+    },
+    {
+      "i": 11,
+      "pcr": 1,
+      "type": "EV_PLATFORM_CONFIG_FLAGS",
+      "sha256": "0f6542b22a4c0ffb8255e993c2dc05bd2751fc59e61c6a5abee4cbfd9ffbdd90",
+      "text": "ACPI DATA"
+    },
+    {
+      "i": 12,
+      "pcr": 1,
+      "type": "EV_PLATFORM_CONFIG_FLAGS",
+      "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31",
+      "text": "ACPI DATA"
+    },
+    {
+      "i": 13,
+      "pcr": 1,
+      "type": "EV_PLATFORM_CONFIG_FLAGS",
+      "sha256": "7153184daff8adb54ad5879b45157b8b53d783d09ff2724856c91a85bde5a163",
+      "text": "ACPI DATA"
+    },
+    {
+      "i": 14,
+      "pcr": 2,
+      "type": "EV_EFI_BOOT_SERVICES_DRIVER",
+      "sha256": "47c3cc52e08947d05d54b617481cf74a27e3af9ef2ea0c93ed402effb22ac6cd",
+      "text": "Acpi(0xa0341d0)/Pci(0x2,0x0)/node(4,8)"
+    },
+    {
+      "i": 15,
+      "pcr": 1,
+      "type": "EV_EFI_VARIABLE_BOOT",
+      "sha256": "af165fc35b8a79bd6a5146f7dd669e7004c22a81cce51c81c5df5ae29fe0651d",
+      "text": "BootOrder"
+    },
+    {
+      "i": 16,
+      "pcr": 1,
+      "type": "EV_EFI_VARIABLE_BOOT",
+      "sha256": "d93bf938e7c68ce86691678d766cfb3fcc494893a34f516b5f2abd43362726d7",
+      "text": "Boot0003"
+    },
+    {
+      "i": 17,
+      "pcr": 1,
+      "type": "EV_EFI_VARIABLE_BOOT",
+      "sha256": "e6f87048b3bcb1bef394cc3db6914f212e4697d9b26c43f3c36aec330447cbc0",
+      "text": "Boot0002"
+    },
+    {
+      "i": 18,
+      "pcr": 1,
+      "type": "EV_EFI_VARIABLE_BOOT",
+      "sha256": "7cecd39025081ffa990dbe7078111b2c15102f9da7ac85f25ce54935b9ae0a96",
+      "text": "Boot0000"
+    },
+    {
+      "i": 19,
+      "pcr": 1,
+      "type": "EV_EFI_VARIABLE_BOOT",
+      "sha256": "e52e99d0e07a49d2553de3de65e8da30fa0bddf34002a1fa17e8c79356c2e190",
+      "text": "Boot0001"
+    },
+    {
+      "i": 20,
+      "pcr": 4,
+      "type": "EV_EFI_ACTION",
+      "sha256": "3d6772b4f84ed47595d72a2c4c5ffd15f5bb72c7507fe26f2aaee2c69d5633ba",
+      "text": "Calling EFI Application from Boot Option"
+    },
+    {
+      "i": 21,
+      "pcr": 0,
+      "type": "EV_SEPARATOR",
+      "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+    },
+    {
+      "i": 22,
+      "pcr": 1,
+      "type": "EV_SEPARATOR",
+      "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+    },
+    {
+      "i": 23,
+      "pcr": 2,
+      "type": "EV_SEPARATOR",
+      "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+    },
+    {
+      "i": 24,
+      "pcr": 3,
+      "type": "EV_SEPARATOR",
+      "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+    },
+    {
+      "i": 25,
+      "pcr": 4,
+      "type": "EV_SEPARATOR",
+      "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+    },
+    {
+      "i": 26,
+      "pcr": 5,
+      "type": "EV_SEPARATOR",
+      "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+    },
+    {
+      "i": 27,
+      "pcr": 6,
+      "type": "EV_SEPARATOR",
+      "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+    },
+    {
+      "i": 28,
+      "pcr": 1,
+      "type": "EV_EFI_HANDOFF_TABLES",
+      "sha256": "648ebd46ac2268329b11a290d49a60aea930766edaf1f18db982f787d3f7f23e"
+    },
+    {
+      "i": 29,
+      "pcr": 7,
+      "type": "EV_EFI_VARIABLE_AUTHORITY",
+      "sha256": "4d4a8e2c74133bbdc01a16eaf2dbb5d575afeb36f5d8dfcf609ae043909e2ee9",
+      "text": "db"
+    },
+    {
+      "i": 30,
+      "pcr": 5,
+      "type": "EV_EFI_GPT_EVENT",
+      "sha256": "b9421953ce6faa60e4a723f7d9330fabaf35f9529f7b55d6faf274020a3f8ff0"
+    },
+    {
+      "i": 31,
+      "pcr": 4,
+      "type": "EV_EFI_BOOT_SERVICES_APPLICATION",
+      "sha256": "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f",
+      "text": "Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi"
+    },
+    {
+      "i": 32,
+      "pcr": 14,
+      "type": "EV_IPL",
+      "sha256": "79b5c96061901a32c8999db0d325b3cd41b9090c5d246ea3c0689e4b0a9583f6",
+      "text": "MokList"
+    },
+    {
+      "i": 33,
+      "pcr": 14,
+      "type": "EV_IPL",
+      "sha256": "8d8a3aae50d5d25838c95c034aadce7b548c9a952eb7925e366eda537c59c3b0",
+      "text": "MokListX"
+    },
+    {
+      "i": 34,
+      "pcr": 7,
+      "type": "EV_EFI_VARIABLE_AUTHORITY",
+      "sha256": "bcf4d1ff6bf02f949e5afd49dc45fe3e16f39b302764bf2ee98257e8297a1f7d",
+      "text": "SbatLevel"
+    },
+    {
+      "i": 35,
+      "pcr": 14,
+      "type": "EV_IPL",
+      "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+      "text": "MokListTrusted"
+    },
+    {
+      "i": 36,
+      "pcr": 7,
+      "type": "EV_EFI_VARIABLE_AUTHORITY",
+      "sha256": "ad5901fd581e6640c742c488083b9ac2c48255bd28a16c106c6f9df52702ee3f",
+      "text": "MokListRT"
+    },
+    {
+      "i": 37,
+      "pcr": 4,
+      "type": "EV_EFI_BOOT_SERVICES_APPLICATION",
+      "sha256": "f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be",
+      "text": "\\EFI\\fedora\\grubx64.efi"
+    },
+    {
+      "i": 38,
+      "pcr": 9,
+      "type": "EV_IPL",
+      "sha256": "713311575e97fe8dadac271459455ea1a23df5b11189f7ab3c2d836c37dc01ce",
+      "text": "(hd0,gpt2)/EFI/fedora/grub.cfg"
+    },
+    {
+      "i": 39,
+      "pcr": 9,
+      "type": "EV_IPL",
+      "sha256": "713311575e97fe8dadac271459455ea1a23df5b11189f7ab3c2d836c37dc01ce",
+      "text": "(hd0,gpt2)/EFI/fedora/grub.cfg"
+    },
+    {
+      "i": 40,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "454edd1a7affe65cbdaca1160953e479a98fb7ede2d7e88458f8aea22a452f45",
+      "text": "grub_cmd: [ -e (md/md-boot) ]"
+    },
+    {
+      "i": 41,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "597e93a4cf24b7aeb5eece9e34c0df6e421ffb7d905e67fca3b5d205a89d8c49",
+      "text": "grub_cmd: [ -f (hd0,gpt2)/EFI/fedora/bootuuid.cfg ]"
+    },
+    {
+      "i": 42,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "6c43beef06e3c932bf35f4f379b5c09c104359ae52181c67b80467ec4fdf4f05",
+      "text": "grub_cmd: source (hd0,gpt2)/EFI/fedora/bootuuid.cfg"
+    },
+    {
+      "i": 43,
+      "pcr": 9,
+      "type": "EV_IPL",
+      "sha256": "62e57619e55af5e09d39d2279d828a20e98ee494b6be4866fb8ce61c7045cd6e",
+      "text": "(hd0,gpt2)/EFI/fedora/bootuuid.cfg"
+    },
+    {
+      "i": 44,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "5f2891a240b6fba7b988910257e845507589219db65dd70c2823d6b461aa091e",
+      "text": "grub_cmd: set BOOT_UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895"
+    },
+    {
+      "i": 45,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "6a8eb134295d0154eff4ab18557761f313f0b8715525c968031eaf22e61713b2",
+      "text": "grub_cmd: [ -n 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ]"
+    },
+    {
+      "i": 46,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "161eb0c0a3aaf27e5fdf715ca3daf5fde9d20a531b5968e643b1380922b2b02d",
+      "text": "grub_cmd: search --fs-uuid 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 --set prefix --no-floppy"
+    },
+    {
+      "i": 47,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "06d0bf4f253395461b83133d7bdb3518353bdca092bca33f046bff50552f655b",
+      "text": "grub_cmd: [ -d (hd0,gpt3)/grub2 ]"
+    },
+    {
+      "i": 48,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "37e2e561fe5a31e646148e43de6d66ad8bd1dfc4c857f355735ae403e80e33d0",
+      "text": "grub_cmd: set prefix=(hd0,gpt3)/grub2"
+    },
+    {
+      "i": 49,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "98a1a7face49c07ab86e4188b2a6e8364a4f6c4df3db1b6e3f1c3aa98f8c6069",
+      "text": "grub_cmd: configfile (hd0,gpt3)/grub2/grub.cfg"
+    },
+    {
+      "i": 50,
+      "pcr": 9,
+      "type": "EV_IPL",
+      "sha256": "4ce37c9435a99e716d02a842715ee6e74eb596cff9da45f56a4e3cf541a5aa56",
+      "text": "(hd0,gpt3)/grub2/grub.cfg"
+    },
+    {
+      "i": 51,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "a28da6311415ec3dbb91ff20e513ca32fbeb1176835780fa34a13d3f33880cea",
+      "text": "grub_cmd: [ -d (md/md-boot)/grub2 ]"
+    },
+    {
+      "i": 52,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "9183a9d8f65f66d9c60647519b08132ba5ff38e9f966ebe01b8cf29160e0ad10",
+      "text": "grub_cmd: [ -f (hd0,gpt3)/grub2/bootuuid.cfg ]"
+    },
+    {
+      "i": 53,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "57f5d7c8cdd67defba436583fca0f15db423ec95bf7401ba3dd7fe6311684568",
+      "text": "grub_cmd: source (hd0,gpt3)/grub2/bootuuid.cfg"
+    },
+    {
+      "i": 54,
+      "pcr": 9,
+      "type": "EV_IPL",
+      "sha256": "62e57619e55af5e09d39d2279d828a20e98ee494b6be4866fb8ce61c7045cd6e",
+      "text": "(hd0,gpt3)/grub2/bootuuid.cfg"
+    },
+    {
+      "i": 55,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "5f2891a240b6fba7b988910257e845507589219db65dd70c2823d6b461aa091e",
+      "text": "grub_cmd: set BOOT_UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895"
+    },
+    {
+      "i": 56,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "6a8eb134295d0154eff4ab18557761f313f0b8715525c968031eaf22e61713b2",
+      "text": "grub_cmd: [ -n 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ]"
+    },
+    {
+      "i": 57,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "965c48934acba98b98f501e7b650c7d387495ca43f421032a1194e7f93bf8bbb",
+      "text": "grub_cmd: search --fs-uuid 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 --set boot --no-floppy"
+    },
+    {
+      "i": 58,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "6de12d261bb15ff6c8e95ce15b0d2196489c4b13842ebe58211ba8f3f24d901f",
+      "text": "grub_cmd: set root=hd0,gpt3"
+    },
+    {
+      "i": 59,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "a152c20df45aac2415b20583e3a09fbd0af06502bd1199454d66f96ab5019bd9",
+      "text": "grub_cmd: [ -f (hd0,gpt3)/grub2/grubenv ]"
+    },
+    {
+      "i": 60,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "f6a699ec629e2b7e5a0d2160034d8df352d57d2709cc53ce46af1fa4405f5854",
+      "text": "grub_cmd: load_env -f (hd0,gpt3)/grub2/grubenv"
+    },
+    {
+      "i": 61,
+      "pcr": 9,
+      "type": "EV_IPL",
+      "sha256": "032c340cba02f5175a8feffb275baf48defffbdb29311a2156452d9eb74e00a6",
+      "text": "(hd0,gpt3)/grub2/grubenv"
+    },
+    {
+      "i": 62,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "76dd4cc758762ef17445a212dfbb030eda16fc394243e9bbb81ec5eef89d4128",
+      "text": "grub_cmd: [ -f (hd0,gpt3)/grub2/console.cfg ]"
+    },
+    {
+      "i": 63,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "09f17d4dfb4b97f16246632c21b1ac2125c95c148899eee5069fbb1b34365513",
+      "text": "grub_cmd: menuentry_id_option=--id"
+    },
+    {
+      "i": 64,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "1c568398cf2e4a9df58875bbd79dffe058ec45be0b74512fa919a2fe7db4a609",
+      "text": "grub_cmd: set timeout_style=menu"
+    },
+    {
+      "i": 65,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "fd11e62aa088d6215506792058ebcd489a79ae453a5513a60b5a0a3f350c3d03",
+      "text": "grub_cmd: set timeout=1"
+    },
+    {
+      "i": 66,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "516af5447b9519c9d064c6f96694b10346771c19741b7aab70246dee7b64a608",
+      "text": "grub_cmd: [ -f (hd0,gpt3)/grub2/user.cfg ]"
+    },
+    {
+      "i": 67,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "29b7ae3acc4da64c4380feaea03c4a761c88bfbb74b3a79ac68a4e2822bbff2f",
+      "text": "grub_cmd: insmod increment"
+    },
+    {
+      "i": 68,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "70c6160450d19f9f6dd2b51623e0de7b0d32f850a06cfa61cf7ffa148238d0e8",
+      "text": "grub_cmd: [ -n  -a 1 = 0 ]"
+    },
+    {
+      "i": 69,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "d4468e9ea1b6827517d1f626f8c34b364007a3611c2a17fbf51bc7e7eaa49138",
+      "text": "grub_cmd: set boot_success=0"
+    },
+    {
+      "i": 70,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "020a9e99b70a2fbbc30c5de3df6ade86eb71c43d4ee059497ab85f03764f69e9",
+      "text": "grub_cmd: save_env boot_success### END 08_greenboot.cfg"
+    },
+    {
+      "i": 71,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "05a5577cb6b242b7b5aff400fd90224598d1e354937fadc90f954cab3dc78519",
+      "text": "grub_cmd: blscfg"
+    },
+    {
+      "i": 72,
+      "pcr": 9,
+      "type": "EV_IPL",
+      "sha256": "b4d8b7edebedff76adc856d36df623fd94a9d6582d2e03984555c5834727821f",
+      "text": "(hd0,gpt3)/loader/entries//ostree-2.conf"
+    },
+    {
+      "i": 73,
+      "pcr": 9,
+      "type": "EV_IPL",
+      "sha256": "486fdad68c8cfd48c8b10c397de576b02085616b1c7523511e9a6ad54bfaee8d",
+      "text": "(hd0,gpt3)/loader/entries//ostree-1.conf"
+    },
+    {
+      "i": 74,
+      "pcr": 9,
+      "type": "EV_IPL",
+      "sha256": "97f26a654b9bf8c32286cd7a12d81fae7209156e6b936586ac5d05ba183e5319",
+      "text": "(hd0,gpt3)/loader/entries//ostree-2-tgos-suite-iommu-pt.conf"
+    },
+    {
+      "i": 75,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "ce8124bc1b0fbc0cb5cd47338ca0c7d5f5446d79936e443a201d96b192a7bd65",
+      "text": "grub_cmd: [  ]"
+    },
+    {
+      "i": 76,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "5d487e285706b36d48eff03e56383e4692de24b867b38fcb3c5896fd222a5957",
+      "text": "grub_cmd: [ efi = efi ]"
+    },
+    {
+      "i": 77,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "53dc11b237379bfb51e249b2feb55535d675813ea664f554d7e5f4e0071d3631",
+      "text": "grub_cmd: menuentry UEFI Firmware Settings --id uefi-firmware {\n                fwsetup\n        }"
+    },
+    {
+      "i": 78,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "fbb9e6629b5ef42f7d94f3f687d88b9ac954385e08e2157b0e2220620f2cf412",
+      "text": "grub_cmd: [ -f (hd0,gpt3)/grub2/custom.cfg ]"
+    },
+    {
+      "i": 79,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "fde54f471200bd8e333f6911aa6809c917b07d54129402c6698a7ca11897a628",
+      "text": "grub_cmd: source (hd0,gpt3)/grub2/custom.cfg"
+    },
+    {
+      "i": 80,
+      "pcr": 9,
+      "type": "EV_IPL",
+      "sha256": "a2da94350b8d8b05471b17143890a60ba16a9e10480a82fc2966249983099ec3",
+      "text": "(hd0,gpt3)/grub2/custom.cfg"
+    },
+    {
+      "i": 81,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "7112dca9c734e7a1a8647a09a2c301de1004ad47c7f2941f7d534bfe072cc094",
+      "text": "grub_cmd: [ -n ostree-2-tgos-suite-iommu-pt ]"
+    },
+    {
+      "i": 82,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "1567364cc954922ee5c60d9226e77a55d6700c30475a641dcf9a5c1dd15859ec",
+      "text": "grub_cmd: set default=ostree-2-tgos-suite-iommu-pt"
+    },
+    {
+      "i": 83,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "6b59ff87625a202766cd5d6172f00dd63378823bf413a551a628f874bbb642cf",
+      "text": "grub_cmd: set next_entry="
+    },
+    {
+      "i": 84,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "5eae0c1d43045e4bbacc86e2d507951ce62c980a6d722039999fffa0278548d5",
+      "text": "grub_cmd: save_env next_entry"
+    },
+    {
+      "i": 85,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "a2a83500929646bda7115beca85c55fd7c7d257ebe889cb61d216336482b7766",
+      "text": "grub_cmd: menuentry TGOS (Bazzite-based) (ostree:0) - General (developer) mode --id tgos-general-0 --unrestricted {\n\tinsmod all_video\n\tset gfxpayload=keep\n\tinsmod gzio\n\tlinux ($root)/boot/ostree/defau"
+    },
+    {
+      "i": 86,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "8b915de396a624d7c9389a29ecca22a5fb081a9c4491695bba62ca0dfadc508b",
+      "text": "grub_cmd: menuentry TGOS (Bazzite-based) (ostree:0) [tgos-suite: iommu-pt] - General (developer) mode --id tgos-general-1 --unrestricted {\n\tinsmod all_video\n\tset gfxpayload=keep\n\tinsmod gzio\n\tlinux ($"
+    },
+    {
+      "i": 87,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "dc84afa09681f0f53cef6093ab14136ccce1efc41cd30bc88e0dc6fa63e717e7",
+      "text": "grub_cmd: menuentry TGOS (Bazzite-based) (ostree:1) - General (developer) mode --id tgos-general-2 --unrestricted {\n\tinsmod all_video\n\tset gfxpayload=keep\n\tinsmod gzio\n\tlinux ($root)/boot/ostree/defau"
+    },
+    {
+      "i": 88,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "7626abd8be7442c2e575364a3e95cb3a3b533c58afbba402d2bdabdff85d29c7",
+      "text": "grub_cmd: load_video"
+    },
+    {
+      "i": 89,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "d71353f5368eb2c1280590928128979bd96ea8db1e8c81493f7878383b76ab3b",
+      "text": "grub_cmd: insmod all_video"
+    },
+    {
+      "i": 90,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "15a5018b0177cf9c49c0b97911df67e7f2c193d3613e3fc4c9eb98a2b5d06fcc",
+      "text": "grub_cmd: set gfxpayload=keep"
+    },
+    {
+      "i": 91,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "6c4674d4c652ee67b98a6206d7541ccbf2d5dc0a18dae31ad66e82c794c49784",
+      "text": "grub_cmd: insmod gzio"
+    },
+    {
+      "i": 92,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "43bd3a2fb6fe686cb4a44dbc953bfacfb53b7bbccf69d5e49221b0a5488ecbb4",
+      "text": "grub_cmd: linux (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflag"
+    },
+    {
+      "i": 93,
+      "pcr": 9,
+      "type": "EV_IPL",
+      "sha256": "4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016",
+      "text": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64"
+    },
+    {
+      "i": 94,
+      "pcr": 4,
+      "type": "EV_EFI_BOOT_SERVICES_APPLICATION",
+      "sha256": "ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330",
+      "text": ""
+    },
+    {
+      "i": 95,
+      "pcr": 7,
+      "type": "EV_EFI_VARIABLE_AUTHORITY",
+      "sha256": "3f01a0ca30f9573d5586f21dfb92e169c7e9d6272b27d16829dcb7c81302d4bb",
+      "text": "MokListRT"
+    },
+    {
+      "i": 96,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "ce9e43b86a2d9a7ae2bff76988f45519b03991972935583cdf614f401d9a6ae4",
+      "text": "kernel_cmdline: (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflag"
+    },
+    {
+      "i": 97,
+      "pcr": 8,
+      "type": "EV_IPL",
+      "sha256": "bb2937f1884858998adeb802cfd4ea5eb1f53abdb580eee1a2d0e9966e922c3e",
+      "text": "grub_cmd: initrd (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/initramfs-7.3.5-ogc3.1.fc45.x86_64.img"
+    },
+    {
+      "i": 98,
+      "pcr": 9,
+      "type": "EV_IPL",
+      "sha256": "82821ce657efe784e5ee93ff4c9005b801cf3a0bf207921fd3791a588054fff8",
+      "text": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/initramfs-7.3.5-ogc3.1.fc45.x86_64.img"
+    },
+    {
+      "i": 99,
+      "pcr": 5,
+      "type": "EV_EFI_ACTION",
+      "sha256": "d8043d6b7b85ad358eb3b6ae6a873ab7ef23a26352c5dc4faa5aeedacf5eb41b",
+      "text": "Exit Boot Services Invocation"
+    },
+    {
+      "i": 100,
+      "pcr": 5,
+      "type": "EV_EFI_ACTION",
+      "sha256": "23ddecbc32ea9e91ffc984b55d9fb34b24f61fd6d95d5d33dd95e824415fdd4f",
+      "text": "Exit Boot Services Returned with Failure"
+    },
+    {
+      "i": 101,
+      "pcr": 5,
+      "type": "EV_EFI_ACTION",
+      "sha256": "d8043d6b7b85ad358eb3b6ae6a873ab7ef23a26352c5dc4faa5aeedacf5eb41b",
+      "text": "Exit Boot Services Invocation"
+    },
+    {
+      "i": 102,
+      "pcr": 5,
+      "type": "EV_EFI_ACTION",
+      "sha256": "b54f7542cbd872a81a9d9dea839b2b8d747c7ebd5ea6615c40f42f44a6dbeba0",
+      "text": "Exit Boot Services Returned with Success"
+    }
+  ]
+}

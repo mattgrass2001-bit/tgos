@@ -1,0 +1,48 @@
+# 2026-12-04T14:43:29Z host: MemTotal 19999 MiB, available 17878 MiB; python 3.15.2
+
+################ A. round-4 code: /srv/tgos-lab/r4-protocol/tree (service.py sha256 905b9d375047bdef), started by /srv/tgos-lab/r4-protocol/tree/lab/verifier-start.sh
+# unit r4protocol-verifier: Restart=on-failure MainPID=28453 MemoryMax=2147483648 MemorySwapMax=0 
+# /v1/verifier limits: {'max_connections': 16, 'max_appraisals': 2, 'max_open_sessions': 1024, 'max_body': {'session_request': 1048576, 'evidence': 33554432}}
+# verifier pid 28453, port 8094, cgroup /sys/fs/cgroup/system.slice/r4protocol-verifier.service
+## sessions-1: 1 request(s), 32 MiB sent, wall 0.0s
+   baseline VmRSS 34 MiB | peak VmHWM 34 MiB | max sampled VmRSS 34 MiB | peak increase 0 MiB
+   responses: {'BrokenPipeError: [Errno 32] Broken pipe': 1}
+   /healthz during the burst: 200 OK 0.0s; after: 200 OK 0.0s
+   cgroup: memory.peak 19 MiB; memory.events: low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+## sessions-16: 16 request(s), 512 MiB sent, wall 0.2s
+   baseline VmRSS 34 MiB | peak VmHWM 35 MiB | max sampled VmRSS 35 MiB | peak increase 0 MiB
+   responses: {'BrokenPipeError: [Errno 32] Broken pipe': 16}
+   /healthz during the burst: 200 OK 0.0s; after: 200 OK 0.0s
+   cgroup: memory.peak 20 MiB; memory.events: low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+## evidence-16: 16 request(s), 512 MiB sent, wall 0.7s
+   baseline VmRSS 35 MiB | peak VmHWM 258 MiB | max sampled VmRSS 258 MiB | peak increase 222 MiB
+   responses: {'HTTP/1.0 400 Bad Request evidence has more than 20000 JSON arrays/objects': 16}
+   /healthz during the burst: 200 OK 0.0s; after: 200 OK 0.0s
+   cgroup: memory.peak 247 MiB; memory.events: low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+## shaped-16: 16 request(s), 512 MiB sent, wall 1.7s
+   baseline VmRSS 228 MiB | peak VmHWM 781 MiB | max sampled VmRSS 750 MiB | peak increase 552 MiB
+   responses: {'HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation': 16}
+   /healthz during the burst: 200 OK 0.1s; 200 OK 0.0s; after: 200 OK 0.0s
+   cgroup: memory.peak 771 MiB; memory.events: low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+# unit after: ActiveState=active Result=success NRestarts=0 
+# kernel OOM kills of this unit during A (journal since 2026-12-04 08:43:29): 0
+
+################ B. pre-round-4 code: /srv/tgos-lab/snap/pre-r4-20261203 (service.py sha256 31a781e1ebf00d04), same MemoryMax=2G
+# unit r4protocol-verifier: MainPID=28662 MemoryMax=2147483648 MemorySwapMax=0 
+# verifier pid 28662, port 8094, cgroup /sys/fs/cgroup/system.slice/r4protocol-verifier.service
+## sessions-1: 1 request(s), 32 MiB sent, wall 3.0s
+   baseline VmRSS 34 MiB | peak VmHWM 1605 MiB | max sampled VmRSS 1605 MiB | peak increase 1570 MiB
+   responses: {'HTTP/1.0 400 Bad Request request body must be a JSON object': 1}
+   /healthz during the burst: 200 OK 1.8s; 200 OK 0.0s; after: 200 OK 0.0s
+   cgroup: memory.peak 1592 MiB; memory.events: low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+## sessions-16: 16 request(s), 512 MiB sent, wall 3.0s
+   baseline VmRSS 37 MiB | peak PROCESS GONE | max sampled VmRSS 2044 MiB | peak increase 2006 MiB
+   responses: {'ConnectionResetError: [Errno 104] Connection reset by peer': 12, 'HTTP/1.0 400 Bad Request request body must be a JSON object': 1, '': 3}
+   /healthz during the burst: ConnectionResetError 2.0s; ConnectionRefusedError 0.0s; after: ConnectionRefusedError 0.0s
+   cgroup: memory.peak n/a; memory.events: n/a
+# unit after: ActiveState=inactive Result=success 
+# kernel OOM kill messages for this unit since 2026-12-04 08:43:37:
+oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=system.slice,mems_allowed=0,oom_memcg=/wsl-user/distro-222/system.slice/r4protocol-verifier.service,task_memcg=/wsl-user/distro-222/system.slice/r4protocol-veri
+Memory cgroup out of memory: Killed process 29119 (python3) total-vm:2996728kB, anon-rss:2074664kB, file-rss:17304kB, shmem-rss:0kB, UID:0 pgtables:4308kB oom_score_adj:0
+
+# 2026-12-04T14:43:45Z cleaned up: unit stopped/reset, /srv/tgos-lab/verifier-r4-protocol removed; host: available 17351 MiB

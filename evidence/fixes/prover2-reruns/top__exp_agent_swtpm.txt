@@ -1,0 +1,21 @@
+# re-run of review/top/exp_agent_swtpm.py  against the current tree (2026-12-03T22:21:43Z)
+=== A) AK persistence across an endorsement-seed change
+first run: AK created and stored: ['ak.priv', 'ak.pub']
+second run (same TPM): stored AK reloaded: True
+tpm2_changeeps (simulates fTPM reset / new endorsement seed): 0 
+run 2: OK (unexpected)
+run 3: OK (unexpected)
+
+=== B) EK certificate whose DER happens to end with 0xFF
+minted EK cert #16: 550 bytes, last bytes d27f09ff
+nvdefine: 0 nvwrite: 0
+agent.prepare_keys returned ek_certificate of 550 bytes (NV holds 550; 0 trailing byte(s) removed by rstrip(b'\xff'))
+verifier on the exact NV bytes:   ok=True trust=virtual problems=[]
+verifier on what the agent sends: ok=True trust=virtual problems=[]
+
+=== C) sanity: credential activation + quote through the agent's real code
+create_session(ek_certificate=exact NV bytes) -> True virtual
+create_session(ek_certificate=agent bytes)    -> True []
+activate: recovered secret matches verifier: True
+quote verifies with agent-reported PCRs: True []
+# exit code: 0

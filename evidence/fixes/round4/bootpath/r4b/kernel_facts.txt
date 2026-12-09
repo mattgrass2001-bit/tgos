@@ -1,0 +1,43 @@
+# FF3-3 kernel facts (bootpath round 4). Kernel: TGOS image localhost/tgos:dev2 /usr/lib/modules/<kver>/{config,System.map} (podman run --pull=never --network=none, read-only); sources: Linux v7.3.5 from git.kernel.org (fetch_sources.log)
+KVER=7.3.5-ogc3.1.fc45.x86_64
+CONFIG_KALLSYMS=y
+CONFIG_X86_INTEL_PSTATE=y
+CONFIG_X86_AMD_PSTATE=y
+CONFIG_X86_ACPI_CPUFREQ=m
+CONFIG_SYSFB=y
+CONFIG_DRM_SIMPLEDRM=y
+CONFIG_FB_VESA=y
+CONFIG_FB_EFI=y
+CONFIG_IMA_DEFAULT_TEMPLATE="ima-ng"
+CONFIG_IMA_DEFAULT_HASH="sha256"
+System.map acpi_cpufreq_init                
+System.map amd_pstate_init                  t amd_pstate_init 
+System.map intel_pstate_init                t intel_pstate_init 
+System.map simpledrm_platform_driver_init   t simpledrm_platform_driver_init 
+System.map sysfb_init                       t sysfb_init 
+System.map efifb_driver_init                t efifb_driver_init 
+System.map vesafb_driver_init               t vesafb_driver_init 
+## init/main.c (v7.3.5): initcall_blacklisted() compares with strcmp() against the kallsyms name, module suffix cut off
+1264:	strreplace(fn_name, ' ', '\0');
+1267:		if (!strcmp(fn_name, entry->buf)) {
+1287:__setup("initcall_blacklist=", initcall_blacklist);
+## security/integrity/ima/ima_main.c (v7.3.5): hash_setup
+71:	if (hash_setup_done)
+75:		if (strncmp(str, "sha1", 4) == 0) {
+77:		} else if (strncmp(str, "md5", 3) == 0) {
+80:			pr_err("invalid hash algorithm \"%s\" for template \"%s\"",
+87:	i = match_string(hash_algo_name, HASH_ALGO__LAST, str);
+89:		pr_err("invalid hash algorithm \"%s\"", str);
+95:	hash_setup_done = 1;
+1328:	hash_setup(CONFIG_IMA_DEFAULT_HASH);
+1336:		hash_setup(CONFIG_IMA_DEFAULT_HASH);
+## lib/string_helpers.c (v7.3.5): match_string is an exact strcmp
+933:		if (!strcmp(item, string))
+## initcall definitions
+linux-v7.3.5_drivers_cpufreq_acpi-cpufreq.c:1081:late_initcall(acpi_cpufreq_init);
+linux-v7.3.5_drivers_cpufreq_amd-pstate.c:2357:device_initcall(amd_pstate_init);
+linux-v7.3.5_drivers_cpufreq_intel_pstate.c:3940:device_initcall(intel_pstate_init);
+linux-v7.3.5_drivers_gpu_drm_sysfb_simpledrm.c:969:module_platform_driver(simpledrm_platform_driver);
+linux-v7.3.5_drivers_firmware_sysfb.c:225:device_initcall(sysfb_init);
+linux-v7.3.5_drivers_video_fbdev_efifb.c:608:builtin_platform_driver(efifb_driver);
+linux-v7.3.5_drivers_video_fbdev_vesafb.c:525:module_platform_driver(vesafb_driver);

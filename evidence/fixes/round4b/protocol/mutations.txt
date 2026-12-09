@@ -1,0 +1,51 @@
+# run 2026-12-08T00:52:48Z inside tgos-lab; NEW service.py 72b306ea5af2f0fd, OLD 905b9d375047bdef
+# mine: src/tgos/verifier/service.py 72b306ea5af2f0fd
+# mine: src/tgos/cli.py ee5a87b615da869b
+# mine: packaging/dashboard/tgos-status.service b3b75b48ce03d98b
+# mine: packaging/dashboard/README.md 62c52bca7cf6a6f7
+# mine: lab/verifier-start.sh 16b69c14e144e183
+# mine: tests/test_round4b_protocol.py 5b355e88d8d892b7
+# mine: tests/test_dashboard_packaging.py 6dfcb01af333ed49
+# private tree /srv/tgos-lab/r4b-protocol/mut-base = /srv/tgos-lab/snap/pre-r4b-20261204 + the files above (2026-12-08T00:52:48Z)
+unmutated: 26 passed in 7.32s
+killed    DS-1 the round-4 token regex (a closing quote is required)
+            3 failed, 23 passed in 56.14s: test_ds1_crafted_bodies_at_the_endpoint_limits_are_refused_in_linear_time, test_ds1_prescan_agrees_with_an_independent_byte_state_machine, test_ds1_one_crafted_session_request_no_longer_freezes_the_verifier
+killed    DS-1 no DOTALL (an escaped newline ends the token early)
+            2 failed, 24 passed in 46.91s: test_ds1_crafted_bodies_at_the_endpoint_limits_are_refused_in_linear_time, test_ds1_prescan_agrees_with_an_independent_byte_state_machine
+killed    P-SESS no per-address session limit
+            5 failed, 21 passed in 7.61s: test_a_local_client_cannot_multiply_its_limits_with_loopback_addresses, test_one_client_address_can_no_longer_fill_the_session_table, test_honest_attesters_behind_one_address_keep_working, test_the_per_client_session_limit_over_http, test_the_real_agent_behind_an_address_at_its_session_limit
+killed    P-SESS the HTTP front end does not pass the address
+            2 failed, 24 passed in 7.21s: test_a_local_client_cannot_multiply_its_limits_with_loopback_addresses, test_the_per_client_session_limit_over_http
+killed    P-SESS no early capacity check (an address at its limit still has its body parsed)
+            1 failed, 25 passed in 7.64s: test_the_per_client_session_limit_over_http
+killed    P-SESS every peer is the same client
+            1 failed, 25 passed in 7.85s: test_client_key_counts_the_addresses_one_client_can_choose_as_one
+killed    P-SESS a local client multiplies its limits with loopback addresses
+            2 failed, 24 passed in 7.05s: test_client_key_counts_the_addresses_one_client_can_choose_as_one, test_a_local_client_cannot_multiply_its_limits_with_loopback_addresses
+killed    P-SESS serve() leaves glibc's malloc at its defaults
+            1 failed, 25 passed in 17.11s: test_the_memory_of_freed_request_bodies_goes_back_to_the_kernel
+killed    P-SESS no per-address connection limit
+            2 failed, 24 passed in 16.62s: test_one_client_address_cannot_take_every_connection_slot, test_a_burst_from_one_address_waits_for_its_turn
+killed    P-SESS an address at its connection limit is refused at once (no NAT margin)
+            2 failed, 24 passed in 7.35s: test_one_client_address_cannot_take_every_connection_slot, test_a_burst_from_one_address_waits_for_its_turn
+killed    P-SESS the connection limit is never switched off (reverse proxy)
+            3 failed, 23 passed in 6.61s: test_per_client_limits_at_the_global_limits_are_off, test_serve_bounds_the_threads_in_total_and_per_address, test_verifier_cli_passes_the_per_client_limits
+killed    P-SESS released slots wake nobody
+            2 failed, 24 passed in 27.66s: test_client_slots_bound_one_address_and_let_it_wait_for_itself_only, test_a_burst_from_one_address_waits_for_its_turn
+killed    P-SESS one address may use every server thread
+            1 failed, 25 passed in 17.16s: test_a_connection_flood_from_one_address_leaves_threads_for_the_others
+killed    P-SESS serve() sets no per-address thread bound
+            1 failed, 25 passed in 7.15s: test_serve_bounds_the_threads_in_total_and_per_address
+killed    P-SESS fixed CLI defaults (a lowered global limit switches the per-address limit off)
+            1 failed, 25 passed in 7.55s: test_verifier_cli_passes_the_per_client_limits
+killed    P-SESS the per-address refusal is a 503 like the global one
+            3 failed, 23 passed in 7.10s: test_a_local_client_cannot_multiply_its_limits_with_loopback_addresses, test_the_per_client_session_limit_over_http, test_the_real_agent_behind_an_address_at_its_session_limit
+killed    DV-R07 the snapshot does not wait for plymouth-quit-wait.service
+            1 failed, 25 passed in 6.56s: test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth
+killed    DV-R07 the snapshot does not wait for plymouth-quit.service (plymouth-quit-wait may be masked)
+            1 failed, 25 passed in 7.63s: test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth
+killed    DV-R07 the snapshot REQUIRES plymouth
+            1 failed, 25 passed in 7.57s: test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth
+killed    DV-R07 the snapshot is ordered before the units that end the splash
+            1 failed, 25 passed in 6.60s: test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth
+RESULT: 20 of 20 mutations killed

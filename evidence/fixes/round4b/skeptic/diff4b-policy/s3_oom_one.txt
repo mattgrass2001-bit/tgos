@@ -1,0 +1,16 @@
+### 2026-12-08T04:16:30Z pre-round-4b, one upload: cmdline.py 00153efcf24a service.py 905b9d375047
+Restart=on-failure NRestarts=0 MemoryMax=2147483648 MemorySwapMax=0 
+attacker: EK chain ok=False ['no trusted issuer found for CN=tgos test EK CA (virtual)']; 1 evidence body of 29.4 MiB (limit 32), measured line 11.0 MiB
+  upload 1: 200 after 11.4 s: not_met
+  another client's open session afterwards: 400 {'error': '{"error": "malformed evidence: unsupported evidence format None (session left open)"}'}
+ActiveState=active NRestarts=0 MemoryPeak=1126395904 
+### 2026-12-08T04:16:47Z current, one upload: cmdline.py 1bc2448f9870 service.py a92adc3fb6a1
+Restart=on-failure NRestarts=0 MemoryMax=2147483648 MemorySwapMax=0 
+attacker: EK chain ok=False ['no trusted issuer found for CN=tgos test EK CA (virtual)']; 1 evidence body of 29.4 MiB (limit 32), measured line 11.0 MiB
+  upload 1: connection lost after 18.7 s: {'error': 'RemoteDisconnected'}
+  another client's open session afterwards: 400 {'error': '{"error": "unknown, expired or already used session"}'}
+ActiveState=active NRestarts=1 MemoryPeak=20660224 
+tgos-verifier-sk4bp.service: The kernel OOM killer killed some processes in this unit.
+tgos-verifier-sk4bp.service: Main process exited, code=killed, status=9/KILL
+tgos-verifier-sk4bp.service: Failed with result 'oom-kill'.
+tgos-verifier-sk4bp.service: Scheduled restart job, restart counter is at 1.

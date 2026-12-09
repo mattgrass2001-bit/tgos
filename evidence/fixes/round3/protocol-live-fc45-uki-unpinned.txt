@@ -1,0 +1,40 @@
+
+=================== [23:47:58Z] own verifier on 127.0.0.1:8091 (same state dir as part 1, so the same key)
+Running as unit: tgos-verifier-r3-protocol.service; invocation ID: 24ca4d8be166477eb1c161ec9b81bc34
+verifier key UILewYDvrqTuwzP1...
+
+=================== [23:47:58Z] boot fc45-uki
+[lab 17:47:58] started fc45-uki (pid 68723; sb=on tpm=on iommu=on; ssh 127.0.0.1:2223)
+[lab 17:48:15] ssh is up after ~6s
+--- conf during the run:
+VERIFIER_URL=http://10.0.2.2:8080
+#R3-TEMP VERIFIER_PUBLIC_KEY=tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo=
+# LAB ONLY (lab/deploy-tgos.sh): the lab verifier is plain http://10.0.2.2 over QEMU user networking
+ALLOW_INSECURE_HTTP=yes
+
+=================== [23:48:15Z] UNPINNED attestation (no --verifier-key, no VERIFIER_PUBLIC_KEY)
+rc=5
+UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY in /etc/tgos/attestation.conf). Anyone able to answer for the verifier could have produced it; it is NO
+Remote attestation by tgos-dev-verifier (DEVELOPMENT) — TPM trust: virtual  [UNAUTHENTICATED]
+EAC Linux v2 platform requirements: NOT_MET  failing: MB-2, K-1, K-2, K-3, K-4, IO-1
+  Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY in /etc/tgos/attestation.conf). Anyone able to answer for the verifier could have produced it; it is NO
+rc=5
+UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY in /etc/tgos/attestation.conf). Anyone able to answer for the v
+   JSON: agent_check unauthenticated | authenticated False | verdict not_met | qualifiedSigner True
+--- saved latest.json annotations:
+{'agent_check': 'unauthenticated', 'authenticated': False, 'boot_id': 'a445dc43-f4ed-404f-8d59-8e187442711b', 'verifier_url': 'http://10.0.2.2:8091'}
+--- tgos status (no key pinned):
+Last remote attestation (saved; recorded during this boot): not_met - UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative (TPM trust: virtual, verifier tgos-dev-verifier DEVELOPMENT, issued_at 1796341697)
+--- verify-result on the saved file:
+UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only consistent with the key embedded in the file.
+rc=5
+signature valid (pinned verifier key)
+rc=0
+
+=================== [23:48:18Z] restore the guest's attestation.conf exactly
+1
+
+=================== [23:48:18Z] shut down
+[lab 17:48:20] fc45-uki stopped
+done

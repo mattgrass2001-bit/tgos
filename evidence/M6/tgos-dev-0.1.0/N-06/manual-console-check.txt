@@ -1,0 +1,29 @@
+$ curl -s -o /tmp/s.py http://10.0.2.2:5000/ ; true
+'; stty -echo
+]3008;start=77364ca9-f736-42ad-b77c-fb160d4331c0;type=command;machineid=228d096b831140a3bebcf0c9c44ae5cf;user=tgos;hostname=bazzite;bootid=f8552b28-0114-4e1c-97fa-ccfaddda282c;pid=4213;cwd=/var/home/tgos\]3008;end=77364ca9-f736
+$ cat /proc/cmdline | grep -o "tgos.mode=[a-z]*"; cat /sys/kernel/security/lockdown; cat /proc/sys/kernel/kexec_load_disabled; ls /sys/kernel/iommu_groups | wc -l
+]3008;start=186ff15a-7704-4ab4-98b6-b4c8bb41a296;type=command;machineid=228d096b831140a3bebcf0c9c44ae5cf;user=tgos;hostname=bazzite;bootid=f8552b28-0114-4e1c-97fa-ccfaddda282c;pid=4213;cwd=/var/home/tgos\tgos.mode=protected
+none [integrity] confidentiality
+1
+6
+$ sudo tgos status --json > /tmp/st.json; echo status_rc=$?
+]3008;start=491c66da-3cdf-4832-a29c-6aec04aa523b;type=command;machineid=228d096b831140a3bebcf0c9c44ae5cf;user=tgos;hostname=bazzite;bootid=f8552b28-0114-4e1c-97fa-ccfaddda282c;pid=4213;cwd=/var/home/tgos\status_rc=1
+$ sudo tgos attest --verifier http://10.0.2.2:8080 --verifier-key tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo= --json > /tmp/at.json; echo attest_rc=$?
+]3008;start=7d0d5a99-7014-45d4-bd0a-4755b1bf4957;type=command;machineid=228d096b831140a3bebcf0c9c44ae5cf;user=tgos;hostname=bazzite;bootid=f8552b28-0114-4e1c-97fa-ccfaddda282c;pid=4213;cwd=/var/home/tgos\attest_rc=1
+$ sudo cat /tmp/st.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(\"LOCAL\", d[\"verdicts\"][\"eac_linux_v2_platform_requirements\"][\"state\"] if \"verdicts\" in d else d.get(\"verdict\"))"
+]3008;start=7ce6e97f-73cc-479d-b639-5866c7058e7c;type=command;machineid=228d096b831140a3bebcf0c9c44ae5cf;user=tgos;hostname=bazzite;bootid=f8552b28-0114-4e1c-97fa-ccfaddda282c;pid=4213;cwd=/var/home/tgos\LOCAL {'state': 'not_met
+$ sudo cat /tmp/at.json | python3 -c "import json,sys; d=json.load(sys.stdin); r=d[\"result\"]; print(\"REMOTE\", r[\"verdicts\"][\"eac_linux_v2_platform_requirements\"][\"state\"], r[\"boot\"][\"mode\"]); [print(\"  \", c[\"id\"]
+]3008;start=0354bc9d-d0ed-4340-9bd2-1ce02e103632;type=command;machineid=228d096b831140a3bebcf0c9c44ae5cf;user=tgos;hostname=bazzite;bootid=f8552b28-0114-4e1c-97fa-ccfaddda282c;pid=4213;cwd=/var/home/tgos\REMOTE not_met general
+   TPM-1 warn EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM 
+   K-2 fail Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); mea
+   K-3 fail Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others);
+   K-4 fail Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); ru
+   K-5 unknown no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (n
+   IO-1 fail intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured
+   IO-2 warn iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short window for stale DMA mappi
+   K-7 unknown ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+   K-9 warn ptrace_scope=0 (0 lets any same-user process attach to any other)
+   CPU-1 unknown ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+   PM-1 warn Measured boot entry marker tgos.mode=general.
+   VIRT-1 warn Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+   MB-3 fail Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot).

@@ -1,0 +1,29 @@
+[20:28:30Z] fresh directory: /srv/tgos-lab/keys-src/microsoft/files-20261202T202830Z-672447
+[20:28:30Z] GET https://www.microsoft.com/pkiops/certs/MicCorUEFCA2011_2011-06-27.crt
+[20:28:30Z]     -> 1-MicCorUEFCA2011_2011-06-27.crt sha256=48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507 size=1556
+    /srv/tgos-lab/keys-src/microsoft/files-20261202T202830Z-672447/1-MicCorUEFCA2011_2011-06-27.crt
+      subject: CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+      issuer:  CN=Microsoft Corporation Third Party Marketplace Root,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+      serial:  6108d3c4000000000004
+      valid: 2011-06-27 .. 2026-06-27  key: RSA-2048  CA: True  self-signed: False
+      spki-sha256: 2c627ccbb690409550ad6e2d46a03eb10aa6d62d272a5dc3c86a8863ae19b2bb
+      cert-sha256: 48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507
+[20:28:31Z] GET https://www.microsoft.com/pkiops/certs/microsoft%20uefi%20ca%202023.crt
+[20:28:31Z]     -> 2-microsoft_20uefi_20ca_202023.crt sha256=f6124e34125bee3fe6d79a574eaa7b91c0e7bd9d929c1a321178efd611dad901 size=1448
+    /srv/tgos-lab/keys-src/microsoft/files-20261202T202830Z-672447/2-microsoft_20uefi_20ca_202023.crt
+      subject: CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US
+      issuer:  CN=Microsoft RSA Devices Root CA 2021,O=Microsoft Corporation,C=US
+      serial:  330000001636bf36899f1575cc000000000016
+      valid: 2023-06-13 .. 2038-06-13  key: RSA-2048  CA: True  self-signed: False
+      spki-sha256: f0f6d23f74457473749a72d5aa55b9efe491dd0bc3068905b019940abe8b5cc3
+      cert-sha256: f6124e34125bee3fe6d79a574eaa7b91c0e7bd9d929c1a321178efd611dad901
+[20:28:31Z] GET https://www.microsoft.com/pkiops/certs/microsoft%20option%20rom%20uefi%20ca%202023.crt
+[20:28:31Z]     -> 3-microsoft_20option_20rom_20uefi_20ca_202023.crt sha256=e5be3e64c6e66a281457ecdece0d6d0787577aad2a3a0144262c10c14ba8d8f1 size=1459
+    /srv/tgos-lab/keys-src/microsoft/files-20261202T202830Z-672447/3-microsoft_20option_20rom_20uefi_20ca_202023.crt
+      subject: CN=Microsoft Option ROM UEFI CA 2023,O=Microsoft Corporation,C=US
+      issuer:  CN=Microsoft RSA Devices Root CA 2021,O=Microsoft Corporation,C=US
+      serial:  3300000017b3ec4d8f01e27005000000000017
+      valid: 2023-10-26 .. 2038-10-26  key: RSA-2048  CA: True  self-signed: False
+      spki-sha256: 70b05022adf8de3061983894f3be9140205f84aaa49a860734337a45d9d93d4a
+      cert-sha256: e5be3e64c6e66a281457ecdece0d6d0787577aad2a3a0144262c10c14ba8d8f1
+RESULT_DIR=/srv/tgos-lab/keys-src/microsoft/files-20261202T202830Z-672447

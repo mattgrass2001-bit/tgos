@@ -1,0 +1,14 @@
+# 2026-12-02T18:52:10-06:00 restart of the lab verifier (tgos-verifier.service) so it runs the repository code including FIX-1..6
+# previous instance: ActiveEnterTimestamp=Wed 2026-12-02 14:39:47 CST
+# code (sha256):
+015efbd71635f9e958b51630c9cf81604025db429c19c7bb8ff5c9a4026105a4  src/tgos/policy/checks.py
+ec604dc0011833fc2051b29a48f3c2cdd5c35d5bb21fdef8e0cf24b3b28593c5  src/tgos/verifier/service.py
+ef954e2afb74d40cf41471beabd08ab7ce7dd4dd51a7d5a1767055e2c0ac4eaa  src/tgos/policy/measured.py
+476bcbc6d87334aa0b717f3b82b28bbd946c6758bd90b468883487cdef7c0168  src/tgos/tpm/quote.py
+50f7ac37522e977621a9c19b861ae313b5a5bee343e8cea4d8e610b0178c6f0a  src/tgos/evidence.py
+Running as unit: tgos-verifier.service; invocation ID: 2271529410574bcfaf3546bc9fc13a20
+{"name": "tgos-dev-verifier", "version": "0.1.0", "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.", "public_key": "tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo=", "require_physical_tpm": false}
+# new instance: ActiveEnterTimestamp=Wed 2026-12-02 18:52:10 CST active
+# unit tests at this point:
+.........................                                                [100%]
+168 passed, 1 skipped in 3.91s

@@ -1,0 +1,175 @@
+######## repo copies (for comparison)
+6a5662e3b22dd19f image/files/usr/libexec/tgos/tgos-protected-hardening
+a4bd70cbc6c5351b image/files/usr/libexec/tgos/tgos-protected-sysctl
+650a71ba53a0decf image/files/usr/lib/systemd/system/tgos-protected-hardening.service
+31c34da126599146 image/files/usr/lib/systemd/system/tgos-protected-sysctl.service
+fb6b8c8366de036f image/files/usr/lib/systemd/system/tgos-protected-selftest.service
+a084f41f70ea9c27 tgos/__init__.py
+49814c1e3ac74887 tgos/policy/cmdline.py
+8f19607b1d91062a tgos/policy/checks.py
+a2166d8f5ef7c9cb tgos/status/collectors.py
+c02fc9c2600856c9 tgos/cli.py
+8ca7ab9bbb0a6f1e tgos/agent/agent.py
+
+######## localhost/tgos:dev2 (3976bb8e01d5)
+== image: TGOS (Bazzite-based) / VERSION=45.20261125-tgos.0.1.1 (Bazzite 45.20261125, Kinoite); systemd 262.1-1.fc45
+
+== sha256 of the TGOS protected-mode files in the image (compare with the repo's image/files/...)
+6a5662e3b22dd19f /usr/libexec/tgos/tgos-protected-hardening
+a4bd70cbc6c5351b /usr/libexec/tgos/tgos-protected-sysctl
+650a71ba53a0decf /usr/lib/systemd/system/tgos-protected-hardening.service
+31c34da126599146 /usr/lib/systemd/system/tgos-protected-sysctl.service
+fb6b8c8366de036f /usr/lib/systemd/system/tgos-protected-selftest.service
+== sha256 of the tgos package code the image runs (/usr/lib/tgos/src)
+a084f41f70ea9c27 tgos/__init__.py
+49814c1e3ac74887 tgos/policy/cmdline.py
+8f19607b1d91062a tgos/policy/checks.py
+a2166d8f5ef7c9cb tgos/status/collectors.py
+c02fc9c2600856c9 tgos/cli.py
+8ca7ab9bbb0a6f1e tgos/agent/agent.py
+__version__ = "0.1.1"
+
+== IMG-1: does anything outside the hardening unit give PID 1 a reduced bounding set? (CapabilityBoundingSet= in system.conf[.d])
+/usr/lib/systemd/system.conf:41:#CapabilityBoundingSet=
+(none: without tgos-protected-hardening, PID 1 keeps its full bounding set incl. CAP_SYS_RAWIO)
+== IMG-1: other units that start the hardening script or the selftest
+/usr/lib/systemd/system/tgos-protected-hardening.service
+/usr/lib/systemd/system/tgos-protected-selftest.service
+
+== IMG-2: owner of the sysctl.d file that lowers ptrace_scope, and its content
+yama-ptrace-enable-0.197-1.fc45.noarch
+kernel.yama.ptrace_scope = 0
+== IMG-2: systemd-sysctl.service as shipped (ExecStart, conditions)
+[Unit]
+Description=Apply Kernel Variables
+Documentation=man:systemd-sysctl.service(8) man:sysctl.d(5)
+DefaultDependencies=no
+Conflicts=shutdown.target
+After=systemd-modules-load.service
+Before=sysinit.target shutdown.target
+ConditionPathIsReadWrite=/proc/sys/net/
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/systemd/systemd-sysctl
+TimeoutSec=90s
+ImportCredential=sysctl.*
+== IMG-2: other just recipes around the 99-panic sysctl (do they restart systemd-sysctl?)
+      fi
+
+      OPTION=$(ugum choose "Enable ramoops" "Disable ramoops" "Exit without saving")
+    fi
+
+    case "$OPTION" in
+      "Enable ramoops"|enable)
+        echo "Enabling ramoops..."
+        echo
+        echo "kernel.panic = 5" | sudo tee /etc/sysctl.d/99-panic.conf > /dev/null
+        echo "options ramoops mem_name=ramoops mem_size=0x10000 record_size=0x4000" | \
+          sudo tee /etc/modprobe.d/ramoops.conf > /dev/null
+        echo "ramoops" | sudo tee /etc/modules-load.d/ramoops.conf > /dev/null
+        sudo rpm-ostree kargs \
+          --append-if-missing="reserve_mem=64K:4096:ramoops" \
+          --append-if-missing="pstore.backend=ramoops"
+        ;;
+      "Disable ramoops"|disable)
+        echo "Disabling ramoops..."
+        echo
+        sudo rm -f /etc/sysctl.d/99-panic.conf
+        sudo rm -f /etc/modprobe.d/ramoops.conf
+        sudo rm -f /etc/modules-load.d/ramoops.conf
+        sudo rpm-ostree kargs \
+          --delete-if-present="reserve_mem=64K:4096:ramoops" \
+== IMG-2: anything that re-runs tgos-protected-sysctl (PartOf/BindsTo/Upholds/OnSuccess/path units)?
+/usr/lib/systemd/system/tgos-protected-sysctl.service
+
+== IMG-3: the protected-sysctl unit's sandbox (what stays writable)
+20:ProtectSystem=strict
+21:ProtectHome=yes
+22:ProtectKernelModules=yes
+23:ProtectControlGroups=yes
+25:PrivateTmp=yes
+26:NoNewPrivileges=yes
+28:CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_PTRACE
+
+######## localhost/tgos-nvidia:dev (a5d6f2d18d83)
+== image: TGOS (Bazzite-based) / VERSION=45.20261125-tgos.0.1.1 (Bazzite 45.20261125, Kinoite); systemd 262.1-1.fc45
+
+== sha256 of the TGOS protected-mode files in the image (compare with the repo's image/files/...)
+6a5662e3b22dd19f /usr/libexec/tgos/tgos-protected-hardening
+a4bd70cbc6c5351b /usr/libexec/tgos/tgos-protected-sysctl
+650a71ba53a0decf /usr/lib/systemd/system/tgos-protected-hardening.service
+31c34da126599146 /usr/lib/systemd/system/tgos-protected-sysctl.service
+fb6b8c8366de036f /usr/lib/systemd/system/tgos-protected-selftest.service
+== sha256 of the tgos package code the image runs (/usr/lib/tgos/src)
+a084f41f70ea9c27 tgos/__init__.py
+49814c1e3ac74887 tgos/policy/cmdline.py
+8f19607b1d91062a tgos/policy/checks.py
+a2166d8f5ef7c9cb tgos/status/collectors.py
+c02fc9c2600856c9 tgos/cli.py
+8ca7ab9bbb0a6f1e tgos/agent/agent.py
+__version__ = "0.1.1"
+
+== IMG-1: does anything outside the hardening unit give PID 1 a reduced bounding set? (CapabilityBoundingSet= in system.conf[.d])
+/usr/lib/systemd/system.conf:41:#CapabilityBoundingSet=
+(none: without tgos-protected-hardening, PID 1 keeps its full bounding set incl. CAP_SYS_RAWIO)
+== IMG-1: other units that start the hardening script or the selftest
+/usr/lib/systemd/system/tgos-protected-hardening.service
+/usr/lib/systemd/system/tgos-protected-selftest.service
+
+== IMG-2: owner of the sysctl.d file that lowers ptrace_scope, and its content
+yama-ptrace-enable-0.197-1.fc45.noarch
+kernel.yama.ptrace_scope = 0
+== IMG-2: systemd-sysctl.service as shipped (ExecStart, conditions)
+[Unit]
+Description=Apply Kernel Variables
+Documentation=man:systemd-sysctl.service(8) man:sysctl.d(5)
+DefaultDependencies=no
+Conflicts=shutdown.target
+After=systemd-modules-load.service
+Before=sysinit.target shutdown.target
+ConditionPathIsReadWrite=/proc/sys/net/
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/systemd/systemd-sysctl
+TimeoutSec=90s
+ImportCredential=sysctl.*
+== IMG-2: other just recipes around the 99-panic sysctl (do they restart systemd-sysctl?)
+      fi
+
+      OPTION=$(ugum choose "Enable ramoops" "Disable ramoops" "Exit without saving")
+    fi
+
+    case "$OPTION" in
+      "Enable ramoops"|enable)
+        echo "Enabling ramoops..."
+        echo
+        echo "kernel.panic = 5" | sudo tee /etc/sysctl.d/99-panic.conf > /dev/null
+        echo "options ramoops mem_name=ramoops mem_size=0x10000 record_size=0x4000" | \
+          sudo tee /etc/modprobe.d/ramoops.conf > /dev/null
+        echo "ramoops" | sudo tee /etc/modules-load.d/ramoops.conf > /dev/null
+        sudo rpm-ostree kargs \
+          --append-if-missing="reserve_mem=64K:4096:ramoops" \
+          --append-if-missing="pstore.backend=ramoops"
+        ;;
+      "Disable ramoops"|disable)
+        echo "Disabling ramoops..."
+        echo
+        sudo rm -f /etc/sysctl.d/99-panic.conf
+        sudo rm -f /etc/modprobe.d/ramoops.conf
+        sudo rm -f /etc/modules-load.d/ramoops.conf
+        sudo rpm-ostree kargs \
+          --delete-if-present="reserve_mem=64K:4096:ramoops" \
+== IMG-2: anything that re-runs tgos-protected-sysctl (PartOf/BindsTo/Upholds/OnSuccess/path units)?
+/usr/lib/systemd/system/tgos-protected-sysctl.service
+
+== IMG-3: the protected-sysctl unit's sandbox (what stays writable)
+20:ProtectSystem=strict
+21:ProtectHome=yes
+22:ProtectKernelModules=yes
+23:ProtectControlGroups=yes
+25:PrivateTmp=yes
+26:NoNewPrivileges=yes
+28:CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_PTRACE
+

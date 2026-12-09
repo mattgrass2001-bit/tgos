@@ -1,0 +1,49 @@
+# TGOS UNATTENDED LAB INSTALLATION - wipes the virtio disk "vda" without asking. For lab VMs only
+# (lab/vm-start.sh attaches the VM disk as virtio-blk = vda and the ISO as an IDE CD-ROM).
+# bootc-image-builder adds the payload command itself (ostreecontainer --url=/run/install/repo/container
+# --transport=oci, i.e. the TGOS container embedded in the ISO, no network needed) plus a %post that points the
+# installed system's origin at the image reference; there is therefore no ostreecontainer line here.
+# Placeholders filled by lab/image-iso.sh: @LAB_SSH_PUBKEY@ (public key only), @CONSOLE_PASSWORD_HASH@ (SHA-512
+# crypt; the clear text stays in /srv/tgos-lab/images/tgos/unattended-console-password, mode 0600).
+# Secure Boot: lab/image-iso.sh appends interactive.ks, so this ISO queues the Universal Blue kernel key exactly like
+# the deliverable ISO; the lab install test confirms it in MokManager over the serial console (password universalblue).
+text --non-interactive
+# Not English on purpose: services get the system's language, and a program that reads a translated message fails only there (DEVELOPMENT.md
+# E-051). The other VM of the release test, tgos-dev, is English.
+lang de_DE.UTF-8
+keyboard --vckeymap=de-nodeadkeys --xlayouts='de (nodeadkeys)'
+timezone Europe/Berlin
+ignoredisk --only-use=vda
+zerombr
+clearpart --all --initlabel --disklabel=gpt
+# btrfs like Bazzite's own default (/usr/lib/bootc/install/20-bazzite.toml: root-fs-type = "btrfs")
+autopart --noswap --type=btrfs
+network --bootproto=dhcp --device=link --activate --onboot=on
+# Serial console for the lab's serial.log. Added as a machine-local karg, so both the protected default entry and
+# the General entries carry it; it is not a protected parameter.
+bootloader --append="console=tty0 console=ttyS0,115200n8"
+rootpw --lock
+# Lab login: user 'tgos' (wheel), SSH key authentication; a console password for the serial/VGA console.
+user --name=tgos --groups=wheel --gecos="TGOS lab user" --iscrypted --password=@CONSOLE_PASSWORD_HASH@
+sshkey --username=tgos "@LAB_SSH_PUBKEY@"
+services --enabled=sshd
+poweroff
+
+%post --erroronfail --log=/root/tgos-ks-post.log
+set -eux
+# The key also goes to /etc/ssh/authorized_keys.d so SSH works even if the home directory is created late.
+install -d -m 0755 /etc/ssh/authorized_keys.d /etc/ssh/sshd_config.d
+echo '@LAB_SSH_PUBKEY@' > /etc/ssh/authorized_keys.d/tgos
+chmod 0644 /etc/ssh/authorized_keys.d/tgos
+printf 'AuthorizedKeysFile .ssh/authorized_keys /etc/ssh/authorized_keys.d/%%u\nPasswordAuthentication no\n' \
+  > /etc/ssh/sshd_config.d/40-tgos-lab.conf
+echo 'tgos ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-tgos-lab
+chmod 0440 /etc/sudoers.d/90-tgos-lab
+systemctl enable sshd.service
+# Record what the installer produced (read by the validation agent; no changes made here).
+{
+  echo "== installed BLS entries"; cat /boot/loader/entries/*.conf 2>/dev/null || true
+  echo "== kargs.d in the deployed image"; cat /usr/lib/bootc/kargs.d/*.toml 2>/dev/null || true
+  echo "== /proc/cmdline of the installer"; cat /proc/cmdline
+} > /root/tgos-install-report.txt 2>&1
+%end

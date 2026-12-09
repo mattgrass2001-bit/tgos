@@ -1,0 +1,10 @@
+# trimmed from evidence/M5/update-test-negative-rerun.txt (VIRTUAL lab, real output)
+=================== [04:24:06Z] publish localhost/tgos:dev2 (tgos 0.1.1) to registry.tgos.lab:5000
+=================== [04:27:32Z] bootc switch to registry.tgos.lab:5000/tgos:unsigned (must be refused)
+error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: A signature was required, but no signature exists
+rc=1
+staged after refusal: None
+=================== [04:27:34Z] bootc switch to registry.tgos.lab:5000/tgos:foreign (must be refused)
+error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+rc=1
+staged after refusal: None

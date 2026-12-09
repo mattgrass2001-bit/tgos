@@ -1,0 +1,19 @@
+# shipped tgos-status.service Unit section:
+# initrd, before Protected Gaming Mode drops CAP_SYS_RAWIO, and keeps that capability until it exits.
+# After= only orders, it does not pull plymouth in. It cannot deadlock: the only unit ordered after
+After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
+
+# Does multi-user.target already wait for the plymouth units (so tgos-status adds no new edge)?
+# plymouth-quit-wait.service ordering in the image (does it already gate multi-user.target?):
+   After=rc-local.service plymouth-start.service systemd-user-sessions.service
+   Type=oneshot
+   TimeoutSec=0
+# plymouth-quit.service:
+   Type=oneshot
+   TimeoutSec=20
+
+# systemd-analyze verify the SHIPPED tgos-status.service against the image unit set:
+exit=1
+(no ordering-cycle lines in output)
+
+# control: a unit that WOULD create a cycle (Before=plymouth-quit-wait AND After=plymouth-quit-wait) must be flagged:

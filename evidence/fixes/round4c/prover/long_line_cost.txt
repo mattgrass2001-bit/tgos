@@ -1,0 +1,4 @@
+## D4BP-3 long measured line, in-process peak RSS (engineer p6_long_line_cpu.py)
+current   11 MiB line: line 11.0 MiB of 'a': evidence body 29.4 MiB (limit 32), appraisal CPU 0.8 s, peak RSS 335 MiB, signed result 0.0 MiB, not_met ['MB-2', 'K-2', 'K-3', 'K-4', 'IO-1', 'K-6']
+current   20 MiB line: line 20.0 MiB of 'a': evidence body 53.4 MiB (limit 32), appraisal CPU 1.5 s, peak RSS 501 MiB, signed result 0.0 MiB, not_met ['MB-2', 'K-2', 'K-3', 'K-4', 'IO-1', 'K-6']
+pre-r4c    2 MiB line: line 2.0 MiB of 'a': evidence body 5.4 MiB (limit 32), appraisal CPU 3.6 s, peak RSS 496 MiB, signed result 2.0 MiB, not_met ['MB-2', 'K-2', 'K-3', 'K-4', 'IO-1', 'K-6']

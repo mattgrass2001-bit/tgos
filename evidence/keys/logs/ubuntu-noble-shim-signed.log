@@ -1,0 +1,39 @@
+[20:20:22Z] distro=ubuntu suite=noble package=shim-signed keyring=/srv/tgos-lab/keys-src/debian-ubuntu-keyring/trixie-ubuntu-keyring-20261202T201334Z-639635/root/usr/share/keyrings/ubuntu-archive-keyring.gpg
+[20:20:22Z] fresh directory: /srv/tgos-lab/keys-src/ubuntu/noble-shim-signed-20261202T202022Z-669456
+[20:20:22Z] GET https://archive.ubuntu.com/ubuntu/dists/noble/InRelease
+[20:20:22Z]     -> InRelease sha256=cdb2f31d809f589719a53c6ad15f255b27569c4059542ada282aaa21b8e164b0 size=255850
+    gpgv: gpgv: Signature made Thu 25 Apr 2024 10:11:21 AM CDT
+    gpgv: gpgv:                using RSA key F6ECB3762474EDA9D21B7022871920D1991BC93C
+    gpgv: gpgv: Good signature from "Ubuntu Archive Automatic Signing Key (2018) <ftpmaster@ubuntu.com>"
+    InRelease: Origin: Ubuntu
+    InRelease: Label: Ubuntu
+    InRelease: Suite: noble
+    InRelease: Version: 24.04
+    InRelease: Codename: noble
+    InRelease: Date: Thu, 25 Apr 2024 15:10:33 UTC
+[20:20:23Z] GET https://archive.ubuntu.com/ubuntu/dists/noble/main/binary-amd64/Packages.xz
+[20:20:23Z]     -> Packages.xz sha256=2a6a199e1031a5c279cb346646d594993f35b1c03dd4a82aaa0323980dd92451 size=1401160
+[20:20:23Z]     sha256 OK for Packages.xz (2a6a199e1031a5c279cb346646d594993f35b1c03dd4a82aaa0323980dd92451)
+    index: 1.58+15.8-0ubuntu1 amd64 pool/main/s/shim-signed/shim-signed_1.58+15.8-0ubuntu1_amd64.deb sha256 ba9b5d80e5d886c30664f2bebfb5c2fcce3b9b40f16fc46cba49c19a91c8059c 664576
+[20:20:24Z] GET https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.58+15.8-0ubuntu1_amd64.deb
+[20:20:24Z]     -> shim-signed_1.58+15.8-0ubuntu1_amd64.deb sha256=ba9b5d80e5d886c30664f2bebfb5c2fcce3b9b40f16fc46cba49c19a91c8059c size=664576
+[20:20:24Z]     sha256 OK for shim-signed_1.58+15.8-0ubuntu1_amd64.deb (ba9b5d80e5d886c30664f2bebfb5c2fcce3b9b40f16fc46cba49c19a91c8059c)
+[20:20:24Z] package: shim-signed 1.58+15.8-0ubuntu1 (amd64) from https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.58+15.8-0ubuntu1_amd64.deb
+[20:20:24Z] unpacked into /srv/tgos-lab/keys-src/ubuntu/noble-shim-signed-20261202T202022Z-669456/root:
+    ./etc/kernel/postinst.d/zz-shim 372
+    ./usr/lib/shim/BOOTX64.CSV 108
+    ./usr/lib/shim/fbx64.efi 88344
+    ./usr/lib/shim/is-not-revoked 1622
+    ./usr/lib/shim/mmx64.efi 856280
+    ./usr/lib/shim/mok/openssl.cnf 827
+    ./usr/lib/shim/shimx64.efi 957042
+    ./usr/lib/shim/shimx64.efi.dualsigned 968592
+    ./usr/lib/shim/shimx64.efi.signed.latest 966664
+    ./usr/lib/shim/shimx64.efi.signed.previous 955656
+    ./usr/sbin/update-secureboot-policy 7605
+    ./usr/share/apport/package-hooks/source_shim-signed.py 2000
+    ./usr/share/doc/shim-signed/changelog.Debian.gz 3192
+    ./usr/share/doc/shim-signed/changelog.gz 3192
+    ./usr/share/doc/shim-signed/copyright 1534
+    ./usr/share/lintian/overrides/shim-signed 73
+RESULT_DIR=/srv/tgos-lab/keys-src/ubuntu/noble-shim-signed-20261202T202022Z-669456

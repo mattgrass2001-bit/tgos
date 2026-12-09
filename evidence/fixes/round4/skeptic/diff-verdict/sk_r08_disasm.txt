@@ -1,0 +1,33 @@
+vmlinux: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=16e800cc84d625fcebc4a8539c0346b234dbffe2, stripped
+amd_iommu_def_domain_type: 0xffffffff82143910 .. 0xffffffff82143980 (next symbol: __pfx_amd_ir_set_affinity)
+ffffffff82143910 <.text+0x1143910>:
+ffffffff82143910:	endbr64
+ffffffff82143914:	call   0xffffffff8139c340
+ffffffff82143919:	mov    0x2f8(%rdi),%rax
+ffffffff82143920:	test   %rax,%rax
+ffffffff82143923:	je     0xffffffff8214393e
+ffffffff82143925:	mov    0x30(%rax),%rax
+ffffffff82143929:	test   %rax,%rax
+ffffffff8214392c:	je     0xffffffff8214393e
+ffffffff8214392e:	cmpq   $0xffffffff82b92940,0x60(%rdi)
+ffffffff82143936:	je     0xffffffff82143965
+ffffffff82143938:	testb  $0x4,0x6c(%rax)
+ffffffff8214393c:	jne    0xffffffff82143945
+ffffffff8214393e:	xor    %eax,%eax
+ffffffff82143940:	jmp    0xffffffff8288dbb0
+ffffffff82143945:	xor    %edi,%edi
+ffffffff82143947:	call   0xffffffff82871110
+ffffffff8214394c:	test   %al,%al
+ffffffff8214394e:	jne    0xffffffff8214393e
+ffffffff82143950:	movzbl 0x2ee6d9a(%rip),%eax        # 0xffffffff8502a6f1
+ffffffff82143957:	xor    $0x1,%eax
+ffffffff8214395a:	movzbl %al,%eax
+ffffffff8214395d:	shl    $0x2,%eax
+ffffffff82143960:	jmp    0xffffffff8288dbb0
+ffffffff82143965:	cmpb   $0x0,0x7a3(%rdi)
+ffffffff8214396c:	jns    0xffffffff82143938
+ffffffff8214396e:	mov    $0x3,%eax
+ffffffff82143973:	jmp    0xffffffff8288dbb0
+ffffffff82143978:	nopl   0x0(%rax,%rax,1)
+--- immediates 0x1002 (ATI vendor) / 0x300 / 0x380 (display class) in the function:
+0

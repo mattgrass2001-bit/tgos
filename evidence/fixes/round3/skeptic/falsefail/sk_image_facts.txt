@@ -1,0 +1,103 @@
+== Fri Dec  4 05:18:48 AM UTC 2026
+
+################ localhost/tgos:dev2  (3976bb8e01d5)
+## packages
+bootupd-0.3.2-1.fc45.x86_64
+grub2-efi-x64-2.12-83.fc45.x86_64
+shim-x64-16.1-7.x86_64
+mokutil-0.7.2-7.fc45.x86_64
+greenboot-0.16.4-0.fc45.x86_64
+## bootloader-update.service: is-enabled=enabled
+lrwxrwxrwx 1 root root 49 Jan  1  1970 /etc/systemd/system/multi-user.target.wants/bootloader-update.service -> /usr/lib/systemd/system/bootloader-update.service
+/usr/lib/systemd/system-preset/81-atomic-desktop.preset:5:enable bootloader-update.service
+[Unit]
+Description=Update bootloader on boot
+Documentation=https://github.com/coreos/bootupd
+[Service]
+Type=oneshot
+ExecCondition=/bin/bash -c '[[ ! $(findmnt -n -o FSTYPE /sysroot) =~ ^(erofs|squashfs)$ ]]'
+ExecStart=/usr/bin/bootupctl update
+RemainAfterExit=yes
+PrivateNetwork=yes
+ProtectHome=yes
+KillMode=mixed
+MountFlags=slave
+[Install]
+WantedBy=multi-user.target
+## bootupd payload: {"timestamp":"2026-11-25T02:10:04.527285991Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+## ESP payload in the image
+/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+/usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+/usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+/usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+## who could put initcall_blacklist / amd_iommu=on / ima_hash on the default (protected) entry:
+## kargs.d
+10-tgos-protected.toml
+# Generated at image build time by image/build/gen-kargs.py from data/protected-kargs.conf - do not edit.
+kargs = [
+## where tgos status reads the GRUB allowlist from (the deployment /usr copy)
+tgos 0.1.1 | shim allowlist: /usr/lib/tgos/data/reference/shim-allowlist.json 16 | GRUB allowlist: /usr/lib/tgos/data/reference/grub-allowlist.json ['2.12-81.fc45', '2.12-83.fc45']
+## Authenticode SHA-256 of the image GRUB (what shim extends into PCR 4) vs that allowlist
+/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi f29ae65741d350a1 -> Fedora 45 grub2-efi-x64 2.12-83.fc45
+## mokutil: duplicate-import handling and MokManager trigger variables in shim/MokManager
+0.7.2
+MokAuth MokDBState MokDel MokIgnoreDB MokListTrustedNew MokNew MokPW MokSB MokXDel MokXNew \mmx64.efi 
+
+################ localhost/tgos-nvidia:dev  (a5d6f2d18d83)
+## packages
+bootupd-0.3.2-1.fc45.x86_64
+grub2-efi-x64-2.12-83.fc45.x86_64
+shim-x64-16.1-7.x86_64
+mokutil-0.7.2-7.fc45.x86_64
+greenboot-0.16.4-0.fc45.x86_64
+## bootloader-update.service: is-enabled=enabled
+lrwxrwxrwx 1 root root 49 Jan  1  1970 /etc/systemd/system/multi-user.target.wants/bootloader-update.service -> /usr/lib/systemd/system/bootloader-update.service
+/usr/lib/systemd/system-preset/81-atomic-desktop.preset:5:enable bootloader-update.service
+[Unit]
+Description=Update bootloader on boot
+Documentation=https://github.com/coreos/bootupd
+[Service]
+Type=oneshot
+ExecCondition=/bin/bash -c '[[ ! $(findmnt -n -o FSTYPE /sysroot) =~ ^(erofs|squashfs)$ ]]'
+ExecStart=/usr/bin/bootupctl update
+RemainAfterExit=yes
+PrivateNetwork=yes
+ProtectHome=yes
+KillMode=mixed
+MountFlags=slave
+[Install]
+WantedBy=multi-user.target
+## bootupd payload: {"timestamp":"2026-11-25T02:10:04.527285991Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+## ESP payload in the image
+/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+/usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+/usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+/usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+## who could put initcall_blacklist / amd_iommu=on / ima_hash on the default (protected) entry:
+/usr/bin/nvidia-boot-update:57:CMDLINE_ARGS_ALWAYS_REMOVE="nomodeset gfxpayload=vga=normal nouveau.modeset=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 modprobe.blacklist=nouveau initcall_blacklist=simpledrm_platform_driver
+/usr/sbin/nvidia-boot-update:57:CMDLINE_ARGS_ALWAYS_REMOVE="nomodeset gfxpayload=vga=normal nouveau.modeset=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 modprobe.blacklist=nouveau initcall_blacklist=simpledrm_platform_drive
+## kargs.d
+10-tgos-protected.toml
+# Generated at image build time by image/build/gen-kargs.py from data/protected-kargs.conf - do not edit.
+kargs = [
+## where tgos status reads the GRUB allowlist from (the deployment /usr copy)
+tgos 0.1.1 | shim allowlist: /usr/lib/tgos/data/reference/shim-allowlist.json 16 | GRUB allowlist: /usr/lib/tgos/data/reference/grub-allowlist.json ['2.12-81.fc45', '2.12-83.fc45']
+## Authenticode SHA-256 of the image GRUB (what shim extends into PCR 4) vs that allowlist
+/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi f29ae65741d350a1 -> Fedora 45 grub2-efi-x64 2.12-83.fc45
+## mokutil: duplicate-import handling and MokManager trigger variables in shim/MokManager
+0.7.2
+MokAuth MokDBState MokDel MokIgnoreDB MokListTrustedNew MokNew MokPW MokSB MokXDel MokXNew \mmx64.efi 

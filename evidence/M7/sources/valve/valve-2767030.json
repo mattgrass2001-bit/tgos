@@ -1,0 +1,133 @@
+{
+  "fetched_utc": "2026-12-03T00:48:30+00:00",
+  "compat_url": "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2767030&l=english",
+  "details_url": "https://store.steampowered.com/api/appdetails?appids=2767030&filters=basic",
+  "store_url": "https://store.steampowered.com/app/2767030/?l=english&cc=us",
+  "summary": {
+    "appid": 2767030,
+    "name": "Marvel Rivals",
+    "deck": {
+      "category": "playable",
+      "tokens": [
+        "DefaultControllerConfigNotFullyFunctional",
+        "TextInputDoesNotAutomaticallyInvokesKeyboard",
+        "InterfaceTextIsNotLegible",
+        "ControllerGlyphsMatchDeckDevice",
+        "DefaultConfigurationIsPerformant",
+        "ExternalControllersNotSupportedPrimaryPlayer"
+      ]
+    },
+    "steamos": {
+      "category": "playable",
+      "tokens": [
+        "GameStartupFunctional",
+        "DefaultControllerConfigNotFullyFunctional",
+        "TextInputDoesNotAutomaticallyInvokesKeyboard",
+        "ExternalControllersNotSupportedPrimaryPlayer"
+      ]
+    },
+    "machine": {
+      "category": "playable",
+      "tokens": [
+        "DefaultControllerConfigNotFullyFunctional",
+        "TextInputDoesNotAutomaticallyInvokesKeyboard",
+        "ControllerGlyphsMatchDevice",
+        "DefaultConfigurationIsPerformant"
+      ]
+    },
+    "frame": {
+      "category": "unsupported",
+      "tokens": [
+        "SteamOSDoesNotSupport"
+      ]
+    },
+    "store_anticheat_disclosure": [
+      {
+        "kind": "Uses Anti-Cheat Software",
+        "names": [
+          "NetEase Game Security"
+        ]
+      }
+    ]
+  },
+  "compat_raw": {
+    "success": 1,
+    "results": {
+      "appid": 2767030,
+      "resolved_category": 2,
+      "resolved_items": [
+        {
+          "display_type": 3,
+          "loc_token": "#SteamDeckVerified_TestResult_DefaultControllerConfigNotFullyFunctional"
+        },
+        {
+          "display_type": 3,
+          "loc_token": "#SteamDeckVerified_TestResult_TextInputDoesNotAutomaticallyInvokesKeyboard"
+        },
+        {
+          "display_type": 3,
+          "loc_token": "#SteamDeckVerified_TestResult_InterfaceTextIsNotLegible"
+        },
+        {
+          "display_type": 4,
+          "loc_token": "#SteamDeckVerified_TestResult_ControllerGlyphsMatchDeckDevice"
+        },
+        {
+          "display_type": 4,
+          "loc_token": "#SteamDeckVerified_TestResult_DefaultConfigurationIsPerformant"
+        },
+        {
+          "display_type": 1,
+          "loc_token": "#SteamDeckVerified_TestResult_ExternalControllersNotSupportedPrimaryPlayer"
+        }
+      ],
+      "steam_deck_blog_url": "",
+      "search_id": null,
+      "steamos_resolved_category": 2,
+      "steamos_resolved_items": [
+        {
+          "display_type": 3,
+          "loc_token": "#SteamOS_TestResult_GameStartupFunctional"
+        },
+        {
+          "display_type": 1,
+          "loc_token": "#SteamOS_TestResult_DefaultControllerConfigNotFullyFunctional"
+        },
+        {
+          "display_type": 1,
+          "loc_token": "#SteamOS_TestResult_TextInputDoesNotAutomaticallyInvokesKeyboard"
+        },
+        {
+          "display_type": 1,
+          "loc_token": "#SteamOS_TestResult_ExternalControllersNotSupportedPrimaryPlayer"
+        }
+      ],
+      "machine_resolved_category": 2,
+      "machine_resolved_items": [
+        {
+          "display_type": 3,
+          "loc_token": "#SteamMachine_TestResult_DefaultControllerConfigNotFullyFunctional"
+        },
+        {
+          "display_type": 3,
+          "loc_token": "#SteamMachine_TestResult_TextInputDoesNotAutomaticallyInvokesKeyboard"
+        },
+        {
+          "display_type": 4,
+          "loc_token": "#SteamMachine_TestResult_ControllerGlyphsMatchDevice"
+        },
+        {
+          "display_type": 4,
+          "loc_token": "#SteamMachine_TestResult_DefaultConfigurationIsPerformant"
+        }
+      ],
+      "frame_resolved_category": 1,
+      "frame_resolved_items": [
+        {
+          "display_type": 2,
+          "loc_token": "#SteamFrame_TestResult_SteamOSDoesNotSupport"
+        }
+      ]
+    }
+  }
+}

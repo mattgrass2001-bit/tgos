@@ -1,0 +1,23 @@
+# 2026-12-04T15:12:55Z prover re-run on the CURRENT tree (service.py 905b9d375047bdef, cli.py a9fdf969a102776f, sources.py 8756c2b11eb9a6bc)
+# 2026-12-04T15:12:58Z tgos 0.1.1, sources.py sha256 8756c2b11eb9a6bc
+# launcher shebang (packaging): #!@PYTHON@ -I -> -I keeps TGOS_RUN_DIR; bootstrap = sys.path.insert then import
+wrote /tmp/proto3-attacker-run.HyUtMU/status.json (owner = the unprivileged user running this), boot_id=98680e43-1de0-4f77-9879-9134433bcbaa
+# dashboard run as: unprivileged user 'nobody'
+
+## FORGED: TGOS_RUN_DIR -> the attacker's own status.json
+  status source kind  = 'none'
+  status source label = 'No status data'
+  status source path  = '/run/tgos/status.json'
+  verdict tile state  = 'unknown'
+  verdict tile label  = 'NO DATA'
+
+## CONTROL: no override (the real root-owned /run/tgos/status.json)
+  status source kind  = 'none'
+  status source label = 'No status data'
+  status source path  = '/run/tgos/status.json'
+  verdict tile state  = 'unknown'
+  verdict tile label  = 'NO DATA'
+
+# the trusted-looking snapshot is owned by the caller, never root:
+-rw-r--r-- 1 root root 1829 Dec  4 09:12 /tmp/proto3-attacker-run.HyUtMU/status.json
+# cleaned up /tmp/proto3-attacker-run.HyUtMU

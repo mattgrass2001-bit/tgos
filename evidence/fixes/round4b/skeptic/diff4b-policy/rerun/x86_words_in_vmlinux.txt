@@ -1,0 +1,11 @@
+'clearcpuid'           cmdline_find_option        called from cpu_parse_early_param
+'dis_ucode_ldr'        cmdline_find_option_bool   called from load_ucode_bsp
+'fred'                 cmdline_find_option        called from cpu_parse_early_param
+'microcode'            cmdline_find_option        called from load_ucode_bsp
+'microcode.amd_sha_check' cmdline_find_option        called from load_ucode_amd_bsp
+'nousershstk'          cmdline_find_option_bool   called from cpu_parse_early_param
+'noxsave'              cmdline_find_option_bool   called from cpu_parse_early_param
+'noxsaveopt'           cmdline_find_option_bool   called from cpu_parse_early_param
+'noxsaves'             cmdline_find_option_bool   called from cpu_parse_early_param
+'setcpuid'             cmdline_find_option        called from cpu_parse_early_param
+'split_lock_detect'    cmdline_find_option        called from sld_state_setup

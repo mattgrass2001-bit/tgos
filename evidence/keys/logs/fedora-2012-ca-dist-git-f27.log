@@ -1,0 +1,11 @@
+[20:28:32Z] fresh directory: /srv/tgos-lab/keys-src/second-source/files-20261202T202832Z-672549
+[20:28:32Z] GET https://src.fedoraproject.org/rpms/shim/raw/f27/f/fedora-ca.cer
+[20:28:32Z]     -> 1-fedora-ca.cer sha256=147dd2dcd70f9b12d721404b53d8b07a511d59bcde747d38a4c33eb279c302db size=876
+    /srv/tgos-lab/keys-src/second-source/files-20261202T202832Z-672549/1-fedora-ca.cer
+      subject: CN=Fedora Secure Boot CA
+      issuer:  CN=Fedora Secure Boot CA
+      serial:  9976f2f4
+      valid: 2012-12-07 .. 2022-12-05  key: RSA-2048  CA: False  self-signed: True
+      spki-sha256: b64c6b5505be86fe76ac5fc8d61b14950f8baf96a2ca667bd08caec8c6440cb3
+      cert-sha256: 147dd2dcd70f9b12d721404b53d8b07a511d59bcde747d38a4c33eb279c302db
+RESULT_DIR=/srv/tgos-lab/keys-src/second-source/files-20261202T202832Z-672549

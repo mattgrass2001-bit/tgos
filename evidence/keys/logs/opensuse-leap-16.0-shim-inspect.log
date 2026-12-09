@@ -1,0 +1,95 @@
+[20:17:53Z] ===== /usr/share/efi/x86_64/shim-sles.efi
+[20:17:53Z] shim: /srv/tgos-lab/keys-src/opensuse/shim-20261202T201722Z-667334/root/usr/share/efi/x86_64/shim-sles.efi sha256=60ee15d61796efeca0a6b90a5ad99f5911578853a16df60ee9b8b235e0f21565
+[20:17:53Z] sbverify --list:
+    warning: data remaining[914208 vs 1042192]: gaps between PE/COFF sections?
+    signature 1
+    image signature issuers:
+     - /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+    image signature issuers:
+     - /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+    signature 3
+    image signature issuers:
+     - /CN=SUSE Linux Enterprise Secure Boot CA/C=DE/L=Nuremberg/O=SUSE Linux Products GmbH/OU=Build Team/emailAddress=build@suse.de
+    image signature certificates:
+     - subject: /CN=SUSE Linux Enterprise Secure Boot Signkey/C=DE/L=Nuremberg/O=SUSE Linux Products GmbH/OU=Build Team/emailAddress=build@suse.de
+       issuer:  /CN=SUSE Linux Enterprise Secure Boot CA/C=DE/L=Nuremberg/O=SUSE Linux Products GmbH/OU=Build Team/emailAddress=build@suse.de
+[20:17:53Z]     Authenticode chain to microsoft-uefi-ca-2011: Signature verification OK
+[20:17:53Z]     Authenticode chain to microsoft-uefi-ca-2023: Signature verification OK
+[20:17:53Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=60ee15d61796efeca0a6b90a5ad99f5911578853a16df60ee9b8b235e0f21565  .vendor_cert form: vendor_cert
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.sle,1,SUSE Linux Enterprise,shim,16.1,mail:security@suse.de
+    [vendor_cert #0]
+      subject: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA
+      issuer:  1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA
+      serial:  1
+      valid: 2013-04-18 .. 2035-03-14  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: 5b464a77c657209071742b518ad46b23bcb820666a1fc523b455e8756ac0dcfb
+      cert-sha256: c315e37690d6847d6603db8c6f7b4c20aae7c89af3bf5e8e41c48416ea1da5b4
+    [vendor_dbx] 6 certificates, 0 hashes
+      revoked cert: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot Signkey  spki-sha256 69055b3c7dbf418f61b2a7c6ccff170d43642f3a6fa19f5ce6ec9baaa043e016
+      revoked cert: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot Signkey  spki-sha256 69055b3c7dbf418f61b2a7c6ccff170d43642f3a6fa19f5ce6ec9baaa043e016
+      revoked cert: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot Signkey  spki-sha256 69055b3c7dbf418f61b2a7c6ccff170d43642f3a6fa19f5ce6ec9baaa043e016
+      revoked cert: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot Signkey  spki-sha256 f4a9c2e812f1e51a854ea9cf214e5eaa660dd8c7757784a4097d22dcb4aac315
+      revoked cert: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot Signkey  spki-sha256 dda5e5c585b3644ce797605d9d3c808468ea64394511c4a60923623861251675
+      revoked cert: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot Signkey  spki-sha256 08e690ad7bcb5ed061f2363dfd98858a1ba7b4221021d965d8c3291940d9fc17
+[20:17:54Z] ===== /usr/share/efi/x86_64/shim-sles.nx.efi
+[20:17:54Z] shim: /srv/tgos-lab/keys-src/opensuse/shim-20261202T201722Z-667334/root/usr/share/efi/x86_64/shim-sles.nx.efi sha256=54e877299b05df4b1bbf3759ca23c61defce4ca23a84fe576559317159bcfc64
+[20:17:54Z] sbverify --list:
+    warning: data remaining[914200 vs 1042184]: gaps between PE/COFF sections?
+    signature 1
+    image signature issuers:
+     - /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+    image signature issuers:
+     - /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+    signature 3
+    image signature issuers:
+     - /CN=SUSE Linux Enterprise Secure Boot CA/C=DE/L=Nuremberg/O=SUSE Linux Products GmbH/OU=Build Team/emailAddress=build@suse.de
+    image signature certificates:
+     - subject: /CN=SUSE Linux Enterprise Secure Boot Signkey/C=DE/L=Nuremberg/O=SUSE Linux Products GmbH/OU=Build Team/emailAddress=build@suse.de
+       issuer:  /CN=SUSE Linux Enterprise Secure Boot CA/C=DE/L=Nuremberg/O=SUSE Linux Products GmbH/OU=Build Team/emailAddress=build@suse.de
+[20:17:54Z]     Authenticode chain to microsoft-uefi-ca-2011: Signature verification OK
+[20:17:54Z]     Authenticode chain to microsoft-uefi-ca-2023: Signature verification OK
+[20:17:54Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=54e877299b05df4b1bbf3759ca23c61defce4ca23a84fe576559317159bcfc64  .vendor_cert form: vendor_cert
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.sle,1,SUSE Linux Enterprise,shim,16.1,mail:security@suse.de
+    [vendor_cert #0]
+      subject: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA
+      issuer:  1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA
+      serial:  1
+      valid: 2013-04-18 .. 2035-03-14  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: 5b464a77c657209071742b518ad46b23bcb820666a1fc523b455e8756ac0dcfb
+      cert-sha256: c315e37690d6847d6603db8c6f7b4c20aae7c89af3bf5e8e41c48416ea1da5b4
+    [vendor_dbx] 6 certificates, 0 hashes
+      revoked cert: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot Signkey  spki-sha256 69055b3c7dbf418f61b2a7c6ccff170d43642f3a6fa19f5ce6ec9baaa043e016
+      revoked cert: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot Signkey  spki-sha256 69055b3c7dbf418f61b2a7c6ccff170d43642f3a6fa19f5ce6ec9baaa043e016
+      revoked cert: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot Signkey  spki-sha256 69055b3c7dbf418f61b2a7c6ccff170d43642f3a6fa19f5ce6ec9baaa043e016
+      revoked cert: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot Signkey  spki-sha256 f4a9c2e812f1e51a854ea9cf214e5eaa660dd8c7757784a4097d22dcb4aac315
+      revoked cert: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot Signkey  spki-sha256 dda5e5c585b3644ce797605d9d3c808468ea64394511c4a60923623861251675
+      revoked cert: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot Signkey  spki-sha256 08e690ad7bcb5ed061f2363dfd98858a1ba7b4221021d965d8c3291940d9fc17
+[20:17:54Z] inspected 2 distinct shim binaries

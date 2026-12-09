@@ -1,0 +1,16 @@
+FAILED: 0006-re-write-.gitignore.patch
+FAILED: 0103-bootstrap.conf-Force-autogen.sh-to-use-python3.patch
+FAILED: 0143-test_asn1-test-module-for-libtasn1.patch
+FAILED: 0204-Track-explicit-module-dependencies-in-Makefile.core..patch
+FAILED: 0207-Work-around-extra_deps.lst-issue.patch
+FAILED: 0385-blsuki-Add-blscfg-command-to-parse-Boot-Loader-Speci.patch
+FAILED: 0387-blsuki-Check-for-mounted-boot-in-emu.patch
+FAILED: 0388-blsuki-Add-uki-command-to-load-Unified-Kernel-Image-.patch
+FAILED: 0390-blsuki-do-not-register-blscfg-command.patch
+FAILED: 0433-Add-support-for-efi-keyword.patch
+applied 437 Fedora patches, 10 failed
+grub2-2.12-83.fc45
+abfd74002822335e3bc9ddd680d7d07dfb6a4abc418ac3ed808aa9fd8aef3b44  grub-core/commands/test.c
+f4d0a18b3605826a4702fa4b5067caf71b6d140fa890823c8f1c5a3c0d3698e9  grub-core/script/execute.c
+5cbbe449dfc18f628f593891f8f563142e0b4b9583db52405d9fab86cd639e66  grub-core/script/parser.y
+f31e3789eebe40416401991e93f6f5a3504a7562cab2803bf97f42be28cbc5ce  grub-core/commands/tpm.c

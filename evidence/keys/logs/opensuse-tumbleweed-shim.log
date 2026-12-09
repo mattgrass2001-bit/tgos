@@ -1,0 +1,49 @@
+[20:15:47Z] distro=opensuse repo=https://download.opensuse.org/tumbleweed/repo/oss package=shim.x86_64
+[20:15:47Z] fresh directory: /srv/tgos-lab/keys-src/opensuse/shim-20261202T201547Z-655747
+[20:15:47Z] trusted key file: /usr/share/distribution-gpg-keys/opensuse/RPM-GPG-KEY-openSUSE (sha256=d9bcde281be1c8d0e1f8e1b62e01d989fb820cc3de9f0b0a9dc1a83a8d8e6c4d)
+    fingerprint: 22C07BA534178CD02EFE22AAB88B2FD43DBDC284
+    uid: openSUSE Project Signing Key <opensuse@opensuse.org>
+[20:15:47Z] trusted key file: /usr/share/distribution-gpg-keys/opensuse/RPM-GPG-KEY-openSUSE-2022 (sha256=fb8eb055898e61776ffbed12e361499f3289b5bcc04f0e83e30529bdfae7908f)
+    fingerprint: AD485664E901B867051AB15F35A2F86E29B700A4
+    uid: openSUSE Project Signing Key <opensuse@opensuse.org>
+[20:15:47Z] trusted key file: /usr/share/distribution-gpg-keys/opensuse/RPM-GPG-KEY-openSUSE-Tumbleweed (sha256=fb8eb055898e61776ffbed12e361499f3289b5bcc04f0e83e30529bdfae7908f)
+    fingerprint: AD485664E901B867051AB15F35A2F86E29B700A4
+    uid: openSUSE Project Signing Key <opensuse@opensuse.org>
+[20:15:47Z] trusted key file: /usr/share/distribution-gpg-keys/opensuse/RPM-GPG-KEY-openSUSE-Leap-SLE (sha256=3c5ce29fa98ff886911741d28195269df401099c70acbf84da575422df8523d9)
+    fingerprint: 7F009157B127B994D5CFBE76F74F09BC3FA1D6CE
+    uid: SUSE Package Signing Key <build@suse.de>
+[20:15:48Z] GET https://download.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml
+[20:15:48Z]     -> repomd.xml sha256=197529427139bba01f86eb4aaf95b142fed8c687d80032fd54b820eab78beb05 size=14119
+[20:15:48Z] GET https://download.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml.asc
+    gpgv: gpgv: Signature made Mon 30 Nov 2026 10:46:05 PM CST
+    gpgv: gpgv:                using RSA key 35A2F86E29B700A4
+    gpgv: gpgv: Good signature from "openSUSE Project Signing Key <opensuse@opensuse.org>"
+[20:15:49Z] GET https://download.opensuse.org/tumbleweed/repo/oss/repodata/e0118a51a830e00161851a45a810ebdde4fc3934975aac7a80aa8fc9fe7fe92a391dd9764726b3012b6b5cc8e48828bb323ee6f27f37e89c37c74c6d5168b409-primary.xml.zst
+[20:15:49Z]     -> e0118a51a830e00161851a45a810ebdde4fc3934975aac7a80aa8fc9fe7fe92a391dd9764726b3012b6b5cc8e48828bb323ee6f27f37e89c37c74c6d5168b409-primary.xml.zst sha256=c1c8802a6bc36cfea328aa58f9545bea34021076d89a3c33ba3c6c4ba42aaa01 size=17405039
+[20:15:49Z]     sha512 OK for e0118a51a830e00161851a45a810ebdde4fc3934975aac7a80aa8fc9fe7fe92a391dd9764726b3012b6b5cc8e48828bb323ee6f27f37e89c37c74c6d5168b409-primary.xml.zst (e0118a51a830e00161851a45a810ebdde4fc3934975aac7a80aa8fc9fe7fe92a391dd9764726b3012b6b5cc8e48828bb323ee6f27f37e89c37c74c6d5168b409)
+    index: 0:16.1-4.2 x86_64 x86_64/shim-16.1-4.2.x86_64.rpm sha512 2ff0ae4eb84f67916ea4edb840317f1a41cb189d4eddc2825e60daa515461774a4fe49b81a74cc7135e53ed4761584ed143ec3ad895f4b596ea9baacb53d8e6b 538039
+[20:15:53Z] GET https://download.opensuse.org/tumbleweed/repo/oss/x86_64/shim-16.1-4.2.x86_64.rpm
+[20:15:53Z]     -> shim-16.1-4.2.x86_64.rpm sha256=3338c457679c481b88e8070ce7217d9ece3d4a3590cb44a4e75cfda20381b95c size=538039
+[20:15:53Z]     sha512 OK for shim-16.1-4.2.x86_64.rpm (2ff0ae4eb84f67916ea4edb840317f1a41cb189d4eddc2825e60daa515461774a4fe49b81a74cc7135e53ed4761584ed143ec3ad895f4b596ea9baacb53d8e6b)
+warning: Certificate B88B2FD43DBDC284:
+  The certificate is expired: The primary key is not live, because Expired on 2024-05-02T08:37:40Z
+  Subkey B88B2FD43DBDC284 is expired: The primary key is not live, because Expired on 2024-05-02T08:37:40Z
+  Certificate does not have any usable signing keys
+    rpmkeys: /srv/tgos-lab/keys-src/opensuse/shim-20261202T201547Z-655747/shim-16.1-4.2.x86_64.rpm:
+    rpmkeys:     Header OpenPGP V3 RSA/SHA512 signature, key fingerprint: ad485664e901b867051ab15f35a2f86e29b700a4: OK
+    rpmkeys:     Header SHA256 digest: OK
+    rpmkeys:     Payload SHA256 digest: OK
+    rpmkeys:     Legacy OpenPGP V3 RSA/SHA512 signature, key fingerprint: ad485664e901b867051ab15f35a2f86e29b700a4: OK
+[20:15:53Z] package: shim 0:16.1-4.2 (x86_64) RPM signature OK
+    rpm: shim-16.1-4.2.x86_64 buildtime=Wed 17 Jun 2026 12:14:51 AM CDT vendor=openSUSE packager=https://bugs.opensuse.org sourcerpm=shim-leap-16.1-4.2.src.rpm
+[20:15:53Z] unpacked into /srv/tgos-lab/keys-src/opensuse/shim-20261202T201547Z-655747/root:
+    ./etc/uefi/certs/4659838C-shim-opensuse.crt 1144
+    ./usr/sbin/shim-install 17870
+    ./usr/share/doc/packages/shim/COPYRIGHT 1411
+    ./usr/share/doc/packages/shim/README 348
+    ./usr/share/efi/x86_64/fallback.efi 124016
+    ./usr/share/efi/x86_64/MokManager.efi 923880
+    ./usr/share/efi/x86_64/shim-opensuse.der 1144
+    ./usr/share/efi/x86_64/shim-opensuse.efi 1042048
+    ./usr/share/efi/x86_64/shim-opensuse.nx.efi 1042040
+RESULT_DIR=/srv/tgos-lab/keys-src/opensuse/shim-20261202T201547Z-655747

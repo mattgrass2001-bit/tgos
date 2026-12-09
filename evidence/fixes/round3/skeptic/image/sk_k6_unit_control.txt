@@ -1,0 +1,16 @@
+genuine measured protected line: 821 bytes, protected=True, integrity_problems=[], K-6 findings=[]
+EAC v2 verdict rows: ('TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1') (K-6 is not one of them)
+
+appended word                                        integrity_problems (MB-2/IO-1)   K-6 findings
+systemd.mask=tgos-protected-hardening.service        NONE                             NONE (K-6 PASS)
+systemd.mask=tgos-protected-sysctl.service           NONE                             NONE (K-6 PASS)
+rd.systemd.mask=tgos-protected-hardening.service     NONE                             NONE (K-6 PASS)
+systemd.unit=emergency.target                        NONE                             NONE (K-6 PASS)
+systemd.wants=debug-shell.service                    NONE                             NONE (K-6 PASS)
+systemd.run=/usr/bin/true                            NONE                             NONE (K-6 PASS)
+systemd.setenv=X=1                                   NONE                             NONE (K-6 PASS)
+systemd.confirm_spawn=1                              NONE                             NONE (K-6 PASS)
+systemd.service_watchdogs=0                          NONE                             NONE (K-6 PASS)
+systemd.debug_shell=1                                NONE                             systemd.debug_shell=1: starts a root debug shell
+rd.break                                             NONE                             rd.break: drops to an initramfs shell
+init=/bin/bash                                       NONE                             init=/bin/bash: replaces the init process

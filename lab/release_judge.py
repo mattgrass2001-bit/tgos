@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Judge the evidence of the release test stages (lab/release-test.sh).
+
+The lab scripts (image-update-test.sh, image-leave-test.sh, the security suite) record facts; they do not decide. This
+module reads those records and decides: one PASS/FAIL line per fact, exit status 1 if any fact FAILed or is missing. A
+fact that cannot be found is a FAIL, never a skip.
+
+  release_judge.py update   LOG --from 0.1.1 --to 0.1.2     update, rollback and roll-forward (attested after each boot)
+  release_judge.py negative LOG                             unsigned and foreign-signed images refused, for that reason
+  release_judge.py fallback LOG --from 0.1.1 --to 0.1.2     an update that never passes its health check: the old version comes
+                                                            back by itself and attests
+  release_judge.py leave    LOG                             nothing of TGOS is left after switching to stock Bazzite, and a
+                                                            rollback from there brings back TGOS, protected
+  release_judge.py nvidia   LOG --to 0.1.2                  NVIDIA image boots protected, its modules' signature is accepted
+  release_judge.py suite    security-report.json            the whole suite ran, nothing failed, only X-* not executable
+  release_judge.py build    DIR [--repro]                   image-build.sh evidence: lint, boot payload, reference check
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+SUITE_TESTS = 35              # tests/system/securitysuite: P-01..P-04, S-01, N-*, X-01..X-05
+SECTION = re.compile(r"^={10,} \[\d\d:\d\d:\d\dZ\] (.*)$")
+ATTEST = re.compile(r"^--- (?:remote )?attestation: (\S+) \| trust: (\S+) \| authenticated: (.*?) \| measured mode: (\S+) \| seal: (\S+)",
+                    re.M)
+BOOTED = re.compile(r"^booted\s+(\S+)\s+(\S+)", re.M)
+RC = re.compile(r"^rc=(\d+)\s*$", re.M)
+# The refusal must be a signature decision: a registry that is down also gives rc=1 and stages nothing.
+REFUSAL = {
+    "unsigned": re.compile(r"A signature was required, but no signature exists"),
+    "foreign": re.compile(r"cryptographic signature verification failed|invalid signature"),
+}
+PROTECTED_WORDS = ("lockdown=", "module.sig_enforce", "kexec_load_disabled", "iommu.passthrough", "iommu.strict",
+                   "amd_iommu=force_isolation", "disable_early_pci_dma", "ptrace_scope", "tgos.mode=")
+
+
+class Judge:
+    def __init__(self) -> None:
+        self.rows: list[tuple[bool, str, str]] = []
+
+    def check(self, name: str, ok, detail: str = "") -> None:
+        self.rows.append((bool(ok), name, detail))
+
+    @property
+    def ok(self) -> bool:
+        return bool(self.rows) and all(r[0] for r in self.rows)
+
+    def report(self) -> str:
+        lines = [f"{'PASS' if ok else 'FAIL'}  {name}" + (f": {detail}" if detail else "") for ok, name, detail in self.rows]
+        lines.append(f"RESULT: {'PASS' if self.ok else 'FAIL'} ({sum(r[0] for r in self.rows)}/{len(self.rows)} facts)")
+        return "\n".join(lines)
+
+
+def sections(text: str) -> list[tuple[str, str]]:
+    out: list[list] = []
+    for line in text.splitlines():
+        m = SECTION.match(line)
+        if m:
+            out.append([m.group(1), []])
+        elif out:
+            out[-1][1].append(line)
+    return [(t, "\n".join(b)) for t, b in out]
+
+
+def find(secs: list[tuple[str, str]], prefix: str) -> str | None:
+    """Body of the LAST section whose title starts with `prefix` (a re-run appended to a log supersedes an earlier one)."""
+    hits = [b for t, b in secs if t.startswith(prefix)]
+    return hits[-1] if hits else None
+
+
+def _attested(j: Judge, label: str, body: str | None) -> None:
+    m = ATTEST.search(body or "")
+    if m is None:
+        j.check(f"{label}: attestation", False, "no attestation line in this step")
+        return
+    state, trust, auth, mode, seal = m.groups()
+    j.check(f"{label}: attestation", (state, trust, auth, mode, seal) ==
+            ("met_on_virtual_tpm", "virtual", "authenticated", "protected", "ok"),
+            f"{state}, trust {trust}, {auth}, mode {mode}, seal {seal}")
+
+
+def _booted(j: Judge, label: str, body: str | None, version: str) -> None:
+    m = BOOTED.search(body or "")
+    got = m.group(2) if m else "(no 'booted' line)"
+    j.check(f"{label}: booted tgos {version}", got.endswith(f"-tgos.{version}"), got)
+
+
+def judge_update(text: str, old: str, new: str) -> Judge:
+    j, secs = Judge(), sections(text)
+    before, switch = find(secs, "before the update"), find(secs, "bootc switch --enforce-container-sigpolicy")
+    after = find(secs, "reboot into the new deployment")
+    back, forward = find(secs, "bootc rollback"), find(secs, "roll forward again")
+    _booted(j, "before", before, old)
+    _attested(j, "before", before)
+    rc = RC.search(switch or "")
+    j.check("signed switch accepted", rc is not None and rc.group(1) == "0", f"rc={rc.group(1) if rc else 'missing'}")
+    for label, body, ver in (("after update", after, new), ("rolled back", back, old), ("rolled forward", forward, new)):
+        _booted(j, label, body, ver)
+        _attested(j, label, body)
+    return j
+
+
+def judge_negative(text: str) -> Judge:
+    j, secs = Judge(), sections(text)
+    for kind, reason in REFUSAL.items():
+        hits = [b for t, b in secs if re.match(rf"bootc switch to \S+:{kind} \(must be refused\)", t)]
+        if not hits:
+            j.check(f"{kind} image refused", False, "the step is missing from the log")
+            continue
+        body = hits[-1]
+        rc, staged = RC.search(body), re.search(r"^staged after refusal: (.*)$", body, re.M)
+        j.check(f"{kind} image: bootc switch failed", rc is not None and rc.group(1) != "0",
+                f"rc={rc.group(1) if rc else 'missing'}")
+        j.check(f"{kind} image: refused because of its signature", bool(reason.search(body)),
+                (reason.search(body).group(0) if reason.search(body) else "no signature error in the output"))
+        j.check(f"{kind} image: nothing staged", staged is not None and staged.group(1).strip() == "None",
+                (staged.group(1)[:80] if staged else "no 'staged after refusal' line"))
+    return j
+
+
+def judge_fallback(text: str, old: str, new: str) -> Judge:
+    """The health check of the log leaves one line per start (time, image version, result, boot id), in /var, which both versions share."""
+    j, secs = Judge(), sections(text)
+    _booted(j, "before", find(secs, "fallback: before"), old)
+    rc = RC.search(find(secs, "fallback: bootc switch") or "")
+    j.check("signed switch accepted", rc is not None and rc.group(1) == "0", f"rc={rc.group(1) if rc else 'missing'}")
+    starts = re.findall(r"^\S+Z \S+-tgos\.(\S+) (pass|fail) (\S+)\s*$", find(secs, "fallback: one restart by hand") or "", re.M)
+    bad = {boot for v, r, boot in starts if (v, r) == (new, "fail")}
+    j.check(f"{new} started and failed its health check", len(bad) >= 1, f"{len(bad)} start(s)")
+    j.check(f"{old} came back without a person", bool(starts) and starts[-1][:2] == (old, "pass"), " ".join(starts[-1][:2]) if starts else "no start recorded")
+    after = find(secs, "fallback: the system that came back")
+    _booted(j, "after", after, old)
+    _attested(j, "after", after)
+    return j
+
+
+def judge_leave(text: str) -> Judge:
+    j, secs = Judge(), sections(text)
+    switch, after = find(secs, "bootc switch "), find(secs, "after: ")
+    rc = RC.search(switch or "")
+    j.check("switch to stock Bazzite accepted", rc is not None and rc.group(1) == "0", f"rc={rc.group(1) if rc else 'missing'}")
+    if after is None:
+        j.check("state after the reboot", False, "the 'after' inspection is missing")
+        return j
+    osr = re.search(r"^--- os-release: (.*)$", after, re.M)
+    j.check("stock Bazzite booted", osr is not None and 'NAME="Bazzite"' in osr.group(1), (osr.group(1)[:60] if osr else "missing"))
+    cmd = re.search(r"^--- /proc/cmdline: (.*)$", after, re.M)
+    left = [w for w in PROTECTED_WORDS if cmd and w in cmd.group(1)]
+    j.check("no TGOS protected parameter on the command line", cmd is not None and not left,
+            "missing" if cmd is None else (", ".join(left) or "none left"))
+    j.check("General-mode block removed from custom.cfg", "/boot/grub2/custom.cfg" in after and "BEGIN TGOS" not in after,
+            "TGOS block still present" if "BEGIN TGOS" in after else "no TGOS block")
+    sw = re.search(r"^--- TGOS software: (.*)$", after, re.M)
+    j.check("no TGOS software or units", sw is not None and sw.group(1).startswith("tgos=absent; units:")
+            and not sw.group(1).split("units:", 1)[1].strip(), (sw.group(1)[:80] if sw else "missing"))
+    undo, back = find(secs, "bootc rollback on stock Bazzite"), find(secs, "back: ") or ""
+    rc = RC.search(undo or "")
+    j.check("back: rollback accepted", rc is not None and rc.group(1) == "0", f"rc={rc.group(1) if rc else 'missing'}")
+    osr = re.search(r"^--- os-release: (.*)$", back, re.M)
+    j.check("back: TGOS booted", osr is not None and 'NAME="TGOS"' in osr.group(1), (osr.group(1)[:60] if osr else "missing"))
+    cmd = re.search(r"^--- /proc/cmdline: (.*)$", back, re.M)
+    j.check("back: Protected Gaming Mode", cmd is not None and {"tgos.mode=protected", "lockdown=integrity"} <= set(cmd.group(1).split()),
+            "missing" if cmd is None else ("protected parameters present" if "tgos.mode=protected" in cmd.group(1) else cmd.group(1)[:80]))
+    j.check("back: General-mode entries written again", "BEGIN TGOS" in back and "tgos.mode=general" in back,
+            "TGOS block present" if "BEGIN TGOS" in back else "no TGOS block")
+    v = re.search(r"^--- verdict: .*platform requirements: (\S+)", back, re.M)
+    j.check("back: verdict", v is not None and v.group(1) == "MET_ON_VIRTUAL_TPM", v.group(1) if v else "missing")
+    return j
+
+
+NVIDIA_MODULES = ("nvidia", "nvidia_drm", "nvidia_modeset", "nvidia_peermem", "nvidia_uvm")
+SIGNATURE_REFUSED = re.compile(r"Key was rejected by service|Required key not available|module verification failed|"
+                               r"Loading of unsigned module|PKCS#7 signature not signed", re.I)
+
+
+def judge_nvidia(text: str, version: str) -> Judge:
+    """The lab VM has no NVIDIA GPU: the driver must get past the kernel's signature check and then find no device."""
+    j = Judge()
+    b = re.search(r"^(?:booted\s+|--- bootc booted: )(\S+/tgos-nvidia:\S+) (\S+)", text, re.M)
+    j.check(f"NVIDIA image {version} booted", b is not None and b.group(2).endswith(f"-tgos.{version}"),
+            " ".join(b.groups()) if b else "no booted tgos-nvidia image in the log")
+    osr = re.search(r"^--- os-release: (.*)$", text, re.M)
+    j.check("NVIDIA variant", osr is not None and 'VARIANT_ID="bazzite-nvidia-open"' in osr.group(1),
+            "VARIANT_ID bazzite-nvidia-open" if osr and "bazzite-nvidia-open" in osr.group(1) else "missing")
+    mods = dict(re.findall(r"^(?:module )?(nvidia\w*)\s+\S+ \| signer: (.*?) \|", text, re.M))
+    j.check("all five NVIDIA modules signed by Universal Blue", sorted(mods) == sorted(NVIDIA_MODULES)
+            and set(mods.values()) == {"ublue kernel"}, ", ".join(f"{m}: {s}" for m, s in sorted(mods.items())) or "none found")
+    refused, nodev = SIGNATURE_REFUSED.search(text), re.search(r"No such device|No NVIDIA GPU found", text)
+    j.check("kernel accepted the driver's signature in Protected Gaming Mode", refused is None and nodev is not None,
+            refused.group(0) if refused else (nodev.group(0) if nodev else "the driver was never loaded"))
+    st = re.search(r"^(?:--- local status: |verdict: )(\S+)(?: failing:)? (\[.*?\])", text, re.M)
+    j.check("local status", st is not None and st.groups() == ("met_on_virtual_tpm", "[]"), " ".join(st.groups()) if st else "missing")
+    _attested(j, "NVIDIA image", text)
+    return j
+
+
+def judge_suite(doc: dict, min_total: int = SUITE_TESTS) -> Judge:
+    """A release needs the whole suite: a partial run (--only) or a test that silently became not executable must not
+    count. Only the X-* tests (physical attacker, TPM bus, vendor firmware, and the relay, which no TPM protocol detects) may be
+    NOT_EXECUTABLE in the lab."""
+    j = Judge()
+    tests = [t for t in (doc.get("tests") or []) if isinstance(t, dict)]
+    by: dict[str, list[str]] = {}
+    for t in tests:
+        by.setdefault(str(t.get("outcome")), []).append(str(t.get("id")))
+    j.check("complete suite", len(tests) >= min_total, f"{len(tests)} tests recorded, at least {min_total} expected")
+    bad = {k: v for k, v in by.items() if k not in ("PASS", "NOT_EXECUTABLE")}
+    j.check("no failed or errored test", bool(tests) and not bad,
+            "; ".join(f"{k}: {', '.join(v)}" for k, v in sorted(bad.items())) or f"{len(by.get('PASS', []))} passed")
+    skipped = [i for i in by.get("NOT_EXECUTABLE", []) if not i.startswith("X-")]
+    j.check("only the tests no lab VM can run (X-*) not executable", not skipped,
+            "unexpected: " + ", ".join(skipped) if skipped else ", ".join(by.get("NOT_EXECUTABLE", [])) or "none")
+    return j
+
+
+def judge_build(d: Path, repro: bool) -> Judge:
+    j = Judge()
+
+    def read(name: str) -> str:
+        p = d / name
+        return p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
+
+    j.check("bootc container lint", "lint exit code: 0" in read("bootc-lint.txt"), str(d / "bootc-lint.txt"))
+    diff = read("image-diff-vs-bazzite.txt")
+    touched = re.findall(r"^[ACD] /(?:usr/lib/modules|usr/lib/efi|usr/lib/bootupd|usr/lib/ostree-boot|boot)/.*$", diff, re.M)
+    j.check("kernel, shim, GRUB and modules unchanged from Bazzite", bool(diff) and not touched,
+            "; ".join(touched[:3]) or ("no change below the boot payload paths" if diff else "diff missing"))
+    j.check("shim and GRUB builds are in the reference lists", re.search(r"^missing: 0$", read("boot-path-refcheck.txt"), re.M),
+            str(d / "boot-path-refcheck.txt"))
+    if repro:
+        r = read("reproducibility.txt")
+        j.check("bit-identical rebuild", "RESULT: identical image id" in r, (r.strip().splitlines() or ["missing"])[-1][:100])
+    return j
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="stage", required=True)
+    for name in ("update", "negative", "fallback", "leave", "nvidia", "suite", "build"):
+        p = sub.add_parser(name)
+        p.add_argument("path", type=Path)
+        if name in ("update", "fallback"):
+            p.add_argument("--from", dest="old", required=True)
+            p.add_argument("--to", dest="new", required=True)
+        if name == "nvidia":
+            p.add_argument("--to", dest="new", required=True)
+        if name == "build":
+            p.add_argument("--repro", action="store_true")
+        if name == "suite":
+            p.add_argument("--min-total", type=int, default=SUITE_TESTS)
+    a = ap.parse_args(argv)
+    try:
+        if a.stage == "build":
+            j = judge_build(a.path, a.repro)
+        else:
+            text = a.path.read_text(encoding="utf-8", errors="replace")
+            j = {"update": lambda: judge_update(text, a.old, a.new), "negative": lambda: judge_negative(text),
+                 "fallback": lambda: judge_fallback(text, a.old, a.new),
+                 "leave": lambda: judge_leave(text), "nvidia": lambda: judge_nvidia(text, a.new),
+                 "suite": lambda: judge_suite(json.loads(text), a.min_total)}[a.stage]()
+    except (OSError, ValueError) as e:
+        print(f"FAIL  {a.stage}: cannot judge {a.path}: {e}\nRESULT: FAIL")
+        return 1
+    print(j.report())
+    return 0 if j.ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

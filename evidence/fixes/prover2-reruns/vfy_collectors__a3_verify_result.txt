@@ -1,0 +1,10 @@
+# re-run of review/vfy_collectors/a3_verify_result.py  against the current tree (2026-12-03T22:29:03Z)
+genuine: not_met ['K-3', 'K-4', 'IO-1'] hw_trust: virtual verifier key: tYANSoGyy+nfYcof...
+tgos verify-result genuine                        -> rc=3 'UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only consistent with the key embedded in the file.'
+   verify_result_signature(pinned=genuine verifier key) -> True
+tgos verify-result edited-not-resigned            -> rc=3 'UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only NOT EVEN consistent with the key embedded in the file.'
+   verify_result_signature(pinned=genuine verifier key) -> False
+tgos verify-result edited-resigned-attacker-key   -> rc=3 'UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only consistent with the key embedded in the file.'
+   verify_result_signature(pinned=genuine verifier key) -> False
+verify-result usage: usage: tgos verify-result [-h] [--public-key PUBLIC_KEY] file positional arguments: file options: -h, --help show this help message and exit --public-key PUBLIC_KEY the verifier's Ed25519 public key (base64) to authenticate against
+# exit code: 0

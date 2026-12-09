@@ -1,0 +1,6 @@
+# re-run of review/vfy_verifier/v2b_always_execute.py  against the current tree (2026-12-03T22:18:18Z)
+--- control: SecureBoot=1 measured, no authority events
+   VERDICT=not_met failing=['SB-2', 'K-1'] SB-1=pass SB-2=fail K-1=fail MB-2=pass boot_seal=ok
+--- attack: + post-boot PCR 7 extends of copied authority events (config events untouched)
+   VERDICT=not_met failing=['MB-2'] SB-1=unknown SB-2=unknown K-1=unknown MB-2=fail boot_seal=mismatch
+# exit code: 0

@@ -1,0 +1,14 @@
+// TGOS security dashboard: the user of the ACTIVE LOCAL session may start (re-run) exactly two
+// parameterless units without a password:
+//   tgos-status.service  re-runs the read-only policy engine and writes /run/tgos/status.json
+//   tgos-attest.service  attests to the verifier configured by root in /etc/tgos/attestation.conf
+// Nothing else is granted: other verbs (stop, enable, mask...) and other units keep the default policy.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        subject.local && subject.active &&
+        (action.lookup("unit") == "tgos-status.service" ||
+         action.lookup("unit") == "tgos-attest.service") &&
+        (action.lookup("verb") == "start" || action.lookup("verb") == "restart")) {
+        return polkit.Result.YES;
+    }
+});

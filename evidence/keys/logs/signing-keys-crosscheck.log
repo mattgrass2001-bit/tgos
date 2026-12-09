@@ -1,0 +1,48 @@
+[20:34:31Z] fresh directory: /srv/tgos-lab/keys-src/signing-keys/official-20261202T203431Z-674999
+[20:34:31Z] GET https://fedoraproject.org/fedora.gpg
+[20:34:31Z]     -> fedora.gpg sha256=3b8a3660cca4851a67f67f56819e37e2f6b37ac8e905cb571b25d2127d1b7618 size=4704
+[20:34:31Z] FOUND     Fedora 45 primary (verified shim-x64-16.1-7) 4F50A6114CD5C6976A7F1179655A4B02F577861E
+[20:34:32Z] GET https://ftp-master.debian.org/keys/archive-key-13.asc
+[20:34:32Z]     -> debian-archive-key-13.asc sha256=6f1d277429dd7ffedcc6f8688a7ad9a458859b1139ffa026d1eeaadcbffb0da7 size=11861
+[20:34:32Z] GET https://ftp-master.debian.org/keys/release-13.asc
+[20:34:32Z]     -> debian-release-13.asc sha256=4d097bb93f83d731f475c5b92a0c2fcf108cfce1d4932792fca72d00b48d198b size=1384
+[20:34:32Z] GET https://ftp-master.debian.org/keys/archive-key-12.asc
+[20:34:32Z]     -> debian-archive-key-12.asc sha256=c2a9a16fde95e037bafd0fa6b7e31f41b4ff1e85851de5558f19a2a2f0e955e2 size=11861
+[20:34:32Z] GET https://ftp-master.debian.org/keys/release-12.asc
+[20:34:32Z]     -> debian-release-12.asc sha256=521e9f6a9f9b92ee8d5ce74345e8cfd04028dae9db6f571259d584b293549824 size=461
+[20:34:32Z] FOUND     Debian Archive Automatic Signing Key (13/trixie) 04B54C3CDCA79751B16BC6B5225629DF75B188BD
+[20:34:32Z] FOUND     Debian Stable Release Key (13/trixie) 41587F7DB8C774BCCF131416762F67A0B2C39DE4
+[20:34:32Z] FOUND     Debian Archive Automatic Signing Key (12/bookworm) B8B80B5B623EAB6AD8775C45B7C5D7D6350947F8
+[20:34:32Z] FOUND     Debian Stable Release Key (12/bookworm) 4D64FEC119C2029067D6E791F8D2585B8783D481
+[20:34:33Z] GET https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF6ECB3762474EDA9D21B7022871920D1991BC93C
+[20:34:33Z]     -> ubuntu-archive-2018.asc sha256=85309b698b7bdac6f21de64aa1eaa998470bbd9c8c853ea274d0c27a95013210 size=4747
+[20:34:33Z] FOUND     Ubuntu Archive Automatic Signing Key (2018) F6ECB3762474EDA9D21B7022871920D1991BC93C
+[20:34:33Z] GET https://dl.rockylinux.org/pub/rocky/RPM-GPG-KEY-Rocky-10
+[20:34:33Z]     -> RPM-GPG-KEY-Rocky-10 sha256=be8c4f070b696e64d8ce40e59a95a57e8b5c776f0015c2fd64e14b896622bdb4 size=1688
+[20:34:33Z] FOUND     Rocky Linux 10 release key FC226859C0860BF0DDB95B085B106C736FEDFC85
+[20:34:33Z] GET https://repo.almalinux.org/almalinux/RPM-GPG-KEY-AlmaLinux-10
+[20:34:33Z]     -> RPM-GPG-KEY-AlmaLinux-10 sha256=de57c3c0a2dcde88ff5b894e74335f55a0ec074815f36d472270d937c16f077b size=1652
+[20:34:33Z] FOUND     AlmaLinux 10 release key EE6DB7B98F5BF5EDD9DA0DE5DEE5C11CC2A1E572
+[20:34:33Z] GET https://dl.rockylinux.org/pub/rocky/RPM-GPG-KEY-Rocky-9
+[20:34:33Z]     -> RPM-GPG-KEY-Rocky-9 sha256=3a66e521e7a4abac9768d889c7cd60a8250f59512b275cf576c8a10ff34624c1 size=1750
+[20:34:33Z] FOUND     Rocky Linux 9 release key 21CB256AE16FC54C6E652949702D426D350D275D
+[20:34:33Z] GET https://repo.almalinux.org/almalinux/RPM-GPG-KEY-AlmaLinux-9
+[20:34:33Z]     -> RPM-GPG-KEY-AlmaLinux-9 sha256=387a8be6b70ecff4949d28778bf8abd06231654283b6e9515afc9305a1391458 size=3139
+[20:34:33Z] FOUND     AlmaLinux 9 release key BF18AC2876178908D6E71267D36CB86CB86B3716
+[20:34:33Z] FOUND     AlmaLinux 9 release key C96ED6211012570AB3836457B7BB94F0C9BA6CAA
+[20:34:33Z] GET https://dl.rockylinux.org/pub/rocky/RPM-GPG-KEY-Rocky-8
+[20:34:33Z]     -> RPM-GPG-KEY-Rocky-8 sha256=ef1ca99bba38bb2869a06fbf46860fcdaeece796be98f8dfb0160b84bdbc69ab size=1672
+[20:34:33Z] FOUND     Rocky Linux 8 release key 7051C470A929F454CEBE37B715AF5DAC6D745A60
+[20:34:33Z] GET https://repo.almalinux.org/almalinux/RPM-GPG-KEY-AlmaLinux-8
+[20:34:33Z]     -> RPM-GPG-KEY-AlmaLinux-8 sha256=2cbe597b108cefbf571d8d430d238d0a7a6575eebf6c80649be5e10c323e7023 size=5150
+[20:34:33Z] FOUND     AlmaLinux 8 release key 5E9B8F5617B5066CE92057C3488FCF7C3ABB34F8
+[20:34:33Z] FOUND     AlmaLinux 8 release key E53CF5EF91CEB0AD1812ECB851D6647EC21AD6EA
+[20:34:33Z] FOUND     AlmaLinux 8 release key BC5EDDCADF502C077F1582882AE81E8ACED7258B
+[20:34:34Z] GET https://download.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml.key
+[20:34:34Z]     -> opensuse-tumbleweed-repomd.xml.key sha256=b5745739ebfb95b25b8e810f9bcb847fe750ccda598bd85f02f0e974599a6d7e size=1680
+[20:34:34Z] FOUND     openSUSE Project Signing Key AD485664E901B867051AB15F35A2F86E29B700A4
+[20:34:34Z] GET https://www.suse.com/support/security/keys/
+[20:34:34Z]     -> suse-security-keys.html sha256=9218b2cf05df140a7c431ca6c2621427bf1727c7b2e242f022fd85cb90ba0997 size=195661
+[20:34:34Z] FOUND     SUSE Package Signing Key (SLE 12/15, verified Leap 15.6 shim) FEAB502539D846DB2C0961CA70AF9E8139DB7C82
+[20:34:34Z] FOUND     SUSE 16 Package Signing Key (verified SLE 16 / Leap 16.0 shim) 1C59D66FCD52563A16933DBCFEC28EAF09D9EA69
+RESULT_DIR=/srv/tgos-lab/keys-src/signing-keys/official-20261202T203431Z-674999

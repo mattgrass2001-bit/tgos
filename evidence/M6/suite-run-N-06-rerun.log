@@ -1,0 +1,9 @@
+[suite 19:06:06] target fedora-grubby on VM fc45-generic; verifier key tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo=
+[suite 19:12:22] === phase general: General boot (target's non-protected entry)
+[suite 19:13:51] --- N-06 Transition attack: kexec from the general boot into the same kernel with the protected command line
+[suite 19:15:04]     N-06: PASS
+[suite 19:15:05] === restoring the default boot
+[suite 19:15:53] final state: {'mode': 'general', 'ok': True, 'rogue_mok_left_in_vars': False, 'cmdline': 'BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root'}
+[suite 19:15:53] === reverting fc45-generic to snapshot m6-baseline
+[suite 19:18:48] after revert: {'reverted_to_snapshot': 'm6-baseline', 'mode': 'general', 'ok': True, 'cmdline': 'BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root', 'secure_boot': '1', 'tpm': 'yes', 'dmar': 'yes'}
+[suite 19:18:48] report: /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/evidence/M6/security-report.md  summary {'total': 35, 'PASS': 30, 'NOT_EXECUTABLE': 5, 'positive': 5, 'negative': 25, 'not_executable': 5}

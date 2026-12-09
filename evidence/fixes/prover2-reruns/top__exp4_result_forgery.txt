@@ -1,0 +1,17 @@
+# re-run of review/top/exp4_result_forgery.py  against the current tree (2026-12-03T22:21:33Z)
+genuine verifies: True
+forged (re-signed with attacker key) verifies: True
+tgos verify-result: UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only consistent with the key embedded in the file. rc 3
+verify-result options: usage: tgos verify-result [-h] [--public-key PUBLIC_KEY] file
+
+positional arguments:
+  file
+
+options:
+  -h, --help            show this help message and exit
+  --public-key PUBLIC_KEY
+                        the verifier's Ed25519 public key (base64) to
+                        authenticate against
+
+identity fields in signed result: ['ek_chain', 'kernel', 'os', 'tpm_manufacturer', 'tpm_model', 'tpm_trust', 'virtualization'] | any EK/AK digest: False
+# exit code: 0

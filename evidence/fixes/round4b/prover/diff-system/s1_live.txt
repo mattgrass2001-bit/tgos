@@ -1,0 +1,55 @@
+# 2026-12-08T01:05:45Z env PORT=8091 bash s1_live.sh session1,session4,evidence256k session1
+# 2026-12-08T01:05:45Z Python 3.15.2
+################ A-current: /srv/tgos-lab/repo/src/tgos/verifier/service.py sha256 a92adc3fb6a1e8d3
+# verifier pid 66070 (python3), threads now 1
+
+## session1: 1 crafted request(s) of 1048576 bytes
+   baseline /healthz latency: 0.002s, 0.000s, 0.000s
+   crafted request(s) answered after (s, status, body): [(0.0, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}')]
+   wall time of the phase: 0.3 s
+   during the phase: 2 probe(s); slowest /healthz ('healthz', 0.0, 'HTTP/1.0 200 OK'); slowest honest session ('honest-session', 0.0, 'HTTP/1.0 200 OK')
+   all probes: [('healthz', 0.0, 'HTTP/1.0 200 OK'), ('honest-session', 0.0, 'HTTP/1.0 200 OK')]
+   after: /healthz HTTP/1.0 200 OK in 0.000s
+
+## session4: 4 crafted request(s) of 1048576, 1048576, 1048576, 1048576 bytes
+   baseline /healthz latency: 0.000s, 0.000s, 0.000s
+   crafted request(s) answered after (s, status, body): [(0.01, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}'), (0.01, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}'), (0.01, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}'), (0.02, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}')]
+   wall time of the phase: 0.3 s
+   during the phase: 2 probe(s); slowest /healthz ('healthz', 0.0, 'HTTP/1.0 200 OK'); slowest honest session ('honest-session', 0.0, 'HTTP/1.0 200 OK')
+   all probes: [('healthz', 0.0, 'HTTP/1.0 200 OK'), ('honest-session', 0.0, 'HTTP/1.0 200 OK')]
+   after: /healthz HTTP/1.0 200 OK in 0.000s
+
+# opened session 53ccb664... with the genuine vector's public EK/AK/certificate
+
+## evidence256k: 1 crafted request(s) of 262144 bytes
+   baseline /healthz latency: 0.000s, 0.000s, 0.000s
+   crafted request(s) answered after (s, status, body): [(0.0, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}')]
+   wall time of the phase: 0.3 s
+   during the phase: 2 probe(s); slowest /healthz ('healthz', 0.0, 'HTTP/1.0 200 OK'); slowest honest session ('honest-session', 0.0, 'HTTP/1.0 200 OK')
+   all probes: [('healthz', 0.0, 'HTTP/1.0 200 OK'), ('honest-session', 0.0, 'HTTP/1.0 200 OK')]
+   after: /healthz HTTP/1.0 200 OK in 0.000s
+# verifier CPU time used (utime+stime, s): 0.1
+# verifier log tail:
+[verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/53ccb66439545e30ad1b483cda8edefc/evidence HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -
+################ B-pre-r4b: /srv/tgos-lab/snap/pre-r4b-20261204/src/tgos/verifier/service.py sha256 905b9d375047bdef
+# verifier pid 66127 (python3), threads now 1
+
+## session1: 1 crafted request(s) of 1048576 bytes
+   baseline /healthz latency: 0.002s, 0.000s, 0.000s
+   crafted request(s) answered after (s, status, body): [(10.13, 'HTTP/1.0 400 Bad Request', '{"error": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}')]
+   wall time of the phase: 10.1 s
+   during the phase: 2 probe(s); slowest /healthz ('healthz', 9.83, 'HTTP/1.0 200 OK'); slowest honest session ('honest-session', 0.0, 'HTTP/1.0 200 OK')
+   all probes: [('healthz', 9.83, 'HTTP/1.0 200 OK'), ('honest-session', 0.0, 'HTTP/1.0 200 OK')]
+   after: /healthz HTTP/1.0 200 OK in 0.000s
+# verifier CPU time used (utime+stime, s): 10.2
+# verifier log tail:
+[verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -
+# rc=0

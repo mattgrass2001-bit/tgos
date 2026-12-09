@@ -1,0 +1,28 @@
+# re-run of review/elverify/repro_eventlog2.py  against the current tree (2026-12-03T22:18:08Z)
+issubclass(struct.error, ValueError) = False | struct.error MRO: ['error', 'Exception', 'BaseException', 'object']
+A: spec+1 event + record cut inside digest: tgos.eventlog.tcg.EventLogError: event at offset 183: sha256 digest truncated | EventLogError? True
+B: spec+1 event + record cut before alg id: tgos.eventlog.tcg.EventLogError: event at offset 183: digest list truncated | EventLogError? True
+C: spec+1 event + record cut before eventSize: tgos.eventlog.tcg.EventLogError: event at offset 183: eventSize truncated | EventLogError? True
+D: Spec ID event with only the signature: tgos.eventlog.tcg.EventLogError: TCG_EfiSpecIdEvent truncated before its algorithm count | EventLogError? True
+E: Spec ID nalg=3, one entry: tgos.eventlog.tcg.EventLogError: TCG_EfiSpecIdEvent declares 3 algorithms but is truncated | EventLogError? True
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/5cc45e05c4be53a4251adbc630cfca61/evidence HTTP/1.1" 200 -
+
+HTTP evidence POST [A: spec+1 event + record cut inside digest] -> 200 {"result": {"format": "tgos-attestation-result/1", "verifier": {"name": "tgos-dev-verifier", "version": "0.1.0", "mode": "DEVELOPMENT"}, "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / 
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/89eb51d5baf9ebb041c43fd887f9abd6/evidence HTTP/1.1" 200 -
+
+HTTP evidence POST [D: Spec ID event with only the signature] -> 200 {"result": {"format": "tgos-attestation-result/1", "verifier": {"name": "tgos-dev-verifier", "version": "0.1.0", "mode": "DEVELOPMENT"}, "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / 
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/a2b6069eb55fd440200e80fdc7325351/evidence HTTP/1.1" 200 -
+
+CONTRAST EventLogError log -> 200; verdict=not_met; MB-1 detail=['No usable TCG event log: PCR digest in quote does not match the supplied/replayed PCR values; event log rejected: first ']
+
+audit.jsonl:
+   session_created {}
+   appraised {'verdict': 'not_met'}
+   session_created {}
+   appraised {'verdict': 'not_met'}
+   session_created {}
+   appraised {'verdict': 'not_met'}
+# exit code: 0

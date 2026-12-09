@@ -1,0 +1,14 @@
+################ 2026-12-08T04:17:56Z pre-round-4b, PROTECTED line: cmdline.py 00153efcf24a, checks.py 82b6fc4085bc, service.py 905b9d375047; TPM emulator version 0.10.2
+[    1.1 s] honest attester alone: HTTP 200 in 0.00 s, body 122,474 bytes; EK chain ok=True, trust=virtual (VIRTUAL TPM), quote ok=True, verdict not_met
+[    1.1 s] attacker (NO TPM: software keys; both bodies prepared in 0.0 s): 40,000 x 'intel_iommu=off' on the measured line of tgos-dev-protected; event log 1.27 MiB, evidence body 1.70 MiB; EK chain ok=False (['no trusted issuer found for CN=tgos test EK CA (virtual)'])
+[    1.1 s] attacker, session ae1ec7cd: sent, socket closed after 0.00 s
+[    1.1 s] attacker, session a5a7b68d: sent, socket closed after 0.00 s
+[    3.2 s] honest attempt 1: HTTP 200 after 0.0 s
+[    3.2 s] honest attester served again 2.1 s after the attacker sent its two bodies
+[    3.2 s] /healthz meanwhile: 1 requests, all 200: True, slowest 0.00 s
+[    3.2 s] attacker's bodies in the audit log: session ae1ec7cd: appraised 0 s after it was sent, trust untrusted, verdict not_met; session a5a7b68d: appraised 0 s after it was sent, trust untrusted, verdict not_met
+[    3.3 s] its signed result: quote ok=False, 5.8 MiB on disk
+# client exit 0; verifier CPU used: 0.6 s, peak RSS 114 MiB
+[verifier] listening on http://198.18.0.1:8094  (DEVELOPMENT verifier; key BqmeZwtL2zDF/Lz7…; max 16 concurrent connections; qualifiedSigner check: enforce)
+[verifier] 198.18.0.2 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 198.18.0.2 "POST /v1/sessions/04f62cfb79b3f6cf559deef82747c7e4/evidence HTTP/1.1" 200 -

@@ -1,0 +1,231 @@
+round-4 files under test (sha256, first 16 hex):
+647438325fab09d1  image/files/usr/libexec/tgos/tgos-protected-hardening
+61ad8a9ef967dad0  image/files/usr/libexec/tgos/tgos-protected-sysctl
+893dbfaa99c41807  image/files/usr/lib/systemd/system/tgos-protected-hardening.service
+fb6b8c8366de036f  image/files/usr/lib/systemd/system/tgos-protected-selftest.service
+a045715f2d96ee54  image/files/usr/lib/systemd/system/tgos-protected-sysctl.service
+da5671a838993a38  src/tgos/bootentries.py
+ae111276e1c7f3ca  src/tgos/mode.py
+isolated tree: da5671a838993a38  src/tgos/bootentries.py
+isolated tree: ae111276e1c7f3ca  src/tgos/mode.py
+
+=================== A. systemd-analyze verify (as image/build/build.sh runs it) with the round-4 unit files
+--- localhost/tgos:dev2 (systemd-262.1-1.fc45.x86_64)
+verify exit 0
+no diagnostic names a TGOS unit
+(all output lines: 0):
+6:ConditionKernelCommandLine=tgos.mode=protected
+8:After=systemd-sysctl.service
+15:PartOf=systemd-sysctl.service
+27:RuntimeDirectory=tgos sysctl.d
+29:RuntimeDirectoryPreserve=yes
+31:ProtectSystem=strict
+--- localhost/tgos-nvidia:dev (systemd-262.1-1.fc45.x86_64)
+verify exit 0
+no diagnostic names a TGOS unit
+(all output lines: 0):
+6:ConditionKernelCommandLine=tgos.mode=protected
+8:After=systemd-sysctl.service
+15:PartOf=systemd-sysctl.service
+27:RuntimeDirectory=tgos sysctl.d
+29:RuntimeDirectoryPreserve=yes
+31:ProtectSystem=strict
+
+=================== B. tgos-protected-sysctl (round 4) as shipped, protected command line + IMG-3 word, lab kernel's /proc/sys (read-only)
+--- round 4 (/usr/libexec/tgos/tgos-protected-sysctl)
+/proc/cmdline ends: ...785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 sysctl..run.tgos.victim=pwned
+  journal: <3>could not apply measured kernel.kexec_load_disabled=1: [Errno 30] Read-only file system: '/proc/sys/kernel/kexec_load_disabled'
+  journal: <3>could not apply measured kernel.kptr_restrict=1: [Errno 30] Read-only file system: '/proc/sys/kernel/kptr_restrict'
+  journal: <3>could not apply measured kernel.dmesg_restrict=1: [Errno 30] Read-only file system: '/proc/sys/kernel/dmesg_restrict'
+  journal: <3>could not apply measured kernel.unprivileged_bpf_disabled=1: [Errno 30] Read-only file system: '/proc/sys/kernel/unprivileged_bpf_disabled'
+  journal: <3>measured sysctl..run.tgos.victim=pwned: refused: the target resolves to /run/tgos/victim, outside /proc/sys (the kernel looks sysctl names up below its own /proc/sys only)
+  journal: <3>measured sysctl parameters in force: 2 of 7 (kernel.kexec_load_disabled=?, kernel.yama.ptrace_scope=1, kernel.kptr_restrict=?, kernel.dmesg_restrict=?, kernel.unprivileged_bpf_disabled=?, kernel.perf_event_paranoid=2, .run.tgos.victim=?); /run/sysctl.d/99-tgos-protected.conf: written (2 keys)
+  exit code 1
+  /run/tgos/victim now: original
+  json: result error | boot_id 98680e43-1de0-4f77-9879-9134433bcbaa | this boot 98680e43-1de0-4f77-9879-9134433bcbaa
+  error: kernel.kexec_load_disabled [Errno 30] Read-only file system: '/proc/sys/kernel/kexec_load_disabled'
+  error: kernel.kptr_restrict [Errno 30] Read-only file system: '/proc/sys/kernel/kptr_restrict'
+  error: kernel.dmesg_restrict [Errno 30] Read-only file system: '/proc/sys/kernel/dmesg_restrict'
+  error: kernel.unprivileged_bpf_disabled [Errno 30] Read-only file system: '/proc/sys/kernel/unprivileged_bpf_disabled'
+  error: .run.tgos.victim refused: the target resolves to /run/tgos/victim, outside /proc/sys (the kernel looks sysctl names up below its own /proc/sys only)
+  sysctl_d: {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.yama.ptrace_scope', 'kernel.perf_event_paranoid'], 'error': None}
+  /run/sysctl.d: -rw-r--r-- 99-tgos-protected.conf;
+  drop-in: # Written by tgos-protected-sysctl.service on a Protected Gaming Mode boot (/run: this boot only).
+  drop-in: # The measured sysctl.* kernel parameters of this boot. This file sorts after the distribution's sysctl.d
+  drop-in: # files, so systemd-sysctl, `sysctl --system` and tuned re-apply these values instead of lowering them.
+  drop-in: # '-': a value that can no longer be set is logged and skipped instead of failing systemd-sysctl.
+  drop-in: -kernel.yama.ptrace_scope = 1
+  drop-in: -kernel.perf_event_paranoid = 2
+--- counterfactual: pre-round-4 script (/srv/tgos-lab/snap/pre-r4-20261203)
+/proc/cmdline ends: ...785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 sysctl..run.tgos.victim=pwned
+  journal: <3>could not apply measured kernel.kexec_load_disabled=1: [Errno 30] Read-only file system: '/proc/sys/kernel/kexec_load_disabled'
+  journal: <3>could not apply measured kernel.kptr_restrict=1: [Errno 30] Read-only file system: '/proc/sys/kernel/kptr_restrict'
+  journal: <3>could not apply measured kernel.dmesg_restrict=1: [Errno 30] Read-only file system: '/proc/sys/kernel/dmesg_restrict'
+  journal: <3>could not apply measured kernel.unprivileged_bpf_disabled=1: [Errno 30] Read-only file system: '/proc/sys/kernel/unprivileged_bpf_disabled'
+  journal: <4>.run.tgos.victim: runtime value original (set after boot, e.g. by sysctl.d) restored to the measured pwned
+  journal: <3>measured sysctl parameters in force: -1 of 3 (kernel.yama.ptrace_scope=1, kernel.perf_event_paranoid=2, .run.tgos.victim=pwned)
+  exit code 1
+  /run/tgos/victim now: pwned
+  json: result error | boot_id None | this boot 98680e43-1de0-4f77-9879-9134433bcbaa
+  error: kernel.kexec_load_disabled [Errno 30] Read-only file system: '/proc/sys/kernel/kexec_load_disabled'
+  error: kernel.kptr_restrict [Errno 30] Read-only file system: '/proc/sys/kernel/kptr_restrict'
+  error: kernel.dmesg_restrict [Errno 30] Read-only file system: '/proc/sys/kernel/dmesg_restrict'
+  error: kernel.unprivileged_bpf_disabled [Errno 30] Read-only file system: '/proc/sys/kernel/unprivileged_bpf_disabled'
+  sysctl_d: None
+  /run/sysctl.d: 
+
+=================== C. sysctl.d file order with the real tools (drop-in as written in B, in /run/sysctl.d)
+--- localhost/tgos:dev2 (procps-ng-4.0.6-2.fc45.x86_64)
+systemd-sysctl --cat-config: files in the order they are applied (later wins), and every ptrace_scope line:
+  1:# /usr/lib/sysctl.d/10-default-yama-scope.conf
+  25:# is enabled in a kernel build (currently 1 for ptrace_scope).
+  35:kernel.yama.ptrace_scope = 0
+  38:# /usr/lib/sysctl.d/10-map-count.conf
+  43:# /usr/lib/sysctl.d/50-coredump.conf
+  82:# /usr/lib/sysctl.d/50-default.conf
+  140:# /usr/lib/sysctl.d/50-libkcapi-optmem_max.conf
+  150:# /usr/lib/sysctl.d/50-pid-max.conf
+  168:# /usr/lib/sysctl.d/60-kernel.conf
+  171:# /usr/lib/sysctl.d/70-gaming.conf
+  174:# /usr/lib/sysctl.d/75-networking.conf
+  180:# /usr/lib/sysctl.d/80-inotify.conf
+  184:# /etc/sysctl.d/99-sysctl.conf -> /etc/sysctl.conf
+  186:# /usr/lib/sysctl.d/, /run/sysctl.d/, and /etc/sysctl.d/.
+  190:# /etc/sysctl.d/ and put new settings there. To override
+  196:# /run/sysctl.d/99-tgos-protected.conf
+  199:-kernel.yama.ptrace_scope = 1
+procps sysctl --system --dry-run: application order and every ptrace_scope assignment:
+  1:* Applying /usr/lib/sysctl.d/10-default-yama-scope.conf ...
+  2:* Applying /usr/lib/sysctl.d/10-map-count.conf ...
+  3:* Applying /usr/lib/sysctl.d/50-coredump.conf ...
+  4:* Applying /usr/lib/sysctl.d/50-default.conf ...
+  5:* Applying /usr/lib/sysctl.d/50-libkcapi-optmem_max.conf ...
+  6:* Applying /usr/lib/sysctl.d/50-pid-max.conf ...
+  7:* Applying /usr/lib/sysctl.d/60-kernel.conf ...
+  8:* Applying /usr/lib/sysctl.d/70-gaming.conf ...
+  9:* Applying /usr/lib/sysctl.d/75-networking.conf ...
+  10:* Applying /usr/lib/sysctl.d/80-inotify.conf ...
+  11:* Applying /etc/sysctl.d/99-sysctl.conf ...
+  12:* Applying /run/sysctl.d/99-tgos-protected.conf ...
+  13:* Applying /etc/sysctl.conf ...
+  14:kernel.yama.ptrace_scope = 0
+  43:kernel.yama.ptrace_scope = 1
+--- localhost/tgos-nvidia:dev (procps-ng-4.0.6-2.fc45.x86_64)
+systemd-sysctl --cat-config: files in the order they are applied (later wins), and every ptrace_scope line:
+  1:# /usr/lib/sysctl.d/10-default-yama-scope.conf
+  25:# is enabled in a kernel build (currently 1 for ptrace_scope).
+  35:kernel.yama.ptrace_scope = 0
+  38:# /usr/lib/sysctl.d/10-map-count.conf
+  43:# /usr/lib/sysctl.d/50-coredump.conf
+  82:# /usr/lib/sysctl.d/50-default.conf
+  140:# /usr/lib/sysctl.d/50-libkcapi-optmem_max.conf
+  150:# /usr/lib/sysctl.d/50-pid-max.conf
+  168:# /usr/lib/sysctl.d/60-kernel.conf
+  171:# /usr/lib/sysctl.d/70-gaming.conf
+  174:# /usr/lib/sysctl.d/75-networking.conf
+  180:# /usr/lib/sysctl.d/80-inotify.conf
+  184:# /etc/sysctl.d/99-sysctl.conf -> /etc/sysctl.conf
+  186:# /usr/lib/sysctl.d/, /run/sysctl.d/, and /etc/sysctl.d/.
+  190:# /etc/sysctl.d/ and put new settings there. To override
+  196:# /run/sysctl.d/99-tgos-protected.conf
+  199:-kernel.yama.ptrace_scope = 1
+procps sysctl --system --dry-run: application order and every ptrace_scope assignment:
+  1:* Applying /usr/lib/sysctl.d/10-default-yama-scope.conf ...
+  2:* Applying /usr/lib/sysctl.d/10-map-count.conf ...
+  3:* Applying /usr/lib/sysctl.d/50-coredump.conf ...
+  4:* Applying /usr/lib/sysctl.d/50-default.conf ...
+  5:* Applying /usr/lib/sysctl.d/50-libkcapi-optmem_max.conf ...
+  6:* Applying /usr/lib/sysctl.d/50-pid-max.conf ...
+  7:* Applying /usr/lib/sysctl.d/60-kernel.conf ...
+  8:* Applying /usr/lib/sysctl.d/70-gaming.conf ...
+  9:* Applying /usr/lib/sysctl.d/75-networking.conf ...
+  10:* Applying /usr/lib/sysctl.d/80-inotify.conf ...
+  11:* Applying /etc/sysctl.d/99-sysctl.conf ...
+  12:* Applying /run/sysctl.d/99-tgos-protected.conf ...
+  13:* Applying /etc/sysctl.conf ...
+  14:kernel.yama.ptrace_scope = 0
+  43:kernel.yama.ptrace_scope = 1
+
+=================== D. grub2-script-check (the image's GRUB parser) on custom.cfg written by the round-4 bootentries
+tgos-two: changed=True general=['tgos-general-0', 'tgos-general-1'] block_removed=False
+left-tgos: changed=False general=[] block_removed=False
+  note: ostree-2.conf (Bazzite (ostree:0)): no General entry - not a TGOS deployment (no usr/lib/bootc/kargs.d/10-tgos-protected.toml in /t/left-tgos/sysroot/ostree/deploy/default/deploy/0000000000000000000000000000000000000000000000000000000000000000.0)
+  note: ostree-1.conf (TGOS (Bazzite-based) (ostree:1)): no General entry - the default deployment (Bazzite (ostree:0)) is not a TGOS deployment: no General entries while it is the default (nothing would keep them current)
+  note: the default deployment is not a TGOS deployment: no TGOS block (nothing would keep it current on that system)
+no-tgos: changed=False general=[] block_removed=False
+  note: ostree-2.conf (Bazzite (ostree:0)): no General entry - not a TGOS deployment (no usr/lib/bootc/kargs.d/10-tgos-protected.toml in /t/no-tgos/sysroot/ostree/deploy/default/deploy/0000000000000000000000000000000000000000000000000000000000000000.0)
+  note: ostree-1.conf (Bazzite (ostree:1)): no General entry - not a TGOS deployment (no usr/lib/bootc/kargs.d/10-tgos-protected.toml in /t/no-tgos/sysroot/ostree/deploy/default/deploy/0100000000000000000000000000000000000000000000000000000000000000.0)
+  note: no TGOS deployment among the boot entries: no TGOS block
+(grub2-tools-2.12-83.fc45.x86_64)
+grub2-script-check left-tgos/boot/grub2/custom.cfg rc=0
+grub2-script-check no-tgos/boot/grub2/custom.cfg rc=0
+grub2-script-check tgos-two/boot/grub2/custom.cfg rc=0
+--- tgos-two custom.cfg (lines that GRUB executes; options shortened):
+menuentry 'Windows Boot Manager' {
+	chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+}
+if [ -n "${next_entry}" ]; then
+  set default="${next_entry}"
+  set next_entry=
+  save_env next_entry
+fi
+if [ -f ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ]; then
+menuentry 'TGOS (Bazzite-based) (ostree:0) - General (developer) mode' --id tgos-general-0 --unrestricted {
+	insmod all_video
+	set gfxpayload=keep
+	insmod gzio
+	linux ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ... tgos.mode=general
+	initrd ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/initramfs-7.3.5-ogc3.1.fc45.x86_64.img
+}
+fi
+if [ -f ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ]; then
+menuentry 'TGOS (Bazzite-based) (ostree:1) - General (developer) mode' --id tgos-general-1 --unrestricted {
+	insmod all_video
+	set gfxpayload=keep
+	insmod gzio
+	linux ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ... tgos.mode=general
+	initrd ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/initramfs-7.3.5-ogc3.1.fc45.x86_64.img
+}
+fi
+--- left-tgos custom.cfg (default deployment Bazzite, TGOS as the rollback: the owner's entry only, no TGOS block):
+# the owner's own entry
+menuentry 'Windows Boot Manager' {
+	chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+}
+--- no-tgos custom.cfg (the owner's entry only, no TGOS block):
+# the owner's own entry
+menuentry 'Windows Boot Manager' {
+	chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+}
+
+=================== E. tgos-protected-hardening (round 4) end to end with a fake systemctl, protected command line
+--- container without CAP_SYS_RAWIO in its bounding set (podman default)
+PID 1 CapBnd 00000000800405fb; plymouthd pid 5
+systemctl -> /fakebin/systemctl
+  journal: <3>kernel usermode-helper bounding set still contains CAP_SYS_RAWIO (4294967295 511)
+  exit code 1
+  fake systemctl start tgos-protected-selftest.service
+  json: schema tgos-protected-hardening/2 | result degraded | boot_id 98680e43-1de0-4f77-9879-9134433bcbaa | this boot 98680e43-1de0-4f77-9879-9134433bcbaa
+  rawio_holders: []
+  earlier_processes_with_cap_sys_rawio: []
+  lock active: True | problems: ['kernel usermode-helper bounding set still contains CAP_SYS_RAWIO (4294967295 511)']
+  keys: ['boot_id', 'dev.tty.ldisc_autoload', 'identity_groups', 'iommu_group_types', 'iommu_groups', 'iommu_type_lock', 'problems', 'rawio_holders', 'result', 'schema', 'time']
+--- container --cap-add=SYS_RAWIO
+PID 1 CapBnd 00000000800605fb; plymouthd pid 5
+systemctl -> /fakebin/systemctl
+  journal: <5>started before the bounding-set drop and still holding CAP_SYS_RAWIO (pid:starttime:comm; recorded in /run/tgos/protected-hardening.json, tgos status fails PM-2 while one is alive): 1:316088:bash 10:316120:sed 2:316090:bash 5:316090:plymouthd 9:316120:tgos-protected-
+  journal: <3>PID 1 still has CAP_SYS_RAWIO in its bounding set (CapBnd 00000000800605fb)
+  journal: <3>kernel usermode-helper bounding set still contains CAP_SYS_RAWIO (4294967295 511)
+  journal: <3>a new process still gets CAP_SYS_RAWIO (self-test: capbnd=00000000800605fb write=skipped (no DMA group with every device bound yet) )
+  exit code 1
+  fake systemctl daemon-reexec
+  fake systemctl show -p Version --value
+  fake systemctl start tgos-protected-selftest.service
+  json: schema tgos-protected-hardening/2 | result degraded | boot_id 98680e43-1de0-4f77-9879-9134433bcbaa | this boot 98680e43-1de0-4f77-9879-9134433bcbaa
+  rawio_holders: [{'pid': 1, 'comm': 'bash', 'starttime': 316088}, {'pid': 10, 'comm': 'sed', 'starttime': 316120}, {'pid': 2, 'comm': 'bash', 'starttime': 316090}, {'pid': 5, 'comm': 'plymouthd', 'starttime': 316090}, {'pid': 9, 'comm': 'tgos-protected-', 'starttime': 316120}]
+  earlier_processes_with_cap_sys_rawio: ['1:bash', '10:sed', '2:bash', '5:plymouthd', '9:tgos-protected-']
+  lock active: False | problems: ['PID 1 still has CAP_SYS_RAWIO in its bounding set (CapBnd 00000000800605fb)', 'kernel usermode-helper bounding set still contains CAP_SYS_RAWIO (4294967295 511)', 'a new process still gets CAP_SYS_RAWIO (self-test: capbnd=00000000800605fb write=skipped (no DMA group with every device bound yet) )']
+  keys: ['boot_id', 'dev.tty.ldisc_autoload', 'identity_groups', 'iommu_group_types', 'iommu_groups', 'iommu_type_lock', 'problems', 'rawio_holders', 'result', 'schema', 'time']
+
+(container processes, including this script's own bash/python, are listed as holders in the second run:
+ outside systemd the script cannot exclude its own cgroup; on a real boot the unit's cgroup is excluded)

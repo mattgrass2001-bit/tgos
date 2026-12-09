@@ -1,0 +1,36 @@
+src under test: /srv/tgos-lab/repo/src
+fields 33, junk values 22, raised: 0
+verdicts per field (met = the field does not gate, or the junk value is harmless):
+  kernel_release               met_on_virtual_tpm=22
+  os_id                        met_on_virtual_tpm=22
+  os_version                   met_on_virtual_tpm=22
+  proc_cmdline                 met_on_virtual_tpm=22
+  lockdown                     not_met=22
+  lsm                          not_met=22
+  sig_enforce                  met_on_virtual_tpm=22
+  kexec_load_disabled          met_on_virtual_tpm=1 not_met=21
+  tainted                      met_on_virtual_tpm=2 not_met=20
+  iommu_groups                 met_on_virtual_tpm=21 not_met=1
+  iommu_domain_types           met_on_virtual_tpm=22
+  iommu_group_devices          met_on_virtual_tpm=22
+  dmar_or_ivrs_present         met_on_virtual_tpm=21 not_met=1
+  selinux                      met_on_virtual_tpm=22
+  ptrace_scope                 met_on_virtual_tpm=19 not_met=3
+  unprivileged_bpf_disabled    met_on_virtual_tpm=19 not_met=3
+  kptr_restrict                met_on_virtual_tpm=19 not_met=3
+  perf_event_paranoid          met_on_virtual_tpm=19 not_met=3
+  randomize_va_space           met_on_virtual_tpm=22
+  secure_boot_efivar           met_on_virtual_tpm=22
+  setup_mode_efivar            met_on_virtual_tpm=22
+  tpm_present                  met_on_virtual_tpm=22
+  tpm_version                  met_on_virtual_tpm=22
+  eventlog_present             met_on_virtual_tpm=22
+  virtualization               met_on_virtual_tpm=22
+  cpu_vendor                   met_on_virtual_tpm=22
+  cpu_flags                    met_on_virtual_tpm=22
+  chassis_type                 met_on_virtual_tpm=22
+  errors                       met_on_virtual_tpm=22
+  dmesg_restrict               met_on_virtual_tpm=19 not_met=3
+  ldisc_autoload               met_on_virtual_tpm=22
+  sysctl_values                met_on_virtual_tpm=22
+  protected_enforcement        not_met=22

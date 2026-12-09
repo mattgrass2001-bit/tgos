@@ -1,0 +1,11 @@
+== skeptic re-run of evidence/fixes/round3/review/falsefail/ff_grubvariants.py, Fri Dec  4 05:27:31 AM UTC 2026
+tgos imported from /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/src/tgos (checks.py 8f19607b1d91, measured.py 4a9c331d3e5c)
+greenboot test #68, menu_show_once test #74
+--- V0 control: genuine vector
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+--- V1 greenboot counting, first boot after an update (boot_counter=3, boot_success=0)
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+--- V2 greenboot fallback: counter exhausted, GRUB boots the rollback entry (default=1)
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+--- V3 menu shown once (menu_show_once_timeout=60 in grubenv)
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True

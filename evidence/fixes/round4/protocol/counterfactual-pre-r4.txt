@@ -1,0 +1,150 @@
+# 2026-12-04T14:38:12Z counterfactual: /srv/tgos-lab/snap/pre-r4-20261203 (src, lab, data) + round-4 test files from /srv/tgos-lab/repo
+# snapshot service.py sha256 31a781e1ebf00d04, ekcert.py 27cc1645aff34b22, model.py 71d85f7548e36388, cli.py c02fc9c2600856c9, sources.py 25b8cdf930f37b36
+# pytest exit 1
+PASSED tests/test_round4_protocol.py::test_new_runtime_state_fields_flow_from_agent_to_verifier
+PASSED tests/test_dashboard_model.py::test_every_check_is_shown_with_basis_and_local_provenance
+PASSED tests/test_dashboard_model.py::test_general_boot_verdict_failures_and_remediation
+PASSED tests/test_dashboard_model.py::test_protected_boot_all_eac_checks_pass_but_virtual_is_labelled
+PASSED tests/test_dashboard_model.py::test_boot_mode_comes_from_measured_pm1
+PASSED tests/test_dashboard_model.py::test_mode_switch_actions
+PASSED tests/test_dashboard_model.py::test_attestation_freshness_by_timestamps_when_no_tpm_counter
+PASSED tests/test_dashboard_model.py::test_tampered_attestation_is_rejected
+PASSED tests/test_dashboard_model.py::test_pinned_verifier_key
+PASSED tests/test_dashboard_model.py::test_no_attestation_and_attest_action
+PASSED tests/test_dashboard_model.py::test_attestation_config_parser
+PASSED tests/test_dashboard_model.py::test_pick_newest_attestation
+PASSED tests/test_dashboard_model.py::test_games_on_general_boot_and_edge_cases
+PASSED tests/test_dashboard_model.py::test_undetermined_check_never_counts_as_satisfied
+PASSED tests/test_dashboard_model.py::test_missing_or_invalid_game_list
+PASSED tests/test_dashboard_model.py::test_helper_snapshot_staleness
+PASSED tests/test_dashboard_model.py::test_no_status_data_is_explicit
+PASSED tests/test_dashboard_model.py::test_helper_error_snapshot_is_shown_as_error
+PASSED tests/test_dashboard_model.py::test_dump_model_does_not_need_gtk
+PASSED tests/test_dashboard_model.py::test_fc45_generic_both_boots
+PASSED tests/test_dashboard_model.py::test_every_capture_builds_and_serialises[fc45-generic-general]
+PASSED tests/test_dashboard_model.py::test_every_capture_builds_and_serialises[fc45-generic-protected]
+PASSED tests/test_dashboard_model.py::test_every_capture_builds_and_serialises[dash-fc45-default-noattest]
+PASSED tests/test_dashboard_model.py::test_every_capture_builds_and_serialises[dash-fc45-default-attested]
+PASSED tests/test_dashboard_model.py::test_every_capture_builds_and_serialises[dash-fc45-protected-prevattest]
+PASSED tests/test_dashboard_model.py::test_every_capture_builds_and_serialises[dash-fc45-protected-attested]
+PASSED tests/test_protocol_hardening.py::test_qualified_name_matches_the_genuine_vtpm_quotes[fc45-generic]
+PASSED tests/test_protocol_hardening.py::test_qualified_name_matches_the_genuine_vtpm_quotes[fc45-uki]
+PASSED tests/test_protocol_hardening.py::test_qualified_name_matches_the_genuine_vtpm_quotes[tgos-dev-general]
+PASSED tests/test_protocol_hardening.py::test_qualified_name_matches_the_genuine_vtpm_quotes[tgos-dev-protected]
+PASSED tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote[fc45-generic]
+PASSED tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote[fc45-uki]
+PASSED tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote[tgos-dev-general]
+PASSED tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote[tgos-dev-protected]
+PASSED tests/test_protocol_hardening.py::test_enforcing_verifier_meets_a_sealed_protected_boot_and_rejects_a_foreign_signer
+PASSED tests/test_protocol_hardening.py::test_genuine_vectors_keep_their_verdicts_with_the_qualified_signer_enforced[fc45-generic]
+PASSED tests/test_protocol_hardening.py::test_genuine_vectors_keep_their_verdicts_with_the_qualified_signer_enforced[fc45-uki]
+PASSED tests/test_protocol_hardening.py::test_genuine_vectors_keep_their_verdicts_with_the_qualified_signer_enforced[tgos-dev-general]
+PASSED tests/test_protocol_hardening.py::test_genuine_vectors_keep_their_verdicts_with_the_qualified_signer_enforced[tgos-dev-protected]
+PASSED tests/test_protocol_hardening.py::test_tgos_verifier_cli_enforces_the_qualified_signer_by_default
+PASSED tests/test_protocol_hardening.py::test_mb3_is_never_silently_absent
+PASSED tests/test_protocol_hardening.py::test_platform_fields_from_the_attester_are_labelled_in_the_signed_result
+PASSED tests/test_protocol_hardening.py::test_a_session_cannot_be_burnt_by_a_party_that_only_knows_its_id
+PASSED tests/test_protocol_hardening.py::test_old_agent_evidence_still_gets_a_signed_result
+PASSED tests/test_protocol_hardening.py::test_concurrency_cap_answers_503_and_bounds_threads
+PASSED tests/test_protocol_hardening.py::test_request_deadline_disconnects_a_trickling_client
+PASSED tests/test_protocol_hardening.py::test_bounded_server_refuses_beyond_its_thread_cap
+PASSED tests/test_protocol_hardening.py::test_unpinned_attest_is_never_authoritative
+PASSED tests/test_protocol_hardening.py::test_status_shows_authentication_and_the_boot_of_the_saved_result
+PASSED tests/test_protocol_hardening.py::test_plain_http_to_a_non_loopback_verifier_is_refused_unless_allowed
+PASSED tests/test_protocol_hardening.py::test_a_malformed_self_signed_answer_is_refused_not_printed
+PASSED tests/test_protocol_hardening.py::test_a_malformed_pinned_key_is_refused_before_any_tpm_work
+PASSED tests/test_protocol_hardening.py::test_verifier_redirects_are_not_followed
+PASSED tests/test_protocol_hardening.py::test_dashboard_offers_attestation_only_with_a_pinned_key_and_an_allowed_transport
+PASSED tests/test_protocol_hardening.py::test_verify_result_checks_challenge_ak_name_and_ek_pseudonym
+PASSED tests/test_protocol_hardening.py::test_evidence_format_errors_name_the_field
+FAILED tests/test_round4_protocol.py::test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[TGL_PROD_00002004_OnDie_CA.cer]
+FAILED tests/test_round4_protocol.py::test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[EBG_PROD_00002001_OnDie_CA.cer]
+FAILED tests/test_round4_protocol.py::test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[EBG_PROD_00002483_OnDie_CA.cer]
+FAILED tests/test_round4_protocol.py::test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[EBG_PROD_00002600_OnDie_CA.cer]
+FAILED tests/test_round4_protocol.py::test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[MCC_PROD_00001881_OnDie_CA.cer]
+FAILED tests/test_round4_protocol.py::test_the_csme_intermediate_is_pinned_and_verified_over_its_original_tbs
+FAILED tests/test_round4_protocol.py::test_a_tampered_lenient_intermediate_is_never_used[_flip_in_tbs-False-not pinned as a lenient intermediate]
+FAILED tests/test_round4_protocol.py::test_a_tampered_lenient_intermediate_is_never_used[_flip_in_tbs-True-NOT used: no configured trust anchor named as its issuer verifies its signature]
+FAILED tests/test_round4_protocol.py::test_a_tampered_lenient_intermediate_is_never_used[_flip_in_signature-True-NOT used: no configured trust anchor named as its issuer verifies its signature]
+FAILED tests/test_round4_protocol.py::test_a_lenient_intermediate_is_unused_until_its_pinned_issuer_verifies_it
+FAILED tests/test_round4_protocol.py::test_a_non_strict_certificate_from_the_tpm_is_ignored_never_trusted
+FAILED tests/test_round4_protocol.py::test_a_session_whose_tpm_chain_holds_the_csme_intermediate_is_not_refused
+FAILED tests/test_round4_protocol.py::test_the_tpm1_detail_names_the_ek_chain_problem
+FAILED tests/test_round4_protocol.py::test_verifier_cli_reports_the_pinned_lenient_intermediates
+FAILED tests/test_round4_protocol.py::test_genuine_requests_pass_the_prescan_with_wide_margins
+FAILED tests/test_round4_protocol.py::test_the_prescan_refuses_amplifying_bodies_before_json_loads[deep-40]
+FAILED tests/test_round4_protocol.py::test_the_prescan_refuses_amplifying_bodies_before_json_loads[empty-lists]
+FAILED tests/test_round4_protocol.py::test_the_prescan_refuses_amplifying_bodies_before_json_loads[many-keys]
+FAILED tests/test_round4_protocol.py::test_the_prescan_refuses_amplifying_bodies_before_json_loads[nested-lists-1MiB-session]
+FAILED tests/test_round4_protocol.py::test_the_prescan_refuses_amplifying_bodies_before_json_loads[nested-lists-32MiB-evidence]
+FAILED tests/test_round4_protocol.py::test_the_prescan_refuses_amplifying_bodies_before_json_loads[non-ascii]
+FAILED tests/test_round4_protocol.py::test_brackets_inside_strings_do_not_count_as_nesting
+FAILED tests/test_round4_protocol.py::test_unknown_paths_and_oversized_session_bodies_are_refused_unparsed
+FAILED tests/test_round4_protocol.py::test_evidence_for_no_open_session_is_refused_before_the_body_is_buffered
+FAILED tests/test_round4_protocol.py::test_open_sessions_are_bounded
+FAILED tests/test_round4_protocol.py::test_appraisals_are_bounded_and_wait_for_a_slot
+FAILED tests/test_round4_protocol.py::test_an_honest_agent_with_a_large_ima_list_still_works
+FAILED tests/test_round4_protocol.py::test_the_ima_entry_cap_never_refuses_a_sealable_list_that_fits_the_body_limit
+FAILED tests/test_round4_protocol.py::test_the_verifier_info_reports_its_limits
+FAILED tests/test_round4_protocol.py::test_lab_verifier_unit_has_a_memory_limit
+FAILED tests/test_round4_protocol.py::test_verify_result_fails_without_a_valid_expires_at
+FAILED tests/test_round4_protocol.py::test_a_genuine_legacy_result_is_not_valid_forever
+FAILED tests/test_round4_protocol.py::test_the_dashboard_never_shows_an_expired_or_lifetime_less_result_as_current
+FAILED tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag
+FAILED tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted
+FAILED tests/test_round4_protocol.py::test_the_status_snapshot_is_used_only_when_root_owned_and_not_writable_by_others
+FAILED tests/test_round4_protocol.py::test_virt1_unknown_is_not_a_virtual_platform
+FAILED tests/test_round4_protocol.py::test_virt1_warn_still_marks_the_platform_virtual
+FAILED tests/test_round4_protocol.py::test_attester_reported_bases_have_labels_and_legend_entries
+FAILED tests/test_round4_protocol.py::test_the_dashboard_takes_the_verdict_set_from_the_policy
+FAILED tests/test_dashboard_model.py::test_attestation_current_boot_valid_signature_virtual_tpm
+FAILED tests/test_dashboard_model.py::test_attestation_from_previous_boot_is_flagged
+FAILED tests/test_dashboard_model.py::test_games_platform_readiness_is_separate_from_publisher_status
+FAILED tests/test_dashboard_model.py::test_real_snapshot_written_by_tgos_status_service
+FAILED tests/test_protocol_hardening.py::test_dashboard_never_uses_an_unpinned_result
+45 failed, 56 passed in 15.68s
+# why each failing test fails on the pre-round-4 tree (pytest --tb=line, one line per failure):
+tests/test_round4_protocol.py:103: AssertionError: ["EK certificate public key does not match the TPM's endorsement key", 'no trusted issuer found for CN=www.intel.com,OU=OnDie CA CSME Intermediate CA']
+tests/test_round4_protocol.py:103: AssertionError: ["EK certificate public key does not match the TPM's endorsement key", 'no trusted issuer found for CN=www.intel.com,OU=OnDie CA CSME Intermediate CA']
+tests/test_round4_protocol.py:103: AssertionError: ["EK certificate public key does not match the TPM's endorsement key", 'no trusted issuer found for CN=www.intel.com,OU=OnDie CA CSME Intermediate CA']
+tests/test_round4_protocol.py:103: AssertionError: ["EK certificate public key does not match the TPM's endorsement key", 'no trusted issuer found for CN=www.intel.com,OU=OnDie CA CSME Intermediate CA']
+tests/test_round4_protocol.py:103: AssertionError: ["EK certificate public key does not match the TPM's endorsement key", 'no trusted issuer found for CN=www.intel.com,OU=OnDie CA CSME Intermediate CA']
+tests/test_round4_protocol.py:109: AttributeError: 'TrustStore' object has no attribute 'lenient_intermediates'
+tests/test_round4_protocol.py:145: AttributeError: module 'tgos.tpm.ekcert' has no attribute 'parse_lenient_intermediate'
+tests/test_round4_protocol.py:145: AttributeError: module 'tgos.tpm.ekcert' has no attribute 'parse_lenient_intermediate'
+tests/test_round4_protocol.py:162: AttributeError: 'TrustStore' object has no attribute 'usable_lenient'
+tests/test_round4_protocol.py:173: AttributeError: 'TrustStore' object has no attribute 'usable_lenient'
+tests/test_round4_protocol.py:211: AssertionError: (400, {'error': 'error parsing asn1 value: ParseError { kind: ExtraData, location: ["Certificate::tbs_cert", "TbsCertificate::signature_alg"] }'})
+tests/test_round4_protocol.py:225: AssertionError: assert 'EK certificate chain not established: no trusted issuer found for CN=tgos test EK CA (virtual)' in 'EK chain ok=False, AK bound=True, quote ok=True. TPM: Intel tgos-sim'
+tests/test_round4_protocol.py:234: AssertionError: assert 'pinned non-strict intermediate intel/OnDie_CA_CSME_Intermediate.cer (CN=www.intel.com,OU=OnDie CA CSME Intermediate CA): usable, signature verified over its original TBS bytes with intel/OnDie_CA_RootC
+tests/test_round4_protocol.py:283: AttributeError: module 'tgos.verifier.service' has no attribute 'json_body_problem'
+tests/test_round4_protocol.py:306: AttributeError: module 'tgos.verifier.service' has no attribute 'json_body_problem'
+tests/test_round4_protocol.py:306: AttributeError: module 'tgos.verifier.service' has no attribute 'json_body_problem'
+tests/test_round4_protocol.py:306: AttributeError: module 'tgos.verifier.service' has no attribute 'json_body_problem'
+tests/test_round4_protocol.py:306: AttributeError: module 'tgos.verifier.service' has no attribute 'json_body_problem'
+tests/test_round4_protocol.py:306: AttributeError: module 'tgos.verifier.service' has no attribute 'json_body_problem'
+tests/test_round4_protocol.py:306: AttributeError: module 'tgos.verifier.service' has no attribute 'json_body_problem'
+tests/test_round4_protocol.py:311: AttributeError: module 'tgos.verifier.service' has no attribute 'json_body_problem'
+tests/test_round4_protocol.py:358: assert (400 == 404)
+tests/test_round4_protocol.py:370: AssertionError: assert (400 == 400 and 'unknown, expired or already used session' in 'request body must be a JSON object')
+tests/test_round4_protocol.py:380: TypeError: Verifier.__init__() got an unexpected keyword argument 'max_open_sessions'
+tests/test_round4_protocol.py:396: AttributeError: <module 'tgos.verifier.service' from '/srv/tgos-lab/r4-protocol/cf/src/tgos/verifier/service.py'> has no attribute 'APPRAISAL_WAIT'
+tests/test_round4_protocol.py:451: AssertionError: Regex pattern did not match.
+tests/test_round4_protocol.py:464: AttributeError: module 'tgos.verifier.service' has no attribute 'MAX_IMA_ENTRIES'
+tests/test_round4_protocol.py:475: KeyError: 'max_body'
+tests/test_round4_protocol.py:481: assert ('--property=MemoryMax=' in '#!/usr/bin/env bash\n# Run the TGOS development verifier as a transient systemd unit in the lab, trusting ONLY the la...127.0.0.1:$PORT/healthz" >/dev/null && break; sleep 0.3; done\ncurl -
+tests/test_round4_protocol.py:520: AssertionError: fresh
+tests/test_round4_protocol.py:531: AssertionError: assert 0 == 1
+tests/test_round4_protocol.py:554: AttributeError: 'AttestationView' object has no attribute 'current'
+tests/test_round4_protocol.py:592: AssertionError: assert ('helper' != 'helper')
+tests/test_round4_protocol.py:585: AssertionError: usage: tgos-dashboard [-h] [--status-file STATUS_FILE] [--games GAMES]
+tests/test_round4_protocol.py:620: AttributeError: 'Inputs' object has no attribute 'status_refused'
+tests/test_round4_protocol.py:663: AssertionError: assert (True is None)
+tests/test_round4_protocol.py:683: AttributeError: 'AttestationView' object has no attribute 'platform_virtual'
+tests/test_round4_protocol.py:696: AssertionError: assert ('other' != 'other')
+tests/test_round4_protocol.py:704: assert 'EAC_V2_CHECKS = (' not in '"""View-mod...=legend())\n'
+tests/test_dashboard_model.py:186: AttributeError: 'AttestationView' object has no attribute 'lifetime'
+tests/test_dashboard_model.py:212: AttributeError: 'AttestationView' object has no attribute 'current'
+tests/test_dashboard_model.py:288: AssertionError: assert (Readiness(state='satisfied', label='Platform requirements satisfied (attested by tgos-dev-verifier, DEVELOPMENT verifi...', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1'], failing=[], missing=[], undetermined=[],
+tests/test_dashboard_model.py:414: AttributeError: 'AttestationView' object has no attribute 'lifetime'
+tests/test_protocol_hardening.py:624: AttributeError: 'AttestationView' object has no attribute 'lifetime'

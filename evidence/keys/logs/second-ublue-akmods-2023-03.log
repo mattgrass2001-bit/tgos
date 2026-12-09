@@ -1,0 +1,16 @@
+[20:35:09Z] repository https://github.com/ublue-os/akmods ref=4e1267c26138
+[20:35:09Z] fresh directory: /srv/tgos-lab/keys-src/second-source/ublue-os_akmods-4e1267c26138-20261202T203509Z-675903
+[20:35:10Z] GET https://api.github.com/repos/ublue-os/akmods/commits/4e1267c26138
+[20:35:10Z]     -> commit.json sha256=271d9d5b7854a9be3de926c53983d2ca5915795602e3f918e004ed30172fde31 size=37588
+    resolved commit: 4e1267c261388b9812b3a1cce6dbe3ae797220ba 2023-03-23T16:04:49Z - - New akmods build infra
+[20:35:10Z] GET https://raw.githubusercontent.com/ublue-os/akmods/4e1267c261388b9812b3a1cce6dbe3ae797220ba/certs/public_key.der
+[20:35:10Z]     -> certs_public_key.der sha256=c548059f430ab50512967a7349543cf9ed77be520a4ecc7434e10d4ba22a6419 size=1502
+[20:35:10Z]     git blob sha1 of certs/public_key.der: 73dc3409503006b1c2d87fb2d7cdc980c988a52b
+    /srv/tgos-lab/keys-src/second-source/ublue-os_akmods-4e1267c26138-20261202T203509Z-675903/certs_public_key.der
+      subject: CN=fedora-2655173583,C=US,ST=None,L=None,1.2.840.113549.1.9.1=akmods@fedora,OU=fedora,O=fedora
+      issuer:  CN=fedora-2655173583,C=US,ST=None,L=None,1.2.840.113549.1.9.1=akmods@fedora,OU=fedora,O=fedora
+      serial:  438bedc916c5c84d47d59d56fdef52626f9c659a
+      valid: 2023-03-11 .. 2033-03-08  key: RSA-4096  CA: False  self-signed: True
+      spki-sha256: 782c50bf4089203b6e02dbfc9c23308f4f07ecde5e58d72eed0ffde386e73b10
+      cert-sha256: c548059f430ab50512967a7349543cf9ed77be520a4ecc7434e10d4ba22a6419
+RESULT_DIR=/srv/tgos-lab/keys-src/second-source/ublue-os_akmods-4e1267c26138-20261202T203509Z-675903

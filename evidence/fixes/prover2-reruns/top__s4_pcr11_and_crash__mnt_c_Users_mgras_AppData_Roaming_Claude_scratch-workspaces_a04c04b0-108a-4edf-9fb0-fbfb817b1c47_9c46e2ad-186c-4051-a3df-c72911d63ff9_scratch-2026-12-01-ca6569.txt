@@ -1,0 +1,12 @@
+# re-run of review/top/s4_pcr11_and_crash.py /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569 against the current tree (2026-12-03T22:46:42Z)
+REQUIRED_BOUND_PCRS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14) -> PCR 11 bound? False
+--- D0 honest log, non-measuring loader: verdict=not_met failing=['MB-2', 'K-1', 'K-2', 'K-3', 'K-4'] unverified=['K-5', 'IO-1']
+    MB-2=fail K-1=fail K-3=fail K-4=fail
+--- D1 same quote + 2 fabricated PCR-11 EV_IPL events: verdict=not_met failing=['MB-2', 'K-1', 'K-2', 'K-3', 'K-4'] unverified=['K-5', 'IO-1']
+    MB-1=pass MB-2=fail K-1=fail K-3=fail K-4=fail
+    MB-2 detail: no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11) | boot.bootloader = unknown
+struct.error is ValueError subclass: False
+  digest truncated: EventLogError event at offset 69: sha1 digest truncated
+  event-size field truncated: EventLogError event at offset 69: eventSize truncated
+  short Spec ID header: EventLogError TCG_EfiSpecIdEvent truncated before its algorithm count
+# exit code: 0

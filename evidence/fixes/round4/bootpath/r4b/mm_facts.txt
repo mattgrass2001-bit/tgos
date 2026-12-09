@@ -1,0 +1,52 @@
+== Fedora package (rpm -K):
+/srv/tgos-lab/keys-src/fedora/shim-x64-20261202T201108Z-638048/shim-x64-16.1-7.x86_64.rpm:
+    Header OpenPGP V4 RSA/SHA256 signature, key fingerprint: 4f50a6114cd5c6976a7f1179655a4b02f577861e: OK
+    Header SHA256 digest: OK
+    Payload SHA256 digest: OK
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+shim-x64-16.1-7.x86_64
+== tgos:dev2: shim-x64-16.1-7.x86_64 
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+shim-x64-16.1-7.x86_64
+== tgos-nvidia:dev: shim-x64-16.1-7.x86_64 
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+== sha256 of every mmx64.efi / shimx64.efi / fbx64.efi
+351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  pkg/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  tgos-dev2/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  tgos-nvidia-dev/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df  pkg/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df  tgos-dev2/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df  tgos-nvidia-dev/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27  pkg/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27  tgos-dev2/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27  tgos-nvidia-dev/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+== refvalues.py authenticode + signatures (Microsoft CAs) of the package copies
+e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c  pkg/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi  (file sha256 ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27)
+0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91  pkg/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi  (file sha256 73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df)
+9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  pkg/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi  (file sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3)
+pkg/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  authenticode sha256 e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c  file sha256 ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US
+    issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US -> chain_to=- verified=True signed sha256 digest matches the image: True
+== cross-check: the same files in both 0.1.1 images
+tgos-dev2 /usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi: byte-identical to the package
+tgos-dev2 /usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi: byte-identical to the package
+tgos-dev2 /usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi: byte-identical to the package
+tgos-nvidia-dev /usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi: byte-identical to the package
+tgos-nvidia-dev /usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi: byte-identical to the package
+tgos-nvidia-dev /usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi: byte-identical to the package

@@ -1,0 +1,14 @@
+# trimmed from evidence/M5/nvidia-variant-boot-0.1.1.txt (VIRTUAL lab, real output)
+rc=0
+--- os-release: NAME="TGOS" VERSION="45.20261125-tgos.0.1.1 (Bazzite 45.20261125, Kinoite)" VARIANT_ID="bazzite-nvidia-open" BUILD_ID="TGOS 0.1.1 dev-20261204 on Bazzite Stable (F45.20261125)" IMAGE_VERSION="45.20261125-tgos.0.1.1" 
+--- bootc booted: registry.tgos.lab:5000/tgos-nvidia:0.1.1 45.20261125-tgos.0.1.1 sha256:2cbf5d4d55aa
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-ce81d600ab9d4e987ee0397a20421e7393dc35a7c0abc9ad0f7d755e26094223/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protect
+nvidia          620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+nvidia_modeset  620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+nvidia_drm      620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+nvidia_uvm      620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+nvidia_peermem  620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+modprobe: ERROR: could not insert 'nvidia': No such device
+[   26.403903] NVRM: No NVIDIA GPU found.
+verdict: met_on_virtual_tpm failing: []
+--- remote attestation: met_on_virtual_tpm | trust: virtual | authenticated: authenticated | measured mode: protected | seal: ok

@@ -1,0 +1,39 @@
+
+=================== [10:06:34Z] guest policy: the lab update key is required for registry.tgos.lab:5000/tgos-nvidia
+[{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+
+=================== [10:06:35Z] bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos-nvidia:0.1.3
+Deploying...done (12 seconds)
+Pruned images: 1 (layers: 1, objsize: 1.5 MB)
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos-nvidia:0.1.3
+  Version: 45.20261125-tgos.0.1.3
+  Digest: sha256:f37920e56379bb4a16d4e8043e384dec59947e288fe7f72f5c6c9f21bdea145c
+rc=0
+
+=================== [10:10:42Z] reboot into the NVIDIA image
+new boot reached ssh after 49s; system state: degraded
+
+=================== [10:11:32Z] NVIDIA image: state
+--- os-release: NAME="TGOS" VERSION="45.20261125-tgos.0.1.3 (Bazzite 45.20261125, Kinoite)" VARIANT_ID="bazzite-nvidia-open" BUILD_ID="TGOS 0.1.3 dev-20261208 on Bazzite Stable (F45.20261125)" IMAGE_VERSION="45.20261125-tgos.0.1.3" 
+booted    registry.tgos.lab:5000/tgos-nvidia:0.1.3 45.20261125-tgos.0.1.3 sha256:f37920e56379
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-ce81d600ab9d4e987ee0397a20421e7393dc35a7c0abc9ad0f7d755e26094223/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/ce81d600ab9d4e987ee0397a20421e7393dc35a7c0abc9ad0f7d755e26094223/0 bluetooth.disable_ertm=1
+--- lockdown: none [integrity] confidentiality sig_enforce=Y kexec_load_disabled=1 ptrace_scope=1 iommu types:       6 DMA 
+--- NVIDIA modules and their signers
+module nvidia          620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+module nvidia_modeset  620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+module nvidia_drm      620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+module nvidia_uvm      620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+module nvidia_peermem  620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+--- display devices: 00:04.0 VGA compatible controller [0300]: Red Hat, Inc. Virtio 1.0 GPU [1af4:1050] (rev 01);
+--- loading nvidia in Protected Gaming Mode
+modprobe: ERROR: could not insert 'nvidia': No such device
+[    5.406451] NVRM: No NVIDIA GPU found.
+[    5.439966] nvidia-nvlink: Unregistered Nvlink Core, major device number 506
+[    5.713598] nvidia-nvlink: Nvlink Core is being initialized, major device number 506
+[    5.714061] NVRM: No NVIDIA GPU found.
+[    5.719993] nvidia-nvlink: Unregistered Nvlink Core, major device number 506
+[   29.922419] nvidia-nvlink: Nvlink Core is being initialized, major device number 506
+[   29.922427] NVRM: No NVIDIA GPU found.
+[   29.947186] nvidia-nvlink: Unregistered Nvlink Core, major device number 506
+--- local status: met_on_virtual_tpm [] []
+--- attestation: met_on_virtual_tpm | trust: virtual | authenticated: authenticated | measured mode: protected | seal: ok

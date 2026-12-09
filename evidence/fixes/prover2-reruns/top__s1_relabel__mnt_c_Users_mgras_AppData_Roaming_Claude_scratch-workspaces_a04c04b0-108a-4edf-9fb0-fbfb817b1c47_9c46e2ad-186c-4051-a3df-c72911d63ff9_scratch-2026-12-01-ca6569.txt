@@ -1,0 +1,16 @@
+# re-run of review/top/s1_relabel.py /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569 against the current tree (2026-12-03T22:46:40Z)
+--- A0 honest log (rogue-MOK kernel): verdict=not_met failing=['SB-2', 'SB-3', 'K-1'] unverified=['K-5']
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=fail SB-3=fail K-1=fail K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=pass
+    SB-2: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: CN=my own MOK
+    SB-3: 2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); CN=my own MOK
+    attacked log replays bit-identically to the TPM's PCRs 0-23 in both banks: True
+    check_event_data on relabelled events: ['n/a', 'n/a', 'n/a', 'n/a']
+--- A1 relabelled log, SAME quote PCRs: verdict=not_met failing=['MB-2', 'SB-2', 'SB-3', 'K-1'] unverified=['K-5']
+    TPM-1=warn MB-1=pass MB-2=fail SB-1=pass SB-2=fail SB-3=fail K-1=fail K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=pass
+    SB-2: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709). PCR 7 events the policy cannot evaluate (#103 EV_EFI_VARIABLE_BOOT): an authority may be 
+    SB-3: fail 2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); CN=my own MOK
+--- A1 relabelled log, physical EK chain: verdict=not_met failing=['MB-2', 'SB-2', 'SB-3', 'K-1'] unverified=['K-5']
+    TPM-1=pass MB-1=pass MB-2=fail SB-1=pass SB-2=fail SB-3=fail K-1=fail K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=pass
+    prefix-edited kernel_cmdline -> unchecked
+    interpret() after prefix edit: kernel_cmdline_events= 0 unbound_events= []
+# exit code: 0

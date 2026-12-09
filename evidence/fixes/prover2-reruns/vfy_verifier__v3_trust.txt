@@ -1,0 +1,20 @@
+# re-run of review/vfy_verifier/v3_trust.py  against the current tree (2026-12-03T22:27:05Z)
+F1 session ek_certificate: {'ok': True, 'trust': 'physical', 'manufacturer': 'Intel', 'model': 'EXP-PTT', 'problems': [], 'warnings': []}
+
+--- F1 victim EK+cert, attacker AK, no activation (guessed nonce)
+   verdict: not_met | verdicts.hardware_trust: untrusted | platform.tpm_trust: untrusted | manufacturer: None | model: None
+   TPM-1: fail EK chain ok=True, AK bound=False, quote ok=False. TPM: Intel EXP-PTT Policy requires a physical TPM.
+   quote.ok: False ['nonce (extraData) mismatch: stale or replayed quote'] | signature valid: True
+   `tgos status` line would read: Last remote attestation: not_met (TPM trust: untrusted, ...)
+
+F2 session ek_certificate: {'ok': False, 'trust': 'untrusted', 'manufacturer': 'Intel', 'model': 'EXP-PTT', 'problems': ["EK certificate public key does not match the TPM's endorsement key"], 'warnings': []}
+
+--- F2 attacker soft-TPM EK + victim physical EK cert, valid quote
+   verdict: not_met | verdicts.hardware_trust: untrusted | platform.tpm_trust: untrusted | manufacturer: None | model: None
+   TPM-1: fail EK chain ok=False, AK bound=True, quote ok=True. TPM: Intel EXP-PTT Policy requires a physical TPM.
+   quote.ok: True [] | signature valid: True
+   `tgos status` line would read: Last remote attestation: not_met (TPM trust: untrusted, ...)
+
+F3 validate_ek_certificate with expired anchor: ok=False trust=untrusted problems=['trust anchor expired-root is not currently valid']
+F2' validate_ek_certificate(victim cert, attacker EK): ok=False trust=untrusted key_matches_ek=False problems=["EK certificate public key does not match the TPM's endorsement key"]
+# exit code: 0

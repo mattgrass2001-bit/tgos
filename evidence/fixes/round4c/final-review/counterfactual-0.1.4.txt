@@ -1,0 +1,15 @@
+        'DMAR: No free IRQ vectors', 'DMAR: Initialization failed' - 0 IOMMU groups although the line requests translation."""
+        'DMAR: No free IRQ vectors', 'DMAR: Initialization failed' - 0 IOMMU groups although the line requests translation."""
+FAILED tests/test_param_effects.py::test_efifb_at_a_memory_address_counts[video=efifb:macbook]
+FAILED tests/test_param_effects.py::test_efifb_at_a_memory_address_counts[video=macbook]
+FAILED tests/test_param_effects.py::test_efifb_at_a_memory_address_counts[video=efifb:nowc,mbp82]
+FAILED tests/test_param_effects.py::test_efifb_at_a_memory_address_counts[video=imac11]
+FAILED tests/test_param_effects.py::test_efifb_at_a_memory_address_counts[video=efifb:stride:16383,height:16384]
+FAILED tests/test_param_effects.py::test_nolapic_keeps_the_iommu_from_starting[disableapic]
+FAILED tests/test_param_effects.py::test_nolapic_keeps_the_iommu_from_starting[disableapic=1]
+FAILED tests/test_param_effects.py::test_the_mb2_command_can_be_pasted[initcall_blacklist=ima_init$(touch${IFS}CANARY)]
+FAILED tests/test_param_effects.py::test_the_mb2_command_can_be_pasted[initcall_blacklist=ima_init`touch${IFS}CANARY`]
+FAILED tests/test_param_effects.py::test_no_command_for_a_word_that_cannot_be_shown_exactly[init=a: b]
+FAILED tests/test_param_effects.py::test_no_command_for_a_word_that_cannot_be_shown_exactly[init=\xc3\xa9]
+FAILED tests/test_games_profile.py::test_a_huge_signed_time_does_not_stop_the_dashboard
+12 failed, 58 passed in 0.61s

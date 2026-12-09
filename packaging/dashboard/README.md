@@ -1,0 +1,97 @@
+# TGOS Security Dashboard — packaging
+
+GTK4 + libadwaita (PyGObject) dashboard that shows the platform-integrity state measured by the TGOS policy
+engine, the last remote attestation, the current boot mode and per-game platform readiness.
+Code: `src/tgos/dashboard/` (part of the `tgos` Python package). Start: `tgos-dashboard` or
+`python3 -m tgos.dashboard`; `--dump-model` prints the view-model as JSON without GTK.
+
+## Privilege model
+
+| Component | Runs as | What it does |
+|---|---|---|
+| `tgos-dashboard` (GUI) | the desktop user (unprivileged) | Reads `/run/tgos/status.json` (a fixed path: only a root-owned file that nobody else can write, in a root-owned directory that nobody else can write, is used and labelled "Root status helper"; anything else is refused with an error notice), the attestation result, `games.yaml` and `/etc/tgos/attestation.conf`; re-verifies the attestation signature; renders. Never measures or infers anything itself. `TGOS_RUN_DIR` is ignored unless `--testing-env-run-dir` is given, and data read that way is shown as UNTRUSTED TEST DATA with privileged actions disabled. |
+| `tgos-status.service` | root (hardened, no network) | `tgos-dashboard-helper status`: runs exactly `tgos status --json` (tgos.status.collectors + tgos.policy.checks) in-process, adds a `meta` block (time, boot id, boot time, TPM reset counter via `tpm2_readclock`, kernel, virtualization) and writes `/run/tgos/status.json` (0644) atomically. Enabled at boot (`multi-user.target`), re-run on demand. At boot it runs after the splash has ended (`After=plymouth-quit.service plymouth-quit-wait.service`, ordering only): plymouthd predates the Protected Gaming Mode capability drop and holds CAP_SYS_RAWIO until it exits, which fails PM-2. Without plymouth there is nothing to wait for. |
+| `tgos-attest.service` | root | `tgos-dashboard-helper attest`: remote attestation (`tgos.agent.agent.attest`) to `VERIFIER_URL` from `/etc/tgos/attestation.conf`, run record in `/run/tgos/attest-last.json`, then refreshes the snapshot. On demand only. |
+| polkit rule `50-tgos-dashboard.rules` | polkitd | The user of the **active local** session may `start`/`restart` exactly these two parameterless units without a password. Nothing else. |
+| polkit action `org.tgos.dashboard.run-tgos` | polkitd | Labels `pkexec <TGOS_BIN> …` (admin authentication, same as polkit's default for pkexec): used for `tgos mode protected|general --reboot`, and as a fallback for `tgos status --json` / `tgos attest` when the units are absent. |
+
+## Files installed by `install.sh DESTDIR`
+
+```
+/usr/bin/tgos-dashboard                                   GUI launcher (python3 -I)
+/usr/libexec/tgos/tgos-dashboard-helper                   root helper launcher (python3 -I)
+/usr/lib/systemd/system/tgos-status.service               + multi-user.target.wants symlink, preset
+/usr/lib/systemd/system/tgos-attest.service
+/usr/lib/systemd/system-preset/80-tgos-dashboard.preset
+/usr/lib/tmpfiles.d/tgos-dashboard.conf                   /run/tgos, /var/lib/tgos{,/attestation} (0755)
+/usr/share/polkit-1/actions/org.tgos.dashboard.policy
+/usr/share/polkit-1/rules.d/50-tgos-dashboard.rules
+/usr/share/applications/org.tgos.Dashboard.desktop
+/usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg
+/usr/share/doc/tgos-dashboard/{README.md,attestation.conf.example}
+```
+
+Variables: `PREFIX`, `BINDIR`, `LIBEXECDIR`, `UNITDIR`, `PYTHON`, `TGOS_PYTHONPATH` (directory containing the
+`tgos` package if it is not in python3's site-packages; the launchers also probe `/usr/lib/tgos/src`,
+`/usr/share/tgos/src`, `/usr/local/lib/tgos/src`), `TGOS_BIN` (path of the `tgos` CLI; default `$BINDIR/tgos`).
+
+The image build must also install the `tgos` package (including `tgos/dashboard/` with its `icons/` directory)
+and the data files `data/wellknown-keys/` and `data/games/games.yaml` next to it (`<root>/src/tgos` +
+`<root>/data`, the layout `tgos.policy.wellknown` already uses), or at `/usr/share/tgos/data/games/games.yaml`.
+
+## Dependencies
+
+All present in the pinned base image `ghcr.io/ublue-os/bazzite@sha256:b0c3d992…` (checked with `rpm -q` and a
+PyGObject import inside the image: `evidence/dashboard/bazzite-base-deps.txt`), so **no extra packages are needed**:
+
+| Package | Why | In base image |
+|---|---|---|
+| python3 (3.15), python3-gobject (3.58) | language, GTK bindings | yes |
+| gtk4 (4.24), libadwaita (1.10) | UI toolkit | yes |
+| python3-cryptography | Ed25519 signature check of attestation results | yes |
+| python3-pyyaml | `games.yaml` | yes |
+| polkit (pkexec) | privileged actions | yes |
+| tpm2-tools | `tpm2_readclock` (boot counter) and the attestation agent | yes |
+| systemd ≥ 256 (`tpm2.target`) | units | yes (262) |
+
+Status icons are shipped inside the package (`tgos/dashboard/icons/`), so the UI looks the same with the
+Breeze (KDE) and Adwaita icon themes.
+
+## Attestation configuration
+
+`/etc/tgos/attestation.conf` (not installed; see `attestation.conf.example`):
+
+```
+VERIFIER_URL=https://verifier.example
+VERIFIER_PUBLIC_KEY=<base64 Ed25519 key of that verifier, obtained out of band>   # REQUIRED
+#ALLOW_INSECURE_HTTP=yes   # lab networks only: plain http:// to a non-loopback verifier
+```
+
+Without `VERIFIER_URL` or without `VERIFIER_PUBLIC_KEY` the "Run attestation" action is disabled with an
+explanation. A result is used (shown as valid, used for per-game readiness, Signature row PASS) only when its
+Ed25519 signature verifies with the pinned `VERIFIER_PUBLIC_KEY`; an unpinned result is shown as UNAUTHENTICATED and
+ignored, because anyone able to answer for the verifier could have produced it. Plain `http://` to a non-loopback
+verifier is refused (EK certificate and event log in clear) unless `ALLOW_INSECURE_HTTP=yes`.
+
+## Honesty rules the UI enforces
+
+* Every status is a policy-check result; each row shows its basis (MEASURED / RUNTIME / TPM / MEASURED+RUNTIME, and
+  in verifier results ATTESTER-REPORTED / MEASURED+ATTESTER-REPORTED: sent by the attesting machine's software, not
+  bound to the TPM quote, able only to add failures) and provenance (LOCAL verification vs. attested by VERIFIER).
+* Rows that count in the "EAC Linux v2 platform requirements" verdict carry a COUNTS IN VERDICT badge. The list comes
+  from `tgos.policy.checks` (decision D-008: Epic's published list plus K-6 and, on TGOS protected boots, PM-2); the
+  dashboard keeps no copy. K-6 (boot parameters) and PM-2 (Protected Gaming Mode enforcement) also have overview tiles.
+* Virtual platforms (VIRT-1 WARN or FAIL, vTPM) are labelled VIRTUAL on the banner, verdict, tiles and games. A VIRT-1
+  UNKNOWN (the attester reports no hypervisor) is shown as "virtualization: the attester reports none (not TPM-bound,
+  not proof of bare metal)", never as virtual and never as bare metal.
+* Attestation results are shown only after the Ed25519 signature verifies with the pinned `VERIFIER_PUBLIC_KEY`
+  (no pin: UNAUTHENTICATED, not shown), together with verifier name, mode (DEVELOPMENT), TPM trust and the verifier's
+  disclaimer verbatim; virtualization, kernel and OS from the result are labelled attester-reported. Results from
+  another boot (TPM reset counter in the signed quote ≠ current, else the boot_id the agent recorded) or another boot
+  mode are marked as such.
+* A result is CURRENT only within its signed lifetime (`expires_at`, by this machine's clock) and for this boot and
+  boot mode. A result without a valid `expires_at` (older TGOS verifiers did not set one) is shown as history with
+  "NOT CURRENT" (status FAIL); an expired one with "EXPIRED - run attestation again" (WARN). Neither is used for
+  per-game attested readiness.
+* Games: "Platform requirements satisfied (locally verified)" and the publisher-authorization status are separate
+  facts; no game is ever labelled playable or supported because platform checks pass.

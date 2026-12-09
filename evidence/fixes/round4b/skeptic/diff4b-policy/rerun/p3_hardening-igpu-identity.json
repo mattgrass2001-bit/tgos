@@ -1,0 +1,35 @@
+{
+  "schema": "tgos-protected-hardening/2",
+  "time": 1796703266,
+  "result": "degraded",
+  "boot_id": "c00c4c28-7dbf-4c94-8443-6456ece1794f",
+  "rawio_holders": [],
+  "iommu_type_lock": {
+    "mechanism": "CAP_SYS_RAWIO removed from PID 1's capability bounding set (systemd CapabilityBoundingSet= drop-in in /run + daemon-reexec); the kernel requires CAP_SYS_RAWIO to change an IOMMU group's type",
+    "active": true,
+    "pid1_capbnd_before": "000001fffffdffff",
+    "pid1_capbnd_after": "000001fffffdffff",
+    "daemon_reexec": "not needed (already dropped)",
+    "pid1_has_cap_sys_rawio": false,
+    "usermodehelper_bset": "4294836223 511",
+    "usermodehelper_has_cap_sys_rawio": "no",
+    "self_test": {
+      "new_process_capbnd": "000001fffffdffff",
+      "new_process_has_cap_sys_rawio": "no",
+      "iommu_type_write": "skipped (no DMA group with every device bound yet)"
+    },
+    "earlier_processes_with_cap_sys_rawio": []
+  },
+  "dev.tty.ldisc_autoload": "unavailable",
+  "iommu_groups": 6,
+  "iommu_group_types": [
+    "DMA",
+    "identity"
+  ],
+  "identity_groups": [
+    "4"
+  ],
+  "problems": [
+    "IOMMU groups already in identity (passthrough) domains at boot: 4"
+  ]
+}

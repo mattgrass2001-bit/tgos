@@ -1,0 +1,26 @@
+[20:19:06Z] repository https://github.com/ublue-os/kernel-cache ref=main
+[20:19:06Z] fresh directory: /srv/tgos-lab/keys-src/second-source/ublue-os_kernel-cache-main-20261202T201906Z-668647
+[20:19:07Z] GET https://api.github.com/repos/ublue-os/kernel-cache/commits/main
+[20:19:07Z]     -> commit.json sha256=175766e1c79f0891914480b8981ba18149ce1a873f32719dce7d39e5278895d4 size=6549
+    resolved commit: ce60aa68d283cadedefe201d12eb62740705c9e0 2025-02-06T04:39:17Z - Merge pull request #58 from ublue-os/bsherman-patch-1
+[20:19:07Z] GET https://raw.githubusercontent.com/ublue-os/kernel-cache/ce60aa68d283cadedefe201d12eb62740705c9e0/certs/public_key.der
+[20:19:07Z]     -> certs_public_key.der sha256=4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 size=1466
+[20:19:07Z]     git blob sha1 of certs/public_key.der: cc56e52433606f0a8cb5098ec1d082ca9ae4d8d9
+    /srv/tgos-lab/keys-src/second-source/ublue-os_kernel-cache-main-20261202T201906Z-668647/certs_public_key.der
+      subject: 1.2.840.113549.1.9.1=security@universal-blue.org,CN=ublue kernel,OU=kernel signing,O=Universal Blue
+      issuer:  1.2.840.113549.1.9.1=security@universal-blue.org,CN=ublue kernel,OU=kernel signing,O=Universal Blue
+      serial:  7df87af5dee738d9fac2f8a38219374be0a180a7
+      valid: 2024-07-11 .. 2124-06-17  key: RSA-4096  CA: False  self-signed: True
+      spki-sha256: d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9
+      cert-sha256: 4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1
+[20:19:08Z] GET https://raw.githubusercontent.com/ublue-os/kernel-cache/ce60aa68d283cadedefe201d12eb62740705c9e0/certs/public_key_2.der
+[20:19:08Z]     -> certs_public_key_2.der sha256=c01ef5e7fb9f6108fc58735f7eeb4dec084764a8aac404831e0ce3f9da63757d size=1528
+[20:19:08Z]     git blob sha1 of certs/public_key_2.der: 98507ab7602836a1866c07b492516cde8894cfd3
+    /srv/tgos-lab/keys-src/second-source/ublue-os_kernel-cache-main-20261202T201906Z-668647/certs_public_key_2.der
+      subject: CN=ublue akmods\ ,C=XX,ST=None,L=None,1.2.840.113549.1.9.1=jorge.castro@gmail.com,OU=akmods,O=Universal Blue
+      issuer:  CN=ublue akmods\ ,C=XX,ST=None,L=None,1.2.840.113549.1.9.1=jorge.castro@gmail.com,OU=akmods,O=Universal Blue
+      serial:  176e3ce672da64b6f4272f7392f5a46f3cce8636
+      valid: 2023-05-18 .. 2033-05-15  key: RSA-4096  CA: False  self-signed: True
+      spki-sha256: f661b5ac6f3c759633d8f098a50663ea0bc0431cdeaca03bf5fd5dafa44a30db
+      cert-sha256: c01ef5e7fb9f6108fc58735f7eeb4dec084764a8aac404831e0ce3f9da63757d
+RESULT_DIR=/srv/tgos-lab/keys-src/second-source/ublue-os_kernel-cache-main-20261202T201906Z-668647

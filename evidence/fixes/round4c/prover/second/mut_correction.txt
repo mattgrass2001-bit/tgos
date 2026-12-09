@@ -1,0 +1,12 @@
+# unmutated corrected tree: 92 passed, 1 deselected in 0.69s
+C1   KILLED  expect-fail=['test_cover_bare_mmio_address_console_counts', 'test_cover_every_early_word_is_counted_judged_or_reviewed'] got-fail=['test_cover_bare_mmio_address_console_counts', 'test_cover_every_early_word_is_counted_judged_or_reviewed']
+       RESIDUAL 1: bare 0x after earlycon/console UART name no longer counts (first-pass behaviour)
+C2   KILLED  expect-fail=['test_cover_guard_flags_an_unreviewed_efi_element'] got-fail=['test_cover_guard_flags_an_unreviewed_efi_element']
+       RESIDUAL 2: guard rubber-stamps every efi= element again (first-pass behaviour)
+C3   KILLED  expect-fail=['test_cover_every_early_word_is_counted_judged_or_reviewed'] got-fail=['test_cover_every_early_word_is_counted_judged_or_reviewed']
+       COVER: a new x86 word of the kernel that nobody reviewed (the task's 'test fails for an unreviewed word')
+A1   KILLED  expect-fail=['test_d4bp1_amd_sha_check_off_counts_on_every_line', 'test_d4bp1_through_the_real_verifier_on_the_genuine_protected_line'] got-fail=['test_d4bp1_amd_sha_check_off_counts_on_every_line', 'test_d4bp1_through_the_real_verifier_on_the_genuine_protected_line']
+       [spot-check first-pass] microcode.amd_sha_check=off not counted
+F1   KILLED  expect-fail=['test_d4bp3_overlong_line_is_cut_and_stays_malformed'] got-fail=['test_d4bp3_overlong_line_is_cut_and_stays_malformed']
+       [spot-check first-pass] an over-long measured line is read whole (not cut)
+# all correction/spot-check mutations killed: True

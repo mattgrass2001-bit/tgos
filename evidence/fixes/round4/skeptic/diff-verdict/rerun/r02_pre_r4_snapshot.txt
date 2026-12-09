@@ -1,0 +1,48 @@
+# r02 against the PRE-ROUND-4 snapshot (TGOS_SRC=/srv/tgos-lab/snap/pre-r4-20261203/src). Cases A-C2 run; case D stops because the
+# current tests/ helper honest_remote_runtime() needs checks._kernel_int, which the old tree lacks (irrelevant to case B).
+REMOTE: real Verifier, genuine tgos-dev-protected vector re-measured with the edited linux line
+
+[A: genuine line without tgos.mode=protected (D-008: judged like any distribution)] verdict=met_on_virtual_tpm failing=[] unverified=[]
+  K-4: pass [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None.
+  IO-1: pass [measured+attester-reported] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU hardware state, attes
+  K-6: pass [measured] None of the known weakening parameters are present.
+  MB-2: pass [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  PM-1: warn [measured] Measured boot entry marker tgos.mode=None.
+  PM-2: (absent)
+
+[B: A + initcall_blacklist=kexec_core_sysctl_init; HONEST agent (kexec_load_disabled file absent: not reported)] verdict=met_on_virtual_tpm failing=[] unverified=[]
+  K-4: pass [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None.
+  IO-1: pass [measured+attester-reported] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU hardware state, attes
+  K-6: pass [measured] None of the known weakening parameters are present.
+  MB-2: pass [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  PM-1: warn [measured] Measured boot entry marker tgos.mode=None.
+  PM-2: (absent)
+
+[C1: A + initcall_blacklist=pci_iommu_init; HONEST agent reports 0 IOMMU groups] verdict=not_met failing=['IO-1'] unverified=[]
+  K-4: pass [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None.
+  IO-1: fail [runtime] [attester-reported, not TPM-bound] no IOMMU groups: DMA remapping inactive.
+  K-6: pass [measured] None of the known weakening parameters are present.
+  MB-2: pass [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  PM-1: warn [measured] Measured boot entry marker tgos.mode=None.
+  PM-2: (absent)
+
+[C2: same line; attester (root) reports the usual 6 DMA groups] verdict=met_on_virtual_tpm failing=[] unverified=[]
+  K-4: pass [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None.
+  IO-1: pass [measured+attester-reported] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU hardware state, attes
+  K-6: pass [measured] None of the known weakening parameters are present.
+  MB-2: pass [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  PM-1: warn [measured] Measured boot entry marker tgos.mode=None.
+  PM-2: (absent)
+Traceback (most recent call last):
+  File "/mnt/c/Users/user/Claude Code/Trusted Gaming Linux/evidence/fixes/round4/skeptic/diff-verdict/rerun/r02_initcall_blacklist_off_protected.py", line 65, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/c/Users/user/Claude Code/Trusted Gaming Linux/evidence/fixes/round4/skeptic/diff-verdict/rerun/r02_initcall_blacklist_off_protected.py", line 52, in main
+    runtime = D.plain_runtime(body, **rt_extra) if rt_extra is not None else D.honest_remote_runtime(
+                                                                             ~~~~~~~~~~~~~~~~~~~~~~~^
+        " ".join(append))
+        ^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Users/user/Claude Code/Trusted Gaming Linux/evidence/fixes/round4/skeptic/diff-verdict/rerun/dv_common.py", line 54, in honest_remote_runtime
+    rt[name] = checks._kernel_int(vals[path])
+               ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'tgos.policy.checks' has no attribute '_kernel_int'

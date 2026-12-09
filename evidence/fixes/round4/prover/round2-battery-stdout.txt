@@ -1,0 +1,243 @@
+# 2026-12-04T15:16:26Z prover (round 4) re-run of the round-2 reviewer battery (batch1-5, copied from the round-2 prover's scratchpad to /srv/tgos-lab/prover4/prove-rerun, old repo paths replaced by /srv/tgos-lab/repo) on the CURRENT tree (checks.py 88366638a038de8e)
+##### batch1
+## elverify/repro_eventlog1.py
+  PM-1  unknown  UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). Measured boot entry marker tgos.mode=None.
+VERDICT: "not_met" failing= ['MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified= ['SB-1', 'SB-2', 'SB-3', 'K-5', 'K-6', 'PM-2'] hardware_trust= virtual
+# exit code: 0
+## elverify/repro_eventlog1_fixprobe.py
+fc45-uki: first IMA entry pcr=10 template=ima-ng file=boot_aggregate algo=sha256: boot_aggregate=dba4a340cec6c3d3..  sha256(replay PCR0-9)==boot_aggregate: True
+  after attacker PCR-8 extension: sha256(replay PCR0-9)==boot_aggregate: False
+# exit code: 0
+## elverify/probe_label_variants.py
+V2 interpret: anomalies= ['#32: event type EV_POST_CODE in PCR 14, which its boot component never logs (relabelled event?)', "#32: PCR 14 measurement 1 is labelled 'EV_POST_CODE' but shim always measures MokList there (relabelled event?) - bound by position as MokList", "#111: duplicate PCR 14 'MokList' measurement after shim's MokList/MokListX/MokListTrusted (post-boot PCR 14 extension?) - the positional measurements are authoritative"] MokList digest == H(benign): False
+V2 attack SB-3: [('fail', 'MokListRT contents not bound to the PCR 14 measurement (status: mismatch).')] MB-1: ['pass'] MB-2: ['fail'] verdict: not_met baseline verdict: not_met
+# exit code: 0
+## elverify/probe_loadoptions.py
+
+fc45-generic: PCR 9 events: [(38, 'EV_IPL', '(hd0,gpt2)/EFI/fedora/grub.cfg'), (39, 'EV_IPL', '(hd0,gpt2)/EFI/fedora/grub.cfg'), (43, 'EV_IPL', '(hd0,gpt3)/boot/grub2/grub.cfg'), (47, 'EV_IPL', '(hd0,gpt3)/boot/grub2/grubenv'), (53, 'EV_IPL', '(hd0,gpt3)512+1'), (79, 'EV_IPL', '(hd0,gpt3)/boot/loader/entries//76d2522b4551408c80'), (102, 'EV_IPL', '(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64'), (106, 'EV_IPL', '(hd0,gpt3)/boot/initramfs-7.2.11-300.fc45.x86_64.i')]
+# exit code: 0
+## elverify/repro_eventlog2.py
+   session_created {}
+   appraised {'verdict': 'not_met'}
+# exit code: 0
+## v_tpm
+smuggled PCR13=13||14, PCR15=''   : ok=False pcr_digest_matches=None ["'PCR 13 (sha256) value has length 64, expected 32'"]
+forged-log SB-3: fail - shim verified part of the boot chain but no PCR 14 MOK measurements are present. | shim in PCR4 boot apps: ['Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi', '\\EFI\\fedora\\grubx64.efi']
+# exit code: 0
+SB-3 detail: UNVERIFIED: cannot exclude post-boot extension without the IMA boot_aggregate seal. 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+verdict: {'state': 'not_met', 'failing': ['K-2', 'K-3', 'K-4', 'IO-1'], 'not_evaluated': [], 'unverified': ['MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-5', 'K-6', 'PM-2'], 'counted_checks': ['TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6', 'PM-2'], 'note': "Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks."}
+# exit code: 0
+   boot_seal: missing
+   VERDICT: not_met | failing: ['TPM-1', 'MB-1', 'MB-2', 'SB-3', 'K-1'] | unverified: ['SB-1', 'SB-2', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6']
+# exit code: 0
+## vfy_policy/verify_all
+     K-3   fail [measured] Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[
+     seal  ok
+# exit code: 0
+## vfy_policy2/fixcheck
+  owner-db-CA first stage: sep7=8 first_app=30 authorities=[(28, 'db'), (33, 'SbatLevel'), (35, 'MokListRT')]
+     K-1 today=False  K-1 with suggested rule=True  K-1 with PCR7-separator rule=False
+# exit code: 0
+## vfy_verifier/v1_io1.py
+
+source grep for 'DMA Protection' in src/tgos: ['/srv/tgos-lab/repo/src/tgos/policy/checks.py', '/srv/tgos-lab/repo/src/tgos/policy/measured.py']
+# exit code: 0
+## vfy_verifier/v2_pcr7.py
+   boot.secure_boot = False | authorities = []
+   boot_seal = mismatch | MB-2: event-log structure shows post-boot PCR extension or an ambiguous boot: #108: PCR 7 configuration event 'SecureBoot' after the PCR 7 separator (post-boot injection?); IMA boot_aggregate seal mismatch 
+# exit code: 0
+## vfy_verifier/v2b_always_execute.py
+--- attack: + post-boot PCR 7 extends of copied authority events (config events untouched)
+   VERDICT=not_met failing=['MB-2'] SB-1=unknown SB-2=unknown K-1=unknown MB-2=fail boot_seal=mismatch
+# exit code: 0
+## vfy_verifier/v5_runtime_only.py
+   VIRT-1: warn [runtime] Running under kvm (attester-reported, not TPM-bound; TPM trust: physical). Results validate software behaviour only; anti-cheat vendors may 
+   signed platform: {'virtualization': 'kvm', 'kernel': '7.2.11-300.fc45.x86_64', 'os': 'fedora 45'}
+# exit code: 0
+## vfy_verifier/v12_pcr11.py
+   K-3: fail Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignore
+   K-4: fail Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact
+# exit code: 0
+BATCH1-DONE
+##### batch2
+## top/exp1_runtime_trust.py
+}
+# exit code: 0
+## top/exp2_hardware_trust.py
+tgos.verifier.service.VerifierError: the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): nonce (extraData) mismatch: stale or replayed quote (session left open)
+# exit code: 1
+## top/exp3_pcr7_append.py
+boot section: {"secure_boot": false, "authorities": ["Microsoft Corporation UEFI CA 2011", "Fedora Secure Boot CA (20200709)"]}
+# exit code: 0
+## top/exp4_result_forgery.py
+identity fields in signed result: ['ek_chain', 'kernel', 'os', 'tpm_manufacturer', 'tpm_model', 'tpm_trust', 'virtualization'] | any EK/AK digest: False
+# exit code: 0
+## top/exp5_http.py
+audit records written: ['1796397405-b75cfd55559f9c4e0deacdde304d3459.json', 'evidence-d5606472bcae3e80fca32d38c0e5d104ccbc62d0455bca34985da21818227e76.json', 'evidence-d8fdbf9fdda0e3facacb603dfce7efb16173fdafcdec7522b15e5d2875b5d6b5.json']
+# exit code: 0
+## top/exp6_misc.py
+(c) same + unextended PCR 11 event in uploaded log: bootloader=unknown {"verdict": "not_met", "failing": ["MB-2", "K-1", "K-2", "K-3", "K-4"], "hardware_trust": "physical", "quote_ok": true, "MB-1": "pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 4 of 4 IMA measurements.", "MB-2": "fail [measured] no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)", "K-1": "fail [measured] no bound kernel load (GRUB command line or UKI).", "seal": "ok"}
+# exit code: 0
+## top/exp7_dma_event.py
+}
+# exit code: 0
+## top/exp8_agent_post.py
+agent._post raised AgentError verifier refused (400): malformed key material: TPMT_PUBLIC: truncated (need 2 bytes at offset 2, have 1) | verifier reason in body: (in the AgentError message)
+# exit code: 0
+## top/exp_der.py
+DER-length split of 0x00-padded blob: [1024] of 1024
+# exit code: 0
+## top/exp_eventlog.py
+    returned: log_bound=False detail='Event log malformed or without a SHA-256 bank: event at offset 69: sha1 digest truncated'
+# exit code: 0
+## top/exp_mitm.py
+persisted latest.json state: NOT WRITTEN
+# exit code: 0
+## top/exp_cli.py
+  TPM-1: warn | VIRT-1: warn | verdict: met_on_virtual_tpm
+# exit code: 0
+## top/experiments2.py
+   VERDICT: not_met  failing=['PM-2'] unverified=[] missing=[]  anomalies=[]
+# exit code: 0
+## top/exp_agent_swtpm.py
+quote verifies with agent-reported PCRs: True []
+# exit code: 0
+## top/exp1_runtime_trust.py +lsm
+}
+# exit code: 0
+## top/exp7_dma_event.py +lsm
+}
+# exit code: 0
+## top/exp3_pcr7_append.py +lsm
+boot section: {"secure_boot": false, "authorities": ["Microsoft Corporation UEFI CA 2011", "Fedora Secure Boot CA (20200709)"]}
+# exit code: 0
+## top/exp2_hardware_trust.py +lsm
+tgos.verifier.service.VerifierError: the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): nonce (extraData) mismatch: stale or replayed quote (session left open)
+# exit code: 1
+BATCH2-DONE
+##### batch3
+## top/exp6_misc.py
+(c) same + unextended PCR 11 event in uploaded log: bootloader=unknown {"verdict": "not_met", "failing": ["MB-2", "K-1", "K-2", "K-3", "K-4"], "hardware_trust": "physical", "quote_ok": true, "MB-1": "pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 4 of 4 IMA measurements.", "MB-2": "fail [measured] no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)", "K-1": "fail [measured] no bound kernel load (GRUB command line or UKI).", "seal": "ok"}
+# exit code: 0
+## top/exp8_agent_post.py
+agent._post raised AgentError verifier refused (400): malformed key material: TPMT_PUBLIC: truncated (need 2 bytes at offset 2, have 1) | verifier reason in body: (in the AgentError message)
+# exit code: 0
+## top/exp_mitm.py
+persisted latest.json state: NOT WRITTEN
+# exit code: 0
+## top/experiments2.py
+   VERDICT: not_met  failing=['PM-2'] unverified=[] missing=[]  anomalies=[]
+# exit code: 0
+## vfy_verifier/v1_io1 +lsm
+source grep for 'DMA Protection' in src/tgos: ['/srv/tgos-lab/repo/src/tgos/policy/checks.py', '/srv/tgos-lab/repo/src/tgos/policy/measured.py']
+# exit code: 0
+## vfy_verifier/v3_trust.py
+tgos.verifier.service.VerifierError: the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): nonce (extraData) mismatch: stale or replayed quote (session left open)
+# exit code: 1
+## vfy_verifier/v4_forgery.py
+agent.py references verify_result_signature / public_key / https: ['verify_result_signature']
+# exit code: 0
+## vfy_verifier/v6_sha1.py
+control: SHA-256 AK quote over the same PCRs: True []
+# exit code: 0
+## vfy_verifier/v10_http.py
+  record contains quote message / event log / EK / AK: {'event_log': False, 'quote_message': False, 'ek_public': False, 'ak_public': False, '"message"': False}
+# exit code: 0
+## vfy_verifier/v13_keyrace.py
+(b) unprivileged 'nobody' obtained the verifier PRIVATE key in 0/20 first starts (final file mode 0o600, state dir 0o700)
+# exit code: 0
+## vfy_verifier/v7_v8_v14_swtpm.py
+  split_der_sequence(NV bytes)[0] == DER: True
+# exit code: 0
+## vfy_collectors/a1_runtime_trust_e2e.py
+  - forged runtime lsm (+bpf)                                  -> verdict=not_met             failing=[] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=unknown/runtime IO-1=pass/measured+attester-reported  [sig valid w/ pinned verifier key: True]
+# exit code: 0
+## vfy_collectors/a2_ekcert_ff_e2e.py
+create_session response ek_certificate: {"ok": true, "trust": "physical", "manufacturer": "Intel", "model": "VFY-SIM", "problems": [], "warnings": []}
+# exit code: 0
+## vfy_collectors/a3_verify_result.py
+verify-result usage: usage: tgos verify-result [-h] [--public-key PUBLIC_KEY] [--challenge CHALLENGE] [--expect-ak-name EXPECT_AK_NAME] [--expect-ek-pseudonym EXPECT_EK_PSEUDONYM] file positional arguments: file options: -h, --help show this help message and exit --public-key PUBLIC_KEY the verifier's Ed25519 public key (base64) to authenticate against --challenge CHALLENGE the relying-party challenge (hex) the result must carry --expect-ak-name EXPECT_AK_NAME the AK Name (hex, as in result.subject.ak_name) the result must name --expect-ek-pseudonym EXPECT_EK_PSEUDONYM the EK pseudonym (hex, result.subject.ek_pseudonym) the result must name Exit codes: 0 valid for the pinned key, within its signed lifetime (and all --challenge/--expect-* match), 1 invalid, expired, no valid expires_at, or mismatch, 2 unreadable input, 5 no verifier key pinned (unauthenticated).
+# exit code: 0
+## vfy_collectors/a4_local_vtpm.py
+tgos attest --json     rc=5 verdict.state='met_on_virtual_tpm' TPM-1=warn hardware_trust=virtual
+# exit code: 0
+## vfy_collectors/a5_ak_persistence_e2e.py
+  machine D, again                                           rc=5 EAC Linux v2 platform requirements: MET
+# exit code: 0
+## vfy_collectors/a6_nonroot_status.py
+--- exit code 4
+# exit code: 0
+## vfy_collectors/a7_a8_a10_cli_e2e.py
+  unreachable verifier -> rc=2; stderr tail: attestation failed: verifier unreachable: <urlopen error [Errno 111] Connection refused>
+# exit code: 0
+## vfy_collectors/a9_eventlog_robustness.py
+    issubclass(struct.error, ValueError): False
+# exit code: 0
+## vfy_collectors/a9b_verifier_side.py
+appraise raised tgos.verifier.service VerifierError the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): nonce (extraData) mismatch: stale or replayed quote (session left open) | caught by handler: True
+# exit code: 0
+## vfy_agent/v1_runtime_trust.py
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+# exit code: 0
+## vfy_agent/v2_v5_swtpm.py
+  truncated ak.priv: OK
+# exit code: 0
+BATCH3-DONE
+##### batch4
+## vfy_verifier/v4_forgery.py
+# exit code: 0
+## vfy_verifier/v6_sha1.py
+# exit code: 0
+## vfy_verifier/v7_v8_v14_swtpm.py
+# exit code: 0
+## vfy_collectors/a1_runtime_trust_e2e.py
+# exit code: 0
+## vfy_collectors/a2_ekcert_ff_e2e.py
+# exit code: 0
+## vfy_collectors/a4_local_vtpm.py
+# exit code: 0
+## vfy_collectors/a5_ak_persistence_e2e.py
+# exit code: 0
+## vfy_collectors/a6_nonroot_status.py
+# exit code: 0
+## vfy_collectors/a7_a8_a10_cli_e2e.py
+# exit code: 0
+BATCH4-DONE
+##### batch5
+## top/pcr_smuggle_vectors.py
+verify_quote ok: False pcr_digest_matches: None ["'PCR 13 (sha256) value has length 64, expected 32'"]
+bound PCR14 used by policy == actual? False
+# exit code: 0
+## top/s0_control.py
+--- honest protected boot (physical EK chain): verdict=not_met failing=[] unverified=['K-5']
+    TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=pass
+# exit code: 0
+## top/s1_relabel.py
+    prefix-edited kernel_cmdline -> unchecked
+    interpret() after prefix edit: kernel_cmdline_events= 0 unbound_events= []
+# exit code: 0
+## top/s2_noncert_authority.py
+    authorities: [('db', True), ('MokSBState', False), ('SbatLevel', False)] mok digests: ['MokList', 'MokListX']
+B3 bare-DER 'Shim' authority -> is_certificate: True subject: 'CN=Some Distro Secure Boot CA' binding: bound
+# exit code: 0
+## top/s3_append.py
+--- C2 relabel+append: verdict=not_met failing=['MB-2', 'SB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified=['SB-1', 'SB-3', 'K-5', 'K-6', 'PM-2']
+    TPM-1=pass MB-1=pass MB-2=fail SB-1=unknown SB-2=fail SB-3=unknown K-1=fail K-2=fail K-3=fail K-4=fail K-5=unknown IO-1=fail
+# exit code: 0
+## top/s4_pcr11_and_crash.py
+  event-size field truncated: EventLogError event at offset 69: eventSize truncated
+  short Spec ID header: EventLogError TCG_EfiSpecIdEvent truncated before its algorithm count
+# exit code: 0
+## top/exp.py
+   K-1: fail  -- Secure Boot off; event-log anomalies (see MB-2).
+   VERDICT: not_met
+# exit code: 0
+## top/exp_uki.py
+                                         ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'last'
+# exit code: 1
+## top/exp_bracket.py
+fc45-generic inject=False -> bootloader=grub    cmdline_events=1 anomaly=False MB-2=unknown K-3=fail VERDICT=not_met
+fc45-generic inject=True  -> bootloader=grub    cmdline_events=2 anomaly=True MB-2=fail K-3=fail VERDICT=not_met
+# exit code: 0
+BATCH5-DONE

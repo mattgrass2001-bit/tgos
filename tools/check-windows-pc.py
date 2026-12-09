@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Is this Windows PC ready for TGOS? A read-only look at its firmware and TPM, before anything is installed.
+
+    python tools\\check-windows-pc.py [--json FILE]
+
+It needs Python 3.11 or newer and this repository, no administrator rights and no network. It changes nothing on the PC, uses no key, and prints nothing that
+identifies the PC except the names of its graphics adapters. It reads, through Windows' own functions:
+
+  * the TPM's PCR values (TPM2_PCR_Read) and the measurement log of this start (Tbsi_Get_TCG_Log_Ex). TGOS's own parser (src/tgos/eventlog) must arrive at the
+    TPM's values: this is what check MB-1 does on Linux, with the same log of the same firmware;
+  * from that log: Secure Boot, the keys in the firmware's database, and programs that the firmware starts before the boot manager;
+  * whether the firmware has an IOMMU table (DMAR: Intel VT-d, IVRS: AMD-Vi), which it only offers while the IOMMU is switched on.
+
+It cannot see what Linux will do on this PC. "Nothing found" is therefore no promise: it means that the known obstacles in the firmware are not there.
+Exit status: 0 nothing found, 1 something to change, 2 the PC could not be read."""
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from tgos.eventlog import tcg  # noqa: E402  (standard library only)
+
+FIRMWARE_PCRS = range(8)
+THIRD_PARTY_CAS = (b"Microsoft Corporation UEFI CA 2011", b"Microsoft UEFI CA 2023")      # TGOS's shim is signed with both
+OK, FIX, INFO, UNKNOWN = "OK", "FIX", "INFO", "??"
+GUIDE = "docs/install-and-recovery.md, section 1"
+
+
+# --- judging (no Windows needed; tests/test_check_windows_pc.py) ----------------------------------------------------------------------------------------
+
+def device_path_kinds(data: bytes) -> list[tuple[int, int]]:
+    """(type, subtype) of each node in the device path of an EV_EFI_BOOT_SERVICES_APPLICATION event (UEFI_IMAGE_LOAD_EVENT)."""
+    if len(data) < 32:
+        return []
+    path, out = data[32:32 + struct.unpack_from("<Q", data, 24)[0]], []
+    while len(path) >= 4:
+        kind, sub, size = struct.unpack_from("<BBH", path)
+        if size < 4 or kind == 0x7F:
+            break
+        out.append((kind, sub))
+        path = path[size:]
+    return out
+
+
+def assess(facts: dict) -> list[tuple[str, str, str]]:
+    """[(OK | FIX | INFO | ??, what was looked at, what was found and what to do)]. `facts`: see collect()."""
+    out: list[tuple[str, str, str]] = []
+    add = lambda kind, what, text: out.append((kind, what, text))  # noqa: E731
+    if facts.get("machine") not in ("AMD64", "x86_64"):
+        add(FIX, "Processor", f"{facts.get('machine')}: TGOS is built for x86-64 only.")
+    if facts.get("firmware") == "uefi":
+        add(OK, "Firmware mode", "UEFI")
+    else:
+        add(FIX, "Firmware mode", "This PC starts in legacy BIOS (CSM) mode. TGOS needs UEFI: switch CSM off in firmware setup. Windows may not start any more then, "
+                                  "because it has to be converted first (mbr2gpt).")
+    if facts.get("tpm_version") != 2:
+        add(FIX, "TPM 2.0", "No TPM 2.0. Enable it in firmware setup: Intel PTT, AMD fTPM or Security Device.")
+        return out
+    pcrs, raw = facts.get("pcrs") or {}, facts.get("log") or b""
+    if not pcrs:
+        add(FIX, "TPM 2.0", "There is a TPM 2.0, but its SHA-256 registers are not in use. Enable the SHA-256 PCR bank in firmware setup.")
+        return out
+    add(OK, "TPM 2.0", "present, SHA-256 registers in use")
+    if not raw:
+        add(FIX, "Measurement log", "The firmware hands over no measurement log: update the firmware.")
+        return out
+    try:
+        log = tcg.parse(raw)
+        replay = log.replay("sha256")
+    except (tcg.EventLogError, ValueError) as exc:
+        add(FIX, "Measurement log", f"TGOS cannot use the firmware's measurement log ({exc}). Enable the SHA-256 PCR bank in firmware setup or update the firmware.")
+        return out
+    differs = [p for p in FIRMWARE_PCRS if replay.get(p) != pcrs.get(p)]
+    if differs:
+        add(FIX, "Measurement log", f"The firmware's log does not lead to the TPM's values in PCR {', '.join(map(str, differs))}. Restart Windows once (Restart, not Shut down) and "
+                                    "run this again. If it stays, the firmware writes an incomplete log, and TGOS would say NOT MET (MB-1): update the firmware, and on an "
+                                    "AMD PC that offers both choose the AMD fTPM instead of Pluton.")
+    else:
+        add(OK, "Measurement log", f"{len(log.events)} entries; TGOS's parser arrives at exactly the TPM's values in PCR 0 to 7")
+    if bad := tcg.check_all(log):
+        add(INFO, "Measurement log", f"{len(bad)} entries whose text does not match their digest (TGOS ignores their text).")
+
+    # Firmware writes the Secure Boot variables into PCR 7. The data of EV_EFI_VARIABLE_DRIVER_CONFIG is digest-bound: only entries that match count.
+    broken = {e.index for e in tcg.check_all(log)}
+    var = {}
+    for e in log.events:
+        if e.pcr == 7 and e.type == tcg.EV_EFI_VARIABLE_DRIVER_CONFIG and e.index not in broken and len(e.data) >= 32:
+            chars, size = struct.unpack_from("<QQ", e.data, 16)
+            name = e.data[32:32 + 2 * chars].decode("utf-16-le", "replace")
+            var[name] = e.data[32 + 2 * chars:32 + 2 * chars + size]
+    if var.get("SecureBoot") == b"\x01":
+        add(OK, "Secure Boot", "on")
+    else:
+        add(FIX, "Secure Boot", "off. Enable it in firmware setup with the factory (Microsoft) keys.")
+    if any(not var.get(k) for k in ("PK", "KEK", "db")):
+        add(FIX, "Secure Boot keys", "PK, KEK or db is empty: restore the factory keys in firmware setup.")
+    elif not any(ca in var["db"] for ca in THIRD_PARTY_CAS):
+        add(FIX, "Secure Boot keys", "The firmware does not accept programs signed with Microsoft's key for other systems. Look for 'Allow Microsoft 3rd Party UEFI CA' (or similar) in "
+                                     "firmware setup; without it no Linux starts with Secure Boot on.")
+    else:
+        add(OK, "Secure Boot keys", "the firmware accepts Microsoft's key for other systems, which signed TGOS's first boot program")
+
+    # Programs that ran before the first one from a disk: TGOS does not accept a start with unknown programs before shim (MB-2, K-1).
+    before, found = 0, False
+    for e in log.events:
+        if e.pcr == 4 and e.type == tcg.EV_EFI_BOOT_SERVICES_APPLICATION:
+            kinds = device_path_kinds(e.data)
+            if (4, 4) in kinds:                     # media device path, file path: a file on a disk
+                found = True
+                break
+            before += 1
+    if before:
+        add(FIX, "Programs before the boot manager", f"The firmware starts {before} program(s) of its own before the boot manager. If you came here through the firmware's setup or boot menu, "
+                                                      "restart normally and run this again. If it stays, it may be an agent such as Absolute/Computrace: disable it in firmware setup under "
+                                                      "Security. Otherwise TGOS would say NOT MET (MB-2).")
+    elif found:
+        add(OK, "Programs before the boot manager", "none")
+    else:
+        add(UNKNOWN, "Programs before the boot manager", "the log names no boot program from a disk")
+
+    tables = facts.get("tables") or {}
+    if tables.get("DMAR") or tables.get("IVRS"):
+        add(OK, "IOMMU", "switched on (" + ("Intel VT-d" if tables.get("DMAR") else "AMD-Vi") + ")")
+    else:
+        add(FIX, "IOMMU", "The firmware offers no IOMMU. Enable VT-d (Intel) or IOMMU / AMD-Vi (AMD) in firmware setup.")
+    gpus = facts.get("gpus") or []
+    if any("nvidia" in g.lower() for g in gpus):
+        add(INFO, "Graphics", "; ".join(gpus) + ". NVIDIA needs the NVIDIA image of TGOS (GTX 16 / RTX 20 or newer), which no real graphics card has run yet.")
+    elif gpus:
+        add(INFO, "Graphics", "; ".join(gpus) + ". No real graphics card has run TGOS yet.")
+    return out
+
+
+# --- reading the PC (Windows) ------------------------------------------------------------------------------------------------------------------------------
+
+def collect() -> dict:
+    import ctypes
+    from ctypes import wintypes
+
+    facts: dict = {"machine": platform.machine(), "tpm_version": None, "pcrs": {}, "log": b"", "tables": {}, "gpus": []}
+    k32 = ctypes.WinDLL("kernel32")
+    kind = ctypes.c_uint32()
+    facts["firmware"] = "uefi" if k32.GetFirmwareType(ctypes.byref(kind)) and kind.value == 2 else "legacy"
+    acpi = struct.unpack(">I", b"ACPI")[0]
+    k32.GetSystemFirmwareTable.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32]
+    for t in ("DMAR", "IVRS"):                              # only whether they exist: no table is read
+        facts["tables"][t] = bool(k32.GetSystemFirmwareTable(acpi, struct.unpack("<I", t.encode())[0], None, 0))
+
+    class DisplayDevice(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("DeviceName", wintypes.WCHAR * 32), ("DeviceString", wintypes.WCHAR * 128), ("StateFlags", wintypes.DWORD),
+                    ("DeviceID", wintypes.WCHAR * 128), ("DeviceKey", wintypes.WCHAR * 128)]
+    i, dev = 0, DisplayDevice()
+    dev.cb = ctypes.sizeof(dev)
+    while ctypes.WinDLL("user32").EnumDisplayDevicesW(None, i, ctypes.byref(dev), 0):
+        if dev.DeviceString and dev.DeviceString not in facts["gpus"]:
+            facts["gpus"].append(dev.DeviceString)
+        i += 1
+
+    tbs = ctypes.WinDLL("tbs")
+
+    class DeviceInfo(ctypes.Structure):
+        _fields_ = [("structVersion", wintypes.UINT), ("tpmVersion", wintypes.UINT), ("tpmInterfaceType", wintypes.UINT), ("tpmImpRevision", wintypes.UINT)]
+    info = DeviceInfo()
+    if tbs.Tbsi_GetDeviceInfo(ctypes.sizeof(info), ctypes.byref(info)):
+        return facts                                        # no TPM that Windows can use
+    facts["tpm_version"] = info.tpmVersion
+    if info.tpmVersion != 2:
+        return facts
+
+    class Params(ctypes.Structure):
+        _fields_ = [("version", wintypes.UINT), ("flags", wintypes.UINT)]
+    ctx = ctypes.c_void_p()
+    if tbs.Tbsi_Context_Create(ctypes.byref(Params(2, 0b100)), ctypes.byref(ctx)):           # TBS_CONTEXT_VERSION_TWO, includeTpm20
+        raise OSError("Windows' TPM service does not answer")
+    try:
+        facts["pcrs"] = read_pcrs(lambda cmd: submit(tbs, ctx, cmd))
+        size = wintypes.UINT(0)
+        tbs.Tbsi_Get_TCG_Log_Ex(0, None, ctypes.byref(size))                                    # TBS_TCGLOG_SRTM_CURRENT
+        if size.value:
+            buf = (ctypes.c_ubyte * size.value)()
+            if not tbs.Tbsi_Get_TCG_Log_Ex(0, buf, ctypes.byref(size)):
+                facts["log"] = bytes(buf[:size.value])
+    finally:
+        tbs.Tbsip_Context_Close(ctx)
+    return facts
+
+
+def submit(tbs, ctx, cmd: bytes) -> bytes:
+    import ctypes
+    from ctypes import wintypes
+
+    res, size = (ctypes.c_ubyte * 4096)(), wintypes.UINT(4096)
+    rc = tbs.Tbsip_Submit_Command(ctx, 0, 200, (ctypes.c_ubyte * len(cmd)).from_buffer_copy(cmd), len(cmd), res, ctypes.byref(size))
+    if rc:
+        raise OSError(f"the TPM could not be read (0x{rc & 0xFFFFFFFF:08x})")
+    return bytes(res[:size.value])
+
+
+def read_pcrs(send) -> dict[int, bytes]:
+    """PCR 0 to 7 of the SHA-256 bank; {} if the bank is not in use. `send`: command bytes -> response bytes."""
+    got: dict[int, bytes] = {}
+    for _ in FIRMWARE_PCRS:                                 # the TPM answers with as many as fit, at most 8 per command
+        want = sum(1 << p for p in FIRMWARE_PCRS if p not in got)
+        if not want:
+            break
+        r = send(struct.pack(">HIIIHBBBB", 0x8001, 20, 0x17E, 1, 0x000B, 3, want, 0, 0))            # TPM2_PCR_Read, one selection: SHA-256
+        rc = struct.unpack_from(">I", r, 6)[0]
+        if rc & 0x80:                                       # the TPM rejects the hash algorithm or the selection: the bank is not there
+            return {}
+        if rc:                                              # failure mode, busy, testing: nothing is known about the bank
+            raise OSError(f"the TPM answered with error 0x{rc:x}; restart Windows and try again")
+        pos, order = 14, []
+        banks = struct.unpack_from(">I", r, pos)[0]
+        pos += 4
+        for _ in range(banks):
+            _, size = struct.unpack_from(">HB", r, pos)
+            bits = int.from_bytes(r[pos + 3:pos + 3 + size], "little")
+            order += [p for p in range(8 * size) if bits >> p & 1]
+            pos += 3 + size
+        count = struct.unpack_from(">I", r, pos)[0]
+        pos += 4
+        if not count:
+            break
+        for p in order[:count]:
+            n = struct.unpack_from(">H", r, pos)[0]
+            got[p] = r[pos + 2:pos + 2 + n]
+            pos += 2 + n
+    return got if len(got) == len(FIRMWARE_PCRS) else {}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--json", metavar="FILE", help="also write the result to this file")
+    a = ap.parse_args(argv)
+    if sys.platform != "win32":
+        print("This check runs on Windows. On an installed TGOS use: sudo tgos status", file=sys.stderr)
+        return 2
+    try:
+        result = assess(collect())
+    except OSError as exc:
+        print(f"This PC could not be read: {exc}", file=sys.stderr)
+        return 2
+    print("Is this PC ready for TGOS? (read-only check of the firmware and the TPM)\n")
+    for kind, what, text in result:
+        print(f"[{kind:^4}] {what}: {text}")
+    todo = [r for r in result if r[0] == FIX]
+    print()
+    if todo:
+        print(f"{len(todo)} point(s) to change first; see {GUIDE}.")
+        print('Before you change anything in firmware setup: if BitLocker or "Device encryption" is on in Windows, have its recovery key ready '
+              "(https://aka.ms/myrecoverykey). Windows may ask for it at the next start.")
+    else:
+        print("Nothing found that speaks against trying TGOS on this PC. That is no promise: only a start of TGOS itself shows whether it works here.")
+    if a.json:
+        Path(a.json).write_text(json.dumps([{"result": k, "item": w, "text": t} for k, w, t in result], indent=2) + "\n", encoding="utf-8")
+    return 1 if todo else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

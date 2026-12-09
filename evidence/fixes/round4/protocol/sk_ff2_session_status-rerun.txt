@@ -1,0 +1,18 @@
+== 2026-12-04T14:34:17Z TGOS_TREE=/srv/tgos-lab/snap/pre-r4-20261203  ekcert.py sha256 27cc1645aff3
+store: 53 anchors, 334 intermediates, 7 skipped
+--- control: ek_chain empty
+    HTTP 200 {"ek_certificate.ok": true}
+--- ek_chain = [P_TGL 00002004 issuing CA] (parses strictly)
+    HTTP 200 {"ek_certificate.ok": true}
+--- ek_chain = [OnDie CA CSME Intermediate CA] (hash-pinned genuine Intel cert)
+    HTTP 400 {"error": "error parsing asn1 value: ParseError { kind: ExtraData, location: [\"Certificate::tbs_cert\", \"TbsCertificate::signature_alg\"] }"}
+
+== 2026-12-04T14:34:18Z TGOS_TREE=/srv/tgos-lab/r4-protocol/tree  ekcert.py sha256 c5d398c44e5a
+store: 53 anchors, 334 intermediates, 0 skipped
+--- control: ek_chain empty
+    HTTP 200 {"ek_certificate.ok": true}
+--- ek_chain = [P_TGL 00002004 issuing CA] (parses strictly)
+    HTTP 200 {"ek_certificate.ok": true}
+--- ek_chain = [OnDie CA CSME Intermediate CA] (hash-pinned genuine Intel cert)
+    HTTP 200 {"ek_certificate.ok": true}
+

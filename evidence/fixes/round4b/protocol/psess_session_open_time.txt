@@ -1,0 +1,5 @@
+# run 2026-12-08T00:51:00Z inside tgos-lab; NEW service.py 72b306ea5af2f0fd, OLD 905b9d375047bdef
+/srv/tgos-lab/verifier/audit.jsonl: 89 sessions, 80 appraised; open for (s): {0: 57, 1: 23}; never appraised: 9; most open at once: 6
+/srv/tgos-lab/verifier-m6-physical/audit.jsonl: 2 sessions, 2 appraised; open for (s): {0: 2}; never appraised: 0; most open at once: 1
+/srv/tgos-lab/verifier-r3-protocol/audit.jsonl: 5 sessions, 5 appraised; open for (s): {0: 4, 1: 1}; never appraised: 0; most open at once: 1
+all: 87 appraised sessions, open time median 0 s, 95 % 1 s, max 1 s (resolution 1 s)

@@ -1,0 +1,134 @@
+################ localhost/tgos:dev2
+--- kargs.d
+kargs = [
+  "lockdown=integrity",
+  "module.sig_enforce=1",
+  "sysctl.kernel.kexec_load_disabled=1",
+  "intel_iommu=on",
+  "amd_iommu=force_isolation",
+  "iommu.passthrough=0",
+  "iommu.strict=1",
+  "efi=disable_early_pci_dma",
+  "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "sysctl.kernel.yama.ptrace_scope=1",
+  "sysctl.kernel.kptr_restrict=1",
+  "sysctl.kernel.dmesg_restrict=1",
+  "sysctl.kernel.unprivileged_bpf_disabled=1",
+  "sysctl.kernel.perf_event_paranoid=2",
+  "tgos.mode=protected",
+]
+match-architectures = ["x86_64"]
+--- every kernel-parameter word in the image scripts that K-6/IO-1 could count
+      4 /usr/libexec/bazzite-hardware-setup: acpi=strict
+      3 /usr/share/ublue-os/just/96-bazzite-anticheat.just: iommu=off
+      2 /usr/share/ublue-os/just/96-bazzite-anticheat.just: iommu=pt
+      2 /usr/share/ublue-os/just/96-bazzite-anticheat.just: iommu.passthrough=0
+      2 /usr/share/ublue-os/just/84-bazzite-virt.just: kvm.report_ignored_msrs=0
+      2 /usr/share/ublue-os/just/84-bazzite-virt.just: kvm.ignore_msrs=1
+      1 /usr/share/ublue-os/just/96-bazzite-anticheat.just: iommu=on
+      1 /usr/share/ublue-os/just/96-bazzite-anticheat.just: iommu.passthrough=1
+      1 /usr/share/ublue-os/docs/html/assets/external/unpkg.com/mermaid@11/dist/mermaid.min.js: ibt=
+      1 /usr/libexec/os-probes/mounted/efi/20microsoft: efi=
+      1 /usr/libexec/os-probes/mounted/efi/10elilo: efi=
+      1 /usr/libexec/os-probes/mounted/05efi: efi=
+      1 /usr/libexec/bazzite-hardware-setup: iommu=off
+--- rpm-ostree kargs --append / kargs in ublue scripts
+--append-if-missing="$(printf
+--append-if-missing="hid_apple.fnmode=2
+--append-if-missing="i915.enable_dc=$new_value
+--append-if-missing="kvm.ignore_msrs=1
+--append-if-missing="kvm.report_ignored_msrs=0
+--append-if-missing="pstore.backend=ramoops
+--append-if-missing="reserve_mem=64K:4096:ramoops
+--append-if-missing='pcie_aspm.policy=performance'
+--append-if-missing='pcie_aspm=off'
+--append-if-missing='pcie_port_pm=off'
+--append-if-missing=\
+--append-if-missing=acpi=strict
+--append-if-missing=amdgpu.dcdebugmask=0x410
+--append-if-missing=amdgpu.dcfeaturemask=0x402
+--append-if-missing=bluetooth.disable_ertm=1
+--append-if-missing=drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin
+--append-if-missing=intel_iommu=on'
+--append-if-missing=iommu.passthrough=0'
+--append-if-missing=lockdown=integrity'
+--append-if-missing=loglevel=0
+--append-if-missing=lsm=${LSMS},bpf'
+--append-if-missing=modprobe.blacklist=hid_uclogic
+--append-if-missing=modprobe.blacklist=iTCO_wdt
+--append-if-missing=modprobe.blacklist=sp5100_tco
+--append-if-missing=modprobe.blacklist=wacom
+--append-if-missing=module_blacklist=hid_sensor_hub
+--append-if-missing=nowatchdog
+--append-if-missing=pci=nommconf</code>
+--append-if-missing=plymouth.use-simpledrm=0
+--append-if-missing=sysctl.kernel.kexec_load_disabled=1'
+--append-if-missing=tsc=directsync
+--append-if-missing=video=eDP-1:panel_orientation=left_side_up
+################ localhost/tgos-nvidia:dev
+--- kargs.d
+kargs = [
+  "lockdown=integrity",
+  "module.sig_enforce=1",
+  "sysctl.kernel.kexec_load_disabled=1",
+  "intel_iommu=on",
+  "amd_iommu=force_isolation",
+  "iommu.passthrough=0",
+  "iommu.strict=1",
+  "efi=disable_early_pci_dma",
+  "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "sysctl.kernel.yama.ptrace_scope=1",
+  "sysctl.kernel.kptr_restrict=1",
+  "sysctl.kernel.dmesg_restrict=1",
+  "sysctl.kernel.unprivileged_bpf_disabled=1",
+  "sysctl.kernel.perf_event_paranoid=2",
+  "tgos.mode=protected",
+]
+match-architectures = ["x86_64"]
+--- every kernel-parameter word in the image scripts that K-6/IO-1 could count
+      4 /usr/libexec/bazzite-hardware-setup: acpi=strict
+      3 /usr/share/ublue-os/just/96-bazzite-anticheat.just: iommu=off
+      2 /usr/share/ublue-os/just/96-bazzite-anticheat.just: iommu=pt
+      2 /usr/share/ublue-os/just/96-bazzite-anticheat.just: iommu.passthrough=0
+      2 /usr/share/ublue-os/just/84-bazzite-virt.just: kvm.report_ignored_msrs=0
+      2 /usr/share/ublue-os/just/84-bazzite-virt.just: kvm.ignore_msrs=1
+      1 /usr/share/ublue-os/just/96-bazzite-anticheat.just: iommu=on
+      1 /usr/share/ublue-os/just/96-bazzite-anticheat.just: iommu.passthrough=1
+      1 /usr/share/ublue-os/docs/html/assets/external/unpkg.com/mermaid@11/dist/mermaid.min.js: ibt=
+      1 /usr/libexec/os-probes/mounted/efi/20microsoft: efi=
+      1 /usr/libexec/os-probes/mounted/efi/10elilo: efi=
+      1 /usr/libexec/os-probes/mounted/05efi: efi=
+      1 /usr/libexec/bazzite-hardware-setup: iommu=off
+--- rpm-ostree kargs --append / kargs in ublue scripts
+--append-if-missing="$(printf
+--append-if-missing="hid_apple.fnmode=2
+--append-if-missing="i915.enable_dc=$new_value
+--append-if-missing="kvm.ignore_msrs=1
+--append-if-missing="kvm.report_ignored_msrs=0
+--append-if-missing="pstore.backend=ramoops
+--append-if-missing="reserve_mem=64K:4096:ramoops
+--append-if-missing='pcie_aspm.policy=performance'
+--append-if-missing='pcie_aspm=off'
+--append-if-missing='pcie_port_pm=off'
+--append-if-missing=\
+--append-if-missing=acpi=strict
+--append-if-missing=amdgpu.dcdebugmask=0x410
+--append-if-missing=amdgpu.dcfeaturemask=0x402
+--append-if-missing=bluetooth.disable_ertm=1
+--append-if-missing=drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin
+--append-if-missing=intel_iommu=on'
+--append-if-missing=iommu.passthrough=0'
+--append-if-missing=lockdown=integrity'
+--append-if-missing=loglevel=0
+--append-if-missing=lsm=${LSMS},bpf'
+--append-if-missing=modprobe.blacklist=hid_uclogic
+--append-if-missing=modprobe.blacklist=iTCO_wdt
+--append-if-missing=modprobe.blacklist=sp5100_tco
+--append-if-missing=modprobe.blacklist=wacom
+--append-if-missing=module_blacklist=hid_sensor_hub
+--append-if-missing=nowatchdog
+--append-if-missing=pci=nommconf</code>
+--append-if-missing=plymouth.use-simpledrm=0
+--append-if-missing=sysctl.kernel.kexec_load_disabled=1'
+--append-if-missing=tsc=directsync
+--append-if-missing=video=eDP-1:panel_orientation=left_side_up

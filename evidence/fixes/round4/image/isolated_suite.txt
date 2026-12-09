@@ -1,0 +1,15 @@
+overlaid 26 files of the image engineer onto the snapshot:
+  Files /srv/tgos-lab/snap/pre-r4-20261203/image/build/build.sh and ./image/build/build.sh differ
+  Files /srv/tgos-lab/snap/pre-r4-20261203/image/files/usr/lib/systemd/system/tgos-protected-hardening.service and ./image/files/usr/lib/systemd/system/tgos-protected-hardening.service differ
+  Files /srv/tgos-lab/snap/pre-r4-20261203/image/files/usr/lib/systemd/system/tgos-protected-sysctl.service and ./image/files/usr/lib/systemd/system/tgos-protected-sysctl.service differ
+  Files /srv/tgos-lab/snap/pre-r4-20261203/image/files/usr/libexec/tgos/tgos-protected-hardening and ./image/files/usr/libexec/tgos/tgos-protected-hardening differ
+  Files /srv/tgos-lab/snap/pre-r4-20261203/image/files/usr/libexec/tgos/tgos-protected-sysctl and ./image/files/usr/libexec/tgos/tgos-protected-sysctl differ
+  Files /srv/tgos-lab/snap/pre-r4-20261203/image/README.md and ./image/README.md differ
+  Files /srv/tgos-lab/snap/pre-r4-20261203/src/tgos/bootentries.py and ./src/tgos/bootentries.py differ
+  Files /srv/tgos-lab/snap/pre-r4-20261203/src/tgos/mode.py and ./src/tgos/mode.py differ
+  Files /srv/tgos-lab/snap/pre-r4-20261203/tests/test_bootentries.py and ./tests/test_bootentries.py differ
+  Only in ./tests: test_image_runtime.py
+  Files /srv/tgos-lab/snap/pre-r4-20261203/tests/test_mode.py and ./tests/test_mode.py differ
+........................................................................ [ 90%]
+...................s.......................................              [100%]
+634 passed, 1 skipped in 10.69s

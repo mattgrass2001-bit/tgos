@@ -1,0 +1,22 @@
+# swtpm swtpm:host=127.0.0.1,port=39865 | verifier (enforce) http://127.0.0.1:41173 | verifier (report) http://127.0.0.1:45469
+
+## A: round-3 agent, AK under the EK, pinned key, verifier enforcing the qualifiedSigner
+   verdict=met_on_virtual_tpm failing=[] hardware_trust=virtual quote.ok=True qualifiedSigner matches=True enforced=True agent_check=authenticated
+   QN(AK) computed from tpm2_createek/createak outputs: 000bf9308626f9439e9fe6f596593124453f95ab227b7e9ce41fdfa8cba396616dd9
+   qualifiedSigner in the swtpm's TPMS_ATTEST       : 000bf9308626f9439e9fe6f596593124453f95ab227b7e9ce41fdfa8cba396616dd9 | equal: True
+
+## B: the same machine through the CLI without a pinned key
+   tgos attest (unpinned) -> rc=5; banner shown: True; latest.json authenticated=False agent_check=unauthenticated boot_id=e0ece4d5-7bfb-490d-904b-531794ec3497
+   tgos attest --verifier-key <verifier key> -> rc=3 (3 = met on a virtual TPM)
+
+## C: ROUND-2 agent (baseline src) against the round-3 enforcing verifier (wire compatibility)
+   round-2 agent -> rc=3; verdict=met_on_virtual_tpm failing=[] hardware_trust=virtual quote.ok=True qualifiedSigner matches=True enforced=True agent_check=authenticated
+   MB-3 present: True | platform basis: attester-reported
+
+## D: AK under a DIFFERENT parent (SRK, owner hierarchy) on the same swtpm
+   enforce: verdict=not_met failing=['TPM-1', 'MB-1', 'MB-2'] hardware_trust=untrusted quote.ok=False qualifiedSigner matches=False enforced=True agent_check=authenticated
+            quote problems: ["qualifiedSigner 000b141f7add0edbd6524b35817614568c55795d59dc11edad9acc284b996f46e480 is not the AK's qualified name 000b6d463b1d6681c19fed1c303509dba354b485ef3114d179bcfcad268ab7db0850 (AK as a child of the presented EK, TPM 2.0 Part 1)"]
+   report : verdict=met_on_virtual_tpm failing=[] hardware_trust=virtual quote.ok=True qualifiedSigner matches=False enforced=False agent_check=authenticated
+   QN(AK) predicted under the SRK (Part 1 formula): 000baa03645340219ce93270594acd00884528f6cbc1c82e97316e72b6b40a2bda6b
+   qualifiedSigner in the swtpm's TPMS_ATTEST      : 000baa03645340219ce93270594acd00884528f6cbc1c82e97316e72b6b40a2bda6b | equal: True
+   QN(AK) the verifier expects (child of the EK)  : 000b93c9b0c155eb8cfa9cbe1fae8e7c4e203070feefd7ade3a47d3b75a8ec4542f5

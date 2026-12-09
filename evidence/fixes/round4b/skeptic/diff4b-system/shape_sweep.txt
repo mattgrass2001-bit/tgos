@@ -1,0 +1,2 @@
+# 2026-12-08T04:41:16Z tree fix-complete; 591 literals, 14022 cases, N 1,500 and 12,000
+# done in 89 s; N2 cost over all cases: median 0.02 s, 99 % 0.03 s, max 0.04 s; 0 cases above the threshold; 0 errors

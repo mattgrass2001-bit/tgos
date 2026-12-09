@@ -1,0 +1,4 @@
+# 2026-12-04T15:31:59Z prover: full unit suite on the SHARED repo at the END of proving (tree hashes unchanged since start: yes)
+........................................................................ [ 93%]
+.............................................................            [100%]
+924 passed, 1 skipped in 56.86s

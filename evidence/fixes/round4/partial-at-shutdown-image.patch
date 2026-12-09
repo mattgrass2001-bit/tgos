@@ -1,0 +1,372 @@
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/image/build/build.sh repo/image/build/build.sh
+--- snap/pre-r4-20261203/image/build/build.sh	2026-12-03 22:46:17.662428900 -0600
++++ repo/image/build/build.sh	2026-12-03 23:39:58.761582600 -0600
+@@ -93,7 +93,7 @@
+ /usr/bin/tgos bootentries --help >/dev/null
+ /usr/bin/tgos mode --help >/dev/null
+ bash -n /usr/libexec/tgos/tgos-protected-hardening
+-for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/bin/tgos; do
++for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/bin/tgos; do
+   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
+ /usr/libexec/tgos/tgos-mode --bogus >/dev/null 2>&1 && { echo "tgos-mode accepted an unknown option" >&2; exit 1; }
+ python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.policy.wellknown import WellKnownKeys; print(len(WellKnownKeys.load().keys), "well-known keys")'
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/image/files/usr/lib/systemd/system/tgos-protected-hardening.service repo/image/files/usr/lib/systemd/system/tgos-protected-hardening.service
+--- snap/pre-r4-20261203/image/files/usr/lib/systemd/system/tgos-protected-hardening.service	2026-12-03 22:46:17.642928900 -0600
++++ repo/image/files/usr/lib/systemd/system/tgos-protected-hardening.service	2026-12-03 23:35:38.362609800 -0600
+@@ -13,7 +13,13 @@
+ Before=systemd-udevd.service auditd.service dm-event.service lvm2-monitor.service multipathd.service
+ Conflicts=shutdown.target
+ # Static unit: pulled in by /usr/lib/systemd/system/sysinit.target.wants/ (part of the immutable image), so
+-# `systemctl disable` cannot drop it (only a mask can, which the result file and the journal make visible).
++# `systemctl disable` cannot drop it. A mask can: `systemctl mask` (an /etc link that no PCR covers) or
++# systemd.mask=tgos-protected-hardening.service on the kernel command line. The unit then never runs: no result file
++# for this boot exists, nothing is logged by it, and PID 1 keeps CAP_SYS_RAWIO. The mask is not made visible by this
++# unit. It is detected by `tgos status` (PM-2, runtime basis: unit masked or failed, /run/tgos/protected-hardening.json
++# missing or from another boot_id, CAP_SYS_RAWIO still in PID 1's bounding set); a systemd.mask= on the measured
++# command line also fails K-6 in remote attestation. A remote verifier cannot see an /etc mask: it only gets the
++# attester-reported runtime facts, which can add a failure but never prove the lock.
+ 
+ [Service]
+ Type=oneshot
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/image/files/usr/lib/systemd/system/tgos-protected-sysctl.service repo/image/files/usr/lib/systemd/system/tgos-protected-sysctl.service
+--- snap/pre-r4-20261203/image/files/usr/lib/systemd/system/tgos-protected-sysctl.service	2026-12-03 22:46:17.653921600 -0600
++++ repo/image/files/usr/lib/systemd/system/tgos-protected-sysctl.service	2026-12-03 23:39:07.054690100 -0600
+@@ -6,6 +6,10 @@
+ ConditionKernelCommandLine=tgos.mode=protected
+ DefaultDependencies=no
+ After=systemd-sysctl.service
++# Restarting systemd-sysctl (Bazzite's `ujust reisub` does) re-applies sysctl.d; PartOf= restarts this unit with it,
++# ordered after it, so the measured values are restored again. The script also leaves the measured values in
++# /run/sysctl.d/99-tgos-protected.conf, which systemd-sysctl, `sysctl --system` and tuned read themselves.
++PartOf=systemd-sysctl.service
+ Before=sysinit.target shutdown.target systemd-user-sessions.service
+ Conflicts=shutdown.target
+ 
+@@ -13,10 +17,13 @@
+ Type=oneshot
+ RemainAfterExit=yes
+ ExecStart=/usr/libexec/tgos/tgos-protected-sysctl
+-RuntimeDirectory=tgos
++# /run/tgos for the result file; /run/sysctl.d for the drop-in. systemd creates both if needed (with the SELinux
++# label file_contexts gives them: system_conf_t for /run/sysctl.d, which systemd-sysctl reads) and makes them the
++# only writable places below /run for this unit. Preserve: never removed when the unit stops or restarts.
++RuntimeDirectory=tgos sysctl.d
+ RuntimeDirectoryMode=0755
+ RuntimeDirectoryPreserve=yes
+-# Writes /proc/sys only (so no ProtectKernelTunables=, which would make it read-only); nothing else.
++# Writes /proc/sys (so no ProtectKernelTunables=, which would make it read-only) and the two directories above.
+ ProtectSystem=strict
+ ProtectHome=yes
+ ProtectKernelModules=yes
+@@ -26,4 +33,3 @@
+ NoNewPrivileges=yes
+ # Raising kernel.yama.ptrace_scope needs CAP_SYS_PTRACE; the other measured sysctls need CAP_SYS_ADMIN.
+ CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_PTRACE
+-
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/image/files/usr/libexec/tgos/tgos-protected-hardening repo/image/files/usr/libexec/tgos/tgos-protected-hardening
+--- snap/pre-r4-20261203/image/files/usr/libexec/tgos/tgos-protected-hardening	2026-12-03 22:46:17.615407600 -0600
++++ repo/image/files/usr/libexec/tgos/tgos-protected-hardening	2026-12-03 23:43:41.758283700 -0600
+@@ -18,7 +18,11 @@
+ #    controllers do not use CAP_SYS_RAWIO (they run unprivileged). General (developer) mode keeps stock behaviour.
+ # 2. dev.tty.ldisc_autoload=0: unprivileged users can no longer auto-load TTY line-discipline modules.
+ #
+-# Never touches firmware state, boot entries or persistent files. Results: journal + /run/tgos/protected-hardening.json.
++# Never touches firmware state, boot entries or persistent files. Results: journal + /run/tgos/protected-hardening.json
++# (schema tgos-protected-hardening/2; since round 4 also "boot_id" = /proc/sys/kernel/random/boot_id of the boot that
++# wrote it, and "rawio_holders" = [{"pid", "comm", "starttime"}] of the processes that predate the drop and still had
++# CAP_SYS_RAWIO in their bounding set when it ran, e.g. plymouthd from the initrd). `tgos status` (PM-2) reads it: a
++# file from another boot, a missing file (unit masked or never run) or a holder that is still alive fails PM-2.
+ set -uo pipefail
+ 
+ STATE_DIR=/run/tgos
+@@ -106,15 +110,23 @@
+ # --- processes that predate the drop and still hold CAP_SYS_RAWIO in their bounding set ----------------------
+ # (kernel threads excluded). Expected: none that can run administrator-chosen programs - udev, audit, LVM and
+ # everything after sysinit.target are ordered after this unit; early daemons such as journald have their own
+-# restricted bounding sets. Reported, not killed.
++# restricted bounding sets. Seen in practice: plymouthd, started in the initrd, which exits when the boot splash
++# ends (L4, evidence/M5/tgos-dev-protected.txt). Reported, not killed: the result file lists them ("rawio_holders",
++# with the start time so a reused PID is not mistaken for them) and `tgos status` (PM-2) fails while one is still
++# alive, because root could ptrace it and use its CAP_SYS_RAWIO. comm is reduced to printable characters (a process
++# chooses its own comm; it must not be able to forge a line of this list).
+ holders=()
+ for p in /proc/[0-9]*; do
+   pid="${p##*/}"
+   [[ -e "$p/exe" ]] || continue                                   # kernel thread
+   grep -qs "/$UNIT\$" "$p/cgroup" && continue                        # this unit's own processes
+   b="$(capbnd "$pid")"; has_rawio "$b" || continue
+-  holders+=("$pid:$(cat "$p/comm" 2>/dev/null)")
++  comm="$(head -c 64 "$p/comm" 2>/dev/null | tr -d '\n' | tr -c '[:print:]' '?')"
++  st="$(tr -d '\n' <"$p/stat" 2>/dev/null | sed -E 's/^.*\) //' | cut -d' ' -f20)"   # field 22 (starttime)
++  [[ "$st" =~ ^[0-9]+$ ]] || st=""
++  holders+=("$pid:$st:$comm")
+ done
++boot_id="$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)"
+ 
+ # --- 2. sysctl ---------------------------------------------------------------------------------------------------
+ ldisc="unavailable"
+@@ -137,13 +149,22 @@
+ result=ok; (( ${#problems[@]} == 0 )) || result=degraded
+ python3 -I - "$OUT" "$result" "$bnd_before" "$bnd_after" "$reexec" "$pid1_rawio" "$umh" "$umh_rawio" "$st_capbnd" \
+   "$st_rawio" "$st_write" "$groups" "$ldisc" "$(printf '%s\n' "${types[@]}")" "$(printf '%s\n' "${identity[@]}")" \
+-  "$(printf '%s\n' "${holders[@]}")" "$(printf '%s\n' "${problems[@]}")" <<'PY'
++  "$(printf '%s\n' "${holders[@]}")" "$(printf '%s\n' "${problems[@]}")" "$boot_id" <<'PY'
+ import json, os, sys, time
+ (out, result, bnd_before, bnd_after, reexec, pid1_rawio, umh, umh_rawio, st_capbnd, st_rawio, st_write, groups, ldisc,
+- types, ident, holders, problems) = sys.argv[1:18]
++ types, ident, holders, problems, boot_id) = sys.argv[1:19]
+ lines = lambda s: [x for x in s.splitlines() if x]
++rawio_holders = []
++for h in lines(holders):                       # "pid:starttime:comm" (comm last: it may contain ':')
++    pid, start, comm = h.split(":", 2)
++    rawio_holders.append({"pid": int(pid), "comm": comm, "starttime": int(start) if start.isdigit() else None})
+ doc = {
+     "schema": "tgos-protected-hardening/2", "time": int(time.time()), "result": result,
++    # the boot this file describes (/run is per boot; a reader compares it with its own boot_id)
++    "boot_id": boot_id.strip() or None,
++    # processes started before the CAP_SYS_RAWIO drop that still had it in their bounding set when the drop ran
++    # (starttime: field 22 of /proc/PID/stat, clock ticks since boot)
++    "rawio_holders": rawio_holders,
+     "iommu_type_lock": {
+         "mechanism": "CAP_SYS_RAWIO removed from PID 1's capability bounding set (systemd CapabilityBoundingSet= "
+                      "drop-in in /run + daemon-reexec); the kernel requires CAP_SYS_RAWIO to change an IOMMU group's type",
+@@ -153,7 +174,7 @@
+         "usermodehelper_has_cap_sys_rawio": umh_rawio,
+         "self_test": {"new_process_capbnd": st_capbnd, "new_process_has_cap_sys_rawio": st_rawio,
+                       "iommu_type_write": st_write},
+-        "earlier_processes_with_cap_sys_rawio": lines(holders),
++        "earlier_processes_with_cap_sys_rawio": [f"{h['pid']}:{h['comm']}" for h in rawio_holders],
+     },
+     "dev.tty.ldisc_autoload": ldisc,
+     "iommu_groups": int(groups), "iommu_group_types": sorted(set(lines(types))), "identity_groups": lines(ident),
+@@ -166,7 +187,7 @@
+ os.replace(tmp, out)
+ PY
+ 
+-(( ${#holders[@]} == 0 )) || log 5 "started before the bounding-set drop and still holding CAP_SYS_RAWIO: ${holders[*]}"
++(( ${#holders[@]} == 0 )) || log 5 "started before the bounding-set drop and still holding CAP_SYS_RAWIO (pid:starttime:comm, recorded in $OUT; tgos status fails PM-2 while one is alive): ${holders[*]}"
+ if [[ $result == ok ]]; then
+   log 6 "IOMMU domain type lock active: CAP_SYS_RAWIO dropped from PID 1's bounding set (CapBnd $bnd_before -> $bnd_after), self-test: ${st_write}; $groups IOMMU groups ($(printf '%s\n' "${types[@]}" | sort -u | tr '\n' ' ')); dev.tty.ldisc_autoload=$ldisc"
+   exit 0
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/image/files/usr/libexec/tgos/tgos-protected-sysctl repo/image/files/usr/libexec/tgos/tgos-protected-sysctl
+--- snap/pre-r4-20261203/image/files/usr/libexec/tgos/tgos-protected-sysctl	2026-12-03 22:46:17.619417700 -0600
++++ repo/image/files/usr/libexec/tgos/tgos-protected-sysctl	2026-12-03 23:44:04.493287400 -0600
+@@ -5,13 +5,34 @@
+ (fs/proc/proc_sysctl.c process_sysctl_arg). systemd-sysctl then applies /usr/lib/sysctl.d, which may set the same
+ keys again: Fedora's yama-ptrace-enable package (installed by Bazzite) ships 10-default-yama-scope.conf with
+ kernel.yama.ptrace_scope = 0, silently lowering the measured ptrace_scope=1 (found in M5 on tgos-dev). In Protected
+-Gaming Mode the measured value is what a verifier was told, so this unit re-applies every sysctl.* parameter of
+-/proc/cmdline, in command-line order (the last occurrence wins, as in the kernel), after systemd-sysctl, and records
+-what it restored. Only keys that appear on the measured command line are touched; General mode is left alone.
+-Results: journal + /run/tgos/protected-sysctl.json (read by the dashboard and `tgos status`).
++Gaming Mode the measured value is what a verifier was told, so on protected boots this unit:
++
++1. re-applies every sysctl.* parameter of /proc/cmdline, in command-line order (the last occurrence wins, as in the
++   kernel), after systemd-sysctl, and records what it restored;
++2. writes the values now in force to /run/sysctl.d/99-tgos-protected.conf. Every later re-application of the
++   sysctl.d directories then restores the measured values instead of the distribution's: `systemctl restart
++   systemd-sysctl` (Bazzite's `ujust reisub` runs it), `sysctl --system`, tuned's reapply_sysctl. systemd-sysctl and
++   procps sort the files of all sysctl.d directories by file name and a later file wins; this name sorts after the
++   distribution's files and after /etc/sysctl.d/99-sysctl.conf. Entries carry sysctl.d's '-' prefix (a value that
++   can no longer be set, e.g. ptrace_scope raised to 3, is skipped instead of failing systemd-sysctl.service). An
++   administrator's own file that sorts later, or /etc/sysctl.conf under `sysctl --system`, still wins: that is drift
++   after boot, which `tgos status` reports. /run is per boot, so a General mode boot never sees this file;
++3. runs again whenever systemd-sysctl.service is restarted (PartOf= in the unit) and then repeats 1 and 2.
++
++Only keys that appear on the measured command line are touched; General mode is left alone. A target is used only if
++it resolves below /proc/sys AND is a procfs sysctl file: the kernel looks the name up below its own internal proc
++mount, so `sysctl..run.x` (an absolute remainder) or a file of a filesystem mounted below /proc/sys
++(fs/binfmt_misc/register) is something the kernel never writes; such words are refused and reported as errors.
++Values are compared token by token (the kernel prints multi-value sysctls tab-separated).
++
++Results: journal + /run/tgos/protected-sysctl.json: schema tgos-protected-sysctl/1, "boot_id" (the boot that wrote
++it), "applied" [{sysctl, measured, before, after}], "errors", "sysctl_d" (the drop-in) and "result". The file is the
++record of what this unit did; `tgos status` judges drift after boot itself, from the measured command line and the
++running values (PM-2, K-9).
+ """
+ import json
+ import os
++import re
+ import sys
+ import time
+ from pathlib import Path
+@@ -20,56 +41,145 @@
+ 
+ from tgos.policy import cmdline as kcmd  # noqa: E402
+ 
++PROC_SYS = Path("/proc/sys")
+ OUT = Path("/run/tgos/protected-sysctl.json")
++DROPIN = Path("/run/sysctl.d/99-tgos-protected.conf")
++BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
++# A key that sysctl.d(5) reads exactly as written: no leading '-' (ignore-failure prefix) or comment character, no
++# glob characters, no whitespace or '='.
++_DROPIN_KEY = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.:@+,-]*")
+ 
+ 
+ def log(prio: int, msg: str) -> None:
+     print(f"<{prio}>{msg}", flush=True)
+ 
+ 
+-def main() -> int:
+-    cmd = kcmd.parse(Path("/proc/cmdline").read_bytes())
+-    doc = {"schema": "tgos-protected-sysctl/1", "time": int(time.time()), "applied": [], "errors": [], "result": "ok"}
++def same_value(a: str, b: str) -> bool:
++    return a.split() == b.split()
++
++
++def in_force(item: dict) -> bool:
++    return "error" not in item and same_value(item["after"], item["measured"])
++
++
++def target_for(path: str, proc_sys: Path = PROC_SYS) -> tuple[Path | None, str]:
++    """(file, "") for sysctl_path() output that names a procfs sysctl file below `proc_sys`; (None, reason) if the
++    target must not be used. A target that does not exist is returned as is (reading it then reports that)."""
++    f = proc_sys / path
++    try:
++        root = proc_sys.resolve()
++        resolved = f.resolve()
++    except (OSError, RuntimeError) as exc:
++        return None, f"cannot resolve {f}: {exc}"
++    if resolved == root or not resolved.is_relative_to(root):
++        return None, (f"refused: the target resolves to {resolved}, outside {root} (the kernel looks sysctl names up "
++                      "below its own /proc/sys only)")
++    try:
++        if resolved.stat().st_dev != root.stat().st_dev:
++            return None, (f"refused: {resolved} is not a procfs sysctl file (another filesystem is mounted below "
++                          f"{root}; the kernel's own proc mount does not have it)")
++    except FileNotFoundError:
++        pass
++    except OSError as exc:
++        return None, f"cannot stat {resolved}: {exc}"
++    return resolved, ""
++
++
++def apply(cmd, proc_sys: Path = PROC_SYS) -> list[dict]:
++    """Re-apply the measured sysctl.* parameters of `cmd` (a KernelCmdline). One item per occurrence, in command-line
++    order: {sysctl, measured, before, after}, or {sysctl, measured, error} if it could not be applied."""
++    items = []
++    for key, value in cmd.params:
++        path = kcmd.sysctl_path(key)
++        if path is None or value is None:
++            continue
++        item = {"sysctl": path.replace("/", "."), "measured": value}
++        items.append(item)
++        f, why = target_for(path, proc_sys)
++        if f is None:
++            item["error"] = why
++            log(3, f"measured {key}={value}: {why}")
++            continue
++        try:
++            before = f.read_text().strip()
++            if not same_value(before, value):
++                f.write_text(value + "\n")
++            after = f.read_text().strip()
++        except OSError as exc:
++            item["error"] = str(exc)
++            log(3, f"could not apply measured {item['sysctl']}={value}: {exc}")
++            continue
++        item.update(before=before, after=after)
++        if not same_value(before, value):
++            log(4 if same_value(after, value) else 3,
++                f"{item['sysctl']}: runtime value {before} (set after boot, e.g. by sysctl.d) "
++                f"{'restored to' if same_value(after, value) else 'could NOT be restored to'} the measured {value}")
++    return items
++
++
++def dropin_entries(items: list[dict]) -> list[tuple[str, str]]:
++    """(key, value) for the drop-in: per key the LAST measured occurrence (the kernel's rule), only if it is in
++    force and can be written into sysctl.d syntax unchanged."""
++    last: dict[str, dict] = {}
++    for item in items:
++        last[item["sysctl"]] = item
++    return [(k, i["measured"]) for k, i in last.items()
++            if in_force(i) and _DROPIN_KEY.fullmatch(k) and i["measured"].strip()
++            and not any(c in i["measured"] for c in "\r\n")]
++
++
++def write_dropin(entries: list[tuple[str, str]], dropin: Path = DROPIN) -> dict:
++    info = {"path": str(dropin), "written": False, "keys": [k for k, _ in entries], "error": None}
++    text = ("# Written by tgos-protected-sysctl.service on a Protected Gaming Mode boot (/run: this boot only).\n"
++            "# The measured sysctl.* kernel parameters of this boot. This file sorts after the distribution's sysctl.d\n"
++            "# files, so systemd-sysctl, `sysctl --system` and tuned re-apply these values. '-': skip a value that can\n"
++            "# no longer be set instead of failing.\n"
++            + "".join(f"-{k} = {v}\n" for k, v in entries))
++    try:
++        dropin.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
++        tmp = dropin.with_name("." + dropin.name + ".tmp")
++        tmp.write_text(text)
++        os.chmod(tmp, 0o644)
++        os.replace(tmp, dropin)
++        info["written"] = True
++    except OSError as exc:
++        info["error"] = str(exc)
++    return info
++
++
++def main(cmdline_path: Path = Path("/proc/cmdline"), proc_sys: Path = PROC_SYS, out: Path = OUT,
++         dropin: Path = DROPIN, boot_id_path: Path = BOOT_ID) -> int:
++    cmd = kcmd.parse(cmdline_path.read_bytes())
++    try:
++        boot_id = boot_id_path.read_text().strip() or None
++    except OSError:
++        boot_id = None
++    doc = {"schema": "tgos-protected-sysctl/1", "time": int(time.time()), "boot_id": boot_id, "applied": [],
++           "errors": [], "sysctl_d": None, "result": "ok"}
+     if (cmd.last("tgos.mode") or "") != "protected":
+         log(5, "not a Protected Gaming Mode boot (tgos.mode is not 'protected'): nothing to do")
+         doc["result"] = "not-protected"
+     else:
+-        for key, value in cmd.params:
+-            path = kcmd.sysctl_path(key)
+-            if path is None or value is None:
+-                continue
+-            f = Path("/proc/sys") / path
+-            item = {"sysctl": path.replace("/", "."), "measured": value}
+-            try:
+-                before = f.read_text().strip()
+-                if before != value:
+-                    f.write_text(value + "\n")
+-                after = f.read_text().strip()
+-            except OSError as exc:
+-                item["error"] = str(exc)
+-                doc["errors"].append(item)
+-                log(3, f"could not apply measured {item['sysctl']}={value}: {exc}")
+-                continue
+-            item.update(before=before, after=after)
+-            doc["applied"].append(item)
+-            if before != value:
+-                log(4 if after == value else 3,
+-                    f"{item['sysctl']}: runtime value {before} (set after boot, e.g. by sysctl.d) "
+-                    f"{'restored to' if after == value else 'could NOT be restored to'} the measured {value}")
+-            if after != value:
+-                doc["errors"].append(item)
+-        doc["result"] = "ok" if not doc["errors"] else "error"
++        items = apply(cmd, proc_sys)
++        doc["applied"] = [i for i in items if "error" not in i]
++        doc["errors"] = [i for i in items if not in_force(i)]
++        doc["sysctl_d"] = write_dropin(dropin_entries(items), dropin)
++        if not doc["sysctl_d"]["written"]:
++            log(3, f"could not write {dropin}: {doc['sysctl_d']['error']} (a later systemd-sysctl run would restore "
++                   "the distribution's values)")
++        doc["result"] = "ok" if not doc["errors"] and doc["sysctl_d"]["written"] else "error"
+         log(6 if doc["result"] == "ok" else 3,
+-            f"measured sysctl parameters in force: {len(doc['applied']) - len(doc['errors'])} of "
+-            f"{len(doc['applied'])} ({', '.join(i['sysctl'] + '=' + i.get('after', '?') for i in doc['applied'])})")
++            f"measured sysctl parameters in force: {sum(1 for i in items if in_force(i))} of {len(items)} "
++            f"({', '.join(i['sysctl'] + '=' + i.get('after', '?') for i in items)}); {dropin}: "
++            f"{'written' if doc['sysctl_d']['written'] else 'NOT written'} ({len(doc['sysctl_d']['keys'])} keys)")
+     try:
+-        OUT.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+-        tmp = OUT.with_suffix(".tmp")
++        out.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
++        tmp = out.with_suffix(".tmp")
+         tmp.write_text(json.dumps(doc, indent=2))
+         os.chmod(tmp, 0o644)
+-        os.replace(tmp, OUT)
++        os.replace(tmp, out)
+     except OSError as exc:
+-        log(4, f"could not write {OUT}: {exc}")
++        log(4, f"could not write {out}: {exc}")
+     return 1 if doc["result"] == "error" else 0
+ 
+ 

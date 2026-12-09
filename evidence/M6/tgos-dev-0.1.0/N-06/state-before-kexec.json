@@ -1,0 +1,20 @@
+{
+  "boot_id": "3e53e3ed-41cd-4cc9-ab9a-cf202f8ff6f4",
+  "uptime_s": "12.20 28.72",
+  "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 tgos.mode=general",
+  "lockdown": "[none] integrity confidentiality",
+  "kexec_load_disabled": "0",
+  "tpm_present": true,
+  "eventlog_present": true,
+  "eventlog_bytes": 52654,
+  "eventlog_sha256": "af19318edd24389b02d52db7798c5b7d605b9b24746115e73643b355c8937527",
+  "pcr_sha256": {
+    "0": "b5484d821fc2027c4095e7f25d652022235eb89dfb129c7313be48bbd1c77097",
+    "4": "cb30fd50011e18ada535dd7fecdd4430d2a1a118b0f13320b18fcacf173a3a04",
+    "7": "eadc303c7bee3566320dd530ad024021bb1ec2f2e36aa58af97b23253cd853a8",
+    "8": "7deba17a382da708b3ae8137660b88382a3ea4d218ac015c16ddec3686fc8814",
+    "9": "b115b02e51461f782201cdd2fd3905d1f3e7802086ee7745f82807d3feb0f9c9",
+    "14": "6efb67fefae23cc6e3ea40ee49f4eff5786fb8b0f97d5aeff0075c814b46577f"
+  },
+  "kexec_loaded": "0"
+}

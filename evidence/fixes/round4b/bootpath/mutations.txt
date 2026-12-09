@@ -1,0 +1,33 @@
+unmutated: rc=0 227 passed in 2.72s
+killed   M1: MokPolicy with any digest: test_m1_anything_else_in_pcr14_stays_rejected[undefined policy bit]
+killed   M1: undefined policy bits accepted: test_m1_anything_else_in_pcr14_stays_rejected[undefined policy bit]
+killed   M1: MokPolicy from any shim build: test_m1_only_a_shim_build_that_logs_mokpolicy_there_may_log_it[None]
+killed   M1: MokPolicy without an allowlisted shim: test_m1_only_a_shim_build_that_logs_mokpolicy_there_may_log_it[None]
+killed   M1: not the order, only the presence in pcr14_log: test_m1_only_a_shim_build_that_logs_mokpolicy_there_may_log_it[order2]
+killed   M1: MokSBState only by its PCR 14 label (not PCR 7): test_m1_disabled_image_validation_cannot_hide_behind_mokpolicy
+killed   M1: MokPolicy never accepted (pre-round-4b): test_m1_genuine_mokpolicy_boot_is_accepted
+killed   M1: any number of MokPolicy events: test_m1_anything_else_in_pcr14_stays_rejected[MokPolicy twice]
+killed   M1: MokPolicy in place of MokListTrusted accepted: test_m1_mokpolicy_in_place_of_moklisttrusted_is_rejected_and_explained
+killed   M1: no remediation for a rejected MokPolicy: test_m1_mokpolicy_in_place_of_moklisttrusted_is_rejected_and_explained
+killed   M1: loader accepts malformed pcr14_log: test_m1_malformed_log_orders_are_rejected_by_the_loader[MokList]
+killed   M1: loader accepts two orders for one build: test_m1_conflicting_log_orders_and_changed_binaries_are_noticed
+killed   M1: verify does not re-read the binary's table: test_m1_conflicting_log_orders_and_changed_binaries_are_noticed
+killed   M1: the tool reads the flags of the wrong member: test_m1_the_log_order_is_read_from_the_shim_binary
+killed   DV-R02: ecdh_init unknown again: test_dvr02_the_tables_name_real_initcalls_only
+killed   DV-R02: crypto_sha256_mod_init unknown again: test_dvr02_the_tables_name_real_initcalls_only
+killed   DV-R02: cryptomgr_init unknown again: test_dvr02_the_tables_name_real_initcalls_only
+killed   DV-R02: printk_late_init unknown again: test_dvr02_every_measured_sysctl_has_its_registering_initcall
+killed   DV-R02: ir_dev_scope_init unknown again: test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified[drivers/iommu and pci-dma (EAC-5)]
+killed   DV-R02: init_trampolines unknown again: test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified[BPF (EAC-8)]
+killed   DV-R02: no separate list of security-relevant findings: test_dvr02_every_measured_sysctl_has_its_registering_initcall
+killed   DV-R02: nothing but IMA/TPM names reported in a mixed list: test_dvr02_mixed_lists_report_every_kind_and_harmless_ones_stay_harmless
+killed   DV-R02: a sysctl without its registrar: test_dvr02_every_measured_sysctl_has_its_registering_initcall
+killed   DV-R02: the finding does not name the lost sysctl: test_dvr02_every_measured_sysctl_has_its_registering_initcall
+killed   DV-R02: the CVE-2026-31431 mitigations fail again: test_dvr02_the_copy_fail_mitigations_are_harmless_on_every_line[algif_aead_init]
+killed   DV-R02: an over-long line is judged in full: test_dvr02_a_crafted_line_costs_bounded_time_and_text[one parameter, 60,000 distinct names]
+killed   DV-R02: every name is spelled out: test_dvr02_every_word_the_kernel_keeps_is_judged
+killed   IMA mem: instance dict again: test_parsed_ima_entries_are_compact_and_say_the_same
+killed   IMA mem: one template string per entry again: test_parsed_ima_entries_are_compact_and_say_the_same
+killed   IMA mem: fields of a legacy entry split like the others: test_legacy_ima_entries_keep_their_fields
+killed   DS-2: the suite's loader writes bytecode: test_loading_the_script_leaves_no_bytecode_in_image_files
+31 mutations, 0 survived

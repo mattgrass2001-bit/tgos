@@ -1,0 +1,127 @@
+== 2026-12-07T22:24:39-06:00 other VMs running: 
+[lab 22:24:39] created VM fix4b-sk4bp at /srv/tgos-lab/vms/fix4b-sk4bp (ssh port 2226)
+[lab 22:25:04] ssh is up after ~9s
+systemd-262.2-1.fc45.x86_64 systemd-container-262.2-1.fc45.x86_64 kernel-core-7.2.11-300.fc45.x86_64 NetworkManager-1.58.1-3.fc45.x86_64 selinux-policy-targeted-45.23-1.fc45.noarch 
+Enforcing
+/usr/lib/systemd/system-generators/systemd-import-generator
+-rw-r--r--. 1 root root 10240 Dec  8 04:25 /var/tmp/x.tar
+copy for the HTTP server: 10240 bytes
+[lab 22:25:36] ssh is up after ~6s
+
+== 22:25:36 control: (no extra word)
+[    0.047331] mem auto-init: stack:all(zero), heap alloc:on, heap free:off
+[    0.220376] DMAR-IR: Queued invalidation will be enabled to support x2apic and Intr-remapping.
+[    0.223728] DMAR-IR: Enabled IRQ remapping in x2apic mode
+[    0.224492] x2apic enabled
+[    0.224925] APIC: Switched APIC routing to: cluster x2apic
+[    0.281407] smp: Brought up 1 node, 2 CPUs
+[    0.429558] iommu: Default domain type: Translated (set via kernel command line)
+[    0.615072] DMAR: Intel(R) Virtualization Technology for Directed I/O
+  IOMMU group types:  6 DMA;
+
+== 22:26:01 noapic: noapic
+[    0.046953] mem auto-init: stack:all(zero), heap alloc:on, heap free:off
+[    0.214146] Not enabling interrupt remapping due to skipped IO-APIC setup
+[    0.266647] smp: Brought up 1 node, 2 CPUs
+[    0.414578] iommu: Default domain type: Translated (set via kernel command line)
+[    0.603254] DMAR: Intel(R) Virtualization Technology for Directed I/O
+  IOMMU group types:  6 DMA;
+
+== 22:26:26 page_poison: page_poison=1
+[    0.044348] mem auto-init: CONFIG_PAGE_POISONING is on, will take precedence over init_on_alloc and init_on_free
+[    0.045066] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    1.223664] DMAR-IR: Queued invalidation will be enabled to support x2apic and Intr-remapping.
+[    1.226403] DMAR-IR: Enabled IRQ remapping in x2apic mode
+[    1.227112] x2apic enabled
+[    1.227579] APIC: Switched APIC routing to: cluster x2apic
+[    1.286635] smp: Brought up 1 node, 2 CPUs
+[    1.435931] iommu: Default domain type: Translated (set via kernel command line)
+[    1.620564] DMAR: Intel(R) Virtualization Technology for Directed I/O
+  IOMMU group types:  6 DMA;
+
+== 22:26:51 pull-file: systemd.pull=tar,sysext,verify=no,runtime=yes:x:file:///var/tmp/x.tar
+  ordering cycles in this boot:
+  systemd-import@run-extensions-x.service loaded failed failed Download of file:///var/tmp/x.tar
+systemd-import@run-extensions-x.service exit-code 1 
+  importd says: Method call failed: Connection reset by peer|systemd-import@run-extensions-x.service: Main process exited, code=exited, status=1/FAILURE|systemd-import@run-extensions-x.service: Failed with result 'exit-code'.|Failed to start systemd-import@run-extensions-x.service - Download of file:///var/tmp/x.tar.|
+  extensions on disk: /run/extensions:  /var/lib/extensions: 
+  sysext status: /opt - -
+  sysext status: /usr - -
+  /usr/libexec/tgos/tgos-protected-hardening: ORIGINAL enforcement script of the image
+
+== 22:27:15 pull-http-1: systemd.pull=tar,sysext,verify=no,runtime=yes:x:http://10.0.2.2:8092/x.tar
+  no ssh within 200s; serial console:
+[    0.259220] DMAR-IR: Queued invalidation will be enabled to support x2apic and Intr-remapping.
+[    0.261768] DMAR-IR: Enabled IRQ remapping in x2apic mode
+[    0.739349] DMAR: Intel(R) Virtualization Technology for Directed I/O
+[ SKIP ] Ordering cycle found, skipping imports.target
+[    5.288310] systemd[1]: Created slice system-systemd\x2dimport.slice - Slice /system/systemd-import.
+[  OK  ] Created slice system-systemd\x2dimice - Slice /system/systemd-import.
+[  OK  ] Listening on systemd-importd.sockeDisk Image Download Service Socket.
+         Starting systemd-import@run-extensad of http://10.0.2.2:8092/x.tar...
+         Starting systemd-importd.service - Disk Image Download Service...
+[  OK  ] Started systemd-importd.service - Disk Image Download Service.
+[FAILED] Failed to start systemd-import@runload of http://10.0.2.2:8092/x.tar.
+See 'systemctl status systemd-import@run-extensions-x.service' for details.
+fix4b-sk4bp login: [   40.101073] kauditd_printk_skb: 61 callbacks suppressed
+[   40.101078] audit: type=1131 audit(1796704080.731:76): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-importd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? termin
+[   63.812652] clocksource: Watchdog               kvm-clock interval:             4469ns
+[   63.813986] clocksource: Clocksource                  tsc interval:             4321ns
+[   63.814839] tsc: Marking TSC unstable due to clocksource watchdog
+[lab 22:36:37] ssh is up after ~6s
+  requests the HTTP server saw: 0: 
+
+== 22:36:37 pull-http-2: systemd.pull=tar,sysext,verify=no,runtime=yes:x:http://10.0.2.2:8092/x.tar
+  ordering cycles in this boot:
+basic.target: Found ordering cycle: systemd-pcrphase-sysinit.service/start after sysinit.target/start after systemd-update-done.service/start after ldconfig.service/start after systemd-tmpfiles-setup.service/start after systemd-sy
+basic.target: Job systemd-pcrphase-sysinit.service/start deleted to break ordering cycle starting with basic.target/start
+basic.target: Found ordering cycle: rpmdb-rebuild.service/start after sysinit.target/start after systemd-update-done.service/start after ldconfig.service/start after systemd-tmpfiles-setup.service/start after systemd-sysext.servic
+basic.target: Job rpmdb-rebuild.service/start deleted to break ordering cycle starting with basic.target/start
+basic.target: Found ordering cycle: sockets.target/start after sssd-kcm.socket/start after sysinit.target/start after systemd-update-done.service/start after ldconfig.service/start after systemd-tmpfiles-setup.service/start after 
+basic.target: Job sockets.target/start deleted to break ordering cycle starting with basic.target/start
+NetworkManager.service: Found ordering cycle: sysinit.target/start after systemd-update-done.service/start after ldconfig.service/start after systemd-tmpfiles-setup.service/start after systemd-sysext.service/start after systemd-im
+NetworkManager.service: Job systemd-update-done.service/start deleted to break ordering cycle starting with NetworkManager.service/start
+  systemd-import@run-extensions-x.service loaded failed failed Download of http://10.0.2.2:8092/x.tar
+systemd-import@run-extensions-x.service exit-code 1 
+  importd says: Method call failed: io.systemd.Import.TransferFailed|systemd-import@run-extensions-x.service: Main process exited, code=exited, status=1/FAILURE|systemd-import@run-extensions-x.service: Failed with result 'exit-code'.|Failed to start systemd-import@run-extensions-x.service - Download of http://10.0.2.2:8092/x.tar.|
+  extensions on disk: /run/extensions:  /var/lib/extensions: 
+  sysext status: /opt - -
+  sysext status: /usr - -
+  /usr/libexec/tgos/tgos-protected-hardening: ORIGINAL enforcement script of the image
+  requests the HTTP server saw: 0: 
+
+== 22:37:02 pull-http-3: systemd.pull=tar,sysext,verify=no,runtime=yes:x:http://10.0.2.2:8092/x.tar
+  no ssh within 200s; serial console:
+[    0.228578] DMAR-IR: Queued invalidation will be enabled to support x2apic and Intr-remapping.
+[    0.231350] DMAR-IR: Enabled IRQ remapping in x2apic mode
+[    0.632189] DMAR: Intel(R) Virtualization Technology for Directed I/O
+[ SKIP ] Ordering cycle found, skipping imports.target
+[    4.989403] systemd[1]: Created slice system-systemd\x2dimport.slice - Slice /system/systemd-import.
+[  OK  ] Created slice system-systemd\x2dimice - Slice /system/systemd-import.
+[  OK  ] Listening on systemd-importd.sockeDisk Image Download Service Socket.
+         Starting systemd-import@run-extensad of http://10.0.2.2:8092/x.tar...
+         Starting systemd-importd.service - Disk Image Download Service...
+[  OK  ] Started systemd-importd.service - Disk Image Download Service.
+[FAILED] Failed to start systemd-import@runload of http://10.0.2.2:8092/x.tar.
+See 'systemctl status systemd-import@run-extensions-x.service' for details.
+fix4b-sk4bp login: [   37.362921] kauditd_printk_skb: 49 callbacks suppressed
+[   37.362923] audit: type=1131 audit(1796704665.117:83): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-importd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? termin
+[   37.427239] audit: type=1334 audit(1796704665.182:85): prog-id=67 op=UNLOAD
+[   37.427914] audit: type=1334 audit(1796704665.182:86): prog-id=66 op=UNLOAD
+[   37.428497] audit: type=1334 audit(1796704665.182:87): prog-id=65 op=UNLOAD
+[lab 22:46:20] ssh is up after ~6s
+  requests the HTTP server saw: 0: 
+
+== no word at all: root unpacks the same tree into /var/lib/extensions/x
+
+== 22:46:21 root-on-disk: (no extra word)
+  ordering cycles in this boot:
+
+  importd says: 
+  extensions on disk: /run/extensions:  /var/lib/extensions: x 
+  sysext status: /opt - -
+  sysext status: /usr x Tue 2026-12-08 04:46:31 UTC
+  /usr/libexec/tgos/tgos-protected-hardening: REPLACED by the system extension
+BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root intel_iommu=on iommu.passthrough=0
+== 2026-12-07T22:46:45-06:00 done
+== 2026-12-07T22:46:47-06:00 cleaned up; VM directories left: bench-fc45 dash-fc45 fc45-generic fc45-uki tgos-dev tgos-iso ; qemu of fix4b-sk4bp left: 0

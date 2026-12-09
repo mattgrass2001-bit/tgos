@@ -1,0 +1,15 @@
+# 2026-12-02T19:08:52-06:00 lab clock; VM bench-fc45 (VIRTUAL: OVMF SB + swtpm + emulated VT-d)
+## booted: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+### kernel.yama.ptrace_scope=2
+TGOS-DX {"api":"xproc","result":"fail","stage":"WriteProcessMemory","hr":"0x80070005","win32_error":"5"}
+  native probe process_vm_readv_sibling_ptracer blocked EPERM
+  native probe ptrace_attach_sibling_ptracer blocked EPERM
+  native probe process_vm_readv_sibling blocked EPERM
+  native probe ptrace_attach_sibling blocked EPERM
+### kernel.yama.ptrace_scope=1
+TGOS-DX {"api":"xproc","result":"pass","stage":"done","hr":"0x00000000","win32_error":"0"}
+  native probe process_vm_readv_sibling_ptracer allowed 
+  native probe ptrace_attach_sibling_ptracer allowed 
+  native probe process_vm_readv_sibling blocked EPERM
+  native probe ptrace_attach_sibling blocked EPERM
+### restored ptrace_scope=2

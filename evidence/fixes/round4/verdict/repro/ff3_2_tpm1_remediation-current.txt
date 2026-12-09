@@ -1,0 +1,18 @@
+# 2026-12-04T14:45:53Z src=src sha256(checks.py)=88366638a038de8e
+== round-3 repro (ff_ekchain.py section 5)
+  status=fail
+  remediation="Not a firmware setting: the TPM is enabled and works (the AK is bound to it and the quote verified), but this verifier could not complete its EK certificate chain - a gap in the verifier's trust store. Report the TPM model and the chain problem shown in the detail to the verifier's operator."
+  is REMEDIATION['tpm'] ('Enable the TPM ...'): False
+== round-4 verifier detail (service.tpm_detail)
+  status=fail
+  remediation="Not a firmware setting: the TPM is enabled and works (the AK is bound to it and the quote verified), but this verifier could not complete its EK certificate chain - a gap in the verifier's trust store. Report the TPM model and the chain problem shown in the detail to the verifier's operator."
+  is REMEDIATION['tpm'] ('Enable the TPM ...'): False
+== control: EK certificate of another TPM
+  status=fail
+  remediation="The EK certificate presented does not belong to this TPM, so the TPM's identity cannot be established; no firmware setting changes that. Present the TPM's own EK certificate (tpm2_getekcertificate) or report the TPM model to the verifier's operator."
+  is REMEDIATION['tpm'] ('Enable the TPM ...'): False
+== control: AK not proven (no TPM answer)
+  status=fail
+  remediation='Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.'
+  is REMEDIATION['tpm'] ('Enable the TPM ...'): True
+# exit 0

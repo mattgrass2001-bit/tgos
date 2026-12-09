@@ -1,0 +1,68 @@
+# TEST FIXTURE for the dashboard (tests/test_dashboard_model.py, screenshots). NOT the real game list:
+# the compatibility agent maintains data/games/games.yaml. All games, publishers and URLs below are fictional;
+# they exercise every status value of schema tgos-games/1 and some malformed input.
+schema: tgos-games/1
+profiles:
+  eac-linux-v2:
+    title: "Easy Anti-Cheat Linux v2"
+    checks: [TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1, K-2, K-3, K-4, K-5, IO-1]
+  fixture-minimal:
+    title: "Fixture profile (Secure Boot + TPM only)"
+    checks: [TPM-1, SB-1]
+  broken-profile: "not a mapping"
+games:
+  - id: fixture-arena
+    title: "Fixture Arena"
+    publisher: "Example Publisher A"
+    anti_cheat: [easy-anti-cheat]
+    profile: eac-linux-v2
+    status: pending_publisher_authorization
+    blocker: "Publisher has not enabled Linux in its Easy Anti-Cheat configuration (fixture text)."
+    sources: ["https://example.invalid/arena-linux-faq"]
+    last_reviewed: 2026-12-01
+  - id: fixture-royale
+    title: "Fixture Royale"
+    publisher: "Example Publisher B"
+    anti_cheat: [easy-anti-cheat, battleye]
+    profile: eac-linux-v2
+    status: platform_requirements_satisfied
+    blocker: "Not run end-to-end by TGOS (fixture text)."
+    sources: ["https://example.invalid/royale"]
+    last_reviewed: 2026-12-01
+  - id: fixture-kernel-ac
+    title: "Fixture Kernel Shooter"
+    publisher: "Example Publisher C"
+    anti_cheat: [vanguard]
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "Anti-cheat requires a Windows kernel driver; no Linux path exists (fixture text)."
+    sources: ["https://example.invalid/kernel-shooter"]
+    last_reviewed: 2026-11-30
+  - id: fixture-minimal
+    title: "Fixture Puzzle Online"
+    publisher: "Example Publisher D"
+    anti_cheat: [easy-anti-cheat]
+    profile: fixture-minimal
+    status: fully_verified
+    blocker: ""
+    sources: ["https://example.invalid/puzzle"]
+    last_reviewed: 2026-12-01
+  - id: fixture-untested
+    title: "Fixture Racer"
+    publisher: "Example Publisher E"
+    anti_cheat: [battleye]
+    profile: battleye-linux-unknown
+    status: not_tested
+    blocker: "Requirement profile not defined yet (fixture text)."
+    sources: []
+    last_reviewed: 2026-11-29
+  - id: fixture-odd-status
+    title: "Fixture Odd Status <&> (markup test)"
+    publisher: "Example Publisher F & Co <b>"
+    anti_cheat: []
+    profile: eac-linux-v2
+    status: totally_playable
+    blocker: ""
+    sources: []
+    last_reviewed: 2026-11-29
+  - title: "Entry without id (must be ignored)"

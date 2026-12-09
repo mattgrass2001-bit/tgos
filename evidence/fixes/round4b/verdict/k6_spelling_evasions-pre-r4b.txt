@@ -1,0 +1,38 @@
+src under test: /srv/tgos-lab/snap/pre-r4b-20261204/src
+verdict              K-6   IO-1  words
+not_met              fail  pass  rodata=off
+                                 control: counted since round 4
+met_on_virtual_tpm   pass  pass  rodata=off rodata=x
+                                 init/main.c set_debug_rodata(): an invalid value only warns, rodata_enabled stays false
+met_on_virtual_tpm   pass  pass  hardened_usercopy=off hardened_usercopy=x
+                                 mm/usercopy.c parse_hardened_usercopy(): kstrtobool() fails, stays off
+met_on_virtual_tpm   pass  pass  init_on_alloc=0 init_on_alloc=x
+                                 mm/mm_init.c early_init_on_alloc(): kstrtobool() fails, stays off
+met_on_virtual_tpm   pass  pass  debugfs=on debugfs=x
+                                 fs/debugfs/inode.c debugfs_kernel(): an unknown value changes nothing
+met_on_virtual_tpm   pass  pass  proc_mem.force_override=always proc_mem.force_override=x
+                                 fs/proc/base.c: lookup_constant() keeps the previous value
+not_met              fail  pass  efi=no_disable_early_pci_dma
+                                 control: counted since round 4
+met_on_virtual_tpm   pass  pass  efi=no_disable_early_pci_dma,disable_early_pci_dma
+                                 efi-stub-helper.c efi_parse_options(): within one value 'no_...' is tested last and wins, wherever it stands
+met_on_virtual_tpm   pass  pass  mitigations=off mitigations=auto
+                                 kernel/cpu.c: 'off' cleared every attack vector; a later 'auto' does not restore them
+met_on_virtual_tpm   pass  pass  mitigations=off,
+                                 kernel/cpu.c: 'off' is matched as a prefix
+met_on_virtual_tpm   pass  pass  mitigations=,no_user_kernel
+                                 attack_vector_controls.rst: the global option may be empty
+met_on_virtual_tpm   pass  pass  acpi=off
+                                 arch/x86/kernel/acpi/boot.c parse_acpi(): no ACPI tables, so no DMAR/IVRS and no IOMMU at all
+met_on_virtual_tpm   pass  pass  ohci1394_dma=early
+                                 drivers/firewire/init_ohci1394_dma.c: FireWire peers may DMA to all memory from early boot on
+met_on_virtual_tpm   pass  pass  nointremap
+                                 drivers/iommu/irq_remapping.c setup_nointremap(): no interrupt remapping
+met_on_virtual_tpm   pass  pass  setcpuid=ibrs_enhanced
+                                 arch/x86/kernel/cpu/common.c parse_set_clear_cpuid(): clearcpuid='s counterpart
+met_on_virtual_tpm   pass  pass  noxsaves
+                                 cpuid-deps.c: SHSTK depends on XSAVES, i.e. nousershstk
+met_on_virtual_tpm   pass  pass  container=x
+                                 systemd virt.c detect_container(): PID 1's $container; ConditionKernelCommandLine= then reads PID 1's argv
+met_on_virtual_tpm   pass  pass  CREDENTIALS_DIRECTORY=/x
+                                 systemd import-creds.c: PID 1's system credentials, i.e. systemd.set_credential=

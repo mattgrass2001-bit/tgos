@@ -1,0 +1,28 @@
+# 2026-12-08T00:47:56Z Python 3.15.2, 20 CPUs
+################ pre-r4b: /srv/tgos-lab/snap/pre-r4b-20261204/src/tgos/verifier/service.py sha256 905b9d375047bdef
+# attacker evidence: 30.7 MiB, 152485 IMA entries (realistic); ONE alone: HTTP 200 in 0.77 s
+# attacker (198.18.0.3) over 30 s with 16 connections: {'evidence 200': 53, 'session 503': 53, 'evidence -2': 2, 'evidence 503': 1}; appraised evidence took 1.6-12.4 s
+# honest attester (198.18.0.2): 2 of 12 attestations served; evidence latency max 10.6 s, session latency max 0.1 s
+   session HTTP 503 0.02 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.07 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.02 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.06 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.03 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.03 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 200 0.07 s, evidence HTTP 200 10.05 s 
+   session HTTP 503 0.05 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.07 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.03 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.09 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 200 0.12 s, evidence HTTP 200 10.62 s 
+# verifier RSS 1002224 kB (peak); state dir 1661 MiB
+################ round-4b: /srv/tgos-lab/r4b-protocol/tree/src/tgos/verifier/service.py sha256 72b306ea5af2f0fd
+# attacker evidence: 30.7 MiB, 152485 IMA entries (realistic); ONE alone: HTTP 200 in 0.78 s
+# attacker (198.18.0.3) over 30 s with 16 connections: {'evidence 200': 52, 'evidence -2': 1}; appraised evidence took 1.7-14.1 s
+# honest attester (198.18.0.2): 5 of 5 attestations served; evidence latency max 5.3 s, session latency max 0.1 s
+   session HTTP 200 0.11 s, evidence HTTP 200 4.80 s 
+   session HTTP 200 0.06 s, evidence HTTP 200 5.23 s 
+   session HTTP 200 0.15 s, evidence HTTP 200 5.27 s 
+   session HTTP 200 0.06 s, evidence HTTP 200 5.09 s 
+   session HTTP 200 0.10 s, evidence HTTP 200 5.16 s 
+# verifier RSS 583524 kB (peak); state dir 1631 MiB

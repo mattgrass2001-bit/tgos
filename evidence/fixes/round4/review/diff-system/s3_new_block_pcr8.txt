@@ -1,0 +1,13 @@
+# TGOS_SRC=(current tree)
+## baseline: genuine vectors, unmodified
+  tgos-dev-protected     -> met_on_virtual_tpm
+  tgos-dev-general       -> not_met
+  fc45-generic           -> not_met
+  fc45-uki               -> not_met
+
+## tgos-dev-protected with the round-4 '[ -f ($root)<kernel> ]' guard added before each General menuentry
+  inserted guard for tgos-general-0: grub_cmd: [ -f ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ]
+  inserted guard for tgos-general-1: grub_cmd: [ -f ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ]
+  (2 guards inserted)
+  verdict with new-format block -> met_on_virtual_tpm
+  (baseline tgos-dev-protected must stay met_on_virtual_tpm; any change is the finding)

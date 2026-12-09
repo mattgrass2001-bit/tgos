@@ -1,0 +1,11 @@
+== unit suite (skeptic falsefail, start) Fri Dec  4 05:16:57 AM UTC 2026
+8f19607b1d91062ab  src/tgos/policy/checks.py
+4a9c331d3e5cfd486  src/tgos/policy/measured.py
+49814c1e3ac74887f  src/tgos/policy/cmdline.py
+27cc1645aff34b22d  src/tgos/tpm/ekcert.py
+........................................................................ [ 71%]
+........................................................................ [ 83%]
+.............................................................s.......... [ 95%]
+.............................                                            [100%]
+604 passed, 1 skipped in 24.58s
+== end Fri Dec  4 05:17:22 AM UTC 2026

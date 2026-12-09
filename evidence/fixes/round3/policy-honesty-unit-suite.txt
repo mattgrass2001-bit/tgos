@@ -1,0 +1,13 @@
+# full unit suite, 2026-12-03T23:46:25Z; tree: cc726a0d3bc2  src/tgos/policy/checks.py 49814c1e3ac7  src/tgos/policy/cmdline.py 2fa2686e3062  src/tgos/policy/measured.py 31a781e1ebf0  src/tgos/verifier/service.py a2166d8f5ef7  src/tgos/status/collectors.py e325b1f24f1d  tests/test_policy_honesty.py 
+FAILED tests/test_vectors_core.py::test_forged_cmdline_text_detected[tgos-dev-general]
+FAILED tests/test_vectors_core.py::test_forged_cmdline_text_detected[tgos-dev-protected]
+2 failed, 587 passed, 1 skipped in 20.91s
+# the same two tests on the PRE-FIX policy code (checks.py 4baeae44, cmdline.py f9865d18) + current vectors:
+FAILED tests/test_vectors_core.py::test_forged_cmdline_text_detected[tgos-dev-general]
+FAILED tests/test_vectors_core.py::test_forged_cmdline_text_detected[tgos-dev-protected]
+2 failed, 42 passed, 1 skipped in 0.69s
+# cause: the tgos-dev command lines contain 'rootflags=subvol=/root', the test replaces 'rootflags=subvol=root' (no-op)
+tests/vectors/fc45-generic/eventlog.yaml:3
+tests/vectors/fc45-uki/eventlog.yaml:0
+tests/vectors/tgos-dev-general/eventlog.yaml:0
+tests/vectors/tgos-dev-protected/eventlog.yaml:0

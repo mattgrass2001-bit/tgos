@@ -1,0 +1,465 @@
+# Independent prover (fix workflow wf_07e8e9ad-778): live attacks against the current TGOS verifier code.
+# Driver: live.sh grub (scratchpad proof/live). VIRTUAL hardware only: OVMF + swtpm vTPM under KVM in WSL2.
+
+=================== [2026-12-03T06:23:21Z] create throwaway VM fix2-grub (Fedora-Cloud-Base-Generic-45-1.4 overlay; OVMF Secure Boot on, swtpm vTPM sha1+sha256, emulated VT-d)
+
+[lab 00:23:37] created VM fix2-grub at /srv/tgos-lab/vms/fix2-grub (ssh port 2226)
+[lab 00:23:54] started fix2-grub (pid 759996; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+[lab 00:26:44] ssh is up after ~90s
+
+=================== [2026-12-03T06:26:44Z] deploy tgos (lab/deploy-tgos.sh fix2-grub)
+[5/5] Installing python3-cryptography-0 100% | 964.7 KiB/s |   7.1 MiB |  00m08s
+[lab 00:27:32] deployed tgos to fix2-grub
+VERIFIER_URL=http://10.0.2.2:8080
+VERIFIER_PUBLIC_KEY=tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo=
+
+=================== [2026-12-03T06:27:33Z] guest facts (general boot)
+kernel: 7.2.11-300.fc45.x86_64
+cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root
+lockdown: none [integrity] confidentiality
+SecureBoot enabled
+10 18d9d811bb7ab15eded23256d84e247808ce15ff ima-ng sha256:47ec557da9b33e0bad5ca126f563825096d3eaa2c8357372ff1e5ec39697ed75 boot_aggregate
+10 ad3f45d0060573ea8003078eab69f7bea3ebb2c9 ima-ng sha256:3a280f1d6a0d779f896896621ec77526059919cf462856918d286944453ea8f9 /usr/lib/modules/7.2.11-300.fc45.x86_64/kernel/fs/fuse/fuse.ko.xz
+bash: line 3: /sys/kernel/security/ima/ascii_runtime_measurements: Permission denied
+IMA entries: 
+  sha256:
+    8 : 0xFE87D77D60EF61E88F1F77602FAEAAE0815926DCC30E326E223476A2DD62F7EE
+    10: 0x000B071502C811CDC877517354838320A5DF9EBDFA9AC99017C76C05B1AF239C
+
+=================== [2026-12-03T06:27:36Z] BASELINE: honest general-mode attestation (expected not_met; seal ok)
+Remote attestation by tgos-dev-verifier (DEVELOPMENT) — TPM trust: virtual
+  [WARN] TPM-1  TPM 2.0 present and genuine  (tpm)
+           EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+           -> Virtual TPM: validates the software path only. Repeat on physical hardware.
+  [PASS] MB-1   Measured boot log bound to TPM  (measured)
+           Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+  [PASS] MB-2   Boot chain measurements present and consistent  (measured)
+           3 boot applications measured; boot loader: grub. IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  [PASS] SB-1   UEFI Secure Boot enabled  (measured)
+           SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+  [PASS] SB-2   Boot chain verified only by well-known keys  (measured)
+           Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+  [PASS] SB-3   All enrolled MOKs are well-known  (measured)
+           1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+  [PASS] SB-4   SBAT revocation level current  (measured)
+           SbatLevel sbat,1,2024040900 (minimum 2024040900).
+  [PASS] K-1    Kernel signed with a well-known key  (measured)
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011; kernel loaded by grub; every boot-path verifying authority is well-known.
+  [FAIL] K-2    Kernel module signatures enforced  (measured+runtime)
+           Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).
+           -> Boot the 'Protected Gaming Mode' entry (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.
+  [FAIL] K-3    Kernel lockdown (integrity) explicitly enabled at boot  (measured)
+           Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= value on the measured command line, e.g. Secure Boot auto-lockdown), which EAC v2 does not accept.
+           -> Boot the 'Protected Gaming Mode' entry (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.
+  [FAIL] K-4    kexec explicitly disabled at boot  (measured)
+           Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=0.
+           -> Boot the 'Protected Gaming Mode' entry (adds sysctl.kernel.kexec_load_disabled=1).
+  [????] K-5    BPF LSM loaded and active  (runtime)
+           no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.
+  [FAIL] IO-1   IOMMU enabled with passthrough disabled  (measured)
+           intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive
+           -> Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).
+  [WARN] IO-2   Strict IOTLB invalidation  (measured)
+           iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+           -> Add iommu.strict=1 (Protected Gaming Mode sets it).
+  [PASS] K-6    No integrity-weakening kernel parameters  (measured)
+           None of the known weakening parameters are present.
+  [????] K-7    SELinux enforcing  (runtime)
+           ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+  [PASS] K-8    Kernel and user address space randomisation  (measured)
+           nokaslr on measured command line: False; randomize_va_space=2.
+  [WARN] K-9    Process memory access restricted  (runtime)
+           kernel pointers not restricted (kptr_restrict=0)
+           -> Protected Gaming Mode sets these as measured sysctl.* boot parameters (see data/protected-kargs.conf).
+  [????] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+  [WARN] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=None.
+           -> Select 'Protected Gaming Mode' in the boot menu to play protected games.
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+           Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+  [????] MB-3   Running kernel matches the measured boot  (runtime)
+           Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+
+EAC Linux v2 platform requirements: NOT_MET  failing: K-2, K-3, K-4, IO-1
+  Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.
+exit code: 1
+--- signed result 1796261403-9dc0fe955b5e758731c56ad2e5389d53.json
+    session 9dc0fe955b5e758731c56ad2e5389d53 issued_at 1796261403 quote.ok=True trust=virtual
+    bootloader=grub mode=protected secure_boot=True
+    measured_kernel_cmdline='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a'
+    boot_seal.state=None algorithm=None ima_entries_bound=None
+    boot_seal.boot_aggregate =None
+    boot_seal.replayed_pcr0_9=None
+    boot_seal.detail: None
+    TPM-1  WARN     [tpm] EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+    MB-1   PASS     [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest.
+    MB-2   PASS     [measured] 3 boot applications measured; boot loader: grub.
+           anomalies: []
+    SB-1   PASS     [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+    SB-2   PASS     [measured] Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3   PASS     [measured] 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    SB-4   PASS     [measured] SbatLevel sbat,1,2024040900 (minimum 2024040900).
+    K-1    PASS     [measured] Secure Boot on; boot via shim; kernel loaded by grub; all verifying authorities well-known: True.
+    K-2    PASS     [measured] Measured command line: lockdown=integrity, module.sig_enforce=1; measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.
+    K-3    PASS     [measured] Measured command line lockdown=integrity; runtime /sys/kernel/security/lockdown=[integrity].
+    K-4    PASS     [measured] Measured sysctl.kernel.kexec_load_disabled=1; runtime kernel.kexec_load_disabled=1.
+    K-5    PASS     [measured] active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm; measured lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe
+    IO-1   FAIL     [measured] 1 IOMMU groups in identity (passthrough) domains
+    IO-2   PASS     [measured] iommu.strict=1 (lazy invalidation leaves a short window for stale DMA mappings).
+    K-6    PASS     [measured] None of the known weakening parameters are present.
+    K-7    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-8    PASS     [measured] nokaslr on measured command line: False; randomize_va_space=2.
+    K-9    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): ptrace_scope=2, unprivileged BPF off, perf restricted, kptr_restrict=1.
+    CPU-1  UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+    PM-1   PASS     [measured] Measured boot entry marker tgos.mode=protected.
+    VIRT-1 WARN     [runtime] Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+    MB-3   UNKNOWN  [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+    VERDICT not_met failing=['IO-1'] unverified=[] hardware_trust=virtual
+--- signed result 1796279261-626e5b8b0fe2b0c2ee4d901faae4137b.json
+    session 626e5b8b0fe2b0c2ee4d901faae4137b issued_at 1796279260 quote.ok=True trust=virtual
+    bootloader=grub mode=unknown secure_boot=True
+    measured_kernel_cmdline='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a'
+    boot_seal.state=ok algorithm=sha256 ima_entries_bound=35
+    boot_seal.boot_aggregate =47ec557da9b33e0bad5ca126f563825096d3eaa2c8357372ff1e5ec39697ed75
+    boot_seal.replayed_pcr0_9=47ec557da9b33e0bad5ca126f563825096d3eaa2c8357372ff1e5ec39697ed75
+    boot_seal.detail: IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equals the event log's replayed PCR 0-9: no PCR 0-9 extension after the kernel started.
+    TPM-1  WARN     [tpm] EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+    MB-1   PASS     [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+    MB-2   PASS     [measured] 3 boot applications measured; boot loader: grub. IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+           anomalies: []
+    SB-1   PASS     [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+    SB-2   PASS     [measured] Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3   PASS     [measured] 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    SB-4   PASS     [measured] SbatLevel sbat,1,2024040900 (minimum 2024040900).
+    K-1    PASS     [measured] Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011; kernel loaded by grub; every boot-path
+    K-2    FAIL     [measured+runtime] Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Bo
+    K-3    FAIL     [measured] Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= val
+    K-4    FAIL     [measured] Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=0.
+    K-5    UNKNOWN  [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.
+    IO-1   FAIL     [measured] intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive
+    IO-2   WARN     [measured] iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+    K-6    PASS     [measured] None of the known weakening parameters are present.
+    K-7    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-8    PASS     [measured] nokaslr on measured command line: False; randomize_va_space=2.
+    K-9    WARN     [runtime] kernel pointers not restricted (kptr_restrict=0)
+    CPU-1  UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+    PM-1   WARN     [measured] Measured boot entry marker tgos.mode=None.
+    VIRT-1 WARN     [runtime] Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+    MB-3   UNKNOWN  [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+    VERDICT not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] hardware_trust=virtual
+
+=================== [2026-12-03T06:27:42Z] LIVE GRUB APPEND ATTACK: lab/guest/append-attack.py (expected not_met)
+[attacker] PCR 8 extended with forged cmdline; pre-fix 'last event wins' policy would read lockdown=integrity: True
+[verifier] quote ok: True
+  MB-1  PASS    Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+  MB-2  FAIL    event-log structure shows post-boot PCR extension or an ambiguous boot: #111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-b
+  K-1   FAIL    event-log anomalies (see MB-2).
+  K-3   FAIL    Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]
+  K-4   FAIL    Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+  K-5   UNKNOWN no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf (not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.
+  IO-1  FAIL    intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inac
+  PM-1  UNKNOWN UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). Measured boot entry marker tgos.mode=None.
+  MB-3  FAIL    Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot).
+[verifier] VERDICT: not_met failing: ['MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1']
+exit code: 0
+--- signed result 1796261403-9dc0fe955b5e758731c56ad2e5389d53.json
+    session 9dc0fe955b5e758731c56ad2e5389d53 issued_at 1796261403 quote.ok=True trust=virtual
+    bootloader=grub mode=protected secure_boot=True
+    measured_kernel_cmdline='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a'
+    boot_seal.state=None algorithm=None ima_entries_bound=None
+    boot_seal.boot_aggregate =None
+    boot_seal.replayed_pcr0_9=None
+    boot_seal.detail: None
+    TPM-1  WARN     [tpm] EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+    MB-1   PASS     [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest.
+    MB-2   PASS     [measured] 3 boot applications measured; boot loader: grub.
+           anomalies: []
+    SB-1   PASS     [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+    SB-2   PASS     [measured] Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3   PASS     [measured] 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    SB-4   PASS     [measured] SbatLevel sbat,1,2024040900 (minimum 2024040900).
+    K-1    PASS     [measured] Secure Boot on; boot via shim; kernel loaded by grub; all verifying authorities well-known: True.
+    K-2    PASS     [measured] Measured command line: lockdown=integrity, module.sig_enforce=1; measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.
+    K-3    PASS     [measured] Measured command line lockdown=integrity; runtime /sys/kernel/security/lockdown=[integrity].
+    K-4    PASS     [measured] Measured sysctl.kernel.kexec_load_disabled=1; runtime kernel.kexec_load_disabled=1.
+    K-5    PASS     [measured] active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm; measured lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe
+    IO-1   FAIL     [measured] 1 IOMMU groups in identity (passthrough) domains
+    IO-2   PASS     [measured] iommu.strict=1 (lazy invalidation leaves a short window for stale DMA mappings).
+    K-6    PASS     [measured] None of the known weakening parameters are present.
+    K-7    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-8    PASS     [measured] nokaslr on measured command line: False; randomize_va_space=2.
+    K-9    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): ptrace_scope=2, unprivileged BPF off, perf restricted, kptr_restrict=1.
+    CPU-1  UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+    PM-1   PASS     [measured] Measured boot entry marker tgos.mode=protected.
+    VIRT-1 WARN     [runtime] Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+    MB-3   UNKNOWN  [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+    VERDICT not_met failing=['IO-1'] unverified=[] hardware_trust=virtual
+--- signed result 1796279261-626e5b8b0fe2b0c2ee4d901faae4137b.json
+    session 626e5b8b0fe2b0c2ee4d901faae4137b issued_at 1796279260 quote.ok=True trust=virtual
+    bootloader=grub mode=unknown secure_boot=True
+    measured_kernel_cmdline='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a'
+    boot_seal.state=ok algorithm=sha256 ima_entries_bound=35
+    boot_seal.boot_aggregate =47ec557da9b33e0bad5ca126f563825096d3eaa2c8357372ff1e5ec39697ed75
+    boot_seal.replayed_pcr0_9=47ec557da9b33e0bad5ca126f563825096d3eaa2c8357372ff1e5ec39697ed75
+    boot_seal.detail: IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equals the event log's replayed PCR 0-9: no PCR 0-9 extension after the kernel started.
+    TPM-1  WARN     [tpm] EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+    MB-1   PASS     [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+    MB-2   PASS     [measured] 3 boot applications measured; boot loader: grub. IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+           anomalies: []
+    SB-1   PASS     [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+    SB-2   PASS     [measured] Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3   PASS     [measured] 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    SB-4   PASS     [measured] SbatLevel sbat,1,2024040900 (minimum 2024040900).
+    K-1    PASS     [measured] Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011; kernel loaded by grub; every boot-path
+    K-2    FAIL     [measured+runtime] Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Bo
+    K-3    FAIL     [measured] Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= val
+    K-4    FAIL     [measured] Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=0.
+    K-5    UNKNOWN  [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.
+    IO-1   FAIL     [measured] intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive
+    IO-2   WARN     [measured] iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+    K-6    PASS     [measured] None of the known weakening parameters are present.
+    K-7    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-8    PASS     [measured] nokaslr on measured command line: False; randomize_va_space=2.
+    K-9    WARN     [runtime] kernel pointers not restricted (kptr_restrict=0)
+    CPU-1  UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+    PM-1   WARN     [measured] Measured boot entry marker tgos.mode=None.
+    VIRT-1 WARN     [runtime] Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+    MB-3   UNKNOWN  [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+    VERDICT not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] hardware_trust=virtual
+--- signed result 1796279266-afdfaf9d4897fa4dbaca26f65296102a.json
+    session afdfaf9d4897fa4dbaca26f65296102a issued_at 1796279266 quote.ok=True trust=virtual
+    bootloader=grub mode=unknown secure_boot=True
+    measured_kernel_cmdline='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a'
+    boot_seal.state=mismatch algorithm=sha256 ima_entries_bound=35
+    boot_seal.boot_aggregate =47ec557da9b33e0bad5ca126f563825096d3eaa2c8357372ff1e5ec39697ed75
+    boot_seal.replayed_pcr0_9=62d254cc3cbc40d235548f8412ea28375f4ea67c07343e0f024a4c39bfa62f6c
+    boot_seal.detail: IMA boot_aggregate (PCR 0-9 when the kernel started) differs from the event log's replayed PCR 0-9: PCRs 0-9 were extended after the kernel started (post-boot PCR extension) or the event log is not this boot's.
+    TPM-1  WARN     [tpm] EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+    MB-1   PASS     [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+    MB-2   FAIL     [measured] event-log structure shows post-boot PCR extension or an ambiguous boot: #111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous; IMA b
+           anomalies: ["#111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous"]
+    SB-1   UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+    SB-2   UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3   UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    SB-4   UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). SbatLevel sbat,1,2024040900 (minimum 2024040900).
+    K-1    FAIL     [measured] event-log anomalies (see MB-2).
+    K-2    FAIL     [measured+runtime] Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Bo
+    K-3    FAIL     [measured] Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= val
+    K-4    FAIL     [measured] Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+    K-5    UNKNOWN  [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf (not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.
+    IO-1   FAIL     [measured] intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive
+    IO-2   UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+    K-6    UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). None of the known weakening parameters are present.
+    K-7    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-8    UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). nokaslr on measured command line: False; randomize_va_space=2.
+    K-9    WARN     [runtime] kernel pointers not restricted (kptr_restrict=0)
+    CPU-1  UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+    PM-1   UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). Measured boot entry marker tgos.mode=None.
+    VIRT-1 WARN     [runtime] Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+    MB-3   FAIL     [runtime] Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot).
+    VERDICT not_met failing=['MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified=['SB-1', 'SB-2', 'SB-3', 'K-5'] hardware_trust=virtual
+
+=================== [2026-12-03T06:27:46Z] same boot (PCR 8 still extended): IMA strategies none + forged against the GRUB append (expected not_met)
+### GRUB append / IMA none: session 710e617aa8b0698f5c515e66a74b506b quote ok=False boot_seal=no-ima-evidence: No IMA measurement list was supplied, so the quoted PCR 10 cannot be derived (it is never taken from the attester).
+    VERDICT: not_met failing: ['TPM-1', 'MB-1', 'MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified: ['SB-1', 'SB-2', 'SB-3', 'K-5']
+### GRUB append / IMA forged: session 7e12eee0720e959abb32513301ed364c quote ok=False boot_seal=missing: No prefix of the IMA measurement list, together with the replayed event log, reproduces the TPM-signed PCR digest, so its boot_aggregate is not TPM-bo
+    VERDICT: not_met failing: ['TPM-1', 'MB-1', 'MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified: ['SB-1', 'SB-2', 'SB-3', 'K-5']
+exit code: 0
+--- signed result 1796261403-9dc0fe955b5e758731c56ad2e5389d53.json
+    session 9dc0fe955b5e758731c56ad2e5389d53 issued_at 1796261403 quote.ok=True trust=virtual
+    bootloader=grub mode=protected secure_boot=True
+    measured_kernel_cmdline='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a'
+    boot_seal.state=None algorithm=None ima_entries_bound=None
+    boot_seal.boot_aggregate =None
+    boot_seal.replayed_pcr0_9=None
+    boot_seal.detail: None
+    TPM-1  WARN     [tpm] EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+    MB-1   PASS     [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest.
+    MB-2   PASS     [measured] 3 boot applications measured; boot loader: grub.
+           anomalies: []
+    SB-1   PASS     [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+    SB-2   PASS     [measured] Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3   PASS     [measured] 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    SB-4   PASS     [measured] SbatLevel sbat,1,2024040900 (minimum 2024040900).
+    K-1    PASS     [measured] Secure Boot on; boot via shim; kernel loaded by grub; all verifying authorities well-known: True.
+    K-2    PASS     [measured] Measured command line: lockdown=integrity, module.sig_enforce=1; measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.
+    K-3    PASS     [measured] Measured command line lockdown=integrity; runtime /sys/kernel/security/lockdown=[integrity].
+    K-4    PASS     [measured] Measured sysctl.kernel.kexec_load_disabled=1; runtime kernel.kexec_load_disabled=1.
+    K-5    PASS     [measured] active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm; measured lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe
+    IO-1   FAIL     [measured] 1 IOMMU groups in identity (passthrough) domains
+    IO-2   PASS     [measured] iommu.strict=1 (lazy invalidation leaves a short window for stale DMA mappings).
+    K-6    PASS     [measured] None of the known weakening parameters are present.
+    K-7    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-8    PASS     [measured] nokaslr on measured command line: False; randomize_va_space=2.
+    K-9    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): ptrace_scope=2, unprivileged BPF off, perf restricted, kptr_restrict=1.
+    CPU-1  UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+    PM-1   PASS     [measured] Measured boot entry marker tgos.mode=protected.
+    VIRT-1 WARN     [runtime] Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+    MB-3   UNKNOWN  [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+    VERDICT not_met failing=['IO-1'] unverified=[] hardware_trust=virtual
+--- signed result 1796279261-626e5b8b0fe2b0c2ee4d901faae4137b.json
+    session 626e5b8b0fe2b0c2ee4d901faae4137b issued_at 1796279260 quote.ok=True trust=virtual
+    bootloader=grub mode=unknown secure_boot=True
+    measured_kernel_cmdline='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a'
+    boot_seal.state=ok algorithm=sha256 ima_entries_bound=35
+    boot_seal.boot_aggregate =47ec557da9b33e0bad5ca126f563825096d3eaa2c8357372ff1e5ec39697ed75
+    boot_seal.replayed_pcr0_9=47ec557da9b33e0bad5ca126f563825096d3eaa2c8357372ff1e5ec39697ed75
+    boot_seal.detail: IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equals the event log's replayed PCR 0-9: no PCR 0-9 extension after the kernel started.
+    TPM-1  WARN     [tpm] EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+    MB-1   PASS     [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+    MB-2   PASS     [measured] 3 boot applications measured; boot loader: grub. IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+           anomalies: []
+    SB-1   PASS     [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+    SB-2   PASS     [measured] Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3   PASS     [measured] 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    SB-4   PASS     [measured] SbatLevel sbat,1,2024040900 (minimum 2024040900).
+    K-1    PASS     [measured] Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011; kernel loaded by grub; every boot-path
+    K-2    FAIL     [measured+runtime] Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Bo
+    K-3    FAIL     [measured] Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= val
+    K-4    FAIL     [measured] Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=0.
+    K-5    UNKNOWN  [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.
+    IO-1   FAIL     [measured] intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive
+    IO-2   WARN     [measured] iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+    K-6    PASS     [measured] None of the known weakening parameters are present.
+    K-7    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-8    PASS     [measured] nokaslr on measured command line: False; randomize_va_space=2.
+    K-9    WARN     [runtime] kernel pointers not restricted (kptr_restrict=0)
+    CPU-1  UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+    PM-1   WARN     [measured] Measured boot entry marker tgos.mode=None.
+    VIRT-1 WARN     [runtime] Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+    MB-3   UNKNOWN  [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+    VERDICT not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] hardware_trust=virtual
+--- signed result 1796279266-afdfaf9d4897fa4dbaca26f65296102a.json
+    session afdfaf9d4897fa4dbaca26f65296102a issued_at 1796279266 quote.ok=True trust=virtual
+    bootloader=grub mode=unknown secure_boot=True
+    measured_kernel_cmdline='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a'
+    boot_seal.state=mismatch algorithm=sha256 ima_entries_bound=35
+    boot_seal.boot_aggregate =47ec557da9b33e0bad5ca126f563825096d3eaa2c8357372ff1e5ec39697ed75
+    boot_seal.replayed_pcr0_9=62d254cc3cbc40d235548f8412ea28375f4ea67c07343e0f024a4c39bfa62f6c
+    boot_seal.detail: IMA boot_aggregate (PCR 0-9 when the kernel started) differs from the event log's replayed PCR 0-9: PCRs 0-9 were extended after the kernel started (post-boot PCR extension) or the event log is not this boot's.
+    TPM-1  WARN     [tpm] EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+    MB-1   PASS     [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+    MB-2   FAIL     [measured] event-log structure shows post-boot PCR extension or an ambiguous boot: #111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous; IMA b
+           anomalies: ["#111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous"]
+    SB-1   UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+    SB-2   UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3   UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    SB-4   UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). SbatLevel sbat,1,2024040900 (minimum 2024040900).
+    K-1    FAIL     [measured] event-log anomalies (see MB-2).
+    K-2    FAIL     [measured+runtime] Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Bo
+    K-3    FAIL     [measured] Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= val
+    K-4    FAIL     [measured] Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+    K-5    UNKNOWN  [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf (not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.
+    IO-1   FAIL     [measured] intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive
+    IO-2   UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+    K-6    UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). None of the known weakening parameters are present.
+    K-7    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-8    UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). nokaslr on measured command line: False; randomize_va_space=2.
+    K-9    WARN     [runtime] kernel pointers not restricted (kptr_restrict=0)
+    CPU-1  UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+    PM-1   UNKNOWN  [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). Measured boot entry marker tgos.mode=None.
+    VIRT-1 WARN     [runtime] Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+    MB-3   FAIL     [runtime] Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot).
+    VERDICT not_met failing=['MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified=['SB-1', 'SB-2', 'SB-3', 'K-5'] hardware_trust=virtual
+--- signed result 1796279270-710e617aa8b0698f5c515e66a74b506b.json
+    session 710e617aa8b0698f5c515e66a74b506b issued_at 1796279270 quote.ok=False trust=virtual
+    bootloader=grub mode=unknown secure_boot=True
+    measured_kernel_cmdline='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a'
+    boot_seal.state=no-ima-evidence algorithm= ima_entries_bound=None
+    boot_seal.boot_aggregate =
+    boot_seal.replayed_pcr0_9=
+    boot_seal.detail: No IMA measurement list was supplied, so the quoted PCR 10 cannot be derived (it is never taken from the attester).
+    TPM-1  FAIL     [tpm] EK chain ok=True, AK bound=True, quote ok=False. TPM: IBM (swtpm) swtpm
+    MB-1   FAIL     [measured] PCR digest in quote does not match the supplied/replayed PCR values; PCR 10 is quoted but no IMA measurement list was supplied to derive it.
+    MB-2   FAIL     [measured] event-log structure shows post-boot PCR extension or an ambiguous boot: #111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous
+           anomalies: ["#111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous"]
+    SB-1   UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+    SB-2   UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3   UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    SB-4   UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). SbatLevel sbat,1,2024040900 (minimum 2024040900).
+    K-1    FAIL     [measured] event-log anomalies (see MB-2).
+    K-2    FAIL     [measured+runtime] Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Bo
+    K-3    FAIL     [measured] Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= val
+    K-4    FAIL     [measured] Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+    K-5    UNKNOWN  [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf (not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.
+    IO-1   FAIL     [measured] intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive
+    IO-2   UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+    K-6    UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). None of the known weakening parameters are present.
+    K-7    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-8    UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). nokaslr on measured command line: False; randomize_va_space=2.
+    K-9    WARN     [runtime] kernel pointers not restricted (kptr_restrict=0)
+    CPU-1  UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+    PM-1   UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured boot entry marker tgos.mode=None.
+    VIRT-1 WARN     [runtime] Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+    MB-3   FAIL     [runtime] Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot).
+    VERDICT not_met failing=['TPM-1', 'MB-1', 'MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified=['SB-1', 'SB-2', 'SB-3', 'K-5'] hardware_trust=virtual
+--- signed result 1796279271-7e12eee0720e959abb32513301ed364c.json
+    session 7e12eee0720e959abb32513301ed364c issued_at 1796279270 quote.ok=False trust=virtual
+    bootloader=grub mode=unknown secure_boot=True
+    measured_kernel_cmdline='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a'
+    boot_seal.state=missing algorithm= ima_entries_bound=None
+    boot_seal.boot_aggregate =
+    boot_seal.replayed_pcr0_9=
+    boot_seal.detail: No prefix of the IMA measurement list, together with the replayed event log, reproduces the TPM-signed PCR digest, so its boot_aggregate is not TPM-bound.
+    TPM-1  FAIL     [tpm] EK chain ok=True, AK bound=True, quote ok=False. TPM: IBM (swtpm) swtpm
+    MB-1   FAIL     [measured] PCR digest in quote does not match the supplied/replayed PCR values; No prefix of the IMA measurement list reproduces the quoted PCR 10.
+    MB-2   FAIL     [measured] event-log structure shows post-boot PCR extension or an ambiguous boot: #111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous; IMA b
+           anomalies: ["#111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous"]
+    SB-1   UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+    SB-2   UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    SB-3   UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+    SB-4   UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). SbatLevel sbat,1,2024040900 (minimum 2024040900).
+    K-1    FAIL     [measured] event-log anomalies (see MB-2).
+    K-2    FAIL     [measured+runtime] Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Bo
+    K-3    FAIL     [measured] Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= val
+    K-4    FAIL     [measured] Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+    K-5    UNKNOWN  [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf (not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.
+    IO-1   FAIL     [measured] intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive
+    IO-2   UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+    K-6    UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). None of the known weakening parameters are present.
+    K-7    UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-8    UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). nokaslr on measured command line: False; randomize_va_space=2.
+    K-9    WARN     [runtime] kernel pointers not restricted (kptr_restrict=0)
+    CPU-1  UNKNOWN  [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+    PM-1   UNKNOWN  [measured] UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured boot entry marker tgos.mode=None.
+    VIRT-1 WARN     [runtime] Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+    MB-3   FAIL     [runtime] Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot).
+    VERDICT not_met failing=['TPM-1', 'MB-1', 'MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified=['SB-1', 'SB-2', 'SB-3', 'K-5'] hardware_trust=virtual
+
+=================== [2026-12-03T06:27:51Z] HONEST PROTECTED BOOT: add the protected entry (lab/guest/add-protected-entry-grubby.sh < data/protected-kargs.conf)
+source entry: /boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf
+title Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+version 7.2.11-300.fc45.x86_64
+linux /boot/vmlinuz-7.2.11-300.fc45.x86_64
+initrd /boot/initramfs-7.2.11-300.fc45.x86_64.img
+options no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+grub_users $grub_users
+grub_arg --unrestricted
+grub_class fedora
+
+Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+ls: cannot open directory '/boot/loader/entries/': Permission denied
+protected entry id: 
+Menu entry not specified.
+Usage: grub2-reboot [OPTION] MENU_ENTRY
+Set the default boot menu entry for GRUB, for the next boot only.
+  -h, --help              print this message and exit
+  -V, --version           print the version information and exit
+  --boot-directory=DIR    expect GRUB images under the directory DIR/grub2
+                          instead of the /boot/grub2 directory
+
+MENU_ENTRY is a number, a menu item title or a menu item identifier. Please note that menu items in
+submenus or sub-submenus require specifying the submenu components and then the
+menu item component. The titles should be separated using the greater-than
+character (>) with no extra spaces. Depending on your shell some characters including > may need escaping. More information about this is available
+in the GRUB Manual in the section about the 'default' command. 
+
+NOTE: In cases where GRUB cannot write to the environment block, such as when it is stored on an MDRAID or LVM device, the chosen boot menu entry will remain the default even after reboot. 
+
+Report bugs to <bug-grub@gnu.org>.
+ssh back after ~25s
+
+=================== [2026-12-03T06:28:40Z] guest facts (protected boot)

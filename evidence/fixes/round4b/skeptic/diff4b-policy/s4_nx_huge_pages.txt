@@ -1,0 +1,62 @@
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+kvm.nx_huge_pages=    kernel (7.3.5)                  K-6
+  force               ON                              COUNTED   <-- K-6 says the opposite of the kernel
+  auto                ON if the CPU needs it          -
+  on                  ON                              -
+  1                   ON                              -
+  y                   ON                              -
+  true                ON                              -
+  enabled             ON                              -
+  x                   rejected (default auto stays)   -
+  off                 off                             COUNTED
+  never               off (permanently)               COUNTED
+  0                   off                             COUNTED
+  n                   off                             COUNTED
+  no                  off                             COUNTED
+  false               off                             COUNTED
+  disabled            off                             COUNTED
+  FORCE               off                             COUNTED
+  Force               off                             COUNTED
+  OFF                 off                             COUNTED
+  Never               off                             COUNTED
+values where K-6 and the kernel disagree: ['force']
+
+REAL Verifier (VIRTUAL TPM), the madaidan/Kicksecure hardening block on the genuine lines:
+  the block without kvm.nx_huge_pages=force (protected line) met_on_virtual_tpm   failing=[] K-6=pass
+  the block without kvm.nx_huge_pages=force (other line)   met_on_virtual_tpm   failing=[] K-6=pass
+  the whole block (protected line)                         not_met              failing=['K-6'] K-6=fail
+  the whole block (other line)                             not_met              failing=['K-6'] K-6=fail
+  K-6 detail: kvm.nx_huge_pages=force: switches KVM's iTLB multihit mitigation off (part of mitigations=off).
+  remediation: Remove kvm.nx_huge_pages=force from the default boot entry: sudo rpm-ostree kargs --delete=kvm.nx_huge_pages=force, then reboot.
+
+# tree: /srv/tgos-lab/snap/pre-r4b-20261204
+kvm.nx_huge_pages=    kernel (7.3.5)                  K-6
+  force               ON                              -
+  auto                ON if the CPU needs it          -
+  on                  ON                              -
+  1                   ON                              -
+  y                   ON                              -
+  true                ON                              -
+  enabled             ON                              -
+  x                   rejected (default auto stays)   -
+  off                 off                             -   (not counted although it switches the mitigation off)
+  never               off (permanently)               -   (not counted although it switches the mitigation off)
+  0                   off                             -   (not counted although it switches the mitigation off)
+  n                   off                             -   (not counted although it switches the mitigation off)
+  no                  off                             -   (not counted although it switches the mitigation off)
+  false               off                             -   (not counted although it switches the mitigation off)
+  disabled            off                             -   (not counted although it switches the mitigation off)
+  FORCE               off                             -   (not counted although it switches the mitigation off)
+  Force               off                             -   (not counted although it switches the mitigation off)
+  OFF                 off                             -   (not counted although it switches the mitigation off)
+  Never               off                             -   (not counted although it switches the mitigation off)
+values where K-6 and the kernel disagree: ['off', 'never', '0', 'n', 'no', 'false', 'disabled', 'FORCE', 'Force', 'OFF', 'Never']
+
+REAL Verifier (VIRTUAL TPM), the madaidan/Kicksecure hardening block on the genuine lines:
+  the block without kvm.nx_huge_pages=force (protected line) met_on_virtual_tpm   failing=[] K-6=pass
+  the block without kvm.nx_huge_pages=force (other line)   met_on_virtual_tpm   failing=[] K-6=pass
+  the whole block (protected line)                         met_on_virtual_tpm   failing=[] K-6=pass
+  the whole block (other line)                             met_on_virtual_tpm   failing=[] K-6=pass
+  K-6 detail: None of the known weakening or boot-control parameters that count in the verdict are present.
+  remediation: 
+

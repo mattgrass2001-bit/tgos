@@ -1,0 +1,13 @@
+tgos-dev-protected [0.1.1 agent (no PM-2 facts)]: met_on_virtual_tpm failing=[] unverified=[]
+   TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=pass IO-1=pass IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=n/a VIRT-1=warn MB-3=unknown
+tgos-dev-protected [0.1.2 agent, honest PM-2 facts]: met_on_virtual_tpm failing=[] unverified=[]
+   TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=pass IO-1=pass IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=pass VIRT-1=warn MB-3=unknown
+tgos-dev-general [0.1.1 agent (no PM-2 facts)]: not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']
+   TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=fail K-3=fail K-4=fail K-5=unknown IO-1=fail IO-2=warn K-6=pass K-8=pass PM-1=warn PM-2=n/a VIRT-1=warn MB-3=unknown
+fc45-generic [0.1.1 agent (no PM-2 facts)]: not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']
+   TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=fail K-3=fail K-4=fail K-5=unknown IO-1=fail IO-2=warn K-6=pass K-8=pass PM-1=warn PM-2=n/a VIRT-1=warn MB-3=unknown
+fc45-uki [0.1.1 agent (no PM-2 facts)]: not_met failing=['MB-2', 'K-1', 'K-3'] unverified=['K-5', 'K-6']
+   TPM-1=warn MB-1=pass MB-2=fail SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=fail K-3=fail K-5=unknown K-6=unknown K-8=unknown PM-2=n/a VIRT-1=warn MB-3=unknown
+fc45-mokmanager [0.1.1 agent (no PM-2 facts)]: not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']
+   TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=fail K-3=fail K-4=fail K-5=unknown IO-1=fail IO-2=warn K-6=pass K-8=pass PM-1=warn PM-2=n/a VIRT-1=warn MB-3=unknown
+all genuine vectors keep their verdicts

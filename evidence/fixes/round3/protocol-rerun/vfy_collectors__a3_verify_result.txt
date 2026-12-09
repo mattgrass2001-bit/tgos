@@ -1,0 +1,10 @@
+# re-run of review/vfy_collectors/a3_verify_result.py  against the current tree (2026-12-03T23:44:35Z)
+genuine: not_met ['K-3', 'K-4', 'IO-1'] hw_trust: virtual verifier key: tYANSoGyy+nfYcof...
+tgos verify-result genuine                        -> rc=5 'UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only consistent with the key embedded in the file.'
+   verify_result_signature(pinned=genuine verifier key) -> True
+tgos verify-result edited-not-resigned            -> rc=5 'UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only NOT EVEN consistent with the key embedded in the file.'
+   verify_result_signature(pinned=genuine verifier key) -> False
+tgos verify-result edited-resigned-attacker-key   -> rc=5 'UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only consistent with the key embedded in the file.'
+   verify_result_signature(pinned=genuine verifier key) -> False
+verify-result usage: usage: tgos verify-result [-h] [--public-key PUBLIC_KEY] [--challenge CHALLENGE] [--expect-ak-name EXPECT_AK_NAME] [--expect-ek-pseudonym EXPECT_EK_PSEUDONYM] file positional arguments: file options: -h, --help show this help message and exit --public-key PUBLIC_KEY the verifier's Ed25519 public key (base64) to authenticate against --challenge CHALLENGE the relying-party challenge (hex) the result must carry --expect-ak-name EXPECT_AK_NAME the AK Name (hex, as in result.subject.ak_name) the result must name --expect-ek-pseudonym EXPECT_EK_PSEUDONYM the EK pseudonym (hex, result.subject.ek_pseudonym) the result must name Exit codes: 0 valid for the pinned key (and all --challenge/--expect-* match), 1 invalid, expired or mismatch, 2 unreadable input, 5 no verifier key pinned (unauthenticated).
+# exit code: 0

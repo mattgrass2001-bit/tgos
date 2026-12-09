@@ -1,0 +1,8 @@
+# 2026-12-04T15:31:43Z prover reboot_wait_sim.sh (original sha256 bf72680a59048482)
+== original lab/image-runtime-checks.sh: reboot_wait rc=0, returned at simulated step 8 (VM down during steps 6-30, new boot from 31, plymouthd until 40)
+   ssh up after 0s
+   boot finished:  (boot_id )
+   -> RETURNED WHILE THE VM WAS DOWN: the next status/attest calls fail (state=unparseable)
+== prover's fixed copy: reboot_wait rc=0, returned at simulated step 40 (VM down during steps 6-30, new boot from 31, plymouthd until 40)
+   new boot after 0s (boot_id 22222222-new)
+   boot finished: running

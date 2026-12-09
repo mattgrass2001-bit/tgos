@@ -1,0 +1,30 @@
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+# cmdline.py: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux/src/tgos/policy/cmdline.py
+word                                              kernel maps  verdict (REAL Verifier)  K-6
+earlyprintk=mmio32,0x10000000                      0x10000000  not_met                  fail
+earlyprintk=mmio32,0x10000000,nocfg,keep           0x10000000  not_met                  fail
+earlyprintk=xmmio32,0x10000000,nocfg,keep          0x10000000  met_on_virtual_tpm       pass   <-- K-6 and the kernel disagree
+earlyprintk=.mmio32,0x10000000,nocfg,keep          0x10000000  met_on_virtual_tpm       pass   <-- K-6 and the kernel disagree
+earlyprintk=keepmmio32,0x10000000                  0x10000000  met_on_virtual_tpm       pass   <-- K-6 and the kernel disagree
+earlyprintk=x=mmio320x10000000                     0x10000000  met_on_virtual_tpm       pass   <-- K-6 and the kernel disagree
+earlyprintk=keep:mmio320x10000000                  0x10000000  met_on_virtual_tpm       pass   <-- K-6 and the kernel disagree
+earlyprintk=serial,0x3f8                                    -  met_on_virtual_tpm       pass
+earlyprintk=serial,ttyS0,115200                             -  met_on_virtual_tpm       pass
+earlyprintk=vga                                             -  met_on_virtual_tpm       pass
+earlyprintk=efi,keep                                        -  met_on_virtual_tpm       pass
+earlycon=uart8250,0x10000000                       0x10000000  not_met                  fail
+console=uart8250,0x10000000                        0x10000000  not_met                  fail
+console=uart,0x10000000                            0x10000000  not_met                  fail
+earlycon=ns16550a,0x10000000                       0x10000000  not_met                  fail
+earlycon=uart8250,mmio,0x10000000                  0x10000000  not_met                  fail
+console=uart,mmio32be,0x10000000                   0x10000000  not_met                  fail
+earlycon=uart,mmio16,268435456                     0x10000000  not_met                  fail
+earlycon=uart8250,0X10000000                                -  met_on_virtual_tpm       pass
+earlycon=uart8250,io,0x3f8                                  -  met_on_virtual_tpm       pass
+console=uart8250,io,0x3f8                                   -  met_on_virtual_tpm       pass
+earlycon=0x10000000                                         -  met_on_virtual_tpm       pass
+console=ttyS0,115200n8                                      -  met_on_virtual_tpm       pass
+console=tty0                                                -  met_on_virtual_tpm       pass
+earlycon                                                    -  met_on_virtual_tpm       pass
+earlycon=efifb                                              -  met_on_virtual_tpm       pass
+disagreements: 5 of 26

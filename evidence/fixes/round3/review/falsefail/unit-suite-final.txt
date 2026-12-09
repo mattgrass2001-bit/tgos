@@ -1,0 +1,9 @@
+== unit suite re-run finished 2026-12-03 22:58:27.440685907 -0600 (PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/)
+8f19607b1d91062ab  src/tgos/policy/checks.py
+4a9c331d3e5cfd489  src/tgos/policy/measured.py
+49814c1e3ac748870  src/tgos/policy/cmdline.py
+27cc1645aff34b228  src/tgos/tpm/ekcert.py
+tests changed since the 04:14 baseline (595 passed):
+22:34 tests/system/securitysuite/cases.py
+22:35 tests/test_suite_enforcement_logic.py
+604 passed, 1 skipped in 28.64s

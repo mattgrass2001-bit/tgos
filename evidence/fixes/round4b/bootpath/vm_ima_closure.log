@@ -1,0 +1,71 @@
+[lab 18:01:25] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+[lab 18:01:25] created VM fix4b-bp-imaclosure at /srv/tgos-lab/vms/fix4b-bp-imaclosure (ssh port 2229)
+[lab 18:01:25] NOTICE: 2026-12-07 17:56: the lead restarted WSL to limit the whole lab to 8 GB of RAM (the PC owner needs the memory). Every VM, verifier (8091-8095) and command that was running at that time was stopped. That was not your test: start it again. All VMs together now get about 6 GB: run one at a time, ask for 2048-3072 MiB, stop a VM as soon as you are done. vm-start.sh waits for memory when other VMs are running (it says so), so run it in the background with a long timeout. 
+[lab 18:01:25] started fix4b-bp-imaclosure (pid 3373; 2048 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2229)
+[lab 18:01:50] ssh is up after ~9s
+tpm2-tools-5.8-1.fc45.x86_64
+7.2.11-300.fc45.x86_64
+== built-in crypto / lib-crypto / key initcalls of the guest kernel (modules.builtin path -> System.map initcall)
+63 names: aes_mod_init aesni_init af_alg_init algif_aead_init algif_hash_init algif_skcipher_init bpf_crypto_skcipher_init chacha_mod_init crc32c_mod_init cryptd_init crypto842_mod_init crypto_aes_mod_init crypto_algapi_init crypto_authenc_esn_module_init crypto_authenc_module_init crypto_blake2b_mod_init crypto_cbc_module_init crypto_ccm_module_init crypto_cmac_module_init crypto_ctr_module_init crypto_cts_module_init crypto_ecb_module_init crypto_gcm_module_init crypto_kdf108_init crypto_kfunc_init crypto_md5_mod_init cryptomgr_init crypto_null_mod_init crypto_sha1_mod_init crypto_sha256_mod_init crypto_sha3_mod_init crypto_sha512_mod_init deflate_mod_init dh_init drbg_init ecdh_init ecdsa_init gf128hash_mod_init hmac_module_init hwrng_modinit init_encrypted init_trusted jent_mod_init libaescfb_init libaesgcm_init lrw_module_init lz4_mod_init lzo_mod_init lzorle_mod_init mldsa_init mldsa_mod_init poly1305_mod_init rng_init rsa_init seqiv_module_init sha1_mod_init sha256_mod_init sha3_mod_init sha512_mod_init virtio_rng_driver_init x509_key_init xts_module_init xxhash_mod_init 
+[lab 18:01:53] fix4b-bp-imaclosure stopped
+[lab 18:01:53] NOTICE: 2026-12-07 17:56: the lead restarted WSL to limit the whole lab to 8 GB of RAM (the PC owner needs the memory). Every VM, verifier (8091-8095) and command that was running at that time was stopped. That was not your test: start it again. All VMs together now get about 6 GB: run one at a time, ask for 2048-3072 MiB, stop a VM as soon as you are done. vm-start.sh waits for memory when other VMs are running (it says so), so run it in the background with a long timeout. 
+[lab 18:01:53] started fix4b-bp-imaclosure (pid 3793; 2048 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2229)
+[lab 18:02:09] ssh is up after ~6s
+
+== control: initcall_blacklist=
+    10: 0xDA8205210387D1CD34AD4691C31C2D0114EBA85DF1481F64AB7A1A6E54F1B2A4
+[    0.009643] ACPI: Reserving TPM2 table memory at [mem 0x7bf68000-0x7bf6804b]
+[    0.009629] ACPI: TPM2 0x000000007BF68000 00004C (v04 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] efi: ACPI=0x7bf71000 ACPI 2.0=0x7bf71014 SMBIOS=0x7bda6000 OvmfDebugLog=0x7bdbf000 TPMFinalLog=0x7bfda000 MEMATTR=0x795a2018 MOKvar=0x7
+[    0.718729] ima: Allocated hash algorithm: sha256
+[    2.092051] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +
+[    4.808661] systemd[1]: systemd-pcrextend.socket - TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-os
+IMA list: 5682 bytes
+
+== single: initcall_blacklist=crypto_sha1_mod_init
+    10: 0x0000000000000000000000000000000000000000000000000000000000000000
+[    0.011140] ACPI: Reserving TPM2 table memory at [mem 0x7bf68000-0x7bf6804b]
+[    0.011130] ACPI: TPM2 0x000000007BF68000 00004C (v04 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] efi: ACPI=0x7bf71000 ACPI 2.0=0x7bf71014 SMBIOS=0x7bda6000 OvmfDebugLog=0x7bdbf000 TPMFinalLog=0x7bfda000 MEMATTR=0x795a2018 MOKvar=0x7
+[    0.749792] ima: Allocated hash algorithm: sha256
+[    0.754563] ima: Can not allocate sha1 (reason: -2)
+[    2.105049] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +
+bash: line 1: /sys/kernel/security/ima/binary_runtime_measurements: No such file or directory
+IMA list: absent bytes
+
+== group: every other crypto/key initcall that module signatures do not need: initcall_blacklist=aes_mod_init,aesni_init,af_alg_init,algif_aead_init,algif_hash_init,algif_skcipher_init,bpf_crypto_skcipher_init,chacha_mod_init,crc32c_mod_init,cryptd_init,crypto842_mod_init,crypto_aes_mod_init,crypto_algapi_init,crypto_authenc_esn_module_init,crypto_authenc_module_init,crypto_blake2b_mod_init,crypto_cbc_module_init,crypto_ccm_module_init,crypto_cmac_module_init,crypto_ctr_module_init,crypto_cts_module_init,crypto_ecb_module_init,crypto_gcm_module_init,crypto_kdf108_init,crypto_kfunc_init,crypto_md5_mod_init,crypto_null_mod_init,crypto_sha3_mod_init,deflate_mod_init,dh_init,drbg_init,gf128hash_mod_init,hmac_module_init,hwrng_modinit,init_encrypted,init_trusted,jent_mod_init,libaescfb_init,libaesgcm_init,lrw_module_init,lz4_mod_init,lzo_mod_init,lzorle_mod_init,mldsa_mod_init,poly1305_mod_init,rng_init,seqiv_module_init,sha1_mod_init,sha256_mod_init,sha3_mod_init,virtio_rng_driver_init,xts_module_init,xxhash_mod_init
+    10: 0x4AA8D8F6FFA101E0FF41A44FBB5E264A08AF403F7C03F6B9D5B8ECF8E2520B8A
+[    0.009559] ACPI: Reserving TPM2 table memory at [mem 0x7bf68000-0x7bf6804b]
+[    0.009549] ACPI: TPM2 0x000000007BF68000 00004C (v04 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] efi: ACPI=0x7bf71000 ACPI 2.0=0x7bf71014 SMBIOS=0x7bda6000 OvmfDebugLog=0x7bdbf000 TPMFinalLog=0x7bfda000 MEMATTR=0x795a2018 MOKvar=0x7
+[    0.736021] ima: Allocated hash algorithm: sha256
+[    2.103128] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +
+[    4.862395] systemd[1]: systemd-pcrextend.socket - TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-os
+IMA list: 5682 bytes
+
+== group: signature verification (modules may fail to load): initcall_blacklist=crypto_sha512_mod_init,ecdsa_init,mldsa_init,rsa_init,sha512_mod_init,x509_key_init
+no ssh within 90 s (kernel messages from the serial console):
+[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J[    2.088429] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +
+[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J[    4.551915] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +
+[    0.009778] ACPI: Reserving TPM2 table memory at [mem 0x7bf68000-0x7bf6804b]
+[    0.009767] ACPI: TPM2 0x000000007BF68000 00004C (v04 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] efi: ACPI=0x7bf71000 ACPI 2.0=0x7bf71014 SMBIOS=0x7bda6000 OvmfDebugLog=0x7bdbf000 TPMFinalLog=0x7bfda000 MEMATTR=0x795a2018 MOKvar=0x7
+[    0.707623] ima: Allocated hash algorithm: sha256
+[    0.742580] integrity: Loading X.509 certificate: UEFI:db
+[    0.762366] integrity: Loading X.509 certificate: UEFI:MokListRT (MOKvar table)
+[    0.743643] integrity: Problem loading X.509 certificate -74
+[    0.705047] Loading compiled-in module X.509 certificates
+
+== single: initcall_blacklist=cryptomgr_init
+no ssh within 60 s (kernel messages from the serial console):
+[    0.009654] ACPI: Reserving TPM2 table memory at [mem 0x7bf68000-0x7bf6804b]
+[    0.009643] ACPI: TPM2 0x000000007BF68000 00004C (v04 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] efi: ACPI=0x7bf71000 ACPI 2.0=0x7bf71014 SMBIOS=0x7bda6000 OvmfDebugLog=0x7bdbf000 TPMFinalLog=0x7bfda000 MEMATTR=0x795a2018 MOKvar=0x7
+[    0.691732] WARNING: crypto/api.c:177 at crypto_larval_wait+0xd0/0x210, CPU#1: swapper/0/1
+== 2026-12-07T18:06:28-06:00 done
+== 2026-12-07T18:06:28-06:00 stop and delete fix4b-bp-imaclosure
+[lab 18:06:28] forcing fix4b-bp-imaclosure off
+[lab 18:06:29] fix4b-bp-imaclosure stopped
+qemu processes of fix4b-bp-imaclosure left: 0

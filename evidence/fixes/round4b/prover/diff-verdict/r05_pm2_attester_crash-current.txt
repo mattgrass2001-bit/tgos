@@ -1,0 +1,4 @@
+# 2026-12-08T01:03:09Z TGOS_SRC=/srv/tgos-lab/repo/src python3 -B r05_pm2_attester_crash.py
+[unhashable pid in the hardening file's rawio_holders] appraised: verdict=not_met PM-2=fail
+[unhashable pid in the live holder list] appraised: verdict=not_met PM-2=fail
+# rc=0

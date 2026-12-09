@@ -1,0 +1,2 @@
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+100000 reports, 49 s, exceptions: 0 of 0 kinds

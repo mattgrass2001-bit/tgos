@@ -1,0 +1,26 @@
+[20:18:59Z] repository https://github.com/rfrohl/shim-review ref=SUSE-Leap16.0-shim-16.1-20250819
+[20:18:59Z] fresh directory: /srv/tgos-lab/keys-src/second-source/rfrohl_shim-review-SUSE-Leap16.0-shim-16.1-20250819-20261202T201859Z-668274
+[20:19:00Z] GET https://api.github.com/repos/rfrohl/shim-review/commits/SUSE-Leap16.0-shim-16.1-20250819
+[20:19:00Z]     -> commit.json sha256=9f38b05be619375e194dd794a02fd193abfbc981b373b96d3aa4e83c833aae0b size=9137
+    resolved commit: b9f8b7cee3e6622b1dd3ecdd70bc5b0744f49696 2025-10-16T13:17:42Z - README.md: correct the list of used grub modules
+[20:19:00Z] GET https://raw.githubusercontent.com/rfrohl/shim-review/b9f8b7cee3e6622b1dd3ecdd70bc5b0744f49696/shim/openSUSE-UEFI-CA-Certificate.crt
+[20:19:00Z]     -> shim_openSUSE-UEFI-CA-Certificate.crt sha256=bed4b62fe3e5c66ab1bd2be3720137f6e02523f25bd72d346b7bbb678e0be539 size=1606
+[20:19:00Z]     git blob sha1 of shim/openSUSE-UEFI-CA-Certificate.crt: e943169a784ae7b306ee4865b37ae9aa49dca76a
+    /srv/tgos-lab/keys-src/second-source/rfrohl_shim-review-SUSE-Leap16.0-shim-16.1-20250819-20261202T201859Z-668274/shim_openSUSE-UEFI-CA-Certificate.crt
+      subject: 1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot CA
+      issuer:  1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot CA
+      serial:  1
+      valid: 2013-08-26 .. 2035-07-22  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: f1b76bcfe078f730afc8d874dc37fcd8fb58b31dba576a91e2bbd122a8e18368
+      cert-sha256: 207c5da802269733f7e69bfb38dddc35dc139747dc751dc9bb04c69d5befbb7d
+[20:19:00Z] GET https://raw.githubusercontent.com/rfrohl/shim-review/b9f8b7cee3e6622b1dd3ecdd70bc5b0744f49696/shim/SLES-UEFI-CA-Certificate.crt
+[20:19:00Z]     -> shim_SLES-UEFI-CA-Certificate.crt sha256=48998940c8ed45c90f7bf59c9d4b0fbdfedabcb3dd1e12e2744bd7a6e2daef24 size=1757
+[20:19:00Z]     git blob sha1 of shim/SLES-UEFI-CA-Certificate.crt: 7efd6c89ca7de1b9300d3e39cd3cd335f5c0b759
+    /srv/tgos-lab/keys-src/second-source/rfrohl_shim-review-SUSE-Leap16.0-shim-16.1-20250819-20261202T201859Z-668274/shim_SLES-UEFI-CA-Certificate.crt
+      subject: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA
+      issuer:  1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA
+      serial:  1
+      valid: 2013-04-18 .. 2035-03-14  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: 5b464a77c657209071742b518ad46b23bcb820666a1fc523b455e8756ac0dcfb
+      cert-sha256: c315e37690d6847d6603db8c6f7b4c20aae7c89af3bf5e8e41c48416ea1da5b4
+RESULT_DIR=/srv/tgos-lab/keys-src/second-source/rfrohl_shim-review-SUSE-Leap16.0-shim-16.1-20250819-20261202T201859Z-668274

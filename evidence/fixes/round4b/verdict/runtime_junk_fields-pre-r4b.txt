@@ -1,0 +1,73 @@
+src under test: /srv/tgos-lab/snap/pre-r4b-20261204/src
+fields 33, junk values 22, raised: 37
+  RAISED | lockdown | [] | TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+  RAISED | lockdown | ['a'] | TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+  RAISED | lockdown | [1] | TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+  RAISED | lockdown | [[1]] | TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+  RAISED | lockdown | [{'a': 1}] | TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+  RAISED | lockdown | [None] | TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+  RAISED | lockdown | {} | TypeError: cannot use 'dict' as a dict key (unhashable type: 'dict')
+  RAISED | lockdown | {'a': 1} | TypeError: cannot use 'dict' as a dict key (unhashable type: 'dict')
+  RAISED | lockdown | {'devices': [1]} | TypeError: cannot use 'dict' as a dict key (unhashable type: 'dict')
+  RAISED | lockdown | [{'type': 'identity', 'devices': [1]}] | TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+  RAISED | lockdown | [{'type': ['identity'], 'group': {}, 'devices': [{'address': | TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+  RAISED | tainted | 'x' | TypeError: unsupported operand type(s) for &: 'str' and 'int'
+  RAISED | tainted | '' | TypeError: unsupported operand type(s) for &: 'str' and 'int'
+  RAISED | tainted | 1.5 | TypeError: unsupported operand type(s) for &: 'float' and 'int'
+  RAISED | tainted | [] | TypeError: unsupported operand type(s) for &: 'list' and 'int'
+  RAISED | tainted | ['a'] | TypeError: unsupported operand type(s) for &: 'list' and 'int'
+  RAISED | tainted | [1] | TypeError: unsupported operand type(s) for &: 'list' and 'int'
+  RAISED | tainted | [[1]] | TypeError: unsupported operand type(s) for &: 'list' and 'int'
+  RAISED | tainted | [{'a': 1}] | TypeError: unsupported operand type(s) for &: 'list' and 'int'
+  RAISED | tainted | [None] | TypeError: unsupported operand type(s) for &: 'list' and 'int'
+  RAISED | tainted | {} | TypeError: unsupported operand type(s) for &: 'dict' and 'int'
+  RAISED | tainted | {'a': 1} | TypeError: unsupported operand type(s) for &: 'dict' and 'int'
+  RAISED | tainted | {'devices': [1]} | TypeError: unsupported operand type(s) for &: 'dict' and 'int'
+  RAISED | tainted | [{'type': 'identity', 'devices': [1]}] | TypeError: unsupported operand type(s) for &: 'list' and 'int'
+  RAISED | tainted | [{'type': ['identity'], 'group': {}, 'devices': [{'address': | TypeError: unsupported operand type(s) for &: 'list' and 'int'
+  RAISED | tainted | '\ud800' | TypeError: unsupported operand type(s) for &: 'str' and 'int'
+  RAISED | tainted | 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx | TypeError: unsupported operand type(s) for &: 'str' and 'int'
+  RAISED | tainted | '99999999999999999999999999999999999999999999999999999999999 | TypeError: unsupported operand type(s) for &: 'str' and 'int'
+  RAISED | cpu_flags | 7 | TypeError: 'int' object is not iterable
+  RAISED | cpu_flags | -1 | TypeError: 'int' object is not iterable
+  RAISED | cpu_flags | 1180591620717411303424 | TypeError: 'int' object is not iterable
+  RAISED | cpu_flags | 1.5 | TypeError: 'float' object is not iterable
+  RAISED | cpu_flags | True | TypeError: 'bool' object is not iterable
+  RAISED | cpu_flags | [[1]] | TypeError: cannot use 'list' as a set element (unhashable type: 'list')
+  RAISED | cpu_flags | [{'a': 1}] | TypeError: cannot use 'dict' as a set element (unhashable type: 'dict')
+  RAISED | cpu_flags | [{'type': 'identity', 'devices': [1]}] | TypeError: cannot use 'dict' as a set element (unhashable type: 'dict')
+  RAISED | cpu_flags | [{'type': ['identity'], 'group': {}, 'devices': [{'address': | TypeError: cannot use 'dict' as a set element (unhashable type: 'dict')
+verdicts per field (met = the field does not gate, or the junk value is harmless):
+  kernel_release               met_on_virtual_tpm=22
+  os_id                        met_on_virtual_tpm=22
+  os_version                   met_on_virtual_tpm=22
+  proc_cmdline                 met_on_virtual_tpm=22
+  lockdown                     not_met=11
+  lsm                          not_met=22
+  sig_enforce                  met_on_virtual_tpm=22
+  kexec_load_disabled          met_on_virtual_tpm=1 not_met=21
+  tainted                      met_on_virtual_tpm=4 not_met=1
+  iommu_groups                 met_on_virtual_tpm=21 not_met=1
+  iommu_domain_types           met_on_virtual_tpm=22
+  iommu_group_devices          met_on_virtual_tpm=22
+  dmar_or_ivrs_present         met_on_virtual_tpm=21 not_met=1
+  selinux                      met_on_virtual_tpm=22
+  ptrace_scope                 met_on_virtual_tpm=19 not_met=3
+  unprivileged_bpf_disabled    met_on_virtual_tpm=19 not_met=3
+  kptr_restrict                met_on_virtual_tpm=19 not_met=3
+  perf_event_paranoid          met_on_virtual_tpm=19 not_met=3
+  randomize_va_space           met_on_virtual_tpm=22
+  secure_boot_efivar           met_on_virtual_tpm=22
+  setup_mode_efivar            met_on_virtual_tpm=22
+  tpm_present                  met_on_virtual_tpm=22
+  tpm_version                  met_on_virtual_tpm=22
+  eventlog_present             met_on_virtual_tpm=22
+  virtualization               met_on_virtual_tpm=22
+  cpu_vendor                   met_on_virtual_tpm=22
+  cpu_flags                    met_on_virtual_tpm=13
+  chassis_type                 met_on_virtual_tpm=22
+  errors                       met_on_virtual_tpm=22
+  dmesg_restrict               met_on_virtual_tpm=19 not_met=3
+  ldisc_autoload               met_on_virtual_tpm=22
+  sysctl_values                met_on_virtual_tpm=22
+  protected_enforcement        not_met=22

@@ -1,0 +1,7 @@
+# re-run of review/top/pcr_smuggle_vectors.py /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569 against the current tree (2026-12-03T22:46:33Z)
+quote selection: [('sha256', (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15))]
+actual PCR14   : 17cdefd9548f4383b67a37a901673bf3c8ded6f619d36c8007562de1d93c81cc
+replayed PCR14 : 0000000000000000000000000000000000000000000000000000000000000000 (forged log)
+verify_quote ok: False pcr_digest_matches: None ["'PCR 13 (sha256) value has length 64, expected 32'"]
+bound PCR14 used by policy == actual? False
+# exit code: 0

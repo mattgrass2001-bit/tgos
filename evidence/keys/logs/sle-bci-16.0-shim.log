@@ -1,0 +1,21 @@
+[20:17:39Z] distro=sle repo=https://updates.suse.com/SUSE/Products/SLE-BCI/16.0/x86_64/product package=shim.x86_64
+[20:17:39Z] fresh directory: /srv/tgos-lab/keys-src/sle/shim-20261202T201739Z-667552
+[20:17:39Z] trusted key file: /usr/share/distribution-gpg-keys/suse/RPM-GPG-KEY-SuSE-ALP-Main (sha256=dece9365f3c78139c0aa6df9c263db2fe7898526162af8d1c1a68cd46136d30c)
+    fingerprint: 1C59D66FCD52563A16933DBCFEC28EAF09D9EA69
+    uid: SUSE 16 Package Signing Key <build-suse16@suse.de>
+[20:17:39Z] trusted key file: /usr/share/distribution-gpg-keys/suse/RPM-GPG-KEY-SuSE-ALP-Backup (sha256=1320d527e95c24a725964928f43b6841c8242221c7e108a63e02d3855b706635)
+    fingerprint: 50567568F2920FF165B25FB2C7B81E4373F03759
+    uid: ALP Package Signing Key (reserve key) <build-alp@suse.de>
+[20:17:39Z] trusted key file: /usr/share/distribution-gpg-keys/suse/RPM-GPG-KEY-SuSE-SLE-Main-2023 (sha256=3c5ce29fa98ff886911741d28195269df401099c70acbf84da575422df8523d9)
+    fingerprint: 7F009157B127B994D5CFBE76F74F09BC3FA1D6CE
+    uid: SUSE Package Signing Key <build@suse.de>
+[20:17:39Z] GET https://updates.suse.com/SUSE/Products/SLE-BCI/16.0/x86_64/product/repodata/repomd.xml
+[20:17:39Z]     -> repomd.xml sha256=d29b51f066f2ce2d609b05e2fbb75db607f3a92aaf3eee0cbf89818f75861840 size=11699
+[20:17:40Z] GET https://updates.suse.com/SUSE/Products/SLE-BCI/16.0/x86_64/product/repodata/repomd.xml.asc
+    gpgv: gpgv: Signature made Tue 24 Nov 2026 10:01:46 AM CST
+    gpgv: gpgv:                using RSA key FEC28EAF09D9EA69
+    gpgv: gpgv: Good signature from "SUSE 16 Package Signing Key <build-suse16@suse.de>"
+[20:17:42Z] GET https://updates.suse.com/SUSE/Products/SLE-BCI/16.0/x86_64/product/repodata/90b07cad615227bb644a26b28712124c5f60722fbaef274a75ff8ed4298e47505a74b812fc36b378c8e2e1b8bdf58ed73cbeec2f94f2a1ee3a4987ba14601ac3-primary.xml.zst
+[20:17:42Z]     -> 90b07cad615227bb644a26b28712124c5f60722fbaef274a75ff8ed4298e47505a74b812fc36b378c8e2e1b8bdf58ed73cbeec2f94f2a1ee3a4987ba14601ac3-primary.xml.zst sha256=c2be8e5a708a7c8d4db75f30e7487a4d9e23f4716c2569081e08870a00cbd980 size=2148468
+[20:17:42Z]     sha512 OK for 90b07cad615227bb644a26b28712124c5f60722fbaef274a75ff8ed4298e47505a74b812fc36b378c8e2e1b8bdf58ed73cbeec2f94f2a1ee3a4987ba14601ac3-primary.xml.zst (90b07cad615227bb644a26b28712124c5f60722fbaef274a75ff8ed4298e47505a74b812fc36b378c8e2e1b8bdf58ed73cbeec2f94f2a1ee3a4987ba14601ac3)
+package shim not found

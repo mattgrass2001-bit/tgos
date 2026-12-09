@@ -1,0 +1,36 @@
+kind               verdict              K-6   MB-2   word(s)
+REFERENCE counted  not_met              fail  pass   efi=noruntime
+equivalent         met_on_virtual_tpm   pass  pass   noefi
+REFERENCE counted  not_met              fail  pass   mitigations=off
+equivalent         met_on_virtual_tpm   pass  pass   nopti
+equivalent         met_on_virtual_tpm   pass  pass   pti=off
+equivalent         met_on_virtual_tpm   pass  pass   spectre_v2=off
+equivalent         met_on_virtual_tpm   pass  pass   nospectre_v2
+equivalent         met_on_virtual_tpm   pass  pass   spectre_v2_user=off
+equivalent         met_on_virtual_tpm   pass  pass   mds=off
+equivalent         met_on_virtual_tpm   pass  pass   l1tf=off
+equivalent         met_on_virtual_tpm   pass  pass   retbleed=off
+equivalent         met_on_virtual_tpm   pass  pass   spec_store_bypass_disable=off
+equivalent         met_on_virtual_tpm   pass  pass   tsx_async_abort=off
+equivalent         met_on_virtual_tpm   pass  pass   mmio_stale_data=off
+equivalent         met_on_virtual_tpm   pass  pass   gather_data_sampling=off
+equivalent         met_on_virtual_tpm   pass  pass   srbds=off
+equivalent         met_on_virtual_tpm   pass  pass   spec_rstack_overflow=off
+equivalent         met_on_virtual_tpm   pass  pass   reg_file_data_sampling=off
+equivalent         met_on_virtual_tpm   pass  pass   spectre_bhi=off
+equivalent         met_on_virtual_tpm   pass  pass   indirect_target_selection=off
+equivalent         met_on_virtual_tpm   pass  pass   tsa=off
+equivalent         met_on_virtual_tpm   pass  pass   vmscape=off
+equivalent         met_on_virtual_tpm   pass  pass   nopti nospectre_v1 nospectre_v2 spec_store_bypass_disable=off mds=off l1tf=off retbleed=off tsx_async_abort=of
+REFERENCE counted  not_met              fail  pass   rd.rescue
+REFERENCE counted  not_met              fail  pass   rd.systemd.unit=rescue.target
+PID 1 argv         met_on_virtual_tpm   pass  pass   --unit x
+REFERENCE counted  not_met              fail  pass   systemd.confirm_spawn
+PID 1 argv         met_on_virtual_tpm   pass  pass   --confirm-spawn
+REFERENCE counted  not_met              fail  pass   systemd.crash_action=shell
+PID 1 argv         met_on_virtual_tpm   pass  pass   --crash-action shell
+
+How the kernel hands the PID 1 words over (TGOS's own port of parse_args): the words that are not kernel parameters and have no '.'/'=' go to init's argv (and, being in /proc/cmdline, nowhere else):
+  '--unit x': kernel params [('__unit', None), ('x', None)]; init_args (after a bare '--') []; dashes=False
+  '--confirm-spawn': kernel params [('__confirm_spawn', None)]; init_args (after a bare '--') []; dashes=False
+  '--crash-action shell': kernel params [('__crash_action', None), ('shell', None)]; init_args (after a bare '--') []; dashes=False

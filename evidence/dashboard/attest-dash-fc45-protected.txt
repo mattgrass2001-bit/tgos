@@ -1,0 +1,5 @@
+# attestation: vm=dash-fc45 label=dash-fc45-protected host_time=2026-12-02T14:19:34-06:00
+tgos attest exit code: 0 (1 = verdict not met)
+verdict: met_on_virtual_tpm []
+tpm_trust: virtual mode: protected issued_at: 1796242776
+signature valid

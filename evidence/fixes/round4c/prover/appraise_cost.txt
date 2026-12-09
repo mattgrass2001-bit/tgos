@@ -1,0 +1,8 @@
+## appraise_cost current
+  N=  2,000 cmdline~  0.0 MiB  whole evidence body   0.2 MiB  pre-scan=PASS  appraise     0.03 s  MB-2=fail verdict=not_met
+  N= 20,000 cmdline~  0.3 MiB  whole evidence body   0.9 MiB  pre-scan=PASS  appraise     0.04 s  MB-2=fail verdict=not_met
+  N= 40,000 cmdline~  0.6 MiB  whole evidence body   1.7 MiB  pre-scan=PASS  appraise     0.06 s  MB-2=fail verdict=not_met
+## appraise_cost pre-r4c
+  N=  2,000 cmdline~  0.0 MiB  whole evidence body   0.2 MiB  pre-scan=PASS  appraise     0.24 s  MB-2=fail verdict=not_met
+  N= 20,000 cmdline~  0.3 MiB  whole evidence body   0.9 MiB  pre-scan=PASS  appraise    27.15 s  MB-2=fail verdict=not_met
+  N= 40,000 cmdline~  0.6 MiB  whole evidence body   1.7 MiB  pre-scan=PASS  appraise   109.50 s  MB-2=fail verdict=not_met

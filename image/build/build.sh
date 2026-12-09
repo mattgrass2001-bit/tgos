@@ -1,0 +1,107 @@
+#!/usr/bin/bash
+# TGOS image build steps, executed by image/Containerfile inside the pinned Bazzite base.
+# /ctx is a read-only bind mount of the build context (repo subset: image/, src/tgos, data/, packaging/).
+# Every step fails the build on error. Nothing here touches the kernel, initramfs, modules, shim or GRUB:
+# the Universal Blue-signed kernel/akmods and Fedora-signed shim/GRUB stay byte-for-byte as in the base (D-002).
+set -xeuo pipefail
+
+CTX=${CTX:-/ctx}
+TGOS_VERSION=${TGOS_VERSION:?}
+TGOS_IMAGE_VERSION=${TGOS_IMAGE_VERSION:?}
+TGOS_BUILD_ID=${TGOS_BUILD_ID:-dev}
+BASE_IMAGE=${BASE_IMAGE:?}
+REPORT_DIR=/usr/share/tgos/build
+install -d -m 0755 "$REPORT_DIR"
+
+# Fingerprint of the protected boot path BEFORE our changes (compared again at the end).
+boot_path_digest() {
+  find /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot -xdev -type f 2>/dev/null \
+    | LC_ALL=C sort | xargs -r sha256sum | sha256sum | cut -d' ' -f1
+}
+BOOT_BEFORE=$(boot_path_digest)
+
+# --- 1. runtime dependencies (present in the base today; installed only if a future base drops them) --------
+NEED=(python3 python3-cryptography python3-pyyaml tpm2-tools mokutil grub2-tools grub2-tools-minimal util-linux systemd)
+MISSING=()
+for p in "${NEED[@]}"; do rpm -q "$p" >/dev/null 2>&1 || MISSING+=("$p"); done
+if ((${#MISSING[@]})); then dnf -y install "${MISSING[@]}"; dnf clean all; fi
+{ echo "# runtime dependencies (missing from the base and installed by this build: ${MISSING[*]:-none})"
+  rpm -q "${NEED[@]}"; } >"$REPORT_DIR/runtime-deps.txt"
+
+# --- 2. the tgos package (Python, no third-party code beyond Fedora RPMs) ------------------------------------
+install -d -m 0755 /usr/lib/tgos/src /usr/lib/tgos/data
+(cd "$CTX/src" && find tgos -type d -name __pycache__ -prune -o -type d -print) | while read -r d; do
+  install -d -m 0755 "/usr/lib/tgos/src/$d"; done
+(cd "$CTX/src" && find tgos -type d -name __pycache__ -prune -o -type f ! -name '*.pyc' -print) | while read -r f; do
+  install -m 0644 "$CTX/src/$f" "/usr/lib/tgos/src/$f"; done
+(cd "$CTX/data" && find . -type d) | while read -r d; do install -d -m 0755 "/usr/lib/tgos/data/$d"; done
+(cd "$CTX/data" && find . -type f) | while read -r f; do install -m 0644 "$CTX/data/$f" "/usr/lib/tgos/data/$f"; done
+# Deterministic bytecode (no source mtimes embedded): /usr is read-only at runtime, so precompile now.
+python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
+
+# --- 3. system files (units, helpers, polkit action) -------------------------------------------------------
+# (Python bytecode caches that a test run may leave next to the helpers are never installed.)
+(cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type d -print) | while read -r d; do
+  install -d -m 0755 "/$d"; done
+(cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type f ! -name '*.pyc' -print) | while read -r f; do
+  case "$f" in
+    ./usr/bin/*|./usr/libexec/*) mode=0755 ;;
+    *) mode=0644 ;;
+  esac
+  install -m "$mode" "$CTX/image/files/$f" "/${f#./}"
+done
+install -D -m 0644 "$CTX/image/README.md" /usr/share/doc/tgos/image-README.md
+
+# --- 4. Protected Gaming Mode kernel parameters (bootc kargs.d), from the kernel actually in this image -------
+python3 "$CTX/image/build/gen-kargs.py" --conf /usr/lib/tgos/data/protected-kargs.conf --modules /usr/lib/modules \
+  --out /usr/lib/bootc/kargs.d/10-tgos-protected.toml --report "$REPORT_DIR/kargs-report.json"
+
+# --- 5. activate units: static units (no [Install] section) linked into *.target.wants under /usr/lib ---------
+# The links are part of the immutable /usr of every deployment: they cannot drift with /etc, and `systemctl
+# disable` cannot switch the protected-mode hardening off (only an explicit mask can). `systemctl is-enabled`
+# reports these units as "static".
+install -d -m 0755 /usr/lib/systemd/system/multi-user.target.wants /usr/lib/systemd/system/sysinit.target.wants
+for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-mok-check.service; do
+  ln -sfn "../$u" "/usr/lib/systemd/system/multi-user.target.wants/$u"; done
+ln -sfn ../tgos-protected-hardening.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service
+ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service
+# Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
+# the state systemd-analyze leaves in /run never reaches the image; bootc lint: nonempty-run-tmp.)
+systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service >"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
+  || echo "systemd-analyze verify exit $? (see report)" >>"$REPORT_DIR/systemd-analyze-verify.txt"
+cat "$REPORT_DIR/systemd-analyze-verify.txt"
+if grep -E '^/usr/lib/systemd/system/tgos-[^:]+:[0-9]+:' "$REPORT_DIR/systemd-analyze-verify.txt"; then
+  echo "systemd-analyze reported problems in TGOS units" >&2; exit 1
+fi
+for u in /usr/lib/systemd/system/tgos-*.service; do
+  [[ "$(systemctl is-enabled "${u##*/}" 2>&1)" =~ ^(static|enabled)$ ]] || { echo "unexpected unit state for $u" >&2; exit 1; }
+done
+
+# --- 6. branding (os-release) ---------------------------------------------------------------------------------
+python3 "$CTX/image/build/branding.py" --tgos-version "$TGOS_VERSION" --image-version "$TGOS_IMAGE_VERSION" \
+  --base-image "$BASE_IMAGE" --build-id "$TGOS_BUILD_ID"
+
+# --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
+shopt -s nullglob
+for inst in "$CTX"/packaging/*/install.sh; do
+  echo "running packaging hook $inst"
+  DESTDIR=/ TGOS_PYTHONPATH=/usr/lib/tgos/src TGOS_BIN=/usr/bin/tgos bash "$inst" /
+done
+shopt -u nullglob
+python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
+
+# --- 8. self-checks ------------------------------------------------------------------------------------------
+/usr/bin/tgos --version
+/usr/bin/tgos bootentries --help >/dev/null
+/usr/bin/tgos mode --help >/dev/null
+bash -n /usr/libexec/tgos/tgos-protected-hardening
+for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/bin/tgos; do
+  python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
+/usr/libexec/tgos/tgos-mode --bogus >/dev/null 2>&1 && { echo "tgos-mode accepted an unknown option" >&2; exit 1; }
+python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.policy.wellknown import WellKnownKeys; print(len(WellKnownKeys.load().keys), "well-known keys")'
+BOOT_AFTER=$(boot_path_digest)
+echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR/boot-path-digest.txt"
+[[ "$BOOT_BEFORE" == "$BOOT_AFTER" ]] || { echo "boot payload changed by the TGOS build - refusing" >&2; exit 1; }
+
+# --- 9. cleanup (bootc lint: no leftovers in /var, /tmp) ------------------------------------------------------
+rm -rf /var/tmp/* /var/cache/dnf /var/log/dnf* /var/lib/dnf/history* 2>/dev/null || true

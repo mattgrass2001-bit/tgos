@@ -1,0 +1,1 @@
+[update 00:27:27] result: not_applicable - target is not a booted bootc/ostree system (ostree_booted=False, bootc rc=127); nothing to cycle

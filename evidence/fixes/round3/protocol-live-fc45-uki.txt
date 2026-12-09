@@ -1,0 +1,54 @@
+
+=================== [23:46:34Z] own verifier on 127.0.0.1:8091 (repo code; CLI defaults)
+Running as unit: tgos-verifier-r3-protocol.service; invocation ID: 615298ffab6c429081438fbe8dc09506
+{'version': '0.1.0', 'qualified_signer_check': 'enforce', 'max_connections': 16, 'require_physical_tpm': False} key UILewYDvrqTuwzP1...
+
+=================== [23:46:35Z] boot fc45-uki (Secure Boot on, vTPM, vIOMMU)
+[lab 17:46:35] started fc45-uki (pid 68069; sb=on tpm=on iommu=on; ssh 127.0.0.1:2223)
+[lab 17:46:51] ssh is up after ~6s
+
+=================== [23:46:51Z] deploy the round-3 tgos with lab/deploy-tgos.sh
+[lab 17:46:53] deployed tgos to fc45-uki (ALLOW_INSECURE_HTTP=yes set in its /etc/tgos/attestation.conf: lab only)
+--- /etc/tgos/attestation.conf:
+VERIFIER_URL=http://10.0.2.2:8080
+VERIFIER_PUBLIC_KEY=tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo=
+# LAB ONLY (lab/deploy-tgos.sh): the lab verifier is plain http://10.0.2.2 over QEMU user networking
+ALLOW_INSECURE_HTTP=yes
+--- flag detection as lab/image-*.sh do it:
+flag supported
+
+=================== [23:46:53Z] attestation over the lab path (plain http://10.0.2.2:8091)
+--- pinned, ALLOW_INSECURE_HTTP=yes from deploy-tgos.sh: sudo tgos attest --verifier http://10.0.2.2:8091 --verifier-key UILewYDvrqTuwzP1q+kIVZnnutFKMPXJoE8Ovv8hfzI=
+rc=1
+   verdict not_met ['MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] | hardware_trust virtual | quote.ok True | qualifiedSigner matches True enforced True | agent_check authenticated | authenticated True | boot_id recorded True
+   MB-3 unknown - The TPM-bound event log measures no kernel command line (no GRUB kernel_cmdline event in PCR 8, e.g. a UKI or direct EFI
+   platform basis attester-reported | seal ok
+--- UNPINNED: sudo tgos attest --verifier http://10.0.2.2:8091
+rc=2
+attestation failed: result signature does not verify with the pinned VERIFIER_PUBLIC_KEY
+   (no JSON on stdout)
+--- tgos status, last attestation line:
+Last remote attestation (saved; recorded during this boot): not_met - SIGNATURE DOES NOT VERIFY with the pinned VERIFIER_PUBLIC_KEY: ignore this result (TPM trust: virtual, verifier tgos-dev-verifier DEVELOPMENT, issued_at 1796341614)
+--- pinned, allowance REMOVED from attestation.conf: sudo tgos attest --verifier http://10.0.2.2:8091 --verifier-key UILewYDvrqTuwzP1q+kIVZnnutFKMPXJoE8Ovv8hfzI=
+rc=2
+attestation failed: refusing plain http:// to the non-loopback verifier 10.0.2.2: the EK certificate and the event log would cross the network in clear and anyone on the path could answer for the verifier. Use https://, or allow it explicitly for a lab network
+   (no JSON on stdout)
+--- pinned, explicit --allow-insecure-http: sudo tgos attest --verifier http://10.0.2.2:8091 --verifier-key UILewYDvrqTuwzP1q+kIVZnnutFKMPXJoE8Ovv8hfzI= --allow-insecure-http
+rc=1
+   verdict not_met ['MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] | hardware_trust virtual | quote.ok True | qualifiedSigner matches True enforced True | agent_check authenticated | authenticated True | boot_id recorded True
+   MB-3 unknown - The TPM-bound event log measures no kernel command line (no GRUB kernel_cmdline event in PCR 8, e.g. a UKI or direct EFI
+   platform basis attester-reported | seal ok
+--- conf restored:
+1
+
+=================== [23:46:58Z] verifier audit (last 6 events)
+   session_created   
+   appraised not_met virtual 
+   session_created   
+   appraised not_met virtual 
+   session_created   
+   appraised not_met virtual 
+
+=================== [23:46:58Z] shut down
+[lab 17:47:00] fc45-uki stopped
+done

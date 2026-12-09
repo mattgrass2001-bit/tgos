@@ -1,0 +1,14 @@
+# 2026-12-04T14:41:38Z PRIVATE tree = frozen pre-round-4 snapshot + ONLY the protocol engineer's files (mktree.sh); PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/
+#   c5d398c44e5a9d19 src/tgos/tpm/ekcert.py
+#   905b9d375047bdef src/tgos/verifier/service.py
+#   4ab06f11610db7ca src/tgos/evidence.py
+#   a9fdf969a102776f src/tgos/cli.py
+#   f2e3f3dc8cdebc12 src/tgos/dashboard/model.py
+#   8756c2b11eb9a6bc src/tgos/dashboard/sources.py
+#   8dc5b0dbd19282d6 src/tgos/dashboard/app.py
+#   4584c17ea9df9be5 src/tgos/dashboard/__main__.py
+#   28cf941b32a93018 lab/verifier-start.sh
+#   02c330bbcd9138db tests/test_round4_protocol.py
+........................................................................ [ 89%]
+..............................s.......................................   [100%]
+645 passed, 1 skipped in 19.56s

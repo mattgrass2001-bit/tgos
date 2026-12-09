@@ -1,0 +1,4 @@
+7.2.11-300.fc45.x86_64
+console=tty0 console=ttyS0
+none [integrity] confidentiality
+lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm

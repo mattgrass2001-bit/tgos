@@ -1,0 +1,24 @@
+# re-run of review/exp.py (cwd=repo) 2026-12-03T22:46:43Z
+=== EXPERIMENT 1: PCR 11 (UKI) events are read by interpret() but are NOT in REQUIRED_BOUND_PCRS
+  REQUIRED_BOUND_PCRS: (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14)  QUOTE_PCRS: (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+  11 bound? False  12 bound? False
+  after appending forged PCR11 event: bootloader = grub  uki_sections has forged: True
+  -> interpret() read a PCR 11 event whose digest the verifier never replays/binds (eventlog-1)
+
+=== EXPERIMENT 2: SecureBoot is last-wins; a later (appended) SecureBoot event overrides an earlier one
+[SB-off boot (no append)] bootloader=grub sb=False pk=True kek=True db=True cmdline_events=1 unbound=[] notes=[]
+      authorities: [('db', 'Microsoft Corporation UEFI CA 2011'), ('SbatLevel', ''), ('MokListRT', 'Fedora Secure Boot CA (20200709)')]
+[SB-off boot + appended SecureBoot=1] bootloader=grub sb=False pk=True kek=True db=True cmdline_events=1 unbound=[] notes=[]
+      authorities: [('db', 'Microsoft Corporation UEFI CA 2011'), ('SbatLevel', ''), ('MokListRT', 'Fedora Secure Boot CA (20200709)')]
+  check_all mismatches: []
+
+=== EXPERIMENT 3: appended authority event with a well-known cert is accepted (no separator/uniqueness grammar)
+[SB-off boot + appended SB=1 + appended MS-db authority] bootloader=grub sb=False pk=True kek=True db=True cmdline_events=1 unbound=[] notes=[]
+      authorities: [('db', 'Microsoft Corporation UEFI CA 2011'), ('SbatLevel', ''), ('MokListRT', 'Fedora Secure Boot CA (20200709)'), ('db', 'Microsoft Corporation UEFI CA 2011')]
+   MB-1: pass  -- Event log replay equals the TPM PCR values.
+   SB-1: fail  -- SecureBoot=0, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+   SB-2: unknown  -- UNVERIFIED: cannot exclude post-boot extension without the IMA boot_aggregate seal. Authorities
+   SB-3: unknown  -- UNVERIFIED: cannot exclude post-boot extension without the IMA boot_aggregate seal. 1 entries i
+   K-1: fail  -- Secure Boot off; event-log anomalies (see MB-2).
+   VERDICT: not_met
+# exit code: 0

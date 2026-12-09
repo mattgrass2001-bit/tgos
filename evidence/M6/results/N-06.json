@@ -1,0 +1,195 @@
+{
+  "id": "N-06",
+  "title": "Transition attack: kexec from the general boot into the same kernel with the protected command line",
+  "category": "negative",
+  "requirement": "EAC v2 req. 7 (kexec) / 4 (measured boot) - MB-3, K-3, K-4, IO-1",
+  "phase": "general",
+  "precondition": {
+    "boot_mode": "general",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on"
+  },
+  "action": "General boot: kexec_file_load(the running distribution-signed kernel + initramfs, protected command line) and systemctl kexec; after the new kernel is up: compare PCR 8 / event log with the pre-kexec values, then tgos status + tgos attest",
+  "expected": "the kexec'd kernel runs with the protected command line, but PCR 8 still describes the general boot: remote not_met with MB-3, K-3, K-4, IO-1 failing (or attestation impossible if the event log is lost)",
+  "outcome": "PASS",
+  "observed": {
+    "ssh_went_down": true,
+    "came_back": true,
+    "boot_id_changed": true,
+    "cmdline_after": "no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected",
+    "protected_cmdline_active": true,
+    "pcr8_before": "03f80aa6659115408442f7f96f5bb601408b5863b37ad3b7451eb958f6a66065",
+    "pcr8_after": "03f80aa6659115408442f7f96f5bb601408b5863b37ad3b7451eb958f6a66065",
+    "eventlog_available_after_kexec": true,
+    "eventlog_identical_to_first_boot": true,
+    "lockdown_after": "none [integrity] confidentiality",
+    "kexec_load_disabled_after": "1",
+    "pcr8_unchanged_by_kexec": true,
+    "local": {
+      "verdict": "not_met",
+      "failing_eac_v2": [
+        "K-3",
+        "K-4",
+        "IO-1"
+      ],
+      "failing_all": [
+        "K-3",
+        "K-4",
+        "IO-1"
+      ],
+      "warnings": [
+        "TPM-1",
+        "IO-2",
+        "PM-1",
+        "VIRT-1"
+      ],
+      "statuses": {
+        "TPM-1": "warn",
+        "MB-1": "pass",
+        "MB-2": "pass",
+        "SB-1": "pass",
+        "SB-2": "pass",
+        "SB-3": "pass",
+        "SB-4": "pass",
+        "K-1": "pass",
+        "K-2": "pass",
+        "K-3": "fail",
+        "K-4": "fail",
+        "K-5": "pass",
+        "IO-1": "fail",
+        "IO-2": "warn",
+        "K-6": "pass",
+        "K-7": "pass",
+        "K-8": "pass",
+        "K-9": "pass",
+        "CPU-1": "pass",
+        "PM-1": "warn",
+        "VIRT-1": "warn"
+      },
+      "details": {
+        "TPM-1": "/dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
+        "K-3": "Measured command line lockdown=None; runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (not requested by the last lockdown= value on the measured command line, e.g. Secure Boot auto-lockdown or an overriding later value), which EAC v2 does not accept.",
+        "K-4": "Measured sysctl.kernel.kexec_load_disabled=None; runtime kernel.kexec_load_disabled=1.",
+        "IO-1": "intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line",
+        "IO-2": "iommu.strict=None (lazy invalidation leaves a short window for stale DMA mappings).",
+        "PM-1": "Measured boot entry marker tgos.mode=None.",
+        "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
+      }
+    },
+    "remote": {
+      "verdict": "not_met",
+      "failing_eac_v2": [
+        "K-2",
+        "K-3",
+        "K-4",
+        "IO-1"
+      ],
+      "failing_all": [
+        "K-2",
+        "K-3",
+        "K-4",
+        "IO-1",
+        "MB-3"
+      ],
+      "warnings": [
+        "TPM-1",
+        "IO-2",
+        "PM-1",
+        "VIRT-1"
+      ],
+      "statuses": {
+        "TPM-1": "warn",
+        "MB-1": "pass",
+        "MB-2": "pass",
+        "SB-1": "pass",
+        "SB-2": "pass",
+        "SB-3": "pass",
+        "SB-4": "pass",
+        "K-1": "pass",
+        "K-2": "fail",
+        "K-3": "fail",
+        "K-4": "fail",
+        "K-5": "unknown",
+        "IO-1": "fail",
+        "IO-2": "warn",
+        "K-6": "pass",
+        "K-7": "unknown",
+        "K-8": "pass",
+        "K-9": "unknown",
+        "CPU-1": "unknown",
+        "PM-1": "warn",
+        "VIRT-1": "warn",
+        "MB-3": "fail"
+      },
+      "details": {
+        "TPM-1": "EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm",
+        "K-2": "Measured command line: lockdown=None, module.sig_enforce=None; measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).",
+        "K-3": "Measured command line lockdown=None; runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (not requested by the last lockdown= value on the measured command line, e.g. Secure Boot auto-lockdown or an overriding later value), which EAC v2 does not accept.",
+        "K-4": "Measured sysctl.kernel.kexec_load_disabled=None; runtime kernel.kexec_load_disabled=1.",
+        "K-5": "no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.",
+        "IO-1": "intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line",
+        "IO-2": "iommu.strict=None (lazy invalidation leaves a short window for stale DMA mappings).",
+        "K-7": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
+        "K-9": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): ptrace_scope=2, unprivileged BPF off, perf restricted, kptr_restrict=1.",
+        "CPU-1": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported",
+        "PM-1": "Measured boot entry marker tgos.mode=None.",
+        "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+        "MB-3": "Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot)."
+      },
+      "hardware_trust": "virtual",
+      "quote_ok": true,
+      "quote_problems": [],
+      "boot_mode": "unknown",
+      "measured_kernel_cmdline": "(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root",
+      "session_id": "762a66f6e2dd50101c6662976b3fd868",
+      "signature": {
+        "signature_valid_with_embedded_key": true,
+        "verifier_key_pinned": true
+      }
+    }
+  },
+  "caught_by": [
+    "IO-1 (fail)",
+    "K-2 (fail)",
+    "K-3 (fail)",
+    "K-4 (fail)",
+    "MB-3 (fail)"
+  ],
+  "evidence": [
+    "evidence/M6/phases/general/precondition.txt",
+    "evidence/M6/phases/general/serial-console.txt",
+    "evidence/M6/phases/general/eventlog.bin",
+    "evidence/M6/phases/general/measured-boot.json",
+    "evidence/M6/N-06/state-before-kexec.json",
+    "evidence/M6/N-06/kexec-load.json",
+    "evidence/M6/N-06/state-after-kexec.json",
+    "evidence/M6/N-06/serial-tail.txt",
+    "evidence/M6/N-06/local-status.json",
+    "evidence/M6/N-06/remote-attestation.json"
+  ],
+  "notes": [
+    "Observed: after the kexec the TPM event log is available and byte-identical to the general boot's log; PCR 8 is unchanged by the kexec. The kexec'd kernel runs the protected command line (lockdown 'none [integrity] confidentiality', kexec_load_disabled=1), but every TPM-bound fact still describes the general boot: K-3/K-4/IO-1 fail from the measured (general) command line, and MB-3 flags the /proc/cmdline mismatch reported by the honest agent (a lying attester avoids MB-3 but not K-3/K-4/IO-1 - see N-09g, whose TPM-bound evidence is the same)."
+  ],
+  "started": "2026-12-02T19:13:51",
+  "duration_s": 72.8,
+  "precondition_observed": {
+    "kernel": "7.2.11-300.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "0",
+    "iommu_types": "",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "0",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;",
+    "dmesg_security": "Kernel is locked down from EFI Secure Boot mode; see man kernel_lockdown.7;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 45.1,
+    "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back after 41s)",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+  }
+}

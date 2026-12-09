@@ -1,0 +1,163 @@
+"""Attestation evidence bundle exchanged between the TGOS agent (attester) and a verifier.
+
+Protocol (two round trips, see docs/attestation-protocol.md):
+  1. POST /v1/sessions            {ek_public, ek_certificate?, ak_public}  -> {session_id, credential}
+     The verifier validates the EK certificate and AK attributes, then MakeCredential(EK, secret, Name(AK)).
+  2. Agent: secret = ActivateCredential(...)   (only the TPM holding that EK, with that AK loaded, can do this)
+     nonce = SHA-256("tgos-attest-v1" || session_id || secret); quote PCRs with that nonce.
+  3. POST /v1/sessions/<id>/evidence {Evidence}                            -> signed attestation result
+Deriving the nonce from the activated secret makes a single quote prove freshness AND AK residency. The same quote is
+the session's activation token: the verifier consumes a session only for evidence whose quote carries this session's
+nonce and verifies with the session's AK, so a party that merely knows the session id cannot burn it (review
+verifier-10). Anything else is refused and the session stays open until it expires.
+"""
+from __future__ import annotations
+
+import base64
+import binascii
+import hashlib
+import ipaddress
+import json
+from dataclasses import asdict, dataclass, field
+from urllib.parse import urlsplit
+
+FORMAT = "tgos-evidence/1"
+NONCE_LABEL = b"tgos-attest-v1"
+# PCR 10 (IMA) is quoted so that the IMA list, read right after the quote, can be bound by replay: its first entry,
+# boot_aggregate, seals PCRs 0-9 as they were when the kernel started (review eventlog-1/policy-2, eventlog/ima.py).
+QUOTE_PCRS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+REQUIRED_BOUND_PCRS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14)         # replayable from the firmware event log
+
+
+def derive_nonce(session_id: str, secret: bytes, challenge: bytes = b"") -> bytes:
+    """Quote qualifying data. `challenge` is an optional relying-party nonce (e.g. a game server's), so a result
+    can be tied to that party's request instead of acting as a reusable bearer token (review verifier-9)."""
+    return hashlib.sha256(NONCE_LABEL + session_id.encode() + secret + challenge).digest()
+
+
+def is_loopback_host(host: str | None) -> bool:
+    """Literal loopback addresses (127.0.0.0/8, ::1) and the name 'localhost'; nothing that needs DNS to decide."""
+    if not host:
+        return False
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def verifier_url_problem(url: str | None, allow_insecure_http: bool = False) -> str | None:
+    """Transport policy for the verifier URL (review verifier-4/agent-7). Returns why the URL must not be used, or None.
+
+    https:// is always acceptable (certificate verification is on). Plain http:// is acceptable only to a loopback
+    address, or when the administrator explicitly allowed it (ALLOW_INSECURE_HTTP=yes / --allow-insecure-http): the
+    EK certificate (a permanent hardware identifier) and the event log would cross the network in clear, and an
+    on-path attacker could answer for the verifier."""
+    try:
+        u = urlsplit(url or "")
+        host = u.hostname
+    except ValueError as exc:
+        return f"verifier URL {url!r} is malformed ({exc})"
+    if u.scheme not in ("http", "https") or not host:
+        return f"verifier URL {url!r} must be an https:// URL (or http:// to a loopback address)"
+    if u.scheme == "http" and not is_loopback_host(host) and not allow_insecure_http:
+        return (f"refusing plain http:// to the non-loopback verifier {host}: the EK certificate and the event log would "
+                "cross the network in clear and anyone on the path could answer for the verifier. Use https://, or allow "
+                "it explicitly for a lab network you control (--allow-insecure-http, or ALLOW_INSECURE_HTTP=yes in "
+                "/etc/tgos/attestation.conf)")
+    return None
+
+
+def b64(data: bytes | None) -> str | None:
+    return None if data is None else base64.b64encode(data).decode()
+
+
+def unb64(text: str | None) -> bytes | None:
+    return None if text is None else base64.b64decode(text, validate=True)
+
+
+def _field(d: dict, key: str, kind, where: str = "evidence", optional: bool = False):
+    if key not in d or d[key] is None:
+        if optional:
+            return None
+        raise ValueError(f"{where}: missing field {key!r}")
+    if not isinstance(d[key], kind):
+        raise ValueError(f"{where}: field {key!r} has the wrong type ({type(d[key]).__name__})")
+    return d[key]
+
+
+def _bytes(d: dict, key: str, where: str = "evidence", optional: bool = False) -> bytes | None:
+    text = _field(d, key, str, where, optional)
+    if text is None:
+        return None
+    try:
+        return base64.b64decode(text, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError(f"{where}: field {key!r} is not base64 ({exc})") from None
+
+
+@dataclass
+class Evidence:
+    session_id: str
+    ek_public: bytes
+    ak_public: bytes
+    quote_message: bytes
+    quote_signature: bytes
+    event_log: bytes
+    quoted_pcrs: dict[str, dict[int, bytes]] = field(default_factory=dict)  # attester-read values (for unbound PCRs)
+    ek_certificate: bytes | None = None
+    uefi_variables: dict[str, bytes] = field(default_factory=dict)
+    runtime: dict = field(default_factory=dict)
+    agent: dict = field(default_factory=dict)
+    ima_log: bytes | None = None     # IMA binary_runtime_measurements read after the quote (optional: older agents)
+
+    def to_json(self) -> str:
+        d = {
+            "format": FORMAT, "session_id": self.session_id,
+            "ek_public": b64(self.ek_public), "ek_certificate": b64(self.ek_certificate), "ak_public": b64(self.ak_public),
+            "quote": {"message": b64(self.quote_message), "signature": b64(self.quote_signature),
+                      "pcrs": {bank: {str(k): v.hex() for k, v in vals.items()} for bank, vals in self.quoted_pcrs.items()}},
+            "event_log": b64(self.event_log), "ima_log": b64(self.ima_log),
+            "uefi_variables": {k: b64(v) for k, v in self.uefi_variables.items()},
+            "runtime": self.runtime, "agent": self.agent,
+        }
+        return json.dumps(d)
+
+    @classmethod
+    def from_json(cls, text: str | bytes) -> "Evidence":
+        """Parse and type-check an evidence bundle. Every malformation raises ValueError with the offending field, so
+        the verifier can refuse it before the session is consumed (review verifier-10)."""
+        return cls.from_dict(json.loads(text))
+
+    @classmethod
+    def from_dict(cls, d) -> "Evidence":
+        """Type-check an already parsed evidence bundle (the verifier's request body: no second serialise/parse round
+        trip of a body that can be 32 MiB, review PROTO-1). Same checks and errors as from_json."""
+        if not isinstance(d, dict):
+            raise ValueError("evidence must be a JSON object")
+        if d.get("format") != FORMAT:
+            raise ValueError(f"unsupported evidence format {d.get('format')!r}")
+        q = _field(d, "quote", dict)
+        pcrs = _field(q, "pcrs", dict, "evidence.quote", optional=True) or {}
+        quoted: dict[str, dict[int, bytes]] = {}
+        for bank, vals in pcrs.items():
+            if not isinstance(vals, dict):
+                raise ValueError(f"evidence.quote.pcrs.{bank} must be an object")
+            try:
+                quoted[str(bank)] = {int(k): bytes.fromhex(v) for k, v in vals.items()}
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"evidence.quote.pcrs.{bank}: {exc}") from None
+        uefi = _field(d, "uefi_variables", dict, optional=True) or {}
+        return cls(
+            session_id=_field(d, "session_id", str), ek_public=_bytes(d, "ek_public"), ak_public=_bytes(d, "ak_public"),
+            quote_message=_bytes(q, "message", "evidence.quote"), quote_signature=_bytes(q, "signature", "evidence.quote"),
+            quoted_pcrs=quoted, event_log=_bytes(d, "event_log", optional=True) or b"",  # absent: MB-1 fails, not a refusal
+            ek_certificate=_bytes(d, "ek_certificate", optional=True),
+            uefi_variables={str(k): _bytes(uefi, k, "evidence.uefi_variables") for k in uefi},
+            runtime=_field(d, "runtime", dict, optional=True) or {}, agent=_field(d, "agent", dict, optional=True) or {},
+            ima_log=_bytes(d, "ima_log", optional=True))
+
+
+def runtime_to_dict(rt) -> dict:
+    return asdict(rt)

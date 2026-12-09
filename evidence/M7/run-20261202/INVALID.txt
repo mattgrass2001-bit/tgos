@@ -1,0 +1,26 @@
+THIS RUN IS INVALID FOR EVERY PROTECTED-vs-GENERAL COMPARISON (found and diagnosed 2026-12-02 by the M7 agent).
+
+What happened: bench/guest/mode.sh and bench/guest/provision.sh had been saved with CRLF line endings on the
+Windows checkout. In the guest, bash failed on line 12 of mode.sh ("set: pipefail\r: invalid option name"), so
+`mode.sh next protected` / `next diag-protected-lazy` exited 2 without setting GRUB's next_entry, and the VM
+rebooted into its default (General) entry every time. Every "protected" and "diag-protected-lazy" sample in
+results.json was therefore measured in General mode:
+  - boot area: 0/5 protected boots in the correct mode (report "Correct mode" column)
+  - perf runs: select_rc=2 for every run; suite.boot.mode == "general" for all 9 runs
+  - per-mode areas: boot.mode == "general" for both the "protected" and "general" results
+  - tgos status "in protected" fails K-3, K-4, IO-1 (= the General-mode result)
+Independently, all four fio tests failed ("engine libaio not loadable": fio-engine-libaio was not installed,
+and provision.sh could not run because of the same CRLF problem).
+
+Files:
+  report.as-generated.md  the report as written by run.py at the time (misleading: shows "protected" columns)
+  report.md               re-rendered from the unchanged results.json with the fixed renderer, which drops
+                          wrong-mode samples and marks the per-mode sections INVALID
+  results.json, serial/   unchanged raw data
+
+Fixes (bench): LF-normalized files + the tarball pushed to targets normalizes CRLF (tgosbench/targets.py);
+run.py aborts on a failed mode selection (HarnessError) and verifies the measured mode after every reboot
+(one retry, then WrongModeError - nothing is filed under the wrong mode); the report groups by measured mode;
+mode.sh `current` no longer aborts when there is no marker; provision.sh installs fio-engine-libaio and
+perf_suite.py probes the fio engine. Unit tests cover each fix (bench/tests/test_bench.py).
+Valid replacement run: evidence/M7/run-20261202-r2/.

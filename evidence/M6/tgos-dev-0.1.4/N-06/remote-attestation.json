@@ -1,0 +1,419 @@
+{
+  "result": {
+    "format": "tgos-attestation-result/1",
+    "verifier": {
+      "name": "tgos-dev-verifier",
+      "version": "0.1.4",
+      "mode": "DEVELOPMENT"
+    },
+    "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
+    "issued_at": 1796738047,
+    "expires_at": 1796738647,
+    "session_id": "89ae02843e11797893d4064615ae8171",
+    "subject": {
+      "ek_pseudonym": "f5cf1000ec8566b22499d8a34adadcc8",
+      "ak_name": "000b0d34fee9b28a31a65efe93db0a180886c41a974f6ff5c1c05618624789cb9d0f",
+      "note": "ek_pseudonym is per-verifier (HMAC), not the globally unique EK"
+    },
+    "relying_party_challenge": null,
+    "platform": {
+      "tpm_trust": "virtual",
+      "tpm_manufacturer": "IBM (swtpm)",
+      "tpm_model": "swtpm",
+      "ek_chain": [
+        "CN=unknown",
+        "CN=swtpm-localca",
+        "CN=swtpm-localca-rootca"
+      ],
+      "virtualization": "kvm",
+      "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+      "os": "tgos 45",
+      "basis": {
+        "tpm_trust": "tpm",
+        "tpm_manufacturer": "tpm",
+        "tpm_model": "tpm",
+        "ek_chain": "tpm",
+        "virtualization": "attester-reported",
+        "kernel": "attester-reported",
+        "os": "attester-reported"
+      },
+      "attester_reported": [
+        "virtualization",
+        "kernel",
+        "os"
+      ],
+      "note": "tpm_* and ek_chain come from the EK certificate chain and are filled in only after credential activation and the quote proved that this TPM holds the AK (basis 'tpm'). virtualization, kernel and os are ATTESTER-REPORTED by the agent's software: not TPM-bound, display only, never a basis for a decision."
+    },
+    "boot": {
+      "bootloader": "grub",
+      "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 tgos.mode=general",
+      "mode": "general",
+      "secure_boot": true,
+      "authorities": [
+        "Microsoft Corporation UEFI CA 2011",
+        "Fedora Secure Boot CA (20200709)",
+        "Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)"
+      ],
+      "sbat_level": "sbat,1,2024040900\nshim,4\ngrub,4\ngrub.peimage,2",
+      "boot_seal": {
+        "state": "ok",
+        "detail": "IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equals the event log's replayed PCR 0-9: no PCR 0-9 extension after the kernel started.",
+        "algorithm": "sha256",
+        "boot_aggregate": "4ac7edc35b4e7ab03abae4eabcfe16149550c7beed546fab70c6f1166c496236",
+        "replayed_pcr0_9": "4ac7edc35b4e7ab03abae4eabcfe16149550c7beed546fab70c6f1166c496236",
+        "ima_entries_bound": 209
+      }
+    },
+    "quote": {
+      "ok": true,
+      "problems": [],
+      "clock": {
+        "clock": 4723417,
+        "reset_count": 28,
+        "restart_count": 0,
+        "safe": true
+      },
+      "tpm_firmware": "0x2024012500120000",
+      "qualified_signer": {
+        "value": "000b69077a9727e13fa855fb2021d70e254894d2b8564e6f1665998f2b38c396d252",
+        "expected": "000b69077a9727e13fa855fb2021d70e254894d2b8564e6f1665998f2b38c396d252",
+        "matches": true,
+        "enforced": true,
+        "rule": "QN(AK) = H(QN(EK) || Name(AK)), QN(EK) = H(TPM_RH_ENDORSEMENT || Name(EK)) (TPM 2.0 Part 1, Qualified Name)"
+      }
+    },
+    "checks": [
+      {
+        "id": "TPM-1",
+        "title": "TPM 2.0 present and genuine",
+        "status": "warn",
+        "basis": "tpm",
+        "detail": "EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm",
+        "remediation": "VIRTUAL TPM: validates the software path only. Repeat on physical hardware.",
+        "requirement": "EAC-2",
+        "evidence": {}
+      },
+      {
+        "id": "MB-1",
+        "title": "Measured boot log bound to TPM",
+        "status": "pass",
+        "basis": "measured",
+        "detail": "Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 209 of 209 IMA measurements.",
+        "remediation": "",
+        "requirement": "EAC-4",
+        "evidence": {}
+      },
+      {
+        "id": "MB-2",
+        "title": "Boot chain measurements present and consistent",
+        "status": "pass",
+        "basis": "measured",
+        "detail": "3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#94). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.",
+        "remediation": "",
+        "requirement": "EAC-4",
+        "evidence": {
+          "boot_apps": [
+            "Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi",
+            "\\EFI\\fedora\\grubx64.efi",
+            ""
+          ],
+          "bootloader": "grub",
+          "anomalies": [],
+          "boot_seal": "ok",
+          "boot_path": {
+            "grub": "Fedora 45 grub2-efi-x64 2.12-83.fc45",
+            "kernel_pcr4_event": 94,
+            "problems": [],
+            "pcr9_consistency (event labels, not digest-bound)": []
+          },
+          "ima_seal_parameters": []
+        }
+      },
+      {
+        "id": "SB-1",
+        "title": "UEFI Secure Boot enabled",
+        "status": "pass",
+        "basis": "measured",
+        "detail": "SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+        "remediation": "",
+        "requirement": "EAC-3",
+        "evidence": {}
+      },
+      {
+        "id": "SB-2",
+        "title": "Boot chain verified only by well-known keys",
+        "status": "pass",
+        "basis": "measured",
+        "detail": "Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)",
+        "remediation": "",
+        "requirement": "EAC-3",
+        "evidence": {
+          "unknown": [],
+          "option_rom": [],
+          "spdm_device_authorities": []
+        }
+      },
+      {
+        "id": "SB-3",
+        "title": "All enrolled MOKs are well-known",
+        "status": "pass",
+        "basis": "measured",
+        "detail": "2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)",
+        "remediation": "",
+        "requirement": "EAC-1/EAC-3",
+        "evidence": {
+          "not_well_known": [],
+          "shim_vendor_db": []
+        }
+      },
+      {
+        "id": "SB-4",
+        "title": "SBAT revocation level current",
+        "status": "pass",
+        "basis": "measured",
+        "detail": "SbatLevel sbat,1,2024040900 (minimum 2024040900).",
+        "remediation": "",
+        "requirement": "TGOS-SB-4",
+        "evidence": {}
+      },
+      {
+        "id": "K-1",
+        "title": "Kernel signed with a well-known key",
+        "status": "pass",
+        "basis": "measured",
+        "detail": "Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#94), loaded by GRUB (kernel Authenticode ddc846e0eee958ce...); every boot-path verifying authority is well-known.",
+        "remediation": "",
+        "requirement": "EAC-1",
+        "evidence": {
+          "first_stage": {
+            "sha256": "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f",
+            "allowlisted": "Fedora 45 shim-x64 16.1-7"
+          },
+          "db_authorities": [
+            "CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US"
+          ],
+          "db_authority_before_shim": true,
+          "boot_path": {
+            "grub": "Fedora 45 grub2-efi-x64 2.12-83.fc45",
+            "kernel_sha256": "ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330",
+            "problems": [],
+            "pcr9_consistency": []
+          }
+        }
+      },
+      {
+        "id": "K-2",
+        "title": "Kernel module signatures enforced",
+        "status": "fail",
+        "basis": "measured+runtime",
+        "detail": "Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).",
+        "remediation": "Boot the 'Protected Gaming Mode' entry (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.",
+        "requirement": "EAC-1",
+        "evidence": {}
+      },
+      {
+        "id": "K-3",
+        "title": "Kernel lockdown (integrity) explicitly enabled at boot",
+        "status": "fail",
+        "basis": "measured",
+        "detail": "Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= value on the measured command line, e.g. Secure Boot auto-lockdown), which EAC v2 does not accept.",
+        "remediation": "Boot the 'Protected Gaming Mode' entry (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.",
+        "requirement": "EAC-6",
+        "evidence": {
+          "effective": "none",
+          "values": []
+        }
+      },
+      {
+        "id": "K-4",
+        "title": "kexec explicitly disabled at boot",
+        "status": "fail",
+        "basis": "measured",
+        "detail": "Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.",
+        "remediation": "Boot the 'Protected Gaming Mode' entry (adds sysctl.kernel.kexec_load_disabled=1).",
+        "requirement": "EAC-7",
+        "evidence": {
+          "measured": [],
+          "initcall_blacklisted": []
+        }
+      },
+      {
+        "id": "K-5",
+        "title": "BPF LSM loaded and active",
+        "status": "unknown",
+        "basis": "runtime",
+        "detail": "No lsm= on the measured command line; active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (attester-reported, not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.",
+        "remediation": "Use a kernel built with CONFIG_BPF_LSM=y and include 'bpf' in CONFIG_LSM or lsm=.",
+        "requirement": "EAC-8",
+        "evidence": {}
+      },
+      {
+        "id": "IO-1",
+        "title": "IOMMU enabled with passthrough disabled",
+        "status": "fail",
+        "basis": "measured",
+        "detail": "[measured] intel_iommu=on missing from measured command line; [measured] passthrough not explicitly disabled (iommu.passthrough=0) on measured command line.",
+        "remediation": "Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).",
+        "requirement": "EAC-5",
+        "evidence": {
+          "handheld": false,
+          "amd_apu_igpu_exempt": [],
+          "firmware_dma_protection_disabled": false,
+          "hardware_state_basis": "attester-reported"
+        }
+      },
+      {
+        "id": "IO-2",
+        "title": "Strict IOTLB invalidation",
+        "status": "warn",
+        "basis": "measured",
+        "detail": "iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short window for stale DMA mappings).",
+        "remediation": "Add iommu.strict=1 (Protected Gaming Mode sets it).",
+        "requirement": "TGOS-IO-2",
+        "evidence": {}
+      },
+      {
+        "id": "K-6",
+        "title": "No integrity-weakening or boot-control kernel parameters",
+        "status": "pass",
+        "basis": "measured",
+        "detail": "None of the known weakening or boot-control parameters that count in the verdict are present.",
+        "remediation": "",
+        "requirement": "TGOS-K-6",
+        "evidence": {
+          "counted": [],
+          "not_counted": []
+        }
+      },
+      {
+        "id": "K-7",
+        "title": "SELinux enforcing",
+        "status": "unknown",
+        "basis": "runtime",
+        "detail": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
+        "remediation": "",
+        "requirement": "TGOS-K-7",
+        "evidence": {}
+      },
+      {
+        "id": "K-8",
+        "title": "Kernel and user address space randomisation",
+        "status": "pass",
+        "basis": "measured+attester-reported",
+        "detail": "nokaslr on measured command line: False; randomize_va_space=2 (attester-reported, not TPM-bound).",
+        "remediation": "",
+        "requirement": "TGOS-K-8",
+        "evidence": {}
+      },
+      {
+        "id": "K-9",
+        "title": "Process memory access restricted",
+        "status": "unknown",
+        "basis": "runtime",
+        "detail": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).",
+        "remediation": "",
+        "requirement": "TGOS-K-9",
+        "evidence": {
+          "drift": []
+        }
+      },
+      {
+        "id": "CPU-1",
+        "title": "CPU memory protections (SMEP/SMAP/UMIP)",
+        "status": "unknown",
+        "basis": "runtime",
+        "detail": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported",
+        "remediation": "",
+        "requirement": "TGOS-CPU-1",
+        "evidence": {}
+      },
+      {
+        "id": "PM-1",
+        "title": "Protected Gaming Mode boot entry",
+        "status": "warn",
+        "basis": "measured",
+        "detail": "Measured boot entry marker tgos.mode=general.",
+        "remediation": "Select 'Protected Gaming Mode' in the boot menu to play protected games.",
+        "requirement": "TGOS-PM-1",
+        "evidence": {
+          "mode": "general"
+        }
+      },
+      {
+        "id": "PM-2",
+        "title": "Protected Gaming Mode runtime enforcement",
+        "status": "n/a",
+        "basis": "measured",
+        "detail": "Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=protected): TGOS's runtime enforcement does not apply, and the verdict rests on Epic's checks and K-6 as for any distribution.",
+        "remediation": "",
+        "requirement": "TGOS-PM-2",
+        "evidence": {
+          "applies": false
+        }
+      },
+      {
+        "id": "VIRT-1",
+        "title": "Virtualization disclosed",
+        "status": "warn",
+        "basis": "tpm",
+        "detail": "VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (attester-reported virtualization: 'kvm'). Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+        "remediation": "",
+        "requirement": "TGOS-VIRT",
+        "evidence": {
+          "virtual_tpm": true,
+          "attester_virtualization": "kvm"
+        }
+      },
+      {
+        "id": "MB-3",
+        "title": "Running kernel matches the measured boot",
+        "status": "fail",
+        "basis": "runtime",
+        "detail": "Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot; basis: attester-reported /proc/cmdline vs measured kernel_cmdline).",
+        "remediation": "Reboot normally into the desired entry; kexec into a protected configuration is never accepted.",
+        "requirement": "TGOS-MB-3",
+        "evidence": {}
+      }
+    ],
+    "verdicts": {
+      "eac_linux_v2_platform_requirements": {
+        "state": "not_met",
+        "failing": [
+          "K-2",
+          "K-3",
+          "K-4",
+          "IO-1"
+        ],
+        "not_evaluated": [],
+        "unverified": [
+          "K-5"
+        ],
+        "counted_checks": [
+          "TPM-1",
+          "MB-1",
+          "MB-2",
+          "SB-1",
+          "SB-2",
+          "SB-3",
+          "K-1",
+          "K-2",
+          "K-3",
+          "K-4",
+          "K-5",
+          "IO-1",
+          "K-6",
+          "PM-2"
+        ],
+        "note": "Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks."
+      },
+      "hardware_trust": "virtual"
+    }
+  },
+  "signature": "N9sYMl1K1/rEQRyAVHfc8C5r3S8NnHNbZViKRxSWREJN4Cp7Hll+XAB8GjU+4LcX1pRF4q5EzzEMZf5WgciGAQ==",
+  "verifier_public_key": "tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo=",
+  "signature_alg": "Ed25519(canonical-json)",
+  "agent_check": "authenticated",
+  "authenticated": true,
+  "boot_id": "15e84309-e84b-4e16-9f0e-3cf973b20c58",
+  "verifier_url": "http://10.0.2.2:8080"
+}

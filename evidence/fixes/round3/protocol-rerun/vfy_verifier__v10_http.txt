@@ -1,0 +1,31 @@
+# re-run of review/vfy_verifier/v10_http.py  against the current tree (2026-12-03T23:44:29Z)
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+1 body = []                         : HTTP/1.0 400 Bad Request {"error": "request body must be a JSON object"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+2 ek_public = 1                     : HTTP/1.0 400 Bad Request {"error": "argument should be a bytes-like object or ASCII string, not 'int'"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+3 Content-Length: abc               : HTTP/1.0 400 Bad Request {"error": "invalid Content-Length"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 500 -
+4 200k nested arrays                : HTTP/1.0 500 Internal Server Error {"error": "internal error while processing the request (logged)"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+  control: missing field -> KeyError: HTTP/1.0 400 Bad Request {"error": "malformed key material: 'ek_public'"}
+[verifier] 127.0.0.1 "POST /v1/sessions/8d5ffa0421bc2f2b8fddd8121f5a34e4/evidence HTTP/1.1" 400 -
+5 runtime.tainted='x'               : HTTP/1.0 400 Bad Request {"error": "unsupported operand type(s) for &: 'str' and 'int'"}
+[verifier] 127.0.0.1 "POST /v1/sessions/8d5ffa0421bc2f2b8fddd8121f5a34e4/evidence HTTP/1.1" 400 -
+  retry same session with good body  : HTTP/1.0 400 Bad Request {"error": "unknown, expired or already used session"}
+[verifier] 127.0.0.1 "POST /v1/sessions/78db40f7390e96230a3988c659ac81c9/evidence HTTP/1.1" 200 -
+6 event log truncated after header  : HTTP/1.0 200 OK {"result": {"format": "tgos-attestation-result/1", "verifier": {"name": "tgos-dev-verifier", "version": "0.1.0", "mode":
+[verifier] 127.0.0.1 "POST /v1/sessions/6c4a0d69235a929813bdde7268123f9a/evidence HTTP/1.1" 400 -
+7 third party posts {'x':1} to sid  : HTTP/1.0 400 Bad Request {"error": "malformed evidence: unsupported evidence format None (session left open)"}
+[verifier] 127.0.0.1 "POST /v1/sessions/6c4a0d69235a929813bdde7268123f9a/evidence HTTP/1.1" 200 -
+  genuine evidence afterwards        : HTTP/1.0 200 OK {"result": {"format": "tgos-attestation-result/1", "verifier": {"name": "tgos-dev-verifier", "version": "0.1.0", "mode":
+[verifier] busy: refused 1 connection(s) with 503 (max 16 concurrent)
+8 60 stalled clients: handler threads 2 -> 18 (Handler.timeout=30)
+  after 3 more seconds still blocked: 18
+[verifier] 127.0.0.1 "POST /v1/sessions/1487e215637c791f7d3eed4847219a66/evidence HTTP/1.1" 400 -
+9 evidence with swapped AK          : HTTP/1.0 400 Bad Request {"error": "evidence keys differ from the keys bound at session creation (session left open)"}
+[verifier] 127.0.0.1 "POST /v1/sessions/9f8bb4dca96c64f76a5f50edd6a291df/evidence HTTP/1.1" 200 -
+10 genuine run                      : HTTP/1.0 200 OK {"result": {"format": "tgos-attestation-resu
+audit records in results/: 6
+  record contains quote message / event log / EK / AK: {'event_log': False, 'quote_message': False, 'ek_public': False, 'ak_public': False, '"message"': False}
+# exit code: 0

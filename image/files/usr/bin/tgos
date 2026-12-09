@@ -1,0 +1,9 @@
+#!/usr/bin/python3 -I
+# TGOS command line (installed by the TGOS image build). -I: ignore PYTHON* environment and user site-packages,
+# so the root-run commands (tgos status / mode / bootentries) only ever load the image's own code.
+import sys
+
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos.cli import main  # noqa: E402
+
+sys.exit(main())

@@ -1,0 +1,4 @@
+PASS  complete suite: 35 tests recorded, at least 35 expected
+PASS  no failed or errored test: 30 passed
+PASS  only physical-hardware tests (X-*) not executable: X-01, X-02, X-03, X-04, X-05
+RESULT: PASS (3/3 facts)

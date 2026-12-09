@@ -1,0 +1,38 @@
+################ localhost/tgos:dev2 (3976bb8e01d5)
+dracut-111-5.fc45.x86_64
+systemd-262.1-1.fc45.x86_64
+=== dracut: deprecated aliases (getarg ... -d <old>) of rd.break / rd.shell / rd.cmdline in the modules
+/usr/lib/dracut/modules.d/80base/dracut-lib.sh:904:    local _rdshell_name="dracut" action="Boot" hook="emergency"
+/usr/lib/dracut/modules.d/80base/dracut-lib.sh:908:        _rdshell_name=$2
+/usr/lib/dracut/modules.d/80base/dracut-lib.sh:911:        _rdshell_name=$2
+/usr/lib/dracut/modules.d/80base/dracut-lib.sh:928:        _emergency_shell "$_rdshell_name"
+=== dracut getarg(): the -d (deprecated) handling still present
+grep: /usr/lib/dracut/modules.d/99base/dracut-lib.sh: No such file or directory
+=== systemd PID 1 long options (argv) - strings in the systemd binary
+confirm-spawn
+crash-action
+default-standard-output
+log-target
+service-watchdogs
+show-status
+Falling back to %s.
+Failed to set default unit "%s": %m
+################ localhost/tgos-nvidia:dev (a5d6f2d18d83)
+dracut-111-5.fc45.x86_64
+systemd-262.1-1.fc45.x86_64
+=== dracut: deprecated aliases (getarg ... -d <old>) of rd.break / rd.shell / rd.cmdline in the modules
+/usr/lib/dracut/modules.d/80base/dracut-lib.sh:904:    local _rdshell_name="dracut" action="Boot" hook="emergency"
+/usr/lib/dracut/modules.d/80base/dracut-lib.sh:908:        _rdshell_name=$2
+/usr/lib/dracut/modules.d/80base/dracut-lib.sh:911:        _rdshell_name=$2
+/usr/lib/dracut/modules.d/80base/dracut-lib.sh:928:        _emergency_shell "$_rdshell_name"
+=== dracut getarg(): the -d (deprecated) handling still present
+grep: /usr/lib/dracut/modules.d/99base/dracut-lib.sh: No such file or directory
+=== systemd PID 1 long options (argv) - strings in the systemd binary
+confirm-spawn
+crash-action
+default-standard-output
+log-target
+service-watchdogs
+show-status
+Falling back to %s.
+Failed to set default unit "%s": %m

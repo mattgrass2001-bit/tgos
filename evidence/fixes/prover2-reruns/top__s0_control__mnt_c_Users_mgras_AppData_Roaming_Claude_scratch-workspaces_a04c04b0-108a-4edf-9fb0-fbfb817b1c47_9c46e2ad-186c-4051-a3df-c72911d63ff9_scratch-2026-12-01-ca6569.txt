@@ -1,0 +1,8 @@
+# re-run of review/top/s0_control.py /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569 against the current tree (2026-12-03T22:46:35Z)
+--- genuine stock F45 log: verdict=not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=fail K-3=fail K-4=fail K-5=unknown IO-1=fail
+--- honest protected boot: verdict=not_met failing=[] unverified=['K-5']
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=pass
+--- honest protected boot (physical EK chain): verdict=not_met failing=[] unverified=['K-5']
+    TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=pass
+# exit code: 0

@@ -1,0 +1,61 @@
+[20:22:21Z] distro=almalinux repo=https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os package=grub2-efi-x64.x86_64
+[20:22:21Z] fresh directory: /srv/tgos-lab/keys-src/almalinux/grub2-efi-x64-20261202T202221Z-670684
+[20:22:21Z] trusted key file: /usr/share/distribution-gpg-keys/alma/RPM-GPG-KEY-AlmaLinux-8 (sha256=2cbe597b108cefbf571d8d430d238d0a7a6575eebf6c80649be5e10c323e7023)
+    fingerprint: 5E9B8F5617B5066CE92057C3488FCF7C3ABB34F8
+    uid: AlmaLinux <packager@almalinux.org>
+    fingerprint: E53CF5EF91CEB0AD1812ECB851D6647EC21AD6EA
+    fingerprint: BC5EDDCADF502C077F1582882AE81E8ACED7258B
+    uid: AlmaLinux OS 8 <packager@almalinux.org>
+[20:22:21Z] GET https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os/repodata/repomd.xml
+[20:22:21Z]     -> repomd.xml sha256=56e8c840205a26401092c4b619f700f9eb8c1af1e7588ee7e5fa04b2e54f2cda size=3895
+[20:22:21Z] GET https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os/repodata/repomd.xml.asc
+    gpgv: gpgv: Signature made Tue 01 Dec 2026 04:58:27 AM CST
+    gpgv: gpgv:                using RSA key BC5EDDCADF502C077F1582882AE81E8ACED7258B
+    gpgv: gpgv: Good signature from "AlmaLinux OS 8 <packager@almalinux.org>"
+[20:22:22Z] GET https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os/repodata/d6f9010bcc6228e07165e10339a15b842ee68b0e19955406766797101e628bd2-primary.xml.gz
+[20:22:22Z]     -> d6f9010bcc6228e07165e10339a15b842ee68b0e19955406766797101e628bd2-primary.xml.gz sha256=d6f9010bcc6228e07165e10339a15b842ee68b0e19955406766797101e628bd2 size=79298107
+[20:22:22Z]     sha256 OK for d6f9010bcc6228e07165e10339a15b842ee68b0e19955406766797101e628bd2-primary.xml.gz (d6f9010bcc6228e07165e10339a15b842ee68b0e19955406766797101e628bd2)
+    index: 1:2.02-156.el8.alma.1 x86_64 Packages/grub2-efi-x64-2.02-156.el8.alma.1.x86_64.rpm sha256 374697ef4a3ad50a3127d6b2abad59ccf9a812fe8cdcc929d62b930e9aed32c7 487524
+    index: 1:2.02-158.el8_10.alma.1 x86_64 Packages/grub2-efi-x64-2.02-158.el8_10.alma.1.x86_64.rpm sha256 34d977910a1426d116b14e3153de3de372b03d3c8b7e2be671d9131dcd66cf2e 488748
+    index: 1:2.02-160.el8_10.alma.1 x86_64 Packages/grub2-efi-x64-2.02-160.el8_10.alma.1.x86_64.rpm sha256 ec30c07253bfec8b8d1bd4a02c9738ba75cbc7bc2d828dc52d8fc92efc320691 489000
+    index: 1:2.02-162.el8_10.alma.1 x86_64 Packages/grub2-efi-x64-2.02-162.el8_10.alma.1.x86_64.rpm sha256 922aee8a02052c9c22caf6eeb8f5eb6d9c35ce68cb13d5659cfdf333a78dee24 489072
+    index: 1:2.02-164.el8_10.alma.1 x86_64 Packages/grub2-efi-x64-2.02-164.el8_10.alma.1.x86_64.rpm sha256 d34ae7f27031a1a897f86dc2401aa104b5b34ba39fb9b3af610726a5a664290e 489604
+    index: 1:2.02-165.el8_10.alma.1 x86_64 Packages/grub2-efi-x64-2.02-165.el8_10.alma.1.x86_64.rpm sha256 5a01779d589f8ca90395a768f8a14c702d1bba5d8a1ce4917ddc38fc602309a3 489776
+    index: 1:2.02-167.el8_10.alma.1 x86_64 Packages/grub2-efi-x64-2.02-167.el8_10.alma.1.x86_64.rpm sha256 af7ca35a7135ed0a25da8bc271596e32ca9ae37c8bf94bad0e9b97d12d233936 490100
+    index: 1:2.02-169.el8_10.alma.1 x86_64 Packages/grub2-efi-x64-2.02-169.el8_10.alma.1.x86_64.rpm sha256 6efe5bf7c809462bbefc24b21ab097955e8575d93fe29ceab0ccf114efe4972b 490352
+    index: 1:2.02-170.el8_10.1.alma.1 x86_64 Packages/grub2-efi-x64-2.02-170.el8_10.1.alma.1.x86_64.rpm sha256 518bed2629a47d009740ff7d706d312d8056a94992e6569c2cbc04ec43f9d890 490752
+    index: 1:2.02-170.el8_10.2.alma.1 x86_64 Packages/grub2-efi-x64-2.02-170.el8_10.2.alma.1.x86_64.rpm sha256 e541ca568b976207e694ac06b0890708288febd2330237ff47bfa4cf3e521ec2 486524
+    index: 1:2.02-170.el8_10.3.alma.1 x86_64 Packages/grub2-efi-x64-2.02-170.el8_10.3.alma.1.x86_64.rpm sha256 53ce6cc36b0bd6243b95dc4803786f9cf787b33d2e36ad041604dbb1273d2cd3 486668
+[20:22:28Z] GET https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os/Packages/grub2-efi-x64-2.02-170.el8_10.3.alma.1.x86_64.rpm
+[20:22:28Z]     -> grub2-efi-x64-2.02-170.el8_10.3.alma.1.x86_64.rpm sha256=53ce6cc36b0bd6243b95dc4803786f9cf787b33d2e36ad041604dbb1273d2cd3 size=486668
+[20:22:28Z]     sha256 OK for grub2-efi-x64-2.02-170.el8_10.3.alma.1.x86_64.rpm (53ce6cc36b0bd6243b95dc4803786f9cf787b33d2e36ad041604dbb1273d2cd3)
+warning: Certificate 488FCF7C3ABB34F8:
+  The certificate is expired: The primary key is not live, because Expired on 2024-01-12T11:33:34Z
+  Subkey 51D6647EC21AD6EA is expired: The certificate is not live, because The primary key is not live, because Expired on 2024-01-12T11:33:34Z
+  Certificate does not have any usable signing keys
+    rpmkeys: /srv/tgos-lab/keys-src/almalinux/grub2-efi-x64-20261202T202221Z-670684/grub2-efi-x64-2.02-170.el8_10.3.alma.1.x86_64.rpm:
+    rpmkeys:     Header OpenPGP V4 RSA/SHA256 signature, key fingerprint: bc5eddcadf502c077f1582882ae81e8aced7258b: OK
+    rpmkeys:     Header SHA256 digest: OK
+    rpmkeys:     Payload SHA256 digest: OK
+    rpmkeys:     Legacy OpenPGP V4 RSA/SHA256 signature, key fingerprint: bc5eddcadf502c077f1582882ae81e8aced7258b: OK
+[20:22:28Z] package: grub2-efi-x64 1:2.02-170.el8_10.3.alma.1 (x86_64) RPM signature OK
+    rpm: grub2-efi-x64-2.02-170.el8_10.3.alma.1.x86_64 buildtime=Sun 02 Aug 2026 10:56:44 PM CDT vendor=AlmaLinux packager=AlmaLinux Packaging Team <packager@almalinux.org> sourcerpm=grub2-2.02-170.el8_10.3.alma.1.src.rpm
+[20:22:28Z] unpacked into /srv/tgos-lab/keys-src/almalinux/grub2-efi-x64-20261202T202221Z-670684/root:
+    ./boot/efi/EFI/almalinux/grubx64.efi 2228976
+RESULT_DIR=/srv/tgos-lab/keys-src/almalinux/grub2-efi-x64-20261202T202221Z-670684
+grubx64.efi: /boot/efi/EFI/almalinux/grubx64.efi sha256=af2cab9808cbac009ffaf4d9bc8d5f76d9a4a47551930e44371cb3431245bc17
+signature 1
+image signature issuers:
+ - subject: /CN=AlmaLinux Secure Boot Signing/O=AlmaLinux OS Foundation/emailAddress=security@almalinux.org
+   issuer:  /emailAddress=security@almalinux.org/O=AlmaLinux OS Foundation/CN=AlmaLinux Secure Boot CA
+ - subject: /emailAddress=security@almalinux.org/O=AlmaLinux OS Foundation/CN=AlmaLinux Secure Boot CA
+   issuer:  /emailAddress=security@almalinux.org/O=AlmaLinux OS Foundation/CN=AlmaLinux Secure Boot CA
+signature 2
+image signature issuers:
+ - subject: /CN=AlmaLinux Secure Boot Signing/O=AlmaLinux OS Foundation/emailAddress=security@almalinux.org
+   issuer:  /emailAddress=security@almalinux.org/O=AlmaLinux OS Foundation/CN=AlmaLinux Secure Boot CA
+ - subject: /emailAddress=security@almalinux.org/O=AlmaLinux OS Foundation/CN=AlmaLinux Secure Boot CA
+   issuer:  /emailAddress=security@almalinux.org/O=AlmaLinux OS Foundation/CN=AlmaLinux Secure Boot CA
+  grubx64.efi does NOT verify against vendor_db cert AlmaLinux_OS_Foundation-819ec84d.der
+  grubx64.efi does NOT verify against vendor_db cert AlmaLinux_OS_Foundation-ce56973e.der
+  grubx64.efi verifies against vendor_db cert AlmaLinux_Secure_Boot_CA-3d5c198d.der

@@ -1,0 +1,75 @@
+# 2026-12-08T01:08:16Z PYTHONPATH=src:tests python3 -B prover3/prover3_independent.py 
+################## PART A: ground-truth structure of genuine vectors ##################
+
+==== fc45-generic  bootloader=grub kernel_loads=1
+  replay==quoted for PCR0-9,14: True  {0: True, 1: True, 2: True, 3: True, 4: True, 5: True, 6: True, 7: True, 8: True, 9: True, 14: True}
+  PCR4 boot_apps (3):
+    [0] #31 9d5c8223265f3119... path='Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi' -> SHIM=Fedora 45 shim-x64 16.1-7
+    [1] #37 a1f4e105059c2816... path='\\EFI\\fedora\\grubx64.efi' -> GRUB=Fedora 45 grub2-efi-x64 2.12-81.fc45
+    [2] #103 a6c6f8826c82bd8c... path='EV_EFI_BOOT_SERVICES_APPLICATION' -> (not allowlisted: kernel/other)
+  PCR14 MOK positions: ['MokList', 'MokListX', 'MokListTrusted']
+  PCR7 SbatLevel idx=34  db authority idx=[29]  db<SbatLevel=True
+  anomalies=[]
+  tgos_boot_path.ok=True grub=Fedora 45 grub2-efi-x64 2.12-81.fc45 kernel=#103
+
+==== fc45-uki  bootloader=uki kernel_loads=0
+  replay==quoted for PCR0-9,14: True  {0: True, 1: True, 2: True, 3: True, 4: True, 5: True, 6: True, 7: True, 8: True, 9: True, 14: True}
+  PCR4 boot_apps (2):
+    [0] #31 9d5c8223265f3119... path='Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi' -> SHIM=Fedora 45 shim-x64 16.1-7
+    [1] #37 860eab8035bf57d5... path='\\EFI\\Linux\\7.2.11-300.fc45.x86_64.efi' -> (not allowlisted: kernel/other)
+  PCR14 MOK positions: ['MokList', 'MokListX', 'MokListTrusted']
+  PCR7 SbatLevel idx=34  db authority idx=[29]  db<SbatLevel=True
+  anomalies=[]
+  tgos_boot_path.ok=False grub=None kernel=#None
+    problems=["second PCR 4 boot application (#37: Authenticode SHA-256 860eab8035bf57d5b141ecbeefb1dae311f900a945b5432d9d24a8ff1b1237df, logged as '\\EFI\\Linux\\7.2.11-300.fc45.x86_64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel or UKI that shim started directly (UEFI boot entry with LoadOptions, GRUB skipped) is measured here, and measurements appended after boot can never take this place", "the kernel was not loaded by GRUB: PCR 8 holds no single GRUB 'linux' command paired with its kernel command line"]
+
+==== tgos-dev-protected  bootloader=grub kernel_loads=1
+  replay==quoted for PCR0-9,14: True  {0: True, 1: True, 2: True, 3: True, 4: True, 5: True, 6: True, 7: True, 8: True, 9: True, 14: True}
+  PCR4 boot_apps (3):
+    [0] #31 9d5c8223265f3119... path='Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi' -> SHIM=Fedora 45 shim-x64 16.1-7
+    [1] #37 f29ae65741d350a1... path='\\EFI\\fedora\\grubx64.efi' -> GRUB=Fedora 45 grub2-efi-x64 2.12-83.fc45
+    [2] #89 ddc846e0eee958ce... path='EV_EFI_BOOT_SERVICES_APPLICATION' -> (not allowlisted: kernel/other)
+  PCR14 MOK positions: ['MokList', 'MokListX', 'MokListTrusted']
+  PCR7 SbatLevel idx=34  db authority idx=[29]  db<SbatLevel=True
+  anomalies=[]
+  tgos_boot_path.ok=True grub=Fedora 45 grub2-efi-x64 2.12-83.fc45 kernel=#89
+
+==== tgos-dev-general  bootloader=grub kernel_loads=1
+  replay==quoted for PCR0-9,14: True  {0: True, 1: True, 2: True, 3: True, 4: True, 5: True, 6: True, 7: True, 8: True, 9: True, 14: True}
+  PCR4 boot_apps (3):
+    [0] #31 9d5c8223265f3119... path='Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi' -> SHIM=Fedora 45 shim-x64 16.1-7
+    [1] #37 f29ae65741d350a1... path='\\EFI\\fedora\\grubx64.efi' -> GRUB=Fedora 45 grub2-efi-x64 2.12-83.fc45
+    [2] #92 ddc846e0eee958ce... path='EV_EFI_BOOT_SERVICES_APPLICATION' -> (not allowlisted: kernel/other)
+  PCR14 MOK positions: ['MokList', 'MokListX', 'MokListTrusted']
+  PCR7 SbatLevel idx=34  db authority idx=[29]  db<SbatLevel=True
+  anomalies=[]
+  tgos_boot_path.ok=True grub=Fedora 45 grub2-efi-x64 2.12-83.fc45 kernel=#92
+
+
+################## PART B: prover-residual attack via the REAL Verifier ##################
+
+--- ATTACK fc45-uki + forged GRUB chain + fabricated IMA list (seal must be ok)
+    bootloader=grub boot_seal=ok  VERDICT=not_met failing=['MB-2', 'K-1']
+    MB-2: fail :: the boot path is not the one TGOS accepts for PCR 8's GRUB kernel load (shim -> [a listed MokManager] -> an allowlisted GRUB -> one kernel): second PCR 4 boot application (#37: Authenticode SHA-256 86
+    K-1: fail :: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 860eab8035bf57d5b141ecbeefb1dae311f900a945b5432d9d24a8ff1b1237df, logged as '\EFI\Linux\7.2.11-300.fc45.x86_64.efi') is not an allow
+
+--- CONTROL fc45-uki + forged GRUB chain + GENUINE IMA list (seal must mismatch)
+    bootloader=grub boot_seal=mismatch  VERDICT=not_met failing=['MB-2', 'K-1']
+    MB-2: fail :: the boot path is not the one TGOS accepts for PCR 8's GRUB kernel load (shim -> [a listed MokManager] -> an allowlisted GRUB -> one kernel): second PCR 4 boot application (#37: Authenticode SHA-256 86
+    K-1: fail :: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 860eab8035bf57d5b141ecbeefb1dae311f900a945b5432d9d24a8ff1b1237df, logged as '\EFI\Linux\7.2.11-300.fc45.x86_64.efi') is not an allow
+
+
+################## PART C: mutation - neutralise the PCR-4 anchor (pre-round-3) ##################
+
+--- ATTACK with anchor removed (should flip to met_on_virtual_tpm, seal still ok)
+    bootloader=grub boot_seal=ok  VERDICT=met_on_virtual_tpm failing=[]
+    MB-2: pass :: 2 boot applications measured; boot loader: grub. IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+    K-1: pass :: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #2
+
+
+################## SUMMARY ##################
+  attack (real code)   : not_met  seal=ok
+  control genuine IMA  : not_met  seal=mismatch
+  attack (anchor gone) : met_on_virtual_tpm  seal=ok
+  ANCHOR IS LOAD-BEARING AND SEAL IS FABRICATED: True
+# rc=0

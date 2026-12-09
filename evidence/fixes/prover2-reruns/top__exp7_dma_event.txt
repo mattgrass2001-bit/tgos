@@ -1,0 +1,12 @@
+# re-run of review/top/exp7_dma_event.py  against the current tree (2026-12-03T22:21:37Z)
+{
+ "verdict": "not_met",
+ "failing": [],
+ "hardware_trust": "physical",
+ "quote_ok": true,
+ "MB-2": "pass [measured] 3 boot applications measured; boot loader: grub. IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.",
+ "SB-1": "pass [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+ "IO-1": "pass [measured] IOMMU active: 6 groups, domain types ['DMA-FQ'].",
+ "seal": "ok"
+}
+# exit code: 0

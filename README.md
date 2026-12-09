@@ -1,2 +1,112 @@
-# tgos
-tgos
+# TGOS — Trusted Gaming OS (prototype)
+
+A Linux gaming distribution that aims to **legitimately** meet the platform-integrity requirements modern anti-cheat
+asks for, first of all Epic's Easy Anti-Cheat (EAC) Linux v2 (announced 2026-10-14). It does not circumvent, deceive or
+patch any anti-cheat, does not impersonate Windows, and adds no signing keys of its own to the protected boot path.
+
+## What version 0.1.5 is, and is not
+
+- **It is a research prototype that works on virtual hardware.** The installer ISO in `release/`, an update signed
+  with a lab key, rollback, the way back to stock Bazzite and daily things such as the desktop, the dashboard and the boot menu were tried in VMs
+  with a *virtual* TPM. The result is `met_on_virtual_tpm`:
+  no check that counts fails, but the TPM is virtual and proves nothing about real hardware
+  ([summary](evidence/M5/0.1.5/summary.txt), DEVELOPMENT.md E-051 and E-052).
+- **No physical PC has run TGOS.** Two results come from real hardware, both from one Windows PC: the certificate chain of its TPM
+  validates ([evidence](evidence/physical/intel-ptt-ek-chain.md)), and TGOS reads the log of its firmware correctly
+  ([evidence](evidence/physical/windows-precheck.md)).
+- **No anti-cheat vendor has accepted or reviewed it.** The verifier in this repository is a development verifier, not fit
+  for a public service ([limits](docs/threat-model.md)), and the [vendor submission](docs/vendor-submission.md) is a draft
+  that has not been sent.
+- **No game has been tested on it.** Fortnite has not been started on TGOS. Only Direct3D test programs ran, also under
+  Proton, in a VM without a graphics card ([docs/performance.md](docs/performance.md) §5).
+- **It is not published.** There is no public download and no update server, so an installed system gets no updates,
+  security fixes included. The installer ISO is in `release/` of the original project folder. If your copy does not
+  have it, [build it](#build-a-release-lab). The project has no licence yet.
+
+## What it consists of
+- **Base:** a bootc image derived from Bazzite (Universal Blue), pinned by digest. Microsoft UEFI CA → Fedora shim →
+  Fedora-signed GRUB → Universal-Blue-signed kernel and modules, all byte-for-byte unchanged ([image/](image/README.md)).
+- **Protected Gaming Mode (default boot):** kernel parameters for lockdown, module signatures, kexec, the IOMMU and the
+  BPF LSM, shipped in the image and measured into the TPM at every boot. A separate **General (developer) mode** entry
+  starts the same system without them, for hardware tuning, kexec and debugging. The measurements tell the two apart.
+  Some parameters that tuning guides recommend (`mitigations=off`, `iommu=pt`, …) fail the check on purpose
+  ([docs/protected-gaming-mode.md](docs/protected-gaming-mode.md)).
+- **Status check:** `sudo tgos status` judges this boot and says what to change. The verdict counts 12 checks for
+  Epic's eight published requirements, the measured kernel command line (K-6) and, in Protected Gaming Mode, its
+  runtime enforcement (PM-2).
+- **Attestation:** `tgos attest` sends TPM-signed evidence to a separate pure-Python **development verifier**
+  (`tgos verifier`), which checks the TPM's certificate, the quote and the boot log and signs its result
+  ([docs/attestation-protocol.md](docs/attestation-protocol.md)).
+- **Dashboard:** a GTK4/libadwaita app that shows the same checks ([src/tgos/dashboard](src/tgos/dashboard)).
+
+## Where to start
+
+| You want to… | Read |
+|---|---|
+| Know whether your Windows PC is ready for it, without installing anything | `python tools\check-windows-pc.py` ([details](docs/install-and-recovery.md#1-what-the-pc-needs)) |
+| Install, update, roll back, recover, or go back to Bazzite | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
+| Know what Protected Gaming Mode blocks, and why a check fails | [docs/protected-gaming-mode.md](docs/protected-gaming-mode.md) |
+| Know about games and speed | [docs/game-compatibility-matrix.md](docs/game-compatibility-matrix.md), [docs/performance.md](docs/performance.md) |
+| Understand the design and its limits | [docs/architecture.md](docs/architecture.md), [docs/threat-model.md](docs/threat-model.md), [docs/requirements-matrix.md](docs/requirements-matrix.md) |
+| Test it on real hardware | [docs/physical-validation.md](docs/physical-validation.md) |
+| Repeat the lab, or build a release | [Quick start](#quick-start-lab) and [Build a release](#build-a-release-lab) below, [image/README.md](image/README.md) |
+| Review it as an anti-cheat vendor | [docs/vendor-submission.md](docs/vendor-submission.md) (draft) |
+| See the project report and the deliverables | [docs/final-report.md](docs/final-report.md) |
+| Compare the project with its brief, point by point | [docs/brief-coverage.md](docs/brief-coverage.md) |
+| Follow every decision, experiment and failure | [DEVELOPMENT.md](DEVELOPMENT.md) |
+
+## Repository map
+| Path | Contents |
+|---|---|
+| [src/tgos/](src/tgos) | Agent, verifier, policy engine, TPM/event-log parsers, collectors, dashboard, mode/boot-entry tools |
+| [data/](data) | Protected kernel parameters, well-known Secure Boot keys, shim/GRUB reference digests, TPM manufacturer roots, game matrix data |
+| [image/](image), [packaging/](packaging) | bootc Containerfile, build and installer configuration; dashboard packaging |
+| [lab/](lab) | WSL2 + QEMU/KVM + OVMF Secure Boot + swtpm lab: VM lifecycle, snapshots, verifier, image and ISO builds, release build and test |
+| [tests/](tests) | Unit tests and the [security suite](tests/system/securitysuite) (35 system tests; [0.1.5 report](evidence/M6/tgos-dev-0.1.5/security-report.md): 30 pass, 5 cannot be run in the lab) |
+| [bench/](bench) | Compatibility and performance test framework |
+| [docs/research-report.md](docs/research-report.md), [research/](research) | Research R1–R9 with sources |
+| [evidence/](evidence) | Raw outputs behind the claims |
+
+## Quick start (lab)
+You need Fedora 45 with systemd and `/dev/kvm`. The project uses a WSL2 distro named `tgos-lab` (DEVELOPMENT.md E-003, E-004);
+its files are in `/srv/tgos-lab` ([lab/lib.sh](lab/lib.sh)). There is no setup script. These packages provide what the lab
+scripts call. The list comes from the existing lab; setting up an empty one with it is **[UNTESTED]**:
+```
+dnf install qemu-kvm qemu-img swtpm swtpm-tools edk2-ovmf xorriso socat openssh-clients openssl gnupg2 file rsync podman skopeo \
+    python3-virt-firmware python3-cryptography python3-pyyaml python3-pytest mingw64-gcc
+```
+Run the rest as root, from the repository root. It runs the TGOS tools on a stock Fedora VM, not the TGOS image, so the
+expected verdict is `NOT_MET`:
+```
+bash lab/fetch-images.sh                       # verified Fedora 45 cloud images
+bash lab/vm-create.sh demo --base Fedora-Cloud-Base-Generic-45-1.4.x86_64.qcow2 --cloud-init
+bash lab/vm-start.sh demo --wait-ssh 240       # OVMF Secure Boot + swtpm vTPM + emulated VT-d
+bash lab/verifier-start.sh                     # development verifier on 127.0.0.1:8080
+bash lab/deploy-tgos.sh demo
+KEY=$(curl -s http://127.0.0.1:8080/v1/verifier | python3 -c 'import json,sys; print(json.load(sys.stdin)["public_key"])')
+bash lab/vm-ssh.sh demo "sudo tgos status; sudo tgos attest --verifier http://10.0.2.2:8080 --verifier-key $KEY --allow-insecure-http"
+```
+The scripts stop with an `error:` line if a program, image or VM is missing. The VM's console log is
+`/srv/tgos-lab/vms/demo/logs/serial.log`. To clean up, run `bash lab/vm-stop.sh demo` and delete `/srv/tgos-lab/vms/demo`;
+`vm-create.sh` refuses a name that exists. Unit tests: `PYTHONPATH=src python3 -m pytest -q tests/ bench/tests/`.
+
+## Build a release (lab)
+**The scripts replace old evidence.** `lab/image-build.sh` and `lab/image-iso.sh` write to `evidence/M4` unless you pass
+`--evidence DIR` to the first and set `EVID=DIR` for the second. `lab/release-all.sh` writes to the folders of the version in
+`src/tgos/__init__.py`. Before a new release, raise the version there and in `image/Containerfile`, or the 0.1.5 evidence is
+overwritten.
+
+- **Image and ISO only:** [image/README.md](image/README.md). The first build downloads the Bazzite base image.
+- **Whole release** (70 to 90 minutes): `bash lab/release-all.sh --from m6-protected-0.1.5`. The name is the snapshot of the VM
+  `tgos-dev` with the previous version. The script resets `tgos-dev` to it, and deletes and reinstalls the VM `tgos-iso`. It
+  stops at the first failed step; after fixing the cause, add `--start-at STEP` (2 to 5) to continue.
+- **In an empty lab** there is no `tgos-dev` yet. Before you raise the version, run `lab/image-build.sh`,
+  `lab/image-iso.sh --qcow2`, `lab/image-validate.sh create` (it writes to `evidence/M5`) and
+  `lab/vm-snapshot.sh tgos-dev create m6-protected-0.1.5` **[UNTESTED]** as a sequence for 0.1.5.
+- The ISOs are in `/srv/tgos-lab/images/tgos/`. Copy the one named `…-installer.iso` and its `.sha256` file to `release/` by
+  hand. **Never start a PC from the `…-LAB-unattended.iso`:** it is made to wipe a VM's disk without asking.
+
+## Honesty rules this project keeps
+Virtual results are labelled virtual; runtime self-reports never turn a measured failure into a pass; a result is
+only "authenticated" against a pinned verifier key; no game is called supported because its executable launches;
+publisher-dependent blockers are documented, not worked around.

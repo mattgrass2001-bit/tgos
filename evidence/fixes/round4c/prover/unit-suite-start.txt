@@ -1,0 +1,15 @@
+# full unit suite on the shared repo, start of the prover run, 2026-12-08T06:14:53Z
+9bf85ea27cbcef16136ee21614e6763bd1a8a323c4773f6aeebb741bdca2a81e  src/tgos/policy/cmdline.py
+8aa91403bacff092f911f9d3f07a9e3cd86c1a9d4608faa9bbf9eb173ee012e3  src/tgos/policy/checks.py
+0d8d242eab1ba15c95ade7a028f526528bbce87b0fcead8f7169144fba3e7f10  src/tgos/policy/measured.py
+a92adc3fb6a1e8d34c99818b8a07c1ad534412a521e0bd043ae7dba8fb9270f5  src/tgos/verifier/service.py
+eca048d5f837413038898119e8e82151aa6d3a624d78d4061edb527689fedfc1  tests/test_round4c.py
+3cbd950373c03124830c835047f0333f8007933ff4f51e73712c47dbdcbff2b3  image/files/usr/libexec/tgos/tgos-protected-hardening
+........................................................................ [ 81%]
+........................................................................ [ 87%]
+........................................................................ [ 92%]
+........................................................................ [ 97%]
+............................                                             [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_vectors_core.py:129: no GRUB command line in UKI boots
+1323 passed, 1 skipped in 81.99s (0:01:21)

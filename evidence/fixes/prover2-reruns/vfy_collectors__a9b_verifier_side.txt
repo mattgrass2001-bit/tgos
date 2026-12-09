@@ -1,0 +1,3 @@
+# re-run of review/vfy_collectors/a9b_verifier_side.py  against the current tree (2026-12-03T22:29:24Z)
+appraise returned
+# exit code: 0

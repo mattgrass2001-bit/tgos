@@ -1,0 +1,613 @@
+{
+ "schema": "tgos-bench/1",
+ "started": "2026-12-03T00:28:14-06:00",
+ "target": {
+  "spec": "vm:bench-fc45",
+  "kind": "vm",
+  "modes": [
+   "protected",
+   "general"
+  ],
+  "net_peer": "10.0.2.2:35769"
+ },
+ "args": {
+  "target": "vm:bench-fc45",
+  "ssh_key": null,
+  "out": "evidence/M7/run-20261202-io",
+  "areas": "sysinfo,perf",
+  "modes": "protected,general",
+  "boot_cycles": 5,
+  "cold_boots": false,
+  "runs": 3,
+  "perf_modes": "protected,general,diag-protected-lazy",
+  "settle": 10,
+  "threads": 0,
+  "soak_seconds": 600,
+  "latency_runs": 3,
+  "net_peer": "",
+  "vkd3d_proton": "",
+  "dxvk": "",
+  "perf_tests": "io,net",
+  "io_dir": "/var/tmp/tgos-bench-scratch",
+  "io_size": "512M",
+  "quick": false
+ },
+ "areas": {
+  "sysinfo": {
+   "initial": {
+    "hostname": "bench-fc45",
+    "os_release": {
+     "NAME": "Fedora Linux",
+     "VERSION": "45 (Cloud Edition)",
+     "ID": "fedora",
+     "VERSION_ID": "45",
+     "VARIANT_ID": "cloud"
+    },
+    "kernel": "7.2.11-300.fc45.x86_64",
+    "arch": "x86_64",
+    "mode": "general",
+    "mode_marker": null,
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root",
+    "virtualization": "kvm",
+    "hardware_class": "VIRTUAL",
+    "dmi": {
+     "sys_vendor": "QEMU",
+     "product_name": "Standard PC (Q35 + ICH9, 2009)",
+     "board_name": null,
+     "bios_version": "edk2-20261117-1.fc45"
+    },
+    "cpu_model": "Intel(R) Core(TM) Ultra 7 270K Plus",
+    "cpus": 4,
+    "mem_total_kib": 3925980,
+    "boot_id": "c9d842eb-28ba-44cc-a40c-91995a589768",
+    "uptime_s": 30.46,
+    "gpus": [
+     {
+      "slot": "0000:00:04.0",
+      "class": "0x030000",
+      "vendor": "0x1af4",
+      "device": "0x1050",
+      "driver": "virtio-pci"
+     }
+    ],
+    "secure_boot": 1,
+    "bootc_or_ostree": false,
+    "packages": [
+     "kernel-core-7.2.11-300.fc45.x86_64",
+     "mesa-vulkan-drivers-26.2.8-1.fc45.x86_64",
+     "wine-core-11.21-1.fc45.x86_64",
+     "wine-dxvk-2.7.1-7.fc45.x86_64",
+     "mingw64-vkd3d-1.19-2.fc45.noarch",
+     "stress-ng-0.22.02-1.fc45.x86_64",
+     "fio-3.42-3.fc45.x86_64",
+     "sysbench-1.0.20-21.fc45.x86_64",
+     "7zip-26.03-1.fc45.x86_64",
+     "vulkan-loader-1.4.350.0-2.fc45.x86_64",
+     "mangohud-0.8.3~rc1-4.fc45.x86_64"
+    ]
+   },
+   "provision": {
+    "packages_present": [
+     "stress-ng-0.22.02-1.fc45",
+     "sysbench-1.0.20-21.fc45",
+     "7zip-26.03-1.fc45",
+     "fio-3.42-3.fc45",
+     "perf-7.3.6-300.fc45",
+     "realtime-tests-2.11-1.fc45",
+     "jq-1.8.2-5.fc45",
+     "python3-3.15.0-1.fc45",
+     "strace-7.3-1.fc45",
+     "kexec-tools-2.0.32-4.fc45",
+     "keyutils-1.6.3-8.fc45",
+     "mokutil-0.7.2-7.fc45",
+     "tpm2-tools-5.8-1.fc45",
+     "msr-tools-1.3-32.fc45",
+     "fio-engine-libaio-3.42-3.fc45",
+     "mesa-vulkan-drivers-26.2.8-1.fc45",
+     "mesa-dri-drivers-26.2.8-1.fc45",
+     "vulkan-loader-1.4.350.0-2.fc45",
+     "vulkan-tools-1.4.350.0-2.fc45",
+     "glx-utils-9.0.0-12.fc45",
+     "egl-utils-9.0.0-12.fc45",
+     "xorg-x11-server-Xvfb-21.1.26-1.fc45",
+     "vkmark-2025.01-6.20250123git2bf2ca7.fc45",
+     "glmark2-2023.01^20250221gitcebbb63-4.fc45",
+     "mangohud-0.8.3~rc1-4.fc45",
+     "wine-11.21-1.fc45",
+     "wine-dxvk-2.7.1-7.fc45",
+     "wine-dxvk-dxgi-2.7.1-7.fc45",
+     "wine-dxvk-d3d9-2.7.1-7.fc45",
+     "wine-dxvk-d3d10-2.7.1-7.fc45",
+     "mingw64-gcc-16.2.1-3.fc45",
+     "mingw64-headers-14.0.0-2.fc45",
+     "mingw64-crt-14.0.0-3.fc45",
+     "python3-cryptography-50.0.0-1.fc45",
+     "python3-pyyaml-6.0.3-6.fc45"
+    ],
+    "packages_missing": [],
+    "tools_present": [
+     "stress-ng",
+     "sysbench",
+     "7z",
+     "fio",
+     "perf",
+     "cyclictest",
+     "vulkaninfo",
+     "glxinfo",
+     "eglinfo",
+     "Xvfb",
+     "vkmark",
+     "glmark2",
+     "mangohud",
+     "wine",
+     "x86_64-w64-mingw32-gcc",
+     "kexec",
+     "tpm2_pcrread",
+     "rdmsr"
+    ],
+    "tools_missing": []
+   },
+   "mode_backend": "backend=lab-bls protected_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf general_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf",
+   "_area_seconds": 6.6
+  },
+  "perf": {
+   "runs": [
+    {
+     "run": 1,
+     "mode": "protected",
+     "boot": {
+      "want": "protected",
+      "cold": false,
+      "select_rc": 0,
+      "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode",
+      "old_boot_id": "c9d842eb-28ba-44cc-a40c-91995a589768",
+      "down_after_s": 3.45,
+      "ssh_up_after_s": 19.86,
+      "ok": true,
+      "started_epoch": 1796279312.0033565,
+      "serial_scan": {
+       "bad": {},
+       "info": {
+        "login_prompt": 1,
+        "multi_user_reached": 1,
+        "dmar_enabled": 1,
+        "lockdown": 2,
+        "secure_boot_enabled": 2
+       },
+       "lines": 1304
+      },
+      "serial_bytes": 114653,
+      "serial_file": "serial/boot-000-protected.log",
+      "mode_got": "protected",
+      "mode_ok": true
+     },
+     "bootinfo": {
+      "boot": {
+       "mode": "protected",
+       "mode_marker": "protected",
+       "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected"
+      },
+      "boot_id": "ab582216-ada2-442c-a758-6d43c997014e",
+      "uptime_at_start_s": 14.37,
+      "uptime_system_ready_s": 14.37,
+      "system_state": "running",
+      "systemd_analyze": {
+       "raw": "Startup finished in 830ms (kernel) + 2.525s (initrd) + 5.211s (userspace) = 8.567s \nmulti-user.target reached after 5.099s in userspace.",
+       "kernel_s": 0.83,
+       "initrd_s": 2.525,
+       "userspace_s": 5.211,
+       "total_s": 8.567,
+       "target": "multi-user.target",
+       "target_reached_userspace_s": 5.099
+      },
+      "blame_top5": [
+       "2.943s dev-disk-by\\x2dpartlabel-p.legacy.device",
+       "2.943s dev-vda1.device",
+       "2.943s sys-devices-pci0000:00-0000:00:01.0-virtio0-block-vda-vda1.device",
+       "2.943s dev-disk-by\\x2dpath-pci\\x2d0000:00:01.0\\x2dpart-by\\x2dpartlabel-p.legacy.device",
+       "2.943s dev-disk-by\\x2dpath-pci\\x2d0000:00:01.0\\x2dpart-by\\x2dpartuuid-4eb11b1f\\x2db3ff\\x2d47c1\\x2dad71\\x2d8c7329ed9309.device"
+      ],
+      "failed_units": [],
+      "journal_err_count": 2,
+      "journal_err_first": [
+       "[    2.036612] localhost kernel: virt/tdx: TDX not supported by the host platform",
+       "[    2.040353] localhost (gene[176]: '/usr/lib/systemd/system-generators/dracut-crypt-generator' failed with exit status 2."
+      ],
+      "kernel_log_scan": {},
+      "kernel_log_info": {
+       "lockdown_denied": {
+        "count": 1,
+        "first": [
+         "[    2.040061] localhost kernel: Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7"
+        ]
+       }
+      },
+      "settle_s": 10.0,
+      "meminfo_kib": {
+       "MemTotal": 3925968,
+       "MemAvailable": 3368072,
+       "MemFree": 3115136,
+       "Buffers": 3512,
+       "Cached": 559284,
+       "Slab": 81588,
+       "SReclaimable": 18840,
+       "SUnreclaim": 62748,
+       "KernelStack": 2608,
+       "PageTables": 2892,
+       "SecPageTables": 1200,
+       "Percpu": 1968,
+       "VmallocUsed": 26896,
+       "AnonPages": 54676,
+       "Shmem": 12772
+      },
+      "slab": {
+       "top_kib": {
+        "inode_cache": 5591,
+        "kernfs_node_cache": 4406,
+        "dentry": 3972,
+        "btrfs_inode": 3338,
+        "ebitmap_node": 3240,
+        "radix_tree_node": 3193,
+        "task_struct": 2493,
+        "avtab_node": 2243,
+        "lsm_inode_cache": 2063,
+        "kmalloc-cg-2k": 1184,
+        "shmem_inode_cache": 1067,
+        "proc_inode_cache": 1000
+       },
+       "iommu_related_kib": {
+        "iommu_iova_magazine": 368,
+        "iommu_iova": 144
+       },
+       "total_kib": 65164
+      },
+      "protections": {
+       "lockdown": "none [integrity] confidentiality",
+       "lsm": "lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm",
+       "module_sig_enforce": "Y",
+       "kexec_load_disabled": "1",
+       "ptrace_scope": "1",
+       "kptr_restrict": "1",
+       "dmesg_restrict": "1",
+       "unprivileged_bpf_disabled": "1",
+       "perf_event_paranoid": "2",
+       "iommu_groups": 7,
+       "iommu_group_types": {
+        "DMA": 7
+       },
+       "iommu_strict": true,
+       "tainted": "0"
+      }
+     },
+     "suite": {
+      "boot": {
+       "mode": "protected",
+       "mode_marker": "protected",
+       "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected"
+      },
+      "threads": 4,
+      "started": 1796261051.6580179,
+      "seconds": 83.2,
+      "tests": [
+       {
+        "test": "io.randread_4k_qd32",
+        "metric": "iops",
+        "unit": "IOPS",
+        "value": 8814.1,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 15.498,
+        "error": null,
+        "engine": "libaio",
+        "clat": {
+         "p50_us": 3424.256,
+         "p99_us": 5341.184
+        },
+        "cmd": "fio --name=io.randread_4k_qd32 --filename=/var/tmp/tgos-bench-scratch/fio.dat --size=512M --direct=1 --ioengine=libaio --rw=randread --bs=4k --iodepth=32 --numjobs=1 --runtime=15 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "io.randwrite_4k_qd32",
+        "metric": "iops",
+        "unit": "IOPS",
+        "value": 8563.2,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 15.469,
+        "error": null,
+        "engine": "libaio",
+        "clat": {
+         "p50_us": 3522.56,
+         "p99_us": 5406.72
+        },
+        "cmd": "fio --name=io.randwrite_4k_qd32 --filename=/var/tmp/tgos-bench-scratch/fio.dat --size=512M --direct=1 --ioengine=libaio --rw=randwrite --bs=4k --iodepth=32 --numjobs=1 --runtime=15 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "io.seqread_1m_qd8",
+        "metric": "bw",
+        "unit": "MiB/s",
+        "value": 604.7,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 15.248,
+        "error": null,
+        "engine": "libaio",
+        "clat": {
+         "p50_us": 11337.728,
+         "p99_us": 14221.312
+        },
+        "cmd": "fio --name=io.seqread_1m_qd8 --filename=/var/tmp/tgos-bench-scratch/fio.dat --size=512M --direct=1 --ioengine=libaio --rw=read --bs=1M --iodepth=8 --numjobs=1 --runtime=15 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "io.seqwrite_1m_qd8",
+        "metric": "bw",
+        "unit": "MiB/s",
+        "value": 1445.8,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 15.22,
+        "error": null,
+        "engine": "libaio",
+        "clat": {
+         "p50_us": 4816.896,
+         "p99_us": 6848.512
+        },
+        "cmd": "fio --name=io.seqwrite_1m_qd8 --filename=/var/tmp/tgos-bench-scratch/fio.dat --size=512M --direct=1 --ioengine=libaio --rw=write --bs=1M --iodepth=8 --numjobs=1 --runtime=15 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "net.tcp_tx_virtio",
+        "metric": "throughput",
+        "unit": "Mbit/s",
+        "value": 457.1,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 10.024,
+        "error": null,
+        "peer": "10.0.2.2:35769"
+       },
+       {
+        "test": "net.tcp_rx_virtio",
+        "metric": "throughput",
+        "unit": "Mbit/s",
+        "value": 2563.8,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 10.939,
+        "error": null,
+        "peer": "10.0.2.2:35769"
+       }
+      ]
+     }
+    },
+    {
+     "run": 1,
+     "mode": "general",
+     "boot": {
+      "want": "general",
+      "cold": false,
+      "select_rc": 0,
+      "select_err": "next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)",
+      "old_boot_id": "ab582216-ada2-442c-a758-6d43c997014e",
+      "down_after_s": 3.76,
+      "ssh_up_after_s": 21.88,
+      "ok": true,
+      "started_epoch": 1796279427.749022,
+      "serial_scan": {
+       "bad": {},
+       "info": {
+        "login_prompt": 1,
+        "multi_user_reached": 1,
+        "lockdown": 2,
+        "secure_boot_enabled": 2
+       },
+       "lines": 1289
+      },
+      "serial_bytes": 113492,
+      "serial_file": "serial/boot-001-general.log",
+      "mode_got": "general",
+      "mode_ok": true
+     },
+     "bootinfo": {
+      "boot": {
+       "mode": "general",
+       "mode_marker": null,
+       "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+      },
+      "boot_id": "baa7efbb-1487-4749-b54c-f79c97dcdad1",
+      "uptime_at_start_s": 15.18,
+      "uptime_system_ready_s": 15.18,
+      "system_state": "running",
+      "systemd_analyze": {
+       "raw": "Startup finished in 839ms (kernel) + 2.421s (initrd) + 7.999s (userspace) = 11.260s \nmulti-user.target reached after 7.939s in userspace.",
+       "kernel_s": 0.839,
+       "initrd_s": 2.421,
+       "userspace_s": 7.999,
+       "total_s": 11.26,
+       "target": "multi-user.target",
+       "target_reached_userspace_s": 7.939
+      },
+      "blame_top5": [
+       "4.171s systemd-journal-flush.service",
+       "2.752s sys-devices-platform-MSFT0101:00-tpmrm-tpmrm0.device",
+       "2.752s dev-tpmrm0.device",
+       "2.748s sys-devices-platform-serial8250-serial8250:0-serial8250:0.3-tty-ttyS3.device",
+       "2.748s dev-ttyS3.device"
+      ],
+      "failed_units": [],
+      "journal_err_count": 2,
+      "journal_err_first": [
+       "[    2.053680] localhost kernel: virt/tdx: TDX not supported by the host platform",
+       "[    2.056854] localhost (gene[176]: '/usr/lib/systemd/system-generators/dracut-crypt-generator' failed with exit status 2."
+      ],
+      "kernel_log_scan": {},
+      "kernel_log_info": {
+       "lockdown_denied": {
+        "count": 1,
+        "first": [
+         "[    2.056608] localhost kernel: Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7"
+        ]
+       }
+      },
+      "settle_s": 10.0,
+      "meminfo_kib": {
+       "MemTotal": 3925980,
+       "MemAvailable": 3381352,
+       "MemFree": 3122484,
+       "Buffers": 3504,
+       "Cached": 565072,
+       "Slab": 81884,
+       "SReclaimable": 18724,
+       "SUnreclaim": 63160,
+       "KernelStack": 2624,
+       "PageTables": 2888,
+       "SecPageTables": 1028,
+       "Percpu": 1936,
+       "VmallocUsed": 26948,
+       "AnonPages": 54584,
+       "Shmem": 12772
+      },
+      "slab": {
+       "top_kib": {
+        "inode_cache": 5575,
+        "kernfs_node_cache": 4390,
+        "dentry": 3961,
+        "btrfs_inode": 3338,
+        "ebitmap_node": 3240,
+        "radix_tree_node": 3225,
+        "task_struct": 2318,
+        "avtab_node": 2243,
+        "lsm_inode_cache": 2063,
+        "kmalloc-cg-2k": 1184,
+        "shmem_inode_cache": 1067,
+        "proc_inode_cache": 937
+       },
+       "iommu_related_kib": {
+        "iommu_iova_magazine": 0,
+        "iommu_iova": 0
+       },
+       "total_kib": 64252
+      },
+      "protections": {
+       "lockdown": "none [integrity] confidentiality",
+       "lsm": "lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm",
+       "module_sig_enforce": "Y",
+       "kexec_load_disabled": "0",
+       "ptrace_scope": "1",
+       "kptr_restrict": "0",
+       "dmesg_restrict": "1",
+       "unprivileged_bpf_disabled": "2",
+       "perf_event_paranoid": "2",
+       "iommu_groups": 0,
+       "iommu_group_types": {},
+       "iommu_strict": false,
+       "tainted": "0"
+      }
+     },
+     "suite": {
+      "boot": {
+       "mode": "general",
+       "mode_marker": null,
+       "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+      },
+      "threads": 4,
+      "started": 1796261176.9484224,
+      "seconds": 82.3,
+      "tests": [
+       {
+        "test": "io.randread_4k_qd32",
+        "metric": "iops",
+        "unit": "IOPS",
+        "value": 241395.8,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 15.29,
+        "error": null,
+        "engine": "libaio",
+        "clat": {
+         "p50_us": 116.224,
+         "p99_us": 468.992
+        },
+        "cmd": "fio --name=io.randread_4k_qd32 --filename=/var/tmp/tgos-bench-scratch/fio.dat --size=512M --direct=1 --ioengine=libaio --rw=randread --bs=4k --iodepth=32 --numjobs=1 --runtime=15 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "io.randwrite_4k_qd32",
+        "metric": "iops",
+        "unit": "IOPS",
+        "value": 190193.8,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 15.23,
+        "error": null,
+        "engine": "libaio",
+        "clat": {
+         "p50_us": 128.512,
+         "p99_us": 675.84
+        },
+        "cmd": "fio --name=io.randwrite_4k_qd32 --filename=/var/tmp/tgos-bench-scratch/fio.dat --size=512M --direct=1 --ioengine=libaio --rw=randwrite --bs=4k --iodepth=32 --numjobs=1 --runtime=15 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "io.seqread_1m_qd8",
+        "metric": "bw",
+        "unit": "MiB/s",
+        "value": 22126.7,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 15.259,
+        "error": null,
+        "engine": "libaio",
+        "clat": {
+         "p50_us": 305.152,
+         "p99_us": 954.368
+        },
+        "cmd": "fio --name=io.seqread_1m_qd8 --filename=/var/tmp/tgos-bench-scratch/fio.dat --size=512M --direct=1 --ioengine=libaio --rw=read --bs=1M --iodepth=8 --numjobs=1 --runtime=15 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "io.seqwrite_1m_qd8",
+        "metric": "bw",
+        "unit": "MiB/s",
+        "value": 8583.8,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 15.254,
+        "error": null,
+        "engine": "libaio",
+        "clat": {
+         "p50_us": 749.568,
+         "p99_us": 2441.216
+        },
+        "cmd": "fio --name=io.seqwrite_1m_qd8 --filename=/var/tmp/tgos-bench-scratch/fio.dat --size=512M --direct=1 --ioengine=libaio --rw=write --bs=1M --iodepth=8 --numjobs=1 --runtime=15 --time_based --group_reporting --output-format=json"
+       },
+       {
+        "test": "net.tcp_tx_virtio",
+        "metric": "throughput",
+        "unit": "Mbit/s",
+        "value": 4108.5,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 10.024,
+        "error": null,
+        "peer": "10.0.2.2:35769"
+       },
+       {
+        "test": "net.tcp_rx_virtio",
+        "metric": "throughput",
+        "unit": "Mbit/s",
+        "value": 7220.1,
+        "higher_is_better": true,
+        "ok": true,
+        "seconds": 10.939,
+        "error": null,
+        "peer": "10.0.2.2:35769"
+       }
+      ]
+     }
+    }
+   ],
+   "modes": [
+    "protected",
+    "general",
+    "diag-protected-lazy"
+   ]
+  }
+ },
+ "updated": "2026-12-03T00:32:17-06:00"
+}

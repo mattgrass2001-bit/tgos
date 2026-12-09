@@ -1,0 +1,86 @@
+# Officially available anti-cheat test environments and what access they need (reviewed 2026-12-02).
+# Rendered into docs/game-compatibility-matrix.md by bench/gen_game_matrix.py. No account was created for TGOS
+# (project rule); items that need one are marked pending.
+intro: >-
+  What anti-cheat vendors and platform owners officially offer for testing anti-cheat behaviour on Linux, and what
+  access each needs. "Pending" means the environment exists but needs a developer, publisher or paid relationship
+  that TGOS does not have; no account was created.
+environments:
+  - name: "EOS Easy Anti-Cheat (Linux client module for Wine/Proton and native Linux)"
+    vendor: "Epic Games"
+    offers: "EOS SDK with the Anti-Cheat client/server interfaces; per-product activation of the Linux client module that Windows builds use under Wine/Proton (EOS SDK 1.14+); the developer can then test its own protected build on Linux."
+    access: "Epic developer account, an organization and a product in the EOS Developer Portal, Anti-Cheat service enabled for that product (the portal asks to accept the Anti-Cheat agreements). Free tier."
+    tgos_status: "Pending: needs a developer organization and an EAC-integrated test product (not created)"
+    notes: "This is the only path to run real EAC client code on TGOS without a commercial game: build a small EOS test client with EAC enabled, activate the Linux module, run it under Proton in both boot modes. EOS troubleshooting names 'Wine/Proton when no Linux module has been activated' as a cause of integrity errors, which is the expected result for unconfigured titles."
+    sources:
+      - "https://onlineservices.epicgames.com/news/epic-online-services-launches-anti-cheat-support-for-linux-mac-and-steam-deck"
+      - "https://dev.epicgames.com/docs/epic-online-services/trust-and-safety/anti-cheat-interfaces/anti-cheat-interfaces"
+      - "https://dev.epicgames.com/docs/game-services/anti-cheat/using-anti-cheat"
+      - "https://docs.redpoint.games/eos-online-subsystem/docs/networking_anticheat"
+  - name: "EOS system-requirement status (client API) and server-side requirement enforcement"
+    vendor: "Epic Games"
+    offers: "EOS_AntiCheatClient_GetSystemRequirementStatus (SDK 1.19.2.1, 2026-09-22): NotMet / MetWithWarning / FullyMet for UI use only. Since SDK 1.20.0.3 (2026-11-17) game servers can require players to meet security requirements such as Secure Boot, verified server-side by remote attestation."
+    access: "EOS SDK via the Developer Portal for the client API; a paid enterprise agreement for server-side verification and enforcement."
+    tgos_status: "Pending: needs a developer organization; server-side enforcement needs a paid enterprise agreement"
+    notes: "Epic states that the client-side values are for UI only and that secure enforcement is server verification based on remote attestation (a paid advanced service). TGOS's own development verifier reproduces the published Linux v2 checks, but only Epic's service can say what Epic accepts."
+    sources:
+      - "https://dev.epicgames.com/docs/epic-online-services/whats-new"
+      - "https://dev.epicgames.com/docs/epic-online-services/release-notes"
+  - name: "Easy Anti-Cheat Linux v2 (systemd service + eBPF, attestation)"
+    vendor: "Epic Games"
+    offers: "Published requirements (eight items) and an Epic-maintained list of well-known signing-key owners. Live since 2026-12-02 for Fortnite (beta, Proton via the Epic Games Launcher). A public player guide gives per-distribution kernel parameters (Bazzite, Fedora, Debian/Ubuntu); Epic publishes the system-service installer (easyanticheat_eos_setup) for sandboxed launchers."
+    access: "Players: any Epic account, the Epic Games Launcher (AppImage on Fedora-family systems) and Fortnite. Developers: EAC v2 for other games only after the Fortnite pilot; no public SDK or test service. Distribution maintainers: linux-gaming@epicgames.com."
+    tgos_status: "Reachable for an end-to-end test on a physical TGOS machine with an Epic account (Fortnite is free); not exercised in the lab (no account, no GPU, VIRTUAL TPM). Contacting Epic is for the project lead."
+    notes: "TGOS validated the published platform requirements with its own development verifier, on virtual hardware only (Protected Gaming Mode: met_on_virtual_tpm, DEVELOPMENT.md, latest release test). That is evidence about the platform, not an Epic acceptance decision: Epic's verdict is computed server-side and has not been observed for a TGOS machine. TGOS relies on Universal Blue/Fedora keys, which are on Epic's list, and adds no keys of its own."
+    sources:
+      - "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta"
+      - "https://www.easy.ac/support/articles#linux-setup"
+      - "https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2"
+  - name: "BattlEye per-title Proton configuration"
+    vendor: "BattlEye Innovations / Valve"
+    offers: "BattlEye runs under Proton for titles whose developer requested the per-title configuration; Steam installs the 'Proton BattlEye Runtime' tool (Steam app 1161040) for such games."
+    access: "A BattlEye licensee (the game developer) contacts its BattlEye or Valve technical contact. No public BattlEye SDK or test environment; BattlEye installs nothing system-wide on Linux."
+    tgos_status: "Pending: needs a BattlEye license (publisher relationship); the runtime itself reaches any Steam user with an enabled title"
+    notes: "Without the per-title step, titles fail to join protected servers under Proton; Valve reports this as UnsupportedAntiCheatConfiguration (Rainbow Six Siege, Destiny 2, Marathon, GTA Online on 2026-12-02)."
+    sources:
+      - "https://partner.steamgames.com/doc/steamhardware/proton?l=english"
+      - "https://www.gamingonlinux.com/2021/11/supporting-linux-proton-and-the-steam-deck-with-battleye-is-just-an-email-away/"
+      - "https://battleye.com/support/faq"
+  - name: "Steam Proton anti-cheat runtimes and Steamworks Proton testing"
+    vendor: "Valve"
+    offers: "Steam tools 'Proton EasyAntiCheat Runtime' and 'Proton BattlEye Runtime' (bridge libraries loaded through PROTON_EAC_RUNTIME / PROTON_BATTLEYE_RUNTIME); Steamworks guidance for testing a game under Proton (a Linux machine with Steam, or a developer kit), debugging and profiling tools."
+    access: "Any Steam account owning an enabled game receives the runtimes; testing one's own game needs a Steamworks partner account."
+    tgos_status: "Available to Steam users, not exercised in the lab (no Steam account or game purchases); TGOS's Bazzite base ships native Steam"
+    notes: "Valve recommends user-space anti-cheat and states that kernel-space solutions 'are not currently supported and are not recommended' under Proton. The EAC runtime's Steam app id was not verified in this review."
+    sources:
+      - "https://partner.steamgames.com/doc/steamhardware/proton?l=english"
+      - "https://github.com/ValveSoftware/wine/blob/957ac7cfa4f533fe995b3cccdddf9646b25f16f0/dlls/ntdll/unix/loader.c"
+  - name: "Microsoft Azure Attestation (TPM attestation service used by Call of Duty RICOCHET)"
+    vendor: "Microsoft"
+    offers: "A cloud attestation service whose TPM protocol documents Linux evidence (TCG event logs, IMA logs) next to Windows evidence."
+    access: "Azure subscription. The AIK-certificate path MAA validates is documented only through Windows tooling, and Activision's attestation policy is not public."
+    tgos_status: "Pending: needs an Azure subscription; even then it would test MAA's parser, not Activision's acceptance"
+    notes: "Microsoft's samples note that a virtual TPM cannot obtain an AIK certificate, so the TGOS lab's vTPM could not complete this flow in any case."
+    sources:
+      - "https://learn.microsoft.com/en-us/azure/attestation/tpm-attestation-concepts"
+      - "https://github.com/microsoft/Attestation-Client-Samples"
+  - name: "Riot Vanguard, FACEIT, EA Javelin, Activision RICOCHET (client side)"
+    vendor: "Riot Games, FACEIT, Electronic Arts, Activision"
+    offers: "No Linux client, Linux SDK or Linux test environment is offered; all require Windows kernel drivers (and Windows Secure Boot/TPM/VBS states)."
+    access: "None for Linux."
+    tgos_status: "Not available"
+    notes: "Riot (2024) named missing boot-state and kernel-module attestation as the reason for refusing Linux. Protected Gaming Mode plus remote attestation is designed to supply boot-state attestation (demonstrated so far only on a virtual TPM); per-module runtime measurement (an IMA-style log) is not part of it yet. Any change is the vendors' decision."
+    sources:
+      - "https://www.leagueoflegends.com/en-us/news/dev/dev-vanguard-x-lol/"
+      - "https://support.faceit.com/hc/en-us/articles/9394666828188-What-is-FACEIT-Anti-cheat-and-how-does-it-work"
+      - "https://support.activision.com/articles/trusted-platform-module-and-secure-boot"
+conclusion: >-
+  No vendor offers a public, account-free environment that exercises anti-cheat enforcement on Linux. Since
+  2026-12-02 the closest thing is Fortnite itself: a free game whose EAC Linux v2 checks run for any player with an
+  Epic account, on physical hardware (the lab cannot: VIRTUAL TPM, no GPU, no account). Every other way to run real
+  anti-cheat client code on TGOS needs a developer or publisher relationship (EOS organization with the Anti-Cheat
+  agreement, BattlEye license, Steamworks partner) and, for server-side requirement enforcement, a paid EOS
+  enterprise agreement. Without those, TGOS can (1) reproduce the published EAC Linux v2 platform checks with
+  its own verifier (DEVELOPMENT.md, latest release test), (2) verify the Wine/Proton/DXVK/VKD3D-Proton software path and the boot-mode
+  effects on it with bench/ (evidence/M7), and (3) prepare the end-to-end protocol in docs/performance.md for the
+  day a maintainer with such agreements can run it.

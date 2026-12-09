@@ -1,0 +1,4 @@
+## bootc container lint (fresh container of the built image)
+Checks passed: 14
+Checks skipped: 1
+lint exit code: 0

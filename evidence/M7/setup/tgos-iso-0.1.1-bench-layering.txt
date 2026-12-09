@@ -1,0 +1,91 @@
+# tgos-iso bench preparation, 2026-12-03T22:36:05-06:00 - VIRTUAL lab (OVMF Secure Boot, swtpm, emulated VT-d, no GPU)
+# host: 20 logical CPUs visible to the lab; other VMs running: name tgos-tgos-iso name tgos-tgos-dev 
+ssh up after 1s
+=== copy bench/ into the guest (same LF-normalised tar stream as bench/run.py)
+{'rc': 0, 'out': '', 'err': '', 'seconds': 0.254}
+=== tool inventory before layering
+TGOS-PROVISION {"packages_present": ["stress-ng-0.22.02-1.fc45", "7zip-26.06-1.fc45", "jq-1.8.2-5.fc45", "python3-3.15.2-1.fc45", "keyutils-1.6.3-8.fc45", "mokutil-0.7.2-7.fc45", "tpm2-tools-5.8-1.fc45", "mesa-vulkan-drivers-26.3.1-2.fc45mesa-vulkan-drivers-26.3.1-2.fc45", "mesa-dri-drivers-26.3.1-2.fc45mesa-dri-drivers-26.3.1-2.fc45", "vulkan-loader-1.4.350.0-2.fc45vulkan-loader-1.4.350.0-2.fc45", "vulkan-tools-1.4.350.0-2.fc45", "glx-utils-9.0.0-12.fc45", "egl-utils-9.0.0-12.fc45", "python3-cryptography-50.0.0-1.fc45", "python3-pyyaml-6.0.3-6.fc45"], "packages_missing": ["sysbench", "fio", "perf", "realtime-tests", "strace", "kexec-tools", "msr-tools", "fio-engine-libaio", "xorg-x11-server-Xvfb", "vkmark", "glmark2", "mangohud", "wine", "wine-dxvk", "wine-dxvk-dxgi", "wine-dxvk-d3d9", "wine-dxvk-d3d10", "mingw64-gcc", "mingw64-headers", "mingw64-crt"], "tools_present": ["stress-ng", "7z", "vulkaninfo", "glxinfo", "eglinfo", "mangohud", "tpm2_pcrread"], "tools_missing": ["sysbench", "fio", "perf", "cyclictest", "Xvfb", "vkmark", "glmark2", "wine", "x86_64-w64-mingw32-gcc", "kexec", "rdmsr"]}
+=== rpm-ostree install (client-side layering; kernel packages are not touched)
+  wine-dxvk-d3d8-2.7.1-7.fc45.x86_64
+  wine-dxvk-d3d9-2.7.1-7.fc45.x86_64
+  wine-dxvk-dxgi-2.7.1-7.fc45.x86_64
+  wine-filesystem-11.22-1.fc45.noarch
+  wine-fixedsys-winefonts-11.22-1.fc45.noarch
+  wine-ldap-11.22-1.fc45.x86_64
+  wine-marlett-winefonts-11.22-1.fc45.noarch
+  wine-mono-11.3.0-1.fc45.noarch
+  wine-ms-sans-serif-winefonts-11.22-1.fc45.noarch
+  wine-opencl-11.22-1.fc45.x86_64
+  wine-pulseaudio-11.22-1.fc45.x86_64
+  wine-small-winefonts-11.22-1.fc45.noarch
+  wine-smartcard-11.22-1.fc45.x86_64
+  wine-symbol-winefonts-11.22-1.fc45.noarch
+  wine-system-winefonts-11.22-1.fc45.noarch
+  wine-systemd-11.22-1.fc45.noarch
+  wine-tahoma-winefonts-11.22-1.fc45.noarch
+  wine-times-new-roman-winefonts-11.22-1.fc45.noarch
+  wine-twain-11.22-1.fc45.x86_64
+  wine-webdings-winefonts-11.22-1.fc45.noarch
+  wine-winefonts-11.22-1.fc45.noarch
+  wine-wingdings-winefonts-11.22-1.fc45.noarch
+  xorg-x11-server-Xvfb-21.1.26-1.fc45.x86_64
+  xorg-x11-server-common-21.1.26-1.fc45.x86_64
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+rc=0
+State: idle
+Deployments:
+  ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.1
+                   Digest: sha256:881e1c32b7924bdcaad249c2acbd4397fc0acb5842b1e374986105c3784694e0
+                  Version: 45.20261125-tgos.0.1.1 (2026-11-25T15:40:35Z)
+                     Diff: 104 added
+          LayeredPackages: fio fio-engine-libaio glmark2 kexec-tools mingw64-crt
+                           mingw64-gcc mingw64-headers msr-tools perf realtime-tests strace
+                           sysbench vkmark wine wine-dxvk wine-dxvk-d3d10 wine-dxvk-d3d9
+                           wine-dxvk-dxgi xorg-x11-server-Xvfb
+
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.1
+                   Digest: sha256:881e1c32b7924bdcaad249c2acbd4397fc0acb5842b1e374986105c3784694e0
+                  Version: 45.20261125-tgos.0.1.1 (2026-11-25T15:40:35Z)
+
+  ostree-unverified-registry:localhost/tgos:dev
+                   Digest: sha256:e666f2c719bd5b582216953016e71a3d7b29ea8d5ed27f6e9ea7b8aab617948e
+                  Version: 45.20261125-tgos.0.1.0 (2026-11-25T15:40:35Z)
+=== reboot into the layered deployment
+ssh up after 30s
+State: idle
+Deployments:
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.1
+                   Digest: sha256:881e1c32b7924bdcaad249c2acbd4397fc0acb5842b1e374986105c3784694e0
+                  Version: 45.20261125-tgos.0.1.1 (2026-11-25T15:40:35Z)
+          LayeredPackages: fio fio-engine-libaio glmark2 kexec-tools mingw64-crt
+                           mingw64-gcc mingw64-headers msr-tools perf realtime-tests strace
+                           sysbench vkmark wine wine-dxvk wine-dxvk-d3d10 wine-dxvk-d3d9
+                           wine-dxvk-dxgi xorg-x11-server-Xvfb
+
+  ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.1
+                   Digest: sha256:881e1c32b7924bdcaad249c2acbd4397fc0acb5842b1e374986105c3784694e0
+                  Version: 45.20261125-tgos.0.1.1 (2026-11-25T15:40:35Z)
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=da615147-1fd8-4600-9c0c-894a509c9655 vconsole.keymap= rootflags=subvol=root rw bluetooth.disable_ertm=1
+--- uname -r: 7.3.5-ogc3.1.fc45.x86_64
+Current boot: protected
+Next boot:    protected (default)
+  available: tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  available: tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+BLS entries: /boot/loader.0/entries
+  [protected] TGOS (Bazzite-based) (ostree:0)  (ostree-2.conf)
+  [protected] TGOS (Bazzite-based) (ostree:1)  (ostree-1.conf)
+/boot/grub2/custom.cfg: TGOS block present, up to date
+  tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+=== tool inventory after layering
+TGOS-PROVISION {"packages_present": ["stress-ng-0.22.02-1.fc45", "sysbench-1.0.20-21.fc45", "7zip-26.06-1.fc45", "fio-3.42-3.fc45", "perf-7.3.6-300.fc45", "realtime-tests-2.11-1.fc45", "jq-1.8.2-5.fc45", "python3-3.15.2-1.fc45", "strace-7.3-1.fc45", "kexec-tools-2.0.32-4.fc45", "keyutils-1.6.3-8.fc45", "mokutil-0.7.2-7.fc45", "tpm2-tools-5.8-1.fc45", "msr-tools-1.3-32.fc45", "fio-engine-libaio-3.42-3.fc45", "mesa-vulkan-drivers-26.3.1-2.fc45mesa-vulkan-drivers-26.3.1-2.fc45", "mesa-dri-drivers-26.3.1-2.fc45mesa-dri-drivers-26.3.1-2.fc45", "vulkan-loader-1.4.350.0-2.fc45vulkan-loader-1.4.350.0-2.fc45", "vulkan-tools-1.4.350.0-2.fc45", "glx-utils-9.0.0-12.fc45", "egl-utils-9.0.0-12.fc45", "xorg-x11-server-Xvfb-21.1.26-1.fc45", "vkmark-2025.01-6.20250123git2bf2ca7.fc45", "glmark2-2023.01^20250221gitcebbb63-4.fc45", "wine-11.22-1.fc45", "wine-dxvk-2.7.1-7.fc45", "wine-dxvk-dxgi-2.7.1-7.fc45", "wine-dxvk-d3d9-2.7.1-7.fc45", "wine-dxvk-d3d10-2.7.1-7.fc45", "mingw64-gcc-16.2.1-3.fc45", "mingw64-headers-14.0.0-2.fc45", "mingw64-crt-14.0.0-3.fc45", "python3-cryptography-50.0.0-1.fc45", "python3-pyyaml-6.0.3-6.fc45"], "packages_missing": ["mangohud"], "tools_present": ["stress-ng", "sysbench", "7z", "fio", "perf", "cyclictest", "vulkaninfo", "glxinfo", "eglinfo", "Xvfb", "vkmark", "glmark2", "mangohud", "wine", "x86_64-w64-mingw32-gcc", "kexec", "tpm2_pcrread", "rdmsr"], "tools_missing": []}
+=== pinned upstream vkd3d-proton (SHA-256 checked)
+size=5665978
+total 6648
+drwxr-xr-x. 1 tgos tgos      44 Oct 28 10:16 .
+drwxr-xr-x. 1 tgos tgos      54 Oct 28 10:16 ..
+-rwxr-xr-x. 1 tgos tgos  147470 Oct 28 10:16 d3d12.dll
+-rwxr-xr-x. 1 tgos tgos 6651918 Oct 28 10:16 d3d12core.dll
+=== local verdict in the layered deployment
+local verdict: met_on_virtual_tpm [] None
+# finished 2026-12-03T22:39:33-06:00

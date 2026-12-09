@@ -1,0 +1,97 @@
+# 2026-12-04T00:04:29Z build of data/reference/grub-allowlist.json (tools/refvalues.py add-grub)
+## Fedora 45 primary key in the lab rpmdb:
+gpg-pubkey-4f50a6114cd5c6976a7f1179655a4b02f577861e-6888bc98 Fedora (45) <fedora-45-primary@fedoraproject.org> public key
+## grub2-efi-x64-2.12-81.fc45: 2cebd219fc6101e1bb888e9d51dab41a2e163177a531fc3372fbc798dd0aa198
+   /srv/tgos-lab/r3anchor-grub/grub2-efi-x64-2.12-81.fc45.x86_64.rpm:
+       Header OpenPGP V4 RSA/SHA256 signature, key fingerprint: 4f50a6114cd5c6976a7f1179655a4b02f577861e: OK
+       Header SHA256 digest: OK
+       Payload SHA256 digest: OK
+## grub2-efi-x64-2.12-83.fc45: 190badba747947a2e2428f835abf7d85f51cdd776e9b6c00124dee2d7649a198
+   /srv/tgos-lab/r3anchor-grub/grub2-efi-x64-2.12-83.fc45.x86_64.rpm:
+       Header OpenPGP V4 RSA/SHA256 signature, key fingerprint: 4f50a6114cd5c6976a7f1179655a4b02f577861e: OK
+       Header SHA256 digest: OK
+       Payload SHA256 digest: OK
+## where the same files were seen
+49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f  /mnt/c/Users/user/AppData/Local/Temp/claude/5d91b9c1173169cc/2a31d1c1-94ff-41b1-8676-eade562ebfc7/scratchpad/r3anchor/bin/tgos-grubx64-2.12-83.fc45.efi
+a3af8ec994afc588c2c4e1158f789d5bc5832f8a145df11119e90d277dfed765  /mnt/c/Users/user/AppData/Local/Temp/claude/5d91b9c1173169cc/2a31d1c1-94ff-41b1-8676-eade562ebfc7/scratchpad/r3anchor/bin/fc45cloud-1.4-grubx64.efi
+a3af8ec994afc588c2c4e1158f789d5bc5832f8a145df11119e90d277dfed765  /srv/tgos-lab/r3anchor-grub/x-grub2-efi-x64-2.12-81.fc45.x86_64/usr/lib/efi/grub2/1:2.12-81.fc45/EFI/fedora/grubx64.efi
+49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f  /srv/tgos-lab/r3anchor-grub/x-grub2-efi-x64-2.12-83.fc45.x86_64/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f  /srv/tgos-lab/build/bib-store/stage/uuid-c3f00b9052b54453a33338c50810b19e/data/tree/boot/efi/EFI/fedora/grubx64.efi
+ADD  f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  Fedora 45 grub2-efi-x64 2.12-83.fc45  signed under fedora-secure-boot-ca-20200709  files: /usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+1 GRUB build(s) merged into /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/data/reference/grub-allowlist.json
+ADD  a1f4e105059c2816e6f1a3a961fb66ae8ad273fe6cbbb04b37053f7b7949ff78  Fedora 45 grub2-efi-x64 2.12-81.fc45  signed under fedora-secure-boot-ca-20200709  files: /usr/lib/efi/grub2/1:2.12-81.fc45/EFI/fedora/grubx64.efi
+1 GRUB build(s) merged into /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/data/reference/grub-allowlist.json
+## verify-grub (structure + re-hash against the unpacked packages)
+2 allowlisted GRUB builds
+OK
+## match-eventlog on the genuine vectors
+### fc45-generic
+# 20 EV_EFI_ACTION                      3d6772b4f84ed47595d72a2c4c5ffd15f5bb72c7507fe26f2aaee2c69d5633ba  
+# 25 EV_SEPARATOR                       df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119  
+# 31 EV_EFI_BOOT_SERVICES_APPLICATION   9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\EFI\fedora\shimx64.efi
+      allowlisted: Fedora 45 shim-x64 16.1-7
+# 37 EV_EFI_BOOT_SERVICES_APPLICATION   a1f4e105059c2816e6f1a3a961fb66ae8ad273fe6cbbb04b37053f7b7949ff78  \EFI\fedora\grubx64.efi
+      allowlisted GRUB: Fedora 45 grub2-efi-x64 2.12-81.fc45
+#103 EV_EFI_BOOT_SERVICES_APPLICATION   a6c6f8826c82bd8c8e72b2e5526b7a16eebb05055adccd52d8e63299a584080d  
+### fc45-uki
+# 20 EV_EFI_ACTION                      3d6772b4f84ed47595d72a2c4c5ffd15f5bb72c7507fe26f2aaee2c69d5633ba  
+# 25 EV_SEPARATOR                       df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119  
+# 31 EV_EFI_BOOT_SERVICES_APPLICATION   9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\EFI\fedora\shimx64.efi
+      allowlisted: Fedora 45 shim-x64 16.1-7
+# 37 EV_EFI_BOOT_SERVICES_APPLICATION   860eab8035bf57d5b141ecbeefb1dae311f900a945b5432d9d24a8ff1b1237df  \EFI\Linux\7.2.11-300.fc45.x86_64.efi
+## Fedora 45 grub2-efi-x64-cc 2.12-83.fc45 (the 'confidential computing' variant) - must be REFUSED
+## grub2-efi-x64-cc-2.12-83.fc45: 962d16c1371f86af0a6075d22f6009d23338f72f376412fc22e880bcb8c6e263
+   /srv/tgos-lab/r3anchor-grub/grub2-efi-x64-cc-2.12-83.fc45.x86_64.rpm:
+       Header OpenPGP V4 RSA/SHA256 signature, key fingerprint: 4f50a6114cd5c6976a7f1179655a4b02f577861e: OK
+       Header SHA256 digest: OK
+       Payload SHA256 digest: OK
+SKIP c6ba71eedb8ac9341c874c57f647c3bf05964660faad6c49971162f0fdee79ca: core image embeds ['disable_tpm_string_pcr'] - it does not measure PCR 8 or does not verify through shim (['/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/cc/grubx64-cc.efi']), so it can never be on the TGOS path
+0 GRUB build(s) merged into /tmp/r3-cc-refusal.json
+cc allowlist content:
+{
+  "format": "tgos-grub-allowlist/1",
+  "updated": "2026-12-03",
+  "entries": [],
+  "semantics": "Authenticode SHA-256 (what shim extends into PCR 4 for its second stage) of distribution-signed x86-64 GRUB builds; K-1 requires the second PCR 4 boot application to be one of them (TGOS boot path shim -> GRUB -> kernel)."
+}
+## core-image objects of all three Fedora-signed images
+== /srv/tgos-lab/r3anchor-grub/x-grub2-efi-x64-2.12-81.fc45.x86_64/usr/lib/efi/grub2/1:2.12-81.fc45/EFI/fedora/grubx64.efi
+   authenticode a1f4e105059c2816e6f1a3a961fb66ae8ad273fe6cbbb04b37053f7b7949ff78  file a3af8ec994afc588
+   is_grub=True  objects={'elf': 116, 'memdisk': 1, 'prefix': 1}  refused=[]
+   verified shim-vendor signatures: ['fedora-secure-boot-ca-20200709']  sbat: grub.rh,2,Red Hat,grub2,2.12-81.fc45,mailto:secalert@redhat.com
+== /srv/tgos-lab/r3anchor-grub/x-grub2-efi-x64-2.12-83.fc45.x86_64/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+   authenticode f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  file 49ae82fcf7137d84
+   is_grub=True  objects={'elf': 116, 'memdisk': 1, 'prefix': 1}  refused=[]
+   verified shim-vendor signatures: ['fedora-secure-boot-ca-20200709']  sbat: grub.rh,2,Red Hat,grub2,2.12-83.fc45,mailto:secalert@redhat.com
+== /srv/tgos-lab/r3anchor-grub/cc-x/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/cc/grubx64-cc.efi
+   authenticode c6ba71eedb8ac9341c874c57f647c3bf05964660faad6c49971162f0fdee79ca  file 4cd98afa1ca14c5e
+   is_grub=True  objects={'config': 1, 'disable_tpm_string_pcr': 1, 'elf': 116, 'memdisk': 1, 'prefix': 1}  refused=['disable_tpm_string_pcr']
+   verified shim-vendor signatures: ['fedora-secure-boot-ca-20200709']  sbat: grub.rh,2,Red Hat,grub2,2.12-83.fc45,mailto:secalert@redhat.com
+## Fedora grub2 2.12-83.fc45 source RPM: the cc image is built with --disable-tpm-string-pcr (patch 0447)
+src.rpm sha256 b07416aa1c528b74e5511bcee4778c52cda1499d7f750f94b537ef4967cd7255
+   /srv/tgos-lab/r3anchor-grub/grub2-2.12-83.fc45.src.rpm:
+       Header OpenPGP DSA signature: NOTFOUND
+       Header OpenPGP RSA signature: NOTFOUND
+   (koji unsigned copy of the source: informational only; the marker is proven on the signed binary above)
+64:	--disable-tpm-string-pcr                                \\\
+72:	--disable-tpm-string-pcr                                \\\
+4:Subject: [PATCH] tpm: Only skip TPM string PCR measurements with explicit
+67:+    return GRUB_ERR_NONE;
+90:+	  tpm_string_pcr_disabled = 1;
+## match-eventlog on the genuine TGOS image vectors
+### tgos-dev-protected
+# 20 EV_EFI_ACTION                      3d6772b4f84ed47595d72a2c4c5ffd15f5bb72c7507fe26f2aaee2c69d5633ba  
+# 25 EV_SEPARATOR                       df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119  
+# 31 EV_EFI_BOOT_SERVICES_APPLICATION   9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\EFI\fedora\shimx64.efi
+      allowlisted: Fedora 45 shim-x64 16.1-7
+# 37 EV_EFI_BOOT_SERVICES_APPLICATION   f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  \EFI\fedora\grubx64.efi
+      allowlisted GRUB: Fedora 45 grub2-efi-x64 2.12-83.fc45
+# 89 EV_EFI_BOOT_SERVICES_APPLICATION   ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330  
+### tgos-dev-general
+# 20 EV_EFI_ACTION                      3d6772b4f84ed47595d72a2c4c5ffd15f5bb72c7507fe26f2aaee2c69d5633ba  
+# 25 EV_SEPARATOR                       df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119  
+# 31 EV_EFI_BOOT_SERVICES_APPLICATION   9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\EFI\fedora\shimx64.efi
+      allowlisted: Fedora 45 shim-x64 16.1-7
+# 37 EV_EFI_BOOT_SERVICES_APPLICATION   f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  \EFI\fedora\grubx64.efi
+      allowlisted GRUB: Fedora 45 grub2-efi-x64 2.12-83.fc45
+# 92 EV_EFI_BOOT_SERVICES_APPLICATION   ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330  

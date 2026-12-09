@@ -1,0 +1,278 @@
+
+'init=/bin/sh' [protected] not_met ['K-6']
+   K-6: 'sudo rpm-ostree kargs --delete=init=/bin/sh' len=106
+       -> [b'--delete=init=/bin/sh'] files=[] err=b''
+
+'init=/bin/sh' [general] not_met ['K-6']
+   K-6: 'sudo rpm-ostree kargs --delete=init=/bin/sh' len=106
+       -> [b'--delete=init=/bin/sh'] files=[] err=b''
+
+"init=a'b" [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+"init=a'b" [general] not_met ['K-6']
+   K-6: 'sudo rpm-ostree kargs --delete=\'init=a\\\'"\'"\'b\'' len=106
+       -> [b"--delete=init=a\\'b"] files=[] err=b''
+
+'init=a"b' [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+'init=a"b' [general] not_met ['K-6']
+   K-6: 'sudo rpm-ostree kargs --delete=\'init=a\\"b\'' len=102
+       -> [b'--delete=init=a\\"b'] files=[] err=b''
+
+'init=a`touch${IFS}CANARY`' [protected] not_met ['K-6']
+   K-6: "sudo rpm-ostree kargs --delete='init=a`touch${IFS}CANARY`'" len=134
+       -> [b'--delete=init=a`touch${IFS}CANARY`'] files=[] err=b''
+
+'init=a`touch${IFS}CANARY`' [general] not_met ['K-6']
+   K-6: "sudo rpm-ostree kargs --delete='init=a`touch${IFS}CANARY`'" len=134
+       -> [b'--delete=init=a`touch${IFS}CANARY`'] files=[] err=b''
+
+'init=x;touch${IFS}CANARY' [protected] not_met ['K-6']
+   K-6: "sudo rpm-ostree kargs --delete='init=x;touch${IFS}CANARY'" len=132
+       -> [b'--delete=init=x;touch${IFS}CANARY'] files=[] err=b''
+
+'init=x;touch${IFS}CANARY' [general] not_met ['K-6']
+   K-6: "sudo rpm-ostree kargs --delete='init=x;touch${IFS}CANARY'" len=132
+       -> [b'--delete=init=x;touch${IFS}CANARY'] files=[] err=b''
+
+'initcall_blacklist=ima_init`touch${IFS}CANARY`' [protected] not_met ['MB-2', 'K-6']
+   MB-2: "sudo rpm-ostree kargs --delete='initcall_blacklist=ima_init`touch${IFS}CANARY`'" len=293
+       -> [b'--delete=initcall_blacklist=ima_init`touch${IFS}CANARY`'] files=[] err=b''
+       pasted WITH the backticks: files=['CANARY'] err=b"bash: command substitution: line 2: unexpected EOF while looking for matching `''\nbash: command subs"
+   K-6: "sudo rpm-ostree kargs --delete='initcall_blacklist=ima_init`touch${IFS}CANARY`'" len=176
+       -> [b'--delete=initcall_blacklist=ima_init`touch${IFS}CANARY`'] files=[] err=b''
+
+'initcall_blacklist=ima_init`touch${IFS}CANARY`' [general] not_met ['MB-2', 'K-6']
+   MB-2: "sudo rpm-ostree kargs --delete='initcall_blacklist=ima_init`touch${IFS}CANARY`'" len=293
+       -> [b'--delete=initcall_blacklist=ima_init`touch${IFS}CANARY`'] files=[] err=b''
+       pasted WITH the backticks: files=['CANARY'] err=b"bash: command substitution: line 2: unexpected EOF while looking for matching `''\nbash: command subs"
+   K-6: "sudo rpm-ostree kargs --delete='initcall_blacklist=ima_init`touch${IFS}CANARY`'" len=176
+       -> [b'--delete=initcall_blacklist=ima_init`touch${IFS}CANARY`'] files=[] err=b''
+
+'initcall_blacklist=ima_init$(touch${IFS}CANARY)' [protected] not_met ['MB-2', 'K-6']
+   MB-2: "sudo rpm-ostree kargs --delete='initcall_blacklist=ima_init$(touch${IFS}CANARY)'" len=295
+       -> [b'--delete=initcall_blacklist=ima_init$(touch${IFS}CANARY)'] files=[] err=b''
+       pasted WITH the backticks: files=[] err=b'bash: line 2: ARG<rpm-ostree>ARG<kargs>ARG<--delete=initcall_blacklist=ima_init$(touch${IFS}CANARY)>'
+   K-6: "sudo rpm-ostree kargs --delete='initcall_blacklist=ima_init$(touch${IFS}CANARY)'" len=178
+       -> [b'--delete=initcall_blacklist=ima_init$(touch${IFS}CANARY)'] files=[] err=b''
+
+'initcall_blacklist=ima_init$(touch${IFS}CANARY)' [general] not_met ['MB-2', 'K-6']
+   MB-2: "sudo rpm-ostree kargs --delete='initcall_blacklist=ima_init$(touch${IFS}CANARY)'" len=295
+       -> [b'--delete=initcall_blacklist=ima_init$(touch${IFS}CANARY)'] files=[] err=b''
+       pasted WITH the backticks: files=[] err=b'bash: line 2: ARG<rpm-ostree>ARG<kargs>ARG<--delete=initcall_blacklist=ima_init$(touch${IFS}CANARY)>'
+   K-6: "sudo rpm-ostree kargs --delete='initcall_blacklist=ima_init$(touch${IFS}CANARY)'" len=178
+       -> [b'--delete=initcall_blacklist=ima_init$(touch${IFS}CANARY)'] files=[] err=b''
+
+'initcall_blacklist=a:_b,ima_init' [protected] not_met ['MB-2', 'K-6']
+   MB-2: 'sudo rpm-ostree kargs --delete=initcall_blacklist=a:_b,ima_init' len=263
+       -> [b'--delete=initcall_blacklist=a:_b,ima_init'] files=[] err=b''
+       pasted WITH the backticks: files=[] err=b'bash: line 2: ARG<rpm-ostree>ARG<kargs>ARG<--delete=initcall_blacklist=a:_b,ima_init>: command not f'
+   K-6: 'sudo rpm-ostree kargs --delete=initcall_blacklist=a:_b,ima_init' len=146
+       -> [b'--delete=initcall_blacklist=a:_b,ima_init'] files=[] err=b''
+
+'initcall_blacklist=a:_b,ima_init' [general] not_met ['MB-2', 'K-6']
+   MB-2: 'sudo rpm-ostree kargs --delete=initcall_blacklist=a:_b,ima_init' len=263
+       -> [b'--delete=initcall_blacklist=a:_b,ima_init'] files=[] err=b''
+       pasted WITH the backticks: files=[] err=b'bash: line 2: ARG<rpm-ostree>ARG<kargs>ARG<--delete=initcall_blacklist=a:_b,ima_init>: command not f'
+   K-6: 'sudo rpm-ostree kargs --delete=initcall_blacklist=a:_b,ima_init' len=146
+       -> [b'--delete=initcall_blacklist=a:_b,ima_init'] files=[] err=b''
+
+'initcall_blacklist=ima_init;touch${IFS}CANARY:' [protected] not_met ['MB-2', 'K-6']
+   MB-2: "sudo rpm-ostree kargs --delete='initcall_blacklist=ima_init;touch${IFS}CANARY:'" len=176
+       -> [b'--delete=initcall_blacklist=ima_init;touch${IFS}CANARY:'] files=[] err=b''
+   K-6: "sudo rpm-ostree kargs --delete='initcall_blacklist=ima_init;touch${IFS}CANARY:'" len=176
+       -> [b'--delete=initcall_blacklist=ima_init;touch${IFS}CANARY:'] files=[] err=b''
+
+'initcall_blacklist=ima_init;touch${IFS}CANARY:' [general] not_met ['MB-2', 'K-6']
+   MB-2: "sudo rpm-ostree kargs --delete='initcall_blacklist=ima_init;touch${IFS}CANARY:'" len=176
+       -> [b'--delete=initcall_blacklist=ima_init;touch${IFS}CANARY:'] files=[] err=b''
+   K-6: "sudo rpm-ostree kargs --delete='initcall_blacklist=ima_init;touch${IFS}CANARY:'" len=176
+       -> [b'--delete=initcall_blacklist=ima_init;touch${IFS}CANARY:'] files=[] err=b''
+
+'ima_hash=x;touch${IFS}CANARY' [protected] met []
+
+'ima_hash=x;touch${IFS}CANARY' [general] met []
+
+'ima_hash=x&touch${IFS}CANARY' [protected] met []
+
+'ima_hash=x&touch${IFS}CANARY' [general] met []
+
+"ima_template=x'`touch${IFS}CANARY`'" [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+"ima_template=x'`touch${IFS}CANARY`'" [general] met []
+
+'init=/bin/sh -c x' [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+'init=/bin/sh -c x' [general] not_met ['K-6']
+   K-6: generic text
+
+'init="/bin/sh -c x"' [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+'init="/bin/sh -c x"' [general] not_met ['K-6']
+   K-6: 'sudo rpm-ostree kargs --delete=\'init=\\"/bin/sh\'' len=112
+       -> [b'--delete=init=\\"/bin/sh'] files=[] err=b''
+
+'-b' [protected] not_met ['K-6']
+   K-6: 'sudo rpm-ostree kargs --delete=-b' len=86
+       -> [b'--delete=-b'] files=[] err=b''
+
+'-b' [general] met []
+
+'--unit=a;touch${IFS}CANARY' [protected] not_met ['K-6']
+   K-6: "sudo rpm-ostree kargs --delete='--unit=a;touch${IFS}CANARY'" len=136
+       -> [b'--delete=--unit=a;touch${IFS}CANARY'] files=[] err=b''
+
+'--unit=a;touch${IFS}CANARY' [general] met []
+
+'--crash-shell' [protected] not_met ['K-6']
+   K-6: 'sudo rpm-ostree kargs --delete=--crash-shell' len=108
+       -> [b'--delete=--crash-shell'] files=[] err=b''
+
+'--crash-shell' [general] met []
+
+'init=a\nb' [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+'init=a\nb' [general] not_met ['K-6']
+   K-6: 'sudo rpm-ostree kargs --delete=init=a' len=94
+       -> [b'--delete=init=a'] files=[] err=b''
+
+'init=a\x1b[201~\ntouch CANARY\n' [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+'init=a\x1b[201~\ntouch CANARY\n' [general] not_met ['K-6']
+   K-6: generic text
+
+'init=a\x03touch CANARY\r' [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+'init=a\x03touch CANARY\r' [general] not_met ['K-6']
+   K-6: generic text
+
+'initcall-blacklist=pci_iommu_init' [protected] not_met ['MB-2', 'IO-1', 'K-6']
+   MB-2: 'sudo rpm-ostree kargs --delete=initcall_blacklist=pci_iommu_init' len=265
+       -> [b'--delete=initcall_blacklist=pci_iommu_init'] files=[] err=b''
+       pasted WITH the backticks: files=[] err=b'bash: line 2: ARG<rpm-ostree>ARG<kargs>ARG<--delete=initcall_blacklist=pci_iommu_init>: command not '
+   IO-1: 'sudo rpm-ostree kargs --delete=initcall-blacklist=pci_iommu_init' len=148
+       -> [b'--delete=initcall-blacklist=pci_iommu_init'] files=[] err=b''
+   K-6: 'sudo rpm-ostree kargs --delete=initcall-blacklist=pci_iommu_init' len=148
+       -> [b'--delete=initcall-blacklist=pci_iommu_init'] files=[] err=b''
+
+'initcall-blacklist=pci_iommu_init' [general] not_met ['IO-1', 'K-6']
+   IO-1: 'sudo rpm-ostree kargs --delete=initcall-blacklist=pci_iommu_init' len=148
+       -> [b'--delete=initcall-blacklist=pci_iommu_init'] files=[] err=b''
+   K-6: 'sudo rpm-ostree kargs --delete=initcall-blacklist=pci_iommu_init' len=148
+       -> [b'--delete=initcall-blacklist=pci_iommu_init'] files=[] err=b''
+
+'iommu=pt;touch${IFS}CANARY' [protected] not_met ['IO-1', 'K-6']
+   IO-1: "sudo rpm-ostree kargs --delete='iommu=pt;touch${IFS}CANARY'" len=136
+       -> [b'--delete=iommu=pt;touch${IFS}CANARY'] files=[] err=b''
+   K-6: "sudo rpm-ostree kargs --delete='iommu=pt;touch${IFS}CANARY'" len=136
+       -> [b'--delete=iommu=pt;touch${IFS}CANARY'] files=[] err=b''
+
+'iommu=pt;touch${IFS}CANARY' [general] not_met ['IO-1', 'K-6']
+   IO-1: "sudo rpm-ostree kargs --delete='iommu=pt;touch${IFS}CANARY'" len=136
+       -> [b'--delete=iommu=pt;touch${IFS}CANARY'] files=[] err=b''
+   K-6: "sudo rpm-ostree kargs --delete='iommu=pt;touch${IFS}CANARY'" len=136
+       -> [b'--delete=iommu=pt;touch${IFS}CANARY'] files=[] err=b''
+
+"iommu=pt'" [protected] not_met ['MB-2', 'IO-1', 'K-6']
+   MB-2: generic text
+   IO-1: 'sudo rpm-ostree kargs --delete=\'iommu=pt\\\'"\'"\'\'' len=108
+       -> [b"--delete=iommu=pt\\'"] files=[] err=b''
+   K-6: generic text
+
+"iommu=pt'" [general] not_met ['IO-1', 'K-6']
+   IO-1: 'sudo rpm-ostree kargs --delete=\'iommu=pt\\\'"\'"\'\'' len=108
+       -> [b"--delete=iommu=pt\\'"] files=[] err=b''
+   K-6: 'sudo rpm-ostree kargs --delete=\'iommu=pt\\\'"\'"\'\'' len=108
+       -> [b"--delete=iommu=pt\\'"] files=[] err=b''
+
+'memmap=64K$0x1000' [protected] not_met ['K-6']
+   K-6: "sudo rpm-ostree kargs --delete='memmap=64K$0x1000'" len=118
+       -> [b'--delete=memmap=64K$0x1000'] files=[] err=b''
+
+'memmap=64K$0x1000' [general] not_met ['K-6']
+   K-6: "sudo rpm-ostree kargs --delete='memmap=64K$0x1000'" len=118
+       -> [b'--delete=memmap=64K$0x1000'] files=[] err=b''
+
+'sysctl..kernel.x;touch${IFS}CANARY=1' [protected] not_met ['MB-2', 'K-6']
+   MB-2: "sudo rpm-ostree kargs --delete='sysctl..kernel.x;touch${IFS}CANARY'" len=152
+       -> [b'--delete=sysctl..kernel.x;touch${IFS}CANARY'] files=[] err=b''
+   K-6: generic text
+
+'sysctl..kernel.x;touch${IFS}CANARY=1' [general] met []
+
+"sysctl..kernel.x'=1" [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+"sysctl..kernel.x'=1" [general] met []
+
+'bootconfig=x;touch' [protected] not_met ['MB-2', 'IO-1', 'K-6']
+   MB-2: 'sudo rpm-ostree kargs --delete=bootconfig' len=102
+       -> [b'--delete=bootconfig'] files=[] err=b''
+   K-6: generic text
+
+'bootconfig=x;touch' [general] not_met ['MB-2', 'IO-1', 'K-6']
+   MB-2: 'sudo rpm-ostree kargs --delete=bootconfig' len=102
+       -> [b'--delete=bootconfig'] files=[] err=b''
+   K-6: generic text
+
+'init=é' [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+'init=é' [general] not_met ['K-6']
+   K-6: "sudo rpm-ostree kargs --delete='init=Ã©'" len=98
+       -> [b'--delete=init=\xc3\x83\xc2\xa9'] files=[] err=b''
+
+"init='''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''" [protected] not_met ['MB-2', 'K-2', 'K-3', 'K-4', 'IO-1', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+"init='''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''" [general] not_met ['MB-2', 'K-2', 'K-3', 'K-4', 'IO-1', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+'mem=4G mem=4G' [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+'mem=4G mem=4G' [general] not_met ['K-6']
+   K-6: generic text
+
+'noxsave: x' [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+'noxsave: x' [general] met []
+
+'init=a: b' [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+'init=a: b' [general] not_met ['K-6']
+   K-6: 'sudo rpm-ostree kargs --delete=init=a' len=94
+       -> [b'--delete=init=a'] files=[] err=b''
+
+'init=\x85\x9b31m' [protected] not_met ['MB-2', 'K-6']
+   MB-2: generic text
+   K-6: generic text
+
+'init=\x85\x9b31m' [general] not_met ['K-6']
+   K-6: "sudo rpm-ostree kargs --delete='init=Â\x85Â\x9b31m'" len=108
+       -> [b'--delete=init=\xc3\x82\xc2\x85\xc3\x82\xc2\x9b31m'] files=[] err=b''

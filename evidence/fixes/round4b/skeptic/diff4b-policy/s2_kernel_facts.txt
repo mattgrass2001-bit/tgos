@@ -1,0 +1,14 @@
+== TGOS kernel: Linux version 7.3.5-ogc3.1.fc45.x86_64; vmlinuz 4da7444c0b19515b = the image's: 4da7444c0b19515b
+== amd_iommu_def_domain_type in its machine code: compares with the AMD/ATI vendor id 0x1002 (7.4: quirks_force_identity_mapping): 0 (0 = the 7.3 logic: PASID-capable devices, not with force_isolation)
+== source: quirks_force_identity_mapping in v7.3.5: 0, linux-7.3.y: 0, v7.4-rc1: 2, v7.4-rc6: 2
+== TGOS's base (and with it the kernel) is pinned by digest; a new kernel needs a deliberate new TGOS build:
+16:ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+27:ARG BASE_IMAGE
+31:ARG BASE_VERSION=45.20261125
+== the rule in the hardening script, unchanged by round 4b: script identical to the pre-round-4b snapshot
+5:#    Gap: root can give an IOMMU group whose devices have no driver bound an "identity" (passthrough) default
+150:groups=0; identity=(); types=()
+156:  [[ "$t" == identity ]] && identity+=("${g##*/}")
+158:(( ${#identity[@]} == 0 )) || problems+=("IOMMU groups already in identity (passthrough) domains at boot: ${identity[*]}")
+162:  "$st_rawio" "$st_write" "$groups" "$ldisc" "$(printf '%s\n' "${types[@]}")" "$(printf '%s\n' "${identity[@]}")" \
+190:    "iommu_groups": int(groups), "iommu_group_types": sorted(set(lines(types))), "identity_groups": lines(ident),

@@ -1,0 +1,13 @@
+### pre-round-4b tree
+# tree: /srv/tgos-lab/snap/pre-r4b-20261204
+one evidence body of 29.4 MiB -> HTTP 200: signed result, not_met after 11.1 s
+unit: ActiveState=active NRestarts=0 MemoryPeak=1126227968
+journal: no OOM
+another client's open session afterwards: {"error": "malformed evidence: unsupported evidence format None (session left open)"}
+
+### current tree
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+one evidence body of 29.4 MiB -> connection lost: RemoteDisconnected('Remote end closed connection without response') after 18.3 s
+unit: ActiveState=active NRestarts=1 MemoryPeak=20402176
+journal: tgos-verifier-d4bp.service: The kernel OOM killer killed some processes in this unit. | tgos-verifier-d4bp.service: Failed with result 'oom-kill'. | tgos-verifier-d4bp.service: Scheduled restart job, restart counter is at 1.
+another client's open session afterwards: {"error": "unknown, expired or already used session"}

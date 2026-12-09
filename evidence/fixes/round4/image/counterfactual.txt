@@ -1,0 +1,38 @@
+### pre-round-4 code (/srv/tgos-lab/snap/pre-r4-20261203): src + image/files
+FAILED tests/test_image_runtime.py::test_sysctl_unit_leaves_the_measured_values_in_run_sysctl_d
+FAILED tests/test_image_runtime.py::test_sysctl_rerun_restores_and_is_idempotent
+FAILED tests/test_image_runtime.py::test_sysctl_dropin_uses_the_last_occurrence_and_only_values_in_force
+FAILED tests/test_image_runtime.py::test_sysctl_general_boot_writes_no_dropin
+FAILED tests/test_image_runtime.py::test_sysctl_protected_anywhere_on_the_line_like_the_unit_condition
+FAILED tests/test_image_runtime.py::test_sysctl_dropin_write_failure_fails_the_unit
+FAILED tests/test_image_runtime.py::test_sysctl_unit_is_part_of_systemd_sysctl_and_may_write_run_sysctl_d
+FAILED tests/test_image_runtime.py::test_sysctl_refuses_targets_outside_proc_sys
+FAILED tests/test_image_runtime.py::test_sysctl_refuses_files_of_other_file_systems_below_proc_sys
+FAILED tests/test_image_runtime.py::test_hardening_result_records_boot_id_and_rawio_holders
+FAILED tests/test_image_runtime.py::test_hardening_holder_scan_records_pid_starttime_and_printable_comm
+FAILED tests/test_image_runtime.py::test_hardening_unit_comment_no_longer_claims_a_mask_is_visible
+FAILED tests/test_image_runtime.py::test_hardening_cost_paragraph_names_forced_file_capabilities
+FAILED tests/test_bootentries.py::test_regenerate_creates_block_with_general_entries
+FAILED tests/test_bootentries.py::test_unresolvable_deployments_get_no_entry_and_none_resolvable_changes_nothing
+FAILED tests/test_bootentries.py::test_status_reports_staleness - KeyError: '...
+FAILED tests/test_bootentries.py::test_leaving_tgos_removes_the_block_and_writes_no_entry_for_the_stock_deployment
+FAILED tests/test_bootentries.py::test_status_flags_a_leftover_block_after_leaving_tgos
+FAILED tests/test_bootentries.py::test_entering_tgos_gives_entries_only_to_tgos_deployments
+FAILED tests/test_bootentries.py::test_block_removed_when_no_deployment_is_tgos_rest_byte_for_byte
+FAILED tests/test_bootentries.py::test_no_tgos_deployment_and_no_custom_cfg_creates_nothing
+FAILED tests/test_bootentries.py::test_status_flags_a_leftover_block_when_no_deployment_is_tgos
+FAILED tests/test_bootentries.py::test_each_menuentry_is_guarded_by_a_file_test_on_its_kernel
+FAILED tests/test_bootentries.py::test_guarded_menuentry_text_is_what_grub_measured_before
+FAILED tests/test_bootentries.py::test_unsafe_kernel_path_is_not_written_into_grub_script
+FAILED tests/test_bootentries.py::test_composefs_deployments_cannot_be_shown_to_be_tgos
+FAILED tests/test_bootentries.py::test_ids_follow_the_deployment_index_across_a_finalized_update
+FAILED tests/test_bootentries.py::test_bootentries_remove_cli - SystemExit: 2
+FAILED tests/test_bootentries.py::test_bootentries_remove_json - SystemExit: 2
+FAILED tests/test_bootentries.py::test_regenerate_keeps_crlf_and_non_utf8_content_outside_the_block
+FAILED tests/test_mode.py::test_general_refused_when_the_default_deployment_is_not_tgos
+FAILED tests/test_mode.py::test_general_refused_when_no_deployment_is_tgos - ...
+32 failed, 34 passed in 1.44s
+
+### this tree (round 4)
+..................................................................       [100%]
+66 passed in 1.17s

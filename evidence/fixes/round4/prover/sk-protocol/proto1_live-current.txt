@@ -1,0 +1,53 @@
+# prover re-run of the round-3 skeptic proto1_live.sh (own unit r4prover-proto1-verifier, port 8094, own state dir) on the CURRENT tree
+# 2026-12-04T15:12:48Z tgos 0.1.1, service.py sha256 905b9d375047bdef, python 3.15.2 GIL
+# host before: MemTotal 19999 MiB, available 18860 MiB
+# verifier r4prover-proto1-verifier pid 37857 up (MemoryMax=4294967296, MemorySwapMax=0, default --max-connections 16)
+
+## P1: one 4 MiB body (per-body cost at 4 MiB)
+# body 4194194 bytes (4.0 MiB), nested empty lists depth 32; 1 concurrent x 2
+  rep 1: baseline VmRSS 35 MiB | peak VmHWM 35 MiB | max sampled VmRSS 35 MiB | peak increase 0 MiB | wall 0.0s (first done 0.0s)
+         responses: {'HTTP/1.0 413 Content Too Large': 1}
+         VmRSS MiB timeline: 0s:35
+  rep 2: baseline VmRSS 35 MiB | peak VmHWM 35 MiB | max sampled VmRSS 35 MiB | peak increase 0 MiB | wall 0.0s (first done 0.0s)
+         responses: {'HTTP/1.0 413 Content Too Large': 1}
+         VmRSS MiB timeline: 0s:35
+# after: /healthz -> 200 OK 0.0s
+#   cgroup: memory.peak 21 MiB; low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0 ; unit ActiveState=active Result=success 
+
+## P2: 16 concurrent 4 MiB bodies (does the peak scale x16?)
+# body 4194194 bytes (4.0 MiB), nested empty lists depth 32; 16 concurrent x 3
+  rep 1: baseline VmRSS 35 MiB | peak VmHWM 37 MiB | max sampled VmRSS 37 MiB | peak increase 1 MiB | wall 0.0s (first done 0.0s)
+         responses: {'HTTP/1.0 413 Content Too Large': 16}
+         /healthz during the burst: t=1s 200 OK 0.0s
+         VmRSS MiB timeline: 0s:35
+  rep 2: baseline VmRSS 37 MiB | peak VmHWM 37 MiB | max sampled VmRSS 37 MiB | peak increase 1 MiB | wall 0.0s (first done 0.0s)
+         responses: {'HTTP/1.0 413 Content Too Large': 16}
+         /healthz during the burst: t=1s 200 OK 0.0s
+         VmRSS MiB timeline: 0s:37
+  rep 3: baseline VmRSS 37 MiB | peak VmHWM 38 MiB | max sampled VmRSS 38 MiB | peak increase 0 MiB | wall 0.0s (first done 0.0s)
+         responses: {'HTTP/1.0 413 Content Too Large': 16}
+         /healthz during the burst: t=1s 200 OK 0.0s
+         VmRSS MiB timeline: 0s:37
+# after: /healthz -> 200 OK 0.0s
+#   cgroup: memory.peak 32 MiB; low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0 ; unit ActiveState=active Result=success 
+
+## P3: one 32 MiB body
+# body 33554304 bytes (32.0 MiB), nested empty lists depth 32; 1 concurrent x 1
+  rep 1: baseline VmRSS 38 MiB | peak VmHWM 38 MiB | max sampled VmRSS 38 MiB | peak increase 0 MiB | wall 0.0s (first done 0.0s)
+         responses: {'BrokenPipeError: [Errno 32] Broken pipe': 1}
+         VmRSS MiB timeline: 0s:38
+# after: /healthz -> 200 OK 0.0s
+#   cgroup: memory.peak 32 MiB; low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0 ; unit ActiveState=active Result=success 
+
+## P4: 16 concurrent 32 MiB bodies (reviewer's scenario; cap 4 GiB)
+# body 33554304 bytes (32.0 MiB), nested empty lists depth 32; 16 concurrent x 1
+  rep 1: baseline VmRSS 38 MiB | peak VmHWM 38 MiB | max sampled VmRSS 38 MiB | peak increase 0 MiB | wall 0.2s (first done 0.1s)
+         responses: {'BrokenPipeError: [Errno 32] Broken pipe': 16}
+         /healthz during the burst: t=1s 200 OK 0.0s
+         VmRSS MiB timeline: 0s:38
+# after: /healthz -> 200 OK 0.0s
+#   cgroup: memory.peak 32 MiB; low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0 ; unit ActiveState=active Result=success 
+
+# kernel OOM messages for this unit (last 3 min):
+# verifier audit (refusals) count: 67
+# host after: available 18652 MiB; cleaned up: unit stopped/reset, state dir removed

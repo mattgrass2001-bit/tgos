@@ -1,0 +1,23 @@
+== Fri Dec  4 05:23:48 AM UTC 2026  OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)
+== pinned hashes (data/tpm-roots/index.json) vs files
+  physical/intel/OnDie_CA_RootCA_Certificate.cer: pinned beb40bb7507b3396 actual beb40bb7507b3396 OK  note=
+  intermediates/intel/OnDie_CA_CSME_Intermediate.cer: pinned 5e3eee5748ac13e0 actual 5e3eee5748ac13e0 OK  note=
+  intermediates/intel/TGL_PROD_00002004_OnDie_CA.cer: pinned d57e560fbc4bc570 actual d57e560fbc4bc570 OK  note=
+--- OnDie_CA_RootCA_Certificate: subject=C=US, ST=CA, L=Santa Clara, O=Intel Corporation, OU=OnDie CA Root Cert Signing, CN=www.intel.com issuer=C=US, ST=CA, L=Santa Clara, O=Intel Corporation, OU=OnDie CA Root Cert Signing, CN=www.intel.com notBefore=Apr  3 00:00:00 2019 GMT notAfter=Dec 31 23:59:59 2049 GMT 
+--- OnDie_CA_CSME_Intermediate: subject=OU=OnDie CA CSME Intermediate CA, CN=www.intel.com issuer=C=US, ST=CA, L=Santa Clara, O=Intel Corporation, OU=OnDie CA Root Cert Signing, CN=www.intel.com notBefore=Apr  4 00:00:00 2019 GMT notAfter=Dec 31 23:59:59 2049 GMT 
+--- TGL_PROD_00002004_OnDie_CA: subject=OU=On Die CSME P_TGL 00002004 Issuing CA, CN=www.intel.com issuer=OU=OnDie CA CSME Intermediate CA, CN=www.intel.com notBefore=May  1 00:00:00 2019 GMT notAfter=Dec 31 23:59:59 2049 GMT 
+== outer signatureAlgorithm of the CSME intermediate (RFC 5758: parameters MUST be absent for ecdsa-with-SHA384)
+7:   37:d=3  hl=2 l=   8 prim: OBJECT            :ecdsa-with-SHA384
+8-   47:d=3  hl=2 l=   0 prim: NULL              
+--
+74:  695:d=2  hl=2 l=   8 prim: OBJECT            :ecdsa-with-SHA384
+75-  705:d=2  hl=2 l=   0 prim: NULL              
+== OpenSSL chain verification, root as the only trust anchor (no -partial_chain):
+  TGL issuing CA via the CSME intermediate: /tmp/tmp.dOWxSOAqJ0/TGL_PROD_00002004_OnDie_CA.pem: OK 
+  control, CSME intermediate withheld: OU=On Die CSME P_TGL 00002004 Issuing CA, CN=www.intel.com error 20 at 0 depth lookup: unable to get local issuer certificate error /tmp/tmp.dOWxSOAqJ0/TGL_PROD_00002004_OnDie_CA.pem: verification failed 
+  same with -x509_strict: /tmp/tmp.dOWxSOAqJ0/TGL_PROD_00002004_OnDie_CA.pem: OK 
+== TGOS (PYTHONPATH=src): strict parse, documented verifier store, and a TPM that supplies the intermediate itself
+  strict parse of the CSME intermediate: ValueError: error parsing asn1 value: ParseError { kind: ExtraData, location: ["Certificate::tbs_cert", "TbsCertificate::s
+  store as cli.py builds it: 52 anchors, 334 intermediates, skipped: ['OnDie_CA_CSME_Intermediate.cer', 'STM_TPM_ECC_Intermediate_CA_01.crt', 'STM_TPM_EK_Intermediate_CA_01.crt', 'STM_TPM_EK_Intermediate_CA_02.crt', 'STM_TPM_EK_Intermediate_CA_03.crt', 'STM_TPM_EK_Intermediate_CA_04.crt', 'STM_TPM_EK_Intermediate_CA_05.crt']
+  issuers of the TGL issuing CA available to the walk: 0
+  walk with the intermediate supplied as ek_chain: raises ValueError: error parsing asn1 value: ParseError { kind: ExtraData, location: ["Certificate::tbs_cert", "TbsCert

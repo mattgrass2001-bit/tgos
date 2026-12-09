@@ -1,0 +1,4 @@
+# re-run of review/top/exp8_agent_post.py  against the current tree (2026-12-03T22:27:01Z)
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+agent._post raised AgentError verifier refused (400): malformed key material: TPMT_PUBLIC: truncated (need 2 bytes at offset 2, have 1) | verifier reason in body: (in the AgentError message)
+# exit code: 0

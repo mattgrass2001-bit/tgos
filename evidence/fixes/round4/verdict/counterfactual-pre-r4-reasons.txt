@@ -1,0 +1,17 @@
+# src=/srv/tgos-lab/snap/pre-r4-20261203/src (pre-round-4)
+E   AssertionError: {'state': 'met_on_virtual_tpm', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+E   AssertionError: None of the known weakening parameters are present.
+E   AssertionError: ('systemd.unit=emergency.target', 'None of the known weakening parameters are present.')
+E   AssertionError: ('SYSTEMD_SULOGIN_FORCE=1', 'None of the known weakening parameters are present.')
+E   AssertionError: ('sysctl..run.example.target', '/run/example/target')
+E   AssertionError: 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #103). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+E   AssertionError: assert ('fail' == 'fail'
+E   assert ('Kernel DMA Protection' in "Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).")
+E   AssertionError: assert 'systemd-boot' not in 'Boot throug...easurements.'
+E   AttributeError: module 'tgos.policy.checks' has no attribute 'VERDICT_CHECKS'
+E   KeyError: 'PM-2'
+E   KeyError: 'PM-2'
+E   AssertionError: assert ('fail' == 'warn'
+E   AssertionError: ('mitigations=off', 'mitigations=off: disables CPU side-channel mitigations (cross-process data leakage)')
+E   AssertionError: ("[measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any ca... be plain words that every kernel version reads the same way).", 'None of the known weakening parameters are present.')
+15 failed in 0.46s

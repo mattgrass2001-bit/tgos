@@ -1,0 +1,15 @@
+# run 2026-12-08T00:47:29Z inside tgos-lab; NEW service.py 72b306ea5af2f0fd, OLD 905b9d375047bdef
+
+## OLD: /srv/tgos-lab/snap/pre-r4b-20261204
+# mode: no client parameter in this tree (pre-r4b): create_session(req)
+MAX_OPEN_SESSIONS=1024, SESSION_TTL=120s
+attacker (EK certificate chains to no trust anchor) opened 1024 sessions in 0.19s (5455/s), last ek_certificate ok=False; then refused: VerifierBusy: verifier busy: 1024 open sessions (max 1024); retry later
+honest TPM (EK chains to the trusted anchor): REFUSED - verifier busy: 1024 open sessions (max 1024); retry later
+refill rate needed to keep the table full: 8.5 sessions/s
+
+## NEW: /srv/tgos-lab/r4b-protocol/tree
+# mode: client addresses passed (attacker 203.0.113.7, honest 198.51.100.9)
+MAX_OPEN_SESSIONS=1024, SESSION_TTL=120s, MAX_SESSIONS_PER_CLIENT=64
+attacker (EK certificate chains to no trust anchor) opened 64 sessions in 0.01s (4748/s), last ek_certificate ok=False; then refused: VerifierClientLimit: too many open sessions from this client address (203.0.113.7): 64 (max 64 per address); retry later
+honest TPM: session created
+refill rate needed to keep the table full: 8.5 sessions/s

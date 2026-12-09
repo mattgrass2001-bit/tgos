@@ -1,0 +1,905 @@
+============================= test session starts ==============================
+platform linux -- Python 3.15.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+collected 86 items / 5 deselected / 81 selected
+
+tests/test_round4c.py FFFFF...FFFF....FFFFFFFF........FFFFFFF.......FFFF [ 61%]
+F.......F........FFF....FF.....                                          [100%]
+
+=================================== FAILURES ===================================
+_ test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off] _
+
+word = 'microcode.amd_sha_check=off'
+
+    @pytest.mark.parametrize("word", MICROCODE_AMD)
+    def test_d4bp1_amd_sha_check_off_counts_on_every_line(word):
+        """x86 word parser, strncmp(buf, 'off', 3): a prefix. Every line and every occurrence; quoting and '--' do not hide it."""
+>       assert_counted(PROTECTED + [word], word)
+
+tests/test_round4c.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'microcode.amd_sha_check=off', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('microcode.amd_sha_check=off', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_ test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=offline] _
+
+word = 'microcode.amd_sha_check=offline'
+
+    @pytest.mark.parametrize("word", MICROCODE_AMD)
+    def test_d4bp1_amd_sha_check_off_counts_on_every_line(word):
+        """x86 word parser, strncmp(buf, 'off', 3): a prefix. Every line and every occurrence; quoting and '--' do not hide it."""
+>       assert_counted(PROTECTED + [word], word)
+
+tests/test_round4c.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'microcode.amd_sha_check=offline', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('microcode.amd_sha_check=offline', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_ test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off,x] _
+
+word = 'microcode.amd_sha_check=off,x'
+
+    @pytest.mark.parametrize("word", MICROCODE_AMD)
+    def test_d4bp1_amd_sha_check_off_counts_on_every_line(word):
+        """x86 word parser, strncmp(buf, 'off', 3): a prefix. Every line and every occurrence; quoting and '--' do not hide it."""
+>       assert_counted(PROTECTED + [word], word)
+
+tests/test_round4c.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'microcode.amd_sha_check=off,x', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('microcode.amd_sha_check=off,x', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+__ test_d4bp1_amd_sha_check_is_an_x86_word_quoting_and_dashes_do_not_hide_it ___
+
+    def test_d4bp1_amd_sha_check_is_an_x86_word_quoting_and_dashes_do_not_hide_it():
+        for line in ('foo="a microcode.amd_sha_check=off b"', "x -- microcode.amd_sha_check=off"):
+            g = kcmd.k6_findings(kcmd.parse(f"/vmlinuz root=UUID=x {line} {MARK}")).gating
+>           assert any(f.startswith("microcode.amd_sha_check=off: switches") for f in g), (line, g)
+E           AssertionError: ('foo="a microcode.amd_sha_check=off b"', ['protected boot command line not clean: double-quote characters (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'])
+E           assert False
+E            +  where False = any(<generator object test_d4bp1_amd_sha_check_is_an_x86_word_quoting_and_dashes_do_not_hide_it.<locals>.<genexpr> at 0x751ffa2bcd60>)
+
+tests/test_round4c.py:73: AssertionError
+______ test_d4bp1_through_the_real_verifier_on_the_genuine_protected_line ______
+
+harness = (<test_ima_seal.SimTPM object at 0x751ff7f7de80>, <tgos.verifier.service.Verifier object at 0x751ff7f7da90>)
+
+    def test_d4bp1_through_the_real_verifier_on_the_genuine_protected_line(harness):  # noqa: F811
+        res = R.appraise_vector(harness, "microcode.amd_sha_check=off")
+        c, v = S.by_id(res), R.verdict(res)
+        assert res["boot"]["boot_seal"]["state"] == "ok"            # an honest, sealed boot of that line
+>       assert c["K-6"]["status"] == FAIL and v["state"] == "not_met" and v["failing"] == ["K-6"]
+E       AssertionError: assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:80: AssertionError
+_________ test_d4bp5_dis_ucode_ldr_counts_on_every_line[dis_ucode_ldr] _________
+
+word = 'dis_ucode_ldr'
+
+    @pytest.mark.parametrize("word", ["dis_ucode_ldr", "microcode=dis_ucode_ldr", "microcode=force_minrev,dis_ucode_ldr",
+                                      "microcode=base_rev=0x1,dis_ucode_ldr"])
+    def test_d4bp5_dis_ucode_ldr_counts_on_every_line(word):
+>       assert_counted(PROTECTED + [word], word)
+
+tests/test_round4c.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'dis_ucode_ldr', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('dis_ucode_ldr', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+____ test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=dis_ucode_ldr] ____
+
+word = 'microcode=dis_ucode_ldr'
+
+    @pytest.mark.parametrize("word", ["dis_ucode_ldr", "microcode=dis_ucode_ldr", "microcode=force_minrev,dis_ucode_ldr",
+                                      "microcode=base_rev=0x1,dis_ucode_ldr"])
+    def test_d4bp5_dis_ucode_ldr_counts_on_every_line(word):
+>       assert_counted(PROTECTED + [word], word)
+
+tests/test_round4c.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'microcode=dis_ucode_ldr', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('microcode=dis_ucode_ldr', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_ test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=force_minrev,dis_ucode_ldr] _
+
+word = 'microcode=force_minrev,dis_ucode_ldr'
+
+    @pytest.mark.parametrize("word", ["dis_ucode_ldr", "microcode=dis_ucode_ldr", "microcode=force_minrev,dis_ucode_ldr",
+                                      "microcode=base_rev=0x1,dis_ucode_ldr"])
+    def test_d4bp5_dis_ucode_ldr_counts_on_every_line(word):
+>       assert_counted(PROTECTED + [word], word)
+
+tests/test_round4c.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'microcode=force_minrev,dis_ucode_ldr', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('microcode=force_minrev,dis_ucode_ldr', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_ test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=base_rev=0x1,dis_ucode_ldr] _
+
+word = 'microcode=base_rev=0x1,dis_ucode_ldr'
+
+    @pytest.mark.parametrize("word", ["dis_ucode_ldr", "microcode=dis_ucode_ldr", "microcode=force_minrev,dis_ucode_ldr",
+                                      "microcode=base_rev=0x1,dis_ucode_ldr"])
+    def test_d4bp5_dis_ucode_ldr_counts_on_every_line(word):
+>       assert_counted(PROTECTED + [word], word)
+
+tests/test_round4c.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'microcode=base_rev=0x1,dis_ucode_ldr', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('microcode=base_rev=0x1,dis_ucode_ldr', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_ test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull=tar,sysext,verify=no:x:http://192.0.2.1/x.tar] _
+
+word = 'systemd.pull=tar,sysext,verify=no:x:http://192.0.2.1/x.tar'
+
+    @pytest.mark.parametrize("word", PULL)
+    def test_d4bp6_pull_and_composefs_count_on_the_protected_line(word):
+>       assert_counted(PROTECTED + [word], word)                     # the finding quotes the whole measured word
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'systemd.pull=tar,sysext,verify=no:x:http://192.0.2.1/x.tar'
+mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('systemd.pull=tar,sysext,verify=no:x:http://192.0.2.1/x.tar', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_ test_d4bp6_pull_and_composefs_count_on_the_protected_line[rd.systemd.pull=raw,machine,verify=no,blockdev:i:y] _
+
+word = 'rd.systemd.pull=raw,machine,verify=no,blockdev:i:y'
+
+    @pytest.mark.parametrize("word", PULL)
+    def test_d4bp6_pull_and_composefs_count_on_the_protected_line(word):
+>       assert_counted(PROTECTED + [word], word)                     # the finding quotes the whole measured word
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'rd.systemd.pull=raw,machine,verify=no,blockdev:i:y', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('rd.systemd.pull=raw,machine,verify=no,blockdev:i:y', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_ test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull.success_action=reboot] _
+
+word = 'systemd.pull.success_action=reboot'
+
+    @pytest.mark.parametrize("word", PULL)
+    def test_d4bp6_pull_and_composefs_count_on_the_protected_line(word):
+>       assert_counted(PROTECTED + [word], word)                     # the finding quotes the whole measured word
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'systemd.pull.success_action=reboot', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('systemd.pull.success_action=reboot', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_ test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull.failure_action=poweroff] _
+
+word = 'systemd.pull.failure_action=poweroff'
+
+    @pytest.mark.parametrize("word", PULL)
+    def test_d4bp6_pull_and_composefs_count_on_the_protected_line(word):
+>       assert_counted(PROTECTED + [word], word)                     # the finding quotes the whole measured word
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'systemd.pull.failure_action=poweroff', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('systemd.pull.failure_action=poweroff', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_ test_d4bp6_pull_and_composefs_count_on_the_protected_line[rd.systemd.pull.success_action=x] _
+
+word = 'rd.systemd.pull.success_action=x'
+
+    @pytest.mark.parametrize("word", PULL)
+    def test_d4bp6_pull_and_composefs_count_on_the_protected_line(word):
+>       assert_counted(PROTECTED + [word], word)                     # the finding quotes the whole measured word
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'rd.systemd.pull.success_action=x', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('rd.systemd.pull.success_action=x', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+__ test_d4bp6_pull_and_composefs_count_on_the_protected_line[composefs=0123] ___
+
+word = 'composefs=0123'
+
+    @pytest.mark.parametrize("word", PULL)
+    def test_d4bp6_pull_and_composefs_count_on_the_protected_line(word):
+>       assert_counted(PROTECTED + [word], word)                     # the finding quotes the whole measured word
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'composefs=0123', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('composefs=0123', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_ test_d4bp6_pull_and_composefs_count_on_the_protected_line[composefs.digest=abcd] _
+
+word = 'composefs.digest=abcd'
+
+    @pytest.mark.parametrize("word", PULL)
+    def test_d4bp6_pull_and_composefs_count_on_the_protected_line(word):
+>       assert_counted(PROTECTED + [word], word)                     # the finding quotes the whole measured word
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'composefs.digest=abcd', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('composefs.digest=abcd', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+___ test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull] ____
+
+word = 'systemd.pull'
+
+    @pytest.mark.parametrize("word", PULL)
+    def test_d4bp6_pull_and_composefs_count_on_the_protected_line(word):
+>       assert_counted(PROTECTED + [word], word)                     # the finding quotes the whole measured word
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'systemd.pull', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('systemd.pull', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_____________________ test_d4bp6_through_the_real_verifier _____________________
+
+harness = (<test_ima_seal.SimTPM object at 0x751ff7f7de80>, <tgos.verifier.service.Verifier object at 0x751ff7f7da90>)
+
+    def test_d4bp6_through_the_real_verifier(harness):  # noqa: F811
+        extra = "systemd.pull=tar,sysext,verify=no,runtime=yes:x:http://192.0.2.1/x.tar"
+        res = R.appraise_vector(harness, extra, runtime=dict(R.runtime_txt(extra), **P.enforcement_ok(R.remeasure(extra)[3])))
+        c, v = S.by_id(res), R.verdict(res)
+        assert c["PM-2"]["status"] == PASS                           # the lock is reported fine; K-6 is what fails
+>       assert c["K-6"]["status"] == FAIL and v["state"] == "not_met" and v["failing"] == ["K-6"]
+E       AssertionError: assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:127: AssertionError
+_____________ test_d4bp7_ioapic_off_counts_like_nointremap[noapic] _____________
+
+word = 'noapic'
+
+    @pytest.mark.parametrize("word", ["noapic", "nosmp", "maxcpus=0", "maxcpus=0x0", "maxcpus=00", "noapic=1"])
+    def test_d4bp7_ioapic_off_counts_like_nointremap(word):
+>       c, _ = assert_counted(PROTECTED + [word], word)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'noapic', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('noapic', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_____________ test_d4bp7_ioapic_off_counts_like_nointremap[nosmp] ______________
+
+word = 'nosmp'
+
+    @pytest.mark.parametrize("word", ["noapic", "nosmp", "maxcpus=0", "maxcpus=0x0", "maxcpus=00", "noapic=1"])
+    def test_d4bp7_ioapic_off_counts_like_nointremap(word):
+>       c, _ = assert_counted(PROTECTED + [word], word)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'nosmp', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('nosmp', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+___________ test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=0] ____________
+
+word = 'maxcpus=0'
+
+    @pytest.mark.parametrize("word", ["noapic", "nosmp", "maxcpus=0", "maxcpus=0x0", "maxcpus=00", "noapic=1"])
+    def test_d4bp7_ioapic_off_counts_like_nointremap(word):
+>       c, _ = assert_counted(PROTECTED + [word], word)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'maxcpus=0', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('maxcpus=0', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+__________ test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=0x0] ___________
+
+word = 'maxcpus=0x0'
+
+    @pytest.mark.parametrize("word", ["noapic", "nosmp", "maxcpus=0", "maxcpus=0x0", "maxcpus=00", "noapic=1"])
+    def test_d4bp7_ioapic_off_counts_like_nointremap(word):
+>       c, _ = assert_counted(PROTECTED + [word], word)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'maxcpus=0x0', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('maxcpus=0x0', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+___________ test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=00] ___________
+
+word = 'maxcpus=00'
+
+    @pytest.mark.parametrize("word", ["noapic", "nosmp", "maxcpus=0", "maxcpus=0x0", "maxcpus=00", "noapic=1"])
+    def test_d4bp7_ioapic_off_counts_like_nointremap(word):
+>       c, _ = assert_counted(PROTECTED + [word], word)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'maxcpus=00', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('maxcpus=00', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+____________ test_d4bp7_ioapic_off_counts_like_nointremap[noapic=1] ____________
+
+word = 'noapic=1'
+
+    @pytest.mark.parametrize("word", ["noapic", "nosmp", "maxcpus=0", "maxcpus=0x0", "maxcpus=00", "noapic=1"])
+    def test_d4bp7_ioapic_off_counts_like_nointremap(word):
+>       c, _ = assert_counted(PROTECTED + [word], word)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'noapic=1', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('noapic=1', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+________ test_d4bp7_page_poison_is_recorded_as_reviewed_and_not_counted ________
+
+    def test_d4bp7_page_poison_is_recorded_as_reviewed_and_not_counted():
+>       assert "page_poison" in kcmd.K6_REVIEWED and "init_on_alloc" in kcmd.K6_REVIEWED["page_poison"]
+                                ^^^^^^^^^^^^^^^^
+E       AttributeError: module 'tgos.policy.cmdline' has no attribute 'K6_REVIEWED'
+
+tests/test_round4c.py:150: AttributeError
+______ test_cover_mmio_log_console_counts[earlyprintk=mmio32,0xfedc9000] _______
+
+word = 'earlyprintk=mmio32,0xfedc9000'
+
+    @pytest.mark.parametrize("word", ["earlyprintk=mmio32,0xfedc9000", "earlycon=uart8250,mmio32,0xfedc9000",
+                                      "console=uart,mmio32,0xfedc9000", "earlycon=pl011,mmio,0x9000000"])
+    def test_cover_mmio_log_console_counts(word):
+>       c, _ = assert_counted(PROTECTED + [word], word)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'earlyprintk=mmio32,0xfedc9000', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('earlyprintk=mmio32,0xfedc9000', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+___ test_cover_mmio_log_console_counts[earlycon=uart8250,mmio32,0xfedc9000] ____
+
+word = 'earlycon=uart8250,mmio32,0xfedc9000'
+
+    @pytest.mark.parametrize("word", ["earlyprintk=mmio32,0xfedc9000", "earlycon=uart8250,mmio32,0xfedc9000",
+                                      "console=uart,mmio32,0xfedc9000", "earlycon=pl011,mmio,0x9000000"])
+    def test_cover_mmio_log_console_counts(word):
+>       c, _ = assert_counted(PROTECTED + [word], word)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'earlycon=uart8250,mmio32,0xfedc9000', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('earlycon=uart8250,mmio32,0xfedc9000', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+______ test_cover_mmio_log_console_counts[console=uart,mmio32,0xfedc9000] ______
+
+word = 'console=uart,mmio32,0xfedc9000'
+
+    @pytest.mark.parametrize("word", ["earlyprintk=mmio32,0xfedc9000", "earlycon=uart8250,mmio32,0xfedc9000",
+                                      "console=uart,mmio32,0xfedc9000", "earlycon=pl011,mmio,0x9000000"])
+    def test_cover_mmio_log_console_counts(word):
+>       c, _ = assert_counted(PROTECTED + [word], word)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'console=uart,mmio32,0xfedc9000', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('console=uart,mmio32,0xfedc9000', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+______ test_cover_mmio_log_console_counts[earlycon=pl011,mmio,0x9000000] _______
+
+word = 'earlycon=pl011,mmio,0x9000000'
+
+    @pytest.mark.parametrize("word", ["earlyprintk=mmio32,0xfedc9000", "earlycon=uart8250,mmio32,0xfedc9000",
+                                      "console=uart,mmio32,0xfedc9000", "earlycon=pl011,mmio,0x9000000"])
+    def test_cover_mmio_log_console_counts(word):
+>       c, _ = assert_counted(PROTECTED + [word], word)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'earlycon=pl011,mmio,0x9000000', mode = 'remote'
+
+    def assert_counted(argv: list[str], word: str, mode: str = "remote"):
+        """K-6 counts `word`, the verdict is not_met through the real evaluation, and the remediation names it."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, mode, c["K-6"].detail)
+E       AssertionError: ('earlycon=pl011,mmio,0x9000000', 'remote', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E       assert ('pass' == 'fail'
+E         
+E         - fail
+E         + pass)
+
+tests/test_round4c.py:46: AssertionError
+_ test_d4bp4_hardening_and_on_values_are_not_counted[kvm.nx_huge_pages=force] __
+
+word = 'kvm.nx_huge_pages=force'
+
+    @pytest.mark.parametrize("word", ["kvm.nx_huge_pages=force", "kvm.nx_huge_pages=auto", "kvm.nx_huge_pages=on",
+                                      "kvm.nx_huge_pages=1"])
+    def test_d4bp4_hardening_and_on_values_are_not_counted(word):
+        """[control] set_nx_huge_pages() reads off/force/auto/never before kstrtobool(); force and auto keep the mitigation."""
+>       assert_not_counted(PROTECTED + [word], word)
+
+tests/test_round4c.py:174: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+argv = ['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...]
+word = 'kvm.nx_huge_pages=force', mode = 'remote'
+
+    def assert_not_counted(argv: list[str], word: str = "", mode: str = "remote"):
+        """[control] K-6 passes and the verdict is met (word is honest or judged elsewhere)."""
+        _, c, v = cs.appraise(argv, mode)
+>       assert c["K-6"].status == PASS and v["state"] == "met", (word, mode, c["K-6"].detail, v["failing"])
+E       AssertionError: ('kvm.nx_huge_pages=force', 'remote', "kvm.nx_huge_pages=force: switches KVM's iTLB multihit mitigation off (part of mitigations=off).", ['K-6'])
+E       assert ('fail' == 'pass'
+E         
+E         - pass
+E         + fail)
+
+tests/test_round4c.py:55: AssertionError
+_________ test_d4bp4_every_other_value_rule_reads_in_the_kernels_order _________
+
+    def test_d4bp4_every_other_value_rule_reads_in_the_kernels_order():
+        """The brief asks to check every round-4b value rule for the same mistake (a keyword tested with kstrtobool before the
+        kernel's own keywords). Only kvm.nx_huge_pages had keyword/kstrtobool overlap; the rest key on exact words or 'off'."""
+        kstrtobool_false_but_keyword = [("kvm.nx_huge_pages", "force"), ("kvm.nx_huge_pages", "auto")]
+        for k, v in kstrtobool_false_but_keyword:
+            assert kcmd.kstrtobool(v) is False or v == "auto"       # kstrtobool('force') is False, 'auto' is None
+>           assert counted(PROTECTED + [f"{k}={v}"]) == [], (k, v)   # yet not counted, because the keyword wins
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: ('kvm.nx_huge_pages', 'force')
+E           assert ['kvm.nx_huge...gations=off)'] == []
+E             
+E             Left contains one more item: "kvm.nx_huge_pages=force: switches KVM's iTLB multihit mitigation off (part of mitigations=off)"
+E             Use -v to get more diff
+
+tests/test_round4c.py:191: AssertionError
+_____________ test_d4bp3_overlong_line_is_cut_and_stays_malformed ______________
+
+    def test_d4bp3_overlong_line_is_cut_and_stays_malformed():
+        """An 11 MiB measured line is read only up to LINE_LIMIT, stays malformed (so not_met) and keeps its tgos.mode marker
+        (fail closed). raw/data/params are bounded, so the signed result and every finding are too."""
+        big = _crafted(" ".join(["intel_iommu=off"] * 700_000))
+>       assert len(big.data) <= kcmd.LINE_LIMIT and big.protected and big.malformed
+                                ^^^^^^^^^^^^^^^
+E       AttributeError: module 'tgos.policy.cmdline' has no attribute 'LINE_LIMIT'
+
+tests/test_round4c.py:233: AttributeError
+__________________ test_s4b1_as_written_is_one_pass_per_line ___________________
+
+    def test_s4b1_as_written_is_one_pass_per_line():
+        """as_written() looks a token up in a map built once per line; the same object is reused across calls."""
+        cmd = kcmd.parse("/vmlinuz a-b=1 a_b=2 initcall-blacklist=x quiet quiet " + MARK)
+>       assert cmd.as_written is cmd.as_written if False else cmd.spelling is cmd.spelling   # cached
+                                                              ^^^^^^^^^^^^
+E       AttributeError: 'KernelCmdline' object has no attribute 'spelling'. Did you mean '.spelled' instead of '.spelling'?
+
+tests/test_round4c.py:243: AttributeError
+__________ test_cover_every_early_word_is_counted_judged_or_reviewed ___________
+
+    @pytest.mark.skipif(EARLY_FIXTURE is None, reason="no early-words fixture")
+    def test_cover_every_early_word_is_counted_judged_or_reviewed():
+        missed = []
+        for part, lookup, word, *_ in _tsv(EARLY_FIXTURE):
+            base = word.split("=", 1)[0]
+            # words that are themselves a weakening switch, an IOMMU/mitigation word judged elsewhere, or reviewed-harmless
+>           if _reviewed_or_judged(word) is None and base not in ("console", "earlyprintk", "earlycon", "acpi"):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round4c.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+word = 'fred', value_forms = ('', '=1', '=0', '=x', '=on', '=off', ...)
+
+    def _reviewed_or_judged(word: str, value_forms=("", "=1", "=0", "=x", "=on", "=off", "=always", "=force")) -> str | None:
+        """Why K-6 need not count `word` on a protected line: it counts it, another check judges it, or it is reviewed-harmless."""
+        for v in value_forms:
+            if kcmd.k6_findings(kcmd.parse(f"{' '.join(PROTECTED)} {word}{v}")).gating:
+                return "counted"
+        base = word.split("=", 1)[0]
+>       if base in kcmd.K6_REVIEWED or word in kcmd.K6_REVIEWED:
+                   ^^^^^^^^^^^^^^^^
+E       AttributeError: module 'tgos.policy.cmdline' has no attribute 'K6_REVIEWED'
+
+tests/test_round4c.py:341: AttributeError
+________________ test_cover_every_userspace_key_has_a_decision _________________
+
+    @pytest.mark.skipif(USER_FIXTURE is None, reason="no userspace-keys fixture")
+    def test_cover_every_userspace_key_has_a_decision():
+        """Every key the image's user space reads is 'counted' or carries a reason in the fixture; the counted ones really are."""
+        rows = _tsv(USER_FIXTURE)
+        assert len(rows) > 200
+        for key, why, *_ in rows:
+            if why == "counted":
+>               assert any(counted(PROTECTED + [key + v]) for v in ("", "=1", "=x", "=always", "=reboot", "=/x", "=emergency.target")), key
+E               AssertionError: composefs
+E               assert False
+E                +  where False = any(<generator object test_cover_every_userspace_key_has_a_decision.<locals>.<genexpr> at 0x751ff7e59740>)
+
+tests/test_round4c.py:378: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_round4c.py::test_d4bp1_control_sha_check_on_is_honest[microcode.amd_sha_check=on]
+PASSED tests/test_round4c.py::test_d4bp1_control_sha_check_on_is_honest[microcode.amd_sha_check=]
+PASSED tests/test_round4c.py::test_d4bp1_control_sha_check_on_is_honest[microcode.amd_sha_checkx=off]
+PASSED tests/test_round4c.py::test_d4bp5_control_force_minrev_and_overlong_value_do_not_count[microcode=force_minrev]
+PASSED tests/test_round4c.py::test_d4bp5_control_force_minrev_and_overlong_value_do_not_count[dis_ucode_ldr=1]
+PASSED tests/test_round4c.py::test_d4bp5_control_force_minrev_and_overlong_value_do_not_count[microcode=dis_ucode_ldrx]
+PASSED tests/test_round4c.py::test_d4bp5_control_force_minrev_and_overlong_value_do_not_count[microcode=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,dis_ucode_ldr]
+PASSED tests/test_round4c.py::test_d4bp6_not_judged_off_protected_lines[systemd.pull=tar,sysext,verify=no:x:http://192.0.2.1/x.tar]
+PASSED tests/test_round4c.py::test_d4bp6_not_judged_off_protected_lines[rd.systemd.pull=raw,machine,verify=no,blockdev:i:y]
+PASSED tests/test_round4c.py::test_d4bp6_not_judged_off_protected_lines[systemd.pull.success_action=reboot]
+PASSED tests/test_round4c.py::test_d4bp6_not_judged_off_protected_lines[systemd.pull.failure_action=poweroff]
+PASSED tests/test_round4c.py::test_d4bp6_not_judged_off_protected_lines[rd.systemd.pull.success_action=x]
+PASSED tests/test_round4c.py::test_d4bp6_not_judged_off_protected_lines[composefs=0123]
+PASSED tests/test_round4c.py::test_d4bp6_not_judged_off_protected_lines[composefs.digest=abcd]
+PASSED tests/test_round4c.py::test_d4bp6_not_judged_off_protected_lines[systemd.pull]
+PASSED tests/test_round4c.py::test_d4bp7_controls[maxcpus=1]
+PASSED tests/test_round4c.py::test_d4bp7_controls[maxcpus=8]
+PASSED tests/test_round4c.py::test_d4bp7_controls[maxcpus]
+PASSED tests/test_round4c.py::test_d4bp7_controls[maxcpus=]
+PASSED tests/test_round4c.py::test_d4bp7_controls[page_poison=1]
+PASSED tests/test_round4c.py::test_d4bp7_controls[page_poison=on]
+PASSED tests/test_round4c.py::test_d4bp7_controls[nosmep]
+PASSED tests/test_round4c.py::test_cover_io_and_normal_consoles_do_not_count[console=ttyS0,115200n8]
+PASSED tests/test_round4c.py::test_cover_io_and_normal_consoles_do_not_count[console=tty0]
+PASSED tests/test_round4c.py::test_cover_io_and_normal_consoles_do_not_count[console=uart8250,io,0x3f8]
+PASSED tests/test_round4c.py::test_cover_io_and_normal_consoles_do_not_count[earlyprintk=serial,ttyS0,115200]
+PASSED tests/test_round4c.py::test_cover_io_and_normal_consoles_do_not_count[earlyprintk=ttyS0]
+PASSED tests/test_round4c.py::test_cover_io_and_normal_consoles_do_not_count[earlycon]
+PASSED tests/test_round4c.py::test_cover_io_and_normal_consoles_do_not_count[console=ttyAMA0]
+PASSED tests/test_round4c.py::test_d4bp4_hardening_and_on_values_are_not_counted[kvm.nx_huge_pages=auto]
+PASSED tests/test_round4c.py::test_d4bp4_hardening_and_on_values_are_not_counted[kvm.nx_huge_pages=on]
+PASSED tests/test_round4c.py::test_d4bp4_hardening_and_on_values_are_not_counted[kvm.nx_huge_pages=1]
+PASSED tests/test_round4c.py::test_d4bp4_off_values_still_count[kvm.nx_huge_pages=off]
+PASSED tests/test_round4c.py::test_d4bp4_off_values_still_count[kvm.nx_huge_pages=never]
+PASSED tests/test_round4c.py::test_d4bp4_off_values_still_count[kvm.nx_huge_pages=0]
+PASSED tests/test_round4c.py::test_d4bp4_off_values_still_count[kvm.nx_huge_pages=Force]
+PASSED tests/test_round4c.py::test_d4bp4_off_values_still_count[kvm.nx_huge_pages=n]
+PASSED tests/test_round4c.py::test_d4bp2_honest_amd_apu_on_74_passes_io1_and_pm2
+PASSED tests/test_round4c.py::test_d4bp2_735_apu_still_passes_and_identity_elsewhere_still_fails
+PASSED tests/test_round4c.py::test_d4bp2_hardening_script_records_identity_without_failing
+PASSED tests/test_round4c.py::test_d4bp2_hardening_script_writes_identity_groups
+PASSED tests/test_round4c.py::test_cover_early_words_fixture_matches_the_kernel
+PASSED tests/test_round4c.py::test_genuine_protected_vector_still_met
+PASSED tests/test_round4c.py::test_genuine_non_tgos_vectors_still_not_met[fc45-generic]
+PASSED tests/test_round4c.py::test_genuine_non_tgos_vectors_still_not_met[fc45-mokmanager]
+PASSED tests/test_round4c.py::test_genuine_non_tgos_vectors_still_not_met[fc45-uki]
+FAILED tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off]
+FAILED tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=offline]
+FAILED tests/test_round4c.py::test_d4bp1_amd_sha_check_off_counts_on_every_line[microcode.amd_sha_check=off,x]
+FAILED tests/test_round4c.py::test_d4bp1_amd_sha_check_is_an_x86_word_quoting_and_dashes_do_not_hide_it
+FAILED tests/test_round4c.py::test_d4bp1_through_the_real_verifier_on_the_genuine_protected_line
+FAILED tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[dis_ucode_ldr]
+FAILED tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=dis_ucode_ldr]
+FAILED tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=force_minrev,dis_ucode_ldr]
+FAILED tests/test_round4c.py::test_d4bp5_dis_ucode_ldr_counts_on_every_line[microcode=base_rev=0x1,dis_ucode_ldr]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull=tar,sysext,verify=no:x:http://192.0.2.1/x.tar]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[rd.systemd.pull=raw,machine,verify=no,blockdev:i:y]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull.success_action=reboot]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull.failure_action=poweroff]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[rd.systemd.pull.success_action=x]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[composefs=0123]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[composefs.digest=abcd]
+FAILED tests/test_round4c.py::test_d4bp6_pull_and_composefs_count_on_the_protected_line[systemd.pull]
+FAILED tests/test_round4c.py::test_d4bp6_through_the_real_verifier - Assertio...
+FAILED tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[noapic]
+FAILED tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[nosmp]
+FAILED tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=0]
+FAILED tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=0x0]
+FAILED tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[maxcpus=00]
+FAILED tests/test_round4c.py::test_d4bp7_ioapic_off_counts_like_nointremap[noapic=1]
+FAILED tests/test_round4c.py::test_d4bp7_page_poison_is_recorded_as_reviewed_and_not_counted
+FAILED tests/test_round4c.py::test_cover_mmio_log_console_counts[earlyprintk=mmio32,0xfedc9000]
+FAILED tests/test_round4c.py::test_cover_mmio_log_console_counts[earlycon=uart8250,mmio32,0xfedc9000]
+FAILED tests/test_round4c.py::test_cover_mmio_log_console_counts[console=uart,mmio32,0xfedc9000]
+FAILED tests/test_round4c.py::test_cover_mmio_log_console_counts[earlycon=pl011,mmio,0x9000000]
+FAILED tests/test_round4c.py::test_d4bp4_hardening_and_on_values_are_not_counted[kvm.nx_huge_pages=force]
+FAILED tests/test_round4c.py::test_d4bp4_every_other_value_rule_reads_in_the_kernels_order
+FAILED tests/test_round4c.py::test_d4bp3_overlong_line_is_cut_and_stays_malformed
+FAILED tests/test_round4c.py::test_s4b1_as_written_is_one_pass_per_line - Att...
+FAILED tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+FAILED tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision
+================= 35 failed, 46 passed, 5 deselected in 2.58s ==================

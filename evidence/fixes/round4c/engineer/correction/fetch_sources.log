@@ -1,0 +1,23 @@
+fetched 2026-12-08T06:38:21Z
+200 11474 fc4491d20985bfcf28bdc74148d2941d9a0825880d719d07cbc236d30e91fcf7 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/early_printk.c?h=v7.3.5
+200 3608 164413ef65cc1f27c74be3ad1f89628b34504c45ae2498f591ff430fcac73ea1 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/boot/early_serial_console.c?h=v7.3.5
+200 8624 04ebe99d076a22a3a027e6bfef7c02a52a692f06132102f1c5dab870c64e281d https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/tty/serial/earlycon.c?h=v7.3.5
+200 95910 7b4e77634440474fa8ae6e67f917e6778fe6d64aed2f066bea38c86d54a07816 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/tty/serial/serial_core.c?h=v7.3.5
+200 6460 d5dad7b7b16279de9ca6e725b42a5471dc491f407610421365fe55aa571e4f8b https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/tty/serial/8250/8250_early.c?h=v7.3.5
+200 9832 5917c07f7c7f50c75883d96a01be44f07b527b7f62bd6c0c185a1d2e44dc1f9b https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/tty/serial/8250/8250_platform.c?h=v7.3.5
+200 24979 531d79a03acee7570e4fe67eca79334fbb48badc2d6a5f4740328d2542fef36b https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/tty/serial/8250/8250_core.c?h=v7.3.5
+200 6226 fcaef38febd01bc6680426ef23656e84fa4b6e26b8a9d05f3ef2d36964fdbb7f https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/firmware/efi/earlycon.c?h=v7.3.5
+200 256608 9612322e8c882eec85329b6256db2714b080f90b4a0a4d7071122d7860f591d2 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/kernel/trace/trace.c?h=v7.3.5
+200 26489 f0ea10c5b7288acead2820d89f72942b2a70a6a62e33979862dce8b5e6939c34 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/fs/pstore/ram.c?h=v7.3.5
+200 137668 6485b38f387ee9708d919212e253f961f5aa708192b0ebb1747da48107a9afd8 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/kernel/printk/printk.c?h=v7.3.5
+200 319874 2fcd6a6f5dbd127de54fe297f04b4dc230e2e3c9ad7bc5835fa1c5d0484d72cf https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/Documentation/admin-guide/kernel-parameters.txt?h=v7.3.5
+fetched 2026-12-08T06:41:24Z
+200 16862 cb5b5c15699e0c04af19b583cb3d10875017c6b24455b4363ecf7d1e5292cead https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/video/fbdev/efifb.c?h=v7.3.5
+200 5703 60e0353d07f0b5094d3d6a29499aac394288256ffcc85ee4515cbd1b6db059a8 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/firmware/sysfb.c?h=v7.3.5
+200 3818 f2e01aebeca5f5c5bf3412120d3fadae2fe3835e7c89d6119c5f81a38970be30 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/firmware/sysfb_simplefb.c?h=v7.3.5
+200 232232 212b02e38082bf3dd0c38d8ad2aa18c8700f4a7ba668937e1bcd3d68838c350e https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/kernel/trace/ring_buffer.c?h=v7.3.5
+200 4344 fec032ce5ae3a85f66db28a4454a819d70abfe5cbbecfe4f1a115276fc04e00a https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/security/lockdown/lockdown.c?h=v7.3.5
+200 67333 263740c965f34f9363fc8d2a673b0826e27a21376e896ac2ed5b8859f4fecfcf https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/include/linux/security.h?h=v7.3.5
+200 23973 c31115445fd010b76250a3279af78a9bb21c6d0c8759151991ffb0459fad7795 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/cpu/microcode/core.c?h=v7.3.5
+200 29751 216937cd3f191fd724ac64bc7e8fd8ddffbe6de456579629dbf68c57c2ef9bf0 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/cpu/microcode/amd.c?h=v7.3.5
+200 36865 1f1416ea419241841c4570db0b0699c7e1159a1a436a78deb60cf2f1d8f26813 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/kernel/smp.c?h=v7.3.5

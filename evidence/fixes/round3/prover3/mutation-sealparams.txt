@@ -1,0 +1,6 @@
+param                                      real_code     ima_seal_params->empty
+initcall_blacklist=security_initcall_late  not_met       met_on_virtual_tpm     LOAD-BEARING
+initcall_blacklist=init_ima                not_met       met_on_virtual_tpm     LOAD-BEARING
+elfcorehdr=0x10000000 ima=off              not_met       met_on_virtual_tpm     LOAD-BEARING
+driver_async_probe=tpm_crb                 not_met       met_on_virtual_tpm     LOAD-BEARING
+ima_hash=sha1                              not_met       met_on_virtual_tpm     LOAD-BEARING

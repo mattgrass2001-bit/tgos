@@ -1,0 +1,23 @@
+# as_written() quadratic cost (bootpath engineer's open item, verdict/cmdline.py), prover round 4b
+# evaluate() CPU seconds for a measured line of N repeated/distinct words, one fresh process per cell (line_cost.py):
+## pre-round-4b (cmdline.py 00153efcf24a):
+intel_iommu=off (same word)
+    n=1000: 0.00 s (0.09 MB log, 0.1 MB text, MB-2 fail)
+    n=2000: 0.01 s (0.12 MB log, 0.1 MB text, MB-2 fail)
+    n=4000: 0.01 s (0.18 MB log, 0.3 MB text, MB-2 fail)
+    n=16000: 0.05 s (0.57 MB log, 1.1 MB text, MB-2 fail)
+## current final tree (cmdline.py 1bc2448f9870):
+intel_iommu=off (same word)
+    n=1000: 0.07 s (0.09 MB log, 0.1 MB text, MB-2 fail)
+    n=2000: 0.22 s (0.12 MB log, 0.1 MB text, MB-2 fail)
+    n=4000: 1.03 s (0.18 MB log, 0.3 MB text, MB-2 fail)
+    n=16000: 17.00 s (0.57 MB log, 1.1 MB text, MB-2 fail)
+
+# live, my own verifier processes in a private netns (live_slots.txt): one client address, its own software TPM, 2 evidence
+# bodies whose measured line has 60,000 distinct mem= words (1.67 MB body, far under the 32 MiB limit); honest attester elsewhere:
+# attacker: 60000 distinct words, event log 1.23 MB, evidence body 1.67 MB, EK chain ok=False
+# honest attester at another address, 3 s after the attacker: HTTP 200 after 0.0 s: signed result, verdict not_met
+# verifier CPU used: 0.5 s
+# attacker: 60000 distinct words, event log 1.23 MB, evidence body 1.67 MB, EK chain ok=False
+# honest attester at another address, 3 s after the attacker: HTTP 503 after 60.1 s: verifier busy appraising other evidence; retry later (the session stays open until it expires)
+# verifier CPU used: 150.3 s

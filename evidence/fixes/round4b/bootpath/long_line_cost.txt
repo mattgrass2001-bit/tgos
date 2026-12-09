@@ -1,0 +1,21 @@
+# 2026-12-08T00:31:02Z long_line_cost.py
+== /srv/tgos-lab/snap/pre-r4b-20261204 (cmdline.py 00153efcf24a, measured.py 5db956c2bb67)
+initcall_blacklist=, 100,000 distinct names      log   1.8 MB: interpret    0.1 s, evaluate   30.1 s, text of all checks    3.8 MB, MB-2 fail
+50,000 x initcall_blacklist=x                    log   2.2 MB: interpret    0.1 s, evaluate    0.3 s, text of all checks   35.2 MB, MB-2 fail
+20,000 x kexec initcall + 20,000 x its sysctl    log   3.2 MB: interpret    0.1 s, evaluate    0.2 s, text of all checks   11.1 MB, MB-2 fail
+100,000 x a=b                                    log   0.9 MB: interpret    0.1 s, evaluate    0.1 s, text of all checks    0.0 MB, MB-2 fail
+50,000 x sysctl.kernel.yama.ptrace_scope=1       log   3.5 MB: interpret    0.2 s, evaluate    0.2 s, text of all checks    0.0 MB, MB-2 fail
+50,000 x mitigations=off                         log   1.7 MB: interpret    0.1 s, evaluate    0.1 s, text of all checks    0.0 MB, MB-2 fail
+50,000 x intel_iommu=off                         log   1.7 MB: interpret    0.1 s, evaluate    0.2 s, text of all checks    3.5 MB, MB-2 fail
+50,000 x --x (PID 1 words)                       log   0.5 MB: interpret    0.0 s, evaluate    0.1 s, text of all checks    0.0 MB, MB-2 fail
+lsm= with 200,000 names                          log   1.7 MB: interpret    0.1 s, evaluate    0.0 s, text of all checks    0.0 MB, MB-2 fail
+== /srv/tgos-lab/repo (cmdline.py 1bc2448f9870, measured.py 0d8d242eab1b)
+initcall_blacklist=, 100,000 distinct names      log   1.8 MB: interpret    0.1 s, evaluate    0.1 s, text of all checks    0.0 MB, MB-2 fail
+50,000 x initcall_blacklist=x                    log   2.2 MB: interpret    0.1 s, evaluate    0.3 s, text of all checks    0.2 MB, MB-2 fail
+20,000 x kexec initcall + 20,000 x its sysctl    log   3.2 MB: interpret    0.1 s, evaluate    0.4 s, text of all checks    0.2 MB, MB-2 fail
+100,000 x a=b                                    log   0.9 MB: interpret    0.1 s, evaluate    0.3 s, text of all checks    0.0 MB, MB-2 fail
+50,000 x sysctl.kernel.yama.ptrace_scope=1       log   3.5 MB: interpret    0.2 s, evaluate    0.4 s, text of all checks    0.0 MB, MB-2 fail
+50,000 x mitigations=off                         log   1.7 MB: interpret    0.1 s, evaluate    0.2 s, text of all checks    0.0 MB, MB-2 fail
+50,000 x intel_iommu=off                         STILL RUNNING AFTER 120 s
+50,000 x --x (PID 1 words)                       log   0.5 MB: interpret    0.0 s, evaluate    0.2 s, text of all checks    0.0 MB, MB-2 fail
+lsm= with 200,000 names                          log   1.7 MB: interpret    0.1 s, evaluate    0.0 s, text of all checks    0.0 MB, MB-2 fail

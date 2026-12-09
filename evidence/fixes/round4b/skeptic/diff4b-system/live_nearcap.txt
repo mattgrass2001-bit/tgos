@@ -1,0 +1,36 @@
+# 2026-12-08T04:33:23Z Python 3.15.2; one client without a TPM, ONE request; answer awaited 60 s (trees: see other_paths.sh)
+## pre-r4b
+   pre-r4b       2,000,000 x iommu             on fc45-generic       body 30.59 MiB: no answer (TimeoutError) after  60.1 s; verifier alive cgroup peak 699 MiB 
+   pre-r4b         750,000 x intel_iommu=off   on tgos-dev-protected body 30.59 MiB: HTTP 200, signed result of 99.4 MiB, verdict not_met after   4.8 s; verifier alive cgroup peak 882 MiB 
+   pre-r4b       1,000,000 x --x{i}            on tgos-dev-protected body 25.22 MiB: HTTP 200, signed result of 9.4 MiB, verdict not_met after   3.6 s; verifier alive cgroup peak 518 MiB 
+   pre-r4b         600,000 x sysctl..k{i}=1    on tgos-dev-protected body 27.26 MiB: HTTP 200, signed result of 355.8 MiB, verdict not_met after   6.3 s; verifier alive cgroup peak 1787 MiB 
+   pre-r4b           4,000 x 1:intel_iommu=off on tgos-dev-protected body  0.12 MiB: HTTP 200, signed result of 122.5 MiB, verdict not_met after   0.7 s; verifier alive cgroup peak 514 MiB 
+   pre-r4b          20,000 x 1:intel_iommu=off on tgos-dev-protected body  0.28 MiB: no answer (RemoteDisconnected) after   1.0 s; verifier GONE [verifier was SIGKILLed: cgroup out of memory]
+## current
+   current       2,000,000 x iommu             on fc45-generic       body 30.59 MiB: no answer (TimeoutError) after  60.1 s; verifier alive cgroup peak 700 MiB 
+   current         750,000 x intel_iommu=off   on tgos-dev-protected body 30.59 MiB: no answer (TimeoutError) after  60.1 s; verifier alive cgroup peak 540 MiB 
+   current       1,000,000 x --x{i}            on tgos-dev-protected body 25.22 MiB: no answer (TimeoutError) after  60.1 s; verifier alive cgroup peak 1450 MiB 
+   current         600,000 x sysctl..k{i}=1    on tgos-dev-protected body 27.26 MiB: no answer (TimeoutError) after  60.1 s; verifier alive cgroup peak 940 MiB 
+   current           4,000 x 1:intel_iommu=off on tgos-dev-protected body  0.12 MiB: HTTP 200, signed result of 122.5 MiB, verdict not_met after   0.8 s; verifier alive cgroup peak 515 MiB 
+   current          20,000 x 1:intel_iommu=off on tgos-dev-protected body  0.28 MiB: no answer (RemoteDisconnected) after   1.1 s; verifier GONE [verifier was SIGKILLed: cgroup out of memory]
+## fix-map
+   fix-map       2,000,000 x iommu             on fc45-generic       body 30.59 MiB: no answer (TimeoutError) after  60.1 s; verifier alive cgroup peak 700 MiB 
+   fix-map         750,000 x intel_iommu=off   on tgos-dev-protected body 30.59 MiB: HTTP 200, signed result of 99.4 MiB, verdict not_met after   7.2 s; verifier alive cgroup peak 832 MiB 
+   fix-map       1,000,000 x --x{i}            on tgos-dev-protected body 25.22 MiB: no answer (RemoteDisconnected) after   8.8 s; verifier GONE [verifier was SIGKILLed: cgroup out of memory]
+   fix-map         600,000 x sysctl..k{i}=1    on tgos-dev-protected body 27.26 MiB: HTTP 200, signed result of 355.8 MiB, verdict not_met after   8.4 s; verifier alive cgroup peak 1744 MiB 
+   fix-map           4,000 x 1:intel_iommu=off on tgos-dev-protected body  0.12 MiB: HTTP 200, signed result of 122.5 MiB, verdict not_met after   0.7 s; verifier alive cgroup peak 515 MiB 
+   fix-map          20,000 x 1:intel_iommu=off on tgos-dev-protected body  0.28 MiB: no answer (RemoteDisconnected) after   1.1 s; verifier GONE [verifier was SIGKILLed: cgroup out of memory]
+## fix-bound
+   fix-bound     2,000,000 x iommu             on fc45-generic       body 30.59 MiB: HTTP 200, signed result of 11.5 MiB, verdict not_met after   1.5 s; verifier alive cgroup peak 305 MiB 
+   fix-bound       750,000 x intel_iommu=off   on tgos-dev-protected body 30.59 MiB: HTTP 200, signed result of 11.6 MiB, verdict not_met after   1.0 s; verifier alive cgroup peak 249 MiB 
+   fix-bound     1,000,000 x --x{i}            on tgos-dev-protected body 25.22 MiB: HTTP 200, signed result of 10.8 MiB, verdict not_met after   1.1 s; verifier alive cgroup peak 236 MiB 
+   fix-bound       600,000 x sysctl..k{i}=1    on tgos-dev-protected body 27.26 MiB: HTTP 200, signed result of 10.8 MiB, verdict not_met after   0.9 s; verifier alive cgroup peak 220 MiB 
+   fix-bound         4,000 x 1:intel_iommu=off on tgos-dev-protected body  0.12 MiB: HTTP 200, signed result of 115.6 MiB, verdict not_met after   0.7 s; verifier alive cgroup peak 487 MiB 
+   fix-bound        20,000 x 1:intel_iommu=off on tgos-dev-protected body  0.28 MiB: HTTP 200, signed result of 115.7 MiB, verdict not_met after   0.7 s; verifier alive cgroup peak 489 MiB 
+## fix-complete
+   fix-complete  2,000,000 x iommu             on fc45-generic       body 30.59 MiB: HTTP 200, signed result of 11.5 MiB, verdict not_met after   1.1 s; verifier alive cgroup peak 305 MiB 
+   fix-complete    750,000 x intel_iommu=off   on tgos-dev-protected body 30.59 MiB: HTTP 200, signed result of 11.6 MiB, verdict not_met after   0.9 s; verifier alive cgroup peak 249 MiB 
+   fix-complete  1,000,000 x --x{i}            on tgos-dev-protected body 25.22 MiB: HTTP 200, signed result of 10.8 MiB, verdict not_met after   0.9 s; verifier alive cgroup peak 235 MiB 
+   fix-complete    600,000 x sysctl..k{i}=1    on tgos-dev-protected body 27.26 MiB: HTTP 200, signed result of 10.8 MiB, verdict not_met after   0.8 s; verifier alive cgroup peak 219 MiB 
+   fix-complete      4,000 x 1:intel_iommu=off on tgos-dev-protected body  0.12 MiB: HTTP 200, signed result of 0.1 MiB, verdict not_met after   0.0 s; verifier alive cgroup peak 21 MiB 
+   fix-complete     20,000 x 1:intel_iommu=off on tgos-dev-protected body  0.28 MiB: HTTP 200, signed result of 0.2 MiB, verdict not_met after   0.0 s; verifier alive cgroup peak 22 MiB 

@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# TGOS VM lab — shared helpers.
+# Runs inside the `tgos-lab` WSL2 distro (Fedora 45) or any Fedora/RHEL-like host with /dev/kvm.
+#
+# Layout (all large state lives on the Linux filesystem, never on /mnt/c):
+#   $LAB_ROOT/images/            verified base images and ISOs
+#   $LAB_ROOT/vms/<name>/        one VM: vm.conf, disk.qcow2, OVMF vars (per Secure Boot mode), tpm/, run/, logs/, snapshots/
+#   $LAB_ROOT/keys/              lab SSH key + test-only signing keys used by negative tests
+#   $LAB_ROOT/swtpm-ca/          lab-local CA that signs vTPM EK certificates (VIRTUAL trust only)
+#
+# Honesty rules baked into the lab:
+#   * VMs are never disguised: KVM is visible to the guest (no kvm=off, no hypervisor-bit hiding).
+#   * vTPM EK certificates chain to the lab CA, so verifiers can always tell virtual from physical TPMs.
+set -euo pipefail
+
+LAB_ROOT="${LAB_ROOT:-/srv/tgos-lab}"
+LAB_IMAGES="$LAB_ROOT/images"
+LAB_VMS="$LAB_ROOT/vms"
+LAB_KEYS="$LAB_ROOT/keys"
+LAB_CA="$LAB_ROOT/swtpm-ca"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OVMF_DIR="${OVMF_DIR:-/usr/share/edk2/ovmf}"
+
+die() { echo "error: $*" >&2; exit 1; }
+log() { echo "[lab $(date +%H:%M:%S)] $*" >&2; }
+
+need() { for c in "$@"; do command -v "$c" >/dev/null 2>&1 || die "missing command: $c"; done; }
+
+vm_dir() { echo "$LAB_VMS/$1"; }
+
+load_vm() {
+  local name="$1"
+  VM_DIR="$(vm_dir "$name")"
+  [[ -f "$VM_DIR/vm.conf" ]] || die "no such VM: $name ($VM_DIR/vm.conf missing)"
+  # shellcheck disable=SC1091
+  source "$VM_DIR/vm.conf"
+  RUN_DIR="$VM_DIR/run"; LOG_DIR="$VM_DIR/logs"
+  mkdir -p "$RUN_DIR" "$LOG_DIR"
+}
+
+# Pick firmware images. Fedora's edk2-ovmf ships Secure Boot capable builds (SMM required) plus
+# variable-store templates with Microsoft + distribution keys pre-enrolled and Secure Boot enabled.
+ovmf_detect() {
+  OVMF_CODE_SB=""; OVMF_VARS_SB=""; OVMF_VARS_BLANK=""; OVMF_FMT=""
+  local c v b
+  for c in OVMF_CODE_4M.secboot.qcow2 OVMF_CODE.secboot.fd OVMF_CODE_4M.secboot.fd; do
+    if [[ -f "$OVMF_DIR/$c" ]]; then OVMF_CODE_SB="$OVMF_DIR/$c"; break; fi
+  done
+  [[ -n "$OVMF_CODE_SB" ]] || die "no Secure Boot OVMF code image in $OVMF_DIR (install edk2-ovmf)"
+  case "$OVMF_CODE_SB" in *.qcow2) OVMF_FMT=qcow2 ;; *) OVMF_FMT=raw ;; esac
+  for v in OVMF_VARS_4M.secboot.qcow2 OVMF_VARS.secboot.fd OVMF_VARS_4M.secboot.fd; do
+    if [[ -f "$OVMF_DIR/$v" ]]; then OVMF_VARS_SB="$OVMF_DIR/$v"; break; fi
+  done
+  for b in OVMF_VARS_4M.qcow2 OVMF_VARS.fd OVMF_VARS_4M.fd; do
+    if [[ -f "$OVMF_DIR/$b" ]]; then OVMF_VARS_BLANK="$OVMF_DIR/$b"; break; fi
+  done
+  [[ -n "$OVMF_VARS_SB" && -n "$OVMF_VARS_BLANK" ]] || die "OVMF variable templates not found in $OVMF_DIR"
+}
+
+ensure_lab_key() {
+  mkdir -p "$LAB_KEYS"; chmod 700 "$LAB_KEYS"
+  [[ -f "$LAB_KEYS/lab_ed25519" ]] || ssh-keygen -q -t ed25519 -N '' -C tgos-lab -f "$LAB_KEYS/lab_ed25519"
+}
+
+# Lab-local CA for swtpm EK/platform certificates (separate from any system-wide swtpm-localca state).
+ensure_swtpm_ca() {
+  mkdir -p "$LAB_CA"
+  if [[ ! -f "$LAB_CA/swtpm-localca.conf" ]]; then
+    cat >"$LAB_CA/swtpm-localca.conf" <<EOF
+statedir = $LAB_CA/state
+signingkey = $LAB_CA/state/signkey.pem
+issuercert = $LAB_CA/state/issuercert.pem
+certserial = $LAB_CA/state/certserial
+EOF
+    cat >"$LAB_CA/swtpm_setup.conf" <<EOF
+create_certs_tool = /usr/bin/swtpm_localca
+create_certs_tool_config = $LAB_CA/swtpm-localca.conf
+create_certs_tool_options = /etc/swtpm-localca.options
+active_pcr_banks = sha256
+EOF
+    mkdir -p "$LAB_CA/state"
+  fi
+}
+
+ssh_opts() {
+  echo "-i $LAB_KEYS/lab_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -p $SSH_PORT"
+}
+
+vm_running() { [[ -f "$RUN_DIR/qemu.pid" ]] && kill -0 "$(cat "$RUN_DIR/qemu.pid")" 2>/dev/null; }
+
+qmp() {
+  # qmp '<json command>' — sends one QMP command and prints the reply line.
+  local cmd="$1"
+  printf '{"execute":"qmp_capabilities"}\n%s\n' "$cmd" | socat -t 5 - "UNIX-CONNECT:$RUN_DIR/qmp.sock" | tail -n +3 | head -1
+}

@@ -1,0 +1,7 @@
+# 2026-12-04T14:48:02Z full unit suite (PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/)
+# sha256 88366638a038de8e src/tgos/policy/checks.py
+# sha256 ee5d62b33c181d58 src/tgos/policy/cmdline.py
+# sha256 edc64e6ff00eabdc src/tgos/status/collectors.py
+........................................................................ [ 93%]
+.............................................................            [100%]
+924 passed, 1 skipped in 56.11s

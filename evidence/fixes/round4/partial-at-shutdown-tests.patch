@@ -1,0 +1,530 @@
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/tests/test_bootentries.py repo/tests/test_bootentries.py
+--- snap/pre-r4-20261203/tests/test_bootentries.py	2026-12-03 22:46:16.096124800 -0600
++++ repo/tests/test_bootentries.py	2026-12-03 23:41:23.474470100 -0600
+@@ -31,6 +31,19 @@
+     return f"# test\nkargs = [\n{body}\n]\nmatch-architectures = [\"x86_64\", \"aarch64\"]\n"
+ 
+ 
++def add_deployment(sysroot, csum, commit, params, bootversion=1, stateroot="default"):
++    """Deployment directory + ostree bootlink, as ostree lays them out. params=None: no TGOS kargs.d file (e.g. stock
++    Bazzite); otherwise the deployment ships /usr/lib/bootc/kargs.d/10-tgos-protected.toml with `params`."""
++    dep = sysroot / "ostree" / "deploy" / stateroot / "deploy" / f"{commit}.0"
++    (dep / "usr" / "lib" / "bootc" / "kargs.d").mkdir(parents=True, exist_ok=True)
++    if params is not None:
++        (dep / be.KARGS_DIR_REL / be.KARGS_FILE_NAME).write_text(toml_for(params))
++    link = sysroot / "ostree" / f"boot.{bootversion}" / stateroot / csum
++    link.mkdir(parents=True, exist_ok=True)
++    os.symlink(f"../../../deploy/{stateroot}/deploy/{commit}.0", link / "0")
++    return dep
++
++
+ def bls(title, version, csum, kver, options, stateroot="default"):
+     return (f"title {title}\nversion {version}\n"
+             f"options {options}\n"
+@@ -153,6 +166,7 @@
+     assert text.count(be.BEGIN_MARK) == 1 and "'old'" not in text
+     # a new deployment appears (staged update finalized): block follows, foreign content still intact
+     ent = boot / "loader.1" / "entries"
++    add_deployment(system[1], "e5" * 32, "f6" * 32, PROTECTED)
+     (ent / "ostree-3.conf").write_text(bls("TGOS 45.20261202-tgos.0.1.1 (ostree:0)", "3", "e5" * 32, KVER0,
+                                            f"{BASE_OPTS} ostree=/ostree/boot.1/default/{'e5' * 32}/0 " + " ".join(PROTECTED)))
+     res = regen(system)
+@@ -215,16 +229,27 @@
+     assert oct((boot / "grub2" / "custom.cfg").stat().st_mode & 0o777) == "0o644"
+ 
+ 
+-def test_running_image_set_used_when_deployment_unresolvable(system):
++def test_unresolvable_deployments_get_no_entry_and_none_resolvable_changes_nothing(system):
++    """Round 4 (L3): a deployment whose root cannot be found under the sysroot cannot be shown to be a TGOS deployment,
++    so it gets no General entry (before round 4 the running image's parameter set was used for it). If no deployment
++    resolves at all (sysroot unusable), regenerate fails and leaves custom.cfg exactly as it was."""
+     boot, sysroot, root = system
+     import shutil
++    cfg = boot / "grub2" / "custom.cfg"
++    regen(system)
++    before = cfg.read_bytes()
++    # the rollback's bootlink disappears: only the default deployment keeps its entry, id unchanged
++    (sysroot / "ostree" / "boot.1" / "default" / CSUM1 / "0").unlink()
++    res = regen(system)
++    assert [g["id"] for g in res.general] == ["tgos-general-0"]
++    assert any("ostree-1.conf" in n and "cannot tell" in n for n in res.notes)
++    assert [i for i, _ in be.block_entry_ids(cfg.read_text())] == ["tgos-general-0"]
++    # no deployment resolvable: error, file untouched
++    cfg.write_bytes(before)
+     shutil.rmtree(sysroot)
+-    res = be.regenerate(boot, sysroot, root, remount=lambda p: pytest.fail("no remount"))
+-    g0 = be.split_options(res.general[0]["options"])
+-    assert "lockdown=integrity" not in g0 and f"lsm={LSM}" not in g0
+-    # the rollback's old lsm list is NOT in the running image's set: kept, which is the honest outcome
+-    g1 = be.split_options(res.general[1]["options"])
+-    assert "lsm=yama,integrity,selinux,bpf,landlock" in g1
++    with pytest.raises(be.BootEntriesError, match="none of the 2 ostree deployments"):
++        be.regenerate(boot, sysroot, root, remount=lambda p: pytest.fail("no remount"))
++    assert cfg.read_bytes() == before
+ 
+ 
+ def test_classic_non_ostree_entries_and_canonical_fallback(tmp_path):
+@@ -377,3 +402,140 @@
+     broken.write_text(cfg.read_text().rsplit("}", 1)[0])           # drop the last closing brace
+     bad = subprocess.run([check, str(broken)], capture_output=True, text=True)
+     assert bad.returncode != 0
++
++
++# --------------------------------------------------------------------------------------------------------------------
++# Round 4, L3: General entries only for TGOS deployments, block removed when there is none, kernel-file guard per
++# entry, `tgos bootentries remove` (evidence/M5/leave-test-0.1.1.txt, DEVELOPMENT.md E-039)
++# --------------------------------------------------------------------------------------------------------------------
++CSUM_B, COMMIT_B = "b9" * 32, "ba" * 32          # stock Bazzite deployment (no TGOS kargs.d file)
++
++
++def _leave_tgos(system, rollback_is_tgos=True):
++    """State after `bootc switch` to stock Bazzite was finalized: the default deployment (ostree:0) is Bazzite (no
++    /usr/lib/bootc/kargs.d/10-tgos-protected.toml, BLS options without protected parameters, as bootc applies the
++    kargs.d difference: E-039); the rollback (ostree:1) is the TGOS deployment that was booted before."""
++    boot, sysroot, _ = system
++    ent = boot / "loader.1" / "entries"
++    add_deployment(sysroot, CSUM_B, COMMIT_B, None)
++    (ent / "ostree-2.conf").write_text(bls("Bazzite (ostree:0)", "2", CSUM_B, KVER0,
++                                           f"{BASE_OPTS} ostree=/ostree/boot.1/default/{CSUM_B}/0"))
++    if rollback_is_tgos:
++        (ent / "ostree-1.conf").write_text(bls("TGOS 45.20261125-tgos.0.1.0 (ostree:1)", "1", CSUM0, KVER0,
++                                               f"{BASE_OPTS} ostree=/ostree/boot.1/default/{CSUM0}/0 " + " ".join(PROTECTED)))
++    else:   # the TGOS rollback was pruned by a later Bazzite update: two Bazzite deployments
++        csum, commit = "c7" * 32, "c8" * 32
++        add_deployment(sysroot, csum, commit, None)
++        (ent / "ostree-1.conf").write_text(bls("Bazzite (ostree:1)", "1", csum, KVER1,
++                                               f"{BASE_OPTS} ostree=/ostree/boot.1/default/{csum}/0"))
++
++
++def test_leaving_tgos_gives_no_general_entry_for_the_stock_deployment(system):
++    """L3: TGOS's shutdown unit regenerated the block during `bootc switch` and wrote 'Bazzite (ostree:0) - General
++    (developer) mode'. Only TGOS deployments get an entry; its id stays the deployment index."""
++    boot, _, _ = system
++    _leave_tgos(system)
++    res = regen(system)
++    cfg = (boot / "grub2" / "custom.cfg").read_text()
++    assert [g["id"] for g in res.general] == ["tgos-general-1"]
++    assert [i for i, _ in be.block_entry_ids(cfg)] == ["tgos-general-1"]
++    assert "Bazzite (ostree:0) - General" not in cfg and "TGOS 45.20261125-tgos.0.1.0 (ostree:1) - General" in cfg
++    assert any(n.startswith("ostree-2.conf (Bazzite (ostree:0))") and "not a TGOS deployment" in n for n in res.notes)
++
++
++def test_block_removed_when_no_deployment_is_tgos_rest_byte_for_byte(system):
++    """L3: with no TGOS deployment left, regenerate removes the whole block; every other byte of custom.cfg stays,
++    including CRLF line ends and bytes that are not UTF-8 (byte-exact I/O, round 4)."""
++    boot, _, _ = system
++    cfg = boot / "grub2" / "custom.cfg"
++    regen(system)                                              # block for the two TGOS deployments of the fixture
++    head = b"# mine\r\nmenuentry 'Windows' { chainloader /EFI/Microsoft/Boot/bootmgfw.efi }\r\n# caf\xe9 latin-1\n"
++    tail = b"set timeout=7"                                    # no trailing newline
++    cfg.write_bytes(head + cfg.read_bytes() + tail)
++    _leave_tgos(system, rollback_is_tgos=False)
++    res = regen(system)
++    assert res.changed and res.block_removed and res.general == [] and res.block == ""
++    assert [e["id"] for e in res.removed] == ["tgos-general-0", "tgos-general-1"]
++    assert cfg.read_bytes() == head + tail
++    st = be.status(*system)
++    assert st["tgos_deployments"] == 0 and not st["block_present"] and st["up_to_date"]
++    assert not regen(system).changed                           # idempotent: nothing left to remove
++
++
++def test_status_flags_a_leftover_block_when_no_deployment_is_tgos(system, capsys):
++    boot, sysroot, root = system
++    regen(system)
++    _leave_tgos(system, rollback_is_tgos=False)
++    st = be.status(boot, sysroot, root)
++    assert st["tgos_deployments"] == 0 and st["block_present"] and st["up_to_date"] is False
++    assert [e["tgos_deployment"] for e in st["default_entries"]] == [False, False]
++    assert be.main(["status", "--boot", str(boot), "--sysroot", str(sysroot)]) == 1
++    assert "no TGOS deployment but a TGOS block is present: STALE" in capsys.readouterr().out
++
++
++def test_each_menuentry_is_guarded_by_a_file_test_on_its_kernel(system):
++    """L3: `if [ -f ($root)<kernel> ]; then menuentry ... fi`, so an entry whose kernel was pruned from /boot is not
++    offered. The menuentry text itself is unchanged by the guard (same PCR 8 menuentry measurement as before)."""
++    boot, _, _ = system
++    res = regen(system)
++    lines = (boot / "grub2" / "custom.cfg").read_text().splitlines()
++    starts = [n for n, l in enumerate(lines) if l.startswith("menuentry ")]
++    assert len(starts) == 2
++    for n, g in zip(starts, res.general):
++        assert lines[n - 1] == f"if [ -f ($root){g['linux']} ]; then"
++        close = lines.index("}", n)
++        assert lines[close + 1] == "fi"
++        assert lines[n + 4] == f"\tlinux ($root){g['linux']} {g['options']}"
++    assert lines.count("fi") == 3                              # the two guards + the next_entry block
++
++
++def test_unsafe_kernel_path_is_not_written_into_grub_script(system):
++    boot, _, _ = system
++    p = boot / "loader.1" / "entries" / "ostree-1.conf"
++    p.write_text(p.read_text().replace(f"linux /ostree/default-{CSUM1}/vmlinuz-{KVER1}",
++                                       f"linux /ostree/default-{CSUM1}/vmlinuz-{KVER1};insmod${{x}}"))
++    res = regen(system)
++    assert [g["id"] for g in res.general] == ["tgos-general-0"]
++    assert ";insmod" not in (boot / "grub2" / "custom.cfg").read_text()
++    assert any("cannot be written safely" in n for n in res.notes)
++
++
++def test_bootentries_remove_cli(system, monkeypatch, capsys):
++    """`tgos bootentries remove`: deletes every TGOS block, leaves every other byte; exit 0 with or without a block;
++    prints what it removed; refuses (exit 1, file untouched) an unterminated block; needs root unless --dry-run."""
++    boot, sysroot, _ = system
++    cfg = boot / "grub2" / "custom.cfg"
++    regen(system)
++    block = cfg.read_bytes()
++    head, tail = b"menuentry 'Windows' {\r\n chainloader x\r\n}\r\n\xff\n", b"\n# end\n"
++    cfg.write_bytes(head + block + b"middle\n" + block + tail)  # two blocks: both go
++    monkeypatch.setattr(be, "is_readonly", lambda p: False)
++    monkeypatch.setattr(be.os, "geteuid", lambda: 1000)
++    assert be.main(["remove", "--boot", str(boot)]) == 2       # not root
++    assert be.main(["remove", "--dry-run", "--boot", str(boot)]) == 0
++    assert "would remove" in capsys.readouterr().out and cfg.read_bytes() == head + block + b"middle\n" + block + tail
++    monkeypatch.setattr(be.os, "geteuid", lambda: 0)
++    assert be.main(["remove", "--boot", str(boot)]) == 0
++    out = capsys.readouterr().out
++    assert "removed the TGOS General-mode block: tgos-general-0 (" in out and "tgos-general-1 (" in out
++    assert cfg.read_bytes() == head + b"middle\n" + tail
++    assert be.main(["remove", "--boot", str(boot)]) == 0       # nothing left: still exit 0
++    assert "no TGOS block present" in capsys.readouterr().out
++    cfg.unlink()
++    assert be.main(["remove", "--boot", str(boot)]) == 0 and not cfg.exists()   # no custom.cfg at all
++    cfg.write_bytes(b"keep\n" + be.BEGIN_MARK.encode() + b"\nmenuentry x {\n}\n")
++    assert be.main(["remove", "--boot", str(boot)]) == 1
++    assert cfg.read_bytes() == b"keep\n" + be.BEGIN_MARK.encode() + b"\nmenuentry x {\n}\n"
++
++
++def test_ids_follow_the_deployment_index_across_a_finalized_update(system):
++    """A pending one-shot `tgos mode general` (next_entry=tgos-general-0) keeps meaning "the default deployment in
++    General mode" when a staged update is finalized and becomes deployment 0 (invariant kept by round 4)."""
++    boot, sysroot, _ = system
++    regen(system)
++    add_deployment(sysroot, "e5" * 32, "f6" * 32, PROTECTED)
++    (boot / "loader.1" / "entries" / "ostree-3.conf").write_text(
++        bls("TGOS 45.20261210-tgos.0.1.2 (ostree:0)", "3", "e5" * 32, KVER0,
++            f"{BASE_OPTS} ostree=/ostree/boot.1/default/{'e5' * 32}/0 " + " ".join(PROTECTED)))
++    res = regen(system)
++    assert [(g["id"], g["source"]) for g in res.general][0] == ("tgos-general-0", "ostree-3.conf")
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/tests/test_image_runtime.py repo/tests/test_image_runtime.py
+--- snap/pre-r4-20261203/tests/test_image_runtime.py	1969-12-31 18:00:00.000000000 -0600
++++ repo/tests/test_image_runtime.py	2026-12-03 23:44:07.480918400 -0600
+@@ -0,0 +1,289 @@
++"""Round 4 (image): Protected Gaming Mode runtime enforcement scripts and units shipped by the image.
++
++IMG-1  tgos-protected-hardening writes boot_id and rawio_holders; its unit comment no longer claims a mask is visible.
++IMG-2  tgos-protected-sysctl leaves the measured values in /run/sysctl.d/99-tgos-protected.conf, is PartOf
++       systemd-sysctl.service, records boot_id; docstring corrected.
++IMG-3  tgos-protected-sysctl refuses targets that do not resolve below /proc/sys or are not procfs sysctl files.
++L4     pre-drop CAP_SYS_RAWIO holders are recorded with pid, comm (printable only) and start time.
++
++Nothing here runs the hardening script itself (it re-executes PID 1); its JSON writer and its read-only /proc scan
++are run in isolation. The scripts are loaded from image/files of this tree.
++"""
++from __future__ import annotations
++
++import configparser
++import importlib.machinery
++import importlib.util
++import json
++import os
++import re
++import subprocess
++import sys
++import time
++from pathlib import Path
++
++import pytest
++
++from tgos.policy import cmdline as kcmd
++
++REPO = Path(__file__).resolve().parents[1]
++FILES = REPO / "image" / "files"
++SYSCTL_SCRIPT = FILES / "usr/libexec/tgos/tgos-protected-sysctl"
++HARDENING_SCRIPT = FILES / "usr/libexec/tgos/tgos-protected-hardening"
++UNITS = FILES / "usr/lib/systemd/system"
++BOOT_ID = "0b5e1d0c-6a7e-4c1a-9d43-5f2e8a7b9c10"
++PROTECTED_LINE = ("BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-x/vmlinuz-7.3.5 root=UUID=x rw lockdown=integrity "
++                  "module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation "
++                  "iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma "
++                  "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 "
++                  "sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 "
++                  "sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0")
++
++
++def load_sysctl_script():
++    saved = list(sys.path)
++    try:
++        loader = importlib.machinery.SourceFileLoader("tgos_protected_sysctl", str(SYSCTL_SCRIPT))
++        spec = importlib.util.spec_from_loader(loader.name, loader)
++        mod = importlib.util.module_from_spec(spec)
++        loader.exec_module(mod)
++        return mod
++    finally:
++        sys.path[:] = saved
++
++
++@pytest.fixture
++def fake(tmp_path):
++    """A fake /proc/sys as booted (systemd-sysctl already lowered ptrace_scope to Bazzite's 0), /proc/cmdline, /run."""
++    ps = tmp_path / "proc_sys"
++    values = {"kernel/yama/ptrace_scope": "0", "kernel/kptr_restrict": "1", "kernel/dmesg_restrict": "1",
++              "kernel/kexec_load_disabled": "1", "kernel/unprivileged_bpf_disabled": "2",
++              "kernel/perf_event_paranoid": "2", "kernel/random/boot_id": BOOT_ID,
++              "net/ipv4/ip_local_port_range": "32768\t60999"}
++    for rel, v in values.items():
++        (ps / rel).parent.mkdir(parents=True, exist_ok=True)
++        (ps / rel).write_text(v + "\n")
++    cmdline = tmp_path / "cmdline"
++    cmdline.write_text(PROTECTED_LINE + "\n")
++    run = tmp_path / "run"
++    return {"proc_sys": ps, "cmdline": cmdline, "out": run / "tgos" / "protected-sysctl.json",
++            "dropin": run / "sysctl.d" / "99-tgos-protected.conf", "boot_id": ps / "kernel/random/boot_id",
++            "tmp": tmp_path}
++
++
++def run_sysctl(mod, f, line=None):
++    if line is not None:
++        f["cmdline"].write_text(line + "\n")
++    rc = mod.main(cmdline_path=f["cmdline"], proc_sys=f["proc_sys"], out=f["out"], dropin=f["dropin"],
++                  boot_id_path=f["boot_id"])
++    return rc, json.loads(f["out"].read_text())
++
++
++def systemd_sysctl_apply(dirs: list[Path], proc_sys: Path) -> None:
++    """What systemd-sysctl (and procps `sysctl --system`) do with sysctl.d: every *.conf of all directories, ordered
++    by FILE NAME (a name in an earlier directory masks the same name later), later assignments win; '-' = ignore
++    failures. Enough to show which file wins; the real tools were checked in the image (image-container-checks.txt)."""
++    files: dict[str, Path] = {}
++    for d in dirs:
++        for p in sorted(d.glob("*.conf")):
++            files.setdefault(p.name, p)
++    for name in sorted(files):
++        for raw in files[name].read_text().splitlines():
++            line = raw.strip()
++            if not line or line[0] in "#;":
++                continue
++            key, _, value = line.partition("=")
++            key = key.strip().lstrip("-").replace(".", "/")
++            target = proc_sys / key
++            if target.exists():
++                target.write_text(value.strip() + "\n")
++
++
++# --- IMG-2 ---------------------------------------------------------------------------------------------------------
++def test_sysctl_unit_leaves_measured_values_in_run_sysctl_d(fake):
++    """IMG-2: on a protected boot the unit restores the measured values AND writes them to
++    /run/sysctl.d/99-tgos-protected.conf; a later sysctl.d re-application (ujust reisub: restart systemd-sysctl)
++    then keeps ptrace_scope at the measured 1 instead of Bazzite's 10-default-yama-scope.conf 0."""
++    mod = load_sysctl_script()
++    rc, doc = run_sysctl(mod, fake)
++    assert rc == 0 and doc["result"] == "ok" and doc["boot_id"] == BOOT_ID
++    pt = next(i for i in doc["applied"] if i["sysctl"] == "kernel.yama.ptrace_scope")
++    assert (pt["before"], pt["after"], pt["measured"]) == ("0", "1", "1")
++    text = fake["dropin"].read_text()
++    entries = [l for l in text.splitlines() if l and not l.startswith("#")]
++    assert entries == ["-kernel.kexec_load_disabled = 1", "-kernel.yama.ptrace_scope = 1", "-kernel.kptr_restrict = 1",
++                       "-kernel.dmesg_restrict = 1", "-kernel.unprivileged_bpf_disabled = 1",
++                       "-kernel.perf_event_paranoid = 2"]
++    assert doc["sysctl_d"] == {"path": str(fake["dropin"]), "written": True, "error": None,
++                               "keys": [e[1:].split(" = ")[0] for e in entries]}
++    assert oct(fake["dropin"].stat().st_mode & 0o777) == "0o644"
++    # `systemctl restart systemd-sysctl`: Bazzite's file says 0, the drop-in sorts later and wins
++    usr = fake["tmp"] / "usr_lib_sysctl.d"
++    usr.mkdir()
++    (usr / "10-default-yama-scope.conf").write_text("kernel.yama.ptrace_scope = 0\n")
++    (usr / "50-default.conf").write_text("kernel.kptr_restrict = 0\n")
++    systemd_sysctl_apply([fake["dropin"].parent, usr], fake["proc_sys"])
++    assert (fake["proc_sys"] / "kernel/yama/ptrace_scope").read_text() == "1\n"
++    assert (fake["proc_sys"] / "kernel/kptr_restrict").read_text() == "1\n"
++
++
++def test_sysctl_dropin_uses_the_last_occurrence_and_only_values_in_force(fake):
++    mod = load_sysctl_script()
++    line = (PROTECTED_LINE + " sysctl.kernel.yama.ptrace_scope=2 sysctl.vm.no_such_knob=1 "
++            'sysctl.net.ipv4.ip_local_port_range="32768 60999"')
++    rc, doc = run_sysctl(mod, fake, line)
++    entries = [l for l in fake["dropin"].read_text().splitlines() if l and not l.startswith("#")]
++    assert "-kernel.yama.ptrace_scope = 2" in entries and "-kernel.yama.ptrace_scope = 1" not in entries
++    assert (fake["proc_sys"] / "kernel/yama/ptrace_scope").read_text() == "2\n"
++    assert "-net.ipv4.ip_local_port_range = 32768 60999" in entries       # tab-separated read-back = same value
++    assert not any("no_such_knob" in e for e in entries)
++    assert rc == 1 and doc["result"] == "error" and [e["sysctl"] for e in doc["errors"]] == ["vm.no_such_knob"]
++
++
++def test_sysctl_general_boot_writes_no_dropin(fake):
++    mod = load_sysctl_script()
++    rc, doc = run_sysctl(mod, fake, PROTECTED_LINE + " tgos.mode=general")
++    assert rc == 0 and doc["result"] == "not-protected" and doc["boot_id"] == BOOT_ID
++    assert not fake["dropin"].exists()
++    assert (fake["proc_sys"] / "kernel/yama/ptrace_scope").read_text() == "0\n"
++
++
++def _unit(name: str) -> configparser.ConfigParser:
++    cp = configparser.ConfigParser(strict=False, interpolation=None, delimiters=("=",))
++    cp.optionxform = str
++    cp.read_string((UNITS / name).read_text())
++    return cp
++
++
++def test_sysctl_unit_is_part_of_systemd_sysctl_and_may_write_run_sysctl_d():
++    """IMG-2: PartOf= makes `systemctl restart systemd-sysctl` restart this unit too (ordered After= it); the
++    sandbox makes /run/sysctl.d writable (created by systemd with its file_contexts label) and keeps it on stop."""
++    u = _unit("tgos-protected-sysctl.service")
++    assert u["Unit"]["PartOf"] == "systemd-sysctl.service" and u["Unit"]["After"] == "systemd-sysctl.service"
++    assert u["Unit"]["ConditionKernelCommandLine"] == "tgos.mode=protected"
++    svc = u["Service"]
++    assert svc["RuntimeDirectory"].split() == ["tgos", "sysctl.d"] and svc["RuntimeDirectoryPreserve"] == "yes"
++    assert svc["ProtectSystem"] == "strict" and svc["CapabilityBoundingSet"] == "CAP_SYS_ADMIN CAP_SYS_PTRACE"
++    doc = load_sysctl_script().__doc__
++    assert "read by the dashboard" not in doc and "/run/sysctl.d/99-tgos-protected.conf" in doc and "boot_id" in doc
++
++
++# --- IMG-3 ---------------------------------------------------------------------------------------------------------
++def test_sysctl_refuses_targets_outside_proc_sys(fake):
++    """IMG-3: `sysctl..<abs path>` made sysctl_path() return an absolute path, and Path('/proc/sys') / '/x' is '/x':
++    the unit read and overwrote a file outside /proc/sys. The kernel resolves the same word below its own proc mount.
++    Whatever sysctl_path() returns, the unit must never write outside /proc/sys."""
++    mod = load_sysctl_script()
++    victim = fake["tmp"] / "victim"
++    victim.write_text("original\n")
++    assert "." not in str(victim)
++    word = "sysctl." + str(victim).replace("/", ".")            # 'sysctl..tmp.pytest-....victim'
++    rc, doc = run_sysctl(mod, fake, PROTECTED_LINE + f" {word}=pwned")
++    assert victim.read_text() == "original\n"
++    assert not any(i.get("after") == "pwned" for i in doc["applied"])
++    refused = [e for e in doc["errors"] if "refused" in e.get("error", "")]
++    if os.path.isabs(kcmd.sysctl_path(word) or ""):             # pre-round-4 sysctl_path: the script itself refuses
++        assert refused
++    # either refused or (round-4 sysctl_path, kernel-normalised: tmp/.../victim below /proc/sys) not found there
++    assert rc == 1 and doc["result"] == "error" and len(doc["errors"]) == 1
++    assert "pwned" not in fake["dropin"].read_text()
++    for path in (str(victim), "kernel/../../x", "kernel/yama/../../../x"):
++        f, why = mod.target_for(path, fake["proc_sys"])
++        assert f is None and why.startswith("refused")
++    f, why = mod.target_for("kernel/yama/ptrace_scope", fake["proc_sys"])
++    assert f == (fake["proc_sys"] / "kernel/yama/ptrace_scope").resolve() and why == ""
++
++
++@pytest.mark.skipif(not os.path.ismount("/proc/sys/fs/binfmt_misc"), reason="binfmt_misc not mounted on this host")
++def test_sysctl_refuses_files_of_other_filesystems_below_proc_sys():
++    """IMG-3: fs/binfmt_misc/register resolves below /proc/sys but belongs to the binfmt_misc filesystem mounted
++    there; the kernel's sysctl= lookup (its own internal proc mount) never reaches it. Read-only check on /proc."""
++    mod = load_sysctl_script()
++    f, why = mod.target_for("fs/binfmt_misc/status")
++    assert f is None and "not a procfs sysctl file" in why
++    f, why = mod.target_for("kernel/random/boot_id")
++    assert f == Path("/proc/sys/kernel/random/boot_id") and why == ""
++
++
++# --- IMG-1 / L4 ------------------------------------------------------------------------------------------------------
++def _heredoc(script: Path) -> str:
++    text = script.read_text()
++    return text.split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
++
++
++def test_hardening_result_records_boot_id_and_rawio_holders(tmp_path):
++    """IMG-1 / L4: the result file carries the boot it describes and the pre-drop CAP_SYS_RAWIO holders as
++    [{"pid", "comm", "starttime"}]; every existing field stays (schema tgos-protected-hardening/2)."""
++    out = tmp_path / "protected-hardening.json"
++    holders = "812:345:plymouthd\n900::we:ird ?name\n"
++    argv = [str(out), "ok", "000001ffffffffff", "000001fffffdffff", "ok", "no", "549755682815 0", "no",
++            "000001fffffdffff", "no", "refused group=1 error=Permission denied", "6", "0", "DMA\nDMA\n", "",
++            holders, "", BOOT_ID + "\n"]
++    subprocess.run([sys.executable, "-I", "-", *argv], input=_heredoc(HARDENING_SCRIPT), text=True, check=True)
++    doc = json.loads(out.read_text())
++    assert doc["boot_id"] == BOOT_ID and doc["schema"] == "tgos-protected-hardening/2" and doc["result"] == "ok"
++    assert doc["rawio_holders"] == [{"pid": 812, "comm": "plymouthd", "starttime": 345},
++                                    {"pid": 900, "comm": "we:ird ?name", "starttime": None}]
++    lock = doc["iommu_type_lock"]
++    assert lock["active"] is True and lock["earlier_processes_with_cap_sys_rawio"] == ["812:plymouthd",
++                                                                                       "900:we:ird ?name"]
++    for key in ("time", "dev.tty.ldisc_autoload", "iommu_groups", "iommu_group_types", "identity_groups", "problems"):
++        assert key in doc
++    for key in ("mechanism", "pid1_capbnd_before", "pid1_capbnd_after", "daemon_reexec", "pid1_has_cap_sys_rawio",
++                "usermodehelper_bset", "usermodehelper_has_cap_sys_rawio", "self_test"):
++        assert key in lock
++    # boot_id unreadable -> null (a reader treats the file as not from this boot)
++    argv[-1] = ""
++    subprocess.run([sys.executable, "-I", "-", *argv], input=_heredoc(HARDENING_SCRIPT), text=True, check=True)
++    assert json.loads(out.read_text())["boot_id"] is None
++
++
++def _holder_scan() -> str:
++    """The script's read-only /proc scan for pre-drop CAP_SYS_RAWIO holders, with its helper definitions."""
++    text = HARDENING_SCRIPT.read_text()
++    defs = [l for l in text.splitlines() if re.match(r"^(CAP_SYS_RAWIO=|UNIT=|capbnd\(\)|has_rawio\(\))", l)]
++    loop = text[text.index("\nholders=()\n") + 1:]
++    loop = loop[:loop.index("\ndone\n") + 6]
++    return "\n".join(defs) + "\n" + loop + 'printf "%s\\n" "${holders[@]}"\n'
++
++
++def _rawio_in_bounding_set() -> bool:
++    try:
++        bnd = next(l.split()[1] for l in open("/proc/self/status") if l.startswith("CapBnd:"))
++    except (OSError, StopIteration):
++        return False
++    return bool((int(bnd, 16) >> 17) & 1)
++
++
++@pytest.mark.skipif(not _rawio_in_bounding_set(), reason="this process has no CAP_SYS_RAWIO in its bounding set")
++def test_hardening_holder_scan_records_pid_starttime_and_printable_comm(tmp_path):
++    """L4: the scan lists processes that still have CAP_SYS_RAWIO in their bounding set as pid:starttime:comm. A
++    process picks its own comm: a newline in it must not forge another line of the list."""
++    # only a thread group may rename itself through /proc/PID/comm (fs/proc/base.c comm_write)
++    child = subprocess.Popen([sys.executable, "-I", "-c", "import time; open('/proc/self/comm', 'w').write("
++                              "'x\\n4242:1:fake'); time.sleep(30)"])
++    try:
++        for _ in range(100):
++            if Path(f"/proc/{child.pid}/comm").read_text().startswith("x\n"):
++                break
++            time.sleep(0.05)
++        out = subprocess.run(["bash", "-c", _holder_scan()], capture_output=True, text=True, check=True).stdout
++        lines = out.splitlines()
++        mine = [l for l in lines if l.startswith(f"{child.pid}:")]
++        stat = Path(f"/proc/{child.pid}/stat").read_text()
++        start = stat[stat.rindex(")") + 2:].split()[19]
++        assert mine == [f"{child.pid}:{start}:x4242:1:fake"]
++        assert not any(l.startswith("4242:") for l in lines)
++        assert all(re.fullmatch(r"\d+:\d*:[ -~]*", l) for l in lines)
++    finally:
++        child.kill()
++        child.wait()
++
++
++def test_hardening_unit_comment_no_longer_claims_a_mask_is_visible():
++    """IMG-1: the unit said a mask is made visible by 'the result file and the journal'; a masked unit writes
++    neither. The comment now names what detects it."""
++    text = (UNITS / "tgos-protected-hardening.service").read_text()
++    assert "which the result file and the journal make visible" not in text
++    assert "PM-2" in text and "boot_id" in text and "K-6" in text
++    assert "boot_id" in HARDENING_SCRIPT.read_text().split("set -uo pipefail")[0]
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/tests/test_mode.py repo/tests/test_mode.py
+--- snap/pre-r4-20261203/tests/test_mode.py	2026-12-03 22:46:16.115839900 -0600
++++ repo/tests/test_mode.py	2026-12-03 23:41:41.008989900 -0600
+@@ -168,3 +168,26 @@
+     assert st["root_only"] is True
+     assert st["general_entries_up_to_date"] is None
+     assert st["next_boot"]["mode"] == "unknown" and "root only" in st["next_boot"]["note"]
++
++
++def test_general_one_shot_after_leaving_tgos_uses_the_tgos_deployment(system):  # noqa: F811
++    """Round 4, L3: the default deployment is stock Bazzite, the rollback is TGOS. `tgos mode general` (run on the
++    TGOS rollback) selects the TGOS deployment's General entry tgos-general-1 and says so; before round 4 it selected
++    tgos-general-0, a 'General mode' entry generated for the Bazzite deployment."""
++    from test_bootentries import _leave_tgos
++    boot, sysroot, _ = system
++    _env_file(boot)
++    _leave_tgos(system)
++    out = md.select("general", boot, sysroot, remount=lambda p: pytest.fail("no remount"))
++    assert md.read_grubenv(boot / "grub2" / "grubenv") == {"next_entry": "tgos-general-1"}
++    assert any("not a TGOS deployment" in n and "tgos-general-1" in n for n in out["notes"])
++
++
++def test_general_refused_when_no_deployment_is_tgos(system):  # noqa: F811
++    from test_bootentries import _leave_tgos
++    boot, sysroot, _ = system
++    _env_file(boot)
++    _leave_tgos(system, rollback_is_tgos=False)
++    with pytest.raises(md.ModeError, match="no TGOS deployment"):
++        md.select("general", boot, sysroot, remount=lambda p: p)
++    assert md.read_grubenv(boot / "grub2" / "grubenv") == {}

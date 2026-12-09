@@ -1,0 +1,30 @@
+# 2026-12-04T14:37:18Z running qemu before: 0; port 8094 free: yes
+
+[lab 08:37:18] created VM fix4-protocol at /srv/tgos-lab/vms/fix4-protocol (ssh port 2226)
+[lab 08:37:18] started fix4-protocol (pid 18644; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+[lab 08:37:42] ssh is up after ~9s
+BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root
+7.2.11-300.fc45.x86_64
+## boot 2 with ima_policy=tcb (added with grubby; measured on the GRUB kernel_cmdline)
+ima_policy=tcb
+IMA entries after boot: 1550
+binary list bytes: 216946
+## deploy tgos (private tree) and its runtime deps (dnf, as root: measured too)
+[lab 08:38:37] deployed tgos to fix4-protocol (ALLOW_INSECURE_HTTP=yes set in its /etc/tgos/attestation.conf: lab only)
+## root reads files under /usr (tcb measures every file root opens for reading)
+IMA entries now: 22050
+binary list bytes: 3035246
+## my verifier (/srv/tgos-lab/r4-protocol/tree, MemoryMax via the round-4 lab/verifier-start.sh)
+# verifier key ZSRiZPVpP85gYJZu23LUL1S4zA/vWm2FKooDhYYXVQM=; MemoryMax=2147483648 MemorySwapMax=0 
+## the real agent: sudo tgos attest (HTTP to 10.0.2.2:8094, lab only)
+tgos attest exit code 1
+verdict: not_met | hardware_trust: virtual | quote ok: True | boot_seal: ok | authenticated: True
+MB-1: Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 22055 of 22055 IMA measu
+expires_at - issued_at: 600
+## what the verifier received and spent
+evidence body stored (canonical JSON): 4121288 bytes
+IMA list in the evidence: 3035875 bytes, 22055 entries; agent request as sent (json.dumps): 4121426 bytes
+# verifier cgroup memory.peak: 53 MiB; memory.events: low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0 
+{"ak_name": "000b0ca4f10d77f97e3b06777eb46611d906a8a6d5e29a077d6d1efb1ec0316b8d19", "ek_ok": true, "ek_problems": [], "ek_pseudonym": "51423bdaaeba4d4098aa88de44bf300c", "ek_trust": "virtual", "event": "session_created", "session": "a81d848
+{"ak_name": "000b0ca4f10d77f97e3b06777eb46611d906a8a6d5e29a077d6d1efb1ec0316b8d19", "ek_pseudonym": "51423bdaaeba4d4098aa88de44bf300c", "event": "appraised", "evidence_sha256": "1a561fa6a7947cf4d2f3c458adc90249e62cfcbff220242a51c401a5788207
+# 2026-12-04T14:39:11Z cleanup: VM fix4-protocol stopped and /srv/tgos-lab/vms/fix4-protocol deleted; r4protocol-verifier stopped, /srv/tgos-lab/verifier-r4-protocol removed

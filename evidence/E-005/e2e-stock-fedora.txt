@@ -1,0 +1,134 @@
+Running as unit: tgos-verifier.service; invocation ID: 1cb85dfd0c1a493f9cd260bd43ec9d9d
+{"name": "tgos-dev-verifier", "version": "0.1.0", "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.", "public_key": "tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo=", "require_physical_tpm": false}
+Package "python3-pyyaml-6.0.3-6.fc45.x86_64" is already installed.
+Package "tpm2-tools-5.8-1.fc45.x86_64" is already installed.
+
+Importing OpenPGP key 0xF577861E:
+ UserID     : "Fedora (45) <fedora-45-primary@fedoraproject.org>"
+ Fingerprint: 4F50A6114CD5C6976A7F1179655A4B02F577861E
+ From       : file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64
+The key was successfully imported.
+[1/5] Verify package files              100% |   1.0 KiB/s |   3.0   B |  00m00s
+[2/5] Prepare transaction               100% | 107.0   B/s |   3.0   B |  00m00s
+[3/5] Installing python3-pycparser-0:3. 100% |   3.3 MiB/s | 695.3 KiB |  00m00s
+[4/5] Installing python3-cffi-0:2.1.1-1 100% |   9.5 MiB/s |   1.4 MiB |  00m00s
+[5/5] Installing python3-cryptography-0 100% |   2.3 MiB/s |   7.1 MiB |  00m03s
+[lab 16:50:00] deployed tgos to fc45-generic
+=========== LOCAL STATUS (in VM) ===========
+TGOS platform status (local measurements; kernel 7.2.11-300.fc45.x86_64, virt=kvm)
+  [PASS] TPM-1  TPM 2.0 present  (runtime)
+           /dev/tpm0 present=True, TPM major version=2. Genuineness is only established by remote attestation (EK certificate).
+  [PASS] MB-1   Measured boot log bound to TPM  (measured)
+           Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).
+  [PASS] MB-2   Boot chain measurements present and consistent  (measured)
+           3 boot applications measured; boot loader: grub.
+  [PASS] SB-1   UEFI Secure Boot enabled  (measured)
+           SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+  [PASS] SB-2   Boot chain verified only by well-known keys  (measured)
+           Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+  [PASS] SB-3   All enrolled MOKs are well-known  (measured)
+           1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+  [PASS] SB-4   SBAT revocation level current  (measured)
+           SbatLevel sbat,1,2024040900 (minimum 2024040900).
+  [PASS] K-1    Kernel signed with a well-known key  (measured)
+           Secure Boot on; boot via shim; kernel loaded by grub; all verifying authorities well-known: True.
+  [PASS] K-2    Kernel module signatures enforced  (measured+runtime)
+           Measured command line: lockdown=None, module.sig_enforce=None; measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).
+  [FAIL] K-3    Kernel lockdown (integrity) explicitly enabled at boot  (measured)
+           Measured command line lockdown=None; runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is only implicit (Secure Boot auto-lockdown), which EAC v2 does not accept.
+           -> Boot the 'Protected Gaming Mode' entry (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.
+  [FAIL] K-4    kexec explicitly disabled at boot  (measured)
+           Measured sysctl.kernel.kexec_load_disabled=None; runtime kernel.kexec_load_disabled=0.
+           -> Boot the 'Protected Gaming Mode' entry (adds sysctl.kernel.kexec_load_disabled=1).
+  [PASS] K-5    BPF LSM loaded and active  (runtime)
+           active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (kernel default CONFIG_LSM)
+  [FAIL] IO-1   IOMMU enabled with passthrough disabled  (measured)
+           intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive
+           -> Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).
+  [WARN] IO-2   Strict IOTLB invalidation  (measured)
+           iommu.strict=None (lazy invalidation leaves a short window for stale DMA mappings).
+           -> Add iommu.strict=1 (Protected Gaming Mode sets it).
+  [PASS] K-6    No integrity-weakening kernel parameters  (measured)
+           None of the known weakening parameters are present.
+  [PASS] K-7    SELinux enforcing  (runtime)
+           SELinux mode: enforcing.
+  [PASS] K-8    Kernel and user address space randomisation  (measured)
+           nokaslr on measured command line: False; randomize_va_space=2.
+  [WARN] K-9    Process memory access restricted  (runtime)
+           ptrace_scope=1 (<2 lets same-user processes attach); kernel pointers not restricted (kptr_restrict=0)
+           -> Protected Gaming Mode sets yama.ptrace_scope=2, kptr_restrict=1, perf_event_paranoid=3.
+  [PASS] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+  [WARN] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=None.
+           -> Select 'Protected Gaming Mode' in the boot menu to play protected games.
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+           Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+EAC Linux v2 platform requirements: NOT_MET  failing: K-3, K-4, IO-1
+  Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+=========== REMOTE ATTESTATION ===========
+Remote attestation by tgos-dev-verifier (DEVELOPMENT) — TPM trust: virtual
+  [FAIL] TPM-1  TPM 2.0 present and genuine  (tpm)
+           EK chain ok=True, AK bound=True, quote ok=False. TPM: IBM (swtpm) swtpm
+           -> Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.
+  [FAIL] MB-1   Measured boot log bound to TPM  (measured)
+           'PCR 11 (sha256) not supplied'
+           -> Boot through shim + GRUB or systemd-boot with TPM measurements enabled; do not use a boot loader that skips measurements.
+  [PASS] MB-2   Boot chain measurements present and consistent  (measured)
+           3 boot applications measured; boot loader: grub.
+  [PASS] SB-1   UEFI Secure Boot enabled  (measured)
+           SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+  [PASS] SB-2   Boot chain verified only by well-known keys  (measured)
+           Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+  [PASS] SB-3   All enrolled MOKs are well-known  (measured)
+           1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+  [PASS] SB-4   SBAT revocation level current  (measured)
+           SbatLevel sbat,1,2024040900 (minimum 2024040900).
+  [PASS] K-1    Kernel signed with a well-known key  (measured)
+           Secure Boot on; boot via shim; kernel loaded by grub; all verifying authorities well-known: True.
+  [PASS] K-2    Kernel module signatures enforced  (measured+runtime)
+           Measured command line: lockdown=None, module.sig_enforce=None; measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).
+  [FAIL] K-3    Kernel lockdown (integrity) explicitly enabled at boot  (measured)
+           Measured command line lockdown=None; runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is only implicit (Secure Boot auto-lockdown), which EAC v2 does not accept.
+           -> Boot the 'Protected Gaming Mode' entry (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.
+  [FAIL] K-4    kexec explicitly disabled at boot  (measured)
+           Measured sysctl.kernel.kexec_load_disabled=None; runtime kernel.kexec_load_disabled=0.
+           -> Boot the 'Protected Gaming Mode' entry (adds sysctl.kernel.kexec_load_disabled=1).
+  [PASS] K-5    BPF LSM loaded and active  (runtime)
+           active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (kernel default CONFIG_LSM)
+  [FAIL] IO-1   IOMMU enabled with passthrough disabled  (measured)
+           intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive
+           -> Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).
+  [WARN] IO-2   Strict IOTLB invalidation  (measured)
+           iommu.strict=None (lazy invalidation leaves a short window for stale DMA mappings).
+           -> Add iommu.strict=1 (Protected Gaming Mode sets it).
+  [PASS] K-6    No integrity-weakening kernel parameters  (measured)
+           None of the known weakening parameters are present.
+  [PASS] K-7    SELinux enforcing  (runtime)
+           SELinux mode: enforcing.
+  [PASS] K-8    Kernel and user address space randomisation  (measured)
+           nokaslr on measured command line: False; randomize_va_space=2.
+  [WARN] K-9    Process memory access restricted  (runtime)
+           ptrace_scope=1 (<2 lets same-user processes attach); kernel pointers not restricted (kptr_restrict=0)
+           -> Protected Gaming Mode sets yama.ptrace_scope=2, kptr_restrict=1, perf_event_paranoid=3.
+  [PASS] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+  [WARN] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=None.
+           -> Select 'Protected Gaming Mode' in the boot menu to play protected games.
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+           Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+  [PASS] MB-3   Running kernel matches the measured boot  (measured)
+           Runtime /proc/cmdline equals the measured kernel_cmdline.
+
+EAC Linux v2 platform requirements: NOT_MET  failing: TPM-1, MB-1, K-3, K-4, IO-1
+  Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.
+exit=1
+Dec 01 16:49:47 lab-pc python3[7257]: [verifier] listening on http://127.0.0.1:8080  (DEVELOPMENT verifier; key tYANSoGyy+nfYcof…)
+Dec 01 16:49:47 lab-pc python3[7257]: [verifier] 127.0.0.1 "GET /healthz HTTP/1.1" 200 -
+Dec 01 16:49:47 lab-pc python3[7257]: [verifier] 127.0.0.1 "GET /v1/verifier HTTP/1.1" 200 -
+Dec 01 16:50:02 lab-pc python3[7257]: [verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+Dec 01 16:50:02 lab-pc python3[7257]: [verifier] 127.0.0.1 "POST /v1/sessions/721eec8d8de6c330a572066ad991131f/evidence HTTP/1.1" 200 -

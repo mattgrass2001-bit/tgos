@@ -1,0 +1,6 @@
+# 2026-12-08T00:58:09Z full unit suite on the shared tree (PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/); my files: service.py a92adc3fb6a1e8d3, cli.py ee5a87b615da869b, tgos-status.service b3b75b48ce03d98b
+........................................................................ [ 94%]
+......................................................................   [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_vectors_core.py:129: no GRUB command line in UKI boots
+1221 passed, 1 skipped in 78.12s (0:01:18)

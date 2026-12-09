@@ -1,0 +1,410 @@
+# 2026-12-08T01:11:10Z 92 mutations on private copies of the shared tree, 5 at a time
+VB1   DV-R02          KILLED    K-6 counts initcall_blacklist= findings on protected lines only (round 4) :: 16 failed, 202 passed in 1.86s
+         tests/test_verdict_r4b.py::test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker[initcall_blacklist=kexec_core_sysctl_init]
+         tests/test_verdict_r4b.py::test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker[initcall-blacklist=kexec_core_sysctl_init]
+         tests/test_verdict_r4b.py::test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker[initcall_blacklist=acpi_cpufreq_init,kexec_core_sysctl_ini
+         ... 13 more
+VB1b  DV-R02          KILLED    K-6 counts only the initcalls known to be security-relevant off protected lines (a denylist) :: 2 failed, 216 passed in 1.90s
+         tests/test_verdict_r4b.py::test_dv_r02_security_relevant_and_unknown_initcalls_count_on_every_line[some_unknown_driver_init]
+         tests/test_verdict_r4b.py::test_dv_r02_holds_whatever_the_boot_path_interface_provides
+VB2   DV-R02          KILLED    K-4 ignores the blacklisted initcall that registers kexec_load_disabled :: 5 failed, 213 passed in 1.88s
+         tests/test_verdict_r4b.py::test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker[initcall_blacklist=kexec_core_sysctl_init]
+         tests/test_verdict_r4b.py::test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker[initcall-blacklist=kexec_core_sysctl_init]
+         tests/test_verdict_r4b.py::test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker[initcall_blacklist=acpi_cpufreq_init,kexec_core_sysctl_ini
+         ... 2 more
+VB3   DV-R02          KILLED    IO-1 ignores words that keep the IOMMU from starting :: 3 failed, 215 passed in 1.90s
+         tests/test_verdict_r4b.py::test_dv_r02_io1_fails_when_the_line_keeps_the_iommu_from_starting[initcall_blacklist=pci_iommu_init-skips pci_iommu_init]
+         tests/test_verdict_r4b.py::test_dv_r02_io1_fails_when_the_line_keeps_the_iommu_from_starting[acpi=off-starts no IOMMU]
+         tests/test_verdict_r4b.py::test_dv_r02_io1_fails_when_the_line_keeps_the_iommu_from_starting[acpi=off acpi=strict-starts no IOMMU]
+VB4   DV-R02          KILLED    remediations name the normalised, not the written, parameter :: 1 failed, 336 passed in 2.22s
+         tests/test_verdict_r4b.py::test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker[initcall-blacklist=kexec_core_sysctl_init]
+VB5   DV-R04          KILLED    PID 1 option words not counted on protected lines (round 4) :: 16 failed, 202 passed in 1.83s
+         tests/test_verdict_r4b.py::test_dv_r04_pid1_words_on_the_genuine_protected_line_are_not_met[--unit x]
+         tests/test_verdict_r4b.py::test_dv_r04_pid1_words_on_the_genuine_protected_line_are_not_met[--confirm-spawn]
+         tests/test_verdict_r4b.py::test_dv_r04_pid1_words_on_the_genuine_protected_line_are_not_met[--crash-shell]
+         ... 13 more
+VB6   DV-R04          KILLED    words after a bare '--' not counted as PID 1 options :: 1 failed, 217 passed in 1.84s
+         tests/test_verdict_r4b.py::test_dv_r04_words_after_a_bare_double_dash_reach_init_too
+VB7   DV-R04          KILLED    container=/CREDENTIALS_DIRECTORY= not counted :: 5 failed, 213 passed in 1.85s
+         tests/test_verdict_r4b.py::test_dv_r04_pid1_words_on_the_genuine_protected_line_are_not_met[container=x]
+         tests/test_verdict_r4b.py::test_dv_r04_init_environment_words_that_steer_systemd_count_on_a_protected_line[container=x]
+         tests/test_verdict_r4b.py::test_dv_r04_init_environment_words_that_steer_systemd_count_on_a_protected_line[container=lxc]
+         ... 2 more
+VB7b  DV-R04          KILLED    PID 1 option words counted on every line (false fails off TGOS) :: 3 failed, 215 passed in 1.82s
+         tests/test_verdict_r4b.py::test_dv_r04_init_words_are_not_judged_off_protected_lines[--unit x]
+         tests/test_verdict_r4b.py::test_dv_r04_init_words_are_not_judged_off_protected_lines[--confirm-spawn]
+         tests/test_verdict_r4b.py::test_dv_r04_init_words_are_not_judged_off_protected_lines[container=x]
+VB8   DV-R04b         KILLED    mitigations= matched by the exact value 'off' (round 4) :: 3 failed, 215 passed in 1.89s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[mitigations=off,]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[mitigations=offline]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_on_the_genuine_protected_line_are_not_met[mitigations=off,]
+VB9   DV-R04b         KILLED    mitigations= attack-vector opt-outs ignored :: 4 failed, 214 passed in 1.84s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[mitigations=auto,no_user_kernel]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[mitigations=auto,nosmt,no_guest_host,no_guest_guest]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[mitigations=,no_cross_thread]
+         ... 1 more
+VB10  DV-R04b         KILLED    per-mitigation =off switches ignored :: 15 failed, 203 passed in 1.88s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[spectre_bhi=off]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[l1tf=off]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[mds=off]
+         ... 12 more
+VB11  DV-R04b         KILLED    values the kernel reports as partly vulnerable ignored :: 8 failed, 210 passed in 1.82s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[spectre_v2=retpoline,lfence]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[spectre_v2=retpoline,amd]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[spectre_bhi=vmexit]
+         ... 5 more
+VB12  DV-R04b         KILLED    nopti / nospectre_* / nospec_store_bypass_disable ignored :: 2 failed, 216 passed in 1.83s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[nospectre_v1]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[nopti=1]
+VB13  DV-R04b         KILLED    ibt=, kvm.nx_huge_pages=, kvm_intel.vmentry_l1d_flush= ignored :: 4 failed, 214 passed in 1.85s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[ibt=off]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[ibt=warn]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[kvm.nx_huge_pages=off]
+         ... 1 more
+VB14  DV-R04b         KILLED    x86 word parser not modelled for nopti, spectre_v2= ... in quotes :: 1 failed, 217 passed in 1.94s
+         tests/test_verdict_r4b.py::test_dv_r04b_x86_word_parser_sees_switches_inside_quotes
+VB15  DV-R04b         KILLED    noefi not counted :: 2 failed, 216 passed in 1.91s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[noefi]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_on_the_genuine_protected_line_are_not_met[noefi]
+VB16  DV-R04b         KILLED    user-space ASLR switches not counted :: 7 failed, 211 passed in 1.90s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[norandmaps]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[norandmaps=0]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[sysctl.kernel.randomize_va_space=0]
+         ... 4 more
+VB16b DV-R04b         KILLED    K-8 does not report the measured ASLR switches :: 1 failed, 217 passed in 1.89s
+         tests/test_verdict_r4b.py::test_dv_r04b_k8_reports_measured_user_space_aslr_switches
+VB16c DV-R04b         KILLED    randomize_va_space=1 accepted (only 0 counted) :: 1 failed, 217 passed in 1.90s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[sysctl.kernel.randomize_va_space=1]
+VB17  DV-R04b         KILLED    K-6 judges only the LAST value of a parameter (round 4) :: 7 failed, 211 passed in 1.91s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_on_the_genuine_protected_line_are_not_met[rodata=off rodata=x]
+         tests/test_verdict_r4b.py::test_dv_r04b_a_later_value_the_parser_rejects_does_not_hide_an_earlier_one[rodata=off rodata=x-rodata=off]
+         tests/test_verdict_r4b.py::test_dv_r04b_a_later_value_the_parser_rejects_does_not_hide_an_earlier_one[rodata=off rodata=full-rodata=off]
+         ... 4 more
+VB18  DV-R04b         KILLED    efi=no_disable_early_pci_dma,disable_early_pci_dma accepted (round 4) :: 2 failed, 216 passed in 2.02s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_on_the_genuine_protected_line_are_not_met[efi=no_disable_early_pci_dma,disable_early_pci_dma]
+         tests/test_verdict_r4b.py::test_dv_r04b_a_later_value_the_parser_rejects_does_not_hide_an_earlier_one[efi=no_disable_early_pci_dma,disable_early_pci_dma-efi=no_disable_ea
+VB19  DV-R04b         KILLED    nointremap / intremap=off not counted :: 3 failed, 215 passed in 1.96s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[nointremap]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[intremap=off]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[intremap=no_x2apic_optout,nosid]
+VB20  DV-R02/R04b     KILLED    acpi=off not seen :: 3 failed, 215 passed in 1.91s
+         tests/test_verdict_r4b.py::test_dv_r02_io1_fails_when_the_line_keeps_the_iommu_from_starting[acpi=off-starts no IOMMU]
+         tests/test_verdict_r4b.py::test_dv_r02_io1_fails_when_the_line_keeps_the_iommu_from_starting[acpi=off acpi=strict-starts no IOMMU]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[acpi=off]
+VB21  DV-R04b         KILLED    setcpuid=, noxsave, noxsaves, ohci1394_dma= not counted :: 4 failed, 214 passed in 1.89s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[setcpuid=ibrs_enhanced]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[noxsave]
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[noxsaves]
+         ... 1 more
+VB22  DV-R04b         KILLED    debug_core.* not counted :: 1 failed, 217 passed in 1.91s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[debug_core.kgdb_use_con=1]
+VB23  DV-R04b         KILLED    retbleed= read as one value instead of a comma list :: 1 failed, 217 passed in 1.93s
+         tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[retbleed=auto,off]
+VB24  DV-R05          KILLED    holder records used as they come (round 4: unhashable pid raises) :: 7 failed, 211 passed in 1.98s
+         tests/test_verdict_r4b.py::test_dv_r05_malformed_holder_records_give_a_result[hard0-live0-fail-467:plymouthd]
+         tests/test_verdict_r4b.py::test_dv_r05_malformed_holder_records_give_a_result[hard1-live1-fail-?:plymouthd (malformed holder record)]
+         tests/test_verdict_r4b.py::test_dv_r05_malformed_holder_records_give_a_result[hard2-live2-fail-malformed holder record]
+         ... 4 more
+VB25  DV-R05          KILLED    a malformed recorded holder is ignored :: 4 failed, 214 passed in 1.94s
+         tests/test_verdict_r4b.py::test_dv_r05_malformed_holder_records_give_a_result[hard5-live5-unknown-a malformed holder record]
+         tests/test_verdict_r4b.py::test_dv_r05_malformed_holder_records_give_a_result[hard6-live6-unknown-a malformed holder record]
+         tests/test_verdict_r4b.py::test_dv_r05_malformed_holder_records_give_a_result[hard7-live7-unknown-a malformed holder record]
+         ... 1 more
+VB26  DV-R05          KILLED    runtime lockdown of any JSON type used as it comes :: 4 failed, 214 passed in 1.97s
+         tests/test_verdict_r4b.py::test_dv_r05_no_runtime_field_of_any_json_type_crashes_the_evaluation[remote]
+         tests/test_verdict_r4b.py::test_dv_r05_no_runtime_field_of_any_json_type_crashes_the_evaluation[local]
+         tests/test_verdict_r4b.py::test_dv_r05_an_unreadable_running_state_fails_its_check[lockdown-junk0-K-3]
+         ... 1 more
+VB27  DV-R05          KILLED    taint mask of any JSON type used as it comes :: 5 failed, 213 passed in 1.91s
+         tests/test_verdict_r4b.py::test_dv_r05_no_runtime_field_of_any_json_type_crashes_the_evaluation[remote]
+         tests/test_verdict_r4b.py::test_dv_r05_no_runtime_field_of_any_json_type_crashes_the_evaluation[local]
+         tests/test_verdict_r4b.py::test_dv_r05_an_unreadable_running_state_fails_its_check[tainted-0-K-2]
+         ... 2 more
+VB27b DV-R05          KILLED    a taint mask that is no integer passes :: 3 failed, 215 passed in 1.95s
+         tests/test_verdict_r4b.py::test_dv_r05_an_unreadable_running_state_fails_its_check[tainted-0-K-2]
+         tests/test_verdict_r4b.py::test_dv_r05_an_unreadable_running_state_fails_its_check[tainted-junk3-K-2]
+         tests/test_verdict_r4b.py::test_dv_r05_an_unreadable_running_state_fails_its_check[tainted-1.5-K-2]
+VB28  DV-R05          KILLED    cpu_flags of any JSON type used as they come :: 2 failed, 216 passed in 2.00s
+         tests/test_verdict_r4b.py::test_dv_r05_no_runtime_field_of_any_json_type_crashes_the_evaluation[remote]
+         tests/test_verdict_r4b.py::test_dv_r05_no_runtime_field_of_any_json_type_crashes_the_evaluation[local]
+VB29  DV-R05          KILLED    a unit record without mask_files passes PM-2 :: 2 failed, 216 passed in 1.90s
+         tests/test_verdict_r4b.py::test_dv_r05_no_pm2_fact_of_any_json_type_crashes_or_passes_by_junk[remote]
+         tests/test_verdict_r4b.py::test_dv_r05_no_pm2_fact_of_any_json_type_crashes_or_passes_by_junk[local]
+VB30  DV-R05          KILLED    deeply nested result file aborts tgos status :: 1 failed, 217 passed in 1.92s
+         tests/test_verdict_r4b.py::test_dv_r05_deeply_nested_result_files_do_not_abort_tgos_status
+VB31  DV-R08          KILLED    the iGPU exemption applies whatever force_isolation says (round 4) :: 6 failed, 331 passed in 2.28s
+         tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[7.3.5-ogc3.1.fc45.x86_64-False-local]
+         tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[7.3.5-ogc3.1.fc45.x86_64-False-remote]
+         tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[6.17.9-300.fc43.x86_64-False-local]
+         ... 3 more
+VB32  DV-R08          KILLED    the brief read literally: never with force_isolation, also on Linux 7.4+ :: 6 failed, 331 passed in 2.27s
+         tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[7.4.0-200.fc45.x86_64-True-local]
+         tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[7.4.0-200.fc45.x86_64-True-remote]
+         tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[7.10.1-True-local]
+         ... 3 more
+VB33  DV-R08          KILLED    amd_iommu=force_isolation on the line not noticed :: 12 failed, 325 passed in 2.27s
+         tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[7.3.5-ogc3.1.fc45.x86_64-False-local]
+         tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[7.3.5-ogc3.1.fc45.x86_64-False-remote]
+         tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[6.17.9-300.fc43.x86_64-False-local]
+         ... 9 more
+VB34  P-MM            KILLED    MB-2/K-1 name the second PCR 4 application as GRUB (round 4) :: 1 failed, 217 passed in 1.91s
+         tests/test_verdict_r4b.py::test_p_mm_a_mokmanager_boot_names_grub_and_mokmanager_in_their_places
+VB35  FF3-6           KILLED    MB-2's old prefix :: 4 failed, 214 passed in 1.88s
+         tests/test_verdict_r4b.py::test_ff3_6_mb2_does_not_frame_firmware_applications_before_shim_as_post_boot_extension[setup/boot-menu application (UiApp) before 'Calling']
+         tests/test_verdict_r4b.py::test_ff3_6_mb2_does_not_frame_firmware_applications_before_shim_as_post_boot_extension[boot option that ran and returned, then TGOS]
+         tests/test_verdict_r4b.py::test_ff3_6_mb2_does_not_frame_an_unlisted_mokmanager_as_post_boot_extension
+         ... 1 more
+VB36  FF3-8           KILLED    SB-2 does not disclose SPDM device authorities (round 4) :: 2 failed, 216 passed in 1.86s
+         tests/test_verdict_r4b.py::test_ff3_8_sb2_warns_about_spdm_device_authorities_and_the_verdict_stays
+         tests/test_verdict_r4b.py::test_ff3_8_sb2_discloses_them_even_if_the_warning_function_is_missing_or_fails
+VB37  FF3-8           KILLED    no disclosure if measured.device_authority_warning() is missing or fails :: 1 failed, 217 passed in 1.80s
+         tests/test_verdict_r4b.py::test_ff3_8_sb2_discloses_them_even_if_the_warning_function_is_missing_or_fails
+VB38  DV-R01          KILLED    PM-2 PASS says 'every measured sysctl.* value is in force' again :: 1 failed, 217 passed in 1.83s
+         tests/test_verdict_r4b.py::test_dv_r01_pm2_pass_says_as_measured_and_points_to_k9
+V16   P-MUT           KILLED    K-9 does not require dmesg_restrict (round-4 survivor) :: 1 failed, 217 passed in 1.90s
+         tests/test_verdict_r4b.py::test_p_mut_v16_k9_requires_dmesg_restrict_apart_from_drift
+V23   P-MUT           KILLED    MB-2/K-1 ignore measured.boot_problem_remediation() (round-4 survivor) :: 5 failed, 213 passed in 1.83s
+         tests/test_verdict_r4b.py::test_ff3_6_mb2_does_not_frame_firmware_applications_before_shim_as_post_boot_extension[setup/boot-menu application (UiApp) before 'Calling']
+         tests/test_verdict_r4b.py::test_ff3_6_mb2_does_not_frame_firmware_applications_before_shim_as_post_boot_extension[boot option that ran and returned, then TGOS]
+         tests/test_verdict_r4b.py::test_ff3_6_mb2_does_not_frame_an_unlisted_mokmanager_as_post_boot_extension
+         ... 2 more
+V24   P-MUT           KILLED    K-6 passes without a measured command line (round-4 survivor) :: 1 failed, 217 passed in 1.93s
+         tests/test_verdict_r4b.py::test_p_mut_v24_k6_is_unknown_without_a_measured_command_line
+V29   P-MUT           KILLED    the hardening file need not report the lock active (round-4 survivor) :: 7 failed, 211 passed in 1.80s
+         tests/test_verdict_r4b.py::test_dv_r05_no_pm2_fact_of_any_json_type_crashes_or_passes_by_junk[remote]
+         tests/test_verdict_r4b.py::test_dv_r05_no_pm2_fact_of_any_json_type_crashes_or_passes_by_junk[local]
+         tests/test_verdict_r4b.py::test_p_mut_v29_pm2_requires_the_iommu_type_lock_to_be_reported_active[lock0]
+         ... 4 more
+BB1   M1              KILLED    MokPolicy after MokListTrusted rejected (round 4) :: 7 failed, 41 passed in 0.62s
+         tests/test_bootpath_r4b.py::test_m1_genuine_mokpolicy_boot_is_accepted
+         tests/test_bootpath_r4b.py::test_m1_protected_boot_with_mokpolicy_keeps_its_verdict[0]
+         tests/test_bootpath_r4b.py::test_m1_protected_boot_with_mokpolicy_keeps_its_verdict[1]
+         ... 4 more
+BB2   M1              KILLED    MokPolicy accepted whatever shim build ran :: 3 failed, 45 passed in 0.62s
+         tests/test_bootpath_r4b.py::test_m1_only_a_shim_build_that_logs_mokpolicy_there_may_log_it[None]
+         tests/test_bootpath_r4b.py::test_m1_only_a_shim_build_that_logs_mokpolicy_there_may_log_it[order1]
+         tests/test_bootpath_r4b.py::test_m1_only_a_shim_build_that_logs_mokpolicy_there_may_log_it[order2]
+BB3   M1              KILLED    any MokPolicy value accepted :: 2 failed, 46 passed in 0.62s
+         tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[undefined policy bit]
+         tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[two-byte value (shim ignores it)]
+BB4   M1              KILLED    the label of the event after MokListTrusted not checked :: 2 failed, 46 passed in 0.64s
+         tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[another name for the same digest]
+         tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[second MokListTrusted]
+BB5   M1              KILLED    MokSBState placed by its (unbound) PCR 14 label only :: 1 failed, 47 passed in 0.65s
+         tests/test_bootpath_r4b.py::test_m1_disabled_image_validation_cannot_hide_behind_mokpolicy
+BB6   M1              KILLED    MokPolicy accepted in place of MokListTrusted :: 1 failed, 47 passed in 0.68s
+         tests/test_bootpath_r4b.py::test_m1_mokpolicy_in_place_of_moklisttrusted_is_rejected_and_explained
+BB7   M1              KILLED    events after MokPolicy accepted :: 2 failed, 46 passed in 0.66s
+         tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[MokPolicy twice]
+         tests/test_bootpath_r4b.py::test_m1_anything_else_in_pcr14_stays_rejected[an extension after MokPolicy]
+BB8   M1              KILLED    pcr14_log of the allowlist not validated :: 5 failed, 43 passed in 0.70s
+         tests/test_bootpath_r4b.py::test_m1_malformed_log_orders_are_rejected_by_the_loader[MokList]
+         tests/test_bootpath_r4b.py::test_m1_malformed_log_orders_are_rejected_by_the_loader[bad1]
+         tests/test_bootpath_r4b.py::test_m1_malformed_log_orders_are_rejected_by_the_loader[bad2]
+         ... 2 more
+BB9   M1              KILLED    two log orders for one shim build accepted :: 1 failed, 47 passed in 0.63s
+         tests/test_bootpath_r4b.py::test_m1_conflicting_log_orders_and_changed_binaries_are_noticed
+BB9b  M1              KILLED    a log order recorded for the second listing of a build only is lost :: 1 failed, 47 passed in 0.66s
+         tests/test_bootpath_r4b.py::test_m1_conflicting_log_orders_and_changed_binaries_are_noticed
+BB10  DV-R02 support  KILLED    initcalls IMA depends on not known (round 4) :: 8 failed, 258 passed in 2.32s
+         tests/test_bootpath_r4b.py::test_dvr02_initcalls_ima_needs_make_the_seal_fabricable_on_every_line[crypto_sha256_mod_init]
+         tests/test_bootpath_r4b.py::test_dvr02_initcalls_ima_needs_make_the_seal_fabricable_on_every_line[crypto_sha1_mod_init]
+         tests/test_bootpath_r4b.py::test_dvr02_initcalls_ima_needs_make_the_seal_fabricable_on_every_line[ecdh_init]
+         ... 5 more
+BB11  DV-R02 support  KILLED    only name fragments, no table of security-relevant initcalls (round 4) :: 5 failed, 261 passed in 2.41s
+         tests/test_bootpath_r4b.py::test_dvr02_every_measured_sysctl_has_its_registering_initcall
+         tests/test_bootpath_r4b.py::test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified[drivers/iommu and pci-dma (EAC-5)]
+         tests/test_bootpath_r4b.py::test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified[BPF (EAC-8)]
+         ... 2 more
+BB12  DV-R02 support  KILLED    the AF_ALG mitigations are not harmless :: 3 failed, 45 passed in 0.59s
+         tests/test_bootpath_r4b.py::test_dvr02_the_copy_fail_mitigations_are_harmless_on_every_line[algif_aead_init]
+         tests/test_bootpath_r4b.py::test_dvr02_the_copy_fail_mitigations_are_harmless_on_every_line[af_alg_init]
+         tests/test_bootpath_r4b.py::test_dvr02_the_copy_fail_mitigations_are_harmless_on_every_line[crypto_authenc_esn_module_init]
+BB13  DV-R02 support  KILLED    printk_late_init listed as harmless :: 3 failed, 263 passed in 2.32s
+         tests/test_bootpath_r4b.py::test_dvr02_every_measured_sysctl_has_its_registering_initcall
+         tests/test_bootpath_r4b.py::test_dvr02_the_tables_name_real_initcalls_only
+         tests/test_verdict_r4b.py::test_dv_r02_security_relevant_and_unknown_initcalls_count_on_every_line[printk_late_init]
+BB14  long line       SURVIVED  no bound on the judged line :: ..........................................FF
+BB15  long line       KILLED    the judged line ends before the kernel's 2047 bytes :: 1 failed, 47 passed in 0.62s
+         tests/test_bootpath_r4b.py::test_dvr02_every_word_the_kernel_keeps_is_judged
+BB16  DV-R02 support  KILLED    blocked_sysctls() answers nothing :: 1 failed, 265 passed in 2.45s
+         tests/test_bootpath_r4b.py::test_dvr02_every_measured_sysctl_has_its_registering_initcall
+BB17  M1              KILLED    no remediation for a rejected MokPolicy :: 1 failed, 47 passed in 0.66s
+         tests/test_bootpath_r4b.py::test_m1_mokpolicy_in_place_of_moklisttrusted_is_rejected_and_explained
+BB18  IMA mem         KILLED    IMA entries without slots :: 1 failed, 47 passed in 0.62s
+         tests/test_bootpath_r4b.py::test_parsed_ima_entries_are_compact_and_say_the_same
+BB19  IMA mem         KILLED    one template-name object per entry :: 1 failed, 47 passed in 0.62s
+         tests/test_bootpath_r4b.py::test_parsed_ima_entries_are_compact_and_say_the_same
+BB20  IMA mem         KILLED    legacy entries split out of the zero-padded hash input :: 1 failed, 47 passed in 0.65s
+         tests/test_bootpath_r4b.py::test_legacy_ima_entries_keep_their_fields
+BB21  DV-R02 support  KILLED    a mixed list reports the worst kind only (round 4) :: 1 failed, 47 passed in 0.70s
+         tests/test_bootpath_r4b.py::test_dvr02_mixed_lists_report_every_kind_and_harmless_ones_stay_harmless
+PB1   DS-1            KILLED    round-4 token regex (an unterminated string fails at every quote) :: 3 failed, 14 passed in 57.38s
+         tests/test_round4b_protocol.py::test_ds1_crafted_bodies_at_the_endpoint_limits_are_refused_in_linear_time
+         tests/test_round4b_protocol.py::test_ds1_prescan_agrees_with_an_independent_byte_state_machine
+         tests/test_round4b_protocol.py::test_ds1_one_crafted_session_request_no_longer_freezes_the_verifier
+PB2   DS-1            KILLED    token regex without re.DOTALL :: 2 failed, 15 passed in 47.81s
+         tests/test_round4b_protocol.py::test_ds1_crafted_bodies_at_the_endpoint_limits_are_refused_in_linear_time
+         tests/test_round4b_protocol.py::test_ds1_prescan_agrees_with_an_independent_byte_state_machine
+PB2b  DS-1            KILLED    token regex that skips a string's last backslash at the end of the body :: 1 failed, 16 passed in 7.88s
+         tests/test_round4b_protocol.py::test_ds1_prescan_agrees_with_an_independent_byte_state_machine
+PB3   P-SESS          KILLED    no per-address session limit (round 4) :: 5 failed, 12 passed in 7.55s
+         tests/test_round4b_protocol.py::test_a_local_client_cannot_multiply_its_limits_with_loopback_addresses
+         tests/test_round4b_protocol.py::test_one_client_address_can_no_longer_fill_the_session_table
+         tests/test_round4b_protocol.py::test_honest_attesters_behind_one_address_keep_working
+         ... 2 more
+PB4   P-SESS          KILLED    the HTTP handler does not pass the client address :: 3 failed, 14 passed in 8.09s
+         tests/test_round4b_protocol.py::test_a_local_client_cannot_multiply_its_limits_with_loopback_addresses
+         tests/test_round4b_protocol.py::test_the_per_client_session_limit_over_http
+         tests/test_round4b_protocol.py::test_the_real_agent_behind_an_address_at_its_session_limit
+PB5   P-SESS          KILLED    each loopback address counts as its own client :: 2 failed, 15 passed in 8.08s
+         tests/test_round4b_protocol.py::test_client_key_counts_the_addresses_one_client_can_choose_as_one
+         tests/test_round4b_protocol.py::test_a_local_client_cannot_multiply_its_limits_with_loopback_addresses
+PB6   P-SESS          KILLED    no per-address connection limit (round 4) :: 4 failed, 13 passed in 7.98s
+         tests/test_round4b_protocol.py::test_one_client_address_cannot_take_every_connection_slot
+         tests/test_round4b_protocol.py::test_a_burst_from_one_address_waits_for_its_turn
+         tests/test_round4b_protocol.py::test_serve_bounds_the_threads_in_total_and_per_address
+         ... 1 more
+PB7   P-SESS          KILLED    a connection over the address's limit is refused at once instead of waiting :: 2 failed, 15 passed in 7.78s
+         tests/test_round4b_protocol.py::test_one_client_address_cannot_take_every_connection_slot
+         tests/test_round4b_protocol.py::test_a_burst_from_one_address_waits_for_its_turn
+PB8   P-SESS          KILLED    no thread limit per address :: 1 failed, 16 passed in 7.25s
+         tests/test_round4b_protocol.py::test_serve_bounds_the_threads_in_total_and_per_address
+PB8b  P-SESS          KILLED    the accept loop ignores the thread limit per address :: 1 failed, 16 passed in 17.07s
+         tests/test_round4b_protocol.py::test_a_connection_flood_from_one_address_leaves_threads_for_the_others
+PB9   P-SESS          KILLED    fixed CLI defaults: off when a global limit is lowered :: 1 failed, 16 passed in 7.55s
+         tests/test_round4b_protocol.py::test_verifier_cli_passes_the_per_client_limits
+PB10  PROTO-1 memory  KILLED    freed bodies stay in glibc's arenas (round 4) :: 1 failed, 16 passed in 16.53s
+         tests/test_round4b_protocol.py::test_the_memory_of_freed_request_bodies_goes_back_to_the_kernel
+PB11  P-SESS          KILLED    503 instead of 429 for an address at its own limit :: 3 failed, 14 passed in 7.09s
+         tests/test_round4b_protocol.py::test_a_local_client_cannot_multiply_its_limits_with_loopback_addresses
+         tests/test_round4b_protocol.py::test_the_per_client_session_limit_over_http
+         tests/test_round4b_protocol.py::test_the_real_agent_behind_an_address_at_its_session_limit
+PB12  P-SESS          KILLED    the address's limit is checked only after the body was read and parsed :: 1 failed, 16 passed in 7.50s
+         tests/test_round4b_protocol.py::test_the_per_client_session_limit_over_http
+PB13  P-SESS          KILLED    every IPv6 address counts as its own client :: 1 failed, 16 passed in 7.44s
+         tests/test_round4b_protocol.py::test_client_key_counts_the_addresses_one_client_can_choose_as_one
+PB14  P-SESS          KILLED    the address's connection slot is not given back :: 3 failed, 14 passed in 45.83s
+         tests/test_round4b_protocol.py::test_one_client_address_cannot_take_every_connection_slot
+         tests/test_round4b_protocol.py::test_a_burst_from_one_address_waits_for_its_turn
+         tests/test_round4b_protocol.py::test_the_memory_of_freed_request_bodies_goes_back_to_the_kernel
+PB15  P-SESS          KILLED    a waiting address blocks for holders of other addresses too :: 3 failed, 14 passed in 37.18s
+         tests/test_round4b_protocol.py::test_client_slots_bound_one_address_and_let_it_wait_for_itself_only
+         tests/test_round4b_protocol.py::test_one_client_address_cannot_take_every_connection_slot
+         tests/test_round4b_protocol.py::test_a_connection_flood_from_one_address_leaves_threads_for_the_others
+PB16  P-SESS          KILLED    per-client limits at the global limits are not switched off (reverse proxy) :: 3 failed, 14 passed in 7.09s
+         tests/test_round4b_protocol.py::test_per_client_limits_at_the_global_limits_are_off
+         tests/test_round4b_protocol.py::test_serve_bounds_the_threads_in_total_and_per_address
+         tests/test_round4b_protocol.py::test_verifier_cli_passes_the_per_client_limits
+DP1   DV-R07          KILLED    boot snapshot not ordered after the splash (round 4) :: 1 failed, 8 passed in 0.37s
+         tests/test_dashboard_packaging.py::test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth
+DP2   DV-R07          KILLED    only plymouth-quit-wait.service (void when that unit is masked) :: 1 failed, 8 passed in 0.26s
+         tests/test_dashboard_packaging.py::test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth
+DP3   DV-R07          KILLED    a Wants= on plymouth :: 1 failed, 8 passed in 0.25s
+         tests/test_dashboard_packaging.py::test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth
+DP4   DV-R07          KILLED    Before= a unit the end of the splash waits for :: 1 failed, 8 passed in 0.25s
+         tests/test_dashboard_packaging.py::test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth
+IR1   DS-2            ANCHOR 0x in tests/test_image_runtime.py the suite's loader no longer suppresses bytecode :: 
+# not killed or anchor problems: 2
+
+# new test functions and the mutations that make them fail
+test_verdict_r4b.py        test_dv_r02_control_without_the_marker_the_line_is_judged_like_any_distribution                      -- NONE (control/guard?)
+test_verdict_r4b.py        test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker                 VB1, VB2, VB4
+test_verdict_r4b.py        test_dv_r02_local_status_with_the_kexec_sysctl_absent                                                VB1, VB2
+test_verdict_r4b.py        test_dv_r02_security_relevant_and_unknown_initcalls_count_on_every_line                              BB13, VB1, VB1b
+test_verdict_r4b.py        test_dv_r02_harmless_initcalls_still_pass                                                            -- NONE (control/guard?)
+test_verdict_r4b.py        test_dv_r02_io1_fails_when_the_line_keeps_the_iommu_from_starting                                    VB1, VB20, VB3
+test_verdict_r4b.py        test_dv_r02_holds_whatever_the_boot_path_interface_provides                                          VB1, VB1b, VB2
+test_verdict_r4b.py        test_dv_r04_pid1_words_on_the_genuine_protected_line_are_not_met                                     VB5, VB7
+test_verdict_r4b.py        test_dv_r04_every_option_word_for_pid1_counts_on_a_protected_line                                    VB5
+test_verdict_r4b.py        test_dv_r04_init_environment_words_that_steer_systemd_count_on_a_protected_line                      VB7
+test_verdict_r4b.py        test_dv_r04_init_words_are_not_judged_off_protected_lines                                            VB7b
+test_verdict_r4b.py        test_dv_r04_words_the_kernel_does_not_hand_to_init_are_not_counted                                   -- NONE (control/guard?)
+test_verdict_r4b.py        test_dv_r04_words_after_a_bare_double_dash_reach_init_too                                            VB5, VB6
+test_verdict_r4b.py        test_dv_r04b_equivalents_count_on_every_line                                                         VB10, VB11, VB12, VB13, VB15, VB16, VB16c, VB19, VB20, VB21, VB22, VB23, VB8, VB9
+test_verdict_r4b.py        test_dv_r04b_equivalents_on_the_genuine_protected_line_are_not_met                                   VB15, VB16, VB17, VB18, VB8
+test_verdict_r4b.py        test_dv_r04b_a_later_value_the_parser_rejects_does_not_hide_an_earlier_one                           VB17, VB18
+test_verdict_r4b.py        test_dv_r04b_x86_word_parser_sees_switches_inside_quotes                                             VB14
+test_verdict_r4b.py        test_dv_r04b_honest_values_do_not_count                                                              -- NONE (control/guard?)
+test_verdict_r4b.py        test_dv_r04b_bazzites_own_kernel_parameters_stay_clean                                               -- NONE (control/guard?)
+test_verdict_r4b.py        test_dv_r04b_k8_reports_measured_user_space_aslr_switches                                            VB16b
+test_verdict_r4b.py        test_dv_r05_malformed_holder_records_give_a_result                                                   VB24, VB25
+test_verdict_r4b.py        test_dv_r05_a_malformed_record_in_the_result_file_fails_locally                                      VB24, VB25
+test_verdict_r4b.py        test_dv_r05_no_runtime_field_of_any_json_type_crashes_the_evaluation                                 VB26, VB27, VB28
+test_verdict_r4b.py        test_dv_r05_an_unreadable_running_state_fails_its_check                                              VB26, VB27, VB27b
+test_verdict_r4b.py        test_dv_r05_no_pm2_fact_of_any_json_type_crashes_or_passes_by_junk                                   V29, VB29
+test_verdict_r4b.py        test_dv_r05_deeply_nested_result_files_do_not_abort_tgos_status                                      VB30
+test_verdict_r4b.py        test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel                                    VB31, VB32, VB33
+test_verdict_r4b.py        test_dv_r08_without_force_isolation_the_exemption_stays_and_names_the_real_mechanism                 -- NONE (control/guard?)
+test_verdict_r4b.py        test_dv_r08_other_identity_groups_never_become_exempt_on_newer_kernels                               -- NONE (control/guard?)
+test_verdict_r4b.py        test_p_mm_a_mokmanager_boot_names_grub_and_mokmanager_in_their_places                                VB34
+test_verdict_r4b.py        test_p_mm_an_ordinary_boot_names_shim_grub_and_kernel                                                -- NONE (control/guard?)
+test_verdict_r4b.py        test_ff3_6_mb2_does_not_frame_firmware_applications_before_shim_as_post_boot_extension               V23, VB35
+test_verdict_r4b.py        test_ff3_6_mb2_does_not_frame_an_unlisted_mokmanager_as_post_boot_extension                          V23, VB35
+test_verdict_r4b.py        test_ff3_6_mb2_does_not_frame_a_rollback_as_post_boot_extension                                      V23, VB35
+test_verdict_r4b.py        test_ff3_8_sb2_warns_about_spdm_device_authorities_and_the_verdict_stays                             VB36
+test_verdict_r4b.py        test_ff3_8_sb2_discloses_them_even_if_the_warning_function_is_missing_or_fails                       VB36, VB37
+test_verdict_r4b.py        test_dv_r01_pm2_pass_says_as_measured_and_points_to_k9                                               VB38
+test_verdict_r4b.py        test_p_mut_v16_k9_requires_dmesg_restrict_apart_from_drift                                           V16
+test_verdict_r4b.py        test_p_mut_v23_mb2_and_k1_use_the_boot_path_remediation                                              V23
+test_verdict_r4b.py        test_p_mut_v24_k6_is_unknown_without_a_measured_command_line                                         V24
+test_verdict_r4b.py        test_p_mut_v29_pm2_requires_the_iommu_type_lock_to_be_reported_active                                V29
+test_bootpath_r4b.py       test_m1_genuine_mokpolicy_boot_is_accepted                                                           BB1
+test_bootpath_r4b.py       test_m1_protected_boot_with_mokpolicy_keeps_its_verdict                                              BB1
+test_bootpath_r4b.py       test_m1_genuine_zero_policy_is_accepted                                                              BB1
+test_bootpath_r4b.py       test_m1_anything_else_in_pcr14_stays_rejected                                                        BB3, BB4, BB7
+test_bootpath_r4b.py       test_m1_only_a_shim_build_that_logs_mokpolicy_there_may_log_it                                       BB1, BB2
+test_bootpath_r4b.py       test_m1_disabled_image_validation_cannot_hide_behind_mokpolicy                                       BB5
+test_bootpath_r4b.py       test_m1_mokpolicy_in_place_of_moklisttrusted_is_rejected_and_explained                               BB17, BB6
+test_bootpath_r4b.py       test_m1_the_log_order_is_read_from_the_shim_binary                                                   -- NONE (control/guard?)
+test_bootpath_r4b.py       test_m1_malformed_log_orders_are_rejected_by_the_loader                                              BB8
+test_bootpath_r4b.py       test_m1_conflicting_log_orders_and_changed_binaries_are_noticed                                      BB9, BB9b
+test_bootpath_r4b.py       test_dvr02_every_measured_sysctl_has_its_registering_initcall                                        BB11, BB13, BB16
+test_bootpath_r4b.py       test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified                                  BB11
+test_bootpath_r4b.py       test_dvr02_the_tables_name_real_initcalls_only                                                       BB13
+test_bootpath_r4b.py       test_dvr02_initcalls_ima_needs_make_the_seal_fabricable_on_every_line                                BB10
+test_bootpath_r4b.py       test_dvr02_the_copy_fail_mitigations_are_harmless_on_every_line                                      BB10, BB12
+test_bootpath_r4b.py       test_dvr02_mixed_lists_report_every_kind_and_harmless_ones_stay_harmless                             BB11, BB21
+test_bootpath_r4b.py       test_dvr02_a_crafted_line_costs_bounded_time_and_text                                                -- NONE (control/guard?)
+test_bootpath_r4b.py       test_dvr02_every_word_the_kernel_keeps_is_judged                                                     BB15
+test_bootpath_r4b.py       test_parsed_ima_entries_are_compact_and_say_the_same                                                 BB18, BB19
+test_bootpath_r4b.py       test_legacy_ima_entries_keep_their_fields                                                            BB20
+test_round4b_protocol.py   test_ds1_crafted_bodies_at_the_endpoint_limits_are_refused_in_linear_time                            PB1, PB2
+test_round4b_protocol.py   test_ds1_prescan_agrees_with_an_independent_byte_state_machine                                       PB1, PB2, PB2b
+test_round4b_protocol.py   test_ds1_one_crafted_session_request_no_longer_freezes_the_verifier                                  PB1
+test_round4b_protocol.py   test_client_key_counts_the_addresses_one_client_can_choose_as_one                                    PB13, PB5
+test_round4b_protocol.py   test_a_local_client_cannot_multiply_its_limits_with_loopback_addresses                               PB11, PB3, PB4, PB5
+test_round4b_protocol.py   test_client_slots_bound_one_address_and_let_it_wait_for_itself_only                                  PB15
+test_round4b_protocol.py   test_one_client_address_can_no_longer_fill_the_session_table                                         PB3
+test_round4b_protocol.py   test_honest_attesters_behind_one_address_keep_working                                                PB3
+test_round4b_protocol.py   test_the_per_client_session_limit_over_http                                                          PB11, PB12, PB3, PB4
+test_round4b_protocol.py   test_the_real_agent_behind_an_address_at_its_session_limit                                           PB11, PB3, PB4
+test_round4b_protocol.py   test_one_client_address_cannot_take_every_connection_slot                                            PB14, PB15, PB6, PB7
+test_round4b_protocol.py   test_a_burst_from_one_address_waits_for_its_turn                                                     PB14, PB6, PB7
+test_round4b_protocol.py   test_a_connection_flood_from_one_address_leaves_threads_for_the_others                               PB15, PB8b
+test_round4b_protocol.py   test_per_client_limits_at_the_global_limits_are_off                                                  PB16
+test_round4b_protocol.py   test_the_memory_of_freed_request_bodies_goes_back_to_the_kernel                                      PB10, PB14
+test_round4b_protocol.py   test_serve_bounds_the_threads_in_total_and_per_address                                               PB16, PB6, PB8
+test_round4b_protocol.py   test_verifier_cli_passes_the_per_client_limits                                                       PB16, PB6, PB9
+test_dashboard_packaging.py test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth                            DP1, DP2, DP3, DP4
+test_image_runtime.py      test_loading_the_script_leaves_no_bytecode_in_image_files                                            -- NONE
+# BB14, IR1 re-run (full pytest output)
+# 2026-12-08T01:14:31Z 2 mutations on private copies of the shared tree, 2 at a time
+BB14  long line       SURVIVED  no bound on the judged line :: ..........................................FF
+IR1   DS-2            ANCHOR 0x in tests/test_image_runtime.py the suite's loader no longer suppresses bytecode :: 
+# not killed or anchor problems: 2
+
+# ------------------------------------------------------------------------------------------------------------------------
+# Corrections (prover, after inspecting the two that were not an immediate KILLED above):
+#  BB14 "no bound on the judged line": KILLED. The SURVIVED line above is a harness artifact - with _SEAL_LINE_LIMIT and
+#    _SHOWN raised to 1<<40, test_dvr02_a_crafted_line_costs_bounded_time_and_text produces a multi-megabyte assertion
+#    repr that broke my summary parsing. Run directly, ima_seal_params on the crafted lines takes 5.36 s (test wants
+#    <2.0) and builds 6.2 MB of findings (test wants <200000), with no "not judged" finding: the test FAILS, i.e. the
+#    bound IS load-bearing (measured directly, this run).
+#  IR1 "the suite's DS-2 loader no longer suppresses bytecode": the anchor was mis-indented (8 vs 4 spaces); re-run with
+#    the correct anchor -> KILLED (1 failed, 13 passed).
+# Net: 0 survivors. Every round-4b regression test and every DS-2/DV-R07 packaging test has at least one load-bearing
+# mutation; the four controls/guards with no killing mutation are expected (test_m1_the_log_order_is_read_from_the_shim_binary
+# reads the shim binary, test_dvr02_a_crafted_line_costs_bounded_time_and_text is the bound measurement itself [killed by
+# BB14/BB15 as shown], test_loading_the_script_leaves_no_bytecode_in_image_files [killed by IR1 above], and the DS-1
+# oracle agreement which PB1/PB2 kill).

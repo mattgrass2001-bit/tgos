@@ -1,0 +1,2886 @@
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/agent/agent.py repo/src/tgos/agent/agent.py
+--- snap/pre-r4-20261203/src/tgos/agent/agent.py	2026-12-03 22:46:17.254932200 -0600
++++ repo/src/tgos/agent/agent.py	2026-12-03 23:39:09.379526300 -0600
+@@ -293,7 +293,11 @@
+ 
+ def check_result_shape(result: dict) -> None:
+     """Refuse (before anything is saved or printed) a result that lacks what every TGOS verifier result carries, so a
+-    self-signed answer from whoever is on the path cannot crash the CLI or end up half-shown."""
++    self-signed answer from whoever is on the path cannot crash the CLI or end up half-shown. That includes a valid
++    signed lifetime (PROTO-2): a result without one would be "valid forever" for whoever reads latest.json. Expiry is
++    not judged here: this machine's clock may differ from the verifier's."""
++    from ..verifier.service import result_lifetime
++
+     try:
+         ok = (isinstance(result["verdicts"]["eac_linux_v2_platform_requirements"]["state"], str)
+               and isinstance(result["checks"], list)
+@@ -305,6 +309,10 @@
+         ok = False
+     if not ok:
+         raise AgentError("verifier result is malformed (missing verdict, checks, verifier, platform or disclaimer)")
++    lifetime, text = result_lifetime(result)
++    if lifetime == "invalid":
++        raise AgentError(f"verifier result has no valid lifetime: {text}. Verifiers older than TGOS 0.1.1 do not set "
++                         "expires_at; such results are never current")
+ 
+ 
+ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, challenge: bytes | None = None,
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/bootentries.py repo/src/tgos/bootentries.py
+--- snap/pre-r4-20261203/src/tgos/bootentries.py	2026-12-03 22:46:17.028260000 -0600
++++ repo/src/tgos/bootentries.py	2026-12-03 23:33:17.628360900 -0600
+@@ -2,7 +2,7 @@
+ 
+ Protected Gaming Mode is the *default* boot: the image ships /usr/lib/bootc/kargs.d/10-tgos-protected.toml, so
+ bootc/ostree put the protected (measured) kernel parameters on every deployment's BLS entry, and GRUB boots the
+-first BLS entry by default. This module adds the opt-in alternative: for every ostree deployment it writes one GRUB
++first BLS entry by default. This module adds the opt-in alternative: for every TGOS deployment it writes one GRUB
+ ``menuentry`` = the same kernel, initrd and options as that deployment's BLS entry, minus every protected parameter,
+ plus ``tgos.mode=general``. The entries live in a TGOS-managed block of /boot/grub2/custom.cfg, which bootupd's
+ static GRUB configuration sources after ``blscfg`` (configs.d/41_custom.cfg), so they appear after the default
+@@ -11,12 +11,25 @@
+ Properties:
+   * Source of truth is the BLS entry set GRUB will read: /boot/loader/entries, following the ostree
+     ``loader -> loader.N`` symlink.
+-  * Default deployment first (id tgos-general-0), rollback second (tgos-general-1); further entries for pinned
+-    deployments. Order = GRUB blscfg order (sort-key, then version descending).
++  * Only TGOS deployments get a General entry: an ostree deployment is a TGOS deployment when its deployment root
++    holds usr/lib/bootc/kargs.d/10-tgos-protected.toml (round 4, L3: after `bootc switch` to stock Bazzite the
++    shutdown unit wrote "Bazzite (ostree:0) - General (developer) mode"). A deployment whose root cannot be found
++    under /sysroot gets no entry either (it cannot be shown to be TGOS); if no ostree deployment resolves at all,
++    nothing is changed and the command fails. When no deployment is a TGOS deployment, the block is removed.
++  * Ids follow the deployment index in GRUB blscfg order (sort-key, then version descending), whether or not the
++    deployments before it are TGOS: tgos-general-0 is always the default deployment's General entry, tgos-general-1
++    the rollback's, further ids pinned deployments. A one-shot ``tgos mode general`` (next_entry=tgos-general-0)
++    therefore still means "the default deployment in General mode" after a staged update is finalized.
++  * Each menuentry is wrapped in ``if [ -f <its kernel> ]; then ... fi``: an entry whose kernel was pruned from /boot
++    is not offered (GRUB 2.12 commands/test.c: ``-f`` lists the parent directory through the filesystem driver's
++    fs_dir hook and never opens the file, so the test adds no PCR 9 file measurement; it is measured into PCR 8 as
++    ``grub_cmd: [ -f ... ]`` like every executed GRUB command, a body that measured.py's PCR 8 grammar ignores).
+   * Idempotent: the block is a pure function of the BLS entries and protected-parameter sets (no timestamps), and the
+     file is only rewritten when its content would change.
+   * Atomic: temp file in the same directory + fsync + rename + directory fsync.
+-  * Everything outside the TGOS block in custom.cfg is preserved byte for byte.
++  * Everything outside the TGOS block in custom.cfg is preserved byte for byte (read and written without newline
++    translation; bytes that are not UTF-8 are carried through unchanged). ``tgos bootentries remove`` deletes the
++    block and leaves the rest of the file as it was.
+   * /boot is remounted read-write only when it is read-only, and only inside a private mount namespace of this
+     process (the same technique ``ostree admin finalize-staged`` uses), so the system-wide mount stays read-only.
+ 
+@@ -55,6 +68,11 @@
+ MODE_KEY = "tgos.mode"
+ GENERAL_TOKEN = "tgos.mode=general"
+ TITLE_SUFFIX = " - General (developer) mode"
++# Characters a kernel/initrd path may contain to be written unquoted into GRUB script (yylex.l CHAR excludes
++# {}|&$;<> blanks, quotes and backslash; '#' is excluded as well). ostree paths are /boot/ostree/<stateroot>-<hex>/...
++_SAFE_GRUB_PATH = re.compile(r"/[A-Za-z0-9._/+~:,@=-]*")
++# custom.cfg is carried through byte for byte: no newline translation, undecodable bytes kept as surrogates.
++_CFG_IO = {"encoding": "utf-8", "errors": "surrogateescape", "newline": ""}
+ 
+ 
+ class BootEntriesError(RuntimeError):
+@@ -282,6 +300,11 @@
+     return ProtectedSet(tokens=load_kargs_toml(f), sources=[str(f)])
+ 
+ 
++def is_tgos_root(root: Path) -> bool:
++    """A TGOS deployment ships the protected kernel parameters as /usr/lib/bootc/kargs.d/10-tgos-protected.toml."""
++    return (root / KARGS_DIR_REL / KARGS_FILE_NAME).is_file()
++
++
+ def deployment_root(entry: BlsEntry, sysroot: Path) -> Path | None:
+     """Map a BLS entry's ostree=/ostree/boot.N/<stateroot>/<bootcsum>/<serial> to its deployment directory."""
+     arg = entry.ostree_arg
+@@ -340,25 +363,78 @@
+     ostree_index: int | None
+ 
+ 
++@dataclass
++class DeploymentInfo:
++    """One deployment (BLS entry) in GRUB order and whether it gets a General entry."""
++    index: int                  # position in GRUB blscfg order = the n of tgos-general-<n>
++    entry: BlsEntry
++    root: str | None            # deployment directory under the sysroot (ostree), None if not resolvable / classic
++    tgos: bool | None           # TGOS deployment? None = cannot tell (ostree deployment not found under the sysroot)
++    reason: str = ""            # why it gets no General entry ("" = it gets one)
++
++
++def classify_deployments(entries: list[BlsEntry], sysroot: Path = SYSROOT) -> list[DeploymentInfo]:
++    """Decide per deployment whether it gets a General entry (see the module docstring).
++
++    ostree systems: only deployments whose root holds the TGOS kargs.d file. Classic (non-ostree) BLS systems have no
++    per-entry root; there the tgos package of this root is the TGOS installation and every kernel entry qualifies
++    (the previous behaviour)."""
++    deps = deployment_entries(entries)
++    is_ostree = any(e.ostree_arg for e in deps)
++    out = []
++    for i, e in enumerate(deps):
++        info = DeploymentInfo(index=i, entry=e, root=None, tgos=None)
++        if is_ostree:
++            dep = deployment_root(e, sysroot)
++            if dep is None:
++                info.reason = (f"deployment {e.ostree_arg} not found under {sysroot}: cannot tell whether it is a TGOS "
++                               "deployment")
++            else:
++                info.root, info.tgos = str(dep), is_tgos_root(dep)
++                if not info.tgos:
++                    info.reason = f"not a TGOS deployment (no {KARGS_DIR_REL / KARGS_FILE_NAME} in {dep})"
++        else:
++            info.tgos = True
++        if not info.reason:
++            bad = [p for p in [e.linux, *e.initrd] if not _SAFE_GRUB_PATH.fullmatch(p)]
++            if bad:
++                info.reason = f"kernel/initrd path {bad[0]!r} cannot be written safely into GRUB script"
++        out.append(info)
++    if is_ostree and deps and all(d.root is None for d in out):
++        raise BootEntriesError(f"none of the {len(deps)} ostree deployments of the BLS entries was found under {sysroot}: "
++                               "cannot tell which are TGOS deployments; custom.cfg left unchanged")
++    return out
++
++
+ def build_general_entries(entries: list[BlsEntry], sysroot: Path = SYSROOT, running_root: Path = Path("/"),
+-                          fallback: ProtectedSet | None = None) -> list[GeneralEntry]:
++                          fallback: ProtectedSet | None = None, notes: list[str] | None = None) -> list[GeneralEntry]:
+     out = []
+-    for i, e in enumerate(deployment_entries(entries)):
++    for d in classify_deployments(entries, sysroot):
++        e = d.entry
++        if d.reason:
++            if notes is not None:
++                notes.append(f"{e.name} ({e.title or 'untitled'}): no General entry - {d.reason}")
++            continue
+         ps = protected_set_for(e, sysroot, running_root, fallback)
+         opts, removed = general_options(e.options, ps)
+         title = (e.title or f"{e.name}") + TITLE_SUFFIX
+-        out.append(GeneralEntry(id=f"{ENTRY_ID_PREFIX}{i}", title=title, source=e.name, linux=e.linux,
++        out.append(GeneralEntry(id=f"{ENTRY_ID_PREFIX}{d.index}", title=title, source=e.name, linux=e.linux,
+                                 initrd=list(e.initrd), options=opts, removed=removed, ostree_index=e.ostree_index))
+     return out
+ 
+ 
+ def render_block(general: list[GeneralEntry]) -> str:
++    """The TGOS block for `general` ("" when there is none: no TGOS deployment means no block at all)."""
++    if not general:
++        return ""
+     lines = [
+         BEGIN_MARK,
+         "# Protected Gaming Mode is the default boot (the BLS entries above, carrying the measured protected",
+-        "# parameters from /usr/lib/bootc/kargs.d). Each entry below boots the same deployment without them.",
++        "# parameters from /usr/lib/bootc/kargs.d). Each entry below boots the same TGOS deployment without them,",
++        "# and is only offered while its kernel exists ('[ -f ]' reads the directory; it does not open the file).",
+         "# One-shot boot selection (grub2-reboot / 'tgos mode general'): bootupd's static grub.cfg does not",
+-        "# evaluate next_entry, so it is handled here, after all menu entries are defined.",
++        "# evaluate next_entry, so it is handled here (GRUB resolves the default entry once the whole",
++        "# configuration has been read).",
+         'if [ -n "${next_entry}" ]; then',
+         '  set default="${next_entry}"',
+         "  set next_entry=",
+@@ -367,6 +443,7 @@
+     ]
+     for g in general:
+         lines.append(f"# {g.id}: from {g.source}; removed: {' '.join(g.removed) if g.removed else '(none)'}")
++        lines.append(f"if [ -f ($root){g.linux} ]; then")
+         lines.append(f"menuentry {_grub_quote(g.title)} --id {g.id} --unrestricted {{")
+         lines.append("\tinsmod all_video")
+         lines.append("\tset gfxpayload=keep")
+@@ -375,45 +452,64 @@
+         if g.initrd:
+             lines.append("\tinitrd " + " ".join(f"($root){p}" for p in g.initrd))
+         lines.append("}")
++        lines.append("fi")
+     lines.append(END_MARK)
+     return "\n".join(lines) + "\n"
+ 
+ 
++def block_spans(existing: str) -> list[tuple[int, int]]:
++    """(start, end) of every TGOS block in custom.cfg content, each including the line break after its END marker.
++    Raises BootEntriesError for a BEGIN marker without END marker or nested markers (the file is then left alone)."""
++    spans, pos = [], 0
++    while True:
++        begin = existing.find(BEGIN_MARK, pos)
++        if begin == -1:
++            return spans
++        end = existing.find(END_MARK, begin)
++        if end == -1:
++            raise BootEntriesError("custom.cfg contains a TGOS BEGIN marker without END marker; refusing to edit "
++                                   "(fix the file by hand or remove the partial block)")
++        nxt = existing.find(BEGIN_MARK, begin + 1)
++        if nxt != -1 and nxt < end:
++            raise BootEntriesError("custom.cfg contains nested TGOS markers; refusing to edit")
++        end += len(END_MARK)
++        for eol in ("\r\n", "\n"):
++            if existing.startswith(eol, end):
++                end += len(eol)
++                break
++        spans.append((begin, end))
++        pos = end
++
++
+ def splice_block(existing: str, block: str) -> str:
+-    """Replace the TGOS block in custom.cfg content (or append it), leaving every other byte untouched."""
+-    begin = existing.find(BEGIN_MARK)
+-    if begin == -1:
++    """Replace the TGOS block in custom.cfg content (or append it), leaving every other byte untouched. Duplicate
++    blocks are dropped so that exactly one remains. An empty `block` removes every TGOS block; content without a
++    block is then returned unchanged."""
++    spans = block_spans(existing)
++    if not spans:
++        if not block:
++            return existing
+         if not existing:
+             return block
+         sep = "" if existing.endswith("\n") else "\n"
+         return existing + sep + block
+-    end = existing.find(END_MARK, begin)
+-    if end == -1:
+-        raise BootEntriesError("custom.cfg contains a TGOS BEGIN marker without END marker; refusing to edit "
+-                               "(fix the file by hand or remove the partial block)")
+-    if existing.find(BEGIN_MARK, begin + 1) != -1 and existing.find(BEGIN_MARK, begin + 1) < end:
+-        raise BootEntriesError("custom.cfg contains nested TGOS markers; refusing to edit")
+-    end += len(END_MARK)
+-    if end < len(existing) and existing[end] == "\n":
+-        end += 1
+-    rest = existing[end:]
+-    if existing.find(BEGIN_MARK, end) != -1:
+-        # A second (duplicate) block further down: drop it too so exactly one block remains.
+-        rest = splice_block(rest, "")
+-    return existing[:begin] + block + rest
++    out, pos = [], 0
++    for n, (begin, end) in enumerate(spans):
++        out.append(existing[pos:begin])
++        if n == 0:
++            out.append(block)
++        pos = end
++    out.append(existing[pos:])
++    return "".join(out)
+ 
+ 
+ def extract_block(existing: str) -> str | None:
+-    begin = existing.find(BEGIN_MARK)
+-    if begin == -1:
+-        return None
+-    end = existing.find(END_MARK, begin)
+-    if end == -1:
++    """The first TGOS block (None if there is none or it is unterminated)."""
++    try:
++        spans = block_spans(existing)
++    except BootEntriesError:
+         return None
+-    end += len(END_MARK)
+-    if end < len(existing) and existing[end] == "\n":
+-        end += 1
+-    return existing[begin:end]
++    return existing[spans[0][0]:spans[0][1]] if spans else None
+ 
+ 
+ def block_entry_ids(block: str | None) -> list[tuple[str, str]]:
+@@ -468,6 +564,15 @@
+     return f"{mp} is mounted read-only; remounted read-write in a private mount namespace"
+ 
+ 
++def read_cfg(path: Path) -> str:
++    """custom.cfg content for byte-exact editing ("" if the file does not exist)."""
++    try:
++        with open(path, **_CFG_IO) as f:
++            return f.read()
++    except FileNotFoundError:
++        return ""
++
++
+ def atomic_write(path: Path, content: str, mode: int = 0o644) -> None:
+     path.parent.mkdir(parents=True, exist_ok=True)
+     try:
+@@ -476,7 +581,7 @@
+         pass
+     fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.tgos-", dir=str(path.parent))
+     try:
+-        with os.fdopen(fd, "w") as f:
++        with os.fdopen(fd, "w", **_CFG_IO) as f:
+             f.write(content)
+             f.flush()
+             os.fsync(f.fileno())
+@@ -506,37 +611,70 @@
+     general: list[dict]
+     notes: list[str] = field(default_factory=list)
+     block: str = ""
++    # what the TGOS block(s) held before this run, when this run removes them: [{"id": ..., "title": ...}]
++    removed: list[dict] = field(default_factory=list)
++    block_removed: bool = False
+ 
+     def to_dict(self) -> dict:
+         return asdict(self)
+ 
+ 
+ def plan(boot: Path = BOOT, sysroot: Path = SYSROOT, running_root: Path = Path("/"),
+-         fallback: ProtectedSet | None = None) -> tuple[Path, list[GeneralEntry], str]:
++         fallback: ProtectedSet | None = None,
++         notes: list[str] | None = None) -> tuple[Path, list[GeneralEntry], str]:
++    """(BLS directory, General entries, block). The block is "" when no deployment is a TGOS deployment."""
+     edir, entries = read_entries(boot)
++    if not deployment_entries(entries):
++        raise BootEntriesError(f"no bootable BLS entries in {edir}")
+     if fallback is None and CANONICAL_KARGS.is_file():
+         fallback = load_canonical()
+-    general = build_general_entries(entries, sysroot, running_root, fallback)
+-    if not general:
+-        raise BootEntriesError(f"no bootable BLS entries in {edir}")
++    general = build_general_entries(entries, sysroot, running_root, fallback, notes)
+     return edir, general, render_block(general)
+ 
+ 
++def _blocks_entries(existing: str) -> list[dict]:
++    out = []
++    for begin, end in block_spans(existing):
++        out += [{"id": i, "title": t} for i, t in block_entry_ids(existing[begin:end])]
++    return out
++
++
++def _write_cfg(cfg: Path, new: str, res: Result, remount) -> None:
++    note = ensure_writable(cfg.parent, remount)
++    if note:
++        res.notes.append(note)
++    atomic_write(cfg, new)
++
++
+ def regenerate(boot: Path = BOOT, sysroot: Path = SYSROOT, running_root: Path = Path("/"), dry_run: bool = False,
+                fallback: ProtectedSet | None = None, remount=remount_rw_private) -> Result:
+-    edir, general, block = plan(boot, sysroot, running_root, fallback)
++    notes: list[str] = []
++    edir, general, block = plan(boot, sysroot, running_root, fallback, notes)
+     cfg = boot / CUSTOM_CFG_REL
+     if not cfg.parent.is_dir():
+         raise BootEntriesError(f"{cfg.parent} does not exist (not a GRUB-booted system?)")
+-    existing = cfg.read_text() if cfg.exists() else ""
++    existing = read_cfg(cfg)
+     new = splice_block(existing, block)
+     res = Result(changed=new != existing, custom_cfg=str(cfg), entries_dir=str(edir),
+-                 general=[asdict(g) for g in general], block=block)
++                 general=[asdict(g) for g in general], notes=notes, block=block)
++    if not block and res.changed:
++        res.removed, res.block_removed = _blocks_entries(existing), True
++        res.notes.append("no TGOS deployment among the boot entries: TGOS block removed")
+     if res.changed and not dry_run:
+-        note = ensure_writable(cfg.parent, remount)
+-        if note:
+-            res.notes.append(note)
+-        atomic_write(cfg, new)
++        _write_cfg(cfg, new, res, remount)
++    return res
++
++
++def remove(boot: Path = BOOT, dry_run: bool = False, remount=remount_rw_private) -> Result:
++    """Delete every TGOS block from custom.cfg; every other byte stays as it is. Succeeds when there is no block."""
++    cfg = boot / CUSTOM_CFG_REL
++    existing = read_cfg(cfg)
++    new = splice_block(existing, "")          # raises (file untouched) on an unterminated or nested block
++    res = Result(changed=new != existing, custom_cfg=str(cfg), entries_dir="", general=[])
++    if res.changed:
++        res.removed, res.block_removed = _blocks_entries(existing), True
++        if not dry_run:
++            _write_cfg(cfg, new, res, remount)
+     return res
+ 
+ 
+@@ -548,29 +686,51 @@
+ 
+ 
+ def status(boot: Path = BOOT, sysroot: Path = SYSROOT, running_root: Path = Path("/")) -> dict:
+-    """`up_to_date` is True/False, or None when the GRUB directory is not readable by this user (run as root)."""
++    """`up_to_date` is True/False, or None when the GRUB directory is not readable by this user (run as root).
++
++    Up to date = custom.cfg holds exactly the block `regenerate` would write, or no block when no deployment is a TGOS
++    deployment (`tgos_deployments` = 0)."""
+     cfg = boot / CUSTOM_CFG_REL
+     out: dict = {"custom_cfg": str(cfg), "entries_dir": None, "default_entries": [], "general_entries": [],
+-                 "block_present": False, "up_to_date": False, "errors": [], "root_only": False}
++                 "block_present": False, "up_to_date": False, "errors": [], "root_only": False,
++                 "tgos_deployments": None, "notes": []}
+     if not readable_dir(cfg.parent):
+         out["root_only"], out["up_to_date"] = True, None
+         out["errors"].append(f"{cfg.parent} is readable by root only on this system: run as root to see the "
+                              "General (developer) mode entries")
+-    existing = cfg.read_text() if not out["root_only"] and cfg.exists() else ""
+-    current = extract_block(existing)
+-    out["block_present"] = current is not None
+-    out["general_entries"] = [{"id": i, "title": t} for i, t in block_entry_ids(current)]
++    existing = read_cfg(cfg) if not out["root_only"] else ""
++    try:
++        spans = block_spans(existing)
++    except BootEntriesError as exc:
++        spans = []
++        out["block_present"] = True
++        out["errors"].append(f"{cfg}: {exc}")
++    current = existing[spans[0][0]:spans[0][1]] if spans else None
++    if spans:
++        out["block_present"] = True
++        out["general_entries"] = _blocks_entries(existing)
+     try:
+         edir, entries = read_entries(boot)
+         out["entries_dir"] = str(edir)
++        try:
++            infos = {id(d.entry): d for d in classify_deployments(entries, sysroot)}
++        except BootEntriesError as exc:
++            infos = {}
++            out["errors"].append(str(exc))
+         for e in deployment_entries(entries):
+             toks = split_options(e.options)
+             mode = next((t.partition("=")[2] for t in reversed(toks) if t.startswith(MODE_KEY + "=")), None)
+-            out["default_entries"].append({"file": e.name, "title": e.title, "version": e.version,
+-                                           "ostree_index": e.ostree_index, "tgos_mode": mode, "options": e.options})
+-        if not out["root_only"]:
+-            _, _, block = plan(boot, sysroot, running_root)
+-            out["up_to_date"] = current == block
++            d = infos.get(id(e))
++            out["default_entries"].append({
++                "file": e.name, "title": e.title, "version": e.version, "ostree_index": e.ostree_index,
++                "tgos_mode": mode, "options": e.options, "tgos_deployment": d.tgos if d else None,
++                "general_id": (f"{ENTRY_ID_PREFIX}{d.index}" if d and not d.reason else None),
++                "no_general_entry_reason": (d.reason if d else "unknown") or None})
++        if infos:
++            out["tgos_deployments"] = sum(1 for d in infos.values() if d.tgos)
++        if not out["root_only"] and not out["errors"]:
++            _, _, block = plan(boot, sysroot, running_root, notes=out["notes"])
++            out["up_to_date"] = current == (block or None) and len(spans) <= 1
+     except (BootEntriesError, OSError) as exc:
+         out["errors"].append(str(exc))
+     return out
+@@ -580,7 +740,10 @@
+ # CLI (registered by tgos.cli as `tgos bootentries ...`)
+ # --------------------------------------------------------------------------------------------------------------
+ def add_arguments(p: argparse.ArgumentParser) -> None:
+-    p.add_argument("action", choices=["regenerate", "status"])
++    p.add_argument("action", choices=["regenerate", "status", "remove"],
++                   help="regenerate: write the General entries for the TGOS deployments (no block when there is none); "
++                        "status: compare custom.cfg with that; remove: delete the TGOS block from custom.cfg, leaving "
++                        "every other byte as it is (e.g. before or after leaving TGOS)")
+     p.add_argument("--boot", default=str(BOOT), help="boot directory (default /boot)")
+     p.add_argument("--sysroot", default=str(SYSROOT), help="ostree sysroot used to find each deployment (default /sysroot)")
+     p.add_argument("--dry-run", action="store_true", help="show what would be written; change nothing")
+@@ -588,6 +751,11 @@
+     p.add_argument("--quiet", action="store_true", help="print nothing unless something changed or failed")
+ 
+ 
++def _print_removed(res: Result, dry_run: bool) -> None:
++    what = ", ".join(f"{e['id']} ({e['title']})" for e in res.removed) or "no menu entries"
++    print(f"{res.custom_cfg}: {'would remove' if dry_run else 'removed'} the TGOS General-mode block: {what}")
++
++
+ def cli_main(args) -> int:
+     boot, sysroot = Path(args.boot), Path(args.sysroot)
+     try:
+@@ -598,26 +766,58 @@
+             else:
+                 print(f"BLS entries: {st['entries_dir']}")
+                 for e in st["default_entries"]:
+-                    print(f"  [{e['tgos_mode'] or 'no tgos.mode'}] {e['title']}  ({e['file']})")
+-                print(f"{st['custom_cfg']}: TGOS block {'present' if st['block_present'] else 'MISSING'}, "
+-                      f"{'up to date' if st['up_to_date'] else 'STALE'}")
++                    kind = {True: "TGOS", False: "not TGOS", None: "TGOS?"}[e.get("tgos_deployment")]
++                    print(f"  [{e['tgos_mode'] or 'no tgos.mode'}] {e['title']}  ({e['file']}; {kind}"
++                          f"{', General entry ' + e['general_id'] if e.get('general_id') else ''})")
++                if st["root_only"]:
++                    state = "unknown (run as root)"
++                elif st["tgos_deployments"] == 0:
++                    state = ("no TGOS deployment: block absent, up to date" if not st["block_present"] else
++                             "no TGOS deployment but a TGOS block is present: STALE (sudo tgos bootentries remove)")
++                else:
++                    state = (f"TGOS block {'present' if st['block_present'] else 'MISSING'}, "
++                             f"{'up to date' if st['up_to_date'] else 'STALE'}")
++                print(f"{st['custom_cfg']}: {state}")
+                 for g in st["general_entries"]:
+                     print(f"  {g['id']}: {g['title']}")
+                 for err in st["errors"]:
+                     print(f"error: {err}", file=sys.stderr)
+             return 0 if st["up_to_date"] and not st["errors"] else 1
+-        if args.action == "regenerate":
++        if args.action in ("regenerate", "remove"):
+             if not args.dry_run and os.geteuid() != 0:
+-                print("error: 'tgos bootentries regenerate' must run as root", file=sys.stderr)
++                print(f"error: 'tgos bootentries {args.action}' must run as root", file=sys.stderr)
+                 return 2
++        if args.action == "regenerate":
+             res = regenerate(boot, sysroot, dry_run=args.dry_run)
+             if args.json:
+                 print(json.dumps(res.to_dict(), indent=2))
+             elif args.dry_run:
++                if res.block_removed:
++                    _print_removed(res, True)
+                 print(res.block, end="")
+             elif res.changed or not args.quiet:
+-                verb = "updated" if res.changed else "already up to date"
+-                print(f"{res.custom_cfg}: {verb}; " + ", ".join(f"{g['id']} <- {g['source']}" for g in res.general))
++                if res.block_removed:
++                    _print_removed(res, False)
++                elif not res.general:
++                    print(f"{res.custom_cfg}: no TGOS deployment among the boot entries; no TGOS block (nothing to do)")
++                else:
++                    verb = "updated" if res.changed else "already up to date"
++                    print(f"{res.custom_cfg}: {verb}; " + ", ".join(f"{g['id']} <- {g['source']}" for g in res.general))
++                for n in res.notes:
++                    print(f"note: {n}")
++            return 0
++        if args.action == "remove":
++            res = remove(boot, dry_run=args.dry_run)
++            if args.json:
++                print(json.dumps(res.to_dict(), indent=2))
++            elif res.block_removed:
++                _print_removed(res, args.dry_run)
++                if not args.dry_run:
++                    print("note: on a TGOS deployment tgos-bootentries.service (boot) and tgos-bootentries-finalize."
++                          "service (shutdown) write the block again; on a system without TGOS nothing does")
++            elif not args.quiet:
++                print(f"{res.custom_cfg}: no TGOS block present (nothing removed)")
++            if not args.json:
+                 for n in res.notes:
+                     print(f"note: {n}")
+             return 0
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/cli.py repo/src/tgos/cli.py
+--- snap/pre-r4-20261203/src/tgos/cli.py	2026-12-03 22:46:17.030760100 -0600
++++ repo/src/tgos/cli.py	2026-12-03 23:38:58.488125400 -0600
+@@ -52,10 +52,11 @@
+         return None, f"last attestation unreadable ({exc.__class__.__name__})"
+ 
+ 
+-def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | None) -> dict:
++def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | None, now: float | None = None) -> dict:
+     """How far the saved result can be relied on HERE: its signature re-checked with the pinned key (the agent's own
+-    annotations are unsigned and never trusted), and whether the agent recorded it during this boot (agent-10)."""
+-    from .verifier.service import verify_result_signature
++    annotations are unsigned and never trusted), whether the agent recorded it during this boot (agent-10), and its
++    signed lifetime (PROTO-2: a result without a valid expires_at is never current)."""
++    from .verifier.service import result_lifetime, verify_result_signature
+ 
+     if not pinned_key:
+         auth, text = None, "UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative"
+@@ -69,8 +70,12 @@
+         boot_text = "recorded during this boot" if same else f"FROM AN EARLIER BOOT (boot_id {rec}, this boot {boot_id})"
+     else:
+         same, boot_text = None, "boot unknown: no boot_id recorded, may be from an earlier boot"
++    lifetime, lifetime_text = result_lifetime(att.get("result"), now)
++    if lifetime == "invalid":
++        lifetime_text = "NOT CURRENT: " + lifetime_text
+     return {"authenticated": auth, "signature": text, "same_boot": same, "boot": boot_text,
+-            "boot_id": rec, "current_boot_id": boot_id}
++            "boot_id": rec, "current_boot_id": boot_id, "lifetime": lifetime, "lifetime_text": lifetime_text,
++            "current": bool(auth and same is not False and lifetime == "valid")}
+ 
+ 
+ def cmd_status(args) -> int:
+@@ -105,7 +110,7 @@
+             r = attestation["result"]
+             print(f"\nLast remote attestation (saved; {att_check['boot']}): "
+                   f"{r['verdicts']['eac_linux_v2_platform_requirements']['state']} "
+-                  f"- {att_check['signature']} "
++                  f"- {att_check['signature']} - {att_check['lifetime_text']} "
+                   f"(TPM trust: {r['verdicts'].get('hardware_trust')}, verifier {r.get('verifier', {}).get('name')} "
+                   f"{r.get('verifier', {}).get('mode')}, issued_at {r.get('issued_at')})")
+         elif att_problem:
+@@ -158,7 +163,14 @@
+     for d in args.physical_intermediates_dir or []:
+         skipped = store.add_dir(Path(d), "physical", as_intermediate=True)
+         if skipped:
+-            print(f"[verifier] {len(skipped)} intermediates in {d} not usable (non-strict encoding); chains through them fail closed")
++            print(f"[verifier] {len(skipped)} intermediates in {d} not usable (non-strict encoding, not pinned); chains "
++                  "through them fail closed")
++    # FF3-2: pinned non-strict intermediates are used only after their signature verified with a configured anchor.
++    usable = store.verify_lenient()
++    for li in store.lenient_intermediates:
++        print(f"[verifier] pinned non-strict intermediate {li.label}: "
++              + (f"usable (signature verified over its original bytes with {li.verified_by.label})" if li in usable
++                 else f"NOT used ({li.problem}); chains through it fail closed"))
+     v = Verifier(store, WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load(),
+                  Path(args.state), require_physical=args.require_physical,
+                  qualified_signer=args.qualified_signer_check, max_connections=args.max_connections)
+@@ -171,7 +183,7 @@
+     import time
+ 
+     from .agent.agent import _config
+-    from .verifier.service import verify_result_signature
++    from .verifier.service import result_lifetime, verify_result_signature
+ 
+     try:
+         signed = json.loads(Path(args.file).read_text())
+@@ -194,9 +206,13 @@
+     r = signed["result"]
+     subject = r.get("subject") if isinstance(r.get("subject"), dict) else {}
+     problems = []
+-    exp = r.get("expires_at")
+-    if exp is not None and (not isinstance(exp, (int, float)) or time.time() > exp):
+-        problems.append(f"the result EXPIRED at {exp}")
++    # PROTO-2: a missing or invalid expires_at is a failure, never "valid forever" (results of verifiers older than
++    # 0.1.1 carry none); an expired one fails as before.
++    lifetime, lifetime_text = result_lifetime(r, time.time())
++    if lifetime == "expired":
++        problems.append(f"the result {lifetime_text}")
++    elif lifetime != "valid":
++        problems.append(f"the result is not current: {lifetime_text}")
+     if want_challenge is not None and r.get("relying_party_challenge") != want_challenge:
+         problems.append(f"relying-party challenge mismatch (result carries {r.get('relying_party_challenge')!r})")
+     for flag, key in (("expect_ak_name", "ak_name"), ("expect_ek_pseudonym", "ek_pseudonym")):
+@@ -208,7 +224,8 @@
+         return 1
+     checked = [n for n, v in (("challenge", want_challenge), ("AK name", args.expect_ak_name),
+                               ("EK pseudonym", args.expect_ek_pseudonym)) if v]
+-    print("signature valid (pinned verifier key)" + (f"; {', '.join(checked)} as expected" if checked else ""))
++    print("signature valid (pinned verifier key)" + (f"; {', '.join(checked)} as expected" if checked else "")
++          + f"; {lifetime_text}")
+     return 0
+ 
+ 
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/dashboard/model.py repo/src/tgos/dashboard/model.py
+--- snap/pre-r4-20261203/src/tgos/dashboard/model.py	2026-12-03 22:46:17.195785100 -0600
++++ repo/src/tgos/dashboard/model.py	2026-12-03 23:42:42.811236500 -0600
+@@ -15,9 +15,14 @@
+ Honesty rules implemented here (unit-tested in tests/test_dashboard_model.py):
+ 
+ * Every status comes from a policy-check result. Nothing is inferred from configuration files.
+-* Each row carries its *basis* (measured / runtime / tpm / measured+runtime) and its *provenance*
+-  (LOCAL verification on this machine vs. attestation by a VERIFIER) so the UI can keep them visually apart.
+-* Virtual platforms (VIRT-1, vTPM EK chained to a virtual CA) are labelled VIRTUAL everywhere they matter.
++* Each row carries its *basis* (measured / runtime / tpm / measured+runtime, and in verifier results
++  attester-reported / measured+attester-reported) and its *provenance* (LOCAL verification on this machine vs.
++  attestation by a VERIFIER) so the UI can keep them visually apart.
++* The checks that gate the EAC Linux v2 verdict come from tgos.policy.checks (D-008), never from a copy here.
++* Virtual platforms (VIRT-1 WARN/FAIL, vTPM EK chained to a virtual CA) are labelled VIRTUAL everywhere they matter; a
++  VIRT-1 UNKNOWN (the attester claims no hypervisor) is shown as that claim, never as proof of bare metal.
++* A remote result is CURRENT only within its signed lifetime (expires_at; none = never current), for this boot and
++  boot mode. The local status is labelled 'Root status helper' only when /run/tgos/status.json is root-owned.
+ * A game is never presented as playable or supported because platform checks pass: platform readiness and the
+   publisher-authorization status are separate fields, and the only positive platform wording is
+   "Platform requirements satisfied (locally verified)" (or "... (attested by verifier ...)").
+@@ -31,6 +36,7 @@
+ import time
+ from dataclasses import asdict, dataclass, field
+ 
++from ..policy import checks as _policy
+ from .actions import attest_command, mode_command, refresh_command
+ 
+ MODEL_FORMAT = "tgos-dashboard-model/1"
+@@ -39,8 +45,11 @@
+ SNAPSHOT_FORMAT = "tgos-status-snapshot/1"
+ STALE_AFTER_SECONDS = 15 * 60
+ 
+-# Same set as tgos.policy.checks.EAC_V2_CHECKS (kept literal so the model has no policy-engine import).
+-EAC_V2_CHECKS = ("TPM-1", "MB-1", "MB-2", "SB-1", "SB-2", "SB-3", "K-1", "K-2", "K-3", "K-4", "K-5", "IO-1")
++# D-008: the checks that gate the 'EAC Linux v2 platform requirements' verdict - Epic's published list plus the measured
++# command-line integrity (K-6) and, on TGOS protected boots, the runtime enforcement (PM-2). One definition, in
++# tgos.policy.checks; the dashboard keeps no copy (VERDICT_CHECKS when the policy names it so, else EAC_V2_CHECKS).
++VERDICT_CHECKS = tuple(getattr(_policy, "VERDICT_CHECKS", None) or _policy.EAC_V2_CHECKS)
++EAC_V2_CHECKS = VERDICT_CHECKS   # former name, kept for readers of this module
+ 
+ STATUS_LABEL = {"pass": "PASS", "fail": "FAIL", "warn": "WARNING", "unknown": "UNKNOWN", "n/a": "N/A"}
+ SEVERITY = {"fail": 0, "unknown": 1, "warn": 2, "pass": 3, "n/a": 4}
+@@ -58,6 +67,15 @@
+                 "established kernel integrity; never sufficient alone for an 'at boot' requirement."),
+     "measured+runtime": ("mixed", "MEASURED + RUNTIME",
+                          "Combines a measured boot fact with a value reported by the running kernel."),
++    # Remote attestation (review L2): what the attesting machine's own software sent is not bound to the TPM quote.
++    "attester-reported": ("attester", "ATTESTER-REPORTED",
++                          "Sent by the attesting machine's own software (the TGOS agent), NOT bound to the TPM quote. "
++                          "The verifier uses such a value only to add a failure; it can never make a check pass, and a "
++                          "malicious attester can hide a problem here."),
++    "measured+attester-reported": ("mixed-attester", "MEASURED + ATTESTER-REPORTED",
++                                   "A pass rests on a measured, TPM-bound boot parameter (what the boot requested). The "
++                                   "running state it requested is only attester-reported: not bound to the TPM quote, "
++                                   "and able only to add failures."),
+     "reference": ("reference", "REFERENCE",
+                   "Derived from known properties of a measured component (for example the distribution kernel's "
+                   "build configuration)."),
+@@ -80,7 +98,7 @@
+     ("kernel", "Kernel integrity", ("K-1", "K-2", "K-3", "K-4", "K-5", "K-6")),
+     ("dma", "DMA protection (IOMMU)", ("IO-1", "IO-2")),
+     ("hardening", "System hardening", ("K-7", "K-8", "K-9", "CPU-1")),
+-    ("mode", "Boot mode and disclosure", ("PM-1", "VIRT-1")),
++    ("mode", "Boot mode, enforcement and disclosure", ("PM-1", "PM-2", "VIRT-1")),
+ )
+ 
+ # Overview tiles: (key, title, check ids, per-status one-liners). The one-liners restate what the check's
+@@ -108,6 +126,15 @@
+     ("iommu", "IOMMU (DMA protection)", ("IO-1",),
+      {"pass": "DMA remapping on, passthrough off", "fail": "IOMMU off or passthrough allowed",
+       "n/a": "Not required for this device class"}),
++    # D-008: these two count in the verdict too (shown as gating, see CheckRow.eac_v2)
++    ("cmdline_integrity", "Boot parameters", ("K-6",),
++     {"pass": "No integrity-weakening parameter measured",
++      "fail": "An integrity-weakening or boot-control parameter was measured"}),
++    ("enforcement", "Protected Gaming Mode enforcement", ("PM-2",),
++     {"pass": "Runtime enforcement of the protected boot in force",
++      "fail": "Runtime enforcement missing, masked or drifted",
++      "n/a": "Not a TGOS Protected Gaming Mode boot",
++      "unknown": "Could not be determined"}),
+ )
+ HARDWARE_TILES = {"secure_boot", "tpm", "measured_boot", "iommu"}
+ GENERIC_TEXT = {"pass": "Requirement met", "fail": "Requirement not met", "warn": "Warning - see details",
+@@ -177,7 +204,7 @@
+     detail: str
+     remediation: str
+     requirement: str
+-    eac_v2: bool
++    eac_v2: bool                  # counts in the 'EAC Linux v2 platform requirements' verdict (VERDICT_CHECKS, D-008)
+     evidence: dict = field(default_factory=dict)
+ 
+ 
+@@ -215,6 +242,8 @@
+     note: str = ""
+     scope: str = ""
+     virtual: bool = False
++    gating: list[str] = field(default_factory=list)     # VERDICT_CHECKS: what this verdict counts (D-008)
++    untrusted_source: bool = False                       # PROTO-3: test data, not the root helper's snapshot
+ 
+ 
+ @dataclass
+@@ -233,11 +262,12 @@
+     is_virtual: bool | None
+     virtualization: str
+     banner: str
++    note: str = ""                # e.g. VIRT-1 UNKNOWN: what the attester claims, and why that proves nothing (L1)
+ 
+ 
+ @dataclass
+ class SourceView:
+-    kind: str                     # helper | pkexec | file | none
++    kind: str                     # helper | pkexec | file | testing | none
+     label: str
+     path: str
+     generated_at: float | None
+@@ -274,12 +304,20 @@
+     note: str = ""
+     issued_at: float | None = None
+     issued_at_text: str = ""
++    expires_at: float | None = None
++    expires_at_text: str = ""
++    lifetime: str = ""            # valid | expired | invalid (PROTO-2: invalid = no valid expires_at, never current)
++    lifetime_text: str = ""
++    lifetime_status: str = "unknown"
++    current: bool = False         # usable, within its signed lifetime, and not of another boot or boot mode
+     boot_mode: str = ""
+     same_boot: bool | None = None
+     freshness_text: str = ""
+     mode_matches: bool | None = None
+     platform: dict = field(default_factory=dict)
+     platform_text: str = ""       # platform fields, attester-reported ones labelled as such
++    platform_virtual: bool | None = None   # from the result's VIRT-1: True only for WARN/FAIL (L1)
++    virtualization_text: str = ""
+     checks: list[CheckRow] = field(default_factory=list)
+     path: str = ""
+     notes: list[str] = field(default_factory=list)
+@@ -383,9 +421,10 @@
+ @dataclass
+ class Inputs:
+     status: dict | None = None
+-    status_source: str = "none"   # helper | pkexec | file | none
++    status_source: str = "none"   # helper | pkexec | file | testing | none
+     status_path: str = ""
+     status_error: str = ""
++    source_notes: list[str] = field(default_factory=list)   # e.g. an ignored TGOS_RUN_DIR (PROTO-3)
+     attestation: dict | None = None
+     attestation_path: str = ""
+     attestation_error: str = ""
+@@ -473,7 +512,7 @@
+             status_raw=_str(c.get("status")), basis=_str(c.get("basis")), basis_kind=kind, basis_label=blabel,
+             provenance=provenance, provenance_label=plabel, detail=_str(c.get("detail")),
+             remediation=_str(c.get("remediation")), requirement=_str(c.get("requirement")),
+-            eac_v2=str(c["id"]) in EAC_V2_CHECKS,
++            eac_v2=str(c["id"]) in VERDICT_CHECKS,
+             evidence=c.get("evidence") if isinstance(c.get("evidence"), dict) else {}))
+     return rows
+ 
+@@ -488,16 +527,31 @@
+ # --------------------------------------------------------------------------------------------------------------
+ # sections
+ # --------------------------------------------------------------------------------------------------------------
++VIRT_NOT_REPORTED = "virtualization: the attester reports none (not TPM-bound, not proof of bare metal)"
++
++
+ def build_platform(by: dict[str, CheckRow], meta: dict) -> PlatformView:
++    """Virtual only when VIRT-1 says so (WARN/FAIL: a virtual TPM, or a hypervisor the system reports) or the root
++    helper detected one (meta). The verifier always emits VIRT-1; UNKNOWN there means the attester claims no hypervisor,
++    which is not TPM-bound and proves nothing either way (review L1)."""
+     virt = by.get("VIRT-1")
+     what = _str(meta.get("virtualization"))
++    banner = ("VIRTUAL MACHINE ({}): firmware, Secure Boot and TPM results describe VIRTUAL hardware (e.g. OVMF, swtpm). "
++              "They validate the software path only and do not establish physical platform trust.")
++    if virt is not None and virt.status in ("warn", "fail"):
++        claimed = virt.evidence.get("attester_virtualization")
++        claimed = claimed if isinstance(claimed, str) and claimed not in ("", "none", "unknown") else None
++        m = re.search(r"Running under ([^\s.(]+)", virt.detail)
++        if virt.evidence.get("virtual_tpm") is True:
++            what = "virtual TPM" + (f"; the attester reports {claimed}" if claimed else "")
++        else:
++            what = claimed or (m.group(1) if m else None) or (what if what not in ("", "unknown", "none") else "a hypervisor")
++        return PlatformView(True, what, banner.format(what))
+     if virt is not None:
+-        m = re.search(r"Running under (\S+?)\.", virt.detail)
+-        what = m.group(1) if m else (what or "a hypervisor")
+-        return PlatformView(True, what,
+-                            f"VIRTUAL MACHINE ({what}): firmware, Secure Boot and TPM results describe VIRTUAL hardware "
+-                            "(e.g. OVMF, swtpm). They validate the software path only and do not establish physical "
+-                            "platform trust.")
++        claimed = virt.evidence.get("attester_virtualization")
++        note = (VIRT_NOT_REPORTED if claimed in (None, "", "none", "unknown") else
++                f"virtualization: the attester reports {claimed!s} (not TPM-bound)")
++        return PlatformView(None, str(claimed) if claimed else "not reported", "", note)
+     if what in ("", "unknown") or not by:
+         return PlatformView(None, what or "unknown", "")
+     if what != "none":
+@@ -505,17 +559,22 @@
+     return PlatformView(False, "none", "")
+ 
+ 
+-def build_verdict(status: dict | None, by: dict[str, CheckRow], platform: PlatformView) -> VerdictView:
++def build_verdict(status: dict | None, by: dict[str, CheckRow], platform: PlatformView,
++                  untrusted_source: bool = False) -> VerdictView:
+     scope = ("Local verification on this machine: the measured boot log is checked against this machine's TPM PCRs "
+              "and the running kernel is inspected. This is not remote attestation and does not prove the TPM is genuine.")
++    gating = list(VERDICT_CHECKS)
+     v = status.get("verdict") if isinstance(status, dict) else None
+     if not isinstance(v, dict):
+         return VerdictView(False, "unknown", "NO DATA", "unknown", scope=scope,
+-                           note="No platform status available yet.")
++                           note="No platform status available yet.", gating=gating, untrusted_source=untrusted_source)
+     state = _str(v.get("state"), "unknown")
+     failing = [{"id": i, "title": by[i].title if i in by else i} for i in (v.get("failing") or [])]
+-    not_eval = [str(i) for i in (v.get("not_evaluated") or [])]
+-    undetermined = [i for i in EAC_V2_CHECKS if i in by and by[i].status == "unknown"]
++    # A gating check absent from the rows was not evaluated (e.g. a status of an older tgos that did not count it):
++    # never presented as satisfied (D-008: UNKNOWN or missing in a gating check means not met).
++    not_eval = list(dict.fromkeys([str(i) for i in (v.get("not_evaluated") or [])] + [i for i in gating if i not in by]))
++    undetermined = list(dict.fromkeys([i for i in gating if i in by and by[i].status == "unknown"]
++                                      + [str(i) for i in (v.get("unverified") or []) if str(i) not in not_eval]))
+     label = {"met": "MET", "met_on_virtual_tpm": "MET ON VIRTUAL TPM", "not_met": "NOT MET"}.get(state, state.upper() or "UNKNOWN")
+     st = {"met": "pass", "met_on_virtual_tpm": "warn", "not_met": "fail"}.get(state, "unknown")
+     if st == "pass" and (undetermined or not_eval):
+@@ -524,7 +583,11 @@
+     if virtual and state.startswith("met"):
+         label += " (VIRTUAL MACHINE)"
+         st = "warn" if st == "pass" else st
+-    return VerdictView(True, state, label, st, failing, not_eval, undetermined, _str(v.get("note")), scope, virtual)
++    if untrusted_source:
++        label += " (UNTRUSTED TEST DATA)"
++        st = worst([st, "warn"])
++    return VerdictView(True, state, label, st, failing, not_eval, undetermined, _str(v.get("note")), scope, virtual,
++                       gating, untrusted_source)
+ 
+ 
+ def build_mode(by: dict[str, CheckRow]) -> ModeView:
+@@ -607,7 +670,35 @@
+     return verify_result_signature(signed)
+ 
+ 
+-def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict) -> AttestationView:
++def _int(v) -> int | None:
++    return v if isinstance(v, int) and not isinstance(v, bool) else None
++
++
++def _lifetime(view: AttestationView, r: dict, tpm_clock: dict, q_clock: dict, meta: dict, now: float) -> None:
++    """PROTO-2: the result's signed lifetime. 'invalid' (no valid expires_at: a verifier older than 0.1.1, or malformed)
++    is a failure and never current. 'expired' by this machine's clock or, independent of any skew between this
++    machine's and the verifier's wall clocks, by the TPM: within one boot (same reset counter) the TPM's Clock only
++    advances, so at least (Clock at the snapshot - Clock in the signed quote) + (time since the snapshot) has passed."""
++    from ..verifier.service import result_lifetime
++    view.lifetime, view.lifetime_text = result_lifetime(r, now)
++    view.expires_at = float(r["expires_at"]) if view.lifetime != "invalid" else None
++    view.expires_at_text = fmt_time(view.expires_at)
++    cur, att = _int(tpm_clock.get("clock")), _int(q_clock.get("clock"))
++    same_boot = _int(tpm_clock.get("reset_count")) is not None and tpm_clock.get("reset_count") == q_clock.get("reset_count")
++    if view.lifetime == "valid" and same_boot and cur is not None and att is not None and cur >= att:
++        gen = meta.get("generated_at")
++        since_snapshot = max(0.0, now - float(gen)) if isinstance(gen, (int, float)) and not isinstance(gen, bool) else 0.0
++        elapsed = (cur - att) / 1000 + since_snapshot
++        lifetime = float(r["expires_at"]) - float(r["issued_at"])
++        if elapsed > lifetime:
++            view.lifetime = "expired"
++            view.lifetime_text = (f"EXPIRED by the TPM clock: {elapsed:.0f} s since the signed quote, lifetime "
++                                  f"{lifetime:.0f} s (this machine's wall clock differs from the verifier's)")
++    view.lifetime_status = {"valid": "pass", "expired": "warn"}.get(view.lifetime, "fail")
++
++
++def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: float | None = None) -> AttestationView:
++    now = (time.time() if inp.now is None else inp.now) if now is None else now
+     cfg = inp.config
+     if signed is None:
+         text = "No remote attestation result on this machine yet."
+@@ -678,11 +769,19 @@
+         "physical": "Physical TPM: the EK certificate chains to a TPM manufacturer CA.",
+     }.get(trust, f"TPM provenance not established (trust: {trust}).")
+     view.platform = {k: plat.get(k) for k in ("tpm_manufacturer", "tpm_model", "virtualization", "kernel", "os")}
++    view.checks = check_rows(r.get("checks"), "verifier")
++    # L1: the result's VIRT-1 decides, and only WARN/FAIL means virtual; UNKNOWN is the attester's unbound claim.
++    att_platform = build_platform(_by_id(view.checks), {})
++    view.platform_virtual = att_platform.is_virtual
++    view.virtualization_text = att_platform.note or (f"virtualization: {att_platform.virtualization}"
++                                                     if att_platform.is_virtual else "")
+     # virtualization/kernel/os always came from the agent's software (results of older verifiers carry no basis map)
+     basis = plat.get("basis") if isinstance(plat.get("basis"), dict) else {}
+     reported = {"virtualization", "kernel", "os"} | {k for k, b in basis.items() if b == "attester-reported"}
+-    view.platform_text = ", ".join(f"{k}: {v}" + (" (attester-reported)" if k in reported else "")
+-                                   for k, v in view.platform.items() if v)
++    view.platform_text = ", ".join(
++        att_platform.note if k == "virtualization" and att_platform.note else
++        f"{k}: {v}" + (" (attester-reported)" if k in reported else "")
++        for k, v in view.platform.items() if v)
+     eac = verdicts.get("eac_linux_v2_platform_requirements") or {}
+     view.state = _str(eac.get("state"), "unknown")
+     view.state_label = {"met": "MET", "met_on_virtual_tpm": "MET ON VIRTUAL TPM",
+@@ -696,13 +795,15 @@
+     view.issued_at_text = fmt_time(view.issued_at)
+     boot = r.get("boot") or {}
+     view.boot_mode = _str(boot.get("mode"), "unknown")
+-    view.checks = check_rows(r.get("checks"), "verifier")
+ 
+     # Does this result describe the CURRENT boot? Prefer the TPM reset counter (signed into the quote, increments
+     # on every TPM reset = every boot) over wall-clock comparisons, which depend on synchronised clocks.
+     tpm_clock = meta.get("tpm_clock") if isinstance(meta.get("tpm_clock"), dict) else {}
+     q_clock = (r.get("quote") or {}).get("clock") or {}
++    if not isinstance(q_clock, dict):
++        q_clock = {}
+     cur_reset, att_reset = tpm_clock.get("reset_count"), q_clock.get("reset_count")
++    _lifetime(view, r, tpm_clock, q_clock, meta, now)
+     cur_boot = meta.get("boot_id") or (inp.local_boot_id if inp.status_source in ("helper", "pkexec") else None)
+     att_boot = signed.get("boot_id") if isinstance(signed.get("boot_id"), str) else None
+     if isinstance(cur_reset, int) and isinstance(att_reset, int):
+@@ -732,21 +833,33 @@
+         view.notes.append("This attestation describes an earlier boot. Run attestation again to attest the current boot.")
+ 
+     stale = view.same_boot is False or view.mode_matches is False
++    view.current = view.lifetime == "valid" and not stale
+     if view.state == "not_met":
+         view.status = "fail"
+         view.headline = "NOT MET" + (f" - failing {', '.join(view.failing)}" if view.failing else "")
+     elif view.state == "met_on_virtual_tpm" or (view.state == "met" and view.tpm_virtual):
+         view.status = "warn"
+         view.headline = "MET ON VIRTUAL TPM - validates the software path only"
+-    elif view.state == "met" and trust == "physical":
++    elif view.state == "met" and trust == "physical" and view.platform_virtual is not True:
+         view.status = "pass"
+         view.headline = "MET - physical TPM"
++    elif view.state == "met" and trust == "physical":
++        view.status = "warn"
++        view.headline = "MET - physical TPM, but the platform reports virtualization (" + view.virtualization_text + ")"
+     else:
+         view.status = "unknown"
+         view.headline = f"Verdict: {view.state_label or 'unknown'}"
+     if stale:
+         view.headline += " (describes another boot)"
+         view.status = worst([view.status, "warn"])
++    if view.lifetime == "invalid":       # PROTO-2: a failure - never shown as current
++        view.headline += " - NOT CURRENT: no valid expiry in the signed result; run attestation again"
++        view.status = "fail"
++        view.notes.append(f"The signed result cannot be current: {view.lifetime_text}.")
++    elif view.lifetime == "expired":
++        view.headline += " (EXPIRED - run attestation again)"
++        view.status = worst([view.status, "warn"])
++        view.notes.append(f"The signed result {view.lifetime_text}; it is shown as history, not as the current state.")
+     if view.verifier_mode.upper() == "DEVELOPMENT":
+         view.notes.append("Issued by a DEVELOPMENT verifier: not an anti-cheat vendor decision.")
+     return view
+@@ -805,7 +918,8 @@
+             problems.append(f"Profile {pid!r} has no list of checks; ignored.")
+             continue
+         profiles[str(pid)] = {"title": _str(p.get("title"), str(pid)), "checks": [str(c) for c in p["checks"]]}
+-    att_by = _by_id(att.checks) if (att.usable and att.same_boot is not False and att.mode_matches is not False) else {}
++    # only a CURRENT attestation counts here: usable, within its signed lifetime (PROTO-2), same boot and boot mode
++    att_by = _by_id(att.checks) if (att.usable and att.current) else {}
+     att_label = "attested by " + (att.verifier_name or "verifier") + (f", {att.verifier_mode} verifier" if att.verifier_mode else "") + \
+         (", VIRTUAL TPM" if att.tpm_virtual else "")
+     items: list[GameView] = []
+@@ -846,11 +960,17 @@
+     return GamesView(True, path, msg, profiles=profiles, items=items, problems=problems)
+ 
+ 
++UNTRUSTED_SOURCES = ("file", "testing")
++
++
+ def build_source(inp: Inputs, meta: dict, now: float) -> SourceView:
+     labels = {
++        # 'helper' only for /run/tgos/status.json owned by root and writable by nobody else (sources.read_root_json)
+         "helper": "Root status helper (tgos-status.service, /run/tgos/status.json)",
+         "pkexec": "pkexec tgos status --json (run as root after polkit authorization)",
+         "file": "Status file given on the command line (not measured on this machine by the dashboard)",
++        "testing": "UNTRUSTED test data: --testing with TGOS_RUN_DIR (not written by the root status helper; anyone "
++                   "could have written it)",
+         "none": "No status data",
+     }
+     gen = meta.get("generated_at")
+@@ -872,9 +992,9 @@
+ def build_actions(inp: Inputs, mode: ModeView) -> list[ActionState]:
+     cfg = inp.config
+     tg = inp.tgos_command
+-    if inp.status_source == "file":
++    if inp.status_source in UNTRUSTED_SOURCES:
+         why = ("Showing a status file, not this machine: privileged actions are disabled "
+-               "(start the dashboard without --status-file).")
++               "(start the dashboard without --status-file or --testing).")
+         return [ActionState("refresh", "Reload file", True, f"Re-read {inp.status_path}."),
+                 ActionState("attest", "Run attestation", False, why),
+                 ActionState("mode_protected", "Restart into Protected Gaming Mode", False, why),
+@@ -912,8 +1032,13 @@
+ def legend() -> dict:
+     return {
+         "basis": [{"kind": k, "label": lbl, "text": txt} for (k, lbl, txt) in
+-                  (BASIS["measured"], BASIS["runtime"], BASIS["tpm"], BASIS["measured+runtime"])],
++                  (BASIS["measured"], BASIS["runtime"], BASIS["tpm"], BASIS["measured+runtime"],
++                   BASIS["attester-reported"], BASIS["measured+attester-reported"])],
+         "provenance": [{"kind": k, "label": v[0], "title": v[1], "text": v[2]} for k, v in PROVENANCE.items()],
++        "gating": {"label": "COUNTS IN VERDICT", "checks": list(VERDICT_CHECKS),
++                   "text": "Counts in the 'EAC Linux v2 platform requirements' verdict: Epic's published list plus the "
++                           "measured command-line integrity (K-6) and, on TGOS protected boots, the runtime enforcement "
++                           "(PM-2). A FAIL, UNKNOWN or missing result in any of them means NOT MET."},
+     }
+ 
+ 
+@@ -933,17 +1058,28 @@
+         notices.append(Notice("warning", inp.status_error))
+     if meta.get("error"):
+         notices.append(Notice("error", f"Status helper error: {meta['error']}"))
++    notices.extend(Notice("warning", n) for n in inp.source_notes)
++    if inp.status_source == "testing":
++        notices.append(Notice("warning", "UNTRUSTED TEST DATA (--testing, TGOS_RUN_DIR): this status was not written by "
++                                         "the root status helper and proves nothing about this machine."))
+     platform = build_platform(by, meta)
+-    verdict = build_verdict(status, by, platform)
++    verdict = build_verdict(status, by, platform, untrusted_source=inp.status_source == "testing")
++    if status is not None and verdict.available:
++        absent = [i for i in VERDICT_CHECKS if i not in by]
++        if absent:
++            notices.append(Notice("warning", f"The status data has no result for {', '.join(absent)}, which the EAC Linux "
++                                             "v2 verdict counts (it was produced by an older tgos?): not determined. "
++                                             "Use Refresh to measure again."))
+     mode = build_mode(by) if status else ModeView("unknown", MODE_LABEL["unknown"], "unknown", "No status data.",
+                                                   MODE_EXPLANATION["unknown"])
+     source = build_source(inp, meta, now)
+     if source.stale:
+         notices.append(Notice("warning", f"Status snapshot may be out of date: {source.stale_reason} Use Refresh."))
+-    att = build_attestation(inp.attestation, inp, mode.current, meta)
++    att = build_attestation(inp.attestation, inp, mode.current, meta, now)
+     att_tile = Tile("attestation", "Remote attestation", att.status, STATUS_LABEL[att.status], att.headline,
+-                    att.freshness_text, [], [Badge("tpm", "TPM", BASIS["tpm"][2])] if att.usable else [], "verifier",
+-                    att.tpm_virtual)
++                    " ".join(x for x in (att.freshness_text, att.lifetime_text) if x), [],
++                    [Badge("tpm", "TPM", BASIS["tpm"][2])] if att.usable else [], "verifier",
++                    att.tpm_virtual or att.platform_virtual is True)
+     mode_tile = Tile("boot_mode", "Boot mode", mode.status if status else "unknown",
+                      STATUS_LABEL[mode.status if status else "unknown"], mode.label, mode.detail, ["PM-1"],
+                      [Badge("measured", "MEASURED", BASIS["measured"][2])] if "PM-1" in by else [], "local")
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/dashboard/sources.py repo/src/tgos/dashboard/sources.py
+--- snap/pre-r4-20261203/src/tgos/dashboard/sources.py	2026-12-03 22:46:17.199690200 -0600
++++ repo/src/tgos/dashboard/sources.py	2026-12-03 23:44:24.885769200 -0600
+@@ -2,22 +2,31 @@
+ (or the attestation agent) wrote with world-readable permissions, plus the packaged game list and attestation config.
+ 
+ Nothing here measures the platform. The status always comes from the policy engine run as root.
++
++Review PROTO-3: the trusted inputs live at FIXED paths that only root can write (/run/tgos, /var/lib/tgos, /etc/tgos)
++and are used only if the file and every directory above it are owned by root and writable by nobody else. The
++environment cannot redirect them: TGOS_RUN_DIR is honoured only with the explicit --testing flag, and what it points
++at is shown as UNTRUSTED test data with every privileged action disabled.
+ """
+ from __future__ import annotations
+ 
+ import json
+ import os
+ import re
++import stat
+ from pathlib import Path
+ from urllib.parse import urlparse
+ 
+ from .model import AttestationConfig, Inputs
+ 
+-RUN_DIR = Path(os.environ.get("TGOS_RUN_DIR", "/run/tgos"))
++RUN_DIR = Path("/run/tgos")                  # tgos-status.service: RuntimeDirectory=tgos, root, 0755
+ STATUS_SNAPSHOT = RUN_DIR / "status.json"
+ ATTEST_RUN = RUN_DIR / "attest-last.json"
+ ATTESTATION_LATEST = Path("/var/lib/tgos/attestation/latest.json")
+ ATTESTATION_CONF = Path("/etc/tgos/attestation.conf")
++TESTING_RUN_DIR_ENV = "TGOS_RUN_DIR"         # test data directory; honoured only with --testing (untrusted)
++ROOT_UID = 0
++TRUST_TOP = Path("/")                        # ownership is checked for every directory from here down (tests narrow it)
+ # <root>/src/tgos/dashboard/sources.py -> <root>/data (same layout rule as tgos.policy.wellknown.DEFAULT_DIR)
+ PACKAGE_DATA = Path(__file__).resolve().parents[3] / "data"
+ GAMES_CANDIDATES = (
+@@ -45,6 +54,72 @@
+         return None, f"{path}: {exc}"
+ 
+ 
++class NotRootOwned(PermissionError):
++    """A trusted input that someone other than root could have written (PROTO-3)."""
++
++
++def root_owned_problem(path: Path, top: Path | None = None, owner: int | None = None) -> str | None:
++    """Why `path` cannot have been written by root alone, or None. Every directory from `top` down to the file's
++    parent must be a real directory (no symlink) owned by root and not writable by group/others; the file itself is
++    checked on the open descriptor by read_root_bytes. A missing directory is reported as FileNotFoundError."""
++    top = TRUST_TOP if top is None else Path(top)
++    owner = ROOT_UID if owner is None else owner
++    path = Path(path)
++    dirs = [d for d in reversed(path.parents) if d == top or top in d.parents]
++    for d in dirs:
++        st = os.lstat(d)
++        if not stat.S_ISDIR(st.st_mode):
++            return f"{d} is not a directory (a symbolic link?)"
++        if st.st_uid != owner or st.st_mode & 0o022:
++            return f"{d} is not owned by root or is writable by group/others (uid {st.st_uid}, mode {st.st_mode & 0o7777:o})"
++    return None
++
++
++def read_root_bytes(path: Path, limit: int, top: Path | None = None, owner: int | None = None) -> bytes:
++    """The content of a file only root can have written (see root_owned_problem): a regular file, not a symlink,
++    owned by root and not writable by group/others. Raises FileNotFoundError, or PermissionError with the reason."""
++    owner = ROOT_UID if owner is None else owner
++    problem = root_owned_problem(path, top, owner)
++    if problem:
++        raise NotRootOwned(problem)
++    try:
++        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
++    except OSError as exc:
++        if os.path.islink(path):        # O_NOFOLLOW: ELOOP
++            raise NotRootOwned(f"{path} is a symbolic link") from None
++        raise exc
++    with os.fdopen(fd, "rb") as f:
++        st = os.fstat(f.fileno())
++        if not stat.S_ISREG(st.st_mode):
++            raise NotRootOwned(f"{path} is not a regular file")
++        if st.st_uid != owner or st.st_mode & 0o022:
++            raise NotRootOwned(f"{path} is not owned by root or is writable by group/others "
++                               f"(uid {st.st_uid}, mode {st.st_mode & 0o7777:o})")
++        data = f.read(limit + 1)
++    if len(data) > limit:
++        raise NotRootOwned(f"{path} is too large")
++    return data
++
++
++def read_root_json(path: Path, top: Path | None = None, owner: int | None = None) -> tuple[dict | None, str]:
++    """read_json for the TRUSTED inputs (PROTO-3): a file that is not root's alone is refused with the reason."""
++    try:
++        data = json.loads(read_root_bytes(path, MAX_JSON, top, owner).decode("utf-8"))
++    except FileNotFoundError:
++        return None, ""
++    except NotRootOwned as exc:
++        return None, f"{path} not used: {exc} - only root may write the dashboard's trusted inputs"
++    except PermissionError:
++        return None, f"{path} is not readable by this user"
++    except OSError as exc:
++        return None, f"{path} not used: {exc}"
++    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
++        return None, f"{path}: {exc}"
++    if not isinstance(data, dict):
++        return None, f"{path} does not contain a JSON object"
++    return data, ""
++
++
+ def parse_attestation_conf(text: str, path: str = str(ATTESTATION_CONF)) -> AttestationConfig:
+     """KEY=VALUE lines (systemd EnvironmentFile compatible); '#' comments; keys case-insensitive.
+ 
+@@ -78,11 +153,21 @@
+     return cfg
+ 
+ 
+-def load_attestation_conf(path: Path = ATTESTATION_CONF) -> AttestationConfig:
++def load_attestation_conf(path: Path = ATTESTATION_CONF, require_root: bool | None = None) -> AttestationConfig:
++    """The system file /etc/tgos/attestation.conf pins the verifier key, so it is used only if root alone can have
++    written it (PROTO-3); a file named explicitly (--attestation-conf, tests) is read as it is."""
++    path = Path(path)
++    if require_root is None:
++        require_root = path == ATTESTATION_CONF
+     try:
+-        return parse_attestation_conf(path.read_text(encoding="utf-8"), str(path))
++        text = (read_root_bytes(path, 1024 * 1024).decode("utf-8") if require_root
++                else path.read_text(encoding="utf-8"))
++        return parse_attestation_conf(text, str(path))
+     except FileNotFoundError:
+         return AttestationConfig(path=str(path), present=False)
++    except NotRootOwned as exc:
++        return AttestationConfig(path=str(path), present=True,
++                                 problems=[f"{path} not used: {exc} (it pins the verifier key, so only root may write it)"])
+     except (OSError, UnicodeDecodeError) as exc:
+         return AttestationConfig(path=str(path), present=True, problems=[f"{path}: {exc}"])
+ 
+@@ -148,11 +233,19 @@
+ 
+ def gather(status_file: str | None = None, games_file: str | None = None, attestation_file: str | None = None,
+            attestation_conf: str | None = None, status_override: dict | None = None,
+-           status_override_source: str = "pkexec") -> Inputs:
+-    """Collect every input. status_override is used for data obtained directly from `pkexec tgos status --json`."""
++           status_override_source: str = "pkexec", testing: bool = False) -> Inputs:
++    """Collect every input. status_override is used for data obtained directly from `pkexec tgos status --json`.
++    `testing` (the dashboard's --testing flag) is the only way TGOS_RUN_DIR is honoured; such data is 'testing', i.e.
++    UNTRUSTED, and disables privileged actions (PROTO-3)."""
+     from .actions import ATTEST_UNIT, STATUS_UNIT, mode_helper, unit_installed
+     inp = Inputs(tgos_command=tgos_command(), local_boot_id=local_boot_id(), mode_helper=mode_helper(),
+                  status_unit=unit_installed(STATUS_UNIT), attest_unit=unit_installed(ATTEST_UNIT))
++    env_dir = os.environ.get(TESTING_RUN_DIR_ENV)
++    test_dir = Path(env_dir) if env_dir and testing else None
++    if env_dir and not testing:
++        inp.source_notes.append(f"{TESTING_RUN_DIR_ENV}={env_dir} is ignored: the status snapshot is read only from "
++                                f"{RUN_DIR}, which only root can write. Test data needs --testing and is then shown as "
++                                "UNTRUSTED.")
+     if status_override is not None:
+         inp.status, inp.status_source, inp.status_path = status_override, status_override_source, ""
+     elif status_file:
+@@ -160,8 +253,13 @@
+         inp.status, err = read_json(p)
+         inp.status_source, inp.status_path = "file", str(p)
+         inp.status_error = err or ("" if inp.status is not None else f"{p} not found")
++    elif test_dir is not None:
++        p = test_dir / "status.json"
++        inp.status, err = read_json(p)
++        inp.status_source, inp.status_path = ("testing" if inp.status is not None else "none"), str(p)
++        inp.status_error = err or ("" if inp.status is not None else f"{p} not found")
+     else:
+-        inp.status, err = read_json(STATUS_SNAPSHOT)
++        inp.status, err = read_root_json(STATUS_SNAPSHOT)
+         inp.status_path = str(STATUS_SNAPSHOT)
+         inp.status_source = "helper" if inp.status is not None else "none"
+         inp.status_error = err
+@@ -169,11 +267,11 @@
+         latest, err = read_json(Path(attestation_file))
+         inp.attestation, inp.attestation_path, inp.attestation_error = latest, attestation_file, err
+     else:
+-        latest, err = (None, "") if status_file else read_json(ATTESTATION_LATEST)
++        latest, err = (None, "") if status_file else read_root_json(ATTESTATION_LATEST)
+         inp.attestation, inp.attestation_path = pick_attestation(inp.status, latest)
+         inp.attestation_error = err if inp.attestation is None else ""
+     if not status_file:
+-        run, _ = read_json(ATTEST_RUN)
++        run, _ = read_json(test_dir / "attest-last.json") if test_dir is not None else read_root_json(ATTEST_RUN)
+         inp.attest_run = run
+     inp.config = load_attestation_conf(Path(attestation_conf) if attestation_conf else ATTESTATION_CONF)
+     inp.games, inp.games_path, inp.games_error = load_games(games_file)
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/eventlog/tcg.py repo/src/tgos/eventlog/tcg.py
+--- snap/pre-r4-20261203/src/tgos/eventlog/tcg.py	2026-12-03 22:46:17.158284200 -0600
++++ repo/src/tgos/eventlog/tcg.py	2026-12-03 23:39:30.616999300 -0600
+@@ -49,6 +49,12 @@
+ EV_EFI_VARIABLE_AUTHORITY = 0x800000E0
+ EV_EFI_SPDM_FIRMWARE_BLOB = 0x800000E1
+ EV_EFI_SPDM_FIRMWARE_CONFIG = 0x800000E2
++# TCG PFP 1.06 SPDM device authentication, PCR 7 (EDK2 MdePkg UefiTcgPlatform.h): the device signature database
++# 'devdb' (UEFI_VARIABLE_DATA with its EFI_SIGNATURE_LISTs, measured with the Secure Boot policy variables) and the
++# authority that verified a device's SPDM CHALLENGE_AUTH (UEFI_VARIABLE_DATA 'devdb' with one EFI_SIGNATURE_DATA). EDK2
++# hashes the whole UEFI_VARIABLE_DATA for both (Tcg2Dxe MeasureVariable, SpdmSecurityLib SpdmAuthentication.c).
++EV_EFI_SPDM_DEVICE_POLICY = 0x800000E3
++EV_EFI_SPDM_DEVICE_AUTHORITY = 0x800000E4
+ 
+ EVENT_NAMES = {v: k for k, v in globals().items() if k.startswith("EV_") and isinstance(v, int)}
+ 
+@@ -220,7 +226,7 @@
+ def _decode(ev: Event) -> None:
+     try:
+         if ev.type in (EV_EFI_VARIABLE_DRIVER_CONFIG, EV_EFI_VARIABLE_BOOT, EV_EFI_VARIABLE_BOOT2,
+-                       EV_EFI_VARIABLE_AUTHORITY):
++                       EV_EFI_VARIABLE_AUTHORITY, EV_EFI_SPDM_DEVICE_POLICY, EV_EFI_SPDM_DEVICE_AUTHORITY):
+             ev.decoded = uefi.parse_variable_data(ev.data)
+         elif ev.type in (EV_EFI_BOOT_SERVICES_APPLICATION, EV_EFI_BOOT_SERVICES_DRIVER,
+                          EV_EFI_RUNTIME_SERVICES_DRIVER):
+@@ -254,7 +260,9 @@
+         result = "bound" if _digest_matches(ev, ev.data) else "mismatch"
+     elif ev.type in (EV_EFI_ACTION, EV_ACTION):
+         result = "bound" if (_digest_matches(ev, ev.data) or _digest_matches(ev, ev.data.rstrip(b"\x00"))) else "mismatch"
+-    elif ev.type in (EV_EFI_VARIABLE_DRIVER_CONFIG, EV_EFI_VARIABLE_AUTHORITY):
++    elif ev.type in (EV_EFI_VARIABLE_DRIVER_CONFIG, EV_EFI_VARIABLE_AUTHORITY, EV_EFI_SPDM_DEVICE_POLICY,
++                     EV_EFI_SPDM_DEVICE_AUTHORITY):
++        # The digest covers the whole UEFI_VARIABLE_DATA (variable GUID, name and contents) for all four types.
+         result = "bound" if _digest_matches(ev, ev.data) else "mismatch"
+     elif ev.type == EV_IPL and ev.pcr == 8:
+         text = ev.data.rstrip(b"\x00")
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/eventlog/uefi.py repo/src/tgos/eventlog/uefi.py
+--- snap/pre-r4-20261203/src/tgos/eventlog/uefi.py	2026-12-03 22:46:17.162783900 -0600
++++ repo/src/tgos/eventlog/uefi.py	2026-12-03 23:39:33.379297600 -0600
+@@ -14,6 +14,10 @@
+ EFI_CERT_RSA2048_GUID = "3c5766e8-269c-4e34-aa14-ed776e85b3b6"
+ EFI_CERT_X509_SHA256_GUID = "3bd2a492-96c0-4079-b420-fcf98ef103ed"
+ MICROSOFT_OWNER_GUID = "77fa9abd-0359-4d32-bd60-28f4e78f784b"
++# Device signature database for SPDM device authentication (EDK2 MdePkg/Include/Guid/DeviceAuthentication.h,
++# EFI_DEVICE_SIGNATURE_DATABASE_GUID / EFI_DEVICE_SECURITY_DATABASE L"devdb"; TCG PFP 1.06 PCR 7 SPDM events).
++EFI_DEVICE_SIGNATURE_DATABASE_GUID = "b9c2b4f4-bf5f-462d-8adf-c5c70ac35dad"
++EFI_DEVICE_SECURITY_DATABASE = "devdb"
+ 
+ SIGNATURE_TYPES = {
+     EFI_CERT_X509_GUID: "x509",
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/evidence.py repo/src/tgos/evidence.py
+--- snap/pre-r4-20261203/src/tgos/evidence.py	2026-12-03 22:46:17.033260700 -0600
++++ repo/src/tgos/evidence.py	2026-12-03 23:35:50.602465900 -0600
+@@ -128,7 +128,12 @@
+     def from_json(cls, text: str | bytes) -> "Evidence":
+         """Parse and type-check an evidence bundle. Every malformation raises ValueError with the offending field, so
+         the verifier can refuse it before the session is consumed (review verifier-10)."""
+-        d = json.loads(text)
++        return cls.from_dict(json.loads(text))
++
++    @classmethod
++    def from_dict(cls, d) -> "Evidence":
++        """Type-check an already parsed evidence bundle (the verifier's request body; review PROTO-1: no second
++        serialise/parse round trip of a body that can be 32 MiB). Same checks and errors as from_json."""
+         if not isinstance(d, dict):
+             raise ValueError("evidence must be a JSON object")
+         if d.get("format") != FORMAT:
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/mode.py repo/src/tgos/mode.py
+--- snap/pre-r4-20261203/src/tgos/mode.py	2026-12-03 22:46:17.035760100 -0600
++++ repo/src/tgos/mode.py	2026-12-03 23:33:29.126586100 -0600
+@@ -6,8 +6,10 @@
+ 
+ Protected mode needs no menu entry of its own: it is the default ostree/BLS entry, whose options carry the
+ protected parameters from /usr/lib/bootc/kargs.d. General mode is the TGOS-managed entry tgos-general-0 in
+-/boot/grub2/custom.cfg (see tgos.bootentries). The selection is one-shot by design (grub2-reboot semantics): after
+-any General boot the machine returns to Protected Gaming Mode by default.
++/boot/grub2/custom.cfg (see tgos.bootentries; the n of tgos-general-<n> is the deployment index, and only TGOS
++deployments have one, so if the default deployment is not TGOS the first TGOS deployment's entry is used). The
++selection is one-shot by design (grub2-reboot semantics): after any General boot the machine returns to Protected
++Gaming Mode by default.
+ 
+ The GRUB environment block is edited exactly like `grub2-editenv - set next_entry=...` (= grub2-reboot), with an
+ atomic write. Switching requires root; desktop users go through polkit:
+@@ -207,7 +209,11 @@
+             notes.append("General mode entries were missing or stale and have been regenerated")
+         ids = [g["id"] for g in res.general]
+         if not ids:
+-            raise ModeError("no General mode entry available")
++            raise ModeError("no General mode entry available (no TGOS deployment among the boot entries)")
++        if ids[0] != f"{be.ENTRY_ID_PREFIX}0":
++            # Ids follow the deployment index (bootentries): the default deployment (index 0) is not TGOS.
++            notes.append(f"the default deployment is not a TGOS deployment: the one-shot General boot uses {ids[0]}, "
++                         "the first TGOS deployment")
+         if env.get("next_entry") != ids[0]:
+             env["next_entry"] = ids[0]
+             notes += write_grubenv(env_path, env, remount)
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/policy/cmdline.py repo/src/tgos/policy/cmdline.py
+--- snap/pre-r4-20261203/src/tgos/policy/cmdline.py	2026-12-03 22:46:17.122775400 -0600
++++ repo/src/tgos/policy/cmdline.py	2026-12-03 23:43:30.616120900 -0600
+@@ -155,12 +155,46 @@
+     return None if v is None else BOOL_WORDS.get(v.lower())
+ 
+ 
++def is_sysctl_word(name: str) -> bool:
++    """process_sysctl_arg() handles `name` as a sysctl: "sysctl" followed by '.' or '/'."""
++    return name.startswith("sysctl") and len(name) > 6 and name[6] in "./"
++
++
+ def sysctl_path(name: str) -> str | None:
+-    """fs/proc/proc_sysctl.c process_sysctl_arg(): "sysctl" then '.' or '/', the rest with every '.' replaced by '/'
+-    (opened as /proc/sys/<rest> by exact name). None if the kernel does not treat `name` as a sysctl."""
+-    if name.startswith("sysctl") and len(name) > 6 and name[6] in "./":
+-        return name[7:].replace(".", "/")
+-    return None
++    """fs/proc/proc_sysctl.c process_sysctl_arg(): "sysctl" then '.' or '/'; the kernel opens "sys/" + the rest, with
++    every '.' replaced by '/', by EXACT name below its own internal proc mount (file_open_root_mnt), and the path walk
++    collapses repeated '/'. Returned in that normalised form, relative to /proc/sys: 'sysctl..kernel.x' and
++    'sysctl./kernel/x' are kernel/x, as for the kernel (review IMG-3: the result is never absolute, and a '..'
++    component cannot exist because every '.' becomes '/', so it always names something below /proc/sys).
++    None if the kernel does not treat `name` as a sysctl or never applies it: nothing after the prefix (it would open
++    the sys/ directory itself) or a trailing separator (the lookup of a file with a trailing '/' fails with ENOTDIR)."""
++    if not is_sysctl_word(name):
++        return None
++    rest = name[7:].replace(".", "/")
++    parts = [p for p in rest.split("/") if p]
++    if not parts or rest.endswith("/"):
++        return None
++    return "/".join(parts)
++
++
++# A sysctl word every reader resolves the same way: non-empty components separated by single '.' or '/'.
++_SYSCTL_CANONICAL = re.compile(r"sysctl[./][^./\s]+(?:[./][^./\s]+)*")
++
++
++def sysctl_word_problems(cmd: "KernelCmdline") -> list[str]:
++    """sysctl.* words that are not plain names (review IMG-3): empty, leading or trailing path components, or no value.
++    The kernel collapses repeated separators and rejects the rest, but tgos-protected-sysctl, sysctl.d tools and
++    verifiers would each have to repeat that exactly; a protected line therefore carries plain sysctl words only."""
++    out = []
++    for k, v in cmd.params:
++        if not is_sysctl_word(k):
++            continue
++        if not _SYSCTL_CANONICAL.fullmatch(k):
++            out.append(f"{_tok(k, v)}: sysctl name with an empty, leading or trailing path component (the kernel reads it "
++                       f"as {('sysctl.' + sysctl_path(k).replace('/', '.')) if sysctl_path(k) else 'nothing it can apply'})")
++        elif not v:
++            out.append(f"{_tok(k, v)}: sysctl parameter without a value (the kernel rejects it)")
++    return out
+ 
+ 
+ def _normalise_key(k: str) -> str:
+@@ -286,8 +320,9 @@
+ 
+ def clean_line_problems(cmd: KernelCmdline) -> list[str]:
+     """A protected boot's measured command line must be printable ASCII words separated by single spaces, without
+-    quote or backslash characters and without a bare "--" (policy-1). On such a line GRUB's escaping, the kernel's
+-    next_arg(), the x86 early-option word parser and systemd's/dracut's unquoting all read the same words."""
++    quote or backslash characters and without a bare "--" (policy-1), and its sysctl.* words must be plain names with
++    a value (IMG-3). On such a line GRUB's escaping, the kernel's next_arg(), the x86 early-option word parser,
++    systemd's/dracut's unquoting and tgos-protected-sysctl all read the same words."""
+     data, out = cmd.data, []
+     odd = sorted({b for b in data if b < 0x20 or b > 0x7E})
+     if odd:
+@@ -300,17 +335,44 @@
+         out.append("separators other than single spaces")
+     if cmd.dashes:
+         out.append("a bare '--': the words after it are not kernel parameters but still reach init and userspace")
++    out += sysctl_word_problems(cmd)
++    return out
++
++
++# dracut (80base/init.sh, 77dracut-systemd/dracut-cmdline-ask.sh in the TGOS image's dracut 111): with rd.cmdline=ask
++# the initrd prompts on the console for more parameters and appends them to /etc/cmdline.d/99-cmdline-ask.conf, which
++# dracut's getarg reads together with /proc/cmdline - root=, ostree=, init=, rd.break ... that no PCR records.
++CMDLINE_ASK_WHY = ("rd.cmdline=ask on the measured command line: dracut then reads further parameters typed at the "
++                   "console (/etc/cmdline.d/99-cmdline-ask.conf in the initrd, e.g. another root= or ostree= deployment, "
++                   "init=, rd.break), which no PCR records, so the measured command line is not the one the initrd applied")
++
++
++def cmdline_ask_requested(cmd: KernelCmdline) -> bool:
++    """dracut's getarg "rd.cmdline=ask" (exact value; any case counts here: fail closed)."""
++    return any(k.lower() == "rd.cmdline" and (v or "").lower() == "ask" for k, v in cmd.params + _init_params(cmd))
++
++
++def _init_params(cmd: KernelCmdline) -> list[tuple[str, str | None]]:
++    """The words after a bare "--" as (name, value): the kernel ignores them, but dracut and systemd read /proc/cmdline
++    whole."""
++    out = []
++    for tok in cmd.init_args:
++        name, eq, value = tok.partition("=")
++        out.append((_normalise_key(name), value if eq else None))
+     return out
+ 
+ 
+ def integrity_problems(cmd: KernelCmdline | None) -> list[str]:
+-    """Reasons the measured command line cannot be taken for the one the kernel applied (MB-2, IO-1 and K-6):
+-    a malformed string or 'bootconfig' on any boot, and an unclean line on a protected boot."""
++    """Reasons the measured command line cannot be taken for the one the kernel and the initrd applied (MB-2, IO-1
++    and K-6): a malformed string, 'bootconfig' or dracut's rd.cmdline=ask on any boot, and an unclean line on a
++    protected boot."""
+     if cmd is None:
+         return []
+     out = [f"measured kernel command line malformed: {m}" for m in cmd.malformed]
+     if bootconfig_requested(cmd):
+         out.append(BOOTCONFIG_WHY)
++    if cmdline_ask_requested(cmd):
++        out.append(CMDLINE_ASK_WHY)
+     if cmd.protected:
+         out += [f"protected boot command line not clean: {p}" for p in clean_line_problems(cmd)]
+     return out
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/policy/measured.py repo/src/tgos/policy/measured.py
+--- snap/pre-r4-20261203/src/tgos/policy/measured.py	2026-12-03 22:46:17.126275300 -0600
++++ repo/src/tgos/policy/measured.py	2026-12-03 23:44:08.398698500 -0600
+@@ -44,13 +44,33 @@
+     (drivers/firmware/efi/libstub x86-stub.c efi_allocate_bootparams -> efi_convert_cmdline, v7.3.5), never through
+     the handover entry Fedora's GRUB uses (genuine tests/vectors/fc45-generic: no tag).
+ ima_seal_params() lists the kernel parameters that keep IMA from extending PCR 10 at boot or weaken its boot_aggregate.
++
++Round 4 (false-fail review FF3-1/3/4/6/8; every rule still fails closed, only honest boots changed):
++  * GRUB allowlist for LOCAL appraisal (FF3-1): bootupd updates the ESP's GRUB but never downgrades it, so after a
++    rollback the booted deployment's own grub-allowlist.json may not list the ESP's GRUB. On a booted ostree/bootc system
++    (/run/ostree-booted) the default allowlist is the union of every deployment's
++    /ostree/deploy/*/deploy/*/usr/lib/tgos/data/reference/grub-allowlist.json (each shipped by a TGOS release) and the
++    drop-ins /etc/tgos/grub-allowlist.d/*.json; every entry is schema-checked and a malformed extra file is skipped
++    (named in the allowlist's `skipped`). A remote verifier on a non-ostree host keeps its own file only.
++  * MokManager (FF3-4): shim 16.1 starts MokManager after measuring its MOK state and before GRUB when a MOK request is
++    pending, and measures it into PCR 4. Accepted only when its Authenticode digest is listed with the allowlisted shim
++    build that ran (data/reference/shim-allowlist.json "mokmanager"); MokManager resets the machine after any change.
++  * PCR 4 before shim (FF3-6): applications and boot attempts measured before the first allowlisted shim are firmware-
++    time events (PCR 4 order is TPM-bound): they get their own problem wording; K-1 still fails on them (their identity
++    is unprovable). EV_OMIT_BOOT_DEVICE_EVENTS ("BOOT ATTEMPTS OMITTED") is classified by digest, like the actions.
++  * PCR 7 SPDM device policy/authority (FF3-8, TCG PFP 1.06): digest-bound like the Secure Boot variables, accepted only
++    for the device database 'devdb', kept apart from boot authorities (`device_authorities`, `spdm_device_policy`).
++  * ima_seal_params (FF3-3): initcall_blacklist= on a protected line is accepted only for initcalls known to be
++    harmless (CPU-frequency and firmware-framebuffer drivers); an ima_hash= value the kernel rejects is a no-op.
++  * boot_problem_remediation(problem): the specific remediation for each problem kind produced here.
+ """
+ from __future__ import annotations
+ 
+ import hashlib
+ import json
++import re
+ from dataclasses import dataclass, field
+-from pathlib import Path
++from pathlib import Path, PureWindowsPath
+ 
+ from cryptography import x509
+ 
+@@ -87,15 +107,24 @@
+ # EV_SEPARATOR value. Classified by DIGEST, so relabelling an application as one of these types cannot hide it.
+ _PCR4_ACTIONS = (b"Calling EFI Application from Boot Option", b"Returning from EFI Application from Boot Option",
+                  b"Calling INT 19h", b"Returned INT 19h", b"Return via INT 18h")
++# TCG PFP EV_OMIT_BOOT_DEVICE_EVENTS (PCR 4): firmware that does not measure boot attempts logs this string instead of the
++# actions above. Its digest is the hash of a fixed string, so it can never be an application's Authenticode digest.
++_PCR4_OMIT = b"BOOT ATTEMPTS OMITTED"
+ _SEPARATOR_DIGEST = hashlib.sha256(b"\x00\x00\x00\x00").digest()
+-_PCR4_BENIGN = {hashlib.sha256(s + nul).digest() for s in _PCR4_ACTIONS for nul in (b"", b"\x00")} | {_SEPARATOR_DIGEST}
++_PCR4_BENIGN = ({hashlib.sha256(s + nul).digest() for s in _PCR4_ACTIONS + (_PCR4_OMIT,) for nul in (b"", b"\x00")}
++                | {_SEPARATOR_DIGEST})
+ # The boot manager measures these around boot attempts (TCG PC Client PFP; EDK2 Tcg2Dxe OnReadyToBoot logs "Returning
+ # ..." then "Calling ..." again for every attempt after the first). After the first application they mean that an
+-# application returned to the firmware and another boot attempt followed.
+-_PCR4_BOOT_ATTEMPT = {hashlib.sha256(s + nul).digest(): s.decode() for s in _PCR4_ACTIONS for nul in (b"", b"\x00")}
+-# Event types each policy PCR's writer logs (firmware PCR 7, GRUB PCR 8/9, Linux EFI stub PCR 9, shim PCR 7/14).
++# application returned to the firmware and another boot attempt followed (or that PCR 4 was extended after boot):
++# tgos_boot_path() says which, from their TPM-bound position relative to the shim and the kernel.
++_PCR4_BOOT_ATTEMPT = {hashlib.sha256(s + nul).digest(): s.decode() for s in _PCR4_ACTIONS + (_PCR4_OMIT,)
++                      for nul in (b"", b"\x00")}
++_SPDM_TYPES = (tcg.EV_EFI_SPDM_DEVICE_POLICY, tcg.EV_EFI_SPDM_DEVICE_AUTHORITY)
++# Event types each policy PCR's writer logs (firmware PCR 7 incl. PFP 1.06 SPDM device authentication, GRUB PCR 8/9,
++# Linux EFI stub PCR 9, shim PCR 7/14).
+ _ALLOWED_TYPES = {
+-    7: {tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, tcg.EV_EFI_VARIABLE_AUTHORITY, tcg.EV_SEPARATOR, tcg.EV_EFI_ACTION},
++    7: {tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, tcg.EV_EFI_VARIABLE_AUTHORITY, tcg.EV_SEPARATOR, tcg.EV_EFI_ACTION,
++        *_SPDM_TYPES},
+     8: {tcg.EV_IPL, tcg.EV_SEPARATOR},
+     9: {tcg.EV_IPL, tcg.EV_EVENT_TAG, tcg.EV_SEPARATOR},
+     14: {tcg.EV_IPL, tcg.EV_SEPARATOR},
+@@ -139,6 +168,12 @@
+     pcr7_unexplained: list[str] = field(default_factory=list)   # PCR 7 events the policy could not evaluate (SB-2 fails)
+     firmware_version: str = ""
+     notes: list[str] = field(default_factory=list)
++    # Round 4. PCR 4 firmware boot-attempt actions (by digest) after the first application: (event index, action).
++    pcr4_boot_attempts: list[tuple[int, str]] = field(default_factory=list)
++    # PCR 7 SPDM device authentication (TCG PFP 1.06), digest-bound and kept apart from the boot authorities: they
++    # verified devices, not the boot chain. Epic has not said whether it accepts them (SB-2 should WARN, never fail).
++    device_authorities: list[Authority] = field(default_factory=list)   # EV_EFI_SPDM_DEVICE_AUTHORITY ('devdb')
++    spdm_device_policy: list[str] = field(default_factory=list)         # EV_EFI_SPDM_DEVICE_POLICY ('devdb'), described
+ 
+ 
+ def _cert_authority(name: str, data: bytes) -> Authority:
+@@ -179,6 +214,7 @@
+     mb.pcr7_unexplained = [f"#{e.index} data contradicts digest" for e in mismatched if e.pcr == 7]
+     separators: dict[int, int] = {}
+     seen_config: set[str] = set()
++    seen_spdm_policy: set[str] = set()
+     for ev in log.events:
+         if ev.index in bad:
+             continue
+@@ -229,7 +265,9 @@
+                 a = _cert_authority(v.name, v.data)
+                 a.index = ev.index
+                 mb.authorities.append(a)
+-        if (ev.pcr == 7 and ev.type in (tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, tcg.EV_EFI_VARIABLE_AUTHORITY)
++        if ev.pcr == 7 and ev.type in _SPDM_TYPES and isinstance(ev.decoded, uefi.VariableData):
++            _spdm_event(ev, mb, bool(separators.get(7)), seen_spdm_policy)
++        if (ev.pcr == 7 and ev.type in (tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, tcg.EV_EFI_VARIABLE_AUTHORITY, *_SPDM_TYPES)
+                 and not isinstance(ev.decoded, uefi.VariableData)):
+             mb.anomalies.append(f"#{ev.index}: undecodable PCR 7 {ev.type_name} event - its variable cannot be evaluated")
+             mb.pcr7_unexplained.append(f"#{ev.index} undecodable {ev.type_name}")
+@@ -272,10 +310,48 @@
+                 mb.pcr7_unexplained.append(f"#{ev.index} {ev.type_name}")
+ 
+ 
++def _spdm_event(ev: tcg.Event, mb: MeasuredBoot, after_separator: bool, seen_policy: set[str]) -> None:
++    """PCR 7 SPDM device policy / device authority (TCG PFP 1.06; EDK2 Tcg2Dxe MeasureAllSecureVariables and
++    SpdmSecurityLib ExtendCertificate): the digest covers the whole UEFI_VARIABLE_DATA (checked by tcg.check_event_data
++    before this runs), so the variable it names is TPM-bound. Firmware logs both for its device signature database
++    'devdb' only; any other variable under these types is a relabelled event and stays unexplained (SB-2 fails)."""
++    v = ev.decoded
++    if v.vendor_guid != uefi.EFI_DEVICE_SIGNATURE_DATABASE_GUID or v.name != uefi.EFI_DEVICE_SECURITY_DATABASE:
++        mb.anomalies.append(f"#{ev.index}: PCR 7 {ev.type_name} whose digest-bound data is the variable '{v.name}' "
++                            f"({v.vendor_guid}), not the device signature database 'devdb' that firmware measures for "
++                            "SPDM device authentication (relabelled event?)")
++        mb.pcr7_unexplained.append(f"#{ev.index} {ev.type_name} for '{v.name}'")
++        return
++    if ev.type == tcg.EV_EFI_SPDM_DEVICE_POLICY:
++        if after_separator:   # measured with the Secure Boot policy variables, before the separator
++            mb.anomalies.append(f"#{ev.index}: PCR 7 SPDM device policy 'devdb' after the PCR 7 separator (post-boot "
++                                "injection?)")
++            return
++        if v.key in seen_policy:
++            mb.anomalies.append(f"#{ev.index}: duplicate PCR 7 SPDM device policy 'devdb' (first one is authoritative)")
++            return
++        seen_policy.add(v.key)
++        try:
++            entries = sum(len(sl.entries) for sl in uefi.parse_signature_lists(v.data))
++            what = f"{entries} signature entr{'y' if entries == 1 else 'ies'}"
++        except uefi.UEFIParseError as exc:
++            what = f"{len(v.data)} bytes, not parseable as EFI_SIGNATURE_LISTs: {exc}"
++        mb.spdm_device_policy.append(f"#{ev.index}: devdb ({what})")
++        mb.notes.append(f"#{ev.index}: firmware measured its SPDM device policy 'devdb' ({what}) into PCR 7")
++        return
++    a = _cert_authority(uefi.EFI_DEVICE_SECURITY_DATABASE, v.data)
++    a.index = ev.index
++    mb.device_authorities.append(a)
++    mb.notes.append(f"#{ev.index}: firmware authenticated a device with SPDM against 'devdb': "
++                    f"{a.subject or a.kind + ' authority'} (PCR 7; a device identity, not the boot chain)")
++
++
+ def _pcr4_applications(log: tcg.EventLog, mb: MeasuredBoot) -> None:
+     """Every PCR 4 extension except the fixed action/separator digests, in TPM-bound order, whatever its logged type.
+     A boot-attempt action (by digest) after the first application is an anomaly: an application returned to the boot
+-    manager and another boot option ran (or PCR 4 was extended after boot)."""
++    manager and another boot option ran, or PCR 4 was extended after boot. tgos_boot_path() tells which from the
++    action's position relative to the shim and the kernel (before shim: firmware-time; after the kernel: post-boot)."""
++    attempts: list[tuple[int, str, int]] = []
+     for ev in log.events:
+         if ev.pcr != 4 or ev.type == tcg.EV_NO_ACTION:
+             continue
+@@ -283,13 +359,19 @@
+         if digest in _PCR4_BENIGN:
+             action = _PCR4_BOOT_ATTEMPT.get(digest)
+             if action and mb.boot_apps:
+-                mb.anomalies.append(f"#{ev.index}: firmware action '{action}' in PCR 4 after the first boot application "
+-                                    f"(#{mb.boot_apps[0].index}) - a boot application returned to the firmware and "
+-                                    "another boot attempt followed (or PCR 4 was extended after boot): the chain that "
+-                                    "started the kernel is ambiguous")
++                attempts.append((ev.index, action, mb.boot_apps[-1].index))
+             continue
+         path = ev.decoded.device_path if isinstance(ev.decoded, uefi.ImageLoadEvent) else ""
+         mb.boot_apps.append(BootApp(4, path, digest.hex(), ev.index, ev.type_name))
++    for idx, action, prev in attempts:
++        mb.pcr4_boot_attempts.append((idx, action))
++        nxt = next((a.index for a in mb.boot_apps if a.index > idx), None)
++        where = (f"between boot applications #{prev} and #{nxt}" if nxt is not None else
++                 f"after the last one (#{prev}), with no application after it")
++        mb.anomalies.append(f"#{idx}: firmware action '{action}' in PCR 4 after the first boot application "
++                            f"(#{mb.boot_apps[0].index}), {where} - a boot application returned to the firmware and "
++                            "another boot attempt followed, or PCR 4 was extended after boot: the chain that started "
++                            "the kernel is ambiguous (the boot path says which)")
+ 
+ 
+ def _digest_proves(ev: tcg.Event, payload: bytes) -> bool:
+@@ -476,6 +558,15 @@
+ # --- TGOS boot path: shim -> GRUB -> kernel (round 3) ---------------------------------------------------------------
+ GRUB_ALLOWLIST_FORMAT = "tgos-grub-allowlist/1"
+ DEFAULT_GRUB_ALLOWLIST = Path(__file__).resolve().parents[3] / "data" / "reference" / "grub-allowlist.json"
++_WELLKNOWN_INDEX = Path(__file__).resolve().parents[3] / "data" / "wellknown-keys" / "index.json"
++# Local appraisal on a booted ostree/bootc system (round 4, FF3-1). ostree checks every deployment out as a hardlink tree
++# /ostree/deploy/<stateroot>/deploy/<checksum>.<serial> (ostree 2026.4 ostree-sysroot-deploy.c checkout_deployment_tree,
++# also with composefs, which only adds .ostree.cfs to it), so the allowlist every installed TGOS release shipped is
++# readable there. The drop-in directory is for an administrator's own verified entries (refvalues.py add-grub output).
++OSTREE_BOOTED = Path("/run/ostree-booted")
++OSTREE_DEPLOY_ROOT = Path("/ostree/deploy")
++DEPLOYMENT_GRUB_ALLOWLIST = "usr/lib/tgos/data/reference/grub-allowlist.json"
++GRUB_ALLOWLIST_DROPIN_DIR = Path("/etc/tgos/grub-allowlist.d")
+ 
+ 
+ @dataclass(frozen=True)
+@@ -487,42 +578,88 @@
+     package: str
+     version: str
+     signed_under: tuple[str, ...]
++    source: str = ""        # "" = the appraiser's own allowlist; else the extra local file that listed it (FF3-1)
+ 
+     @property
+     def label(self) -> str:
+-        return f"{self.distro} {self.release} {self.package} {self.version}".strip()
++        base = f"{self.distro} {self.release} {self.package} {self.version}".strip()
++        return f"{base} (listed by {self.source})" if self.source else base
++
++
++def _shim_vendor_ca_ids(index: Path = _WELLKNOWN_INDEX) -> frozenset[str]:
++    """data/wellknown-keys ids with role 'shim-vendor': the CAs a listed shim verifies GRUB with (empty if unreadable,
++    which makes every extra local allowlist entry fail its schema check: fail closed)."""
++    try:
++        doc = json.loads(Path(index).read_text(encoding="utf-8"))
++        return frozenset(str(k["id"]) for k in doc.get("keys", []) if "shim-vendor" in (k.get("roles") or []))
++    except (OSError, ValueError, KeyError, TypeError, AttributeError):
++        return frozenset()
+ 
+ 
+ class GrubAllowlist:
+     """data/reference/grub-allowlist.json (built and proven by tools/refvalues.py add-grub). A missing file allowlists
+-    nothing, so no boot is on the TGOS path (K-1 fails closed); a malformed file raises."""
++    nothing, so no boot is on the TGOS path (K-1 fails closed); a malformed file raises. `skipped` names extra local
++    allowlists (union()) that failed their schema check and contributed nothing."""
+ 
+-    def __init__(self, builds: list[GrubBuild], source: str = ""):
++    def __init__(self, builds: list[GrubBuild], source: str = "", skipped: list[str] | None = None):
+         self.builds = builds
+         self.source = source
++        self.skipped = list(skipped or [])
+         self._by_digest: dict[str, GrubBuild] = {}
+         for b in builds:
+             self._by_digest.setdefault(b.authenticode_sha256, b)
+ 
+     @classmethod
+-    def load(cls, path: Path = DEFAULT_GRUB_ALLOWLIST) -> "GrubAllowlist":
++    def load(cls, path: Path = DEFAULT_GRUB_ALLOWLIST, vendor_cas: frozenset[str] | None = None,
++             source_label: str = "") -> "GrubAllowlist":
++        """`vendor_cas`/`source_label` (extra local files only): every entry must name its build and record signatures
++        only under shim vendor CAs of data/wellknown-keys; its builds are labelled with where they were listed."""
+         path = Path(path)
+         if not path.exists():
+             return cls([], source=f"{path} (missing)")
+         doc = json.loads(path.read_text(encoding="utf-8"))
+-        if doc.get("format") != GRUB_ALLOWLIST_FORMAT:
+-            raise ValueError(f"{path}: format {doc.get('format')!r} is not {GRUB_ALLOWLIST_FORMAT}")
++        if not isinstance(doc, dict) or doc.get("format") != GRUB_ALLOWLIST_FORMAT:
++            raise ValueError(f"{path}: format {doc.get('format') if isinstance(doc, dict) else None!r} is not "
++                             f"{GRUB_ALLOWLIST_FORMAT}")
++        entries = doc.get("entries", [])
++        if not isinstance(entries, list):
++            raise ValueError(f"{path}: 'entries' is not a list")
+         builds = []
+-        for e in doc.get("entries", []):
++        for e in entries:
++            if not isinstance(e, dict):
++                raise ValueError(f"{path}: an entry is not an object")
+             d = str(e.get("authenticode_sha256", "")).lower()
+             if len(d) != 64 or any(c not in "0123456789abcdef" for c in d):
+                 raise ValueError(f"{path}: bad authenticode_sha256 {d!r}")
+-            if not e.get("signed_under"):
++            signed = e.get("signed_under")
++            if not signed:
+                 raise ValueError(f"{path}: {d} has no verified signature recorded")
+-            builds.append(GrubBuild(d, e.get("distro", ""), e.get("release", ""), e.get("package", ""),
+-                                    e.get("version", ""), tuple(e["signed_under"])))
++            if vendor_cas is not None:
++                if not isinstance(signed, list) or not set(map(str, signed)) <= vendor_cas:
++                    raise ValueError(f"{path}: {d} signed_under {signed!r} names a CA that is not a shim vendor CA of "
++                                     "data/wellknown-keys")
++                if not (str(e.get("package") or "").strip() and str(e.get("version") or "").strip()):
++                    raise ValueError(f"{path}: {d} does not name its package and version")
++            builds.append(GrubBuild(d, str(e.get("distro", "")), str(e.get("release", "")), str(e.get("package", "")),
++                                    str(e.get("version", "")), tuple(map(str, signed)), source_label))
+         return cls(builds, source=str(path))
+ 
++    @classmethod
++    def union(cls, primary: "GrubAllowlist", extras: list[Path]) -> "GrubAllowlist":
++        """`primary` plus the builds of every extra local allowlist that passes the schema check (FF3-1). The primary's
++        entry wins for a digest listed twice; a malformed extra file is skipped and named in `skipped`."""
++        builds, skipped, used = list(primary.builds), [], [primary.source]
++        cas = _shim_vendor_ca_ids()
++        for p in extras:
++            try:
++                extra = cls.load(p, vendor_cas=cas, source_label=_local_source_label(p))
++            except (OSError, ValueError, UnicodeDecodeError) as exc:
++                skipped.append(f"{p}: {exc}")
++                continue
++            builds += extra.builds
++            used.append(str(p))
++        return cls(builds, source=" + ".join(used), skipped=skipped)
++
+     def match(self, authenticode_hex: str) -> GrubBuild | None:
+         return self._by_digest.get((authenticode_hex or "").lower())
+ 
+@@ -530,16 +667,42 @@
+         return len(self._by_digest)
+ 
+ 
+-_GRUB_CACHE: dict[tuple[str, int], GrubAllowlist] = {}
++def _local_source_label(path: Path) -> str:
++    parts = Path(path).parts
++    root = OSTREE_DEPLOY_ROOT.parts
++    if parts[:len(root)] == root and len(parts) > len(root) + 2 and parts[len(root) + 1] == "deploy":
++        return f"TGOS deployment {parts[len(root)]}/{parts[len(root) + 2]}"
++    return str(path)
++
++
++def local_grub_allowlist_sources() -> list[Path]:
++    """The extra GRUB allowlists of LOCAL appraisal (FF3-1): on a booted ostree/bootc system, every deployment's
++    usr/lib/tgos/data/reference/grub-allowlist.json and /etc/tgos/grub-allowlist.d/*.json; elsewhere none."""
++    if not OSTREE_BOOTED.exists():
++        return []
++    out = sorted(p for p in OSTREE_DEPLOY_ROOT.glob("*/deploy/*/" + DEPLOYMENT_GRUB_ALLOWLIST) if p.is_file())
++    if GRUB_ALLOWLIST_DROPIN_DIR.is_dir():
++        out += sorted(p for p in GRUB_ALLOWLIST_DROPIN_DIR.glob("*.json") if p.is_file())
++    return out
++
++
++_GRUB_CACHE: dict[tuple, GrubAllowlist] = {}
++
++
++def _mtime(path: Path) -> int | None:
++    try:
++        return path.stat().st_mtime_ns
++    except OSError:
++        return None
+ 
+ 
+ def grub_allowlist(path: Path | str | None = None) -> GrubAllowlist:
+     """The GRUB allowlist at `path` (default: the repository / image copy), re-read when the file changes."""
+     path = Path(path) if path is not None else DEFAULT_GRUB_ALLOWLIST
+-    try:
+-        key = (str(path), path.stat().st_mtime_ns)
+-    except OSError:
++    mtime = _mtime(path)
++    if mtime is None:
+         return GrubAllowlist([], source=f"{path} (missing)")
++    key = (str(path), mtime)
+     if key not in _GRUB_CACHE:
+         _GRUB_CACHE[key] = GrubAllowlist.load(path)
+     return _GRUB_CACHE[key]
+@@ -547,16 +710,32 @@
+ 
+ def grub_allowlist_for(wk) -> GrubAllowlist:
+     """The GRUB allowlist that travels with a WellKnownKeys `wk`: an explicit `wk.grubs`, else grub-allowlist.json next to
+-    the shim allowlist `wk` was loaded with, else the default copy."""
++    the shim allowlist `wk` was loaded with, else the default copy. When that is the default (installed) copy and this
++    runs on a booted ostree/bootc system (local appraisal: `tgos status`, the dashboard), the builds listed by every
++    installed deployment and by /etc/tgos/grub-allowlist.d/*.json are added (FF3-1: bootupd never downgrades the ESP's
++    GRUB, so after a rollback the ESP can hold a build only a newer deployment lists). Pin a verifier to its own file
++    with `wk.grubs = GrubAllowlist.load(path)` or a --wellknown directory outside the installed tree."""
+     explicit = getattr(wk, "grubs", None)
+     if isinstance(explicit, GrubAllowlist):
+         return explicit
++    base = DEFAULT_GRUB_ALLOWLIST
+     src = str(getattr(getattr(wk, "shims", None), "source", "") or "")
+     if src and not src.endswith("(missing)"):
+         sibling = Path(src).parent / "grub-allowlist.json"
+         if sibling.exists():
+-            return grub_allowlist(sibling)
+-    return grub_allowlist()
++            base = sibling
++    primary = grub_allowlist(base)
++    try:
++        is_default = Path(base).resolve() == DEFAULT_GRUB_ALLOWLIST.resolve()
++    except OSError:
++        is_default = False
++    extras = local_grub_allowlist_sources() if is_default else []
++    if not extras:
++        return primary
++    key = ("union", str(base), _mtime(Path(base)), tuple((str(p), _mtime(p)) for p in extras))
++    if key not in _GRUB_CACHE:
++        _GRUB_CACHE[key] = GrubAllowlist.union(primary, extras)
++    return _GRUB_CACHE[key]
+ 
+ 
+ @dataclass
+@@ -568,47 +747,128 @@
+     consistency: list[str] = field(default_factory=list)
+     grub: GrubBuild | None = None
+     kernel: BootApp | None = None
++    # Round 4: the applications in their TPM-bound PCR 4 places (cite these, not boot_apps[0]/[1]: they differ when
++    # firmware applications ran before shim or MokManager ran between shim and GRUB).
++    shim_app: BootApp | None = None
++    mokmanager: BootApp | None = None            # the listed MokManager of the shim build that ran (FF3-4)
++    grub_app: BootApp | None = None
++    preboot: list[BootApp] = field(default_factory=list)   # applications measured before the allowlisted shim (FF3-6)
+ 
+     @property
+     def ok(self) -> bool:
+         return not (self.problems or self.consistency)
+ 
++    @property
++    def summary(self) -> str:
++        """The accepted path with its PCR 4 event numbers ('' unless ok)."""
++        if not (self.ok and self.shim_app and self.grub_app and self.kernel and self.grub):
++            return ""
++        mm = (f"MokManager (#{self.mokmanager.index}: a MOK request was pending; it returned without changes, since it "
++              "resets the machine after any change) -> " if self.mokmanager else "")
++        return (f"shim (PCR 4 #{self.shim_app.index}) -> {mm}{self.grub.label} (#{self.grub_app.index}) -> kernel "
++                f"(#{self.kernel.index})")
++
++
++# Stable phrases of the problems below: boot_problem_remediation() recognises them, also inside the joined texts the
++# MB-2 and K-1 checks build.
++P_PRESHIM = "firmware applications or boot attempts before shim"
++P_MOKMANAGER = "is not the MokManager listed with"
++P_GRUB_UNLISTED = "is not an allowlisted GRUB build"
++P_GRUB_ROLLBACK = "bootupd updates the ESP's GRUB but never downgrades it"
++P_DIRECT = "a kernel or UKI that shim started directly"
++P_ACTION_AFTER_KERNEL = "after the kernel's PCR 4 measurement"
++P_ACTION_ON_PATH = "an application on the boot path returned to the firmware"
++P_APPS_AFTER_KERNEL = "boot application(s) after the kernel GRUB loaded"
++
++
++def _logged_name(app: BootApp) -> str:
++    """The file name an application was logged under, lower case (display only: device paths are not digest-bound)."""
++    return PureWindowsPath((app.path or "").split("/")[-1]).name.lower()
++
++
++def _unlisted_second_stage(app: BootApp, grubs: GrubAllowlist, where: str, shim_label: str,
++                           mokmanagers: frozenset[str]) -> str:
++    head = (f"{where} (#{app.index}: Authenticode SHA-256 {app.sha256}, logged as '{app.path or app.type_name}') "
++            f"{P_GRUB_UNLISTED} ({len(grubs)} builds" + (f"; allowlist unavailable: {grubs.source}" if not len(grubs) else "")
++            + ")")
++    name = _logged_name(app)
++    if name.startswith("mm") and name.endswith(".efi") and shim_label:
++        listed = (f"listed: {', '.join(sorted(m[:16] + '...' for m in mokmanagers))}" if mokmanagers else
++                  "no MokManager is listed for it")
++        return (f"{head} and {P_MOKMANAGER} the allowlisted {shim_label} shim build ({listed}): it is logged as "
++                "MokManager, which shim starts before GRUB when a MOK request is pending (shim 16.1 mok.c "
++                "check_mok_request), but this build is not one TGOS lists")
++    if name.startswith("grub") and name.endswith(".efi"):
++        return (f"{head} - it is logged as the ESP's GRUB: {P_GRUB_ROLLBACK}, so after a rollback (bootc rollback, an "
++                "older deployment chosen in the boot menu, greenboot's fallback), a rebase from a newer Bazzite or with "
++                "an ESP shared with another Fedora install the ESP can hold a newer Fedora-signed GRUB than this "
++                "allowlist lists (the label is not digest-bound: TGOS accepts only listed builds here)")
++    return (f"{head} - TGOS accepts exactly shim -> GRUB -> kernel; {P_DIRECT} (UEFI boot entry with LoadOptions, "
++            "GRUB skipped) is measured here, and measurements appended after boot can never take this place")
++
+ 
+ def tgos_boot_path(mb: MeasuredBoot, shims, grubs: GrubAllowlist | None = None) -> BootPath:
+-    """Judge PCR 4 position 2 onwards (K-1 judges the first application, the shim) and PCR 9 against shim -> GRUB ->
+-    kernel: second application an allowlisted GRUB build, then exactly one application, the kernel GRUB had shim verify
+-    (no boot loader build), GRUB's single paired kernel load in PCR 8, and - labels only - GRUB's PCR 9 file
+-    measurements of that kernel and its initrd without Linux EFI-stub tags."""
++    """Judge PCR 4 from the first allowlisted shim onwards (K-1 judges that the first application IS that shim) and PCR 9
++    against shim -> [MokManager] -> GRUB -> kernel: the next application an allowlisted GRUB build (after, at most, the
++    MokManager listed with that shim build), then exactly one application, the kernel GRUB had shim verify (no boot
++    loader build), GRUB's single paired kernel load in PCR 8, and - labels only - GRUB's PCR 9 file measurements of that
++    kernel and its initrd without Linux EFI-stub tags. Applications and boot attempts before the shim are reported as
++    firmware-time events (FF3-6); boot attempts after it as a second boot attempt or, after the kernel, tampering."""
+     grubs = grubs if grubs is not None else grub_allowlist()
+     bp = BootPath()
+     apps = mb.boot_apps
++    shim_pos = next((i for i, a in enumerate(apps) if shims is not None and shims.match(a.sha256) is not None), None)
++    shim_build = shims.match(apps[shim_pos].sha256) if shim_pos is not None else None
++    lookup = getattr(shims, "mokmanagers", None)
++    mokmanagers = frozenset(lookup(apps[shim_pos].sha256)) if shim_pos is not None and callable(lookup) else frozenset()
++    if shim_pos:
++        bp.preboot = apps[:shim_pos]
++        shim = apps[shim_pos]
++        items = [f"#{a.index} application logged as '{a.path or a.type_name}'" for a in bp.preboot[:3]]
++        items += [f"#{i} '{t}'" for i, t in mb.pcr4_boot_attempts if i < shim.index][:3]
++        bp.problems.append(
++            f"{len(bp.preboot)} PCR 4 application(s) measured before the allowlisted {shim_build.label} shim "
++            f"(#{shim.index}): {'; '.join(items)} - {P_PRESHIM} (the firmware's setup or one-time boot menu "
++            "application, or a boot option that ran and returned to the firmware); PCR 4 order is TPM-bound, so they "
++            "ran before shim, but the log cannot prove what they were (device paths are not digest-bound)")
++    if shim_pos is not None:
++        bp.shim_app = apps[shim_pos]
++    rest = apps[shim_pos or 0:]      # without an allowlisted shim, judged from the first application (K-1 rejects it)
+ 
+     def is_loader(app: BootApp) -> bool:
+-        return (shims is not None and shims.match(app.sha256) is not None) or grubs.match(app.sha256) is not None
++        return ((shims is not None and shims.match(app.sha256) is not None) or grubs.match(app.sha256) is not None
++                or app.sha256 in mokmanagers)
+ 
+-    if len(apps) < 2:
+-        bp.problems.append("no second PCR 4 boot application: no allowlisted GRUB build ran after the first stage")
++    pos = 1
++    if len(rest) > 1 and rest[1].sha256 in mokmanagers:
++        bp.mokmanager = rest[1]
++        pos = 2
++    where = "PCR 4 boot application after MokManager" if bp.mokmanager else "second PCR 4 boot application"
++    if len(rest) <= pos:
++        bp.problems.append("no second PCR 4 boot application: no allowlisted GRUB build ran after the first stage"
++                           if pos == 1 else "no PCR 4 boot application after MokManager: no allowlisted GRUB build ran")
+     else:
+-        second = apps[1]
++        second = rest[pos]
+         bp.grub = grubs.match(second.sha256)
+         if bp.grub is None:
+-            bp.problems.append(
+-                f"second PCR 4 boot application (#{second.index}: Authenticode SHA-256 {second.sha256[:16]}..., logged as "
+-                f"'{second.path or second.type_name}') is not an allowlisted GRUB build ({len(grubs)} builds"
+-                + (f"; allowlist unavailable: {grubs.source}" if not len(grubs) else "") + ") - TGOS accepts exactly "
+-                "shim -> GRUB -> kernel; a kernel or UKI that shim started directly (UEFI boot entry with LoadOptions, "
+-                "GRUB skipped) is measured here, and measurements appended after boot can never take this place")
+-        elif len(apps) == 2:
++            bp.problems.append(_unlisted_second_stage(second, grubs, where, shim_build.label if shim_build else "",
++                                                      mokmanagers))
++        elif len(rest) == pos + 1:
++            bp.grub_app = second
+             bp.problems.append("no PCR 4 measurement of a kernel after GRUB: shim measures every image GRUB has it verify "
+                                "(shim_lock Verify()), so GRUB had no kernel verified by shim")
+         else:
+-            bp.kernel = apps[2]
+-            if is_loader(apps[2]):
+-                bp.problems.append(f"third PCR 4 boot application (#{apps[2].index}) is a shim/GRUB build, not a kernel - "
+-                                   "GRUB started another boot loader")
+-            if len(apps) > 3:
+-                bp.problems.append(f"{len(apps) - 3} PCR 4 boot application(s) after the kernel GRUB loaded "
+-                                   f"({', '.join('#%d' % a.index for a in apps[3:6])}): post-boot PCR 4 extension, a "
++            bp.grub_app = second
++            bp.kernel = rest[pos + 1]
++            if is_loader(bp.kernel):
++                what = ("MokManager" if bp.kernel.sha256 in mokmanagers and grubs.match(bp.kernel.sha256) is None
++                        and (shims is None or shims.match(bp.kernel.sha256) is None) else "a shim/GRUB build")
++                bp.problems.append(f"third PCR 4 boot application on the path (#{bp.kernel.index}) is {what}, not a "
++                                   "kernel - GRUB started another boot loader")
++            extra = rest[pos + 2:]
++            if extra:
++                bp.problems.append(f"{len(extra)} PCR 4 {P_APPS_AFTER_KERNEL} "
++                                   f"({', '.join('#%d' % a.index for a in extra[:3])}): post-boot PCR 4 extension, a "
+                                    "second boot attempt, or a kernel entered through LoadImage/StartImage instead of "
+                                    "GRUB's handover")
+         # PCR 14 on this path: shim 16.1 logs MokList and MokListX (never empty: its vendor certificate and vendor dbx
+@@ -620,6 +880,22 @@
+             bp.problems.append(f"shim's PCR 14 measurement of {' and '.join(missing_mok)} is missing although shim "
+                                "started GRUB: shim measures them before it starts its second stage and stops the boot "
+                                "if it cannot")
++    # Boot-attempt actions after the shim (interpret() already made each an anomaly): MokManager and GRUB are started by
++    # shim and the kernel by GRUB without the firmware's boot manager, so an action between shim and the kernel means an
++    # application on the path returned to the firmware; one after the kernel's measurement is post-boot or a kernel that
++    # returned. Actions before the shim belong to the firmware-time problem above.
++    if bp.shim_app is not None:
++        for idx, action in mb.pcr4_boot_attempts:
++            if idx < bp.shim_app.index:
++                continue
++            if bp.kernel is not None and idx > bp.kernel.index:
++                bp.problems.append(f"firmware action '{action}' (PCR 4 #{idx}) {P_ACTION_AFTER_KERNEL} "
++                                   f"(#{bp.kernel.index}): PCR 4 was extended after boot, or the kernel returned to the "
++                                   "firmware - treated as tampering")
++            else:
++                bp.problems.append(f"firmware action '{action}' (PCR 4 #{idx}) after shim (#{bp.shim_app.index}) and "
++                                   f"before any kernel measurement: {P_ACTION_ON_PATH} and another boot attempt "
++                                   "followed")
+     if mb.bootloader != "grub" or mb.kernel_loads != 1:
+         bp.problems.append("the kernel was not loaded by GRUB: PCR 8 holds no single GRUB 'linux' command paired with "
+                            "its kernel command line")
+@@ -659,9 +935,34 @@
+ #   ima_crypto.c                      boot_aggregate covers PCR 8/9 only outside the SHA-1 bank; ima_hash= picks the bank
+ #   ima_template.c                    ima_template=ima / a custom ima_template_fmt starting with 'd' log a SHA-1 digest
+ #   drivers/base driver_async_probe=  a TPM probed asynchronously may register after init_ima() -> TPM-bypass
++# Round 4 (FF3-3), same sources:
++#   init/main.c initcall_blacklisted() compares each listed name with strcmp() against the kallsyms name of every initcall
++#       and module init function (the " [module]" suffix is cut off), so a name that is not an initcall does nothing.
++#   ima_main.c hash_setup()  (__setup "ima_hash="): the FIRST value the kernel accepts wins (hash_setup_done); with the
++#       'ima' template only a "sha1"/"md5" prefix (strncmp) is accepted, otherwise match_string(hash_algo_name, ...)
++#       (lib/string_helpers.c: exact, case-sensitive strcmp) - a rejected value is logged ("invalid hash algorithm") and
++#       changes nothing, and init_ima() then applies CONFIG_IMA_DEFAULT_HASH (TGOS: sha256).
+ IMA_SEAL_HASHES = ("sha256", "sha384", "sha512")
+ _IMA_INITCALLS = ("init_ima", "security_initcall_late", "security_initcall_late_sync")
+ _TPM_DRIVER_HINTS = ("tpm", "crb", "tis")
++# lib/crypto/hash_info.c hash_algo_name[] (v7.3.5): the only ima_hash= values match_string() accepts.
++HASH_ALGO_NAMES = ("md4", "md5", "sha1", "rmd160", "sha256", "sha384", "sha512", "sha224", "rmd128", "rmd256", "rmd320",
++                   "wp256", "wp384", "wp512", "tgr128", "tgr160", "tgr192", "sm3", "streebog256", "streebog512",
++                   "sha3-256", "sha3-384", "sha3-512")
++# Initcalls an honest protected entry may blacklist: CPU-frequency and firmware-framebuffer drivers, nothing a TGOS
++# guarantee depends on. All are initcall/module-init functions of the TGOS kernel 7.3.5-ogc3.1.fc45 (its System.map and
++# config: acpi_cpufreq_init is the init of the acpi-cpufreq module, CONFIG_X86_ACPI_CPUFREQ=m; the others are device
++# initcalls). Old amd-pstate advice blacklists acpi_cpufreq_init; negativo17's NVIDIA packaging adds
++# simpledrm_platform_driver_init (and removes it only outside ostree); GPU-passthrough guides blacklist sysfb_init.
++HARMLESS_INITCALLS = frozenset({"acpi_cpufreq_init", "amd_pstate_init", "intel_pstate_init",
++                                "simpledrm_platform_driver_init", "sysfb_init", "efifb_driver_init", "vesafb_driver_init"})
++# Name fragments of initcalls TGOS's guarantees depend on (IOMMU/DMA remapping: pci_iommu_init, iommu_init, ...;
++# key and revocation lists: blacklist_init, load_uefi_certs, system/platform/machine keyrings; sysctl registration, e.g.
++# kexec_core_sysctl_init for kernel.kexec_load_disabled; LSMs; TPM; module signing; hibernation image signature check).
++# Only for the wording: every name outside HARMLESS_INITCALLS fails on a protected line.
++_SECURITY_INITCALL_HINTS = ("iommu", "dmar", "ivrs", "tpm", "tis", "crb", "ima", "integrity", "evm", "security", "lsm",
++                            "lockdown", "selinux", "yama", "landlock", "apparmor", "ipe", "bpf", "keyring", "cert",
++                            "blacklist", "uefi", "efi", "sysctl", "kexec", "module", "sig", "seccomp", "random")
+ 
+ 
+ @dataclass
+@@ -669,11 +970,18 @@
+     disables: list[str] = field(default_factory=list)        # IMA cannot extend PCR 10 at boot: a seal can be fabricated
+     weakens: list[str] = field(default_factory=list)         # boot_aggregate not SHA-2 over PCR 0-9, kdump mode, EVM fix
+     protected_only: list[str] = field(default_factory=list)  # no business on a protected line; may affect IMA/TPM init
++    ignored: list[str] = field(default_factory=list)         # present but without effect on the seal (not findings)
+ 
+     def all(self) -> list[str]:
+         return self.disables + self.weakens + self.protected_only
+ 
+ 
++def _ima_hash_accepted(value: str) -> bool:
++    """Whether hash_setup() can accept `value` under some template (exact hash_algo_name, or the 'ima' template's
++    sha1/md5 prefix): conservative - a value only the 'ima' template would accept still counts as effective."""
++    return value in HASH_ALGO_NAMES or value.startswith(("sha1", "md5"))
++
++
+ def ima_seal_params(cmd: kcmd.KernelCmdline | None) -> ImaSealParams:
+     """Kernel parameters on the measured command line that keep IMA from extending PCR 10 at boot or weaken the
+     boot_aggregate seal (names compared as the kernel does: '-' equals '_')."""
+@@ -681,6 +989,7 @@
+     if cmd is None:
+         return out
+     kdump = cmd.has("elfcorehdr")
++    ima_hash_effective = False          # hash_setup(): only the first accepted ima_hash= value counts
+     for k, v in cmd.params:
+         tok = k if v is None else f"{k}={v}"
+         if k == "initcall_blacklist":
+@@ -695,8 +1004,22 @@
+                 out.disables.append(f"{tok}: blacklists {', '.join(tpm_hit)} - the TPM driver is not registered when IMA "
+                                     "initialises, so IMA runs in TPM-bypass and never extends PCR 10 at boot")
+             if not (ima_hit or tpm_hit):
+-                out.protected_only.append(f"{tok}: the protected entry never blacklists initcalls (a blacklisted "
+-                                          "initcall can keep a security subsystem or the TPM driver from initialising)")
++                other = [e for e in entries if e not in HARMLESS_INITCALLS]
++                security = [e for e in other if any(h in e.lower() for h in _SECURITY_INITCALL_HINTS)]
++                unknown = [e for e in other if e not in security]
++                if security:
++                    out.protected_only.append(
++                        f"{tok}: blacklists {', '.join(security)} - a security-relevant initcall (IOMMU/DMA remapping, "
++                        "key or revocation lists, sysctl registration such as kernel.kexec_load_disabled, an LSM, the "
++                        "TPM or module signing): the protected entry never blacklists it")
++                if unknown:
++                    out.protected_only.append(
++                        f"{tok}: blacklists {', '.join(unknown)} - not an initcall TGOS knows to be harmless (only "
++                        f"{', '.join(sorted(HARMLESS_INITCALLS))} are accepted on the protected entry); a blacklisted "
++                        "initcall can keep a security subsystem from initialising")
++                if not other:
++                    out.ignored.append(f"{tok}: CPU-frequency/firmware-framebuffer initcalls only - no effect on IMA, "
++                                       "the TPM or the IOMMU")
+         elif k == "driver_async_probe":
+             names = [e for e in (v or "").split(",") if e]
+             if any(n == "*" or any(h in n.lower() for h in _TPM_DRIVER_HINTS) for n in names):
+@@ -712,9 +1035,18 @@
+         elif k == "elfcorehdr":
+             out.weakens.append(f"{tok}: declares a kdump capture kernel (is_kdump_kernel()), in which ima=off is honoured "
+                                "- never part of a normal boot")
+-        elif k == "ima_hash" and (v or "") not in IMA_SEAL_HASHES:
+-            out.weakens.append(f"{tok}: IMA's boot_aggregate is no longer a SHA-256/384/512 digest of PCR 0-9 (in the "
+-                               "SHA-1 bank it covers PCR 0-7 only, so PCR 8/9 are not sealed)")
++        elif k == "ima_hash":
++            value = v or ""
++            if ima_hash_effective:
++                out.ignored.append(f"{tok}: ignored - an earlier ima_hash= value was already accepted")
++            elif not _ima_hash_accepted(value):
++                out.ignored.append(f"{tok}: no effect - the kernel rejects it (hash_setup() compares with the exact, "
++                                   "case-sensitive hash_algo_name list) and keeps its default (sha256 on TGOS)")
++            else:
++                ima_hash_effective = True
++                if value not in IMA_SEAL_HASHES:
++                    out.weakens.append(f"{tok}: IMA's boot_aggregate is no longer a SHA-256/384/512 digest of PCR 0-9 (in "
++                                       "the SHA-1 bank it covers PCR 0-7 only, so PCR 8/9 are not sealed)")
+         elif k == "ima_template" and v == "ima":
+             out.weakens.append(f"{tok}: the legacy 'ima' template records a SHA-1 boot_aggregate over PCR 0-7 only")
+         elif k == "ima_template_fmt" and (v or "").split("|", 1)[0] not in ("d-ng", "d-ngv2"):
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/policy/wellknown.py repo/src/tgos/policy/wellknown.py
+--- snap/pre-r4-20261203/src/tgos/policy/wellknown.py	2026-12-03 22:46:17.129277800 -0600
++++ repo/src/tgos/policy/wellknown.py	2026-12-03 23:39:57.646092500 -0600
+@@ -9,6 +9,13 @@
+ policy-9); a 'shim-vendor-db' leaf is accepted in MokListRT by SB-3 but never as a boot authority (review policy-7).
+ The first-stage reference values (data/reference/shim-allowlist.json, Authenticode digests of Microsoft-signed shim
+ builds; tools/refvalues.py) travel with the key list as `WellKnownKeys.shims` (K-1, review policy-5).
++
++Round 4 (FF3-4): an entry may also list the MokManager image of the SAME shim package ("mokmanager": Authenticode
++digests proven by tools/refvalues.py add-mokmanager: an embedded signature over exactly that digest verifies and chains
++to a vendor certificate the shim build itself embeds). shim 16.1 starts MokManager between its own start and GRUB when a
++MOK request is pending (mok.c import_mok_state -> check_mok_request) and measures it into PCR 4 like GRUB; MokManager
++resets the machine after any change (MokManager.c enter_mok_menu: mok_changed -> reset_system), so a boot that continues
++to GRUB ran it without changing anything. measured.tgos_boot_path accepts only a listed digest of the shim that ran.
+ """
+ from __future__ import annotations
+ 
+@@ -40,12 +47,18 @@
+     package: str
+     version: str
+     microsoft_signed_under: tuple[str, ...]
++    mokmanager: tuple[str, ...] = ()       # Authenticode SHA-256 of this package's MokManager image(s) (FF3-4)
+ 
+     @property
+     def label(self) -> str:
+         return f"{self.distro} {self.release} {self.package} {self.version}".strip()
+ 
+ 
++def _hex64(value) -> str | None:
++    d = str(value or "").lower()
++    return d if len(d) == 64 and all(c in "0123456789abcdef" for c in d) else None
++
++
+ class ShimAllowlist:
+     """data/reference/shim-allowlist.json (built and proven by tools/refvalues.py). A missing file allowlists nothing,
+     so every first-stage loader is then unknown (fail closed); a malformed file raises."""
+@@ -54,8 +67,11 @@
+         self.builds = builds
+         self.source = source
+         self._by_digest: dict[str, ShimBuild] = {}
++        self._mokmanagers: dict[str, frozenset[str]] = {}
+         for b in builds:
+             self._by_digest.setdefault(b.authenticode_sha256, b)
++            self._mokmanagers[b.authenticode_sha256] = (self._mokmanagers.get(b.authenticode_sha256, frozenset())
++                                                        | frozenset(b.mokmanager))
+ 
+     @classmethod
+     def load(cls, path: Path = DEFAULT_SHIM_ALLOWLIST) -> "ShimAllowlist":
+@@ -67,18 +83,37 @@
+             raise ValueError(f"{path}: format {doc.get('format')!r} is not {SHIM_ALLOWLIST_FORMAT}")
+         builds = []
+         for e in doc.get("entries", []):
+-            d = str(e.get("authenticode_sha256", "")).lower()
+-            if len(d) != 64 or any(c not in "0123456789abcdef" for c in d):
+-                raise ValueError(f"{path}: bad authenticode_sha256 {d!r}")
++            d = _hex64(e.get("authenticode_sha256"))
++            if d is None:
++                raise ValueError(f"{path}: bad authenticode_sha256 {e.get('authenticode_sha256')!r}")
+             if not e.get("microsoft_signed_under"):
+                 raise ValueError(f"{path}: {d} has no verified Microsoft signature recorded")
++            mm = e.get("mokmanager", [])
++            if not isinstance(mm, list):
++                raise ValueError(f"{path}: {d} 'mokmanager' is not a list")
++            mm_digests = []
++            for m in mm:
++                md = _hex64(m.get("authenticode_sha256") if isinstance(m, dict) else None)
++                if md is None:
++                    raise ValueError(f"{path}: {d} lists a MokManager without a valid authenticode_sha256")
++                signed = m.get("signed_under")
++                if not signed or not isinstance(signed, list) or not all(isinstance(s, str) and s for s in signed):
++                    raise ValueError(f"{path}: {d} MokManager {md} has no verified signature recorded")
++                if md == d:
++                    raise ValueError(f"{path}: {d} lists itself as its MokManager")
++                mm_digests.append(md)
+             builds.append(ShimBuild(d, e.get("distro", ""), e.get("release", ""), e.get("package", ""),
+-                                    e.get("version", ""), tuple(e["microsoft_signed_under"])))
++                                    e.get("version", ""), tuple(e["microsoft_signed_under"]), tuple(mm_digests)))
+         return cls(builds, source=str(path))
+ 
+     def match(self, authenticode_hex: str) -> ShimBuild | None:
+         return self._by_digest.get((authenticode_hex or "").lower())
+ 
++    def mokmanagers(self, shim_authenticode_hex: str) -> frozenset[str]:
++        """Authenticode digests of the MokManager images listed with the shim build `shim_authenticode_hex` (every
++        entry with that digest: e.g. the Fedora package and the Bazzite image carry the same build)."""
++        return self._mokmanagers.get((shim_authenticode_hex or "").lower(), frozenset())
++
+     def __len__(self) -> int:
+         return len(self._by_digest)
+ 
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/tpm/ekcert.py repo/src/tgos/tpm/ekcert.py
+--- snap/pre-r4-20261203/src/tgos/tpm/ekcert.py	2026-12-03 22:46:17.077260600 -0600
++++ repo/src/tgos/tpm/ekcert.py	2026-12-03 23:37:55.498671000 -0600
+@@ -8,15 +8,23 @@
+ from __future__ import annotations
+ 
+ import datetime as dt
++import functools
++import hashlib
++import json
++import re
+ from dataclasses import dataclass, field
+ from pathlib import Path
+ 
+ from cryptography import x509
+-from cryptography.hazmat.primitives import serialization
+-from cryptography.hazmat.primitives.asymmetric import ec, rsa
++from cryptography.hazmat.primitives import hashes, serialization
++from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
+ 
+ from .structures import PublicArea
+ 
++# The hash-pinned physical TPM trust store (D-005): data/tpm-roots, imported from Microsoft's Authenticode-signed
++# TrustedTpm.cab. Its index.json pins every file's SHA-256 and marks the ones strict parsers reject ("lenient").
++DEFAULT_TPM_ROOTS_INDEX = Path(__file__).resolve().parents[3] / "data" / "tpm-roots" / "index.json"
++
+ OID_TCG_KP_EK_CERTIFICATE = x509.ObjectIdentifier("2.23.133.8.1")
+ OID_TPM_MANUFACTURER = x509.ObjectIdentifier("2.23.133.2.1")
+ OID_TPM_MODEL = x509.ObjectIdentifier("2.23.133.2.2")
+@@ -120,11 +128,141 @@
+         return False
+ 
+ 
++# --- Non-strict intermediates from the pinned trust store (review FF3-2) ---------------------------------------------
++# Intel's first-generation On-Die CA 'OnDie CA CSME Intermediate CA' encodes ecdsa-with-SHA384 with NULL parameters (the
++# defect for which the OnDie root is already a lenient anchor). It has no strict twin and is the only issuer of the
++# 'On Die CSME P_TGL/P_EBG/P_MCC' issuing CAs, so dropping it failed every such PTT's EK chain. A non-strict intermediate
++# is used ONLY if (1) its file's SHA-256 is pinned as a lenient intermediate in data/tpm-roots/index.json and (2) its
++# signature verifies over its ORIGINAL to-be-signed bytes with the key of a configured trust anchor whose subject is
++# its issuer (byte-equal DER Name), its signature algorithm is a supported one named identically inside and outside the
++# TBS, it is a CA (BasicConstraints cA=TRUE read from the signed TBS) and it is within its validity period. A child
++# must then verify under the intermediate's key. Certificates the TPM supplies (ek_chain) are never handled leniently.
++_SIG_ALGS = {
++    "1.2.840.10045.4.3.2": ("ecdsa", hashes.SHA256), "1.2.840.10045.4.3.3": ("ecdsa", hashes.SHA384),
++    "1.2.840.10045.4.3.4": ("ecdsa", hashes.SHA512), "1.2.840.113549.1.1.11": ("rsa", hashes.SHA256),
++    "1.2.840.113549.1.1.12": ("rsa", hashes.SHA384), "1.2.840.113549.1.1.13": ("rsa", hashes.SHA512),
++}
++
++
++@functools.lru_cache(maxsize=8)
++def pinned_lenient_intermediates(index_path: str = str(DEFAULT_TPM_ROOTS_INDEX)) -> dict[str, str]:
++    """{sha256: file} of the non-strict intermediates the hash-pinned trust store lists (index.json: kind
++    'intermediates', lenient true). Empty if the index is absent or unreadable: then no certificate is handled leniently."""
++    try:
++        idx = json.loads(Path(index_path).read_text(encoding="utf-8"))
++    except (OSError, ValueError):
++        return {}
++    out = {}
++    for e in idx.get("files", []) if isinstance(idx, dict) else []:
++        if (isinstance(e, dict) and e.get("kind") == "intermediates" and e.get("lenient") is True
++                and re.fullmatch(r"[0-9a-f]{64}", str(e.get("sha256", "")))):
++            out[e["sha256"]] = str(e.get("file", ""))
++    return out
++
++
++def _alg_oid(buf: bytes, start: int) -> str:
++    """OID of the AlgorithmIdentifier SEQUENCE at `start` (parameters ignored: their encoding is the non-strictness)."""
++    tag, s0, s1, _ = _der_element(buf, start)
++    if tag != 0x30:
++        raise ValueError("AlgorithmIdentifier is not a SEQUENCE")
++    otag, o0, o1, _ = _der_element(buf, s0)
++    if otag != 0x06 or o1 > s1:
++        raise ValueError("AlgorithmIdentifier has no OID")
++    return _oid(buf[o0:o1])
++
++
++@dataclass
++class LenientIntermediate:
++    """A pinned non-strict intermediate CA certificate, parsed without a strict X.509 parser. Usable only once
++    `verified_by` is set by TrustStore.verify_lenient()."""
++    label: str
++    sha256: str
++    tbs: bytes                     # the original signed bytes, exactly as in the file
++    signature: bytes
++    sig_oid: str
++    tbs_sig_oid: str
++    issuer_der: bytes
++    subject_der: bytes
++    public_key: object
++    not_before: dt.datetime
++    not_after: dt.datetime
++    is_ca: bool | None
++    verified_by: TrustAnchor | None = None
++    problem: str = ""
++
++    @property
++    def display(self) -> str:
++        return f"{self.label} (non-strict encoding, pinned; signature verified by {self.verified_by.label})" \
++            if self.verified_by else f"{self.label} (non-strict encoding, NOT verified)"
++
++    def signed_by(self, public_key) -> bool:
++        """This certificate's signature over its original TBS bytes, with `public_key`."""
++        kind, hash_cls = _SIG_ALGS.get(self.sig_oid, (None, None))
++        try:
++            if kind == "ecdsa" and isinstance(public_key, ec.EllipticCurvePublicKey):
++                public_key.verify(self.signature, self.tbs, ec.ECDSA(hash_cls()))
++            elif kind == "rsa" and isinstance(public_key, rsa.RSAPublicKey):
++                public_key.verify(self.signature, self.tbs, padding.PKCS1v15(), hash_cls())
++            else:
++                return False
++            return True
++        except Exception:  # noqa: BLE001 - any failure is "not signed by this key"
++            return False
++
++    def issues(self, cert: x509.Certificate) -> bool:
++        """True if this (verified) intermediate is `cert`'s issuer: issuer Name byte-equal, signature verified."""
++        return (self.verified_by is not None and cert.issuer.public_bytes() == self.subject_der
++                and _signed_by(cert, self.public_key))
++
++
++def parse_lenient_intermediate(der: bytes, label: str) -> LenientIntermediate:
++    """Split a certificate a strict parser refuses into its original TBS bytes and the fields needed to verify it and
++    to verify its children. Raises ValueError for anything that is not exactly one Certificate."""
++    from cryptography.hazmat.primitives.serialization import load_der_public_key
++
++    tag, c0, c1, cend = _der_element(der, 0)
++    if tag != 0x30 or cend != len(der):
++        raise ValueError("not exactly one DER Certificate SEQUENCE")
++    ttag, t0, t1, tbs_end = _der_element(der, c0)
++    if ttag != 0x30:
++        raise ValueError("tbsCertificate is not a SEQUENCE")
++    sig_oid = _alg_oid(der, tbs_end)
++    _, _, _, alg_end = _der_element(der, tbs_end)
++    btag, b0, b1, bend = _der_element(der, alg_end)
++    if btag != 0x03 or bend != c1 or b1 - b0 < 2 or der[b0] != 0:
++        raise ValueError("signatureValue is not a BIT STRING without unused bits ending the Certificate")
++    fields, pos = [], t0
++    while pos < t1:
++        ftag, fs, fe, nxt = _der_element(der, pos)
++        fields.append((ftag, pos, fs, fe, nxt))
++        pos = nxt
++    if fields and fields[0][0] == 0xA0:                # explicit [0] version
++        fields = fields[1:]
++    if len(fields) < 6:
++        raise ValueError("tbsCertificate has too few fields")
++    tbs_sig_oid = _alg_oid(der, fields[1][1])
++    _, _, vs, _, _ = fields[3]
++    tag_nb, nb_s, nb_e, after_nb = _der_element(der, vs)
++    tag_na, na_s, na_e, _ = _der_element(der, after_nb)
++    tbs = der[c0:tbs_end]
++    ext = _raw_extensions_from_tbs(tbs)
++    bc = ext.get("2.5.29.19")
++    return LenientIntermediate(
++        label=label, sha256=hashlib.sha256(der).hexdigest(), tbs=tbs, signature=der[b0 + 1:b1], sig_oid=sig_oid,
++        tbs_sig_oid=tbs_sig_oid, issuer_der=der[fields[2][1]:fields[2][4]], subject_der=der[fields[4][1]:fields[4][4]],
++        public_key=load_der_public_key(der[fields[5][1]:fields[5][4]]),
++        not_before=_der_time(der, nb_s, nb_e, tag_nb), not_after=_der_time(der, na_s, na_e, tag_na),
++        is_ca=None if bc is None else _is_ca_value(bc))
++
++
+ @dataclass
+ class TrustStore:
+     anchors: list[TrustAnchor] = field(default_factory=list)
+     intermediates: list[x509.Certificate] = field(default_factory=list)
+     skipped: list[str] = field(default_factory=list)
++    lenient_intermediates: list[LenientIntermediate] = field(default_factory=list)
++    # {sha256: file} allowed to be loaded leniently; None = the pinned set of data/tpm-roots/index.json (FF3-2)
++    lenient_pins: dict[str, str] | None = None
+ 
+     def add_file(self, path: Path, klass: str, label: str | None = None, as_intermediate: bool = False) -> None:
+         data = Path(path).read_bytes()
+@@ -139,7 +277,10 @@
+         else:
+             ders = [data]
+             if as_intermediate:
+-                self.intermediates.append(x509.load_der_x509_certificate(data))  # intermediates must parse strictly
++                try:
++                    self.intermediates.append(x509.load_der_x509_certificate(data))  # intermediates parse strictly...
++                except ValueError as exc:
++                    self._add_lenient_intermediate(data, label or Path(path).name, exc)   # ...unless pinned (FF3-2)
+                 return
+         for der in ders:
+             try:
+@@ -150,8 +291,18 @@
+             except ValueError:
+                 self.anchors.append(_lenient_anchor(der, klass, label or Path(path).name))
+ 
++    def _add_lenient_intermediate(self, der: bytes, label: str, strict_error: Exception) -> None:
++        pins = pinned_lenient_intermediates() if self.lenient_pins is None else self.lenient_pins
++        digest = hashlib.sha256(der).hexdigest()
++        if digest not in pins:
++            raise ValueError(f"{strict_error} (not strict DER, and not a pinned lenient intermediate of the trust "
++                             "store index)")
++        self.lenient_intermediates.append(parse_lenient_intermediate(der, label))
++
+     def add_dir(self, directory: Path, klass: str, as_intermediate: bool = False) -> list[str]:
+-        """Load every certificate under `directory`; unparsable files are skipped and reported, never trusted."""
++        """Load every certificate under `directory`; unparsable files are skipped and reported, never trusted.
++        A non-strict intermediate pinned in the trust store index is kept aside and becomes usable only once its
++        signature verified with a configured anchor (verify_lenient)."""
+         skipped = []
+         for p in sorted(Path(directory).glob("**/*")):
+             if p.is_file() and p.suffix.lower() in (".pem", ".crt", ".cer", ".der"):
+@@ -162,6 +313,26 @@
+         self.skipped.extend(skipped)
+         return skipped
+ 
++    def verify_lenient(self) -> list[LenientIntermediate]:
++        """Verify every pinned non-strict intermediate against the configured anchors (idempotent; also run lazily by
++        validate_ek_certificate, so anchors may be added after intermediates). Returns the usable ones; the others
++        carry `problem` and are never used. The validity period is checked per chain walk, like an anchor's."""
++        for li in self.lenient_intermediates:
++            if li.verified_by is not None:
++                continue
++            if li.sig_oid not in _SIG_ALGS:
++                li.problem = f"unsupported signature algorithm {li.sig_oid}"
++            elif li.tbs_sig_oid != li.sig_oid:
++                li.problem = f"signature algorithm {li.sig_oid} differs from the one inside the TBS ({li.tbs_sig_oid})"
++            elif li.is_ca is not True:
++                li.problem = "not a CA (BasicConstraints cA=TRUE missing)"
++            else:   # searched again on every call while unverified: anchors may be configured later
++                li.verified_by = next((a for a in self.anchors
++                                       if a.subject_der == li.issuer_der and li.signed_by(a.public_key)), None)
++                li.problem = "" if li.verified_by else ("no configured trust anchor named as its issuer verifies its "
++                                                        "signature over its original bytes")
++        return [li for li in self.lenient_intermediates if li.verified_by is not None]
++
+ 
+ @dataclass
+ class EKCertResult:
+@@ -217,7 +388,10 @@
+ 
+ 
+ def _raw_extensions(cert: x509.Certificate) -> dict[str, bytes]:
+-    tbs = cert.tbs_certificate_bytes
++    return _raw_extensions_from_tbs(cert.tbs_certificate_bytes)
++
++
++def _raw_extensions_from_tbs(tbs: bytes) -> dict[str, bytes]:
+     _, t0, t1, _ = _der_element(tbs, 0)
+     out = {}
+     for tag, s, _e in _children(tbs, t0, t1):
+@@ -260,8 +434,11 @@
+ 
+ def _raw_is_ca(cert: x509.Certificate) -> bool | None:
+     v = _raw_extensions(cert).get("2.5.29.19")
+-    if v is None:
+-        return None
++    return None if v is None else _is_ca_value(v)
++
++
++def _is_ca_value(v: bytes) -> bool:
++    """cA of a BasicConstraints extension value (SEQUENCE { cA BOOLEAN DEFAULT FALSE, pathLen INTEGER OPTIONAL })."""
+     _, s, e, _ = _der_element(v, 0)
+     for tag, cs, _ce in _children(v, s, e):
+         if tag == 0x01:
+@@ -325,9 +502,15 @@
+     if not (leaf.not_valid_before_utc <= now <= leaf.not_valid_after_utc):
+         res.warnings.append("EK certificate outside its validity period (TPMs often outlive EK certificate dates)")
+ 
+-    pool = list(store.intermediates) + [x509.load_der_x509_certificate(d) for d in (extra_intermediates or [])]
++    pool = list(store.intermediates)
++    for i, d in enumerate(extra_intermediates or []):
++        try:
++            pool.append(x509.load_der_x509_certificate(d))
++        except Exception:  # noqa: BLE001 - TPM-supplied path material is untrusted: never lenient, never fatal
++            res.warnings.append(f"TPM-supplied chain certificate #{i + 1} is not strict DER X.509 and was ignored")
++    lenient = store.verify_lenient()
+     chain, current = [leaf], leaf
+-    for _ in range(6):
++    for _ in range(8):
+         anchor = next((a for a in store.anchors if a.issues(current)), None)
+         if anchor:
+             res.trust, res.anchor = anchor.klass, anchor.label
+@@ -337,6 +520,19 @@
+             break
+         parent = next((c for c in pool if c.subject == current.issuer and _issued_by(current, c)), None)
+         if parent is None:
++            # FF3-2: a pinned non-strict intermediate whose own signature was verified with a configured anchor.
++            li = next((x for x in lenient if x.issues(current)), None)
++            if li is not None:
++                anchor = li.verified_by
++                res.trust, res.anchor = anchor.klass, anchor.label
++                res.chain = [c.subject.rfc4514_string() for c in chain] + [li.display, anchor.display]
++                res.warnings.append(f"the chain runs through {li.label}, a non-strict-DER intermediate CA pinned in the "
++                                    f"trust store; its signature was verified over its original bytes with {anchor.label}")
++                if not li.not_before <= now <= li.not_after:
++                    res.problems.append(f"intermediate {li.label} is not currently valid")
++                if anchor.not_before and anchor.not_after and not (anchor.not_before <= now <= anchor.not_after):
++                    res.problems.append(f"trust anchor {anchor.label} is not currently valid")
++                break
+             res.problems.append(f"no trusted issuer found for {current.issuer.rfc4514_string()}")
+             break
+         try:
+diff -ruN '--exclude=__pycache__' snap/pre-r4-20261203/src/tgos/verifier/service.py repo/src/tgos/verifier/service.py
+--- snap/pre-r4-20261203/src/tgos/verifier/service.py	2026-12-03 22:46:17.061260100 -0600
++++ repo/src/tgos/verifier/service.py	2026-12-03 23:35:39.295987900 -0600
+@@ -10,7 +10,9 @@
+ import hmac
+ import io
+ import json
++import math
+ import os
++import re
+ import secrets
+ import socket
+ import struct
+@@ -37,13 +39,23 @@
+               "it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any "
+               "other anti-cheat vendor, whose services make their own decisions.")
+ SESSION_TTL = 120
+-MAX_BODY = 32 * 1024 * 1024  # evidence carries the IMA list; ima_policy=tcb lists can exceed 8 MiB
++# Request bodies, per endpoint (review PROTO-1). The caps follow the real agent's requests
++# (evidence/fixes/round4/protocol/genuine_request_stats.txt): the largest genuine evidence is 127 KB, the largest session
++# request the verifier admits at all (16 chain certificates of 16 KiB) is 373 KB.
++MAX_BODY = 32 * 1024 * 1024          # POST /v1/sessions/<id>/evidence: carries the IMA list (ima_policy=tcb lists > 8 MiB)
++MAX_SESSION_BODY = 1024 * 1024       # POST /v1/sessions
+ # HTTP front end (review verifier-10): at most MAX_CONNECTIONS requests are served at once (503 beyond that); a client
+ # gets IO_TIMEOUT seconds per socket operation and REQUEST_DEADLINE seconds in total to deliver its request, so a
+ # stalled or trickling client can neither pin an unbounded number of threads nor hold a slot for ever.
+ MAX_CONNECTIONS = 16
+ IO_TIMEOUT = 30
+ REQUEST_DEADLINE = 120
++# Evidence is parsed and appraised by at most MAX_APPRAISALS requests at a time (the others wait up to APPRAISAL_WAIT s,
++# then get 503), so the memory a burst of large evidence can take is bounded: MAX_CONNECTIONS buffered bodies plus
++# MAX_APPRAISALS appraisals (PROTO-1; the bound behind MemoryMax in lab/verifier-start.sh).
++MAX_APPRAISALS = 2
++APPRAISAL_WAIT = 60
++RESULT_MAX_LIFETIME = 24 * 3600      # verify-result/dashboard refuse a result that claims to stay valid longer than this
+ ATTESTER_REPORTED = "attester-reported"
+ PLATFORM_NOTE = ("tpm_* and ek_chain come from the EK certificate chain and are filled in only after credential "
+                  "activation and the quote proved that this TPM holds the AK (basis 'tpm'). virtualization, kernel and os "
+@@ -54,6 +66,123 @@
+     pass
+ 
+ 
++@dataclass(frozen=True)
++class JsonLimits:
++    """What one endpoint accepts, checked on the raw bytes BEFORE json.loads (review PROTO-1: json.loads of a 32 MiB
++    array of nested empty lists allocated ~45x the body, before any routing or session check).
++
++    Only the structure of a JSON document can amplify memory (every array, object, key and scalar becomes a Python
++    object; strings cost about their own length), so the structure is bounded: `max_containers` arrays/objects,
++    `max_items` ',' + ':' (an upper bound for the number of values and keys), `max_quotes` '"' (twice the number of
++    strings), `max_escapes` '\\' and `max_depth` nesting levels. The counts run over the whole body, strings included,
++    so they can only over-estimate the structure. Limits for genuine agent requests, with their measured maxima
++    (evidence/fixes/round4/protocol/genuine_request_stats.txt), are SESSION_LIMITS and EVIDENCE_LIMITS."""
++    name: str
++    max_bytes: int
++    max_depth: int
++    max_containers: int
++    max_items: int
++    max_quotes: int
++    max_escapes: int
++
++
++# Session request: genuine maxima depth 2, 2 containers, 24 items, 50 quotes (with 16 chain certificates).
++SESSION_LIMITS = JsonLimits("session request", MAX_SESSION_BODY, 8, 256, 4096, 8192, 1024)
++# Evidence: genuine maxima depth 6, 32 containers, 340 items, 548 quotes, no escapes, from lab VMs with few IOMMU groups.
++# A physical machine with 512 IOMMU groups of two devices each needs about 2,100 containers, 22,000 items and 40,000
++# quotes (runtime.iommu_group_devices); the limits leave roughly ten times that. The IMA list is one base64 string.
++EVIDENCE_LIMITS = JsonLimits("evidence", MAX_BODY, 32, 20_000, 250_000, 500_000, 65_536)
++_JSON_TOKEN = re.compile(rb'\\.|["\[\]{}]', re.DOTALL)
++
++
++def json_body_problem(raw: bytes, limits: JsonLimits) -> str | None:
++    """Why `raw` must not be handed to json.loads, or None. Linear: byte counts first (C speed, no allocation), then,
++    only when the counts are within the limits, one pass over the structural tokens to measure the nesting depth."""
++    if len(raw) > limits.max_bytes:
++        return f"{limits.name} body of {len(raw)} bytes exceeds the limit of {limits.max_bytes} bytes"
++    if not raw.isascii():
++        return "request body must be ASCII JSON (the TGOS agent escapes all non-ASCII text)"
++    opening, closing = raw.count(b"[") + raw.count(b"{"), raw.count(b"]") + raw.count(b"}")
++    if max(opening, closing) > limits.max_containers:
++        return f"{limits.name} has more than {limits.max_containers} JSON arrays/objects"
++    if raw.count(b",") + raw.count(b":") > limits.max_items:
++        return f"{limits.name} has more than {limits.max_items} JSON values"
++    if raw.count(b'"') > limits.max_quotes:
++        return f"{limits.name} has more than {limits.max_quotes // 2} JSON strings"
++    if raw.count(b"\\") > limits.max_escapes:
++        return f"{limits.name} has more than {limits.max_escapes} escape sequences"
++    if opening <= limits.max_depth:          # the depth can never exceed the number of opening brackets
++        return None
++    depth, in_string = 0, False
++    for tok in _JSON_TOKEN.findall(raw):     # at most 2 x max_containers + max_quotes + max_escapes tokens
++        c = tok[0]
++        if in_string:                        # escape pairs and brackets inside a string do not count
++            if c == 0x22:
++                in_string = False
++        elif c == 0x22:
++            in_string = True
++        elif c in (0x5B, 0x7B):
++            depth += 1
++            if depth > limits.max_depth:
++                return f"{limits.name} is nested deeper than {limits.max_depth} levels"
++        elif c in (0x5D, 0x7D):
++            depth -= 1
++        # a backslash outside a string is invalid JSON: json.loads refuses the body at that point
++    return None
++
++
++def _no_constant(name: str):
++    raise ValueError(f"non-standard JSON constant {name}")
++
++
++def parse_request_json(raw: bytes, limits: JsonLimits) -> dict:
++    """The request body as a JSON object, or VerifierError. json.loads runs only after json_body_problem() passed."""
++    problem = json_body_problem(raw, limits)
++    if problem:
++        raise VerifierError(problem)
++    try:
++        body = json.loads(raw.decode("ascii"), parse_constant=_no_constant)
++    except (ValueError, RecursionError) as exc:
++        raise VerifierError(f"request body is not valid JSON: {str(exc)[:200]}") from None
++    if not isinstance(body, dict):
++        raise VerifierError("request body must be a JSON object")
++    return body
++
++
++def _number(v) -> float | None:
++    if isinstance(v, bool) or not isinstance(v, (int, float)):
++        return None
++    try:
++        f = float(v)
++    except OverflowError:
++        return None
++    return f if math.isfinite(f) else None
++
++
++def result_lifetime(result: dict, now: float | None = None) -> tuple[str, str]:
++    """How long a signed result may be relied on (review PROTO-2). Returns (state, text):
++      'valid'   - issued_at and expires_at are finite numbers, expires_at - issued_at is in (0, RESULT_MAX_LIFETIME] and
++                  `now` (this machine's clock) is not past expires_at;
++      'expired' - the same, but `now` is past expires_at;
++      'invalid' - expires_at or issued_at missing, not a finite number, or an impossible lifetime. A result without a
++                  valid expires_at (every result of a verifier older than 0.1.1, or a malformed one) is never current."""
++    now = time.time() if now is None else now
++    if not isinstance(result, dict):
++        return "invalid", "not a result object"
++    issued, expires = _number(result.get("issued_at")), _number(result.get("expires_at"))
++    if expires is None:
++        return "invalid", ("no valid expires_at (missing or not a finite number: a result of a verifier older than "
++                           f"0.1.1, or malformed; got {result.get('expires_at')!r})")
++    if issued is None:
++        return "invalid", f"no valid issued_at (got {result.get('issued_at')!r})"
++    if not 0 < expires - issued <= RESULT_MAX_LIFETIME:
++        return "invalid", (f"impossible lifetime: expires_at - issued_at = {expires - issued:.0f} s (must be more than 0 "
++                           f"and at most {RESULT_MAX_LIFETIME} s)")
++    if now > expires:
++        return "expired", f"EXPIRED at {int(expires)} ({now - expires:.0f} s ago by this machine's clock)"
++    return "valid", f"valid until {int(expires)} ({expires - now:.0f} s left by this machine's clock)"
++
++
+ @dataclass
+ class Session:
+     id: str
+@@ -179,22 +308,34 @@
+     return row(UNKNOWN, detail)
+ 
+ 
++def _tpm_detail(ek: ekcert.EKCertResult) -> str:
++    """TPM-1 context: the TPM model and, when the EK certificate chain was not established, why (FF3-2: the policy
++    needs the chain problem to tell a trust-store gap from a missing TPM)."""
++    text = f"TPM: {ek.manufacturer} {ek.model}".strip()
++    if not ek.ok and ek.problems:
++        text += " EK certificate chain not established: " + "; ".join(ek.problems)
++    return text
++
++
+ class Verifier:
+     def __init__(self, trust: ekcert.TrustStore, wellknown: WellKnownKeys, state_dir: Path,
+                  require_physical: bool = False, allow_missing_ek_cert: bool = False,
+-                 qualified_signer: str = "report", max_connections: int = MAX_CONNECTIONS):
++                 qualified_signer: str = "report", max_connections: int = MAX_CONNECTIONS,
++                 max_appraisals: int = MAX_APPRAISALS):
+         """qualified_signer: 'enforce' fails a quote whose TPMS_ATTEST.qualifiedSigner is not the AK's Qualified Name
+         under the presented EK; 'report' only records the comparison in the result. `tgos verifier` enforces; the
+         library default stays 'report' because simulation harnesses build quotes with placeholder signers."""
+         if qualified_signer not in ("enforce", "report"):
+             raise ValueError("qualified_signer must be 'enforce' or 'report'")
+-        if max_connections < 1:
+-            raise ValueError("max_connections must be at least 1")
++        if max_connections < 1 or max_appraisals < 1:
++            raise ValueError("max_connections and max_appraisals must be at least 1")
+         self.trust, self.wk, self.state = trust, wellknown, Path(state_dir)
+         self.require_physical, self.allow_missing_ek_cert = require_physical, allow_missing_ek_cert
+         self.qualified_signer = qualified_signer
+         self.max_connections = max_connections
+         self.http_slots = threading.BoundedSemaphore(max_connections)   # shared by every handler of this verifier
++        self.max_appraisals = max_appraisals
++        self.appraisal_slots = threading.BoundedSemaphore(max_appraisals)   # evidence parsing + appraisal (PROTO-1)
+         self._busy_refused, self._busy_logged = 0, 0.0
+         self.state.mkdir(parents=True, exist_ok=True, mode=0o700)
+         keyfile = self.state / "verifier-ed25519.pem"
+@@ -314,7 +455,7 @@
+         sends is refused and the session stays open."""
+         open_note = " (session left open)"
+         try:
+-            ev = Evidence.from_json(json.dumps(body))
++            ev = Evidence.from_dict(body)   # the parsed request itself: no second serialise/parse copy (PROTO-1)
+         except (ValueError, KeyError, TypeError) as exc:
+             raise VerifierError(f"malformed evidence: {exc}{open_note}") from exc
+         if ev.session_id != sid:
+@@ -340,6 +481,14 @@
+         sess = self._open_session(sid)
+         ev = self._admit(sid, sess, body)
+         self._consume(sid, sess)
++        # Content-addressed copy of the evidence (verifier-11), written before the appraisal builds its own objects so
++        # the serialised copy is not alive at the same time (PROTO-1: peak memory of large IMA lists).
++        store = self.state / "results"
++        store.mkdir(exist_ok=True)
++        evidence_blob = canonical(body)
++        evidence_sha = hashlib.sha256(evidence_blob).hexdigest()
++        (store / f"evidence-{evidence_sha}.json").write_bytes(evidence_blob)
++        del evidence_blob
+         nonce = derive_nonce(sid, sess.secret, sess.challenge)
+         notes: list[str] = []
+         try:
+@@ -381,7 +530,7 @@
+                           log_detail=("Quote verified; event log replay of PCR " + ",".join(map(str, REQUIRED_BOUND_PCRS)) +
+                                       " matches the TPM-signed PCR digest." + (f" {ima_note}" if ima_note else ""))
+                           if qv.ok and log is not None else "; ".join(qv.problems + notes),
+-                          tpm_detail=f"TPM: {sess.ek_result.manufacturer} {sess.ek_result.model}".strip(),
++                          tpm_detail=_tpm_detail(sess.ek_result),
+                           mok_binding=mok_binding, mok_variables=ev.uefi_variables,
+                           boot_seal=seal.state, boot_seal_detail=seal.detail)
+         checks = evaluate(mb, rt, self.wk, ctx)
+@@ -391,11 +540,12 @@
+                     c.status, c.detail = "fail", c.detail + " Policy requires a physical TPM."
+         # Runtime command line vs the measured one; a mismatch means kexec or tampering after boot. Never absent.
+         checks.append(runtime_cmdline_check(mb, rt, ctx.log_bound))
++        issued_at = int(time.time())
+         result = {
+             "format": "tgos-attestation-result/1",
+             "verifier": {"name": "tgos-dev-verifier", "version": __version__, "mode": "DEVELOPMENT"},
+             "disclaimer": DISCLAIMER,
+-            "issued_at": int(time.time()), "expires_at": int(time.time()) + RESULT_TTL, "session_id": sid,
++            "issued_at": issued_at, "expires_at": issued_at + RESULT_TTL, "session_id": sid,
+             "subject": {"ek_pseudonym": self.ek_pseudonym(sess.ek_public_raw), "ak_name": sess.ak.name.hex(),
+                         "note": "ek_pseudonym is per-verifier (HMAC), not the globally unique EK"},
+             "relying_party_challenge": base64.b64encode(sess.challenge).decode() if sess.challenge else None,
+@@ -432,11 +582,6 @@
+         }
+         signed = {"result": result, "signature": base64.b64encode(self.key.sign(canonical(result))).decode(),
+                   "verifier_public_key": self.public_key_b64, "signature_alg": "Ed25519(canonical-json)"}
+-        store = self.state / "results"
+-        store.mkdir(exist_ok=True)
+-        evidence_blob = canonical(body)
+-        evidence_sha = hashlib.sha256(evidence_blob).hexdigest()
+-        (store / f"evidence-{evidence_sha}.json").write_bytes(evidence_blob)  # content-addressed copy (verifier-11)
+         (store / f"{int(time.time())}-{sid}.json").write_text(json.dumps(signed, indent=2))
+         self._audit("appraised", session=sid, ek_pseudonym=result["subject"]["ek_pseudonym"],
+                     ak_name=result["subject"]["ak_name"], evidence_sha256=evidence_sha,
+@@ -527,33 +672,80 @@
+                 pass
+             self.close_connection = True
+ 
+-        def _send(self, code: int, obj: dict) -> None:
++        def _send(self, code: int, obj: dict, headers: dict[str, str] | None = None) -> None:
+             data = json.dumps(obj).encode()
+             self.connection.settimeout(self.timeout)
+             self.send_response(code)
+             self.send_header("Content-Type", "application/json")
++            for k, v in (headers or {}).items():
++                self.send_header(k, v)
+             self.send_header("Content-Length", str(len(data)))
+             self.end_headers()
+             self.wfile.write(data)
+ 
++        def _discard_body(self, n: int) -> None:
++            """Read and drop n bytes of the request body (fixed 64 KiB buffer, nothing accumulates), so that an early
++            refusal reaches the client instead of a connection reset. The request deadline still applies."""
++            buf = memoryview(bytearray(65536))
++            try:
++                while n > 0:
++                    got = self.rfile.readinto(buf[:min(n, len(buf))])
++                    if not got:
++                        return
++                    n -= got
++            except OSError:
++                return
++
++        def _refuse(self, code: int, reason: str, discard: int = 0, audit: bool = True,
++                    headers: dict[str, str] | None = None) -> None:
++            if discard > 0:
++                self._discard_body(discard)
++            self.close_connection = True
++            if audit:
++                verifier._audit("refused", path=self.path[:200], client=self.client_address[0], reason=reason[:300])
++            self._send(code, {"error": reason}, headers)
++
+         def do_GET(self):  # noqa: N802
+             if self.path == "/v1/verifier":
+                 self._send(200, {"name": "tgos-dev-verifier", "version": __version__, "disclaimer": DISCLAIMER,
+                                  "public_key": verifier.public_key_b64, "require_physical_tpm": verifier.require_physical,
+                                  "qualified_signer_check": verifier.qualified_signer,
+-                                 "max_connections": verifier.max_connections})
++                                 "max_connections": verifier.max_connections,
++                                 "max_body": {"session_request": SESSION_LIMITS.max_bytes,
++                                              "evidence": EVIDENCE_LIMITS.max_bytes}})
+             elif self.path == "/healthz":
+                 self._send(200, {"ok": True})
+             else:
+                 self._send(404, {"error": "not found"})
+ 
+         def do_POST(self):  # noqa: N802
++            # Route FIRST (review PROTO-1): the path decides the body limits, and nothing is read or parsed for a path
++            # that takes no body, for a body above its endpoint's limit, or for evidence naming no open session.
++            raw_length = self.headers.get("Content-Length")
+             try:
+-                length = int(self.headers.get("Content-Length", "0"))
++                length = int(raw_length) if raw_length is not None else None
+             except ValueError:
+-                return self._send(400, {"error": "invalid Content-Length"})
+-            if length <= 0 or length > MAX_BODY:
+-                return self._send(413, {"error": "body missing or too large"})
++                length = -1
++            parts = self.path.strip("/").split("/")
++            if parts == ["v1", "sessions"]:
++                endpoint, sid, limits = "sessions", None, SESSION_LIMITS
++            elif len(parts) == 4 and parts[:2] == ["v1", "sessions"] and parts[3] == "evidence":
++                endpoint, sid, limits = "evidence", parts[2], EVIDENCE_LIMITS
++            else:
++                return self._refuse(404, "not found", discard=min(max(length or 0, 0), 65536), audit=False)
++            if length is None:
++                return self._refuse(411, "Content-Length required", audit=False)
++            if length <= 0:
++                return self._refuse(400, "invalid Content-Length" if length < 0 else "request body missing", audit=False)
++            if length > limits.max_bytes:
++                return self._refuse(413, f"{limits.name} body of {length} bytes exceeds this verifier's limit of "
++                                         f"{limits.max_bytes} bytes" + (" (a very large IMA measurement list?)"
++                                                                         if endpoint == "evidence" else ""))
++            if endpoint == "evidence":
++                try:
++                    verifier._open_session(sid)          # cheap: a dict lookup; refused without buffering the body
++                except VerifierError as exc:
++                    return self._refuse(400, str(exc), discard=length)
+             try:
+                 raw = self.rfile.read(length)
+             except OSError as exc:            # TimeoutError included: deadline or per-operation timeout
+@@ -564,22 +756,37 @@
+             if len(raw) != length:            # client closed the connection early
+                 self.close_connection = True
+                 return None
+-            parts = self.path.strip("/").split("/")
++            slot = None
+             try:
+-                body = json.loads(raw)
++                if endpoint == "evidence":     # bounded parsing + appraisal memory: MAX_APPRAISALS at a time
++                    if not verifier.appraisal_slots.acquire(timeout=APPRAISAL_WAIT):
++                        verifier.note_busy(self.client_address[0])
++                        return self._refuse(503, "verifier busy appraising other evidence; retry later", audit=False,
++                                            headers={"Retry-After": "5"})
++                    slot = verifier.appraisal_slots
++                problem = json_body_problem(raw, limits)
++                if problem:
++                    raise VerifierError(problem)
++                text, raw = raw.decode("ascii"), None          # json.loads never holds the bytes and the text at once
++                try:
++                    body = json.loads(text, parse_constant=_no_constant)
++                except (ValueError, RecursionError) as exc:
++                    raise VerifierError(f"request body is not valid JSON: {str(exc)[:200]}") from None
++                text = None
+                 if not isinstance(body, dict):
+                     raise VerifierError("request body must be a JSON object")
+-                if parts == ["v1", "sessions"]:
++                if endpoint == "sessions":
+                     return self._send(200, verifier.create_session(body))
+-                if len(parts) == 4 and parts[:2] == ["v1", "sessions"] and parts[3] == "evidence":
+-                    return self._send(200, verifier.appraise(parts[2], body))
+-                return self._send(404, {"error": "not found"})
++                return self._send(200, verifier.appraise(sid, body))
+             except (VerifierError, ValueError, KeyError, TypeError) as exc:
+                 verifier._audit("refused", path=self.path[:200], client=self.client_address[0], reason=str(exc)[:300])
+                 return self._send(400, {"error": str(exc)})
+             except Exception as exc:  # noqa: BLE001 - never drop the connection without an answer (verifier-10)
+                 verifier._audit("error", path=self.path[:200], client=self.client_address[0], reason=repr(exc)[:300])
+                 return self._send(500, {"error": "internal error while processing the request (logged)"})
++            finally:
++                if slot is not None:
++                    slot.release()
+ 
+         def log_message(self, fmt, *args):  # quieter, structured
+             print(f"[verifier] {self.client_address[0]} {fmt % args}", flush=True)

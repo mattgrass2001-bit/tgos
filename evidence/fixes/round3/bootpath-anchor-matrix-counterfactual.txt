@@ -1,0 +1,45 @@
+# COUNTERFACTUAL (pre-round-3 measured.py 05c8d1cb + checks.py without the round-3 MB-2/K-1/K-6 blocks)
+# tgos imported from /mnt/c/Users/user/AppData/Local/Temp/claude/5d91b9c1173169cc/2a31d1c1-94ff-41b1-8676-eade562ebfc7/scratchpad/r3anchor/cf/src/tgos
+## ATTACKS (IMA never extended PCR 10; root fabricated an IMA list matching the uploaded log)
+--- A1 prover residual: fc45-uki + forged 'linux'/kernel_cmdline/initrd in PCR 8
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- A2 fc45-uki + full forged GRUB chain (PCR 4 GRUB+kernel copies, PCR 8, PCR 9 files) appended
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- A3 fc45-uki + full chain before Exit Boot Services + genuine stub tags relabelled as GRUB file events
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- A4 BYOVK: shim -> old signed kernel directly (no PCR 8/9 at boot) + full forged chain
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- A5 genuine GRUB protected boot whose measured line has 'initcall_blacklist=security_initcall_late'
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- A5 genuine GRUB protected boot whose measured line has 'initcall_blacklist=init_ima'
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- A5 genuine GRUB protected boot whose measured line has 'elfcorehdr=0x10000000 ima=off'
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- A5 genuine GRUB protected boot whose measured line has 'driver_async_probe=tpm_crb'
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- A5 genuine GRUB protected boot whose measured line has 'ima_hash=sha1'
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- A6 'Always Execute' firmware (no db authority at boot) + root appends a copy of the db authority
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- A7 genuine protected boot + 'Returning from EFI Application from Boot Option' appended to PCR 4
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- A8 genuine protected boot + an extra PCR 4 application appended after the kernel
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- A9 shim -> Fedora-signed grubx64-cc.efi (2.12-83, --disable-tpm-string-pcr: no PCR 8) -> kernel + forged PCR 8
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+
+## CONTROLS
+--- P1 protected boot built like the prover's harness (S.protected_boot), honest IMA
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- P2 same boot, IMA never extended PCR 10, fabricated list (nothing else forged)
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- G genuine fc45-generic (genuine log, IMA list, PCRs; runtime.txt)
+    seal=ok bootloader=grub mode=unknown  VERDICT not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']
+--- G genuine fc45-uki (genuine log, IMA list, PCRs; runtime.txt)
+    seal=ok bootloader=unknown mode=unknown  VERDICT not_met failing=['MB-2', 'K-1', 'K-3'] unverified=['K-5']
+    MB-2 fail: no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)
+    K-1 fail: no bound kernel load (GRUB command line or UKI).
+--- G genuine tgos-dev-protected (genuine log, IMA list, PCRs; runtime.txt)
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- G genuine tgos-dev-general (genuine log, IMA list, PCRs; runtime.txt)
+    seal=ok bootloader=grub mode=general  VERDICT not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']

@@ -1,0 +1,52 @@
+Remote attestation by tgos-dev-verifier (DEVELOPMENT) — TPM trust: virtual
+  [WARN] TPM-1  TPM 2.0 present and genuine  (tpm)
+           EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+           -> VIRTUAL TPM: validates the software path only. Repeat on physical hardware.
+  [PASS] MB-1   Measured boot log bound to TPM  (measured)
+           Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA measurements.
+  [PASS] MB-2   Boot chain measurements present and consistent  (measured)
+           3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #31, #37, #108). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  [PASS] SB-1   UEFI Secure Boot enabled  (measured)
+           SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+  [PASS] SB-2   Boot chain verified only by well-known keys  (measured)
+           Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+  [PASS] SB-3   All enrolled MOKs are well-known  (measured)
+           1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+  [PASS] SB-4   SBAT revocation level current  (measured)
+           SbatLevel sbat,1,2024040900 (minimum 2024040900).
+  [PASS] K-1    Kernel signed with a well-known key  (measured)
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (PCR 4 #37) -> kernel (PCR 4 #108, Authenticode a6c6f8826c82bd8c...) loaded by GRUB; every boot-path verifying authority is well-known.
+  [PASS] K-2    Kernel module signatures enforced  (measured)
+           Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.
+  [PASS] K-3    Kernel lockdown (integrity) explicitly enabled at boot  (measured)
+           Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity].
+  [PASS] K-4    kexec explicitly disabled at boot  (measured)
+           Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+  [PASS] K-5    BPF LSM loaded and active  (measured+attester-reported)
+           Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (attester-reported, not TPM-bound) - the attester's report is not proof that this kernel was built with CONFIG_BPF_LSM. A measured lsm= proves the request only: the kernel enables bpf only if it was built with CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build options are not measured (threat-model R14).
+  [PASS] IO-1   IOMMU enabled with passthrough disabled  (measured+attester-reported)
+           Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU hardware state, attester-reported and not TPM-bound (it can only add failures): 6 IOMMU groups, domain types ['DMA'], DMAR/IVRS table present. Not provable remotely: that the hardware IOMMU is active - only firmware that implements Microsoft's Kernel DMA Protection requirement logs that PCR 7 event, and no TPM measurement records the IOMMU state.
+  [PASS] IO-2   Strict IOTLB invalidation  (measured)
+           iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+  [PASS] K-6    No integrity-weakening kernel parameters  (measured)
+           None of the known weakening parameters are present.
+  [????] K-7    SELinux enforcing  (runtime)
+           ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+  [PASS] K-8    Kernel and user address space randomisation  (measured+attester-reported)
+           nokaslr on measured command line: False; randomize_va_space=2 (attester-reported, not TPM-bound).
+  [????] K-9    Process memory access restricted  (runtime)
+           ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1. Measured boot parameters: sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2, sysctl.kernel.kptr_restrict=1 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).
+  [????] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+  [PASS] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=protected.
+  [WARN] VIRT-1 Virtualization disclosed  (tpm)
+           VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (attester-reported virtualization: 'kvm'). Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+  [????] MB-3   Running kernel matches the measured boot  (runtime)
+           Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+  Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.
+RC=3

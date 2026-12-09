@@ -1,0 +1,18 @@
+3c3
+< # /srv/tgos-lab/verifier-r4-skeptic-ds-*), never tgos-verifier.service (8080). Same client phases against
+---
+> # /srv/tgos-lab/verifier-r4b-prover-ds-*), never tgos-verifier.service (8080). Same client phases against
+8,9c8,9
+< SNAP=/srv/tgos-lab/snap/pre-r4-20261203
+< D=$REPO/evidence/fixes/round4/skeptic/diff-system
+---
+> SNAP=/srv/tgos-lab/snap/pre-r4b-20261204
+> D=/srv/tgos-lab/repo/evidence/fixes/round4b/prover/diff-system
+15c15
+<   local label=$1 src=$2 state=/srv/tgos-lab/verifier-r4-skeptic-ds-$1
+---
+>   local label=$1 src=$2 state=/srv/tgos-lab/verifier-r4b-prover-ds-$1
+37c37
+< run_tree B-pre-r4 "$SNAP/src"
+---
+> run_tree B-pre-r4b "$SNAP/src"

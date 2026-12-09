@@ -1,0 +1,7 @@
+PASS  NVIDIA image 0.1.5 booted: registry.tgos.lab:5000/tgos-nvidia:0.1.5 45.20261125-tgos.0.1.5
+PASS  NVIDIA variant: VARIANT_ID bazzite-nvidia-open
+PASS  all five NVIDIA modules signed by Universal Blue: nvidia: ublue kernel, nvidia_drm: ublue kernel, nvidia_modeset: ublue kernel, nvidia_peermem: ublue kernel, nvidia_uvm: ublue kernel
+PASS  kernel accepted the driver's signature in Protected Gaming Mode: No such device
+PASS  local status: met_on_virtual_tpm []
+PASS  NVIDIA image: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+RESULT: PASS (6/6 facts)

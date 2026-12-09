@@ -1,0 +1,37 @@
+[Unit]
+Description=TGOS remote attestation to the administrator-configured verifier
+Documentation=file:///usr/share/doc/tgos-dashboard/README.md
+# On demand only (no [Install]). The verifier URL comes from /etc/tgos/attestation.conf (root-owned),
+# never from the caller. Result: /var/lib/tgos/attestation/latest.json, run record: /run/tgos/attest-last.json.
+Wants=network-online.target
+After=network-online.target tpm2.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+ExecStart=@LIBEXECDIR@/tgos/tgos-dashboard-helper attest --config /etc/tgos/attestation.conf
+RuntimeDirectory=tgos
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+StateDirectory=tgos
+StateDirectoryMode=0755
+UMask=0022
+TimeoutStartSec=180
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+DevicePolicy=closed
+DeviceAllow=/dev/tpmrm0 rw

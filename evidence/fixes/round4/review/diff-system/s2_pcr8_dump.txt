@@ -1,0 +1,109 @@
+
+===== tgos-dev-protected: PCR 8 events =====
+  type=0xd len=30: grub_cmd: [ -e (md/md-boot) ]
+  type=0xd len=52: grub_cmd: [ -f (hd0,gpt2)/EFI/fedora/bootuuid.cfg ]
+  type=0xd len=52: grub_cmd: source (hd0,gpt2)/EFI/fedora/bootuuid.cfg
+  type=0xd len=61: grub_cmd: set BOOT_UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895
+  type=0xd len=54: grub_cmd: [ -n 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ]
+  type=0xd len=89: grub_cmd: search --fs-uuid 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 --set prefix --no-floppy
+  type=0xd len=34: grub_cmd: [ -d (hd0,gpt3)/grub2 ]
+  type=0xd len=38: grub_cmd: set prefix=(hd0,gpt3)/grub2
+  type=0xd len=47: grub_cmd: configfile (hd0,gpt3)/grub2/grub.cfg
+  type=0xd len=36: grub_cmd: [ -d (md/md-boot)/grub2 ]
+  type=0xd len=47: grub_cmd: [ -f (hd0,gpt3)/grub2/bootuuid.cfg ]
+  type=0xd len=47: grub_cmd: source (hd0,gpt3)/grub2/bootuuid.cfg
+  type=0xd len=61: grub_cmd: set BOOT_UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895
+  type=0xd len=54: grub_cmd: [ -n 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ]
+  type=0xd len=87: grub_cmd: search --fs-uuid 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 --set boot --no-floppy
+  type=0xd len=28: grub_cmd: set root=hd0,gpt3
+  type=0xd len=42: grub_cmd: [ -f (hd0,gpt3)/grub2/grubenv ]
+  type=0xd len=47: grub_cmd: load_env -f (hd0,gpt3)/grub2/grubenv
+  type=0xd len=46: grub_cmd: [ -f (hd0,gpt3)/grub2/console.cfg ]
+  type=0xd len=35: grub_cmd: menuentry_id_option=--id
+  type=0xd len=33: grub_cmd: set timeout_style=menu
+  type=0xd len=24: grub_cmd: set timeout=1
+  type=0xd len=43: grub_cmd: [ -f (hd0,gpt3)/grub2/user.cfg ]
+  type=0xd len=27: grub_cmd: insmod increment
+  type=0xd len=27: grub_cmd: [ -n  -a 1 = 0 ]
+  type=0xd len=29: grub_cmd: set boot_success=0
+  type=0xd len=56: grub_cmd: save_env boot_success### END 08_greenboot.cfg
+  type=0xd len=17: grub_cmd: blscfg
+  type=0xd len=15: grub_cmd: [  ]
+  type=0xd len=24: grub_cmd: [ efi = efi ]
+  type=0xd len=98: grub_cmd: menuentry UEFI Firmware Settings --id uefi-firmware {
+                fwsetup
+        }
+  type=0xd len=45: grub_cmd: [ -f (hd0,gpt3)/grub2/custom.cfg ]
+  type=0xd len=45: grub_cmd: source (hd0,gpt3)/grub2/custom.cfg
+  type=0xd len=18: grub_cmd: [ -n  ]
+  type=0xd len=730: grub_cmd: menuentry TGOS (Bazzite-based) (ostree:0) - General (developer) mode --id tgos-general-0 --unrestricted {
+	insmod all_video
+	set gfxpayload=keep
+	insm
+  type=0xd len=705: grub_cmd: menuentry TGOS (Bazzite-based) (ostree:1) - General (developer) mode --id tgos-general-1 --unrestricted {
+	insmod all_video
+	set gfxpayload=keep
+	insm
+  type=0xd len=21: grub_cmd: load_video
+  type=0xd len=27: grub_cmd: insmod all_video
+  type=0xd len=30: grub_cmd: set gfxpayload=keep
+  type=0xd len=22: grub_cmd: insmod gzio
+  type=0xd len=838: grub_cmd: linux (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68
+  type=0xd len=838: kernel_cmdline: (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68
+  type=0xd len=152: grub_cmd: initrd (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/initramfs-7.3.5-ogc3.1.fc45.x86_64.img
+
+===== tgos-dev-general: PCR 8 events =====
+  type=0xd len=30: grub_cmd: [ -e (md/md-boot) ]
+  type=0xd len=52: grub_cmd: [ -f (hd0,gpt2)/EFI/fedora/bootuuid.cfg ]
+  type=0xd len=52: grub_cmd: source (hd0,gpt2)/EFI/fedora/bootuuid.cfg
+  type=0xd len=61: grub_cmd: set BOOT_UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895
+  type=0xd len=54: grub_cmd: [ -n 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ]
+  type=0xd len=89: grub_cmd: search --fs-uuid 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 --set prefix --no-floppy
+  type=0xd len=34: grub_cmd: [ -d (hd0,gpt3)/grub2 ]
+  type=0xd len=38: grub_cmd: set prefix=(hd0,gpt3)/grub2
+  type=0xd len=47: grub_cmd: configfile (hd0,gpt3)/grub2/grub.cfg
+  type=0xd len=36: grub_cmd: [ -d (md/md-boot)/grub2 ]
+  type=0xd len=47: grub_cmd: [ -f (hd0,gpt3)/grub2/bootuuid.cfg ]
+  type=0xd len=47: grub_cmd: source (hd0,gpt3)/grub2/bootuuid.cfg
+  type=0xd len=61: grub_cmd: set BOOT_UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895
+  type=0xd len=54: grub_cmd: [ -n 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ]
+  type=0xd len=87: grub_cmd: search --fs-uuid 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 --set boot --no-floppy
+  type=0xd len=28: grub_cmd: set root=hd0,gpt3
+  type=0xd len=42: grub_cmd: [ -f (hd0,gpt3)/grub2/grubenv ]
+  type=0xd len=47: grub_cmd: load_env -f (hd0,gpt3)/grub2/grubenv
+  type=0xd len=46: grub_cmd: [ -f (hd0,gpt3)/grub2/console.cfg ]
+  type=0xd len=35: grub_cmd: menuentry_id_option=--id
+  type=0xd len=33: grub_cmd: set timeout_style=menu
+  type=0xd len=24: grub_cmd: set timeout=1
+  type=0xd len=43: grub_cmd: [ -f (hd0,gpt3)/grub2/user.cfg ]
+  type=0xd len=27: grub_cmd: insmod increment
+  type=0xd len=27: grub_cmd: [ -n  -a 1 = 0 ]
+  type=0xd len=29: grub_cmd: set boot_success=0
+  type=0xd len=56: grub_cmd: save_env boot_success### END 08_greenboot.cfg
+  type=0xd len=17: grub_cmd: blscfg
+  type=0xd len=15: grub_cmd: [  ]
+  type=0xd len=24: grub_cmd: [ efi = efi ]
+  type=0xd len=98: grub_cmd: menuentry UEFI Firmware Settings --id uefi-firmware {
+                fwsetup
+        }
+  type=0xd len=45: grub_cmd: [ -f (hd0,gpt3)/grub2/custom.cfg ]
+  type=0xd len=45: grub_cmd: source (hd0,gpt3)/grub2/custom.cfg
+  type=0xd len=32: grub_cmd: [ -n tgos-general-0 ]
+  type=0xd len=37: grub_cmd: set default=tgos-general-0
+  type=0xd len=26: grub_cmd: set next_entry=
+  type=0xd len=30: grub_cmd: save_env next_entry
+  type=0xd len=730: grub_cmd: menuentry TGOS (Bazzite-based) (ostree:0) - General (developer) mode --id tgos-general-0 --unrestricted {
+	insmod all_video
+	set gfxpayload=keep
+	insm
+  type=0xd len=705: grub_cmd: menuentry TGOS (Bazzite-based) (ostree:1) - General (developer) mode --id tgos-general-1 --unrestricted {
+	insmod all_video
+	set gfxpayload=keep
+	insm
+  type=0xd len=79: grub_cmd: setparams TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  type=0xd len=27: grub_cmd: insmod all_video
+  type=0xd len=30: grub_cmd: set gfxpayload=keep
+  type=0xd len=22: grub_cmd: insmod gzio
+  type=0xd len=432: grub_cmd: linux (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68
+  type=0xd len=432: kernel_cmdline: (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68
+  type=0xd len=152: grub_cmd: initrd (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/initramfs-7.3.5-ogc3.1.fc45.x86_64.img

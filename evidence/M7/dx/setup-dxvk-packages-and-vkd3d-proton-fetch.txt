@@ -1,0 +1,20 @@
+2026-12-02T19:24:31+00:00
+[3/4] Installing wine-dxvk-d3d10-0:2.7. 100% | 885.0 KiB/s | 998.2 KiB |  00m01s
+[4/4] Installing wine-dxvk-d3d9-0:2.7.1 100% |   4.2 MiB/s |  17.1 MiB |  00m04s
+wine-dxvk-2.7.1-7.fc45.x86_64
+wine-dxvk-dxgi-2.7.1-7.fc45.x86_64
+wine-dxvk-d3d9-2.7.1-7.fc45.x86_64
+wine-dxvk-d3d10-2.7.1-7.fc45.x86_64
+wine-d3d10(x86-64)    	auto  	/usr/lib64/wine-wow64/wine/x86_64-windows/wine-d3d10.dll
+wine-dxgi(x86-64)     	auto  	/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-dxgi.dll
+wine-d3d11(x86-64)    	auto  	/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-d3d11.dll
+wine-d3d10core(x86-64)	auto  	/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-d3d10core.dll
+wine-d3d9(x86-64)     	auto  	/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-d3d9.dll
+url=https://github.com/HansKristian-Work/vkd3d-proton/releases/download/v3.1/vkd3d-proton-3.1.tar.zst
+sha256=b85ea8219b71093a3924913dd7aae6172333dc0c069983ed510816d67f02120b (verified against pin)
+size=5665978
+total 6648
+drwxr-xr-x. 1 tgos tgos      44 Oct 28 10:16 .
+drwxr-xr-x. 1 tgos tgos      54 Oct 28 10:16 ..
+-rwxr-xr-x. 1 tgos tgos 6651918 Oct 28 10:16 d3d12core.dll
+-rwxr-xr-x. 1 tgos tgos  147470 Oct 28 10:16 d3d12.dll

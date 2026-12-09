@@ -1,0 +1,43 @@
+{
+  "fetched_utc": "2026-12-03T00:48:21+00:00",
+  "compat_url": "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1962663&l=english",
+  "details_url": "https://store.steampowered.com/api/appdetails?appids=1962663&filters=basic",
+  "store_url": "https://store.steampowered.com/app/1962663/?l=english&cc=us",
+  "summary": {
+    "appid": 1962663,
+    "name": "Call of Duty\u00ae: Warzone\u2122",
+    "deck": {
+      "category": "unknown",
+      "tokens": []
+    },
+    "steamos": {
+      "category": "unknown",
+      "tokens": []
+    },
+    "machine": {
+      "category": "unknown",
+      "tokens": []
+    },
+    "frame": {
+      "category": "unknown",
+      "tokens": []
+    },
+    "store_anticheat_disclosure": "age_gate"
+  },
+  "compat_raw": {
+    "success": 1,
+    "results": {
+      "appid": 1962663,
+      "resolved_category": 0,
+      "resolved_items": [],
+      "steam_deck_blog_url": "",
+      "search_id": null,
+      "steamos_resolved_category": 0,
+      "steamos_resolved_items": [],
+      "machine_resolved_category": 0,
+      "machine_resolved_items": [],
+      "frame_resolved_category": 0,
+      "frame_resolved_items": []
+    }
+  }
+}

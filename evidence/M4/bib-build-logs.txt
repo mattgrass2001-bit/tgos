@@ -1,0 +1,36 @@
+== qcow2-lab: bootc-image-builder --type qcow2, 1216s, log /srv/tgos-lab/build/logs/bib-qcow2-lab-20261203T230636Z.log
+Build
+Pipeline image: 068808e4a85e5ada906352431f30f19462ce3f28bbbea4cba6edc99321baff51
+Build
+Pipeline qcow2: 8119235b883ad524492197ab5b0e7c69bebec3502766ac60fb062f81a5277152
+Build
+Pipelines
+Build complete!
+Results saved in .
+Checkpoints
+Build complete!
+Results saved in .
+== iso-interactive: bootc-image-builder --type anaconda-iso, 257s, log /srv/tgos-lab/build/logs/bib-iso-interactive-20261203T232726Z.log
+Build
+        "  echo \"Install finished\" > /dev/ttyS0 || true",
+  echo "Install finished" > /dev/ttyS0 || true
+Pipeline bootiso: 6fa8126917eeb219915f38e40a9f8874a0b75928f808914b8c0418614fe3d6b3
+Build
+Pipelines
+Build complete!
+Results saved in .
+Checkpoints
+Build complete!
+Results saved in .
+== iso-unattended: bootc-image-builder --type anaconda-iso, 248s, log /srv/tgos-lab/build/logs/bib-iso-unattended-20261203T233301Z.log
+Build
+        "  echo \"Install finished\" > /dev/ttyS0 || true",
+  echo "Install finished" > /dev/ttyS0 || true
+Pipeline bootiso: fe88edf3d2f9a9882ff50c48bcdaf7bc3baf41bfa0ac5d4831ed39d577fec08e
+Build
+Pipelines
+Build complete!
+Results saved in .
+Checkpoints
+Build complete!
+Results saved in .

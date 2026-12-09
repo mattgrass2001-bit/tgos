@@ -1,0 +1,44 @@
+Skeptic (falsefail lens) - upstream source / specification checks behind the FF3 verdicts.
+Method: WebFetch of the cited files on 2026-12-03/04, short excerpts only. [R] = re-checked after the session resumed,
+[E] = checked earlier in this skeptic run (before the context reset) and not repeated.
+
+FF3-4 shim 16.1 / MokManager
+  [E] shim.c: check_mok_request() runs from shim's main path after import_mok_state() (PCR 14 MokList* measurements)
+      and before init_grub(); it starts MOK_MANAGER (\mmx64.efi) when MokNew, MokSB, MokPW, MokAuth, MokDel, MokDB,
+      MokXNew, MokXDel, MokXAuth or MokListTrustedNew is set. MokTimeout alone does not start it.
+  [R] shim.c start_image(): handle_image(data, datasize, shim_li, image_handle, &entry_point, ..., false) - the same
+      loader path (and PCR 4 tpm_log_pe measurement) that init_grub() uses for start_image(image_handle, second_stage).
+      So MokManager is measured into PCR 4 between shim and GRUB.
+  [R] MokManager.c: first menu item "Continue boot" (becomes "Reboot" after a change). Continue boot, or the countdown
+      expiring (`draw_countdown() == 0) goto out`), returns EFI_SUCCESS to shim -> shim goes on to start GRUB in the
+      same boot. After a change (mok_changed), the item resets the machine (reset_system()).
+  [R] MokManager.c: the request variables (MokNew, MokDel, MokSB, MokPW, MokDB, MokXNew, MokXDel, MokListTrustedNew)
+      are deleted before the menu is shown -> an abandoned request does not repeat on the next boot.
+  [E] mokutil 0.7.2 (image, sk_kernel_mokutil_facts.txt): "is already in the enrollment request", "CA of %s is already
+      enrolled", "%s is already in db", "SKIP: " -> importing an already-enrolled key creates no MokNew request.
+
+FF3-3 / FF3-7 Linux (master; same code in the 7.3 line used by TGOS 7.3.5-ogc3.1.fc45)
+  [R] security/integrity/ima/ima_main.c hash_setup(): match_string(hash_algo_name, HASH_ALGO__LAST, str) (exact,
+      case-sensitive); on no match pr_err("invalid hash algorithm ...") and return before hash_setup_done = 1, so
+      init_ima() applies CONFIG_IMA_DEFAULT_HASH (TGOS: "sha256") -> ima_hash=SHA256 is a no-op (logged as an error).
+  [R] drivers/iommu/amd/init.c parse_amd_iommu_options(): recognises fullflush, force_enable, off, force_isolation,
+      pgtbl_v1, pgtbl_v2, irtcachedis, nohugepages, v2_pgsizes_only; anything else -> notice "Unknown option - '%s'".
+      amd_iommu=on is a no-op (TGOS cmdline.py:334-337 says the same, yet tolerates it only off the protected line, :348).
+  [E] TGOS kernel (sk_kernel_mokutil_facts.txt): CONFIG_X86_ACPI_CPUFREQ=m, CONFIG_DRM_SIMPLEDRM=y,
+      CONFIG_X86_AMD_PSTATE=y; System.map has simpledrm_platform_driver_init, init_ima, security_initcall_late.
+
+FF3-5 Microsoft, "Kernel DMA Protection (Memory Access Protection) for OEMs"
+  [R] https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/oem-kernel-dma-protection
+      TPM 2.0 row: on every boot where "the IOMMU (VT-D or AMD-Vi) or Kernel DMA Protection are disabled" (or lowered)
+      the platform MUST extend EV_EFI_ACTION "DMA Protection Disabled" into PCR[7]. Kernel DMA Protection (with its
+      pre-boot DMA protection) is a separate condition from the IOMMU being on -> the event can appear with VT-d on.
+
+FF3-6 EDK2 (MdeModulePkg BmBoot.c, SecurityPkg Tcg2Dxe.c)
+  [E] "Calling EFI Application from Boot Option" is logged in PCR 4 by Tcg2Dxe's ReadyToBoot handler; BmBoot skips
+      ReadyToBoot for the boot-manager menu application, which is loaded (and measured as a PCR 4 application) first.
+      This is how the reviewer built P1; it was not observed on a live OVMF boot by the reviewer or by me.
+
+FF3-2 TGOS verifier HTTP path (sk_ff2_session_status.txt, real make_handler/VerifierHTTPServer on 127.0.0.1:8091)
+  [R] ek_chain containing the hash-pinned 'OnDie CA CSME Intermediate CA' -> ekcert.py:328 parses it strictly ->
+      ValueError -> service.py handler answers HTTP 400 with the ASN.1 parse error (session refused). The earlier skeptic
+      draft note "HTTP 500" was wrong: ValueError is in the 400 branch.

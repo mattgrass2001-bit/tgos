@@ -1,0 +1,266 @@
+# D4BP-6 (round 4c): every kernel-command-line key that the user space of TGOS 0.1.1 reads, from its programs, units and initramfs
+# (evidence/fixes/round4c/engineer/userspace_keys.sh), with the decision for the protected entry (userspace_keys_review.py).
+# systemd-262.1-1.fc45.x86_64 dracut-111-5.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 bootc-1.17.1-1.fc45.x86_64 
+# key<TAB>'counted' (K-6 counts it on a protected line) or the reason why not<TAB>who reads it
+BOOTIF	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	systemd-network-generator
+BOOT_IMAGE	what the line consists of anyway: the kernel image GRUB writes and TGOS's own marker, which K-6 reads itself	fips.sh
+SYSTEMD_SULOGIN_FORCE	counted	dracut-emergency, systemd-sulogin-shell
+TERM	messages, logs, splash screen and core files: no unit is added, skipped or changed	libsystemd-shared-262.1-1.fc45.so, systemd
+androidboot.slot_suffix	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	ostree-prepare-root
+audit	kernel auditing and FIPS mode are no requirement, and no check rests on them	audit-rules.service, auditd.service
+autorelabel	boots selinux-autorelabel.target, which relabels the disk and reboots; no shell, and the game never runs in that boot	selinux-autorelabel-generator.sh
+bond	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	systemd-network-generator
+boot	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	00-fips-boot.sh, fips.sh
+bridge	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	systemd-network-generator
+composefs	counted	bootc-root-setup.service, initramfs-setup
+composefs.digest	counted	bootc-root-setup.service, initramfs-setup
+debug	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd
+domain	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	systemd-resolved
+dont_del_part_nodes	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	68-del-part-nodes.rules
+emergency	counted	coreos-sulogin-force-generator
+fips	kernel auditing and FIPS mode are no requirement, and no check rests on them	00-fips-boot.sh, 01-fips-crypto-policies.sh, 01-fips-load-crypto.sh, 01-fips-noboot.sh, fips-crypto-policy-overlay.service
+fsck.mode	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd-fsck
+fsck.repair	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd-fsck
+fstab	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	libsystemd-shared-262.1-1.fc45.so
+hugepagesz	which kernel modules are loaded early or not at all: only signed ones can be (K-2), and honest entries need it (nouveau blacklisted for NVIDIA; the TGOS initramfs itself carries rd.driver.pre=vfio_pci)	dev-hugepages1G.mount
+ifname	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	systemd-network-generator
+init	counted	systemctl
+ip	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	systemd-network-generator
+locale.LANG	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LANGUAGE	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LC_ADDRESS	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LC_COLLATE	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LC_CTYPE	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LC_IDENTIFICATION	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LC_MEASUREMENT	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LC_MESSAGES	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LC_MONETARY	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LC_NAME	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LC_NUMERIC	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LC_PAPER	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LC_TELEPHONE	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+locale.LC_TIME	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+loglevel	messages, logs, splash screen and core files: no unit is added, skipped or changed	dracut-lib.sh
+luks	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd-cryptsetup-generator
+luks.crypttab	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd-cryptsetup-generator
+luks.data	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd-cryptsetup-generator
+luks.key	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd-cryptsetup-generator
+luks.name	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd-cryptsetup-generator
+luks.options	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd-cryptsetup-generator
+luks.uuid	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd-cryptsetup-generator
+module_blacklist	which kernel modules are loaded early or not at all: only signed ones can be (K-2), and honest entries need it (nouveau blacklisted for NVIDIA; the TGOS initramfs itself carries rd.driver.pre=vfio_pci)	libsystemd-shared-262.1-1.fc45.so
+modules-load	which kernel modules are loaded early or not at all: only signed ones can be (K-2), and honest entries need it (nouveau blacklisted for NVIDIA; the TGOS initramfs itself carries rd.driver.pre=vfio_pci)	systemd-modules-load.service
+modules_load	which kernel modules are loaded early or not at all: only signed ones can be (K-2), and honest entries need it (nouveau blacklisted for NVIDIA; the TGOS initramfs itself carries rd.driver.pre=vfio_pci)	systemd-modules-load, systemd-modules-load.service
+mount.usr	counted	systemd-fstab-generator, systemd-gpt-auto-generator
+mount.usrflags	counted	systemd-fstab-generator, systemd-gpt-auto-generator
+mount.usrfstype	counted	systemd-fstab-generator, systemd-gpt-auto-generator
+nameserver	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	systemd-network-generator, systemd-resolved
+net.ifname_policy	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	systemd-network-generator
+net.ifnames	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	udevadm
+net.ifnames.prefix	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	71-prefixdevname.rules
+net.naming_scheme	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	libsystemd-shared-262.1-1.fc45.so
+nfsroot	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	nfsroot-generator
+noddfmd	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh
+nodmraid	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh, 64-md-raid-assembly.rules
+noiswmd	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh, 64-md-raid-assembly.rules
+nomodeset	which kernel modules are loaded early or not at all: only signed ones can be (K-2), and honest entries need it (nouveau blacklisted for NVIDIA; the TGOS initramfs itself carries rd.driver.pre=vfio_pci)	71-seat.rules
+noresume	resuming from hibernation, which the kernel refuses under lockdown=integrity (K-3)	libsystemd-shared-262.1-1.fc45.so, systemd-hibernate-resume-generator, systemd-hibernate-resume.service
+ostree	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	ostree-boot-complete.service, ostree-prepare-root, ostree-prepare-root.service, ostree-remount.service, ostree-state-overlay@.service, rpm-ostree-fix-shadow-mode.service
+ostree.prepare-root.composefs	the same deployment, mounted with or without composefs. TGOS does not require composefs signatures or fs-verity, so root can change the deployment's files either way (the documented limit for user space)	ostree-prepare-root
+plymouth.enable	messages, logs, splash screen and core files: no unit is added, skipped or changed	plymouth-halt.service, plymouth-kexec.service, plymouth-poweroff.service, plymouth-reboot.service, plymouth-start.service, systemd-ask-password-plymouth.path, systemd-ask-password-plymouth.service
+proc_mem.force_override	counted	libsystemd-core-262.1-1.fc45.so
+quiet	messages, logs, splash screen and core files: no unit is added, skipped or changed	dracut-lib.sh, systemd
+quotacheck.mode	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd-quotacheck
+rd.auto	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-crypt.sh, 30-parse-lvm.sh, 30-parse-md.sh, mdraid_start
+rd.bootif	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	systemd-network-generator
+rd.break	counted	dracut-cmdline, dracut-cmdline.service, dracut-emergency, dracut-initqueue, dracut-initqueue.service, dracut-lib.sh, dracut-mount, dracut-mount.service, dracut-pre-mount, dracut-pre-mount.service, dracut-pre-pivot, dracut-pre-pivot.service, dracut-pre-trigger, dracut-pre-trigger.service, dracut-pre-udev, dracut-pre-udev.service
+rd.cmdline	counted	dracut-cmdline-ask, dracut-cmdline-ask.service
+rd.ctty	the console of dracut's shell, which only rd.shell or rd.break open (they count)	dracut-lib.sh
+rd.debug	messages, logs, splash screen and core files: no unit is added, skipped or changed	dracut-lib.sh
+rd.driver.blacklist	which kernel modules are loaded early or not at all: only signed ones can be (K-2), and honest entries need it (nouveau blacklisted for NVIDIA; the TGOS initramfs itself carries rd.driver.pre=vfio_pci)	dracut-pre-udev, dracut-pre-udev.service
+rd.driver.post	which kernel modules are loaded early or not at all: only signed ones can be (K-2), and honest entries need it (nouveau blacklisted for NVIDIA; the TGOS initramfs itself carries rd.driver.pre=vfio_pci)	dracut-pre-udev, dracut-pre-udev.service, insmodpost.sh
+rd.driver.pre	which kernel modules are loaded early or not at all: only signed ones can be (K-2), and honest entries need it (nouveau blacklisted for NVIDIA; the TGOS initramfs itself carries rd.driver.pre=vfio_pci)	dracut-pre-udev, dracut-pre-udev.service
+rd.emergency	counted	dracut-emergency, dracut-lib.sh
+rd.fips.skipkernel	kernel auditing and FIPS mode are no requirement, and no check rests on them	fips.sh
+rd.fstab	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	99-mount-virtfs.sh, systemd-fstab-generator
+rd.hostonly	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	dracut-cmdline
+rd.info	messages, logs, splash screen and core files: no unit is added, skipped or changed	dracut-lib.sh
+rd.live.image	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	dnf-makecache.timer
+rd.luks	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-crypt.sh, dracut-crypt-generator
+rd.luks.allow-discards	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	crypt-run-generator
+rd.luks.key.tout	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-crypt.sh
+rd.luks.name	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-crypt.sh
+rd.luks.partuuid	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-crypt.sh
+rd.luks.serial	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-crypt.sh
+rd.luks.timeout	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	dracut-crypt-lib.sh
+rd.luks.uuid	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-crypt.sh
+rd.lunmask	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-lunmask.sh
+rd.lvm	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-lvm.sh
+rd.lvm.conf	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-lvm.sh
+rd.lvm.lv	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-lvm.sh, lvm_scan
+rd.lvm.vg	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-lvm.sh, lvm_scan
+rd.md	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh
+rd.md.conf	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh
+rd.md.ddf	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh
+rd.md.imsm	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh
+rd.md.uuid	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh, mdraid_start
+rd.md.waitclean	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	10-mdraid-waitclean.sh
+rd.memdebug	messages, logs, splash screen and core files: no unit is added, skipped or changed	dracut-lib.sh, memstrack.service
+rd.modules-load	which kernel modules are loaded early or not at all: only signed ones can be (K-2), and honest entries need it (nouveau blacklisted for NVIDIA; the TGOS initramfs itself carries rd.driver.pre=vfio_pci)	systemd-modules-load.service
+rd.modules_load	which kernel modules are loaded early or not at all: only signed ones can be (K-2), and honest entries need it (nouveau blacklisted for NVIDIA; the TGOS initramfs itself carries rd.driver.pre=vfio_pci)	systemd-modules-load.service
+rd.peerdns	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	systemd-network-generator
+rd.retry	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	dracut-initqueue
+rd.route	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	systemd-network-generator
+rd.shell	counted	dracut-emergency, dracut-lib.sh
+rd.systemd.confext	can only switch the merge of extensions OFF (on by default); systemd.pull=, which brings one in, counts	systemd-confext-initrd.service
+rd.systemd.gpt_auto	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-gpt-auto-generator
+rd.systemd.mount-extra	counted	systemd-fstab-generator
+rd.systemd.swap-extra	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd-fstab-generator
+rd.systemd.sysext	can only switch the merge of extensions OFF (on by default); systemd.pull=, which brings one in, counts	systemd-sysext-initrd.service
+rd.systemd.unit	counted	systemd
+rd.timeout	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	dracut-crypt-generator, dracut-dev-lib.sh, dracut-rootfs-generator
+rd.udev.debug	messages, logs, splash screen and core files: no unit is added, skipped or changed	dracut-cmdline
+rd.udev.info	messages, logs, splash screen and core files: no unit is added, skipped or changed	dracut-cmdline
+rd.udev.log-priority	messages, logs, splash screen and core files: no unit is added, skipped or changed	dracut-cmdline
+rd.udev.log_level	messages, logs, splash screen and core files: no unit is added, skipped or changed	dracut-cmdline
+rd_MD_UUID	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh, mdraid_start
+rd_NO_MD	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh
+rd_NO_MDADMCONF	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh
+rd_NO_MDDDF	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh
+rd_NO_MDIMSM	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	30-parse-md.sh
+rdnetdebug	messages, logs, splash screen and core files: no unit is added, skipped or changed	dracut-lib.sh
+rdudevdebug	messages, logs, splash screen and core files: no unit is added, skipped or changed	dracut-cmdline
+rdudevinfo	messages, logs, splash screen and core files: no unit is added, skipped or changed	dracut-cmdline
+rescue	counted	coreos-sulogin-force-generator
+resume	resuming from hibernation, which the kernel refuses under lockdown=integrity (K-3)	systemd-hibernate-resume-generator
+resume_offset	resuming from hibernation, which the kernel refuses under lockdown=integrity (K-3)	systemd-hibernate-resume, systemd-hibernate-resume-generator
+resumeflags	resuming from hibernation, which the kernel refuses under lockdown=integrity (K-3)	systemd-hibernate-resume-generator
+ro	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	dracut-cmdline
+root	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	00-parse-root.sh, dracut-cmdline, dracut-rootfs-generator, systemd-fstab-generator, systemd-gpt-auto-generator
+rootflags	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	99-mount-virtfs.sh, dracut-cmdline, dracut-rootfs-generator, systemd-fstab-generator, systemd-gpt-auto-generator
+rootfstype	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	dracut-cmdline, dracut-rootfs-generator, systemd-fstab-generator, systemd-gpt-auto-generator
+roothash	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-fstab-generator, systemd-veritysetup-generator, udevadm
+rw	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	dracut-cmdline
+selinux	reported by K-6 without counting, like enforcing= (decision D-009)	selinux-check-proper-disable.service
+single	counted	coreos-sulogin-force-generator
+systemd.allow_userspace_verity	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	libsystemd-shared-262.1-1.fc45.so, systemd-executor
+systemd.battery-check	settings of the running system that no enforcement unit depends on	systemd-battery-check.service
+systemd.battery_check	settings of the running system that no enforcement unit depends on	systemd-battery-check, systemd-battery-check.service
+systemd.break	counted	systemd-debug-generator
+systemd.clock_usec	settings of the running system that no enforcement unit depends on	systemd
+systemd.condition_first_boot	overrides ConditionFirstBoot= and ConditionNeedsUpdate=, which no enforcement unit uses	systemd
+systemd.condition_needs_update	overrides ConditionFirstBoot= and ConditionNeedsUpdate=, which no enforcement unit uses	libsystemd-shared-262.1-1.fc45.so
+systemd.confext	can only switch the merge of extensions OFF (on by default); systemd.pull=, which brings one in, counts	systemd-confext-sysroot.service, systemd-confext.service
+systemd.confirm_spawn	counted	systemd
+systemd.cpu_affinity	settings of the running system that no enforcement unit depends on	systemd
+systemd.crash_action	counted	systemd
+systemd.crash_chvt	counted	systemd
+systemd.crash_reboot	counted	systemd
+systemd.crash_shell	counted	systemd
+systemd.credentials_boot_policy	whether and when system credentials are accepted; the words that inject one count	libsystemd-shared-262.1-1.fc45.so, systemd-executor
+systemd.debug_shell	counted	systemd-debug-generator
+systemd.default_debug_tty	counted	systemd-debug-generator
+systemd.default_device_timeout_sec	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd
+systemd.default_standard_error	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd
+systemd.default_standard_output	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd
+systemd.default_timeout_start_sec	the enforcement units set their own TimeoutStartSec= or have none (Type=oneshot)	systemd
+systemd.dump_core	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd
+systemd.early_core_pattern	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd
+systemd.event_loop_ratelimit_burst	PID 1's rate limits: if they refuse the hardening unit's re-execution of PID 1, the unit fails and PM-2 reports it	systemd
+systemd.event_loop_ratelimit_interval_sec	PID 1's rate limits: if they refuse the hardening unit's re-execution of PID 1, the unit fails and PM-2 reports it	systemd
+systemd.factory_reset	asks for a factory reset (the image has no systemd-repart definitions): it deletes, it starts nothing of the user's	libsystemd-shared-262.1-1.fc45.so
+systemd.firstboot	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+systemd.getty_auto	where a login prompt or an SSH socket appears: both still ask for a login	systemd-getty-generator
+systemd.gpt_auto	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-gpt-auto-generator
+systemd.hostname	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+systemd.image_filter	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-gpt-auto-generator, udevadm
+systemd.image_policy	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-gpt-auto-generator, udevadm
+systemd.import_credentials	whether and when system credentials are accepted; the words that inject one count	systemd
+systemd.journald	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
+systemd.journald.forward_to_console	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
+systemd.journald.forward_to_kmsg	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
+systemd.journald.forward_to_syslog	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
+systemd.journald.forward_to_wall	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
+systemd.journald.max_level_console	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
+systemd.journald.max_level_kmsg	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
+systemd.journald.max_level_socket	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
+systemd.journald.max_level_store	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
+systemd.journald.max_level_syslog	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
+systemd.journald.max_level_wall	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
+systemd.log_color	messages, logs, splash screen and core files: no unit is added, skipped or changed	libsystemd-shared-262.1-1.fc45.so, systemd-executor
+systemd.log_level	messages, logs, splash screen and core files: no unit is added, skipped or changed	libsystemd-shared-262.1-1.fc45.so, systemd-executor
+systemd.log_location	messages, logs, splash screen and core files: no unit is added, skipped or changed	libsystemd-shared-262.1-1.fc45.so, systemd-executor
+systemd.log_ratelimit_kmsg	messages, logs, splash screen and core files: no unit is added, skipped or changed	libsystemd-shared-262.1-1.fc45.so, systemd-executor
+systemd.log_target	messages, logs, splash screen and core files: no unit is added, skipped or changed	libsystemd-shared-262.1-1.fc45.so, systemd-executor
+systemd.log_tid	messages, logs, splash screen and core files: no unit is added, skipped or changed	libsystemd-shared-262.1-1.fc45.so, systemd-executor
+systemd.log_time	messages, logs, splash screen and core files: no unit is added, skipped or changed	libsystemd-shared-262.1-1.fc45.so, systemd-executor
+systemd.machine_id	settings of the running system that no enforcement unit depends on	systemd
+systemd.mask	counted	systemd-debug-generator
+systemd.minimum_uptime_sec	settings of the running system that no enforcement unit depends on	systemd
+systemd.mount-extra	counted	systemd-fstab-generator
+systemd.pull	counted	systemd-import-generator
+systemd.pull.failure_action	counted	systemd-import-generator
+systemd.pull.success_action	counted	systemd-import-generator
+systemd.random_seed	adds a seed to the random pool; the other sources stay, and no check rests on it	systemd
+systemd.reload_limit_burst	PID 1's rate limits: if they refuse the hardening unit's re-execution of PID 1, the unit fails and PM-2 reports it	systemd
+systemd.reload_limit_interval_sec	PID 1's rate limits: if they refuse the hardening unit's re-execution of PID 1, the unit fails and PM-2 reports it	systemd
+systemd.restore_state	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
+systemd.restrict_filesystem_access	an additional execution policy of systemd, off by default	systemd
+systemd.run	counted	systemd-run-generator
+systemd.run_failure_action	counted	systemd-run-generator
+systemd.run_success_action	counted	systemd-run-generator
+systemd.service_watchdogs	counted	systemd
+systemd.set_credential	counted	systemd
+systemd.set_credential_binary	counted	systemd
+systemd.setenv	counted	systemd
+systemd.show_status	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd
+systemd.ssh_auto	where a login prompt or an SSH socket appears: both still ask for a login	systemd-ssh-generator
+systemd.ssh_listen	where a login prompt or an SSH socket appears: both still ask for a login	systemd-ssh-generator
+systemd.status_unit_format	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd
+systemd.swap-extra	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	systemd-fstab-generator
+systemd.sysext	can only switch the merge of extensions OFF (on by default); systemd.pull=, which brings one in, counts	systemd-sysext-sysroot.service, systemd-sysext.service
+systemd.tpm2_allow_clear	TPM-1 and MB-1 rest on the TPM's own key and quote: a software TPM, a missing wait or another measuring policy cannot make them pass	systemd-tpm2-clear
+systemd.tpm2_measured_os	TPM-1 and MB-1 rest on the TPM's own key and quote: a software TPM, a missing wait or another measuring policy cannot make them pass	libsystemd-shared-262.1-1.fc45.so
+systemd.tpm2_software_fallback	TPM-1 and MB-1 rest on the TPM's own key and quote: a software TPM, a missing wait or another measuring policy cannot make them pass	systemd-tpm2-generator
+systemd.tpm2_wait	TPM-1 and MB-1 rest on the TPM's own key and quote: a software TPM, a missing wait or another measuring policy cannot make them pass	systemd-tpm2-generator
+systemd.tty.columns.	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so, systemd-executor
+systemd.tty.rows.	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so, systemd-executor
+systemd.tty.term.	settings of the running system that no enforcement unit depends on	systemd-executor
+systemd.tty.term.console	settings of the running system that no enforcement unit depends on	systemd
+systemd.unit	counted	coreos-sulogin-force-generator, systemctl, systemd-debug-generator, systemd-system-update-generator
+systemd.verity	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-fstab-generator, systemd-veritysetup-generator
+systemd.verity_root_data	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-veritysetup-generator
+systemd.verity_root_hash	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-veritysetup-generator
+systemd.verity_root_options	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-veritysetup-generator
+systemd.verity_usr_data	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-veritysetup-generator
+systemd.verity_usr_hash	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-veritysetup-generator
+systemd.verity_usr_options	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-veritysetup-generator
+systemd.volatile	an empty or overlaid /etc and /var above the same /usr: the enforcement units and the links that start them are in /usr/lib and still run (an /etc mask even disappears)	libsystemd-shared-262.1-1.fc45.so, systemd-fstab-generator
+systemd.wants	counted	systemd-debug-generator
+systemd.watchdog_device	the hardware watchdog	systemd
+systemd.watchdog_pre_sec	the hardware watchdog	systemd
+systemd.watchdog_pretimeout_governor	the hardware watchdog	systemd
+systemd.watchdog_sec	the hardware watchdog	systemd
+systemd.zram	compressed swap in memory	zram-generator
+tgos.mode	what the line consists of anyway: the kernel image GRUB writes and TGOS's own marker, which K-6 reads itself	tgos-protected-hardening.service, tgos-protected-selftest.service, tgos-protected-sysctl.service
+udev.blockdev-read-only	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	udevadm
+udev.blockdev_read_only	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	udevadm
+udev.children_max	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	udevadm
+udev.event_timeout	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	udevadm
+udev.exec_delay	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	udevadm
+udev.log_level	messages, logs, splash screen and core files: no unit is added, skipped or changed	udevadm
+udev.log_priority	messages, logs, splash screen and core files: no unit is added, skipped or changed	udevadm
+udev.timeout_signal	finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)	udevadm
+udev.trace	messages, logs, splash screen and core files: no unit is added, skipped or changed	udevadm
+usrhash	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-fstab-generator, systemd-veritysetup-generator, udevadm
+vconsole.font	settings of the running system that no enforcement unit depends on	systemd-vconsole-setup
+vconsole.font.map	settings of the running system that no enforcement unit depends on	systemd-vconsole-setup
+vconsole.font.unimap	settings of the running system that no enforcement unit depends on	systemd-vconsole-setup
+vconsole.font_map	settings of the running system that no enforcement unit depends on	systemd-vconsole-setup
+vconsole.font_scale	settings of the running system that no enforcement unit depends on	systemd-vconsole-setup
+vconsole.font_unimap	settings of the running system that no enforcement unit depends on	systemd-vconsole-setup
+vconsole.keymap	settings of the running system that no enforcement unit depends on	systemd-vconsole-setup
+vconsole.keymap.toggle	settings of the running system that no enforcement unit depends on	systemd-vconsole-setup
+vconsole.keymap_toggle	settings of the running system that no enforcement unit depends on	systemd-vconsole-setup
+veritytab	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-veritysetup-generator
+vlan	network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)	systemd-network-generator

@@ -1,0 +1,56 @@
+[20:16:09Z] distro=opensuse repo=https://download.opensuse.org/distribution/leap/15.6/repo/oss package=shim.x86_64
+[20:16:09Z] fresh directory: /srv/tgos-lab/keys-src/opensuse/shim-20261202T201609Z-658631
+[20:16:09Z] trusted key file: /usr/share/distribution-gpg-keys/opensuse/RPM-GPG-KEY-openSUSE (sha256=d9bcde281be1c8d0e1f8e1b62e01d989fb820cc3de9f0b0a9dc1a83a8d8e6c4d)
+    fingerprint: 22C07BA534178CD02EFE22AAB88B2FD43DBDC284
+    uid: openSUSE Project Signing Key <opensuse@opensuse.org>
+[20:16:09Z] trusted key file: /usr/share/distribution-gpg-keys/opensuse/RPM-GPG-KEY-openSUSE-2022 (sha256=fb8eb055898e61776ffbed12e361499f3289b5bcc04f0e83e30529bdfae7908f)
+    fingerprint: AD485664E901B867051AB15F35A2F86E29B700A4
+    uid: openSUSE Project Signing Key <opensuse@opensuse.org>
+[20:16:09Z] trusted key file: /usr/share/distribution-gpg-keys/opensuse/RPM-GPG-KEY-openSUSE-Tumbleweed (sha256=fb8eb055898e61776ffbed12e361499f3289b5bcc04f0e83e30529bdfae7908f)
+    fingerprint: AD485664E901B867051AB15F35A2F86E29B700A4
+    uid: openSUSE Project Signing Key <opensuse@opensuse.org>
+[20:16:09Z] trusted key file: /usr/share/distribution-gpg-keys/opensuse/RPM-GPG-KEY-openSUSE-Leap-SLE (sha256=3c5ce29fa98ff886911741d28195269df401099c70acbf84da575422df8523d9)
+    fingerprint: 7F009157B127B994D5CFBE76F74F09BC3FA1D6CE
+    uid: SUSE Package Signing Key <build@suse.de>
+[20:16:09Z] trusted key file: /usr/share/distribution-gpg-keys/suse/RPM-GPG-KEY-SuSE-SLE-15 (sha256=21ebd74ac3f50f892f0c7038d534a645d0468ce741f3cc8633d66ae01abef9a7)
+    fingerprint: FEAB502539D846DB2C0961CA70AF9E8139DB7C82
+    uid: SuSE Package Signing Key <build@suse.de>
+[20:16:09Z] trusted key file: /usr/share/distribution-gpg-keys/suse/RPM-GPG-KEY-SuSE-SLE-Main-2023 (sha256=3c5ce29fa98ff886911741d28195269df401099c70acbf84da575422df8523d9)
+    fingerprint: 7F009157B127B994D5CFBE76F74F09BC3FA1D6CE
+    uid: SUSE Package Signing Key <build@suse.de>
+[20:16:09Z] trusted key file: /usr/share/distribution-gpg-keys/suse/RPM-GPG-KEY-SuSE-SLE-Backup-2023 (sha256=e6b05283f2eef53374f244936ce76d936ba197289cc870cced3c683909c5438c)
+    fingerprint: B56E560141D8F6542DFF3BF9A1BFC02BD588DC46
+    uid: SUSE Package Signing Key (reserve key) <build@suse.de>
+[20:16:10Z] GET https://download.opensuse.org/distribution/leap/15.6/repo/oss/repodata/repomd.xml
+[20:16:10Z]     -> repomd.xml sha256=ca2653101b9afba6656aea529109ba0c0f1ca1a92aa8614e7c887fda5264c230 size=11381
+[20:16:10Z] GET https://download.opensuse.org/distribution/leap/15.6/repo/oss/repodata/repomd.xml.asc
+    gpgv: gpgv: Signature made Thu 20 Jun 2024 12:36:17 PM CDT
+    gpgv: gpgv:                using RSA key 35A2F86E29B700A4
+    gpgv: gpgv: Good signature from "openSUSE Project Signing Key <opensuse@opensuse.org>"
+[20:16:13Z] GET https://download.opensuse.org/distribution/leap/15.6/repo/oss/repodata/72ade5926fe32d0008e6c2b8d931d47abbf209bd488d4156b3756b23734a47b6c63917f1940ee441fb363adb08daa46632d51cedfe9c4bea87a0f3fd9452e9db-primary.xml.gz
+[20:16:13Z]     -> 72ade5926fe32d0008e6c2b8d931d47abbf209bd488d4156b3756b23734a47b6c63917f1940ee441fb363adb08daa46632d51cedfe9c4bea87a0f3fd9452e9db-primary.xml.gz sha256=ac2d9610fdae504b795cd3e20cd2be6146d3ce4f857be67db2b92e3c32187fea size=32259032
+[20:16:13Z]     sha512 OK for 72ade5926fe32d0008e6c2b8d931d47abbf209bd488d4156b3756b23734a47b6c63917f1940ee441fb363adb08daa46632d51cedfe9c4bea87a0f3fd9452e9db-primary.xml.gz (72ade5926fe32d0008e6c2b8d931d47abbf209bd488d4156b3756b23734a47b6c63917f1940ee441fb363adb08daa46632d51cedfe9c4bea87a0f3fd9452e9db)
+    index: 0:15.8-150300.4.20.2 x86_64 x86_64/shim-15.8-150300.4.20.2.x86_64.rpm sha512 ca136357a960924974ea340117bd2a20005e1facda5750e828b7aa7ba6ec00f7d6b90c1c56b8e0646d8fe55e618901e4f230c9681db948f19e9998929a16a83d 501580
+[20:16:18Z] GET https://download.opensuse.org/distribution/leap/15.6/repo/oss/x86_64/shim-15.8-150300.4.20.2.x86_64.rpm
+[20:16:18Z]     -> shim-15.8-150300.4.20.2.x86_64.rpm sha256=85a0c23aa8660b528eaf19ea5144d37f02f74c121f65c041f3b33a8d858371a4 size=501580
+[20:16:18Z]     sha512 OK for shim-15.8-150300.4.20.2.x86_64.rpm (ca136357a960924974ea340117bd2a20005e1facda5750e828b7aa7ba6ec00f7d6b90c1c56b8e0646d8fe55e618901e4f230c9681db948f19e9998929a16a83d)
+warning: Certificate B88B2FD43DBDC284:
+  The certificate is expired: The primary key is not live, because Expired on 2024-05-02T08:37:40Z
+  Subkey B88B2FD43DBDC284 is expired: The primary key is not live, because Expired on 2024-05-02T08:37:40Z
+  Certificate does not have any usable signing keys
+    rpmkeys: /srv/tgos-lab/keys-src/opensuse/shim-20261202T201609Z-658631/shim-15.8-150300.4.20.2.x86_64.rpm:
+    rpmkeys:     Header OpenPGP V3 RSA/SHA256 signature, key fingerprint: feab502539d846db2c0961ca70af9e8139db7c82: OK
+    rpmkeys:     Header SHA256 digest: OK
+    rpmkeys:     Payload SHA256 digest: OK
+    rpmkeys:     Legacy OpenPGP V3 RSA/SHA256 signature, key fingerprint: feab502539d846db2c0961ca70af9e8139db7c82: OK
+[20:16:18Z] package: shim 0:15.8-150300.4.20.2 (x86_64) RPM signature OK
+    rpm: shim-15.8-150300.4.20.2.x86_64 buildtime=Thu 18 Apr 2024 07:11:39 AM CDT vendor=SUSE LLC <https://www.suse.com/> packager=https://www.suse.com/ sourcerpm=shim-15.8-150300.4.20.2.src.rpm
+[20:16:18Z] unpacked into /srv/tgos-lab/keys-src/opensuse/shim-20261202T201609Z-658631/root:
+    ./etc/uefi/certs/BCA4E38E-shim.crt 1257
+    ./usr/sbin/shim-install 15560
+    ./usr/share/doc/packages/shim/COPYRIGHT 1411
+    ./usr/share/efi/x86_64/fallback.efi 90640
+    ./usr/share/efi/x86_64/MokManager.efi 852456
+    ./usr/share/efi/x86_64/shim-sles.der 1257
+    ./usr/share/efi/x86_64/shim-sles.efi 965672
+RESULT_DIR=/srv/tgos-lab/keys-src/opensuse/shim-20261202T201609Z-658631

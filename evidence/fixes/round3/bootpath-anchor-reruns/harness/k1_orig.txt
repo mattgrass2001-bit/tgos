@@ -1,0 +1,43 @@
+        non_cert = [a for a in mb.authorities if a.kind not in ("x509", "sbat")]
+        boot_ca = [a for a in boot_certs if a.variable == "db" and wk.is_boot_ca(a.spki_sha256)]
+        all_known = bool(boot_certs) and all(wk.is_well_known(a.spki_sha256) for a in boot_certs)
+        later_shim = (next((a for a in mb.boot_apps[1:] if wk.shims.match(a.sha256)), None)
+                      if first_app is not None and first_shim is None else None)
+        reasons = []
+        if not mb.secure_boot:
+            reasons.append("Secure Boot off")
+        if first_app is None:
+            reasons.append("no boot application measured in PCR 4")
+        elif first_shim is None:
+            reasons.append(f"unknown first-stage boot application (PCR 4 #{first_app.index}: Authenticode SHA-256 "
+                           f"{first_app.sha256[:16]}..., logged as '{first_app.path or first_app.type_name}') - not a "
+                           f"Microsoft-signed shim build in the reference allowlist ({len(wk.shims)} builds"
+                           + (f"; allowlist unavailable: {wk.shims.source}" if not len(wk.shims) else "") + ")"
+                           + (f"; it ran before the allowlisted {wk.shims.match(later_shim.sha256).label} shim "
+                              f"(#{later_shim.index}), which nothing may precede" if later_shim else ""))
+        if not boot_ca:
+            reasons.append("no well-known boot CA (Microsoft UEFI CA) logged as a firmware 'db' authority in PCR 7 - the "
+                           "firmware did not verify the first-stage loader")
+        if non_cert:
+            reasons.append("non-certificate authority (db image hash or unparseable) in PCR 7")
+        if not all_known:
+            reasons.append("not every boot-path verifying authority is well-known")
+        if mb.pcr7_unexplained:
+            reasons.append(f"PCR 7 events that cannot be evaluated ({', '.join(mb.pcr7_unexplained[:3])})")
+        if mb.anomalies:
+            reasons.append("event-log anomalies (see MB-2)")
+        if mb.bootloader == "unknown":
+            reasons.append("no bound kernel load (GRUB command line or UKI)")
+        ok = not reasons
+        detail = (f"Secure Boot on; first-stage loader {first_shim.label} shim (PCR 4 #{first_app.index}, Authenticode "
+                  f"{first_app.sha256[:16]}..., Microsoft-signed); firmware 'db' authority: "
+                  f"{', '.join(sorted({wk.match(a.spki_sha256).name for a in boot_ca}))}; kernel loaded by {mb.bootloader}; "
+                  "every boot-path verifying authority is well-known"
+                  + (f" ({len(option_rom)} option-ROM authority not counted)" if option_rom else "") + "."
+                  if ok else "; ".join(reasons) + ".")
+        add(Check("K-1", "Kernel signed with a well-known key", PASS if ok else FAIL, "measured", detail,
+                  "" if ok else "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim with "
+                                "Secure Boot enabled and enforced by the firmware.", "EAC-1",
+                  {"first_stage": {"sha256": first_app.sha256 if first_app else None,
+                                   "allowlisted": first_shim.label if first_shim else None},
+                   "db_authorities": [a.subject for a in boot_ca]}))

@@ -1,0 +1,376 @@
+
+=================== [00:04:54Z] code under test
+b3b75b48ce03d98b  packaging/dashboard/tgos-status.service
+82b6fc4085bcac03  src/tgos/policy/checks.py
+a6a2df78fdd72a3a  src/tgos/status/collectors.py
+d7a3a72f1d96fc68  src/tgos/dashboard/helper.py
+647438325fab09d1  image/files/usr/libexec/tgos/tgos-protected-hardening
+qemu processes now:
+8615 qemu-system-x86_64 -name tgos-fix4b-bp-imaclosure,process=tgos-fix4b-bp-imaclosure -machine q35
+< After=local-fs.target tpm2.target
+> After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
+
+=================== [00:04:54Z] create + boot fix4b-protocol
+[lab 18:04:54] created VM fix4b-protocol at /srv/tgos-lab/vms/fix4b-protocol (ssh port 2226)
+[lab 18:05:18] ssh is up after ~9s
+PRETTY_NAME="Fedora Linux 45 (Cloud Edition)"
+systemd-262-3.fc45.x86_64
+kernel-core-7.2.11-300.fc45.x86_64
+package plymouth is not installed
+
+=================== [00:05:19Z] deploy tgos, the image's protected-mode units and the dashboard packaging
+[lab 18:05:25] deployed tgos to fix4b-protocol (ALLOW_INSECURE_HTTP=yes set in its /etc/tgos/attestation.conf: lab only)
+disabled
+tgos-status.service -> ../tgos-status.service
+protected entry: 76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected
+
+=================== [00:05:28Z] N0 / N1: no plymouth, OLD / NEW unit, 4 boots each, alternating
+unit old: After=local-fs.target tpm2.target
+-- N0.1: boot 7a245edf-fc38-450e-b702-9a45925d9feb, system state: running
+  cmdline: tgos.mode=protected
+  plymouth package: package plymouth is not installed; plymouthd running now: no
+  plymouth-start.service      not-found inactive   dead     not started        
+  plymouth-quit.service       not-found inactive   dead     not started        
+  plymouth-quit-wait.service  not-found inactive   dead     not started        
+  tgos-status.service         loaded    inactive   dead     started   7.613 s  process   7.611 -   7.942 s  
+  multi-user.target           loaded    active     active   started   8.191 s  active at   8.191 s
+  basic.target (every service waits for it) active at 7.583 s; the snapshot process started +0.028 s after it
+  snapshot process ran for 0.331 s
+  systemd-analyze: Startup finished in 884ms (kernel) + 2.454s (initrd) + 4.938s (userspace) = 8.277s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: []
+  BOOT SNAPSHOT /run/tgos/status.json (written ~8 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 7.582804, "snapshot_start": 7.611136, "snapshot_end": 7.942474, "wait_end": 0.0, "multi_user": 8.191101, "total": 8.277, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+unit new: After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
+-- N1.1: boot 4c02f2fc-65d2-435a-9d79-d3b1405a454c, system state: running
+  cmdline: tgos.mode=protected
+  plymouth package: package plymouth is not installed; plymouthd running now: no
+  plymouth-start.service      not-found inactive   dead     not started        
+  plymouth-quit.service       not-found inactive   dead     not started        
+  plymouth-quit-wait.service  not-found inactive   dead     not started        
+  tgos-status.service         loaded    inactive   dead     started   6.627 s  process   6.626 -   6.956 s  
+  multi-user.target           loaded    active     active   started   7.175 s  active at   7.175 s
+  basic.target (every service waits for it) active at 6.595 s; the snapshot process started +0.031 s after it
+  snapshot process ran for 0.330 s
+  systemd-analyze: Startup finished in 883ms (kernel) + 2.448s (initrd) + 3.913s (userspace) = 7.244s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: []
+  BOOT SNAPSHOT /run/tgos/status.json (written ~7 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 6.594519, "snapshot_start": 6.62595, "snapshot_end": 6.955607, "wait_end": 0.0, "multi_user": 7.174794, "total": 7.244, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+unit old: After=local-fs.target tpm2.target
+-- N0.2: boot ca27add2-6eda-4068-adca-146253e72111, system state: running
+  cmdline: tgos.mode=protected
+  plymouth package: package plymouth is not installed; plymouthd running now: no
+  plymouth-start.service      not-found inactive   dead     not started        
+  plymouth-quit.service       not-found inactive   dead     not started        
+  plymouth-quit-wait.service  not-found inactive   dead     not started        
+  tgos-status.service         loaded    inactive   dead     started   6.668 s  process   6.667 -   7.007 s  
+  multi-user.target           loaded    active     active   started   7.231 s  active at   7.231 s
+  basic.target (every service waits for it) active at 6.637 s; the snapshot process started +0.029 s after it
+  snapshot process ran for 0.341 s
+  systemd-analyze: Startup finished in 866ms (kernel) + 2.452s (initrd) + 4.005s (userspace) = 7.325s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: []
+  BOOT SNAPSHOT /run/tgos/status.json (written ~7 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 6.637381, "snapshot_start": 6.666513, "snapshot_end": 7.007444, "wait_end": 0.0, "multi_user": 7.230742, "total": 7.325, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+unit new: After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
+-- N1.2: boot e499059b-0db2-4855-ad2f-edcef7bc855c, system state: running
+  cmdline: tgos.mode=protected
+  plymouth package: package plymouth is not installed; plymouthd running now: no
+  plymouth-start.service      not-found inactive   dead     not started        
+  plymouth-quit.service       not-found inactive   dead     not started        
+  plymouth-quit-wait.service  not-found inactive   dead     not started        
+  tgos-status.service         loaded    inactive   dead     started   6.877 s  process   6.876 -   7.209 s  
+  multi-user.target           loaded    active     active   started   7.473 s  active at   7.473 s
+  basic.target (every service waits for it) active at 6.849 s; the snapshot process started +0.028 s after it
+  snapshot process ran for 0.333 s
+  systemd-analyze: Startup finished in 839ms (kernel) + 2.430s (initrd) + 4.284s (userspace) = 7.553s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: []
+  BOOT SNAPSHOT /run/tgos/status.json (written ~7 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 6.848796, "snapshot_start": 6.876378, "snapshot_end": 7.208925, "wait_end": 0.0, "multi_user": 7.473208, "total": 7.553, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+unit old: After=local-fs.target tpm2.target
+-- N0.3: boot 90969e60-7873-4c7d-a740-7a591ac6428b, system state: running
+  cmdline: tgos.mode=protected
+  plymouth package: package plymouth is not installed; plymouthd running now: no
+  plymouth-start.service      not-found inactive   dead     not started        
+  plymouth-quit.service       not-found inactive   dead     not started        
+  plymouth-quit-wait.service  not-found inactive   dead     not started        
+  tgos-status.service         loaded    inactive   dead     started   6.578 s  process   6.576 -   6.921 s  
+  multi-user.target           loaded    active     active   started   7.091 s  active at   7.091 s
+  basic.target (every service waits for it) active at 6.553 s; the snapshot process started +0.023 s after it
+  snapshot process ran for 0.345 s
+  systemd-analyze: Startup finished in 823ms (kernel) + 2.438s (initrd) + 3.910s (userspace) = 7.172s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: []
+  BOOT SNAPSHOT /run/tgos/status.json (written ~6 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 6.552771, "snapshot_start": 6.575567, "snapshot_end": 6.920984, "wait_end": 0.0, "multi_user": 7.091211, "total": 7.172, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+unit new: After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
+-- N1.3: boot 4a01e997-5b1c-441e-9f27-cb2c846fd4a5, system state: running
+  cmdline: tgos.mode=protected
+  plymouth package: package plymouth is not installed; plymouthd running now: no
+  plymouth-start.service      not-found inactive   dead     not started        
+  plymouth-quit.service       not-found inactive   dead     not started        
+  plymouth-quit-wait.service  not-found inactive   dead     not started        
+  tgos-status.service         loaded    inactive   dead     started   6.607 s  process   6.604 -   6.938 s  
+  multi-user.target           loaded    active     active   started   7.146 s  active at   7.146 s
+  basic.target (every service waits for it) active at 6.586 s; the snapshot process started +0.019 s after it
+  snapshot process ran for 0.334 s
+  systemd-analyze: Startup finished in 851ms (kernel) + 2.426s (initrd) + 3.941s (userspace) = 7.219s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: []
+  BOOT SNAPSHOT /run/tgos/status.json (written ~6 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 6.58557, "snapshot_start": 6.604401, "snapshot_end": 6.938094, "wait_end": 0.0, "multi_user": 7.145569, "total": 7.219, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+unit old: After=local-fs.target tpm2.target
+-- N0.4: boot 5b0cfd1c-2027-4bc8-ae86-8ad3fe7d3af6, system state: running
+  cmdline: tgos.mode=protected
+  plymouth package: package plymouth is not installed; plymouthd running now: no
+  plymouth-start.service      not-found inactive   dead     not started        
+  plymouth-quit.service       not-found inactive   dead     not started        
+  plymouth-quit-wait.service  not-found inactive   dead     not started        
+  tgos-status.service         loaded    inactive   dead     started   6.657 s  process   6.653 -   6.977 s  
+  multi-user.target           loaded    active     active   started   7.382 s  active at   7.382 s
+  basic.target (every service waits for it) active at 6.632 s; the snapshot process started +0.021 s after it
+  snapshot process ran for 0.324 s
+  systemd-analyze: Startup finished in 906ms (kernel) + 2.452s (initrd) + 4.103s (userspace) = 7.462s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: []
+  BOOT SNAPSHOT /run/tgos/status.json (written ~8 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 6.632465, "snapshot_start": 6.653291, "snapshot_end": 6.977293, "wait_end": 0.0, "multi_user": 7.382425, "total": 7.462, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+unit new: After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
+-- N1.4: boot b14a0392-5122-43ee-b35d-dfbca3037635, system state: running
+  cmdline: tgos.mode=protected
+  plymouth package: package plymouth is not installed; plymouthd running now: no
+  plymouth-start.service      not-found inactive   dead     not started        
+  plymouth-quit.service       not-found inactive   dead     not started        
+  plymouth-quit-wait.service  not-found inactive   dead     not started        
+  tgos-status.service         loaded    inactive   dead     started   6.661 s  process   6.659 -   7.002 s  
+  multi-user.target           loaded    active     active   started   7.218 s  active at   7.218 s
+  basic.target (every service waits for it) active at 6.627 s; the snapshot process started +0.033 s after it
+  snapshot process ran for 0.342 s
+  systemd-analyze: Startup finished in 842ms (kernel) + 2.422s (initrd) + 4.036s (userspace) = 7.301s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: []
+  BOOT SNAPSHOT /run/tgos/status.json (written ~7 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 6.626839, "snapshot_start": 6.659464, "snapshot_end": 7.001904, "wait_end": 0.0, "multi_user": 7.217952, "total": 7.301, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+LoadState=not-found ActiveState=inactive (plymouth-quit-wait.service without plymouth)
+
+=================== [00:07:48Z] O1: on demand after boot (what the dashboard's Refresh does)
+systemctl start tgos-status.service: exit 0 after 0.21 s
+systemctl start tgos-status.service: exit 0 after 0.2 s
+
+=================== [00:07:49Z] install plymouth and rebuild the initrd with it
+plymouth-26.134.222-6.fc45.x86_64
+usr/bin/plymouthd
+usr/lib/systemd/system/initrd-switch-root.target.wants/plymouth-start.service -> ../plymouth-start.service
+usr/lib/systemd/system/plymouth-start.service
+usr/lib/systemd/system/sysinit.target.wants/plymouth-start.service -> ../plymouth-start.service
+
+=================== [00:08:06Z] P0 / P1: plymouth, OLD unit (the DV-R07 repro) / NEW unit, 3 boots each, alternating
+unit old: After=local-fs.target tpm2.target
+-- P0.1: boot a90933d9-7234-4dc7-9959-ad3fb540be02, system state: running
+  cmdline: tgos.mode=protected rhgb quiet
+  plymouth package: plymouth-26.134.222-6.fc45.x86_64; plymouthd running now: no
+  plymouth-start.service      loaded    active     exited   started   1.903 s  process   1.910 -   6.775 s  
+  plymouth-quit.service       loaded    active     exited   started   6.748 s  process   6.747 -   6.776 s  
+  plymouth-quit-wait.service  loaded    active     exited   started   6.746 s  process   6.746 -   6.775 s  
+  tgos-status.service         loaded    inactive   dead     started   6.095 s  process   6.094 -   6.437 s  
+  multi-user.target           loaded    active     active   started   6.816 s  active at   6.816 s
+  basic.target (every service waits for it) active at 6.062 s; the snapshot process started +0.032 s after it
+  snapshot process started -0.682 s relative to the end of `plymouth --wait`
+  snapshot process ran for 0.344 s
+  systemd-analyze: Startup finished in 618ms (kernel) + 2.359s (initrd) + 3.880s (userspace) = 6.858s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: [(355, 'plymouthd')]
+  BOOT SNAPSHOT /run/tgos/status.json (written ~6 s after boot): verdict not_met failing ['PM-2']
+    PM-2 fail: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): 1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 355:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started bef
+  DATA {"basic": 6.061761, "snapshot_start": 6.093541, "snapshot_end": 6.437302, "wait_end": 6.775313, "multi_user": 6.816039, "total": 6.858, "verdict": "not_met", "pm2": "fail"}
+unit new: After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
+-- P1.1: boot f1782aea-0007-4a69-883e-e6e22056f37f, system state: running
+  cmdline: tgos.mode=protected rhgb quiet
+  plymouth package: plymouth-26.134.222-6.fc45.x86_64; plymouthd running now: no
+  plymouth-start.service      loaded    active     exited   started   1.908 s  process   1.910 -   6.845 s  
+  plymouth-quit.service       loaded    active     exited   started   6.804 s  process   6.800 -   6.846 s  
+  plymouth-quit-wait.service  loaded    active     exited   started   6.795 s  process   6.793 -   6.845 s  
+  tgos-status.service         loaded    inactive   dead     started   6.891 s  process   6.890 -   7.206 s  
+  multi-user.target           loaded    active     active   started   7.207 s  active at   7.207 s
+  basic.target (every service waits for it) active at 6.103 s; the snapshot process started +0.787 s after it
+  snapshot process started +0.045 s relative to the end of `plymouth --wait`
+  snapshot process ran for 0.316 s
+  systemd-analyze: Startup finished in 620ms (kernel) + 2.369s (initrd) + 4.261s (userspace) = 7.251s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: [(356, 'plymouthd')]
+  BOOT SNAPSHOT /run/tgos/status.json (written ~7 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 6.103486, "snapshot_start": 6.890065, "snapshot_end": 7.205715, "wait_end": 6.845207, "multi_user": 7.207448, "total": 7.251, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+unit old: After=local-fs.target tpm2.target
+-- P0.2: boot 3e294aec-fc5a-4b0d-a89b-7388a5727b34, system state: running
+  cmdline: tgos.mode=protected rhgb quiet
+  plymouth package: plymouth-26.134.222-6.fc45.x86_64; plymouthd running now: no
+  plymouth-start.service      loaded    active     exited   started   1.915 s  process   1.920 -   7.048 s  
+  plymouth-quit.service       loaded    active     exited   started   6.979 s  process   6.979 -   7.016 s  
+  plymouth-quit-wait.service  loaded    active     exited   started   6.977 s  process   6.975 -   7.015 s  
+  tgos-status.service         loaded    inactive   dead     started   6.262 s  process   6.262 -   6.706 s  
+  multi-user.target           loaded    active     active   started   7.042 s  active at   7.042 s
+  basic.target (every service waits for it) active at 6.236 s; the snapshot process started +0.025 s after it
+  snapshot process started -0.753 s relative to the end of `plymouth --wait`
+  snapshot process ran for 0.444 s
+  systemd-analyze: Startup finished in 616ms (kernel) + 2.359s (initrd) + 4.157s (userspace) = 7.133s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: [(350, 'plymouthd')]
+  BOOT SNAPSHOT /run/tgos/status.json (written ~6 s after boot): verdict not_met failing ['PM-2']
+    PM-2 fail: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): 1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 350:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started bef
+  DATA {"basic": 6.236347, "snapshot_start": 6.261831, "snapshot_end": 6.705601, "wait_end": 7.015297, "multi_user": 7.041647, "total": 7.133, "verdict": "not_met", "pm2": "fail"}
+unit new: After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
+-- P1.2: boot d341ac45-a563-4bfa-8aff-33769c5abd27, system state: running
+  cmdline: tgos.mode=protected rhgb quiet
+  plymouth package: plymouth-26.134.222-6.fc45.x86_64; plymouthd running now: no
+  plymouth-start.service      loaded    active     exited   started   1.921 s  process   1.920 -   6.966 s  
+  plymouth-quit.service       loaded    active     exited   started   6.941 s  process   6.940 -   6.966 s  
+  plymouth-quit-wait.service  loaded    active     exited   started   6.939 s  process   6.939 -   6.966 s  
+  tgos-status.service         loaded    inactive   dead     started   6.993 s  process   6.993 -   7.281 s  
+  multi-user.target           loaded    active     active   started   7.283 s  active at   7.283 s
+  basic.target (every service waits for it) active at 6.204 s; the snapshot process started +0.789 s after it
+  snapshot process started +0.026 s relative to the end of `plymouth --wait`
+  snapshot process ran for 0.289 s
+  systemd-analyze: Startup finished in 637ms (kernel) + 2.360s (initrd) + 4.443s (userspace) = 7.441s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: [(357, 'plymouthd')]
+  BOOT SNAPSHOT /run/tgos/status.json (written ~7 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 6.204062, "snapshot_start": 6.992604, "snapshot_end": 7.281285, "wait_end": 6.966365, "multi_user": 7.283047, "total": 7.441, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+unit old: After=local-fs.target tpm2.target
+-- P0.3: boot 2d62b5a3-e018-4222-a6d8-6d8c7c36339e, system state: running
+  cmdline: tgos.mode=protected rhgb quiet
+  plymouth package: plymouth-26.134.222-6.fc45.x86_64; plymouthd running now: no
+  plymouth-start.service      loaded    active     exited   started   1.909 s  process   1.910 -   7.149 s  
+  plymouth-quit.service       loaded    active     exited   started   7.114 s  process   7.113 -   7.175 s  
+  plymouth-quit-wait.service  loaded    active     exited   started   7.111 s  process   7.107 -   7.148 s  
+  tgos-status.service         loaded    inactive   dead     started   6.441 s  process   6.441 -   6.851 s  
+  multi-user.target           loaded    active     active   started   7.180 s  active at   7.180 s
+  basic.target (every service waits for it) active at 6.416 s; the snapshot process started +0.025 s after it
+  snapshot process started -0.707 s relative to the end of `plymouth --wait`
+  snapshot process ran for 0.410 s
+  systemd-analyze: Startup finished in 632ms (kernel) + 2.376s (initrd) + 4.219s (userspace) = 7.228s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: [(362, 'plymouthd')]
+  BOOT SNAPSHOT /run/tgos/status.json (written ~7 s after boot): verdict not_met failing ['PM-2']
+    PM-2 fail: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): 1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 362:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started bef
+  DATA {"basic": 6.416381, "snapshot_start": 6.440972, "snapshot_end": 6.850924, "wait_end": 7.147981, "multi_user": 7.179623, "total": 7.228, "verdict": "not_met", "pm2": "fail"}
+unit new: After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
+-- P1.3: boot cee5024a-d0d1-4f62-8308-e8d18f7395e2, system state: running
+  cmdline: tgos.mode=protected rhgb quiet
+  plymouth package: plymouth-26.134.222-6.fc45.x86_64; plymouthd running now: no
+  plymouth-start.service      loaded    active     exited   started   1.935 s  process   1.930 -   6.929 s  
+  plymouth-quit.service       loaded    active     exited   started   6.892 s  process   6.890 -   6.930 s  
+  plymouth-quit-wait.service  loaded    active     exited   started   6.889 s  process   6.887 -   6.929 s  
+  tgos-status.service         loaded    inactive   dead     started   6.962 s  process   6.961 -   7.242 s  
+  multi-user.target           loaded    active     active   started   7.244 s  active at   7.244 s
+  basic.target (every service waits for it) active at 6.345 s; the snapshot process started +0.617 s after it
+  snapshot process started +0.032 s relative to the end of `plymouth --wait`
+  snapshot process ran for 0.281 s
+  systemd-analyze: Startup finished in 645ms (kernel) + 2.343s (initrd) + 4.307s (userspace) = 7.297s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: [(352, 'plymouthd')]
+  BOOT SNAPSHOT /run/tgos/status.json (written ~7 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 6.344817, "snapshot_start": 6.961406, "snapshot_end": 7.241935, "wait_end": 6.929329, "multi_user": 7.243758, "total": 7.297, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+
+=================== [00:09:23Z] D1: plymouth disabled on the kernel command line, NEW unit
+-- D1: boot 80aec117-2537-4d6f-921c-a6e8a7f44bd5, system state: running
+  cmdline: tgos.mode=protected rhgb quiet plymouth.enable=0 rd.plymouth=0
+  plymouth package: plymouth-26.134.222-6.fc45.x86_64; plymouthd running now: no
+  plymouth-start.service      loaded    inactive   dead     not started        
+  plymouth-quit.service       loaded    active     exited   started   6.726 s  process   6.723 -   6.737 s  
+  plymouth-quit-wait.service  loaded    active     exited   started   6.719 s  process   6.717 -   6.727 s  
+  tgos-status.service         loaded    inactive   dead     started   6.744 s  process   6.743 -   7.027 s  
+  multi-user.target           loaded    active     active   started   7.029 s  active at   7.029 s
+  basic.target (every service waits for it) active at 5.983 s; the snapshot process started +0.760 s after it
+  snapshot process started +0.016 s relative to the end of `plymouth --wait`
+  snapshot process ran for 0.285 s
+  systemd-analyze: Startup finished in 635ms (kernel) + 2.341s (initrd) + 4.102s (userspace) = 7.079s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: []
+  BOOT SNAPSHOT /run/tgos/status.json (written ~7 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 5.983034, "snapshot_start": 6.742609, "snapshot_end": 7.027422, "wait_end": 6.726647, "multi_user": 7.02921, "total": 7.079, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+
+=================== [00:09:36Z] M1: plymouth-quit-wait.service masked, NEW unit (plymouth-quit.service still orders it)
+Created symlink '/etc/systemd/system/plymouth-quit-wait.service' → '/dev/null'.
+-- M1: boot 6c95c938-8ecd-4440-b7b0-27b1dcc47d7f, system state: running
+  cmdline: tgos.mode=protected rhgb quiet
+  plymouth package: plymouth-26.134.222-6.fc45.x86_64; plymouthd running now: no
+  plymouth-start.service      loaded    active     exited   started   1.916 s  process   1.910 -   6.997 s  
+  plymouth-quit.service       loaded    active     exited   started   6.955 s  process   6.954 -   6.998 s  
+  plymouth-quit-wait.service  masked    inactive   dead     not started        
+  tgos-status.service         loaded    inactive   dead     started   7.000 s  process   7.000 -   7.259 s  
+  multi-user.target           loaded    active     active   started   7.260 s  active at   7.260 s
+  basic.target (every service waits for it) active at 6.166 s; the snapshot process started +0.834 s after it
+  snapshot process ran for 0.259 s
+  systemd-analyze: Startup finished in 621ms (kernel) + 2.350s (initrd) + 4.331s (userspace) = 7.303s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: [(348, 'plymouthd')]
+  BOOT SNAPSHOT /run/tgos/status.json (written ~7 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 6.166058, "snapshot_start": 6.999638, "snapshot_end": 7.258582, "wait_end": 0.0, "multi_user": 7.259891, "total": 7.303, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+Removed '/etc/systemd/system/plymouth-quit-wait.service'.
+
+=================== [00:09:49Z] H1: plymouth-quit.service masked: nothing ends the splash, plymouthd runs for ever, NEW unit
+Created symlink '/etc/systemd/system/plymouth-quit.service' → '/dev/null'.
+-- H1: boot 57c22221-e815-4635-8a91-de09cef07dd0, system state: (not waited for)
+  cmdline: tgos.mode=protected rhgb quiet
+  plymouth package: plymouth-26.134.222-6.fc45.x86_64; plymouthd running now: 348
+  plymouth-start.service      loaded    active     running  started   1.917 s  process   1.920 -   0.000 s  
+  plymouth-quit.service       masked    inactive   dead     not started        
+  plymouth-quit-wait.service  loaded    activating start    started   6.911 s  process   6.909 -   0.000 s  
+  tgos-status.service         loaded    inactive   dead     not started        
+  multi-user.target           loaded    inactive   dead     not started        
+  systemd-analyze: (not finished)
+  pending jobs: 350 cloud-final.service start waiting; 320 kmsconvt@tty1.service start waiting; 329 plymouth-quit-wait.service start running; 161 multi-user.target start waiting; 315 serial-getty@ttyS0.service start waiting; 337 cloud-init.target start waiting; 314 getty.target start waiting; 336 tgos-status.service start waiting
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: [(348, 'plymouthd')]
+  BOOT SNAPSHOT: none (FileNotFoundError: [Errno 2] No such file or directory: '/run/tgos/status.json')
+  DATA {"basic": 6.360413, "snapshot_start": 0.0, "snapshot_end": 0.0, "wait_end": 0.0, "multi_user": 0.0, "total": null}
+-- now end the splash by hand (what a display manager or plymouth-quit.service does): plymouth quit
+running
+  cmdline: tgos.mode=protected rhgb quiet
+  plymouth package: plymouth-26.134.222-6.fc45.x86_64; plymouthd running now: no
+  plymouth-start.service      loaded    active     exited   started   1.917 s  process   1.920 -  28.099 s  
+  plymouth-quit.service       masked    inactive   dead     not started        
+  plymouth-quit-wait.service  loaded    active     exited   started   6.911 s  process   6.909 -  28.098 s  
+  tgos-status.service         loaded    inactive   dead     started  28.104 s  process  28.104 -  28.369 s  
+  multi-user.target           loaded    active     active   started  28.370 s  active at  28.370 s
+  basic.target (every service waits for it) active at 6.360 s; the snapshot process started +21.743 s after it
+  snapshot process started +0.005 s relative to the end of `plymouth --wait`
+  snapshot process ran for 0.265 s
+  systemd-analyze: Startup finished in 638ms (kernel) + 2.366s (initrd) + 25.417s (userspace) = 28.422s 
+  pending jobs: none
+  hardening result: ok; CAP_SYS_RAWIO holders recorded at the drop: [(348, 'plymouthd')]
+  BOOT SNAPSHOT /run/tgos/status.json (written ~28 s after boot): verdict met_on_virtual_tpm failing []
+    PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither
+  DATA {"basic": 6.360413, "snapshot_start": 28.103514, "snapshot_end": 28.368694, "wait_end": 28.098351, "multi_user": 28.370331, "total": 28.422, "verdict": "met_on_virtual_tpm", "pm2": "pass"}
+Removed '/etc/systemd/system/plymouth-quit.service'.
+
+=================== [00:10:23Z] done
+
+=================== [00:10:23Z] cleanup: stop + delete fix4b-protocol
+[lab 18:10:25] fix4b-protocol stopped
+removed /srv/tgos-lab/vms/fix4b-protocol
+VMs now: bench-fc45 dash-fc45 fc45-generic fc45-uki fix4b-bp-cryptomgr tgos-dev tgos-iso 
+
+=================== SUMMARY (medians, s)
+configuration                          boots  snapshot start    snapshot start      multi-user.target  boot total  snapshot verdicts
+                                              after basic.target after plymouth quit  reached            (systemd-analyze)
+N0 no plymouth, OLD unit                   4           0.026                 -               7.307          7.393  met_on_virtual_tpm/PM-2 pass x4
+N1 no plymouth, NEW unit                   4           0.030                 -               7.196          7.272  met_on_virtual_tpm/PM-2 pass x4
+P0 plymouth, OLD unit                      3           0.025            -0.707               7.042          7.133  not_met/PM-2 fail x3
+P1 plymouth, NEW unit                      3           0.787             0.032               7.244          7.297  met_on_virtual_tpm/PM-2 pass x3
+D1 plymouth.enable=0, NEW unit             1           0.760             0.016               7.029          7.079  met_on_virtual_tpm/PM-2 pass x1
+M1 plymouth-quit-wait masked, NEW unit     1           0.834                 -               7.260          7.303  met_on_virtual_tpm/PM-2 pass x1

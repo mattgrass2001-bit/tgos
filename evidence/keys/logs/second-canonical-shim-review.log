@@ -1,0 +1,16 @@
+[20:18:55Z] repository https://github.com/CanonicalLtd/shim-review ref=ubuntu-shim-amd64%2Barm64-20221118
+[20:18:55Z] fresh directory: /srv/tgos-lab/keys-src/second-source/CanonicalLtd_shim-review-ubuntu-shim-amd64%2Barm64-20221118-20261202T201855Z-668102
+[20:18:56Z] GET https://api.github.com/repos/CanonicalLtd/shim-review/commits/ubuntu-shim-amd64%2Barm64-20221118
+[20:18:56Z]     -> commit.json sha256=ce09189ab76310fe6fac99bcfe98bdafcda56cddfeae19a705c23312c0146de4 size=23082
+    resolved commit: d41bd0149cd04060be5d9a3de512ecca70e2f91b 2022-11-18T19:16:39Z - 15.7-0ubuntu1 binaries
+[20:18:56Z] GET https://raw.githubusercontent.com/CanonicalLtd/shim-review/d41bd0149cd04060be5d9a3de512ecca70e2f91b/canonical-uefi-ca.der
+[20:18:56Z]     -> canonical-uefi-ca.der sha256=ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c size=1080
+[20:18:56Z]     git blob sha1 of canonical-uefi-ca.der: b4098d9cd81ea586602804afcf876e6247230081
+    /srv/tgos-lab/keys-src/second-source/CanonicalLtd_shim-review-ubuntu-shim-amd64%2Barm64-20221118-20261202T201855Z-668102/canonical-uefi-ca.der
+      subject: CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      issuer:  CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      serial:  b94124a0182c9267
+      valid: 2012-04-12 .. 2042-04-11  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a
+      cert-sha256: ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c
+RESULT_DIR=/srv/tgos-lab/keys-src/second-source/CanonicalLtd_shim-review-ubuntu-shim-amd64%2Barm64-20221118-20261202T201855Z-668102

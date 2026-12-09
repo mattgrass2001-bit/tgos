@@ -1,0 +1,16 @@
+# 2026-12-07T23:54:30Z Python 3.15.2
+1. clean copy:            pre-r4b guard: 1 passed in 0.02s
+                          new guard:     1 passed in 0.20s
+2. another process loads the script from the copy with bytecode on (as evidence/fixes/round4/review/diff-verdict/r01 did on the shared tree):
+   stray file in the copy: tgos-protected-sysctlcpython-315.pyc 
+                          pre-r4b guard: 1 failed in 0.01s
+                          new guard:     1 passed in 0.16s
+   new guard, whole file:                14 passed in 0.48s
+   stray file afterwards (not the test's to delete): tgos-protected-sysctlcpython-315.pyc 
+3. new guard whatever the interpreter's bytecode settings are:
+   PYTHONDONTWRITEBYTECODE=1:            1 passed in 0.16s
+   PYTHONPYCACHEPREFIX=/tmp/ds2.YPWF14/cache:  1 passed in 0.22s
+4. the guard still guards: the suite's loader without 'sys.dont_write_bytecode = True' (mutated copy of the test file):
+   mutated lines: 1
+                          new guard:     1 failed in 0.04s
+5. shared tree: 0 bytecode file(s) under image/files

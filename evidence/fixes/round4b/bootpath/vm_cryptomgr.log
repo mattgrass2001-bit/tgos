@@ -1,0 +1,22 @@
+[lab 18:10:01] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+[lab 18:10:01] created VM fix4b-bp-cryptomgr at /srv/tgos-lab/vms/fix4b-bp-cryptomgr (ssh port 2229)
+[lab 18:10:01] NOTICE: 2026-12-07 17:56: the lead restarted WSL to limit the whole lab to 8 GB of RAM (the PC owner needs the memory). Every VM, verifier (8091-8095) and command that was running at that time was stopped. That was not your test: start it again. All VMs together now get about 6 GB: run one at a time, ask for 2048-3072 MiB, stop a VM as soon as you are done. vm-start.sh waits for memory when other VMs are running (it says so), so run it in the background with a long timeout. 
+[lab 18:10:01] started fix4b-bp-cryptomgr (pid 12202; 2048 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2229)
+[lab 18:10:25] ssh is up after ~9s
+Package "tpm2-tools-5.8-1.fc45.x86_64" is already installed.
+
+tpm2-tools-5.8-1.fc45.x86_64
+kernel-core-7.2.11-300.fc45.x86_64
+[lab 18:10:33] fix4b-bp-cryptomgr stopped
+[lab 18:10:33] NOTICE: 2026-12-07 17:56: the lead restarted WSL to limit the whole lab to 8 GB of RAM (the PC owner needs the memory). Every VM, verifier (8091-8095) and command that was running at that time was stopped. That was not your test: start it again. All VMs together now get about 6 GB: run one at a time, ask for 2048-3072 MiB, stop a VM as soon as you are done. vm-start.sh waits for memory when other VMs are running (it says so), so run it in the background with a long timeout. 
+[lab 18:10:33] started fix4b-bp-cryptomgr (pid 12451; 2048 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2229)
+== after 840 s: ssh no; serial console:
+[    0.678632] WARNING: crypto/api.c:177 at crypto_larval_wait+0xd0/0x210, CPU#1: swapper/0/1
+[    0.683103] RIP: 0010:crypto_larval_wait+0xd0/0x210
+[  246.931879] ima: Can not allocate sha256 (reason: -110)
+== 2026-12-07T18:24:33-06:00 done
+[lab 18:24:33] fix4b-bp-cryptomgr stopped
+deleted; qemu processes left: 0
+(operator note: the guest had reached emergency mode - its modules could not be verified either, 'Problem loading in-kernel X.509 certificate (-110)' at 124 s - and was stopped by hand at 18:15:22, about 290 s after its start, to free lab memory; the script then only kept polling until its 840 s limit)

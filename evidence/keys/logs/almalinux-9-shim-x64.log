@@ -1,0 +1,35 @@
+[20:14:16Z] distro=almalinux repo=https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os package=shim-x64.x86_64
+[20:14:16Z] fresh directory: /srv/tgos-lab/keys-src/almalinux/shim-x64-20261202T201416Z-644741
+[20:14:16Z] trusted key file: /usr/share/distribution-gpg-keys/alma/RPM-GPG-KEY-AlmaLinux-9 (sha256=387a8be6b70ecff4949d28778bf8abd06231654283b6e9515afc9305a1391458)
+    fingerprint: BF18AC2876178908D6E71267D36CB86CB86B3716
+    uid: AlmaLinux OS 9 <packager@almalinux.org>
+    fingerprint: C96ED6211012570AB3836457B7BB94F0C9BA6CAA
+[20:14:16Z] GET https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/repodata/repomd.xml
+[20:14:16Z]     -> repomd.xml sha256=cb73c03fe18d4e9601dd1c742fdfb4ee25700ca9cccc7438b7eb76e165f9a482 size=3883
+[20:14:17Z] GET https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/repodata/repomd.xml.asc
+    gpgv: gpgv: Signature made Wed 02 Dec 2026 04:10:28 AM CST
+    gpgv: gpgv:                using RSA key BF18AC2876178908D6E71267D36CB86CB86B3716
+    gpgv: gpgv: Good signature from "AlmaLinux OS 9 <packager@almalinux.org>"
+[20:14:17Z] GET https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/repodata/f4479989a018d9522568deb66312a96e8419eb791689f4b3bd47b18acae56679-primary.xml.gz
+[20:14:17Z]     -> f4479989a018d9522568deb66312a96e8419eb791689f4b3bd47b18acae56679-primary.xml.gz sha256=f4479989a018d9522568deb66312a96e8419eb791689f4b3bd47b18acae56679 size=9982337
+[20:14:17Z]     sha256 OK for f4479989a018d9522568deb66312a96e8419eb791689f4b3bd47b18acae56679-primary.xml.gz (f4479989a018d9522568deb66312a96e8419eb791689f4b3bd47b18acae56679)
+    index: 0:16.1-7.el9.alma.1 x86_64 Packages/shim-x64-16.1-7.el9.alma.1.x86_64.rpm sha256 12ab85049f84aef619676c3e6f968d4b66ff36b5574aa80db93e35c2a55271c1 506392
+[20:14:18Z] GET https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/Packages/shim-x64-16.1-7.el9.alma.1.x86_64.rpm
+[20:14:18Z]     -> shim-x64-16.1-7.el9.alma.1.x86_64.rpm sha256=12ab85049f84aef619676c3e6f968d4b66ff36b5574aa80db93e35c2a55271c1 size=506392
+[20:14:18Z]     sha256 OK for shim-x64-16.1-7.el9.alma.1.x86_64.rpm (12ab85049f84aef619676c3e6f968d4b66ff36b5574aa80db93e35c2a55271c1)
+    rpmkeys: /srv/tgos-lab/keys-src/almalinux/shim-x64-20261202T201416Z-644741/shim-x64-16.1-7.el9.alma.1.x86_64.rpm:
+    rpmkeys:     Header OpenPGP V4 RSA/SHA256 signature, key fingerprint: bf18ac2876178908d6e71267d36cb86cb86b3716: OK
+    rpmkeys:     Header SHA256 digest: OK
+    rpmkeys:     Payload SHA256 digest: OK
+    rpmkeys:     Legacy OpenPGP V4 RSA/SHA256 signature, key fingerprint: bf18ac2876178908d6e71267d36cb86cb86b3716: OK
+[20:14:18Z] package: shim-x64 0:16.1-7.el9.alma.1 (x86_64) RPM signature OK
+    rpm: shim-x64-16.1-7.el9.alma.1.x86_64 buildtime=Fri 17 Apr 2026 02:10:58 AM CDT vendor=AlmaLinux packager=AlmaLinux Packaging Team <packager@almalinux.org> sourcerpm=shim-16.1-7.el9.alma.1.src.rpm
+[20:14:18Z] unpacked into /srv/tgos-lab/keys-src/almalinux/shim-x64-20261202T201416Z-644741/root:
+    ./boot/efi/EFI/almalinux/BOOTX64.CSV 120
+    ./boot/efi/EFI/almalinux/mmx64.efi 878368
+    ./boot/efi/EFI/almalinux/shim.efi 1049288
+    ./boot/efi/EFI/almalinux/shimx64-almalinux.efi 1051000
+    ./boot/efi/EFI/almalinux/shimx64.efi 1049288
+    ./boot/efi/EFI/BOOT/BOOTX64.EFI 1049288
+    ./boot/efi/EFI/BOOT/fbx64.efi 119176
+RESULT_DIR=/srv/tgos-lab/keys-src/almalinux/shim-x64-20261202T201416Z-644741

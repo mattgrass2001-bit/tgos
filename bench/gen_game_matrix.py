@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Validate data/games/games.yaml (schema tgos-games/1) and render docs/game-compatibility-matrix.md.
+
+usage: python3 bench/gen_game_matrix.py [--games data/games/games.yaml] [--envs data/games/anticheat-test-environments.yaml]
+                                        [--out docs/game-compatibility-matrix.md] [--check]
+  --check   validate and verify that the Markdown file is up to date (exit 1 if not); writes nothing
+
+Validation rules (errors abort): required fields present; status is one of the five categories; profile is null or a
+defined profile; fully_verified only with an `evidence` list of existing repo paths; every non-fully_verified entry
+has a non-empty blocker; at least one http(s) source; ids unique; last_reviewed is a date.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import sys
+from collections import Counter, OrderedDict
+from pathlib import Path
+
+import yaml
+
+REPO = Path(__file__).resolve().parent.parent
+SCHEMA = "tgos-games/1"
+STATUSES = OrderedDict([
+    ("fully_verified", ("Fully verified",
+                        "TGOS ran the title end-to-end - install, launch, anti-cheat initialised, an "
+                        "anti-cheat-protected online session joined - in Protected Gaming Mode, with saved "
+                        "evidence. An executable that merely launches never qualifies.")),
+    ("platform_requirements_satisfied", ("Platform requirements satisfied",
+                                         "The publisher has enabled a Linux path for the title's anti-cheat (native client or "
+                                         "Proton runtime, confirmed by a primary source such as Valve's SteamOS rating) and TGOS "
+                                         "meets every platform requirement that path publishes. Not run end-to-end by TGOS.")),
+    ("pending_publisher_authorization", ("Pending publisher authorization",
+                                         "The anti-cheat has a Linux path TGOS can satisfy (EAC legacy or Linux v2, BattlEye's "
+                                         "Proton runtime) but the publisher has not enabled it for this title, or withdrew it.")),
+    ("blocked_proprietary_os_dependency", ("Blocked: proprietary OS dependency",
+                                           "The anti-cheat requires a Windows kernel driver and/or Windows-specific attestation "
+                                           "(e.g. Microsoft Azure Attestation of a Windows boot) and its vendor offers no Linux "
+                                           "path. OS engineering cannot remove this; only the vendor can.")),
+    ("not_tested", ("Not tested / unresolved",
+                    "Evidence is missing or contradictory. TGOS makes no claim.")),
+])
+AC_NAMES = {
+    "easy-anti-cheat": "Easy Anti-Cheat", "battleye": "BattlEye", "ricochet": "RICOCHET", "vanguard": "Riot Vanguard",
+    "faceit": "FACEIT AC", "javelin": "EA Javelin", "vac": "Valve Anti-Cheat", "gameguard": "nProtect GameGuard",
+    "xigncode": "XIGNCODE3", "denuvo-anti-cheat": "Denuvo Anti-Cheat", "hyperion": "Hyperion (Byfron)",
+    "ace": "Anti-Cheat Expert (ACE)", "kss": "Krafton Security Services", "nexon-game-security": "Nexon Game Security",
+    "netease-game-security": "NetEase Game Security",
+}
+REQUIRED = ("id", "title", "publisher", "anti_cheat", "profile", "status", "blocker", "sources", "last_reviewed")
+
+
+def load(path: Path) -> dict:
+    with path.open(encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def validate(doc: dict) -> list[str]:
+    errs = []
+    if doc.get("schema") != SCHEMA:
+        errs.append(f"schema must be {SCHEMA}")
+    profiles = doc.get("profiles") or {}
+    for pid, p in profiles.items():
+        if not isinstance(p, dict) or not isinstance(p.get("checks"), list) or not p.get("title"):
+            errs.append(f"profile {pid}: needs title and a checks list")
+    ids = Counter()
+    for i, g in enumerate(doc.get("games") or []):
+        where = f"game #{i + 1} ({g.get('id', '?')})"
+        for k in REQUIRED:
+            if k not in g:
+                errs.append(f"{where}: missing {k}")
+        ids[g.get("id")] += 1
+        if g.get("status") not in STATUSES:
+            errs.append(f"{where}: status {g.get('status')!r} not one of {list(STATUSES)}")
+        if g.get("profile") is not None and g.get("profile") not in profiles:
+            errs.append(f"{where}: unknown profile {g.get('profile')!r}")
+        if g.get("status") == "fully_verified":
+            ev = g.get("evidence") or []
+            if not ev or not all((REPO / e).exists() for e in ev):
+                errs.append(f"{where}: fully_verified needs an evidence list of existing repo paths")
+        elif not str(g.get("blocker") or "").strip():
+            errs.append(f"{where}: blocker text required unless fully_verified")
+        if not any(str(s).startswith(("https://", "http://")) for s in g.get("sources") or []):
+            errs.append(f"{where}: at least one http(s) source required")
+        if not isinstance(g.get("last_reviewed"), dt.date):
+            errs.append(f"{where}: last_reviewed must be a YYYY-MM-DD date")
+        if not isinstance(g.get("anti_cheat"), list) or not g.get("anti_cheat"):
+            errs.append(f"{where}: anti_cheat must be a non-empty list")
+        if g.get("status") == "platform_requirements_satisfied" and g.get("profile") is None:
+            errs.append(f"{where}: platform_requirements_satisfied needs the profile of the Linux path")
+        if g.get("status") == "blocked_proprietary_os_dependency" and g.get("profile") is not None:
+            errs.append(f"{where}: blocked titles have no Linux path, profile must be null")
+    for k, n in ids.items():
+        if n > 1:
+            errs.append(f"duplicate id {k}")
+    return errs
+
+
+def md_escape(s) -> str:
+    return str(s).replace("|", "\\|").replace("\n", " ")
+
+
+def ac_label(ids: list[str]) -> str:
+    return ", ".join(AC_NAMES.get(a, a) for a in ids)
+
+
+def valve_cell(g: dict) -> str:
+    v = g.get("valve") or {}
+    if not v:
+        return "not on Steam"
+    if "steamos" not in v and "deck" not in v:
+        return v.get("note", "n/a")
+    s = f"SteamOS {v.get('steamos', '?')} / Deck {v.get('deck', '?')}"
+    if v.get("token"):
+        s += f" (`{v['token']}`)"
+    if v.get("note"):
+        s += f"; {v['note']}"
+    return s
+
+
+def render(doc: dict, envs: dict | None, games_rel: str) -> str:
+    games = doc.get("games") or []
+    profiles = doc.get("profiles") or {}
+    by_status = Counter(g["status"] for g in games)
+    out = [
+        "# TGOS game compatibility matrix",
+        "",
+        f"<!-- GENERATED by bench/gen_game_matrix.py from {games_rel} - edit the YAML, not this file. -->",
+        "",
+        f"{len(games)} notable multiplayer titles, reviewed {max(str(g['last_reviewed']) for g in games)}. "
+        "This matrix separates three different reasons a game does not run on Linux - **technical incompatibility**, "
+        "**platform security deficiency** and **publisher authorization** - and it never treats an executable that "
+        "launches as a supported game.",
+        "",
+        "> **Nothing here is fully verified.** No title has been run end-to-end on TGOS: the lab has no GPU, no game "
+        "accounts or purchases, and commercial anti-cheat services cannot be exercised there. TGOS's Protected Gaming "
+        "Mode has been shown to meet the EAC Linux v2 platform checks only on VIRTUAL hardware (OVMF + swtpm, "
+        "`met_on_virtual_tpm`, DEVELOPMENT.md, latest release test). A Valve SteamOS/Steam Deck rating is evidence about a title's Linux "
+        "anti-cheat path on Valve's hardware, not proof that it works on TGOS.",
+        "",
+        "## Summary",
+        "",
+        "| Status | Titles |",
+        "|---|---|",
+    ]
+    for st, (label, _) in STATUSES.items():
+        out.append(f"| {label} (`{st}`) | {by_status.get(st, 0)} |")
+    out += ["", "## Status categories", ""]
+    for st, (label, text) in STATUSES.items():
+        out.append(f"- **{label}** (`{st}`): {text}")
+    out += ["",
+            "What \"TGOS meets the platform requirements\" rests on: for `eac-linux-v2`, every check that counts in TGOS's EAC v2 "
+            "verdict (TGOS's 12 checks for Epic's published requirements, K-6 and PM-2), met in Protected Gaming Mode in the lab on a VIRTUAL TPM "
+            "only (DEVELOPMENT.md, latest release test). For `proton-runtime` and "
+            "`native-linux` no vendor publishes platform requirements, so TGOS checks the preconditions the Proton path "
+            "itself needs, in Protected Gaming Mode: unprivileged user namespaces (pressure-vessel), `/dev/ntsync`, Wine's "
+            "cross-process memory access under Yama `ptrace_scope=1`, and Direct3D 9-12 with pixel read-back through the real "
+            "Proton stack (Steam Linux Runtime, Proton's Wine, DXVK, VKD3D-Proton: DEVELOPMENT.md, latest release test) - see "
+            "docs/performance.md (lab VM, VIRTUAL; software rendering)."]
+    out += ["", "## Requirement profiles", "",
+            "A profile lists the TGOS checks (see `tgos status`) that the title's Linux anti-cheat path requires. "
+            "`null` = no Linux path exists.", "",
+            "| Profile | Meaning | TGOS checks |", "|---|---|---|"]
+    for pid, p in profiles.items():
+        out.append(f"| `{pid}` | {md_escape(p['title'])} | {', '.join(p['checks']) or 'none published'} |")
+    out += ["", "## Matrix", "",
+            "| Title | Publisher | Anti-cheat | Linux path profile | Valve rating (2026-12-02) | Status |",
+            "|---|---|---|---|---|---|"]
+    order = {s: i for i, s in enumerate(STATUSES)}
+    for g in sorted(games, key=lambda g: (order[g["status"]], g["title"].lower())):
+        out.append(f"| {md_escape(g['title'])} | {md_escape(g['publisher'])} | {ac_label(g['anti_cheat'])} | "
+                   f"{('`' + g['profile'] + '`') if g.get('profile') else 'none'} | {md_escape(valve_cell(g))} | "
+                   f"**{STATUSES[g['status']][0]}** |")
+    out += ["", "## Blockers and sources", "",
+            "Per title: the precise blocker and the sources it rests on (primary first). Valve compatibility reports "
+            "were fetched with `bench/valve_compat.py`; raw responses are in `evidence/M7/sources/valve/`.", ""]
+    for st, (label, _) in STATUSES.items():
+        sel = [g for g in games if g["status"] == st]
+        if not sel:
+            continue
+        out += [f"### {label}", ""]
+        for g in sorted(sel, key=lambda g: g["title"].lower()):
+            out.append(f"**{g['title']}** ({ac_label(g['anti_cheat'])}) - {md_escape(g['blocker'])}")
+            out.append("")
+            out.append("Sources: " + "; ".join(f"<{s}>" for s in g.get("sources") or []) +
+                       (f". Valve raw report: `evidence/M7/sources/valve/valve-{g['steam_appid']}.json`"
+                        if g.get("steam_appid") and (REPO / f"evidence/M7/sources/valve/valve-{g['steam_appid']}.json").exists()
+                        else "") + f". Reviewed {g['last_reviewed']}.")
+            out.append("")
+    out += ["## What would move a title up", "",
+            "- **pending_publisher_authorization -> platform_requirements_satisfied**: the publisher enables the "
+            "anti-cheat's Linux path for the title (EAC: activate the Linux client module or adopt EAC Linux v2; "
+            "BattlEye: request the per-title Proton configuration). Nothing on the OS side can or may substitute for "
+            "that step - doing so would be circumvention.",
+            "- **platform_requirements_satisfied -> fully_verified**: a TGOS maintainer with a legitimately owned copy "
+            "and account runs the title end-to-end on physical TGOS hardware in Protected Gaming Mode (install, "
+            "launch, anti-cheat initialised, protected online session joined), records the evidence listed in "
+            "docs/performance.md (physical protocol), and adds an `evidence:` list to the YAML entry.",
+            "- **blocked_proprietary_os_dependency**: only the vendor can change this (a Linux-native component and a "
+            "Linux-aware attestation verifier, as Epic did with EAC Linux v2).",
+            "- **not_tested**: an end-to-end test, or a publisher/vendor statement that resolves the contradiction.", ""]
+    if envs:
+        out += render_envs(envs)
+    return "\n".join(out).rstrip() + "\n"
+
+
+def render_envs(envs: dict) -> list[str]:
+    out = ["## Officially available anti-cheat test environments", "",
+           md_escape(envs.get("intro", "")), "",
+           "| Environment | Vendor | What it offers | Access | TGOS status |", "|---|---|---|---|---|"]
+    for e in envs.get("environments") or []:
+        out.append(f"| {md_escape(e['name'])} | {md_escape(e['vendor'])} | {md_escape(e['offers'])} | "
+                   f"{md_escape(e['access'])} | **{md_escape(e['tgos_status'])}** |")
+    out.append("")
+    for e in envs.get("environments") or []:
+        out.append(f"- **{e['name']}**: {md_escape(e.get('notes', ''))} Sources: " +
+                   "; ".join(f"<{s}>" for s in e.get("sources") or []))
+    out.append("")
+    if envs.get("conclusion"):
+        out += [md_escape(envs["conclusion"]), ""]
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--games", default=str(REPO / "data/games/games.yaml"))
+    ap.add_argument("--envs", default=str(REPO / "data/games/anticheat-test-environments.yaml"))
+    ap.add_argument("--out", default=str(REPO / "docs/game-compatibility-matrix.md"))
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    doc = load(Path(a.games))
+    errs = validate(doc)
+    if errs:
+        print("games.yaml validation failed:\n  " + "\n  ".join(errs), file=sys.stderr)
+        return 2
+    envs = load(Path(a.envs)) if Path(a.envs).exists() else None
+    try:
+        rel = str(Path(a.games).resolve().relative_to(REPO)).replace("\\", "/")
+    except ValueError:
+        rel = a.games
+    md = render(doc, envs, rel)
+    if a.check:
+        cur = Path(a.out).read_text(encoding="utf-8") if Path(a.out).exists() else ""
+        if cur != md:
+            print(f"{a.out} is out of date (run bench/gen_game_matrix.py)", file=sys.stderr)
+            return 1
+        print(f"OK: {len(doc['games'])} games valid, {a.out} up to date")
+        return 0
+    Path(a.out).write_text(md, encoding="utf-8", newline="\n")
+    print(f"wrote {a.out}: {len(doc['games'])} games; " +
+          ", ".join(f"{k}={v}" for k, v in Counter(g['status'] for g in doc['games']).items()))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,36 @@
+[bench 19:40:58] pushing bench to bench-fc45
+[bench 19:40:59] === area sysinfo
+[bench 19:41:05] === area boot
+[bench 19:41:05] boot cycle 1/5: protected (cold)
+[bench 19:42:26] boot cycle 1/5: general (cold)
+[bench 19:43:09] boot cycle 2/5: protected
+[bench 19:43:52] boot cycle 2/5: general
+[bench 19:44:35] boot cycle 3/5: protected
+[bench 19:45:19] boot cycle 3/5: general
+[bench 19:46:02] boot cycle 4/5: protected
+[bench 19:46:46] boot cycle 4/5: general
+[bench 19:47:29] boot cycle 5/5: protected
+[bench 19:48:13] boot cycle 5/5: general
+[bench 19:48:56] === area perf
+[bench 19:48:56] perf run 1/3: protected
+[bench 19:50:58] perf run 1/3: general
+[bench 19:52:58] perf run 1/3: diag-protected-lazy
+[bench 19:54:57] perf run 2/3: protected
+[bench 19:56:56] perf run 2/3: general
+[bench 19:58:56] perf run 2/3: diag-protected-lazy
+[bench 20:00:58] perf run 3/3: protected
+[bench 20:02:59] perf run 3/3: general
+[bench 20:05:00] perf run 3/3: diag-protected-lazy
+[bench 20:07:15] === area security: protected
+[bench 20:07:17] === area graphics: protected
+[bench 20:07:51] === area dx: protected
+[bench 20:08:52] === area latency: protected
+[bench 20:11:55] === area stability: protected
+[bench 20:21:29] === area security: general
+[bench 20:21:31] === area graphics: general
+[bench 20:22:04] === area dx: general
+[bench 20:23:02] === area latency: general
+[bench 20:26:06] === area stability: general
+[bench 20:35:17] === area update
+[bench 20:35:19] wrote evidence/M7/run-20261202/results.json and evidence/M7/run-20261202/report.md
+EXIT=0

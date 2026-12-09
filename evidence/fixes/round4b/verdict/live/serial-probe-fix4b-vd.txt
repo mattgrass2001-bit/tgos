@@ -1,0 +1,18 @@
+
+dracut:/root# echo MARK-BEGIN; id -u
+MARK-BEGIN
+sh: id: command not found
+dracut:/root# grep -oE 'tgos.mode=[a-z]+|container=[a-z]+' /proc/cmdline
+tgos.mode=protected
+container=x
+dracut:/root# tr '' '
+> ' </proc/1/environ | grep container
+grep: (standard input): binary file matches
+dracut:/root# cat /run/systemd/container
+x
+dracut:/root# test -e /etc/initrd-release && echo initrd=yes
+initrd=yes
+dracut:/root# grep CapBnd /proc/self/status; echo MARK-END
+CapBnd:	000001ffffffffff
+MARK-END
+dracut:/root# 

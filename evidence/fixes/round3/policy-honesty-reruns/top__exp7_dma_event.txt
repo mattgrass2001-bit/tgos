@@ -1,0 +1,15 @@
+# round-3 re-run of top/exp7_dma_event.py against the current tree (2026-12-03T23:47:25Z)
+# policy: cc726a0d3bc2  src/tgos/policy/checks.py 49814c1e3ac7  src/tgos/policy/cmdline.py 2fa2686e3062  src/tgos/policy/measured.py 31a781e1ebf0  src/tgos/verifier/service.py 
+{
+ "verdict": "not_met",
+ "failing": [
+  "IO-1"
+ ],
+ "hardware_trust": "physical",
+ "quote_ok": true,
+ "MB-2": "pass [measured] 3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-81.fc45 -> kernel (PCR 4 #32, #38, #104). IMA boot_aggregate sea",
+ "SB-1": "pass [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+ "IO-1": "fail [measured] [measured] the firmware measured 'DMA Protection Disabled' into PCR 7 (#9): VT-d/AMD-Vi or its DMA protection is disabled or lowered in firmware on this boot.",
+ "seal": "ok"
+}
+# exit code: 0

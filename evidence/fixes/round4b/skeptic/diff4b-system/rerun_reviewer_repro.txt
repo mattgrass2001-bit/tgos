@@ -1,0 +1,15 @@
+# 2026-12-08T04:14:06Z Python 3.15.2, load 0.01 0.02 0.00, 20 CPUs
+# private copy identical to /srv/tgos-lab/repo (src, tests, data) at 2026-12-08T04:14:07Z
+## pre-r4b: checks.py 82b6fc4085bc cmdline.py 00153efcf24a service.py 905b9d375047
+  N=  2,000 cmdline~  0.0 MiB  whole evidence body   0.2 MiB  pre-scan=PASS  appraise     0.01 s  MB-2=fail verdict=not_met
+  N=  8,000 cmdline~  0.1 MiB  whole evidence body   0.4 MiB  pre-scan=PASS  appraise     0.05 s  MB-2=fail verdict=not_met
+  N= 20,000 cmdline~  0.3 MiB  whole evidence body   0.9 MiB  pre-scan=PASS  appraise     0.12 s  MB-2=fail verdict=not_met
+  N= 40,000 cmdline~  0.6 MiB  whole evidence body   1.7 MiB  pre-scan=PASS  appraise     0.24 s  MB-2=fail verdict=not_met
+  non-protected line, N=20,000: appraise 13.91 s, verdict not_met
+## current: checks.py b518486be169 cmdline.py 1bc2448f9870 service.py a92adc3fb6a1
+  N=  2,000 cmdline~  0.0 MiB  whole evidence body   0.2 MiB  pre-scan=PASS  appraise     0.24 s  MB-2=fail verdict=not_met
+  N=  8,000 cmdline~  0.1 MiB  whole evidence body   0.4 MiB  pre-scan=PASS  appraise     4.38 s  MB-2=fail verdict=not_met
+  N= 20,000 cmdline~  0.3 MiB  whole evidence body   0.9 MiB  pre-scan=PASS  appraise    27.94 s  MB-2=fail verdict=not_met
+  N= 40,000 cmdline~  0.6 MiB  whole evidence body   1.7 MiB  pre-scan=PASS  appraise   117.99 s  MB-2=fail verdict=not_met
+  non-protected line, N=20,000: appraise 42.38 s, verdict not_met
+# private copy identical to /srv/tgos-lab/repo (src, tests, data) at 2026-12-08T04:17:39Z

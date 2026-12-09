@@ -1,0 +1,89 @@
+# mutation runs on /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569 (each: one fix reverted in a copy of src/, then its test)
+UNMUTATED PASS rc=0 tests/test_dashboard_helper.py::test_attest_success_records_state :: 1 passed in 0.38s
+UNMUTATED PASS rc=0 tests/test_dashboard_helper.py::test_interpret_attest :: 1 passed in 0.18s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_a_malformed_pinned_key_is_refused_before_any_tpm_work :: 1 passed in 0.57s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_a_malformed_self_signed_answer_is_refused_not_printed :: 1 passed in 0.60s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_a_session_cannot_be_burnt_by_a_party_that_only_knows_its_id :: 1 passed in 1.42s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_bounded_server_refuses_beyond_its_thread_cap :: 1 passed in 1.18s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_concurrency_cap_answers_503_and_bounds_threads :: 1 passed in 2.15s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_dashboard_never_uses_an_unpinned_result :: 1 passed in 0.58s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_dashboard_offers_attestation_only_with_a_pinned_key_and_an_allowed_transport :: 1 passed in 0.61s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_enforcing_verifier_meets_a_sealed_protected_boot_and_rejects_a_foreign_signer :: 1 passed in 0.81s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_evidence_format_errors_name_the_field :: 1 passed in 0.57s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_mb3_is_never_silently_absent :: 1 passed in 0.77s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_plain_http_to_a_non_loopback_verifier_is_refused_unless_allowed :: 1 passed in 0.61s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_platform_fields_from_the_attester_are_labelled_in_the_signed_result :: 1 passed in 0.77s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_request_deadline_disconnects_a_trickling_client :: 1 passed in 1.57s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_status_shows_authentication_and_the_boot_of_the_saved_result :: 1 passed in 1.28s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_tgos_verifier_cli_enforces_the_qualified_signer_by_default :: 1 passed in 0.65s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_unpinned_attest_is_never_authoritative :: 1 passed in 1.19s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_verifier_redirects_are_not_followed :: 1 passed in 1.09s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote :: 4 passed in 0.60s
+UNMUTATED PASS rc=0 tests/test_protocol_hardening.py::test_verify_result_checks_challenge_ak_name_and_ek_pseudonym :: 1 passed in 0.75s
+MUTANT test FAILS (fix is load-bearing): verifier-10 session burn: consume the session before the activation-token check
+    tests/test_protocol_hardening.py::test_a_session_cannot_be_burnt_by_a_party_that_only_knows_its_id
+    08a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:295: AssertionError: ('wrong format', 400, {'error': 'unknown, expired or already used session'}) | 1 failed in 1.05s
+MUTANT test FAILS (fix is load-bearing): verifier-10 concurrency cap: no slot per connection
+    tests/test_protocol_hardening.py::test_concurrency_cap_answers_503_and_bounds_threads
+    /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:362: assert False | 1 failed in 10.86s
+MUTANT test FAILS (fix is load-bearing): verifier-10 request deadline: plain per-operation socket timeout only
+    tests/test_protocol_hardening.py::test_request_deadline_disconnects_a_trickling_client
+    /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:395: AssertionError: None | 1 failed in 6.86s
+MUTANT test FAILS (fix is load-bearing): verifier-10 hard thread cap in the bounded server removed
+    tests/test_protocol_hardening.py::test_bounded_server_refuses_beyond_its_thread_cap
+    nt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:332: TimeoutError: timed out | 1 failed in 10.41s
+MUTANT test FAILS (fix is load-bearing): verifier-5 MB-3 only when /proc/cmdline and a measured cmdline exist (round-2 condition)
+    tests/test_protocol_hardening.py::test_mb3_is_never_silently_absent
+    s/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:231: AssertionError: no /proc/cmdline | 1 failed in 0.47s
+MUTANT test FAILS (fix is load-bearing): verifier-5 platform fields not labelled attester-reported
+    tests/test_protocol_hardening.py::test_platform_fields_from_the_attester_are_labelled_in_the_signed_result
+    4b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:248: AssertionError: assert {'virtualizat...ter-reported'} == {'virtualizat...ter-reported'} | 1 failed in 0.45s
+MUTANT test FAILS (fix is load-bearing): verifier-6 qualifiedSigner not passed to verify_quote in enforce mode
+    tests/test_protocol_hardening.py::test_enforcing_verifier_meets_a_sealed_protected_boot_and_rejects_a_foreign_signer
+    laude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:165: AssertionError: assert ('met_on_virtual_tpm' == 'not_met' | 1 failed in 0.64s
+MUTANT test FAILS (fix is load-bearing): verifier-6 verify_quote ignores a qualifiedSigner mismatch
+    tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote
+    /user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:149: AssertionError: assert (not True) | 1 failed in 0.38s
+MUTANT test FAILS (fix is load-bearing): verifier-6 `tgos verifier` defaults to report
+    tests/test_protocol_hardening.py::test_tgos_verifier_cli_enforces_the_qualified_signer_by_default
+    ta/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:208: AssertionError: assert ('report' == 'enforce' | 1 failed in 0.40s
+MUTANT test FAILS (fix is load-bearing): verifier-4/agent-7 unpinned `tgos attest` exits with the verdict code
+    tests/test_protocol_hardening.py::test_unpinned_attest_is_never_authoritative
+    sers/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:459: AssertionError: assert 3 == 5 | 1 failed in 0.98s
+MUTANT test FAILS (fix is load-bearing): agent-10 latest.json without boot_id
+    tests/test_protocol_hardening.py::test_unpinned_attest_is_never_authoritative
+    workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:464: AssertionError: assert (None == 'e0ece4d5-7bfb-490d-904b-531794ec3497') | 1 failed in 0.95s
+MUTANT test FAILS (fix is load-bearing): agent-10 status cannot tell an earlier boot
+    tests/test_protocol_hardening.py::test_status_shows_authentication_and_the_boot_of_the_saved_result
+    mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:497: assert (True is False) | 1 failed in 0.91s
+MUTANT test FAILS (fix is load-bearing): verifier-4 plain http:// to a non-loopback verifier accepted
+    tests/test_protocol_hardening.py::test_plain_http_to_a_non_loopback_verifier_is_refused_unless_allowed
+    /c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:511: RuntimeError: TPM touched | 1 failed in 0.35s
+MUTANT test FAILS (fix is load-bearing): verifier-4 a self-signed malformed answer is saved and printed
+    tests/test_protocol_hardening.py::test_a_malformed_self_signed_answer_is_refused_not_printed
+    /tmp/tgos-mut-80nh7cbp/src/tgos/cli.py:135: KeyError: 'checks' | 1 failed in 0.37s
+MUTANT test FAILS (fix is load-bearing): verifier-4 malformed pinned key accepted
+    tests/test_protocol_hardening.py::test_a_malformed_pinned_key_is_refused_before_any_tpm_work
+    /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:564: Failed: TPM touched | 1 failed in 0.41s
+MUTANT test FAILS (fix is load-bearing): verifier-4 redirects followed (urllib default opener)
+    tests/test_protocol_hardening.py::test_verifier_redirects_are_not_followed
+    s/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:595: Failed: DID NOT RAISE AgentError | 1 failed in 0.34s
+MUTANT test FAILS (fix is load-bearing): verifier-4 dashboard uses an unpinned result
+    tests/test_protocol_hardening.py::test_dashboard_never_uses_an_unpinned_result
+    /user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:615: AssertionError: assert (not True) | 1 failed in 0.36s
+MUTANT test FAILS (fix is load-bearing): verifier-4 dashboard offers attestation without a pinned key
+    tests/test_protocol_hardening.py::test_dashboard_offers_attestation_only_with_a_pinned_key_and_an_allowed_transport
+    s/test_protocol_hardening.py:634: AssertionError: assert 'VERIFIER_PUBLIC_KEY' in 'Attest this machine to https://v.example (configured in /etc/tgos/attestation.conf; results authenticated with the pinned verifier key).' | 1 failed in 0.36s
+MUTANT test FAILS (fix is load-bearing): verifier-4 dashboard helper counts an unpinned run as success
+    tests/test_dashboard_helper.py::test_attest_success_records_state
+    /Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_dashboard_helper.py:140: AssertionError: assert 0 == 5 | 1 failed in 0.20s
+MUTANT test FAILS (fix is load-bearing): verifier-4 dashboard pkexec path accepts an unauthenticated result
+    tests/test_dashboard_helper.py::test_interpret_attest
+    rs/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_dashboard_helper.py:226: AssertionError: assert (not True) | 1 failed in 0.14s
+MUTANT test FAILS (fix is load-bearing): verifier-9 verify-result ignores --challenge
+    tests/test_protocol_hardening.py::test_verify_result_checks_challenge_ak_name_and_ek_pseudonym
+    /Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/test_protocol_hardening.py:663: AssertionError: --challenge | 1 failed in 0.48s
+MUTANT test FAILS (fix is load-bearing): verifier-10 evidence format: missing quote raises KeyError, not a field-named refusal
+    tests/test_protocol_hardening.py::test_evidence_format_errors_name_the_field
+    /tmp/tgos-mut-mwqix7ch/src/tgos/evidence.py:136: KeyError: 'quote' | 1 failed in 0.38s
+# overall: every mutant caught, unmutated tree green

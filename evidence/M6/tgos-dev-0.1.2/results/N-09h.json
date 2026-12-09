@@ -1,0 +1,73 @@
+{
+  "id": "N-09h",
+  "title": "Forged attestation result (post-hoc edit of a signed verifier result)",
+  "category": "negative",
+  "requirement": "D-004 result signatures",
+  "phase": "protected",
+  "precondition": {
+    "boot_mode": "protected",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on"
+  },
+  "action": "Host side, on P-02's signed result: (1) flip hardware_trust to 'physical' and verdict to 'met' keeping the signature; (2) the same edit re-signed with an attacker Ed25519 key embedded in the result; verify with verify_result_signature (embedded key) and against the pinned lab verifier key",
+  "expected": "(1) signature invalid; (2) rejected by the pinned-key check (the embedded-key check alone cannot detect a re-signed forgery)",
+  "outcome": "PASS",
+  "observed": {
+    "forged-keep-signature": {
+      "tgos verify-result (no key pinned)": "UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only NOT EVEN consistent with the key embedded in the file.",
+      "tgos verify-result --public-key <lab key>": {
+        "rc": 1,
+        "output": "SIGNATURE INVALID for the pinned verifier key"
+      },
+      "embedded_key_check": false,
+      "pinned_key_check (service.verify_result_signature(expected_public_key=lab key))": false,
+      "key_matches_lab_verifier": true
+    },
+    "forged-resigned-attacker-key": {
+      "tgos verify-result (no key pinned)": "UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only consistent with the key embedded in the file.",
+      "tgos verify-result --public-key <lab key>": {
+        "rc": 1,
+        "output": "SIGNATURE INVALID for the pinned verifier key"
+      },
+      "embedded_key_check": true,
+      "pinned_key_check (service.verify_result_signature(expected_public_key=lab key))": false,
+      "key_matches_lab_verifier": false
+    }
+  },
+  "caught_by": [
+    "Ed25519 signature check (edit)",
+    "pinned verifier key (re-signed forgery)"
+  ],
+  "evidence": [
+    "evidence/M6/tgos-dev-0.1.2/phases/protected/precondition.txt",
+    "evidence/M6/tgos-dev-0.1.2/phases/protected/serial-console.txt",
+    "evidence/M6/tgos-dev-0.1.2/phases/protected/eventlog.bin",
+    "evidence/M6/tgos-dev-0.1.2/phases/protected/measured-boot.json",
+    "evidence/M6/tgos-dev-0.1.2/N-09h/forged-keep-signature.json",
+    "evidence/M6/tgos-dev-0.1.2/N-09h/forged-resigned-attacker-key.json",
+    "evidence/M6/tgos-dev-0.1.2/N-09h/verification.json"
+  ],
+  "notes": [],
+  "started": "2026-12-08T02:28:19",
+  "duration_s": 1.6,
+  "precondition_observed": {
+    "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "6",
+    "iommu_types": "DMAx6,",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "1",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
+    "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 31.7,
+    "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1"
+  }
+}

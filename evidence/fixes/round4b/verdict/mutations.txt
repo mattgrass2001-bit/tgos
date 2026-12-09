@@ -1,0 +1,95 @@
+# 2026-12-08T00:14:42Z mutation check on the private copy /srv/tgos-lab/r4b-verdict/tree
+# unmutated: 185 passed in 0.89s | 218 passed in 2.06s | 119 passed in 0.51s
+P-V16     P-MUT    KILLED   K-9 does not require dmesg_restrict :: 1 failed, 402 passed in 3.08s
+            tests/test_verdict_r4b.py::test_p_mut_v16_k9_requires_dmesg_restrict_apart_from_drift
+P-V23     P-MUT    KILLED   MB-2/K-1 ignore measured.boot_problem_remediation() :: 5 failed, 398 passed in 3.06s
+            tests/test_verdict_r4b.py::test_ff3_6_mb2_does_not_frame_firmware_applications_before_shim_as_post_boot_extension[setup/boot-menu application (UiApp) before 'Calling']
+            tests/test_verdict_r4b.py::test_ff3_6_mb2_does_not_frame_firmware_applications_before_shim_as_post_boot_extension[boot option that ran and returned, then TGOS]
+P-V24     P-MUT    KILLED   K-6 without a measured command line passes instead of UNKNOWN :: 1 failed, 402 passed in 3.10s
+            tests/test_verdict_r4b.py::test_p_mut_v24_k6_is_unknown_without_a_measured_command_line
+P-V29     P-MUT    KILLED   hardening file need not report the lock active :: 7 failed, 396 passed in 3.09s
+            tests/test_verdict_r4b.py::test_dv_r05_no_pm2_fact_of_any_json_type_crashes_or_passes_by_junk[remote]
+            tests/test_verdict_r4b.py::test_dv_r05_no_pm2_fact_of_any_json_type_crashes_or_passes_by_junk[local]
+M-R02a    DV-R02   KILLED   initcall_blacklist findings count in K-6 on protected lines only :: 16 failed, 202 passed in 2.15s
+            tests/test_verdict_r4b.py::test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker[initcall_blacklist=kexec_core_sysctl_init]
+            tests/test_verdict_r4b.py::test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker[initcall-blacklist=kexec_core_sysctl_init]
+M-R02b    DV-R02   KILLED   only initcalls known as security-relevant count in K-6 off protected lines :: 2 failed, 216 passed in 2.18s
+            tests/test_verdict_r4b.py::test_dv_r02_security_relevant_and_unknown_initcalls_count_on_every_line[some_unknown_driver_init]
+            tests/test_verdict_r4b.py::test_dv_r02_holds_whatever_the_boot_path_interface_provides
+M-R02c    DV-R02   KILLED   K-4 ignores the blacklisted registration of kexec_load_disabled :: 5 failed, 213 passed in 2.38s
+            tests/test_verdict_r4b.py::test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker[initcall_blacklist=kexec_core_sysctl_init]
+            tests/test_verdict_r4b.py::test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker[initcall-blacklist=kexec_core_sysctl_init]
+M-R02d    DV-R02   KILLED   IO-1 ignores words that keep the IOMMU from starting :: 3 failed, 215 passed in 2.22s
+            tests/test_verdict_r4b.py::test_dv_r02_io1_fails_when_the_line_keeps_the_iommu_from_starting[initcall_blacklist=pci_iommu_init-skips pci_iommu_init]
+            tests/test_verdict_r4b.py::test_dv_r02_io1_fails_when_the_line_keeps_the_iommu_from_starting[acpi=off-starts no IOMMU]
+M-R04a    DV-R04   KILLED   PID 1 option words not judged :: 16 failed, 202 passed in 2.13s
+            tests/test_verdict_r4b.py::test_dv_r04_pid1_words_on_the_genuine_protected_line_are_not_met[--unit x]
+            tests/test_verdict_r4b.py::test_dv_r04_pid1_words_on_the_genuine_protected_line_are_not_met[--confirm-spawn]
+M-R04b    DV-R04   KILLED   only '--' words, not '-x', are option words :: 1 failed, 217 passed in 1.98s
+            tests/test_verdict_r4b.py::test_dv_r04_every_option_word_for_pid1_counts_on_a_protected_line[-x]
+M-R04c    DV-R04   KILLED   init environment words ($container ...) not judged :: 5 failed, 213 passed in 2.00s
+            tests/test_verdict_r4b.py::test_dv_r04_pid1_words_on_the_genuine_protected_line_are_not_met[container=x]
+            tests/test_verdict_r4b.py::test_dv_r04_init_environment_words_that_steer_systemd_count_on_a_protected_line[container=x]
+M-R04b1   DV-R04b  KILLED   mitigations= compared by exact value again :: 3 failed, 215 passed in 2.05s
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[mitigations=off,]
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[mitigations=offline]
+M-R04b2   DV-R04b  KILLED   attack-vector opt-outs ignored :: 4 failed, 214 passed in 2.04s
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[mitigations=auto,no_user_kernel]
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[mitigations=auto,nosmt,no_guest_host,no_guest_guest]
+M-R04b3   DV-R04b  KILLED   per-mitigation =off switches ignored :: 15 failed, 203 passed in 1.97s
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[spectre_bhi=off]
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[l1tf=off]
+M-R04b4   DV-R04b  KILLED   nopti / nospectre_* / nospec_store_bypass_disable ignored :: 2 failed, 216 passed in 1.97s
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[nospectre_v1]
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[nopti=1]
+M-R04b5   DV-R04b  KILLED   values the kernel itself reports as (partly) vulnerable ignored :: 8 failed, 210 passed in 1.95s
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[spectre_v2=retpoline,lfence]
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[spectre_v2=retpoline,amd]
+M-R04b6   DV-R04b  KILLED   noefi ignored :: 2 failed, 216 passed in 2.02s
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[noefi]
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_on_the_genuine_protected_line_are_not_met[noefi]
+M-R04b7   DV-R04b  KILLED   norandmaps / randomize_va_space ignored in K-6 :: 7 failed, 211 passed in 2.00s
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[norandmaps]
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[norandmaps=0]
+M-R04b8   DV-R04b  KILLED   K-6 judges only the last value of a parameter :: 7 failed, 211 passed in 2.02s
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_on_the_genuine_protected_line_are_not_met[rodata=off rodata=x]
+            tests/test_verdict_r4b.py::test_dv_r04b_a_later_value_the_parser_rejects_does_not_hide_an_earlier_one[rodata=off rodata=x-rodata=off]
+M-R04b9   DV-R04b  KILLED   efi=no_disable_early_pci_dma,disable_early_pci_dma read by list order :: 2 failed, 216 passed in 1.96s
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_on_the_genuine_protected_line_are_not_met[efi=no_disable_early_pci_dma,disable_early_pci_dma]
+            tests/test_verdict_r4b.py::test_dv_r04b_a_later_value_the_parser_rejects_does_not_hide_an_earlier_one[efi=no_disable_early_pci_dma,disable_early_pci_dma-efi=no_disable_early_pci_dma,disable_early_pci_dma]
+M-R04b10  DV-R04b  KILLED   interrupt remapping switches ignored :: 3 failed, 215 passed in 2.03s
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[nointremap]
+            tests/test_verdict_r4b.py::test_dv_r04b_equivalents_count_on_every_line[intremap=off]
+M-R04b11  DV-R04b  KILLED   K-8 passes with measured user-space ASLR switches :: 1 failed, 217 passed in 1.95s
+            tests/test_verdict_r4b.py::test_dv_r04b_k8_reports_measured_user_space_aslr_switches
+M-R05a    DV-R05   KILLED   unhashable holder pid reaches the set :: 7 failed, 211 passed in 2.02s
+            tests/test_verdict_r4b.py::test_dv_r05_malformed_holder_records_give_a_result[hard0-live0-fail-467:plymouthd]
+            tests/test_verdict_r4b.py::test_dv_r05_malformed_holder_records_give_a_result[hard1-live1-fail-?:plymouthd (malformed holder record)]
+M-R05b    DV-R05   KILLED   a malformed recorded holder is ignored :: 4 failed, 214 passed in 1.96s
+            tests/test_verdict_r4b.py::test_dv_r05_malformed_holder_records_give_a_result[hard5-live5-unknown-a malformed holder record]
+            tests/test_verdict_r4b.py::test_dv_r05_malformed_holder_records_give_a_result[hard6-live6-unknown-a malformed holder record]
+M-R05c    DV-R05   KILLED   an unreadable taint mask counts as clear :: 3 failed, 215 passed in 2.08s
+            tests/test_verdict_r4b.py::test_dv_r05_an_unreadable_running_state_fails_its_check[tainted-0-K-2]
+            tests/test_verdict_r4b.py::test_dv_r05_an_unreadable_running_state_fails_its_check[tainted-junk3-K-2]
+M-R05d    DV-R05   KILLED   a unit record without mask_files passes :: 2 failed, 216 passed in 2.02s
+            tests/test_verdict_r4b.py::test_dv_r05_no_pm2_fact_of_any_json_type_crashes_or_passes_by_junk[remote]
+            tests/test_verdict_r4b.py::test_dv_r05_no_pm2_fact_of_any_json_type_crashes_or_passes_by_junk[local]
+M-R05e    DV-R05   KILLED   a deeply nested result file aborts the collector :: 1 failed, 217 passed in 2.01s
+            tests/test_verdict_r4b.py::test_dv_r05_deeply_nested_result_files_do_not_abort_tgos_status
+M-R08a    DV-R08   KILLED   iGPU exemption also on force_isolation lines of Linux 7.3 :: 6 failed, 331 passed in 2.30s
+            tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[7.3.5-ogc3.1.fc45.x86_64-False-local]
+            tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[7.3.5-ogc3.1.fc45.x86_64-False-remote]
+M-R08b    DV-R08   KILLED   no iGPU exemption on force_isolation lines of Linux 7.4+ (honest AMD APUs fail) :: 6 failed, 331 passed in 2.32s
+            tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[7.4.0-200.fc45.x86_64-True-local]
+            tests/test_verdict_r4b.py::test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel[7.4.0-200.fc45.x86_64-True-remote]
+M-MM      P-MM     KILLED   the second PCR 4 application is called GRUB :: 1 failed, 217 passed in 1.96s
+            tests/test_verdict_r4b.py::test_p_mm_a_mokmanager_boot_names_grub_and_mokmanager_in_their_places
+M-FF6     FF3-6    KILLED   MB-2 frames every unaccepted boot path as post-boot extension :: 4 failed, 214 passed in 1.94s
+            tests/test_verdict_r4b.py::test_ff3_6_mb2_does_not_frame_firmware_applications_before_shim_as_post_boot_extension[setup/boot-menu application (UiApp) before 'Calling']
+            tests/test_verdict_r4b.py::test_ff3_6_mb2_does_not_frame_firmware_applications_before_shim_as_post_boot_extension[boot option that ran and returned, then TGOS]
+M-FF8     FF3-8    KILLED   SB-2 does not mention SPDM device authorities :: 2 failed, 216 passed in 1.98s
+            tests/test_verdict_r4b.py::test_ff3_8_sb2_warns_about_spdm_device_authorities_and_the_verdict_stays
+            tests/test_verdict_r4b.py::test_ff3_8_sb2_discloses_them_even_if_the_warning_function_is_missing_or_fails
+M-R01     DV-R01   KILLED   PM-2 claims every measured value is in force :: 1 failed, 217 passed in 2.01s
+            tests/test_verdict_r4b.py::test_dv_r01_pm2_pass_says_as_measured_and_points_to_k9
+# survivors/anchor problems: 0

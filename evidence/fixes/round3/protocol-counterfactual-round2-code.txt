@@ -1,0 +1,60 @@
+# counterfactual 1: the round-3 regression tests (tests/test_protocol_hardening.py) run against the ROUND-2 code (copy of src/ taken before any round-3 edit of mine: scratchpad/r3/baseline/src), 2026-12-04T00:02:38Z
+tests/test_protocol_hardening.py:131: AttributeError: module 'tgos.tpm.structures' has no attribute 'ak_qualified_name_under_ek'
+tests/test_protocol_hardening.py:131: AttributeError: module 'tgos.tpm.structures' has no attribute 'ak_qualified_name_under_ek'
+tests/test_protocol_hardening.py:131: AttributeError: module 'tgos.tpm.structures' has no attribute 'ak_qualified_name_under_ek'
+tests/test_protocol_hardening.py:131: AttributeError: module 'tgos.tpm.structures' has no attribute 'ak_qualified_name_under_ek'
+tests/test_protocol_hardening.py:146: AttributeError: module 'tgos.tpm.structures' has no attribute 'ak_qualified_name_under_ek'
+tests/test_protocol_hardening.py:146: AttributeError: module 'tgos.tpm.structures' has no attribute 'ak_qualified_name_under_ek'
+tests/test_protocol_hardening.py:146: AttributeError: module 'tgos.tpm.structures' has no attribute 'ak_qualified_name_under_ek'
+tests/test_protocol_hardening.py:146: AttributeError: module 'tgos.tpm.structures' has no attribute 'ak_qualified_name_under_ek'
+tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'qualified_signer'
+tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'qualified_signer'
+tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'qualified_signer'
+tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'qualified_signer'
+tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'qualified_signer'
+tests/test_protocol_hardening.py:204: AttributeError: 'Verifier' object has no attribute 'qualified_signer'
+tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'qualified_signer'
+tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'qualified_signer'
+tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'qualified_signer'
+tests/test_protocol_hardening.py:353: TypeError: Verifier.__init__() got an unexpected keyword argument 'max_connections'
+tests/test_protocol_hardening.py:376: TypeError: Verifier.__init__() got an unexpected keyword argument 'max_connections'
+tests/test_protocol_hardening.py:400: TypeError: Verifier.__init__() got an unexpected keyword argument 'max_connections'
+tests/test_protocol_hardening.py:507: RuntimeError: TPM touched
+round2:src/tgos/cli.py:91: KeyError: 'checks'
+tests/test_protocol_hardening.py:560: Failed: TPM touched
+tests/test_protocol_hardening.py:591: Failed: DID NOT RAISE AgentError
+tests/test_protocol_hardening.py:611: AssertionError: assert (not True)
+tests/test_protocol_hardening.py:630: AssertionError: assert 'VERIFIER_PUBLIC_KEY' in 'Attest this machine to https://v.example (configured in /etc/tgos/attestation.conf).'
+tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'qualified_signer'
+round2:src/tgos/evidence.py:72: KeyError: 'quote'
+FAILED tests/test_protocol_hardening.py::test_qualified_name_matches_the_genuine_vtpm_quotes[fc45-generic]
+FAILED tests/test_protocol_hardening.py::test_qualified_name_matches_the_genuine_vtpm_quotes[fc45-uki]
+FAILED tests/test_protocol_hardening.py::test_qualified_name_matches_the_genuine_vtpm_quotes[tgos-dev-general]
+FAILED tests/test_protocol_hardening.py::test_qualified_name_matches_the_genuine_vtpm_quotes[tgos-dev-protected]
+FAILED tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote[fc45-generic]
+FAILED tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote[fc45-uki]
+FAILED tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote[tgos-dev-general]
+FAILED tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote[tgos-dev-protected]
+FAILED tests/test_protocol_hardening.py::test_enforcing_verifier_meets_a_sealed_protected_boot_and_rejects_a_foreign_signer
+FAILED tests/test_protocol_hardening.py::test_genuine_vectors_keep_their_verdicts_with_the_qualified_signer_enforced[fc45-generic]
+FAILED tests/test_protocol_hardening.py::test_genuine_vectors_keep_their_verdicts_with_the_qualified_signer_enforced[fc45-uki]
+FAILED tests/test_protocol_hardening.py::test_genuine_vectors_keep_their_verdicts_with_the_qualified_signer_enforced[tgos-dev-general]
+FAILED tests/test_protocol_hardening.py::test_genuine_vectors_keep_their_verdicts_with_the_qualified_signer_enforced[tgos-dev-protected]
+FAILED tests/test_protocol_hardening.py::test_tgos_verifier_cli_enforces_the_qualified_signer_by_default
+FAILED tests/test_protocol_hardening.py::test_mb3_is_never_silently_absent - ...
+FAILED tests/test_protocol_hardening.py::test_platform_fields_from_the_attester_are_labelled_in_the_signed_result
+FAILED tests/test_protocol_hardening.py::test_old_agent_evidence_still_gets_a_signed_result
+FAILED tests/test_protocol_hardening.py::test_concurrency_cap_answers_503_and_bounds_threads
+FAILED tests/test_protocol_hardening.py::test_request_deadline_disconnects_a_trickling_client
+FAILED tests/test_protocol_hardening.py::test_bounded_server_refuses_beyond_its_thread_cap
+FAILED tests/test_protocol_hardening.py::test_plain_http_to_a_non_loopback_verifier_is_refused_unless_allowed
+FAILED tests/test_protocol_hardening.py::test_a_malformed_self_signed_answer_is_refused_not_printed
+FAILED tests/test_protocol_hardening.py::test_a_malformed_pinned_key_is_refused_before_any_tpm_work
+FAILED tests/test_protocol_hardening.py::test_verifier_redirects_are_not_followed
+FAILED tests/test_protocol_hardening.py::test_dashboard_never_uses_an_unpinned_result
+FAILED tests/test_protocol_hardening.py::test_dashboard_offers_attestation_only_with_a_pinned_key_and_an_allowed_transport
+FAILED tests/test_protocol_hardening.py::test_verify_result_checks_challenge_ak_name_and_ek_pseudonym
+FAILED tests/test_protocol_hardening.py::test_evidence_format_errors_name_the_field
+28 failed, 3 errors in 2.94s
+# and the same tests on the round-3 tree:
+31 passed in 7.71s

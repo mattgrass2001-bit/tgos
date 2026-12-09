@@ -1,0 +1,64 @@
+=== REMOTE (real Verifier, genuine tgos-dev-protected vector re-measured; honest TGOS 0.1.2 agent) ===
+
+[A] genuine protected line, honest agent:
+verdict=met_on_virtual_tpm failing=[] unverified=[]
+  K-6: pass [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  PM-2: pass [attester-reported] Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.serv
+  K-9: unknown [runtime] ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameter
+
+[B] protected line + 'sysctl.kernel.yama.ptrace_scope=0' (rpm-ostree kargs --append), honest agent reports ptrace_scope 0:
+verdict=met_on_virtual_tpm failing=[] unverified=[]
+  K-6: pass [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  PM-2: pass [attester-reported] Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.serv
+  K-9: warn [runtime] ptrace_scope=0 (0 lets any same-user process attach to any other). Running values (attester-reported, not TPM-bound): ptrace_scope=0, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot
+
+[C] genuine protected line, ptrace_scope lowered to 0 AFTER boot (same running state as B):
+verdict=not_met failing=['PM-2']
+  K-6: pass [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  PM-2: fail [attester-reported] Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): sysctl.kernel.yama.ptrace_scope: measured 1, running 0 - changed after boot (e.g. `systemctl restart systemd-sysctl` re-applies sysctl.d over it). Attester-reported facts
+  K-9: warn [runtime] ptrace_scope=0 (0 lets any same-user process attach to any other). Running values (attester-reported, not TPM-bound): ptrace_scope=0, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Changed after
+
+[D] protected line + all four TGOS-K-9 sysctls lowered on the measured line: 'sysctl.kernel.yama.ptrace_scope=0 sysctl.kernel.kptr_restrict=0 sysctl.kernel.dmesg_restrict=0 sysctl.kernel.perf_event_paranoid=-1':
+verdict=met_on_virtual_tpm failing=[] unverified=[]
+  K-6: pass [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  PM-2: pass [attester-reported] Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.serv
+  K-9: warn [runtime] ptrace_scope=0 (0 lets any same-user process attach to any other); perf_event_paranoid=-1 (perf events open to unprivileged users); kptr_restrict=0 (kernel pointers not restricted); dmesg_restrict=0 (kernel log open to unprivileged users). Running values (atte
+
+=== LOCAL (`tgos status` path: evaluate() with the PM-2 facts of an honest boot of that line) ===
+
+extra='': verdict=met failing=[]
+  K-6: pass [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  PM-2: pass [runtime] Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-pro
+  K-9: pass [runtime] Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.
+
+extra='sysctl.kernel.yama.ptrace_scope=0 sysctl.kernel.kptr_restrict=0 sysctl.kernel.dmesg_restrict=0 sysctl.kernel.perf_event_paranoid=-1': verdict=met failing=[]
+  K-6: pass [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  PM-2: pass [runtime] Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-pro
+  K-9: warn [runtime] ptrace_scope=0 (0 lets any same-user process attach to any other); perf_event_paranoid=-1 (perf events open to unprivileged users); kptr_restrict=0 (kernel pointers not restricted); dmesg_restrict=0 (kernel log open to unprivileged users). Running values (runt
+
+=== LOCAL, real collector on a fake root + the image's own tgos-protected-sysctl main() ===
+<4>kernel.yama.ptrace_scope: runtime value 0 (set after boot, e.g. by sysctl.d) restored to the measured 1
+<4>kernel.kptr_restrict: runtime value 0 (set after boot, e.g. by sysctl.d) restored to the measured 1
+<4>kernel.dmesg_restrict: runtime value 0 (set after boot, e.g. by sysctl.d) restored to the measured 1
+<4>kernel.perf_event_paranoid: runtime value -1 (set after boot, e.g. by sysctl.d) restored to the measured 2
+<4>kernel.yama.ptrace_scope: runtime value 1 (set after boot, e.g. by sysctl.d) restored to the measured 0
+<4>kernel.kptr_restrict: runtime value 1 (set after boot, e.g. by sysctl.d) restored to the measured 0
+<4>kernel.dmesg_restrict: runtime value 1 (set after boot, e.g. by sysctl.d) restored to the measured 0
+<4>kernel.perf_event_paranoid: runtime value 2 (set after boot, e.g. by sysctl.d) restored to the measured -1
+<6>measured sysctl parameters in force: 10 of 10 (kernel.kexec_load_disabled=1, kernel.yama.ptrace_scope=1, kernel.kptr_restrict=1, kernel.dmesg_restrict=1, kernel.unprivileged_bpf_disabled=1, kernel.perf_event_paranoid=2, kernel.yama.ptrace_scope=0, kernel.kptr_restrict=0, kernel.dmesg_restrict=0, kernel.perf_event_paranoid=-1); /tmp/dv-r01-cwi6dlbx/root/run/sysctl.d/99-tgos-protected.conf: written (6 keys)
+image tgos-protected-sysctl main() rc=0; its drop-in now says:
+  # Written by tgos-protected-sysctl.service on a Protected Gaming Mode boot (/run: this boot only).
+  # The measured sysctl.* kernel parameters of this boot. This file sorts after the distribution's sysctl.d
+  # files, so systemd-sysctl, `sysctl --system` and tuned re-apply these values instead of lowering them.
+  # '-': a value that can no longer be set is logged and skipped instead of failing systemd-sysctl.
+  -kernel.kexec_load_disabled = 1
+  -kernel.unprivileged_bpf_disabled = 1
+  -kernel.yama.ptrace_scope = 0
+  -kernel.kptr_restrict = 0
+  -kernel.dmesg_restrict = 0
+  -kernel.perf_event_paranoid = -1
+tgos status (fake root, re-measured log of that line): verdict=met_on_virtual_tpm failing=[] unverified=[]
+  K-6: pass [measured] None of the known weakening or boot-control parameters that count in the verdict are present.
+  PM-2: pass [runtime] Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-pro
+  K-9: warn [runtime] ptrace_scope=0 (0 lets any same-user process attach to any other); perf_event_paranoid=-1 (perf events open to unprivileged users); kptr_restrict=0 (kernel pointers not restricted); dmesg_restrict=0 (kernel log open to unprivileged users). Running values (runt
+rc=0

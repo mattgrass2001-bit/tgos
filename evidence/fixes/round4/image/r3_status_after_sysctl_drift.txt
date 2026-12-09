@@ -1,0 +1,19 @@
+##### shared repo tree at 2026-12-04 08:42 (all engineers' round-4 work so far)
+[as booted (tgos-protected-sysctl applied the measured values)]
+    runtime: ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0; /run/tgos/protected-sysctl.json result=ok
+    tgos status: exit 3, verdict met_on_virtual_tpm, K-9 pass
+    K-9 detail: Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kerne
+    'dmesg_restrict' or 'ldisc' anywhere in the status output: True
+[after `systemctl restart systemd-sysctl` (sysctl.d: ptrace_scope = 0)]
+    runtime: ptrace_scope=0 dmesg_restrict=1 ldisc_autoload=0; /run/tgos/protected-sysctl.json result=ok
+    tgos status: exit 1, verdict not_met, K-9 warn
+    K-9 detail: ptrace_scope=0 (0 lets any same-user process attach to any other). Running values (runtime): ptrace_scope=0, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Changed 
+    'dmesg_restrict' or 'ldisc' anywhere in the status output: True
+[dmesg_restrict and ldisc_autoload lowered after boot]
+    runtime: ptrace_scope=1 dmesg_restrict=0 ldisc_autoload=1; /run/tgos/protected-sysctl.json result=ok
+    tgos status: exit 1, verdict not_met, K-9 warn
+    K-9 detail: dmesg_restrict=0 (kernel log open to unprivileged users); dev.tty.ldisc_autoload=1 (unprivileged users can make the kernel load TTY line-discipline modules; Protected Gaming Mode sets 0 at boot). Running values (runtime): ptrace_s
+    'dmesg_restrict' or 'ldisc' anywhere in the status output: True
+
+status output identical for 'as booted' vs 'dmesg_restrict/ldisc_autoload lowered': False
+RuntimeState fields: ['chassis_type', 'cpu_flags', 'cpu_vendor', 'dmar_or_ivrs_present', 'dmesg_restrict', 'errors', 'eventlog_present', 'iommu_domain_types', 'iommu_group_devices', 'iommu_groups', 'kernel_release', 'kexec_load_disabled', 'kptr_restrict', 'ldisc_autoload', 'lockdown', 'lsm', 'os_id', 'os_version', 'perf_event_paranoid', 'proc_cmdline', 'protected_enforcement', 'ptrace_scope', 'randomize_va_space', 'secure_boot_efivar', 'selinux', 'setup_mode_efivar', 'sig_enforce', 'sysctl_values', 'tainted', 'tpm_present', 'tpm_version', 'unprivileged_bpf_disabled', 'virtualization']

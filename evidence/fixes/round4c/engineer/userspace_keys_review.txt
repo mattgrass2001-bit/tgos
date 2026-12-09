@@ -1,0 +1,82 @@
+262 keys; K-6 module /mnt/c/Users/user/Claude Code/Trusted Gaming Linux/src/tgos/policy/cmdline.py
+
+COUNTED on the protected entry
+    SYSTEMD_SULOGIN_FORCE, composefs, composefs.digest, emergency, init, mount.usr, mount.usrflags, mount.usrfstype, proc_mem.force_override, rd.break, rd.cmdline, rd.emergency, rd.shell, rd.systemd.mount-extra, rd.systemd.unit, rescue, single, systemd.break, systemd.confirm_spawn, systemd.crash_action, systemd.crash_chvt, systemd.crash_reboot, systemd.crash_shell, systemd.debug_shell, systemd.default_debug_tty, systemd.mask, systemd.mount-extra, systemd.pull, systemd.pull.failure_action, systemd.pull.success_action, systemd.run, systemd.run_failure_action, systemd.run_success_action, systemd.service_watchdogs, systemd.set_credential, systemd.set_credential_binary, systemd.setenv, systemd.unit, systemd.wants
+
+NOT COUNTED: finding, unlocking, checking and mounting the installed disks: honest entries need these words (rd.luks.uuid=, rd.lvm.lv=); /usr comes from the ostree deployment, not from /etc/fstab, and none of them mounts over it (systemd.mount-extra= does, and counts)
+    boot, dont_del_part_nodes, fsck.mode, fsck.repair, fstab, luks, luks.crypttab, luks.data, luks.key, luks.name, luks.options, luks.uuid, noddfmd, nodmraid, noiswmd, quotacheck.mode, rd.auto, rd.fstab, rd.hostonly, rd.luks, rd.luks.allow-discards, rd.luks.key.tout, rd.luks.name, rd.luks.partuuid, rd.luks.serial, rd.luks.timeout, rd.luks.uuid, rd.lunmask, rd.lvm, rd.lvm.conf, rd.lvm.lv, rd.lvm.vg, rd.md, rd.md.conf, rd.md.ddf, rd.md.imsm, rd.md.uuid, rd.md.waitclean, rd.retry, rd.systemd.swap-extra, rd.timeout, rd_MD_UUID, rd_NO_MD, rd_NO_MDADMCONF, rd_NO_MDDDF, rd_NO_MDIMSM, systemd.default_device_timeout_sec, systemd.swap-extra, udev.blockdev-read-only, udev.blockdev_read_only, udev.children_max, udev.event_timeout, udev.exec_delay, udev.timeout_signal
+
+NOT COUNTED: messages, logs, splash screen and core files: no unit is added, skipped or changed
+    TERM, debug, loglevel, plymouth.enable, quiet, rd.debug, rd.info, rd.memdebug, rd.udev.debug, rd.udev.info, rd.udev.log-priority, rd.udev.log_level, rdnetdebug, rdudevdebug, rdudevinfo, systemd.default_standard_error, systemd.default_standard_output, systemd.dump_core, systemd.early_core_pattern, systemd.journald, systemd.journald.forward_to_console, systemd.journald.forward_to_kmsg, systemd.journald.forward_to_syslog, systemd.journald.forward_to_wall, systemd.journald.max_level_console, systemd.journald.max_level_kmsg, systemd.journald.max_level_socket, systemd.journald.max_level_store, systemd.journald.max_level_syslog, systemd.journald.max_level_wall, systemd.log_color, systemd.log_level, systemd.log_location, systemd.log_ratelimit_kmsg, systemd.log_target, systemd.log_tid, systemd.log_time, systemd.show_status, systemd.status_unit_format, udev.log_level, udev.log_priority, udev.trace
+
+NOT COUNTED: settings of the running system that no enforcement unit depends on
+    locale.LANG, locale.LANGUAGE, locale.LC_ADDRESS, locale.LC_COLLATE, locale.LC_CTYPE, locale.LC_IDENTIFICATION, locale.LC_MEASUREMENT, locale.LC_MESSAGES, locale.LC_MONETARY, locale.LC_NAME, locale.LC_NUMERIC, locale.LC_PAPER, locale.LC_TELEPHONE, locale.LC_TIME, systemd.battery-check, systemd.battery_check, systemd.clock_usec, systemd.cpu_affinity, systemd.firstboot, systemd.hostname, systemd.machine_id, systemd.minimum_uptime_sec, systemd.restore_state, systemd.tty.columns., systemd.tty.rows., systemd.tty.term., systemd.tty.term.console, vconsole.font, vconsole.font.map, vconsole.font.unimap, vconsole.font_map, vconsole.font_scale, vconsole.font_unimap, vconsole.keymap, vconsole.keymap.toggle, vconsole.keymap_toggle
+
+NOT COUNTED: names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line
+    androidboot.slot_suffix, nfsroot, ostree, rd.live.image, rd.systemd.gpt_auto, ro, root, rootflags, rootfstype, roothash, rw, systemd.allow_userspace_verity, systemd.gpt_auto, systemd.image_filter, systemd.image_policy, systemd.verity, systemd.verity_root_data, systemd.verity_root_hash, systemd.verity_root_options, systemd.verity_usr_data, systemd.verity_usr_hash, systemd.verity_usr_options, usrhash, veritytab
+
+NOT COUNTED: network set-up: the TGOS initramfs has no network module, and on the host systemd-network-generator only writes files for systemd-networkd, which is disabled in TGOS (NetworkManager is used)
+    BOOTIF, bond, bridge, domain, ifname, ip, nameserver, net.ifname_policy, net.ifnames, net.ifnames.prefix, net.naming_scheme, rd.bootif, rd.peerdns, rd.route, vlan
+
+NOT COUNTED: which kernel modules are loaded early or not at all: only signed ones can be (K-2), and honest entries need it (nouveau blacklisted for NVIDIA; the TGOS initramfs itself carries rd.driver.pre=vfio_pci)
+    hugepagesz, module_blacklist, modules-load, modules_load, nomodeset, rd.driver.blacklist, rd.driver.post, rd.driver.pre, rd.modules-load, rd.modules_load
+
+NOT COUNTED: resuming from hibernation, which the kernel refuses under lockdown=integrity (K-3)
+    noresume, resume, resume_offset, resumeflags
+
+NOT COUNTED: can only switch the merge of extensions OFF (on by default); systemd.pull=, which brings one in, counts
+    rd.systemd.confext, rd.systemd.sysext, systemd.confext, systemd.sysext
+
+NOT COUNTED: PID 1's rate limits: if they refuse the hardening unit's re-execution of PID 1, the unit fails and PM-2 reports it
+    systemd.event_loop_ratelimit_burst, systemd.event_loop_ratelimit_interval_sec, systemd.reload_limit_burst, systemd.reload_limit_interval_sec
+
+NOT COUNTED: TPM-1 and MB-1 rest on the TPM's own key and quote: a software TPM, a missing wait or another measuring policy cannot make them pass
+    systemd.tpm2_allow_clear, systemd.tpm2_measured_os, systemd.tpm2_software_fallback, systemd.tpm2_wait
+
+NOT COUNTED: the hardware watchdog
+    systemd.watchdog_device, systemd.watchdog_pre_sec, systemd.watchdog_pretimeout_governor, systemd.watchdog_sec
+
+NOT COUNTED: kernel auditing and FIPS mode are no requirement, and no check rests on them
+    audit, fips, rd.fips.skipkernel
+
+NOT COUNTED: where a login prompt or an SSH socket appears: both still ask for a login
+    systemd.getty_auto, systemd.ssh_auto, systemd.ssh_listen
+
+NOT COUNTED: what the line consists of anyway: the kernel image GRUB writes and TGOS's own marker, which K-6 reads itself
+    BOOT_IMAGE, tgos.mode
+
+NOT COUNTED: overrides ConditionFirstBoot= and ConditionNeedsUpdate=, which no enforcement unit uses
+    systemd.condition_first_boot, systemd.condition_needs_update
+
+NOT COUNTED: whether and when system credentials are accepted; the words that inject one count
+    systemd.credentials_boot_policy, systemd.import_credentials
+
+NOT COUNTED: boots selinux-autorelabel.target, which relabels the disk and reboots; no shell, and the game never runs in that boot
+    autorelabel
+
+NOT COUNTED: the same deployment, mounted with or without composefs. TGOS does not require composefs signatures or fs-verity, so root can change the deployment's files either way (the documented limit for user space)
+    ostree.prepare-root.composefs
+
+NOT COUNTED: the console of dracut's shell, which only rd.shell or rd.break open (they count)
+    rd.ctty
+
+NOT COUNTED: reported by K-6 without counting, like enforcing= (decision D-009)
+    selinux
+
+NOT COUNTED: the enforcement units set their own TimeoutStartSec= or have none (Type=oneshot)
+    systemd.default_timeout_start_sec
+
+NOT COUNTED: asks for a factory reset (the image has no systemd-repart definitions): it deletes, it starts nothing of the user's
+    systemd.factory_reset
+
+NOT COUNTED: adds a seed to the random pool; the other sources stay, and no check rests on it
+    systemd.random_seed
+
+NOT COUNTED: an additional execution policy of systemd, off by default
+    systemd.restrict_filesystem_access
+
+NOT COUNTED: an empty or overlaid /etc and /var above the same /usr: the enforcement units and the links that start them are in /usr/lib and still run (an /etc mask even disappears)
+    systemd.volatile
+
+NOT COUNTED: compressed swap in memory
+    systemd.zram

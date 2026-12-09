@@ -1,0 +1,1 @@
+interactive ISO: defaults in images/product.img (3185 bytes), no kickstart file in the boot menu; start records, EFI programs, installer system and 260 container parts unchanged

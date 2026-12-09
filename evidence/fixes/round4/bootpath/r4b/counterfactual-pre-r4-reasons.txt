@@ -1,0 +1,40 @@
+      7 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:187: AssertionError: measured.boot_problem_remediation is missing (round-4 interface)
+      7 E   AssertionError: measured.boot_problem_remediation is missing (round-4 interface)
+      5 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:274: AttributeError: 'GrubAllowlist' object has no attribute 'skipped'
+      5 E   AttributeError: 'GrubAllowlist' object has no attribute 'skipped'
+      4 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:425: Failed: DID NOT RAISE ValueError
+      4 E   Failed: DID NOT RAISE ValueError
+      3 E   AssertionError: ('PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did no...try with LoadOptions, GRUB skipped) is measured here, and measurements appended after boot can never take this place.")
+      2 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:473: AssertionError: ('PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did no...try with LoadOptions, GRUB skipped) is measured here, 
+      2 E   AttributeError: module 'tgos.policy.measured' has no attribute 'P_PRESHIM'
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tools/refvalues.py:62: ImportError: cannot import name 'GRUB_REFUSED_OBJECTS' from 'tgos.policy.measured' (/srv/tgos-lab/snap/pre-r4-20261203/src/tgos/policy/measured.py)
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:568: AttributeError: module 'tgos.policy.measured' has no attribute 'P_PRESHIM'
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:528: AssertionError: assert (['#9: event t...lled event?)'] == []
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:504: AttributeError: module 'tgos.policy.measured' has no attribute 'P_PRESHIM'
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:487: assert (["#98: firmware action 'Calling EFI Application from Boot Option' in PCR 4 after the first boot application (#31) - a ... and another boot attempt followed (or PCR 4 was extended afte
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:473: AssertionError: ("event-log structure shows post-boot PCR extension or an ambiguous boot: #21: firmware action 'Calling EFI Applicatio...try with LoadOptions, GRUB skipped) is measured here, 
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:446: AssertionError: ["#30: firmware action 'Returning from EFI Application from Boot Option' in PCR 4 after the first boot application (#2... and another boot attempt followed (or PCR 4 was exten
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:446: AssertionError: ["#21: firmware action 'Calling EFI Application from Boot Option' in PCR 4 after the first boot application (#20) - a ... and another boot attempt followed (or PCR 4 was exten
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:402: AssertionError: ('mokmanager where the kernel belongs', 'Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31,...nel (PCR 4 #103, Authenticode e451b44e33891cbe...) loa
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:376: AttributeError: module 'tgos.policy.measured' has no attribute 'P_MOKMANAGER'
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:362: AssertionError: ('MB-2', 'PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRU...ntry with LoadOptions, GRUB skipped) is measured here,
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:346: AssertionError: SHA256
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:313: AssertionError: ('protected boot command line not clean: initcall_blacklist=sysfb_init: the protected entry never blacklists initcalls...never blacklists initcalls (a blacklisted initcall can
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:313: AssertionError: ('protected boot command line not clean: initcall_blacklist=simpledrm_platform_driver_init: the protected entry never ...never blacklists initcalls (a blacklisted initcall can
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:313: AssertionError: ('protected boot command line not clean: initcall_blacklist=amd_pstate_init,acpi_cpufreq_init: the protected entry nev...never blacklists initcalls (a blacklisted initcall can
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:313: AssertionError: ('protected boot command line not clean: initcall_blacklist=acpi_cpufreq_init: the protected entry never blacklists in...never blacklists initcalls (a blacklisted initcall can
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:313: AssertionError: ("protected boot command line not clean: ima_hash=SHA256: IMA's boot_aggregate is no longer a SHA-256/384/512 digest o...s no longer a SHA-256/384/512 digest of PCR 0-9 (in th
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:313: AssertionError: ("protected boot command line not clean: ima_hash=Sha256: IMA's boot_aggregate is no longer a SHA-256/384/512 digest o...s no longer a SHA-256/384/512 digest of PCR 0-9 (in th
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:298: AssertionError: ["second PCR 4 boot application (#37: Authenticode SHA-256 537c811dceb1c34d..., logged as '\\EFI\\fedora\\grubx64.efi'...ntry with LoadOptions, GRUB skipped) is measured here,
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:270: AssertionError: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 f29ae65741d350a1..., logged as '\EFI\fedora\grubx64.efi') is not an allowlisted GRUB build (1 builds) - TGO
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:238: StopIteration
+      1 /srv/tgos-lab/r4-bootpath-b/tree-mine/tests/test_bootpath_r4.py:226: AssertionError: ('PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did no...try with LoadOptions, GRUB skipped) is measured here, 
+      1 E   StopIteration
+      1 E   ImportError: cannot import name 'GRUB_REFUSED_OBJECTS' from 'tgos.policy.measured' (/srv/tgos-lab/snap/pre-r4-20261203/src/tgos/policy/measured.py)
+      1 E   AttributeError: module 'tgos.policy.measured' has no attribute 'P_MOKMANAGER'
+      1 E   AssertionError: SHA256
+      1 E   AssertionError: ["second PCR 4 boot application (#37: Authenticode SHA-256 537c811dceb1c34d..., logged as '\\EFI\\fedora\\grubx64.efi'...ntry with LoadOptions, GRUB skipped) is measured here, and measurements appended after boot can never take this place"]
+      1 E   AssertionError: ('protected boot command line not clean: initcall_blacklist=sysfb_init: the protected entry never blacklists initcalls...never blacklists initcalls (a blacklisted initcall can keep a security subsystem or the TPM driver from initialising)')
+      1 E   AssertionError: ('protected boot command line not clean: initcall_blacklist=simpledrm_platform_driver_init: the protected entry never ...never blacklists initcalls (a blacklisted initcall can keep a security subsystem or the TPM driver from initialising)')
+      1 E   AssertionError: ('protected boot command line not clean: initcall_blacklist=amd_pstate_init,acpi_cpufreq_init: the protected entry nev...never blacklists initcalls (a blacklisted initcall can keep a security subsystem or the TPM driver from initialising)')
+      1 E   AssertionError: ('protected boot command line not clean: initcall_blacklist=acpi_cpufreq_init: the protected entry never blacklists in...never blacklists initcalls (a blacklisted initcall can keep a security subsystem or the TPM driver from initialising)')

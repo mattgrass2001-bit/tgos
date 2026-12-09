@@ -1,0 +1,77 @@
+== why the check exists (commit 50cef76d5cb0, January 2025)
+Subject: x86/microcode/AMD: Load only SHA256-checksummed patches
+
+Load patches for which the driver carries a SHA256 checksum of the patch
+blob.
+
+This can be disabled by adding "microcode.amd_sha_check=off" on the
+kernel cmdline. But it is highly NOT recommended.
+
+== the only switch (v7.3.5 load_ucode_amd_bsp): buffer of 4 bytes, strncmp 3: 'off' is a prefix
+787:	if (cmdline_find_option(boot_command_line, "microcode.amd_sha_check", buf, 4)) {
+788-		if (!strncmp(buf, "off", 3)) {
+789-			sha_check = false;
+790-			pr_warn_once("It is a very very bad idea to disable the blobs SHA check!\n");
+791-			add_taint(TAINT_CPU_OUT_OF_SPEC, LOCKDEP_STILL_OK);
+792-		}
+793-	}
+794-
+== what it switches off (verify_sha256_digest)
+268-
+269-	if (!cpu_has_entrysign())
+270-		return true;
+271-
+272-	if (!need_sha_check(cur_rev))
+273-		return true;
+274-
+275-	if (!sha_check)
+276-		return true;
+277-
+== which CPUs: cpu_has_entrysign() and a running revision not newer than the cutoff
+static bool cpu_has_entrysign(void)
+{
+	unsigned int fam   = x86_family(bsp_cpuid_1_eax);
+	unsigned int model = x86_model(bsp_cpuid_1_eax);
+
+	if (fam == 0x17 || fam == 0x19)
+		return true;
+
+	if (fam == 0x1a) {
+		if (model <= 0x2f ||
+		    (0x40 <= model && model <= 0x4f) ||
+		    (0x60 <= model && model <= 0x7f))
+			return true;
+	}
+
+	return false;
+}
+static bool need_sha_check(u32 cur_rev)
+{
+	u32 cutoff;
+
+	cutoff = get_cutoff_revision(cur_rev);
+	if (cutoff)
+		return cur_rev <= cutoff;
+cutoff table: 34 CPU signatures (Zen 1 to Zen 5)
+== where the TGOS kernel takes microcode from: built-in firmware or the initrd only
+CONFIG_MICROCODE=y
+# CONFIG_MICROCODE_LATE_LOADING is not set
+CONFIG_EXTRA_FIRMWARE=""
+	if (!get_builtin_microcode(&cp))
+		cp = find_microcode_in_initrd(ucode_path);
+early cpio of the image's initramfs: kernel/x86/microcode/AuthenticAMD.bin kernel/x86/microcode/GenuineIntel.bin 
+== why this cannot be shown in the lab (microcode_loader_disabled): the loader is off under a hypervisor, and hiding the hypervisor is not allowed here
+134:	if ((x86_hypervisor_present && !IS_ENABLED(CONFIG_MICROCODE_DBG)) ||
+135-	    amd_check_current_patch_level())
+136-		dis_ucode_ldr = true;
+137-
+== kernels without the check at all: v6.12: 0 hits; v6.13: 0 hits; v6.14: 7 hits; 
+== D4BP-5: dis_ucode_ldr and microcode=...,dis_ucode_ldr (early_parse_cmdline)
+47:static bool dis_ucode_ldr;
+116:	if (dis_ucode_ldr)
+136:		dis_ucode_ldr = true;
+138:	return dis_ucode_ldr;
+159:			if (!strcmp(s, "dis_ucode_ldr"))
+160:				dis_ucode_ldr = true;
+165:	if (cmdline_find_option_bool(boot_command_line, "dis_ucode_ldr") > 0)
+166:		dis_ucode_ldr = true;

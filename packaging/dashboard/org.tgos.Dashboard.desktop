@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=TGOS Security Dashboard
+GenericName=Platform Security Status
+Comment=Measured platform integrity, boot mode, remote attestation and per-game platform readiness
+Exec=tgos-dashboard
+Icon=org.tgos.Dashboard
+Terminal=false
+Categories=System;Security;Monitor;
+Keywords=secure boot;tpm;anti-cheat;attestation;lockdown;iommu;measured boot;
+StartupNotify=true
+StartupWMClass=org.tgos.Dashboard

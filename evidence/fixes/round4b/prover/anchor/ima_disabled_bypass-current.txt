@@ -1,0 +1,12 @@
+# 2026-12-08T01:07:56Z PYTHONPATH=src:tests python3 -B anchor/ima_disabled_bypass.py 
+--- CONTROL: kernel extended PCR 10 at boot (genuine IMA list), attacker submits it
+    quote ok=True boot_seal=mismatch bootloader=grub mode=protected
+    MB-2: fail - the boot path is not the one TGOS accepts for PCR 8's GRUB kernel load (shim -> [a listed MokManager] -> an allowlisted GRUB -> one kernel): second PC
+    K-1: fail | K-3: unknown | K-4: unknown | IO-1: unknown
+    VERDICT: not_met failing=['MB-2', 'K-1'] unverified=['SB-1', 'SB-2', 'SB-3', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6']
+--- ATTACK: IMA kept from initialising at boot; PCR 10 = attacker's fabricated list
+    quote ok=True boot_seal=ok bootloader=grub mode=protected
+    MB-2: fail - the boot path is not the one TGOS accepts for PCR 8's GRUB kernel load (shim -> [a listed MokManager] -> an allowlisted GRUB -> one kernel): second PC
+    K-1: fail | K-3: pass | K-4: pass | IO-1: pass
+    VERDICT: not_met failing=['MB-2', 'K-1'] unverified=[]
+# rc=0

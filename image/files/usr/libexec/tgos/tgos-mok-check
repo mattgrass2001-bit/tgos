@@ -1,0 +1,90 @@
+#!/usr/bin/python3 -I
+"""TGOS MOK hygiene check (read-only): are all enrolled Machine Owner Keys on the well-known key list?
+
+EAC Linux v2 expects every MOK to be a well-known key, because the kernel trusts MOKs for module signatures
+(.machine -> .secondary_trusted_keys) and, under lockdown, for kexec_file_load. This check compares the MOKs the
+firmware/shim exposed for this boot (/sys/firmware/efi/mok-variables/MokListRT, else the MokListRT EFI variable)
+with /usr/lib/tgos/data/wellknown-keys (SPKI-pinned). It only reads; it never modifies firmware, shim or MOK state.
+Findings go to the journal (warning priority for anything not well-known) and to /run/tgos/mok-check.json.
+"""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/tgos/src")
+
+from tgos.policy.measured import mok_certificates  # noqa: E402
+from tgos.policy.wellknown import WellKnownKeys  # noqa: E402
+
+SOURCES = (Path("/sys/firmware/efi/mok-variables/MokListRT"),
+           Path("/sys/firmware/efi/efivars/MokListRT-605dab50-e046-4300-abb6-3dd810dd8b23"))
+OUT = Path("/run/tgos/mok-check.json")
+
+
+def log(prio: int, msg: str) -> None:
+    print(f"<{prio}>{msg}", flush=True)
+
+
+def main() -> int:
+    raw, source, empty = None, None, []
+    for p in SOURCES:
+        try:
+            data = p.read_bytes()
+        except OSError:
+            continue
+        if len(data) <= (4 if "efivars" in str(p) else 0):
+            # The kernel returns NO DATA from /sys/firmware/efi/mok-variables/* to a reader without CAP_SYS_ADMIN
+            # (drivers/firmware/efi/mokvar-table.c), so an empty read means "could not read", never "no MOKs".
+            empty.append(str(p))
+            continue
+        raw, source = (data[4:] if "efivars" in str(p) else data), str(p)  # efivarfs: 4-byte attribute header
+        break
+    doc = {"schema": "tgos-mok-check/1", "time": int(time.time()), "source": source, "moks": [], "not_well_known": [],
+           "result": "unknown"}
+    if raw is None and empty:
+        log(4, f"MokListRT is exposed but returned no data ({', '.join(empty)}; reading the MOK configuration table "
+               "needs CAP_SYS_ADMIN): the MOK check could NOT run")
+        doc["result"], doc["unreadable"] = "unreadable", empty
+    elif raw is None:
+        log(5, "no MokListRT exposed (Secure Boot off, no shim, or no MOKs enrolled): nothing to check")
+        doc["result"] = "no-moklist"
+    else:
+        wk = WellKnownKeys.load()
+        try:
+            entries = mok_certificates(raw) if raw else []
+        except Exception as exc:  # malformed list: report, never guess
+            log(3, f"MokListRT from {source} could not be parsed: {exc}")
+            doc["result"] = "error"
+            entries = []
+        for a in entries:
+            key = wk.match(a.spki_sha256) if a.is_certificate else None
+            item = {"subject": a.subject or a.variable, "spki_sha256": a.spki_sha256 or None,
+                    "well_known": bool(key and key.epic_listed), "well_known_id": key.id if key else None}
+            doc["moks"].append(item)
+            if item["well_known"]:
+                log(6, f"MOK well-known: {key.name} (spki {a.spki_sha256[:16]}...)")
+            else:
+                doc["not_well_known"].append(item)
+                what = f"certificate {a.subject} (spki sha256 {a.spki_sha256})" if a.is_certificate else \
+                    f"non-certificate entry {a.variable} (e.g. an enrolled hash)"
+                log(4, f"MOK NOT on the well-known key list: {what}. EAC Linux v2 platform requirement not met while it "
+                       "stays enrolled; remove it with 'mokutil --delete' if you did not enrol it on purpose.")
+        if doc["result"] != "error":
+            doc["result"] = "ok" if not doc["not_well_known"] else "not-well-known"
+            log(6 if doc["result"] == "ok" else 4,
+                f"MOK check: {len(doc['moks'])} enrolled, {len(doc['not_well_known'])} not well-known (source {source})")
+    try:
+        OUT.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+        tmp = OUT.with_suffix(".tmp")
+        tmp.write_text(json.dumps(doc, indent=2))
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, OUT)
+    except OSError as exc:
+        log(4, f"could not write {OUT}: {exc}")
+    return 1 if doc["result"] in ("error", "unreadable") else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

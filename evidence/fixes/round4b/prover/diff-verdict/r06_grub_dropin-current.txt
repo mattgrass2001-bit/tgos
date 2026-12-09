@@ -1,0 +1,15 @@
+# 2026-12-08T01:03:10Z TGOS_SRC=/srv/tgos-lab/repo/src python3 -B r06_grub_dropin.py
+arbitrary GRUB Authenticode digest: 6721dd959f36f3ac1af2ea32311172cb3601b505182c9e41e4afbfec46b18919; shim-vendor CA ids available to claim: ['almalinux-secure-boot-ca', 'canonical-master-ca', 'debian-secure-boot-ca', 'fedora-secure-boot-ca-20200709', 'opensuse-secure-boot-ca', 'rocky-secure-boot-root-ca', 'suse-sle-secure-boot-ca']
+
+[no drop-in]
+  REMOTE (real Verifier): verdict=not_met failing=['MB-2', 'K-1']
+    K-1: fail boot path: second PCR 4 boot application (#37: Authenticode SHA-256 6721dd959f36f3ac1af2ea32311172cb3601b505182c9e41e4afbfec46b18919, logged as '\EFI\fedora\grubx64.efi') is not an allowlisted GRUB build (2 builds): the ESP holds 
+  LOCAL: verdict=not_met failing=['MB-2', 'K-1']
+    K-1: fail boot path: second PCR 4 boot application (#37: Authenticode SHA-256 6721dd959f36f3ac1af2ea32311172cb3601b505182c9e41e4afbfec46b18919, logged as '\EFI\fedora\grubx64.efi') is not an allowlisted GRUB build (2 builds): the ESP holds 
+
+[root wrote /etc/tgos/grub-allowlist.d/zz-root.json (JSON claims only)]
+  REMOTE (real Verifier): verdict=met_on_virtual_tpm failing=[]
+    K-1: pass Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34
+  LOCAL: verdict=met_on_virtual_tpm failing=[]
+    K-1: pass Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34
+# rc=0

@@ -1,0 +1,28 @@
+#!/usr/bin/python3 -I
+"""pkexec helper for boot-mode switching (polkit action org.tgos.mode.switch, auth_admin_keep).
+
+    pkexec /usr/libexec/tgos/tgos-mode status|protected|general [--reboot] [--json]
+
+Only this fixed grammar is accepted: internal/test options of `tgos mode` (--boot, --sysroot, --boot-sync) are
+refused so the polkit-authorised path can only touch the real /boot.
+"""
+import sys
+
+sys.path.insert(0, "/usr/lib/tgos/src")
+
+ALLOWED_ACTIONS = {"status", "protected", "general"}
+ALLOWED_FLAGS = {"--reboot", "--json"}
+
+
+def main(argv: list[str]) -> int:
+    actions = [a for a in argv if not a.startswith("-")]
+    flags = [a for a in argv if a.startswith("-")]
+    if len(actions) > 1 or any(a not in ALLOWED_ACTIONS for a in actions) or any(f not in ALLOWED_FLAGS for f in flags):
+        print("usage: tgos-mode [status|protected|general] [--reboot] [--json]", file=sys.stderr)
+        return 2
+    from tgos.mode import main as mode_main
+    return mode_main(argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

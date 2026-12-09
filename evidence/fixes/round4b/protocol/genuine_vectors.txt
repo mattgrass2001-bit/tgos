@@ -1,0 +1,51 @@
+== 2026-12-08T00:51:34Z tree /srv/tgos-lab/snap/pre-r4b-20261204 (service.py 905b9d375047, checks.py 82b6fc4085bc)
+[verifier] 127.0.0.1 "POST /v1/sessions/e6058d5f0b6a2f81689e559a59f49a1b/evidence HTTP/1.1" 200 -
+  fc45-generic         verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/2ef669f255b9dec5c4368c1e02df69e5/evidence HTTP/1.1" 200 -
+  fc45-uki             verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/e1b04941fc1df783c4e585f6f94d9be3/evidence HTTP/1.1" 200 -
+  tgos-dev-general     verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/2916610eb7d72ed9a045dec7657349c1/evidence HTTP/1.1" 200 -
+  tgos-dev-protected   verdict met_on_virtual_tpm   expected met_on_virtual_tpm   OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/74ff8fce7314fccf6bde027d00dc3a5c/evidence HTTP/1.1" 200 -
+  fc45-mokmanager      verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+  dashboard status-dash-fc45-default-attested.json     local verdict not_met   label 'NOT MET'                            attestation usable=True current=False lifetime='invalid'
+  dashboard status-dash-fc45-default-noattest.json     local verdict not_met   label 'NOT MET'                            attestation usable=False current=False lifetime=''
+  dashboard status-dash-fc45-protected-attested.json   local verdict met       label 'MET (VIRTUAL MACHINE)'              attestation usable=True current=False lifetime='invalid'
+  dashboard status-dash-fc45-protected-prevattest.json local verdict met       label 'MET (VIRTUAL MACHINE)'              attestation usable=True current=False lifetime='invalid'
+  dashboard status-fc45-generic-general.json           local verdict not_met   label 'NOT MET'                            attestation usable=True current=False lifetime='invalid'
+  dashboard status-fc45-generic-protected.json         local verdict met       label 'MET (VIRTUAL MACHINE)'              attestation usable=True current=False lifetime='invalid'
+== 2026-12-08T00:51:35Z tree /srv/tgos-lab/r4b-protocol/tree (service.py 72b306ea5af2, checks.py 82b6fc4085bc)
+[verifier] 127.0.0.1 "POST /v1/sessions/21b48413b76151f8ce08b911a73ad3f8/evidence HTTP/1.1" 200 -
+  fc45-generic         verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/d7c0bbb47f06658469e9da514dad1e2c/evidence HTTP/1.1" 200 -
+  fc45-uki             verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/7be0c7ff1605293dcfbbebfb99e3a46c/evidence HTTP/1.1" 200 -
+  tgos-dev-general     verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/56d10ea3412bc49cecbc43222cd875e8/evidence HTTP/1.1" 200 -
+  tgos-dev-protected   verdict met_on_virtual_tpm   expected met_on_virtual_tpm   OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/edea41cc773273bfd71cd72f6f954c54/evidence HTTP/1.1" 200 -
+  fc45-mokmanager      verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+  dashboard status-dash-fc45-default-attested.json     local verdict not_met   label 'NOT MET'                            attestation usable=True current=False lifetime='invalid'
+  dashboard status-dash-fc45-default-noattest.json     local verdict not_met   label 'NOT MET'                            attestation usable=False current=False lifetime=''
+  dashboard status-dash-fc45-protected-attested.json   local verdict met       label 'MET (VIRTUAL MACHINE)'              attestation usable=True current=False lifetime='invalid'
+  dashboard status-dash-fc45-protected-prevattest.json local verdict met       label 'MET (VIRTUAL MACHINE)'              attestation usable=True current=False lifetime='invalid'
+  dashboard status-fc45-generic-general.json           local verdict not_met   label 'NOT MET'                            attestation usable=True current=False lifetime='invalid'
+  dashboard status-fc45-generic-protected.json         local verdict met       label 'MET (VIRTUAL MACHINE)'              attestation usable=True current=False lifetime='invalid'
+== 2026-12-08T00:51:36Z tree /srv/tgos-lab/repo (service.py 72b306ea5af2, checks.py b518486be169)
+[verifier] 127.0.0.1 "POST /v1/sessions/a47f1419175f50f799a2dec8760ec0e1/evidence HTTP/1.1" 200 -
+  fc45-generic         verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/284c5a7efedc37470e47a04ee9e0761c/evidence HTTP/1.1" 200 -
+  fc45-uki             verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/eb4a1da29d6a339ed34fd67d847b2b90/evidence HTTP/1.1" 200 -
+  tgos-dev-general     verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/941e172fc9016a776d8b9ee933aa2fd2/evidence HTTP/1.1" 200 -
+  tgos-dev-protected   verdict met_on_virtual_tpm   expected met_on_virtual_tpm   OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/576a876e205e9785545e3ff9229e36f9/evidence HTTP/1.1" 200 -
+  fc45-mokmanager      verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+  dashboard status-dash-fc45-default-attested.json     local verdict not_met   label 'NOT MET'                            attestation usable=True current=False lifetime='invalid'
+  dashboard status-dash-fc45-default-noattest.json     local verdict not_met   label 'NOT MET'                            attestation usable=False current=False lifetime=''
+  dashboard status-dash-fc45-protected-attested.json   local verdict met       label 'MET (VIRTUAL MACHINE)'              attestation usable=True current=False lifetime='invalid'
+  dashboard status-dash-fc45-protected-prevattest.json local verdict met       label 'MET (VIRTUAL MACHINE)'              attestation usable=True current=False lifetime='invalid'
+  dashboard status-fc45-generic-general.json           local verdict not_met   label 'NOT MET'                            attestation usable=True current=False lifetime='invalid'
+  dashboard status-fc45-generic-protected.json         local verdict met       label 'MET (VIRTUAL MACHINE)'              attestation usable=True current=False lifetime='invalid'

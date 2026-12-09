@@ -1,0 +1,796 @@
+{
+  "format": "tgos-wellknown-keys/1",
+  "updated": "2026-12-02",
+  "epic_list": {
+    "source": "https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2",
+    "announced": "2026-10-14",
+    "checked": "2026-12-01",
+    "owners": [
+      "Canonical Ltd. Master Certificate Authority",
+      "Fedora Secure Boot CA",
+      "Universal Blue",
+      "Debian Secure Boot CA",
+      "openSUSE Secure Boot CA",
+      "SUSE Linux Enterprise Secure Boot CA",
+      "Rocky Linux Secure Boot Root CA",
+      "Microsoft UEFI CA",
+      "AlmaLinux Secure Boot CA"
+    ],
+    "note": "Epic publishes owner names only -- no certificates or fingerprints -- and has not open-sourced the list (research/R1-eac-linux-v2.md). Each owner is mapped to the certificate(s) its signed boot chain actually uses today, extracted from the owner's own signed packages (shim vendor certificates) and checked against a second source."
+  },
+  "semantics": {
+    "spki_sha256": "Pin = SHA-256 of the DER SubjectPublicKeyInfo. Matching is by key, so a re-issued certificate for the same key matches and a look-alike subject never does; tgos refuses to load a PEM whose SPKI differs from its pin.",
+    "cert_sha256": "SHA-256 of the certificate DER as published by its owner (provenance; checked by tests and `wellknown_keys.py verify`).",
+    "epic_listed": "true = counted as well-known by TGOS policy (SB-2, SB-3, K-1); false = recognised and named in reports but NOT counted.",
+    "pending_epic_confirmation": "true = counted, but Epic has not confirmed this particular certificate (only Microsoft UEFI CA 2023).",
+    "owner": "The Epic list owner entry the certificate is mapped to (null when not on Epic's list).",
+    "roles": "shim-vendor = built into a distribution's Microsoft-signed shim (measured as MokListRT/vendor_db/Shim authority); mok = enrolled into MokList by users or distribution tooling; db = in the UEFI signature database (an Epic-listed db CA without the option-rom role verifies first-stage boot loaders: logged as a firmware 'db' authority it satisfies K-1's firmware-verification requirement); option-rom = signs only option ROMs/UEFI drivers: a key whose only signing role it is makes SB-2 WARN (named, not counted) and is ignored by K-1 (review policy-9); shim-vendor-db = a non-CA entry of a shim's built-in vendor_db that shim mirrors into MokListRT: SB-3 accepts it, SB-2/K-1 never count it as a boot authority (review policy-7); kernel-signer/module-signer as named.",
+    "excluded": "Certificates examined and deliberately left out, with the reason (not counted, not recognised)."
+  },
+  "notes": [
+    "All entries were obtained 2026-12-02 by evidence/keys/scripts/* inside the tgos-lab WSL distro; provenance per key is in evidence/keys/provenance.md and the raw logs in evidence/keys/logs/.",
+    "Only certificates that can appear as authorities in PCR 7 (or as enrolled MOKs in PCR 14) are listed. Leaf signing certificates under a listed CA never appear there because shim measures the CA it matched, so they are not listed.",
+    "This list is TGOS's best reconstruction, not Epic's list; a verifier result based on it is not an anti-cheat vendor decision."
+  ],
+  "excluded": [
+    {
+      "subject": "CN=Fedora Secure Boot CA",
+      "issuer": "CN=Fedora Secure Boot CA",
+      "spki_sha256": "b64c6b5505be86fe76ac5fc8d61b14950f8baf96a2ca667bd08caec8c6440cb3",
+      "cert_sha256": "147dd2dcd70f9b12d721404b53d8b07a511d59bcde747d38a4c33eb279c302db",
+      "not_before": "2012-12-07",
+      "not_after": "2022-12-05",
+      "reason": "Fedora's pre-2020 shim vendor certificate (no CA flag, expired 2022-12-05). Not embedded in any current Fedora shim (Fedora 45 shim-x64-16.1-7 embeds only fedoraca 20200709) and shims that embedded it are revoked by SBAT, so it cannot be a PCR 7 authority of a current boot.",
+      "source": "https://src.fedoraproject.org/rpms/shim/raw/f27/f/fedora-ca.cer (log evidence/keys/logs/fedora-2012-ca-dist-git-f27.log)"
+    },
+    {
+      "subject": "CN=ublue akmods\\ ,C=XX,ST=None,L=None,1.2.840.113549.1.9.1=jorge.castro@gmail.com,OU=akmods,O=Universal Blue",
+      "issuer": "CN=ublue akmods\\ ,C=XX,ST=None,L=None,1.2.840.113549.1.9.1=jorge.castro@gmail.com,OU=akmods,O=Universal Blue",
+      "spki_sha256": "f661b5ac6f3c759633d8f098a50663ea0bc0431cdeaca03bf5fd5dafa44a30db",
+      "cert_sha256": "c01ef5e7fb9f6108fc58735f7eeb4dec084764a8aac404831e0ce3f9da63757d",
+      "not_before": "2023-05-18",
+      "not_after": "2033-05-15",
+      "reason": "Universal Blue's 2023 'ublue akmods' self-signed signing certificate, replaced by KSIGN_20240711 on 2024-07-19. Neither the kernel nor any of the modules in the pinned Bazzite image is signed with it and the image does not ship it, so it is not a PCR 7 authority today (leaf certificates are only listed when they are). A system that still has it enrolled as a MOK fails SB-3 (remove it with mokutil --delete). Epic has not said which Universal Blue certificates it accepted.",
+      "source": "github.com/ublue-os/akmods @ 1fb299e9 certs/public_key.der == github.com/ublue-os/kernel-cache certs/public_key_2.der (logs second-ublue-akmods-2023.log, second-ublue-kernel-cache.log, second-ublue-akmods-history.log)"
+    },
+    {
+      "subject": "CN=fedora-2655173583,C=US,ST=None,L=None,1.2.840.113549.1.9.1=akmods@fedora,OU=fedora,O=fedora",
+      "issuer": "CN=fedora-2655173583,C=US,ST=None,L=None,1.2.840.113549.1.9.1=akmods@fedora,OU=fedora,O=fedora",
+      "spki_sha256": "782c50bf4089203b6e02dbfc9c23308f4f07ecde5e58d72eed0ffde386e73b10",
+      "cert_sha256": "c548059f430ab50512967a7349543cf9ed77be520a4ecc7434e10d4ba22a6419",
+      "not_before": "2023-03-11",
+      "not_after": "2033-03-08",
+      "reason": "Universal Blue's first akmods certificate (an akmods auto-generated 'CN=fedora-...' self-signed key), published 2023-03-23 and replaced 2023-05-28. Not shipped or used by current images; same treatment as the 2023 key.",
+      "source": "github.com/ublue-os/akmods @ 4e1267c2 certs/public_key.der (logs second-ublue-akmods-2023-03.log, second-ublue-akmods-history.log)"
+    },
+    {
+      "subject": "Distribution signing leaves under the listed CAs (Canonical 'Secure Boot Signing (20xx)', Debian 'Secure Boot Signer', Fedora 'Secure Boot Signer', openSUSE/SUSE 'Secure Boot Signkey', Rocky 'Shim Signing Cert 101', AlmaLinux 'Secure Boot Signing')",
+      "reason": "They chain to a listed vendor CA; shim measures the CA, not the leaf, as the PCR 7 authority. Several are revoked in the shims' vendor_dbx.",
+      "source": "inspect logs in evidence/keys/logs (vendor_dbx sections)"
+    },
+    {
+      "subject": "Microsoft Windows Production PCA 2011; Windows UEFI CA 2023",
+      "reason": "In db, but they sign Windows boot components only; not named by Epic. They appear in PCR 7 only when Windows Boot Manager is loaded.",
+      "source": "OVMF db listing, evidence/keys/logs/fc45-eventlog-pcr7-certs.log"
+    },
+    {
+      "subject": "Red Hat Enterprise Linux / CentOS Secure Boot CAs; CachyOS EAC CA; other distributions",
+      "reason": "Not on Epic's published list (research/R1-eac-linux-v2.md section 4.8); not collected.",
+      "source": "https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2"
+    }
+  ],
+  "keys": [
+    {
+      "id": "canonical-master-ca",
+      "name": "Canonical Ltd. Master Certificate Authority",
+      "file": "canonical-master-ca.pem",
+      "spki_sha256": "ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a",
+      "cert_sha256": "ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c",
+      "subject": "CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB",
+      "issuer": "CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB",
+      "serial": "b94124a0182c9267",
+      "not_before": "2012-04-12",
+      "not_after": "2042-04-11",
+      "key": "RSA-2048",
+      "ca": true,
+      "vendor": "Canonical Ltd. (Ubuntu)",
+      "epic_listed": true,
+      "owner": "Canonical Ltd. Master Certificate Authority",
+      "epic_list_entry": "Canonical Ltd. Master Certificate Authority",
+      "pending_epic_confirmation": false,
+      "roles": [
+        "shim-vendor"
+      ],
+      "source": "Vendor certificate embedded in Ubuntu's Microsoft-signed shim (shim-signed 1.59+15.8-0ubuntu2, Ubuntu 26.04/26.10; same CA in 24.04 shim-signed 1.58+15.8-0ubuntu1).",
+      "source_urls": [
+        "https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.59+15.8-0ubuntu2_amd64.deb",
+        "https://archive.ubuntu.com/ubuntu/dists/resolute/InRelease",
+        "https://github.com/CanonicalLtd/shim-review/blob/d41bd0149cd04060be5d9a3de512ecca70e2f91b/canonical-uefi-ca.der"
+      ],
+      "second_source": [
+        "Canonical shim-review submission (rhboot/shim-review#298): github.com/CanonicalLtd/shim-review @ ubuntu-shim-amd64+arm64-20221118 (commit d41bd0149cd0, 2022-11-18T19:16:39Z) canonical-uefi-ca.der (git blob b4098d9cd81ea586602804afcf876e6247230081) -- byte-identical. Log: evidence/keys/logs/second-canonical-shim-review.log"
+      ],
+      "notes": [
+        "Leaf signing certificates under this CA are deliberately not listed: shim measures the vendor CA it matched (as a MokListRT/vendor_db/Shim authority) into PCR 7, not the leaf that signed GRUB or the kernel (observed: evidence/E-005, DEVELOPMENT.md E-007).",
+        "The Ubuntu shims' vendor_dbx revokes Canonical's earlier signing leaves: 'Canonical Ltd. Secure Boot Signing' (2012), (2017), (ESM 2018), (2019), (Ubuntu Core 2019), (2021 v1), (2021 v2), (2021 v3); the current signer seen on shimx64.efi.dualsigned is 'Canonical Ltd. Secure Boot Signing (2022 v1)', also under this CA.",
+        "Ubuntu 24.04/26.04/26.10 shims (15.8) are signed by Microsoft UEFI CA 2011 only, not by Microsoft UEFI CA 2023.",
+        "Seen in all 6 shim binaries of the 26.04 package."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "Ubuntu 26.04 LTS 'resolute' (archive.ubuntu.com): shim-signed 1.59+15.8-0ubuntu2 (amd64)",
+          "detail": "InRelease (resolute 26.04, Thu, 23 Apr 2026 17:07:15 UTC) OpenPGP-verified with gpgv: Good signature from Ubuntu Archive Automatic Signing Key (2018) <ftpmaster@ubuntu.com>. Packages.xz digest from InRelease OK, .deb digest from Packages OK (.deb sha256 f8ed71ce2d91a304b6d5eb84997f846f331b554578bc02dbfe78e13ad8ac81a9, 667236 bytes). 6 distinct shim binaries in the package, every one embeds this certificate (vendor_cert); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011; SBAT shim.ubuntu,1,Ubuntu,shim,15.8-0ubuntu2,https://www.ubuntu.com/. Logs: evidence/keys/logs/ubuntu-resolute-shim-signed.log, evidence/keys/logs/ubuntu-resolute-shim-inspect.log.",
+          "urls": [
+            "https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.59+15.8-0ubuntu2_amd64.deb",
+            "https://archive.ubuntu.com/ubuntu/dists/resolute/InRelease"
+          ],
+          "package_sha256": "f8ed71ce2d91a304b6d5eb84997f846f331b554578bc02dbfe78e13ad8ac81a9"
+        },
+        {
+          "what": "Ubuntu 26.10 'stonking' (identical .deb): shim-signed 1.59+15.8-0ubuntu2 (amd64)",
+          "detail": "InRelease (stonking 26.10, Thu, 15 Oct 2026 12:18:34 UTC) OpenPGP-verified with gpgv: Good signature from Ubuntu Archive Automatic Signing Key (2018) <ftpmaster@ubuntu.com>. Packages.xz digest from InRelease OK, .deb digest from Packages OK (.deb sha256 f8ed71ce2d91a304b6d5eb84997f846f331b554578bc02dbfe78e13ad8ac81a9, 667236 bytes). 6 distinct shim binaries in the package, every one embeds this certificate (vendor_cert); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011; SBAT shim.ubuntu,1,Ubuntu,shim,15.8-0ubuntu2,https://www.ubuntu.com/. Logs: evidence/keys/logs/ubuntu-stonking-shim-signed.log, evidence/keys/logs/ubuntu-stonking-shim-inspect.log.",
+          "urls": [
+            "https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.59+15.8-0ubuntu2_amd64.deb",
+            "https://archive.ubuntu.com/ubuntu/dists/stonking/InRelease"
+          ],
+          "package_sha256": "f8ed71ce2d91a304b6d5eb84997f846f331b554578bc02dbfe78e13ad8ac81a9"
+        },
+        {
+          "what": "Ubuntu 24.04 LTS 'noble': shim-signed 1.58+15.8-0ubuntu1 (amd64)",
+          "detail": "InRelease (noble 24.04, Thu, 25 Apr 2024 15:10:33 UTC) OpenPGP-verified with gpgv: Good signature from Ubuntu Archive Automatic Signing Key (2018) <ftpmaster@ubuntu.com>. Packages.xz digest from InRelease OK, .deb digest from Packages OK (.deb sha256 ba9b5d80e5d886c30664f2bebfb5c2fcce3b9b40f16fc46cba49c19a91c8059c, 664576 bytes). 4 distinct shim binaries in the package, every one embeds this certificate (vendor_cert); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011; SBAT shim.ubuntu,1,Ubuntu,shim,15.8-0ubuntu1,https://www.ubuntu.com/. Logs: evidence/keys/logs/ubuntu-noble-shim-signed.log, evidence/keys/logs/ubuntu-noble-shim-inspect.log.",
+          "urls": [
+            "https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.58+15.8-0ubuntu1_amd64.deb",
+            "https://archive.ubuntu.com/ubuntu/dists/noble/InRelease"
+          ],
+          "package_sha256": "ba9b5d80e5d886c30664f2bebfb5c2fcce3b9b40f16fc46cba49c19a91c8059c"
+        }
+      ]
+    },
+    {
+      "id": "fedora-secure-boot-ca-20200709",
+      "name": "Fedora Secure Boot CA (20200709)",
+      "file": "fedora-secure-boot-ca-20200709.pem",
+      "spki_sha256": "a4dd15ca4435f5d222d4e0aa149561b71aaa6ee5b09b810613914900508a176c",
+      "cert_sha256": "a3b384810d48f1666d5df01c0684c5f5325b57ef5dee5223d9bf66aeefef332e",
+      "subject": "CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\\, Inc.,L=Cambridge,ST=Massachusetts,C=US",
+      "issuer": "CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\\, Inc.,L=Cambridge,ST=Massachusetts,C=US",
+      "serial": "2239af04130c4444b3f377edbe1af786",
+      "not_before": "2020-07-13",
+      "not_after": "2037-01-19",
+      "key": "RSA-2048",
+      "ca": true,
+      "vendor": "Fedora Project / Red Hat (Fedora and derivatives incl. Universal Blue images)",
+      "epic_listed": true,
+      "owner": "Fedora Secure Boot CA",
+      "epic_list_entry": "Fedora Secure Boot CA",
+      "pending_epic_confirmation": false,
+      "roles": [
+        "shim-vendor"
+      ],
+      "source": "Vendor certificate embedded in Fedora 45's Microsoft-signed shim-x64-16.1-7; the pinned Bazzite image carries the byte-identical shimx64.efi.",
+      "source_urls": [
+        "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/Packages/s/shim-x64-16.1-7.x86_64.rpm",
+        "https://src.fedoraproject.org/rpms/shim-unsigned-x64/raw/rawhide/f/fedora-ca-20200709.cer",
+        "https://src.fedoraproject.org/rpms/shim-unsigned-x64/raw/f45/f/fedora-ca-20200709.cer"
+      ],
+      "second_source": [
+        "Fedora dist-git rpms/shim-unsigned-x64 (rawhide and f45 branches): https://src.fedoraproject.org/rpms/shim-unsigned-x64/raw/rawhide/f/fedora-ca-20200709.cer (sha256 a3b384810d48f1666d5df01c0684c5f5325b57ef5dee5223d9bf66aeefef332e), https://src.fedoraproject.org/rpms/shim-unsigned-x64/raw/f45/f/fedora-ca-20200709.cer (sha256 a3b384810d48f1666d5df01c0684c5f5325b57ef5dee5223d9bf66aeefef332e) -- byte-identical. Log: evidence/keys/logs/second-fedora-dist-git.log",
+        "Measured: PCR 7 EV_EFI_VARIABLE_AUTHORITY 'MokListRT' that verified GRUB and the kernel in the genuine TCG log of the Fedora 45 Cloud VM (tests/vectors/fc45-generic/eventlog.bin; VIRTUAL platform). Log: evidence/keys/logs/fc45-eventlog-pcr7-certs.log",
+        "Bazzite 45.20261125 image (digest b0c3d992...) /usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 == Fedora package file. Log: evidence/keys/logs/ublue-bazzite.log"
+      ],
+      "notes": [
+        "Leaf signing certificates under this CA are deliberately not listed: shim measures the vendor CA it matched (as a MokListRT/vendor_db/Shim authority) into PCR 7, not the leaf that signed GRUB or the kernel (observed: evidence/E-005, DEVELOPMENT.md E-007).",
+        "Measured as a 'MokListRT' authority (shim mirrors its vendor certificate into MokListRT), not as 'Shim'.",
+        "Fedora's 2012 CA ('CN=Fedora Secure Boot CA', expired 2022-12-05) is not embedded in any current Fedora shim; see 'excluded'."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "Fedora 45 (dl.fedoraproject.org releases/45/Everything): shim-x64 0:16.1-7 (x86_64)",
+          "detail": "repository publishes no repomd.xml signature (HTTPS only); primary.xml digest OK; package digest from primary.xml OK (sha256 04b7132d6316bff71427120b6aba85eb4490b2621ccb2f2559bd321ccb25f028, 497743 bytes); RPM header OpenPGP signature OK with key fingerprint 4f50a6114cd5c6976a7f1179655a4b02f577861e (cross-checked against the distribution's website: evidence/keys/logs/signing-keys-crosscheck.log). shim-x64-16.1-7.x86_64 buildtime=Tue 31 Mar 2026 01:18:17 PM CDT vendor=Fedora Project packager=Fedora Project sourcerpm=shim-16.1-7.src.rpm. 1 distinct shim binary, every one embeds this certificate (vendor_cert); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011 and Microsoft UEFI CA 2023; SBAT shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64. Logs: evidence/keys/logs/fedora-45-shim-x64.log, evidence/keys/logs/fedora-45-shim-x64-inspect.log.",
+          "urls": [
+            "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/Packages/s/shim-x64-16.1-7.x86_64.rpm"
+          ],
+          "package_sha256": "04b7132d6316bff71427120b6aba85eb4490b2621ccb2f2559bd321ccb25f028"
+        }
+      ]
+    },
+    {
+      "id": "universal-blue-ksign-20240711",
+      "name": "Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)",
+      "file": "universal-blue-ksign-20240711.pem",
+      "spki_sha256": "d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9",
+      "cert_sha256": "4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1",
+      "subject": "1.2.840.113549.1.9.1=security@universal-blue.org,CN=ublue kernel,OU=kernel signing,O=Universal Blue",
+      "issuer": "1.2.840.113549.1.9.1=security@universal-blue.org,CN=ublue kernel,OU=kernel signing,O=Universal Blue",
+      "serial": "7df87af5dee738d9fac2f8a38219374be0a180a7",
+      "not_before": "2024-07-11",
+      "not_after": "2124-06-17",
+      "key": "RSA-4096",
+      "ca": false,
+      "vendor": "Universal Blue (Bazzite and the other Universal Blue images)",
+      "epic_listed": true,
+      "owner": "Universal Blue",
+      "epic_list_entry": "Universal Blue",
+      "pending_epic_confirmation": false,
+      "roles": [
+        "mok",
+        "kernel-signer",
+        "module-signer"
+      ],
+      "source": "/etc/pki/akmods/certs/akmods-ublue.der from ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d (Bazzite 45.20261125; owned by rpm ublue-os-akmods-addons-0.8-1.fc45), read with podman run --entrypoint cat.",
+      "source_urls": [
+        "https://ghcr.io/v2/ublue-os/bazzite/manifests/sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d",
+        "https://github.com/ublue-os/akmods/blob/6b77095b5454c9baa7fa202e17245fb9c1db3f32/certs/production/KSIGN_20240711.der",
+        "https://github.com/ublue-os/akmods/blob/6b77095b5454c9baa7fa202e17245fb9c1db3f32/certs/public_key.der",
+        "https://github.com/ublue-os/kernel-cache/blob/ce60aa68d283cadedefe201d12eb62740705c9e0/certs/public_key.der"
+      ],
+      "second_source": [
+        "Universal Blue akmods repository: github.com/ublue-os/akmods @ main (commit 6b77095b5454, 2026-11-29T19:48:02Z) certs/production/KSIGN_20240711.der (git blob cc56e52433606f0a8cb5098ec1d082ca9ae4d8d9) -- byte-identical. Log: evidence/keys/logs/second-ublue-akmods-main.log",
+        "Universal Blue akmods repository: github.com/ublue-os/akmods @ main (commit 6b77095b5454, 2026-11-29T19:48:02Z) certs/public_key.der (git blob cc56e52433606f0a8cb5098ec1d082ca9ae4d8d9) -- byte-identical. Log: evidence/keys/logs/second-ublue-akmods-main.log",
+        "Universal Blue kernel-cache repository (archived): github.com/ublue-os/kernel-cache @ main (commit ce60aa68d283, 2025-02-06T04:39:17Z) certs/public_key.der (git blob cc56e52433606f0a8cb5098ec1d082ca9ae4d8d9) -- byte-identical. Log: evidence/keys/logs/second-ublue-kernel-cache.log"
+      ],
+      "notes": [
+        "The file is named akmods-ublue.der but its subject is 'CN=ublue kernel, OU=kernel signing, O=Universal Blue'; Universal Blue replaced its 2023 'ublue akmods' key with this one on 2024-07-19 (ublue-os/akmods commit 20fce9fe, 'Enable Dual Signing for akmods'; history in evidence/keys/logs/second-ublue-akmods-history.log). The old key is listed under 'excluded'.",
+        "SPKI pin d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9 = the key named in DEVELOPMENT.md D-002.",
+        "Valid until 2124; Universal Blue keys are MOKs over Fedora's shim, not shim vendor certificates.",
+        "Leaf (non-CA) certificate kept on purpose: self-signed signing certificate (no CA flag) that users enrol as a MOK; it verifies Bazzite's kernel directly, so it is the MokListRT authority in PCR 7 and an entry of MokList in PCR 14."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "Pinned Bazzite image (D-002)",
+          "detail": "podman run --rm --network=none --entrypoint cat <image> /etc/pki/akmods/certs/akmods-ublue.der; identical copy at /usr/share/ublue-os/etc/pki/akmods/certs/akmods-ublue.der. The image's kernel 7.3.5-ogc3.1.fc45.x86_64 (vmlinuz sha256 4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016) carries one Authenticode signature by 'CN=ublue kernel' that verifies against this certificate (sbverify OK) and not against the Fedora or Microsoft CAs. Module signers over all modules: 5101 x Build time autogenerated kernel key (sig_key 55A1298BE75CAAB175828834DD265A2FE567B60D); 33 x ublue kernel (sig_key 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7) -- every out-of-tree module (xone, openrazer, v4l2loopback, ...) is signed by this key, whose serial is the sig_key. Log: evidence/keys/logs/ublue-bazzite.log",
+          "urls": [
+            "https://ghcr.io/v2/ublue-os/bazzite/manifests/sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "debian-secure-boot-ca",
+      "name": "Debian Secure Boot CA",
+      "file": "debian-secure-boot-ca.pem",
+      "spki_sha256": "767a4e815968c891a89c8b761e03fd39945c17109a419780cee63572c251a823",
+      "cert_sha256": "079646974bce09b1f04da67bd722d1fb0947ae4c4010bccdbba52d5b23cbf1a2",
+      "subject": "CN=Debian Secure Boot CA",
+      "issuer": "CN=Debian Secure Boot CA",
+      "serial": "ed54a1d5af8748948d9f8932ee9c7c34",
+      "not_before": "2016-08-16",
+      "not_after": "2046-08-09",
+      "key": "RSA-2048",
+      "ca": true,
+      "vendor": "Debian",
+      "epic_listed": true,
+      "owner": "Debian Secure Boot CA",
+      "epic_list_entry": "Debian Secure Boot CA",
+      "pending_epic_confirmation": false,
+      "roles": [
+        "shim-vendor"
+      ],
+      "source": "Vendor certificate embedded in Debian's Microsoft-signed shim (shim-signed 1.51~1+deb13u1+16.1-2~deb13u1 in trixie; identical in bookworm 1.51~1+deb12u1+16.1-2~deb12u1).",
+      "source_urls": [
+        "https://deb.debian.org/debian/pool/main/s/shim-signed/shim-signed_1.51~1+deb13u1+16.1-2~deb13u1_amd64.deb",
+        "https://deb.debian.org/debian/dists/trixie/InRelease",
+        "https://github.com/steve-mcintyre/shim-review/blob/6ead6d6c6ea9192bbf6d0d108d50923b6d5a5eac/debian-uefi-ca.der"
+      ],
+      "second_source": [
+        "Debian shim-review submission for trixie (rhboot/shim-review#536): github.com/steve-mcintyre/shim-review @ debian-13-shim-amd64-arm64-20260406 (commit 6ead6d6c6ea9, 2026-04-06T21:06:07Z) debian-uefi-ca.der (git blob 1dd6ee16693289ae2cfaa4fd9a7bc89e82075654) -- byte-identical. Log: evidence/keys/logs/second-debian-shim-review.log"
+      ],
+      "notes": [
+        "Leaf signing certificates under this CA are deliberately not listed: shim measures the vendor CA it matched (as a MokListRT/vendor_db/Shim authority) into PCR 7, not the leaf that signed GRUB or the kernel (observed: evidence/E-005, DEVELOPMENT.md E-007). Debian signs each component (linux, grub2, shim helpers, fwupd) with its own 'Debian Secure Boot Signer' leaf under this CA.",
+        "Debian's archive keys were taken from Fedora's signed debian-keyring package and confirmed against ftp-master.debian.org (signing-keys-crosscheck.log)."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "Debian 13 'trixie' (deb.debian.org): shim-signed 1.51~1+deb13u1+16.1-2~deb13u1 (amd64)",
+          "detail": "InRelease (stable 13.8, Sat, 21 Nov 2026 09:15:44 UTC) OpenPGP-verified with gpgv: Good signature from Debian Archive Automatic Signing Key (12/bookworm) <ftpmaster@debian.org>; Good signature from Debian Archive Automatic Signing Key (13/trixie) <ftpmaster@debian.org>; Good signature from Debian Stable Release Key (13/trixie) <debian-release@lists.debian.org>. Packages.xz digest from InRelease OK, .deb digest from Packages OK (.deb sha256 3c802fa303c0e6bf126adee74028d1042e3120360d159c2c05181dc9b2f61005, 346976 bytes). 1 distinct shim binary in the package, every one embeds this certificate (vendor_cert); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011 and Microsoft UEFI CA 2023; SBAT shim.debian,1,Debian,shim,16.1,https://tracker.debian.org/pkg/shim. Logs: evidence/keys/logs/debian-trixie-shim-signed.log, evidence/keys/logs/debian-trixie-shim-inspect.log.",
+          "urls": [
+            "https://deb.debian.org/debian/pool/main/s/shim-signed/shim-signed_1.51~1+deb13u1+16.1-2~deb13u1_amd64.deb",
+            "https://deb.debian.org/debian/dists/trixie/InRelease"
+          ],
+          "package_sha256": "3c802fa303c0e6bf126adee74028d1042e3120360d159c2c05181dc9b2f61005"
+        },
+        {
+          "what": "Debian 12 'bookworm' (deb.debian.org): shim-signed 1.51~1+deb12u1+16.1-2~deb12u1 (amd64)",
+          "detail": "InRelease (oldstable 12.15, Sat, 11 Jul 2026 10:16:37 UTC) OpenPGP-verified with gpgv: Good signature from Debian Archive Automatic Signing Key (12/bookworm) <ftpmaster@debian.org>; Good signature from Debian Archive Automatic Signing Key (13/trixie) <ftpmaster@debian.org>; Good signature from Debian Stable Release Key (12/bookworm) <debian-release@lists.debian.org>. Packages.xz digest from InRelease OK, .deb digest from Packages OK (.deb sha256 c2acf5e559664bbadb7ce5789f9a321f39754a34854d3097b8cc0369df513b3b, 350384 bytes). 1 distinct shim binary in the package, every one embeds this certificate (vendor_cert); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011 and Microsoft UEFI CA 2023; SBAT shim.debian,1,Debian,shim,16.1,https://tracker.debian.org/pkg/shim. Logs: evidence/keys/logs/debian-bookworm-shim-signed.log, evidence/keys/logs/debian-bookworm-shim-inspect.log.",
+          "urls": [
+            "https://deb.debian.org/debian/pool/main/s/shim-signed/shim-signed_1.51~1+deb12u1+16.1-2~deb12u1_amd64.deb",
+            "https://deb.debian.org/debian/dists/bookworm/InRelease"
+          ],
+          "package_sha256": "c2acf5e559664bbadb7ce5789f9a321f39754a34854d3097b8cc0369df513b3b"
+        }
+      ]
+    },
+    {
+      "id": "opensuse-secure-boot-ca",
+      "name": "openSUSE Secure Boot CA",
+      "file": "opensuse-secure-boot-ca.pem",
+      "spki_sha256": "f1b76bcfe078f730afc8d874dc37fcd8fb58b31dba576a91e2bbd122a8e18368",
+      "cert_sha256": "207c5da802269733f7e69bfb38dddc35dc139747dc751dc9bb04c69d5befbb7d",
+      "subject": "1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot CA",
+      "issuer": "1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot CA",
+      "serial": "1",
+      "not_before": "2013-08-26",
+      "not_after": "2035-07-22",
+      "key": "RSA-2048",
+      "ca": true,
+      "vendor": "openSUSE Project (Tumbleweed)",
+      "epic_listed": true,
+      "owner": "openSUSE Secure Boot CA",
+      "epic_list_entry": "openSUSE Secure Boot CA",
+      "pending_epic_confirmation": false,
+      "roles": [
+        "shim-vendor"
+      ],
+      "source": "Vendor certificate embedded in openSUSE Tumbleweed's Microsoft-signed shim-opensuse.efi (shim-16.1-4.2); the package also ships it as /usr/share/efi/x86_64/shim-opensuse.der (identical).",
+      "source_urls": [
+        "https://download.opensuse.org/tumbleweed/repo/oss/x86_64/shim-16.1-4.2.x86_64.rpm",
+        "https://github.com/rfrohl/shim-review/blob/b9f8b7cee3e6622b1dd3ecdd70bc5b0744f49696/shim/openSUSE-UEFI-CA-Certificate.crt"
+      ],
+      "second_source": [
+        "SUSE's shim-review submission (rhboot/shim-review#487): github.com/rfrohl/shim-review @ SUSE-Leap16.0-shim-16.1-20250819 (commit b9f8b7cee3e6, 2025-10-16T13:17:42Z) shim/openSUSE-UEFI-CA-Certificate.crt (git blob e943169a784ae7b306ee4865b37ae9aa49dca76a) -- byte-identical. Log: evidence/keys/logs/second-opensuse-shim-review.log"
+      ],
+      "notes": [
+        "Leaf signing certificates under this CA are deliberately not listed: shim measures the vendor CA it matched (as a MokListRT/vendor_db/Shim authority) into PCR 7, not the leaf that signed GRUB or the kernel (observed: evidence/E-005, DEVELOPMENT.md E-007).",
+        "One CA generation since 2013 (valid to 2035-07-22); the generations are the 'openSUSE Secure Boot Signkey' leaves. The Tumbleweed shim's vendor_dbx holds six revoked Signkey certificates (four distinct keys); SUSE's shim-review repository carries the identical six certificates as revoked-openSUSE-UEFI-SIGN-Certificate-<date> files (2013-01 .. 2022-06; log evidence/keys/logs/second-opensuse-revoked-signkeys.log).",
+        "openSUSE Leap 16.0 and 15.6 ship SUSE's SLE shim (shim.sle SBAT, RPMs signed by SUSE) and are therefore verified by the SUSE Linux Enterprise CA, not this one."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "openSUSE Tumbleweed (download.opensuse.org): shim 0:16.1-4.2 (x86_64)",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from openSUSE Project Signing Key <opensuse@opensuse.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 3338c457679c481b88e8070ce7217d9ece3d4a3590cb44a4e75cfda20381b95c, 538039 bytes); RPM header OpenPGP signature OK with key fingerprint ad485664e901b867051ab15f35a2f86e29b700a4 (cross-checked against the distribution's website: evidence/keys/logs/signing-keys-crosscheck.log). shim-16.1-4.2.x86_64 buildtime=Wed 17 Jun 2026 12:14:51 AM CDT vendor=openSUSE packager=https://bugs.opensuse.org sourcerpm=shim-leap-16.1-4.2.src.rpm. 2 distinct shim binaries, every one embeds this certificate (vendor_cert); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011 and Microsoft UEFI CA 2023; SBAT shim.opensuse,1,The openSUSE project,shim,16.1,mail:security@suse.de. Logs: evidence/keys/logs/opensuse-tumbleweed-shim.log, evidence/keys/logs/opensuse-tumbleweed-shim-inspect.log.",
+          "urls": [
+            "https://download.opensuse.org/tumbleweed/repo/oss/x86_64/shim-16.1-4.2.x86_64.rpm"
+          ],
+          "package_sha256": "3338c457679c481b88e8070ce7217d9ece3d4a3590cb44a4e75cfda20381b95c"
+        }
+      ]
+    },
+    {
+      "id": "suse-sle-secure-boot-ca",
+      "name": "SUSE Linux Enterprise Secure Boot CA",
+      "file": "suse-sle-secure-boot-ca.pem",
+      "spki_sha256": "5b464a77c657209071742b518ad46b23bcb820666a1fc523b455e8756ac0dcfb",
+      "cert_sha256": "c315e37690d6847d6603db8c6f7b4c20aae7c89af3bf5e8e41c48416ea1da5b4",
+      "subject": "1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA",
+      "issuer": "1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA",
+      "serial": "1",
+      "not_before": "2013-04-18",
+      "not_after": "2035-03-14",
+      "key": "RSA-2048",
+      "ca": true,
+      "vendor": "SUSE (SUSE Linux Enterprise 15 and 16; also openSUSE Leap 15.6 and 16.0, which ship SUSE's shim)",
+      "epic_listed": true,
+      "owner": "SUSE Linux Enterprise Secure Boot CA",
+      "epic_list_entry": "SUSE Linux Enterprise Secure Boot CA",
+      "pending_epic_confirmation": false,
+      "roles": [
+        "shim-vendor"
+      ],
+      "source": "Vendor certificate embedded in SUSE's Microsoft-signed shim-sles.efi: SLE 16 shim-16.1-160000.3.1 (RPM signed by 'SUSE 16 Package Signing Key') and SLE 15 shim-15.8-150300.4.20.2 (RPM signed by 'SUSE Package Signing Key'), both as redistributed unchanged in openSUSE Leap.",
+      "source_urls": [
+        "https://download.opensuse.org/distribution/leap/16.0/repo/oss/x86_64/shim-16.1-160000.3.1.x86_64.rpm",
+        "https://download.opensuse.org/distribution/leap/15.6/repo/oss/x86_64/shim-15.8-150300.4.20.2.x86_64.rpm",
+        "https://github.com/rfrohl/shim-review/blob/6c5f509eb28453e53caa8ac796e13e9dc92e30b2/shim/SLES-UEFI-CA-Certificate.crt"
+      ],
+      "second_source": [
+        "SUSE's shim-review submission for SLE (rhboot/shim-review#489): github.com/rfrohl/shim-review @ SUSE-SLES15.3-shim-16.1-20250821 (commit 6c5f509eb284, 2025-10-17T12:50:54Z) shim/SLES-UEFI-CA-Certificate.crt (git blob 7efd6c89ca7de1b9300d3e39cd3cd335f5c0b759) -- byte-identical. Log: evidence/keys/logs/second-suse-shim-review.log"
+      ],
+      "notes": [
+        "Leaf signing certificates under this CA are deliberately not listed: shim measures the vendor CA it matched (as a MokListRT/vendor_db/Shim authority) into PCR 7, not the leaf that signed GRUB or the kernel (observed: evidence/E-005, DEVELOPMENT.md E-007).",
+        "SUSE's public SLE-BCI repositories (updates.suse.com, 15-SP7 and 16.0) do not carry shim, and the full SLE repositories need a subscription; the SUSE-built, SUSE-signed binary RPMs that openSUSE Leap redistributes were used instead (vendor 'SUSE LLC').",
+        "One CA generation since 2013 (valid to 2035-03-14); the SLE 16 shim's vendor_dbx revokes older 'SUSE Linux Enterprise Secure Boot Signkey' leaves.",
+        "The SLE 15 shim (15.8) is signed by Microsoft UEFI CA 2011 only; the SLE 16 shim (16.1) by both 2011 and 2023."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "SUSE Linux Enterprise 16 shim as redistributed in openSUSE Leap 16.0 (download.opensuse.org): shim 0:16.1-160000.3.1 (x86_64)",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from openSUSE Project Signing Key <opensuse@opensuse.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 a0227de813f683ffba1503145dd21799ab4b178340d5c8c29c321146ffb1873b, 578579 bytes); RPM header OpenPGP signature OK with key fingerprint 1c59d66fcd52563a16933dbcfec28eaf09d9ea69 (cross-checked against the distribution's website: evidence/keys/logs/signing-keys-crosscheck.log). shim-16.1-160000.3.1.x86_64 buildtime=Wed 28 Oct 2026 11:28:56 PM CDT vendor=SUSE LLC <https://www.suse.com/> packager=https://www.suse.com/ sourcerpm=shim-16.1-160000.3.1.src.rpm. 2 distinct shim binaries, every one embeds this certificate (vendor_cert); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011 and Microsoft UEFI CA 2023; SBAT shim.sle,1,SUSE Linux Enterprise,shim,16.1,mail:security@suse.de. Logs: evidence/keys/logs/opensuse-leap-16.0-shim.log, evidence/keys/logs/opensuse-leap-16.0-shim-inspect.log.",
+          "urls": [
+            "https://download.opensuse.org/distribution/leap/16.0/repo/oss/x86_64/shim-16.1-160000.3.1.x86_64.rpm"
+          ],
+          "package_sha256": "a0227de813f683ffba1503145dd21799ab4b178340d5c8c29c321146ffb1873b"
+        },
+        {
+          "what": "SUSE Linux Enterprise 15 shim as redistributed in openSUSE Leap 15.6 (download.opensuse.org): shim 0:15.8-150300.4.20.2 (x86_64)",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from openSUSE Project Signing Key <opensuse@opensuse.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 85a0c23aa8660b528eaf19ea5144d37f02f74c121f65c041f3b33a8d858371a4, 501580 bytes); RPM header OpenPGP signature OK with key fingerprint feab502539d846db2c0961ca70af9e8139db7c82 (cross-checked against the distribution's website: evidence/keys/logs/signing-keys-crosscheck.log). shim-15.8-150300.4.20.2.x86_64 buildtime=Thu 18 Apr 2024 07:11:39 AM CDT vendor=SUSE LLC <https://www.suse.com/> packager=https://www.suse.com/ sourcerpm=shim-15.8-150300.4.20.2.src.rpm. 1 distinct shim binary, every one embeds this certificate (vendor_cert); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011; SBAT shim.sle,1,SUSE Linux Enterprise,shim,15.8,mail:security@suse.de. Logs: evidence/keys/logs/opensuse-leap-15.6-shim.log, evidence/keys/logs/opensuse-leap-15.6-shim-inspect.log.",
+          "urls": [
+            "https://download.opensuse.org/distribution/leap/15.6/repo/oss/x86_64/shim-15.8-150300.4.20.2.x86_64.rpm"
+          ],
+          "package_sha256": "85a0c23aa8660b528eaf19ea5144d37f02f74c121f65c041f3b33a8d858371a4"
+        }
+      ]
+    },
+    {
+      "id": "rocky-secure-boot-root-ca",
+      "name": "Rocky Linux Secure Boot Root CA",
+      "file": "rocky-secure-boot-root-ca.pem",
+      "spki_sha256": "e82cbfa3e0c9174e2dcc5c12ad82b85ff60d6a1693c61cbe17f7b6fc4ad2a421",
+      "cert_sha256": "bbeba8b37ab5d2289ff1e820527c852c5e9ee713ab8d14fc899ee60dd7464227",
+      "subject": "1.2.840.113549.1.9.1=security@rockylinux.org,CN=Rocky Linux Secure Boot Root CA,OU=Release engineering team,O=Rocky Enterprise Software Foundation,L=Dover,ST=Delaware,C=US",
+      "issuer": "1.2.840.113549.1.9.1=security@rockylinux.org,CN=Rocky Linux Secure Boot Root CA,OU=Release engineering team,O=Rocky Enterprise Software Foundation,L=Dover,ST=Delaware,C=US",
+      "serial": "106c571ceeaf2924c0aa85e5aab485429ab1d886",
+      "not_before": "2021-06-20",
+      "not_after": "2031-06-18",
+      "key": "RSA-2048",
+      "ca": true,
+      "vendor": "Rocky Enterprise Software Foundation (Rocky Linux 8/9/10)",
+      "epic_listed": true,
+      "owner": "Rocky Linux Secure Boot Root CA",
+      "epic_list_entry": "Rocky Linux Secure Boot Root CA",
+      "pending_epic_confirmation": false,
+      "roles": [
+        "shim-vendor"
+      ],
+      "source": "Vendor certificate embedded in Rocky Linux's Microsoft-signed shim-x64 (16.1-2.el10; identical in 16.1-2.el9 and 16.1-3.el8).",
+      "source_urls": [
+        "https://dl.rockylinux.org/pub/rocky/10/BaseOS/x86_64/os/Packages/s/shim-x64-16.1-2.el10.x86_64.rpm",
+        "https://github.com/rocky-linux/shim-review/blob/042eb38d860e1a39523e9a39b1b5c9d48e594b96/rocky-root-ca.der"
+      ],
+      "second_source": [
+        "Rocky Linux shim-review repository (rocky-linux/shim-review, NX submission): github.com/rocky-linux/shim-review @ rockylinux-10-shim-16.1-x86_64-aarch64-NX-20260529 (commit 042eb38d860e, 2026-05-29T16:03:00Z) rocky-root-ca.der (git blob 9d3a8079a91f3b1cd33d3fab888088905ba2f812) -- byte-identical. Log: evidence/keys/logs/second-rocky-shim-review.log"
+      ],
+      "notes": [
+        "Leaf signing certificates under this CA are deliberately not listed: shim measures the vendor CA it matched (as a MokListRT/vendor_db/Shim authority) into PCR 7, not the leaf that signed GRUB or the kernel (observed: evidence/E-005, DEVELOPMENT.md E-007).",
+        "The packages also contain shimx64-rocky.efi, a copy signed by Rocky's own 'Rocky Linux Shim Signing Cert 101' instead of Microsoft (same embedded vendor certificate); it only boots on machines that trust Rocky's CA in db.",
+        "Valid until 2031-06-18."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "Rocky Linux 10 BaseOS (dl.rockylinux.org): shim-x64 0:16.1-2.el10 (x86_64)",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from Release Engineering (Rocky Linux 10) <releng@rockylinux.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 a3f186817aa5cc3687b1a35d2a27232bbf7f1d538db464a13d6ca62f8afec5e2, 561633 bytes); RPM header OpenPGP signature OK with key fingerprint fc226859c0860bf0ddb95b085b106c736fedfc85 (cross-checked against the distribution's website: evidence/keys/logs/signing-keys-crosscheck.log). shim-x64-16.1-2.el10.x86_64 buildtime=Sun 24 May 2026 05:19:38 AM CDT vendor=Rocky Enterprise Software Foundation packager=Release Engineering <releng@rockylinux.org> sourcerpm=shim-16.1-2.el10.src.rpm. 2 distinct shim binaries, every one embeds this certificate (vendor_cert); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011 and Microsoft UEFI CA 2023; SBAT shim.rocky,3,Rocky Linux,shim,16.1,security@rockylinux.org. Logs: evidence/keys/logs/rocky-10-shim-x64.log, evidence/keys/logs/rocky-10-shim-x64-inspect.log.",
+          "urls": [
+            "https://dl.rockylinux.org/pub/rocky/10/BaseOS/x86_64/os/Packages/s/shim-x64-16.1-2.el10.x86_64.rpm"
+          ],
+          "package_sha256": "a3f186817aa5cc3687b1a35d2a27232bbf7f1d538db464a13d6ca62f8afec5e2"
+        },
+        {
+          "what": "Rocky Linux 9 BaseOS: shim-x64 0:16.1-2.el9 (x86_64)",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from Rocky Enterprise Software Foundation - Release key 2022 <releng@rockylinux.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 9c30b368dbfb8c73c4c38b61e6a9e11e51eb74094c9953d4dfecf8133e562b2b, 506254 bytes); RPM header OpenPGP signature OK with key fingerprint 21cb256ae16fc54c6e652949702d426d350d275d (cross-checked against the distribution's website: evidence/keys/logs/signing-keys-crosscheck.log). shim-x64-16.1-2.el9.x86_64 buildtime=Sun 24 May 2026 05:17:14 AM CDT vendor=Rocky Enterprise Software Foundation packager=Release Engineering <releng@rockylinux.org> sourcerpm=shim-16.1-2.el9.src.rpm. 2 distinct shim binaries, every one embeds this certificate (vendor_cert); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011 and Microsoft UEFI CA 2023; SBAT shim.rocky,3,Rocky Linux,shim,16.1,security@rockylinux.org. Logs: evidence/keys/logs/rocky-9-shim-x64.log, evidence/keys/logs/rocky-9-shim-x64-inspect.log.",
+          "urls": [
+            "https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/Packages/s/shim-x64-16.1-2.el9.x86_64.rpm"
+          ],
+          "package_sha256": "9c30b368dbfb8c73c4c38b61e6a9e11e51eb74094c9953d4dfecf8133e562b2b"
+        },
+        {
+          "what": "Rocky Linux 8 BaseOS: shim-x64 0:16.1-3.el8 (x86_64)",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from Release Engineering <infrastructure@rockylinux.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 65032a87f11a44b62af5bbc595fb15271c61b4e910c30b73869011e8ce27c77f, 697772 bytes); RPM header OpenPGP signature OK with key fingerprint 7051c470a929f454cebe37b715af5dac6d745a60 (cross-checked against the distribution's website: evidence/keys/logs/signing-keys-crosscheck.log). shim-x64-16.1-3.el8.x86_64 buildtime=Fri 05 Jun 2026 02:20:09 PM CDT vendor=Rocky Enterprise Software Foundation packager=Release Engineering <releng@rockylinux.org> sourcerpm=shim-16.1-3.el8.src.rpm. 2 distinct shim binaries, every one embeds this certificate (vendor_cert); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011 and Microsoft UEFI CA 2023; SBAT shim.rocky,3,Rocky Linux,shim,16.1,mailto:security@rockylinux.org. Logs: evidence/keys/logs/rocky-8-shim-x64.log, evidence/keys/logs/rocky-8-shim-x64-inspect.log.",
+          "urls": [
+            "https://dl.rockylinux.org/pub/rocky/8/BaseOS/x86_64/os/Packages/s/shim-x64-16.1-3.el8.x86_64.rpm"
+          ],
+          "package_sha256": "65032a87f11a44b62af5bbc595fb15271c61b4e910c30b73869011e8ce27c77f"
+        }
+      ]
+    },
+    {
+      "id": "microsoft-uefi-ca-2011",
+      "name": "Microsoft Corporation UEFI CA 2011",
+      "file": "microsoft-uefi-ca-2011.pem",
+      "spki_sha256": "2c627ccbb690409550ad6e2d46a03eb10aa6d62d272a5dc3c86a8863ae19b2bb",
+      "cert_sha256": "48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507",
+      "subject": "CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US",
+      "issuer": "CN=Microsoft Corporation Third Party Marketplace Root,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US",
+      "serial": "6108d3c4000000000004",
+      "not_before": "2011-06-27",
+      "not_after": "2026-06-27",
+      "key": "RSA-2048",
+      "ca": true,
+      "vendor": "Microsoft Corporation (third-party UEFI CA)",
+      "epic_listed": true,
+      "owner": "Microsoft UEFI CA",
+      "epic_list_entry": "Microsoft UEFI CA",
+      "pending_epic_confirmation": false,
+      "roles": [
+        "db"
+      ],
+      "source": "Microsoft PKI repository https://www.microsoft.com/pkiops/certs/MicCorUEFCA2011_2011-06-27.crt (fwlink 321194).",
+      "source_urls": [
+        "https://www.microsoft.com/pkiops/certs/MicCorUEFCA2011_2011-06-27.crt",
+        "https://go.microsoft.com/fwlink/p/?linkid=321194"
+      ],
+      "second_source": [
+        "microsoft/secureboot_objects @ commit 81b51ff1a4bc (2026-12-01T16:19:24Z): https://raw.githubusercontent.com/microsoft/secureboot_objects/81b51ff1a4bcbba9f61464df6c2d9413b86f687d/PreSignedObjects/DB/Certificates/MicCorUEFCA2011_2011-06-27.der -- byte-identical. Log: evidence/keys/logs/second-microsoft-secureboot_objects.log",
+        "Measured: entry of the OVMF (edk2-ovmf-20261117) db and the PCR 7 'db' authority that verified shim in tests/vectors/fc45-generic/eventlog.bin (VIRTUAL platform). Log: evidence/keys/logs/fc45-eventlog-pcr7-certs.log",
+        "Every distribution shim inspected here that carries a Microsoft signature (except Ubuntu's unsigned builds) verifies under it (sbverify)."
+      ],
+      "notes": [
+        "Issued by 'Microsoft Corporation Third Party Marketplace Root'. Its signing validity ended 2026-06-27 (Microsoft KB 'Windows Secure Boot certificate expiration and CA updates'); UEFI image verification does not check expiry, so binaries signed under it keep booting and it keeps appearing as the PCR 7 'db' authority."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "Microsoft PKI repository (target of the go.microsoft.com fwlink Microsoft documents for this CA)",
+          "detail": "https://www.microsoft.com/pkiops/certs/MicCorUEFCA2011_2011-06-27.crt (sha256 48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507, 1556 bytes). Log: evidence/keys/logs/microsoft-pkiops.log",
+          "urls": [
+            "https://www.microsoft.com/pkiops/certs/MicCorUEFCA2011_2011-06-27.crt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "microsoft-uefi-ca-2023",
+      "name": "Microsoft UEFI CA 2023",
+      "file": "microsoft-uefi-ca-2023.pem",
+      "spki_sha256": "f0f6d23f74457473749a72d5aa55b9efe491dd0bc3068905b019940abe8b5cc3",
+      "cert_sha256": "f6124e34125bee3fe6d79a574eaa7b91c0e7bd9d929c1a321178efd611dad901",
+      "subject": "CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US",
+      "issuer": "CN=Microsoft RSA Devices Root CA 2021,O=Microsoft Corporation,C=US",
+      "serial": "330000001636bf36899f1575cc000000000016",
+      "not_before": "2023-06-13",
+      "not_after": "2038-06-13",
+      "key": "RSA-2048",
+      "ca": true,
+      "vendor": "Microsoft Corporation (third-party UEFI CA, successor of the 2011 CA)",
+      "epic_listed": true,
+      "owner": "Microsoft UEFI CA",
+      "epic_list_entry": "Microsoft UEFI CA (2023 successor; inclusion pending Epic confirmation)",
+      "pending_epic_confirmation": true,
+      "roles": [
+        "db"
+      ],
+      "source": "Microsoft PKI repository https://www.microsoft.com/pkiops/certs/microsoft%20uefi%20ca%202023.crt (fwlink 2239872).",
+      "source_urls": [
+        "https://www.microsoft.com/pkiops/certs/microsoft%20uefi%20ca%202023.crt",
+        "https://go.microsoft.com/fwlink/?linkid=2239872"
+      ],
+      "second_source": [
+        "microsoft/secureboot_objects @ commit 81b51ff1a4bc (2026-12-01T16:19:24Z): https://raw.githubusercontent.com/microsoft/secureboot_objects/81b51ff1a4bcbba9f61464df6c2d9413b86f687d/PreSignedObjects/DB/Certificates/microsoft%20uefi%20ca%202023.der -- byte-identical. Log: evidence/keys/logs/second-microsoft-secureboot_objects.log",
+        "Measured: entry of the OVMF (edk2-ovmf-20261117) db in tests/vectors/fc45-generic/eventlog.bin (VIRTUAL platform). Log: evidence/keys/logs/fc45-eventlog-pcr7-certs.log",
+        "Second Authenticode signature of the current Fedora, Debian, openSUSE, SLE 16, Rocky and AlmaLinux shims verifies under it (sbverify)."
+      ],
+      "notes": [
+        "Epic's list says only 'Microsoft UEFI CA'. TGOS counts the 2023 successor as well-known because shims signed after the 2011 CA expired chain only to it, but Epic has NOT confirmed this; keep pending_epic_confirmation until it does (research/R1, open question 8).",
+        "Issued by 'Microsoft RSA Devices Root CA 2021'."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "Microsoft PKI repository (target of the go.microsoft.com fwlink Microsoft documents for this CA)",
+          "detail": "https://www.microsoft.com/pkiops/certs/microsoft%20uefi%20ca%202023.crt (sha256 f6124e34125bee3fe6d79a574eaa7b91c0e7bd9d929c1a321178efd611dad901, 1448 bytes). Log: evidence/keys/logs/microsoft-pkiops.log",
+          "urls": [
+            "https://www.microsoft.com/pkiops/certs/microsoft%20uefi%20ca%202023.crt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "microsoft-option-rom-uefi-ca-2023",
+      "name": "Microsoft Option ROM UEFI CA 2023",
+      "file": "microsoft-option-rom-uefi-ca-2023.pem",
+      "spki_sha256": "70b05022adf8de3061983894f3be9140205f84aaa49a860734337a45d9d93d4a",
+      "cert_sha256": "e5be3e64c6e66a281457ecdece0d6d0787577aad2a3a0144262c10c14ba8d8f1",
+      "subject": "CN=Microsoft Option ROM UEFI CA 2023,O=Microsoft Corporation,C=US",
+      "issuer": "CN=Microsoft RSA Devices Root CA 2021,O=Microsoft Corporation,C=US",
+      "serial": "3300000017b3ec4d8f01e27005000000000017",
+      "not_before": "2023-10-26",
+      "not_after": "2038-10-26",
+      "key": "RSA-2048",
+      "ca": true,
+      "vendor": "Microsoft Corporation (option ROM signing CA)",
+      "epic_listed": false,
+      "owner": null,
+      "epic_list_entry": "",
+      "pending_epic_confirmation": false,
+      "roles": [
+        "db",
+        "option-rom"
+      ],
+      "source": "Microsoft PKI repository https://www.microsoft.com/pkiops/certs/microsoft%20option%20rom%20uefi%20ca%202023.crt (fwlink 2284009).",
+      "source_urls": [
+        "https://www.microsoft.com/pkiops/certs/microsoft%20option%20rom%20uefi%20ca%202023.crt",
+        "https://go.microsoft.com/fwlink/?linkid=2284009"
+      ],
+      "second_source": [
+        "microsoft/secureboot_objects @ commit 81b51ff1a4bc (2026-12-01T16:19:24Z): https://raw.githubusercontent.com/microsoft/secureboot_objects/81b51ff1a4bcbba9f61464df6c2d9413b86f687d/PreSignedObjects/DB/Certificates/microsoft%20option%20rom%20uefi%20ca%202023.der -- byte-identical. Log: evidence/keys/logs/second-microsoft-secureboot_objects.log",
+        "Measured: entry of the OVMF (edk2-ovmf-20261117) db in tests/vectors/fc45-generic/eventlog.bin (VIRTUAL platform)."
+      ],
+      "notes": [
+        "NOT on Epic's list: recognised so reports can name it, but NOT counted as well-known. It appears in PCR 7 only when firmware verifies an option ROM (e.g. a GPU GOP driver) signed under it; whether Epic accepts that is open (research/R1, open question 8).",
+        "Policy (review policy-9): its only signing role is option-rom, so as a PCR 7 'db' authority it makes SB-2 WARN (named, not counted) and is excluded from K-1; it never satisfies K-1's firmware boot-CA requirement. The certificate is byte-identical to the db entry of the OVMF firmware in tests/vectors/fc45-generic (tools/wellknown_keys.py from-eventlog)."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "Microsoft PKI repository (target of the go.microsoft.com fwlink Microsoft documents for this CA)",
+          "detail": "https://www.microsoft.com/pkiops/certs/microsoft%20option%20rom%20uefi%20ca%202023.crt (sha256 e5be3e64c6e66a281457ecdece0d6d0787577aad2a3a0144262c10c14ba8d8f1, 1459 bytes). Log: evidence/keys/logs/microsoft-pkiops.log",
+          "urls": [
+            "https://www.microsoft.com/pkiops/certs/microsoft%20option%20rom%20uefi%20ca%202023.crt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "almalinux-secure-boot-ca",
+      "name": "AlmaLinux Secure Boot CA",
+      "file": "almalinux-secure-boot-ca.pem",
+      "spki_sha256": "2063cf7f237f20693651ff2e4f7670f6a124d49f0f7874444b33f235b1494546",
+      "cert_sha256": "3d5c198dc5849ce40d55d6a88fcac398327d84d6aa25e0b91e89757b727e6dea",
+      "subject": "CN=AlmaLinux Secure Boot CA,O=AlmaLinux OS Foundation,1.2.840.113549.1.9.1=security@almalinux.org",
+      "issuer": "CN=AlmaLinux Secure Boot CA,O=AlmaLinux OS Foundation,1.2.840.113549.1.9.1=security@almalinux.org",
+      "serial": "c38b4354da0e409487230de764256adb",
+      "not_before": "2024-03-14",
+      "not_after": "2034-03-14",
+      "key": "RSA-2048",
+      "ca": true,
+      "vendor": "AlmaLinux OS Foundation (AlmaLinux 8/9/10)",
+      "epic_listed": true,
+      "owner": "AlmaLinux Secure Boot CA",
+      "epic_list_entry": "AlmaLinux Secure Boot CA",
+      "pending_epic_confirmation": false,
+      "roles": [
+        "shim-vendor"
+      ],
+      "source": "Third entry of the vendor_db embedded in AlmaLinux's Microsoft-signed shim-x64 (16.1-4.el10.alma.1; identical in 16.1-7.el9.alma.1 and 16.1-2.el8.alma.1).",
+      "source_urls": [
+        "https://repo.almalinux.org/almalinux/10/BaseOS/x86_64/os/Packages/shim-x64-16.1-4.el10.alma.1.x86_64.rpm",
+        "https://github.com/AlmaLinux/shim-review/blob/0af0b0c8263adcafcad9a44fd321913ee0ff75d7/almalinux-sb-cert-3.der"
+      ],
+      "second_source": [
+        "AlmaLinux shim-review submission (rhboot/shim-review#560): github.com/AlmaLinux/shim-review @ almalinux-9-shim-x86_64-aarch64-20260531 (commit 0af0b0c8263a, 2026-05-31T16:49:18Z) almalinux-sb-cert-3.der (git blob d086cd53c500ca15c889ff2b32c5b6167e162cb5) -- byte-identical. Log: evidence/keys/logs/second-almalinux-shim-review.log",
+        "Current boot loaders chain to it: AlmaLinux 10 grub2-efi-x64 1:2.12-56.el10.alma.1: grubx64.efi verifies against this CA=True, against the EV certificates=False; AlmaLinux 9 grub2-efi-x64 1:2.06-134.el9.alma.1: grubx64.efi verifies against this CA=True, against the EV certificates=False; AlmaLinux 8 grub2-efi-x64 1:2.02-170.el8_10.3.alma.1: grubx64.efi verifies against this CA=True, against the EV certificates=False. Logs: evidence/keys/logs/almalinux-{10,9,8}-grub2-efi-x64.log"
+      ],
+      "notes": [
+        "Leaf signing certificates under this CA are deliberately not listed: shim measures the vendor CA it matched (as a MokListRT/vendor_db/Shim authority) into PCR 7, not the leaf that signed GRUB or the kernel (observed: evidence/E-005, DEVELOPMENT.md E-007).",
+        "AlmaLinux uses a vendor_db (EFI_SIGNATURE_LIST) instead of a single vendor_cert; this entry's owner GUID there is 50413300-1ac7-49da-b755-bb0d93e634b6. The two other vendor_db entries are expired EV code-signing leaves, listed with role shim-vendor-db (almalinux-ev-codesign-sectigo-2022, almalinux-ev-codesign-sslcom-2022).",
+        "Valid until 2034-03-14."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "AlmaLinux 10 BaseOS (repo.almalinux.org): shim-x64 0:16.1-4.el10.alma.1 (x86_64)",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from AlmaLinux OS 10 <packager@almalinux.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 01d90ad9c1773adc19b647a29b955185bf897ff48787ab972f1df1216cba8ff2, 506679 bytes); RPM header OpenPGP signature OK with key fingerprint ee6db7b98f5bf5edd9da0de5dee5c11cc2a1e572 (cross-checked against the distribution's website: evidence/keys/logs/signing-keys-crosscheck.log). shim-x64-16.1-4.el10.alma.1.x86_64 buildtime=Thu 16 Apr 2026 10:06:04 AM CDT vendor=AlmaLinux packager=AlmaLinux Packaging Team <packager@almalinux.org> sourcerpm=shim-16.1-4.el10.alma.1.src.rpm. 2 distinct shim binaries, every one embeds this certificate (vendor_db); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011 and Microsoft UEFI CA 2023; SBAT shim.almalinux,3,AlmaLinux,shim,16.1,security@almalinux.org. Logs: evidence/keys/logs/almalinux-10-shim-x64.log, evidence/keys/logs/almalinux-10-shim-x64-inspect.log.",
+          "urls": [
+            "https://repo.almalinux.org/almalinux/10/BaseOS/x86_64/os/Packages/shim-x64-16.1-4.el10.alma.1.x86_64.rpm"
+          ],
+          "package_sha256": "01d90ad9c1773adc19b647a29b955185bf897ff48787ab972f1df1216cba8ff2"
+        },
+        {
+          "what": "AlmaLinux 9 BaseOS: shim-x64 0:16.1-7.el9.alma.1 (x86_64)",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from AlmaLinux OS 9 <packager@almalinux.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 12ab85049f84aef619676c3e6f968d4b66ff36b5574aa80db93e35c2a55271c1, 506392 bytes); RPM header OpenPGP signature OK with key fingerprint bf18ac2876178908d6e71267d36cb86cb86b3716 (cross-checked against the distribution's website: evidence/keys/logs/signing-keys-crosscheck.log). shim-x64-16.1-7.el9.alma.1.x86_64 buildtime=Fri 17 Apr 2026 02:10:58 AM CDT vendor=AlmaLinux packager=AlmaLinux Packaging Team <packager@almalinux.org> sourcerpm=shim-16.1-7.el9.alma.1.src.rpm. 2 distinct shim binaries, every one embeds this certificate (vendor_db); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011 and Microsoft UEFI CA 2023; SBAT shim.almalinux,3,AlmaLinux,shim,16.1,security@almalinux.org. Logs: evidence/keys/logs/almalinux-9-shim-x64.log, evidence/keys/logs/almalinux-9-shim-x64-inspect.log.",
+          "urls": [
+            "https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/Packages/shim-x64-16.1-7.el9.alma.1.x86_64.rpm"
+          ],
+          "package_sha256": "12ab85049f84aef619676c3e6f968d4b66ff36b5574aa80db93e35c2a55271c1"
+        },
+        {
+          "what": "AlmaLinux 8 BaseOS: shim-x64 0:16.1-2.el8.alma.1 (x86_64)",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from AlmaLinux OS 8 <packager@almalinux.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 803e29ac821121a09a64b6e2624895f29d7b785ef94f92612e919a006eaf793c, 595792 bytes); RPM header OpenPGP signature OK with key fingerprint bc5eddcadf502c077f1582882ae81e8aced7258b (cross-checked against the distribution's website: evidence/keys/logs/signing-keys-crosscheck.log). shim-x64-16.1-2.el8.alma.1.x86_64 buildtime=Thu 11 Jun 2026 06:56:04 AM CDT vendor=AlmaLinux packager=AlmaLinux Packaging Team <packager@almalinux.org> sourcerpm=shim-16.1-2.el8.alma.1.src.rpm. 2 distinct shim binaries, every one embeds this certificate (vendor_db); Microsoft-signed ones verify with sbverify under Microsoft UEFI CA 2011 and Microsoft UEFI CA 2023; SBAT shim.almalinux,3,AlmaLinux,shim,16.1,security@almalinux.org. Logs: evidence/keys/logs/almalinux-8-shim-x64.log, evidence/keys/logs/almalinux-8-shim-x64-inspect.log.",
+          "urls": [
+            "https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os/Packages/shim-x64-16.1-2.el8.alma.1.x86_64.rpm"
+          ],
+          "package_sha256": "803e29ac821121a09a64b6e2624895f29d7b785ef94f92612e919a006eaf793c"
+        }
+      ]
+    },
+    {
+      "id": "almalinux-ev-codesign-sectigo-2022",
+      "name": "AlmaLinux OS Foundation EV code signing 2022 (Sectigo, expired)",
+      "file": "almalinux-ev-codesign-sectigo-2022.pem",
+      "spki_sha256": "0415f734007f78aa32ffda0676a264c9dfe1e7029ec770921dc1411e27d64f3f",
+      "cert_sha256": "ce56973eebadbc4cee8313064d471026c636b66ea7995f26eb5b47eda8780f38",
+      "subject": "CN=AlmaLinux OS Foundation,O=AlmaLinux OS Foundation,ST=Florida,C=US,2.5.4.15=Private Organization,1.3.6.1.4.1.311.60.2.1.2=Delaware,1.3.6.1.4.1.311.60.2.1.3=US,2.5.4.5=5561017",
+      "issuer": "CN=Sectigo Public Code Signing CA EV R36,O=Sectigo Limited,C=GB",
+      "serial": "31e5ec2141cc8e57f9e3ce43d90c18b3",
+      "not_before": "2022-01-31",
+      "not_after": "2025-01-30",
+      "key": "RSA-4096",
+      "ca": false,
+      "vendor": "AlmaLinux OS Foundation (AlmaLinux 8/9/10 shim vendor_db)",
+      "epic_listed": false,
+      "owner": null,
+      "epic_list_entry": "",
+      "pending_epic_confirmation": false,
+      "roles": [
+        "shim-vendor-db"
+      ],
+      "source": "Entry (owner 9dd8a2ac-0977-4aef-99a0-e794fd2a31fe) of the vendor_db built into AlmaLinux's Microsoft-signed shim-x64 (16.1-7.el9.alma.1; identical in 16.1-4.el10.alma.1 and 16.1-2.el8.alma.1).",
+      "source_urls": [
+        "https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/Packages/shim-x64-16.1-7.el9.alma.1.x86_64.rpm",
+        "https://github.com/AlmaLinux/shim-review/blob/0af0b0c8263adcafcad9a44fd321913ee0ff75d7/almalinux-sb-cert-1.der"
+      ],
+      "second_source": [
+        "AlmaLinux shim-review submission (rhboot/shim-review#560): github.com/AlmaLinux/shim-review @ almalinux-9-shim-x86_64-aarch64-20260531 (commit 0af0b0c8263a, 2026-05-31T16:49:18Z) almalinux-sb-cert-1.der -- byte-identical. Log: evidence/keys/logs/second-almalinux-shim-review.log"
+      ],
+      "notes": [
+        "NOT on Epic's list and NOT counted as well-known: role shim-vendor-db only. shim copies its whole built-in vendor_db into MokListRT (mok.c VENDOR_ADDEND_DB: 'we use it wholesale'), so every stock AlmaLinux boot has this certificate in the PCR 14-bound MokListRT although no user enrolled it. SB-3 therefore accepts it as a shim vendor_db entry (review policy-7); SB-2 and K-1 never accept it as a boot authority, so a boot path it verified still fails.",
+        "Expired EV code-signing leaf issued by 'Sectigo Public Code Signing CA EV R36' (2022-01-31 .. 2025-01-30), kept in the vendor_db for binaries AlmaLinux signed 2022-2024. Current AlmaLinux 8/9/10 grubx64.efi verify only against 'AlmaLinux Secure Boot CA' (evidence/keys/logs/almalinux-{10,9,8}-grub2-efi-x64.log).",
+        "Leaf (non-CA) certificate kept on purpose: it is not a boot authority: it is listed only so SB-3 can recognise the vendor_db that shim mirrors into MokListRT on every AlmaLinux boot (role shim-vendor-db)."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "AlmaLinux 10 BaseOS (repo.almalinux.org): shim-x64 0:16.1-4.el10.alma.1 (x86_64), entry of the shim's built-in vendor_db",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from AlmaLinux OS 10 <packager@almalinux.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 01d90ad9c1773adc19b647a29b955185bf897ff48787ab972f1df1216cba8ff2, 506679 bytes); RPM header OpenPGP signature OK with key fingerprint ee6db7b98f5bf5edd9da0de5dee5c11cc2a1e572. The Microsoft-signed shimx64.efi carries a 3-entry vendor_db (EFI_SIGNATURE_LIST); this certificate is the entry with owner GUID 9dd8a2ac-0977-4aef-99a0-e794fd2a31fe (cert sha256 ce56973eebadbc4cee8313064d471026c636b66ea7995f26eb5b47eda8780f38). Logs: evidence/keys/logs/almalinux-10-shim-x64.log, evidence/keys/logs/almalinux-10-shim-x64-inspect.log.",
+          "urls": [
+            "https://repo.almalinux.org/almalinux/10/BaseOS/x86_64/os/Packages/shim-x64-16.1-4.el10.alma.1.x86_64.rpm"
+          ],
+          "package_sha256": "01d90ad9c1773adc19b647a29b955185bf897ff48787ab972f1df1216cba8ff2"
+        },
+        {
+          "what": "AlmaLinux 9 BaseOS (repo.almalinux.org): shim-x64 0:16.1-7.el9.alma.1 (x86_64), entry of the shim's built-in vendor_db",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from AlmaLinux OS 9 <packager@almalinux.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 12ab85049f84aef619676c3e6f968d4b66ff36b5574aa80db93e35c2a55271c1, 506392 bytes); RPM header OpenPGP signature OK with key fingerprint bf18ac2876178908d6e71267d36cb86cb86b3716. The Microsoft-signed shimx64.efi carries a 3-entry vendor_db (EFI_SIGNATURE_LIST); this certificate is the entry with owner GUID 9dd8a2ac-0977-4aef-99a0-e794fd2a31fe (cert sha256 ce56973eebadbc4cee8313064d471026c636b66ea7995f26eb5b47eda8780f38). Logs: evidence/keys/logs/almalinux-9-shim-x64.log, evidence/keys/logs/almalinux-9-shim-x64-inspect.log.",
+          "urls": [
+            "https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/Packages/shim-x64-16.1-7.el9.alma.1.x86_64.rpm"
+          ],
+          "package_sha256": "12ab85049f84aef619676c3e6f968d4b66ff36b5574aa80db93e35c2a55271c1"
+        },
+        {
+          "what": "AlmaLinux 8 BaseOS (repo.almalinux.org): shim-x64 0:16.1-2.el8.alma.1 (x86_64), entry of the shim's built-in vendor_db",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from AlmaLinux OS 8 <packager@almalinux.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 803e29ac821121a09a64b6e2624895f29d7b785ef94f92612e919a006eaf793c, 595792 bytes); RPM header OpenPGP signature OK with key fingerprint bc5eddcadf502c077f1582882ae81e8aced7258b. The Microsoft-signed shimx64.efi carries a 3-entry vendor_db (EFI_SIGNATURE_LIST); this certificate is the entry with owner GUID 9dd8a2ac-0977-4aef-99a0-e794fd2a31fe (cert sha256 ce56973eebadbc4cee8313064d471026c636b66ea7995f26eb5b47eda8780f38). Logs: evidence/keys/logs/almalinux-8-shim-x64.log, evidence/keys/logs/almalinux-8-shim-x64-inspect.log.",
+          "urls": [
+            "https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os/Packages/shim-x64-16.1-2.el8.alma.1.x86_64.rpm"
+          ],
+          "package_sha256": "803e29ac821121a09a64b6e2624895f29d7b785ef94f92612e919a006eaf793c"
+        }
+      ]
+    },
+    {
+      "id": "almalinux-ev-codesign-sslcom-2022",
+      "name": "AlmaLinux OS Foundation EV code signing 2022 (SSL.com, expired)",
+      "file": "almalinux-ev-codesign-sslcom-2022.pem",
+      "spki_sha256": "2b849573620f9204dee0c0c5b1342828f7ce9ac393f9941f9b08c5b86273128b",
+      "cert_sha256": "819ec84d74b8a0814ec5fdf20eabf5db484e6180b229418299e21504acb003d9",
+      "subject": "1.3.6.1.4.1.311.60.2.1.3=US,1.3.6.1.4.1.311.60.2.1.2=Delaware,2.5.4.15=Private Organization,CN=AlmaLinux OS Foundation,2.5.4.5=5561017,O=AlmaLinux OS Foundation,L=Fort Myers,ST=Florida,C=US",
+      "issuer": "CN=SSL.com EV Code Signing Intermediate CA RSA R3,O=SSL Corp,L=Houston,ST=Texas,C=US",
+      "serial": "5e8230519531649bf0cd571f709eb5fc",
+      "not_before": "2022-01-20",
+      "not_after": "2025-01-19",
+      "key": "RSA-3072",
+      "ca": false,
+      "vendor": "AlmaLinux OS Foundation (AlmaLinux 8/9/10 shim vendor_db)",
+      "epic_listed": false,
+      "owner": null,
+      "epic_list_entry": "",
+      "pending_epic_confirmation": false,
+      "roles": [
+        "shim-vendor-db"
+      ],
+      "source": "Entry (owner 33d81fe3-5ec0-44f8-ab02-c9da554f63d8) of the vendor_db built into AlmaLinux's Microsoft-signed shim-x64 (16.1-7.el9.alma.1; identical in 16.1-4.el10.alma.1 and 16.1-2.el8.alma.1).",
+      "source_urls": [
+        "https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/Packages/shim-x64-16.1-7.el9.alma.1.x86_64.rpm",
+        "https://github.com/AlmaLinux/shim-review/blob/0af0b0c8263adcafcad9a44fd321913ee0ff75d7/almalinux-sb-cert-2.der"
+      ],
+      "second_source": [
+        "AlmaLinux shim-review submission (rhboot/shim-review#560): github.com/AlmaLinux/shim-review @ almalinux-9-shim-x86_64-aarch64-20260531 (commit 0af0b0c8263a, 2026-05-31T16:49:18Z) almalinux-sb-cert-2.der -- byte-identical. Log: evidence/keys/logs/second-almalinux-shim-review.log"
+      ],
+      "notes": [
+        "NOT on Epic's list and NOT counted as well-known: role shim-vendor-db only. shim copies its whole built-in vendor_db into MokListRT (mok.c VENDOR_ADDEND_DB: 'we use it wholesale'), so every stock AlmaLinux boot has this certificate in the PCR 14-bound MokListRT although no user enrolled it. SB-3 therefore accepts it as a shim vendor_db entry (review policy-7); SB-2 and K-1 never accept it as a boot authority, so a boot path it verified still fails.",
+        "Expired EV code-signing leaf issued by 'SSL.com EV Code Signing Intermediate CA RSA R3' (2022-01-20 .. 2025-01-19), kept in the vendor_db for binaries AlmaLinux signed 2022-2024. Current AlmaLinux 8/9/10 grubx64.efi verify only against 'AlmaLinux Secure Boot CA' (evidence/keys/logs/almalinux-{10,9,8}-grub2-efi-x64.log).",
+        "Leaf (non-CA) certificate kept on purpose: it is not a boot authority: it is listed only so SB-3 can recognise the vendor_db that shim mirrors into MokListRT on every AlmaLinux boot (role shim-vendor-db)."
+      ],
+      "retrieved": "2026-12-02",
+      "provenance": [
+        {
+          "what": "AlmaLinux 10 BaseOS (repo.almalinux.org): shim-x64 0:16.1-4.el10.alma.1 (x86_64), entry of the shim's built-in vendor_db",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from AlmaLinux OS 10 <packager@almalinux.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 01d90ad9c1773adc19b647a29b955185bf897ff48787ab972f1df1216cba8ff2, 506679 bytes); RPM header OpenPGP signature OK with key fingerprint ee6db7b98f5bf5edd9da0de5dee5c11cc2a1e572. The Microsoft-signed shimx64.efi carries a 3-entry vendor_db (EFI_SIGNATURE_LIST); this certificate is the entry with owner GUID 33d81fe3-5ec0-44f8-ab02-c9da554f63d8 (cert sha256 819ec84d74b8a0814ec5fdf20eabf5db484e6180b229418299e21504acb003d9). Logs: evidence/keys/logs/almalinux-10-shim-x64.log, evidence/keys/logs/almalinux-10-shim-x64-inspect.log.",
+          "urls": [
+            "https://repo.almalinux.org/almalinux/10/BaseOS/x86_64/os/Packages/shim-x64-16.1-4.el10.alma.1.x86_64.rpm"
+          ],
+          "package_sha256": "01d90ad9c1773adc19b647a29b955185bf897ff48787ab972f1df1216cba8ff2"
+        },
+        {
+          "what": "AlmaLinux 9 BaseOS (repo.almalinux.org): shim-x64 0:16.1-7.el9.alma.1 (x86_64), entry of the shim's built-in vendor_db",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from AlmaLinux OS 9 <packager@almalinux.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 12ab85049f84aef619676c3e6f968d4b66ff36b5574aa80db93e35c2a55271c1, 506392 bytes); RPM header OpenPGP signature OK with key fingerprint bf18ac2876178908d6e71267d36cb86cb86b3716. The Microsoft-signed shimx64.efi carries a 3-entry vendor_db (EFI_SIGNATURE_LIST); this certificate is the entry with owner GUID 33d81fe3-5ec0-44f8-ab02-c9da554f63d8 (cert sha256 819ec84d74b8a0814ec5fdf20eabf5db484e6180b229418299e21504acb003d9). Logs: evidence/keys/logs/almalinux-9-shim-x64.log, evidence/keys/logs/almalinux-9-shim-x64-inspect.log.",
+          "urls": [
+            "https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/Packages/shim-x64-16.1-7.el9.alma.1.x86_64.rpm"
+          ],
+          "package_sha256": "12ab85049f84aef619676c3e6f968d4b66ff36b5574aa80db93e35c2a55271c1"
+        },
+        {
+          "what": "AlmaLinux 8 BaseOS (repo.almalinux.org): shim-x64 0:16.1-2.el8.alma.1 (x86_64), entry of the shim's built-in vendor_db",
+          "detail": "repomd.xml OpenPGP-verified (Good signature from AlmaLinux OS 8 <packager@almalinux.org>); primary.xml digest OK; package digest from primary.xml OK (sha256 803e29ac821121a09a64b6e2624895f29d7b785ef94f92612e919a006eaf793c, 595792 bytes); RPM header OpenPGP signature OK with key fingerprint bc5eddcadf502c077f1582882ae81e8aced7258b. The Microsoft-signed shimx64.efi carries a 3-entry vendor_db (EFI_SIGNATURE_LIST); this certificate is the entry with owner GUID 33d81fe3-5ec0-44f8-ab02-c9da554f63d8 (cert sha256 819ec84d74b8a0814ec5fdf20eabf5db484e6180b229418299e21504acb003d9). Logs: evidence/keys/logs/almalinux-8-shim-x64.log, evidence/keys/logs/almalinux-8-shim-x64-inspect.log.",
+          "urls": [
+            "https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os/Packages/shim-x64-16.1-2.el8.alma.1.x86_64.rpm"
+          ],
+          "package_sha256": "803e29ac821121a09a64b6e2624895f29d7b785ef94f92612e919a006eaf793c"
+        }
+      ]
+    }
+  ]
+}

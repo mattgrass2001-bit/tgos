@@ -1,0 +1,41 @@
+##### shared repo tree at 2026-12-04 08:42: src/ (cmdline.py is the verdict engineer's) + round-4 image files
+sysctl.kernel.yama.ptrace_scope      sysctl_path='kernel/yama/ptrace_scope'         target=/proc/sys/kernel/yama/ptrace_scope below /proc/sys: True
+sysctl/kernel/yama/ptrace_scope      sysctl_path='kernel/yama/ptrace_scope'         target=/proc/sys/kernel/yama/ptrace_scope below /proc/sys: True
+sysctl..run.example.target           sysctl_path='run/example/target'               target=/proc/sys/run/example/target       below /proc/sys: True
+sysctl//run/example/target           sysctl_path='run/example/target'               target=/proc/sys/run/example/target       below /proc/sys: True
+
+measured protected line with 'sysctl..run.example.target=1': integrity_problems=["protected boot command line not clean: sysctl word 'sysctl..run.example.target' is not in canonical form (an empty path component, or a leading or trailing separator): the kernel applies it to /proc/sys/run/example/target"] dangerous_params=["protected boot command line not clean: sysctl word 'sysctl..run.example.target' is not in canonical form (an empty path component, or a leading or trailing separator): the kernel applies it to /proc/sys/run/example/target"]
+tgos-protected-sysctl (image) target expression:
+  29: remainder such as `sysctl..run.x`: Path("/proc/sys") / "/run/x" is /run/x) or a file of another file system mounted
+  51: PROC_SYS = Path("/proc/sys")
+  84:     """(file, "") if sysctl_path() output `path` names a file of the procfs below `proc_sys`; (None, reason) if the
+  111:         path = kcmd.sysctl_path(key)
+  127:                 f.write_text(value + "\n")
+
+round-4 tgos-protected-sysctl target_for() on the real /proc/sys (read-only check):
+  sysctl.kernel.yama.ptrace_scope      -> USED /proc/sys/kernel/yama/ptrace_scope
+  sysctl/kernel/yama/ptrace_scope      -> USED /proc/sys/kernel/yama/ptrace_scope
+  sysctl..run.example.target           -> USED /proc/sys/run/example/target
+  sysctl//run/example/target           -> USED /proc/sys/run/example/target
+  sysctl.fs.binfmt_misc.status         -> refused: /proc/sys/fs/binfmt_misc/status belongs to another file system mounted below /proc/sys, not to the procfs sysctl tree (the kernel's own proc mount does not have it)
+
+##### isolated tree (pre-round-4 src incl. the round-3 sysctl_path + round-4 image files), /srv/tgos-lab/fix4-image/r2/isolated
+sysctl.kernel.yama.ptrace_scope      sysctl_path='kernel/yama/ptrace_scope'         target=/proc/sys/kernel/yama/ptrace_scope below /proc/sys: True
+sysctl/kernel/yama/ptrace_scope      sysctl_path='kernel/yama/ptrace_scope'         target=/proc/sys/kernel/yama/ptrace_scope below /proc/sys: True
+sysctl..run.example.target           sysctl_path='/run/example/target'              target=/run/example/target                below /proc/sys: False
+sysctl//run/example/target           sysctl_path='/run/example/target'              target=/run/example/target                below /proc/sys: False
+
+measured protected line with 'sysctl..run.example.target=1': integrity_problems=[] dangerous_params=[]
+tgos-protected-sysctl (image) target expression:
+  29: remainder such as `sysctl..run.x`: Path("/proc/sys") / "/run/x" is /run/x) or a file of another file system mounted
+  51: PROC_SYS = Path("/proc/sys")
+  84:     """(file, "") if sysctl_path() output `path` names a file of the procfs below `proc_sys`; (None, reason) if the
+  111:         path = kcmd.sysctl_path(key)
+  127:                 f.write_text(value + "\n")
+
+round-4 tgos-protected-sysctl target_for() on the real /proc/sys (read-only check):
+  sysctl.kernel.yama.ptrace_scope      -> USED /proc/sys/kernel/yama/ptrace_scope
+  sysctl/kernel/yama/ptrace_scope      -> USED /proc/sys/kernel/yama/ptrace_scope
+  sysctl..run.example.target           -> refused: the target resolves to /run/example/target, outside /proc/sys (the kernel looks sysctl names up below its own /proc/sys only)
+  sysctl//run/example/target           -> refused: the target resolves to /run/example/target, outside /proc/sys (the kernel looks sysctl names up below its own /proc/sys only)
+  sysctl.fs.binfmt_misc.status         -> refused: /proc/sys/fs/binfmt_misc/status belongs to another file system mounted below /proc/sys, not to the procfs sysctl tree (the kernel's own proc mount does not have it)

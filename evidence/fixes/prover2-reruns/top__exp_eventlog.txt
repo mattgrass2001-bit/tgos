@@ -1,0 +1,6 @@
+# re-run of review/top/exp_eventlog.py  against the current tree (2026-12-03T22:21:39Z)
+--- collect_local_measured_boot(eventlog-sha1-only.bin)
+    returned: log_bound=False detail='Event log malformed or without a SHA-256 bank: bank sha256 not present in event log'
+--- collect_local_measured_boot(eventlog-truncated.bin)
+    returned: log_bound=False detail='Event log malformed or without a SHA-256 bank: event at offset 69: sha1 digest truncated'
+# exit code: 0

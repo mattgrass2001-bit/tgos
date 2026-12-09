@@ -1,0 +1,34 @@
+image: localhost/tgos:dev2 (3976bb8e01d5)
+systemd-262.1-1.fc45.x86_64
+dracut-111-5.fc45.x86_64
+argv: --confirm-spawn                            rc=0 -> systemd 262 (262.1-1.fc45)
+argv: --confirm                                  rc=0 -> systemd 262 (262.1-1.fc45)
+argv: --crash-shell                              rc=0 -> systemd 262 (262.1-1.fc45)
+argv: --crash-sh                                 rc=0 -> systemd 262 (262.1-1.fc45)
+argv: --crash-action shell                       rc=0 -> Failed to parse crash action "shell": Invalid argument
+argv: --crash-action reboot                      rc=0 -> systemd 262 (262.1-1.fc45)
+argv: --crash-action freeze                      rc=0 -> systemd 262 (262.1-1.fc45)
+argv: --unit x                                   rc=0 -> systemd 262 (262.1-1.fc45)
+argv: --un rescue.target                         rc=0 -> systemd 262 (262.1-1.fc45)
+argv: --dump-core                                rc=0 -> systemd 262 (262.1-1.fc45)
+argv: --show-status                              rc=0 -> systemd 262 (262.1-1.fc45)
+argv: --service-watchdogs 0                      rc=0 -> systemd 262 (262.1-1.fc45)
+argv: -s                                         rc=0 -> Switch -s is only supported when running as PID 1.
+argv: -b                                         rc=0 -> Switch -b is only supported when running as PID 1.
+argv: --bogus-option                             rc=0 -> systemd: unrecognized option '--bogus-option'
+--- a positional word (rhgb, as the Bazzite kargs hand init) BEFORE the option: is parsing continued?
+argv: rhgb --crash-action shell                  rc=0 -> Failed to parse crash action "shell": Invalid argument
+argv: rhgb splash --crash-action shell           rc=0 -> Failed to parse crash action "shell": Invalid argument
+--- systemd --help (option list as shipped)
+     --unit=UNIT                 Set default unit
+     --dump-core[=BOOL]          Dump core on crash
+     --crash-chvt=NR             Change to specified VT on crash
+     --crash-action=ACTION       Specify what to do on crash
+     --crash-shell[=BOOL]        Run shell on crash
+     --confirm-spawn[=BOOL]      Ask for confirmation when spawning processes
+     --show-status[=BOOL]        Show status updates on the console during boot
+     --log-target=TARGET         Set log target (console, journal, kmsg,
+     --log-level=LEVEL           Set log level (debug, info, notice, warning,
+     --log-color[=BOOL]          Highlight important log messages
+     --log-location[=BOOL]       Include code location in log messages
+     --log-time[=BOOL]           Prefix log messages with current time

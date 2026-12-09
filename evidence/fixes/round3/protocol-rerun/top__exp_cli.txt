@@ -1,0 +1,38 @@
+# re-run of review/top/exp_cli.py  against the current tree (2026-12-03T23:44:24Z)
+=== 1) tgos verify-result on a re-signed forgery
+original verdict: {'eac_linux_v2_platform_requirements': {'state': 'not_met', 'failing': ['K-3', 'K-4', 'IO-1'], 'not_evaluated': [], 'note': "Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks."}, 'hardware_trust': 'virtual'}
+tgos verify-result forged-result.json -> rc=5 stdout='UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only consistent with the key embedded in the file.'
+verify-result options: usage: tgos verify-result [-h] [--public-key PUBLIC_KEY] [--challenge CHALLENGE] [--expect-ak-name EXPECT_AK_NAME] [--expect-ek-pseudonym EXPECT_EK_PSEUDONYM] file positional arguments: file options: 
+
+=== 2) tgos attest when the verifier refuses the session (HTTP 400 with a reason)
+rc=2 (cmd_attest uses 1 for 'requirements not met')
+last stderr line: attestation failed: verifier refused (400): EK certificate required (TPM provenance cannot be established without it)
+verifier's reason shown to the user: True
+
+=== 3) tgos status with an unusual/corrupt /var/lib/tgos/attestation/latest.json (path redirected)
+  error object saved by attest()   status (text)  -> rc=1 
+  error object saved by attest()   status --json  -> rc=1 
+  truncated write                  status (text)  -> rc=1 
+  truncated write                  status --json  -> rc=1 
+
+=== 4) local status when the event log cannot be read (non-root), protected boot runtime
+collector context.log_detail: Event log unreadable (run as root) or not provided by firmware.
+  MB-1: FAIL - No usable TCG event log: Event log unreadable (run as root) or not provided by firmware. -> Boot through shim + GRUB or systemd-boot with TPM measurements enabled
+  K-3: FAIL - Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= value on the measured command line, e.g. Secure Boot auto-lockdown), which EAC v2 does not accept. -> Boot the 'Protected Gaming Mode' entry (adds lockdown=integrity), or a
+  K-4: FAIL - Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1. -> Boot the 'Protected Gaming Mode' entry (adds sysctl.kernel.kexec_load_
+  verdict: not_met ['MB-1', 'K-2', 'K-3', 'K-4']
+
+=== 5) remote appraisal inputs: genuine measured log, attester-supplied runtime
+  iommu=pt measured; runtime honest (desktop, chassis 3, identity groups)        IO-1=fail  K-5=unknown/runtime  -> not_met ['IO-1']
+  iommu=pt measured; runtime chassis_type forged to 11                           IO-1=fail  K-5=unknown/runtime  -> not_met ['IO-1']
+  iommu=pt measured; genuine 2-in-1 laptop (chassis 31)                          IO-1=fail  K-5=unknown/runtime  -> not_met ['IO-1']
+  Intel, no intel_iommu=on (VT-d off); runtime honest                            IO-1=fail  K-5=unknown/runtime  -> not_met ['IO-1']
+  Intel, no intel_iommu=on; runtime cpu_vendor/iommu_groups forged               IO-1=fail  K-5=unknown/runtime  -> not_met ['IO-1']
+  AMD, IOMMU disabled in firmware; runtime honest                                IO-1=fail  K-5=unknown/runtime  -> not_met ['IO-1']
+  AMD, IOMMU disabled in firmware; runtime forged                                IO-1=fail  K-5=unknown/runtime  -> not_met ['IO-1']
+  kernel without bpf in CONFIG_LSM, no lsm= measured; runtime honest             IO-1=unknown K-5=unknown/runtime  -> not_met []
+  kernel without bpf in CONFIG_LSM, no lsm= measured; runtime lsm forged         IO-1=unknown K-5=unknown/runtime  -> not_met []
+
+=== 6) local mode on a VM with a vTPM (virtualization=kvm)
+  TPM-1: warn | VIRT-1: warn | verdict: met_on_virtual_tpm
+# exit code: 0

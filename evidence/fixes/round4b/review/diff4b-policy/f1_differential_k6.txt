@@ -1,0 +1,3 @@
+400000 lines; checks that now fail and passed before: {'K-6': 7184, 'K-4': 192, 'IO-1': 170}
+lines failing before and passing now (verdict regressions): 0
+single checks that failed before and pass now: 0 {}

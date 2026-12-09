@@ -1,0 +1,27 @@
+[Unit]
+Description=TGOS: check that every enrolled Machine Owner Key is well-known (read-only)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Static unit: pulled in by /usr/lib/systemd/system/multi-user.target.wants/ (part of the immutable image).
+ConditionPathExists=/sys/firmware/efi
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/tgos-mok-check
+# Read-only by design: it must never be able to modify firmware variables or MOK state. /sys and the whole file system are
+# read-only except its result directory /run/tgos (kept after the unit finishes so the dashboard can read mok-check.json),
+# there is no network, and the only capability left is the one that reading the MOK table needs (below).
+RuntimeDirectory=tgos
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+# CAP_SYS_ADMIN only: the kernel serves /sys/firmware/efi/mok-variables/* to CAP_SYS_ADMIN readers alone (with an
+# empty bounding set every read returned 0 bytes and the check wrongly reported 'ok', M5 on tgos-dev).
+CapabilityBoundingSet=CAP_SYS_ADMIN

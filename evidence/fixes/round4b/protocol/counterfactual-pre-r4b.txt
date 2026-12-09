@@ -1,0 +1,85 @@
+# 2026-12-08T00:51:37Z counterfactual: pre-r4b tree (/srv/tgos-lab/snap/pre-r4b-20261204) + the current tests/test_round4b_protocol.py tests/test_dashboard_packaging.py
+# service.py in the tree: 905b9d375047bdef (snapshot 905b9d375047bdef, current 72b306ea5af2f0fd)
+FFFFFFFFFFFFFFFFF...F.....                                               [100%]
+=================================== FAILURES ===================================
+E   subprocess.TimeoutExpired: Command '['/usr/sbin/python3', '-c', '\nimport json, sys, time\nsys.dont_write_bytecode = True\nfrom tgos.verifier import service as svc\nBS, QT = b"\\\\", b\'"\'\n\ndef crafted(limits, size: int, kind: str = "unterminated") -> bytes:\n    """The reviewer\'s body (review-summary DS-1): ONE unterminated string holding max_escapes escaped quotes, filler,\n    and max_depth + 1 separate \'[]\' pairs. It passes every byte gate and forces the depth scan; its depth is 1.\n    kind "pairs-first": the pairs come before the string. kind "escaped-newline": the string\'s last escape is an escaped\n    newline behind the filler, where a token regex that does not match it (no re.DOTALL) fails after scanning all of it."""\n    pairs, n = b"[]" * (limits.max_depth + 1), limits.max_escapes\n    last = BS + b"\\n" if kind == "escaped-newline" else b""\n    string = QT + (BS + QT) * (n - 1 if last else n)\n    string += b"a" * (size - len(string) - len(last) - len(pairs)) + last\n    return pairs + string if kind == "pairs-first" else string + pairs\n\n\nfor name, lim in (("session", svc.SESSION_LIMITS), ("evidence", svc.EVIDENCE_LIMITS)):\n    for kind in ("unterminated", "pairs-first", "escaped-newline"):\n        raw = crafted(lim, lim.max_bytes, kind)\n        t = time.perf_counter()\n        try:\n            svc.parse_request_json(raw, lim)\n            outcome = "parsed"\n        except svc.VerifierError as exc:\n            outcome = str(exc)[:120]\n        print(json.dumps({"case": f"{name} {kind}", "bytes": len(raw), "seconds": time.perf_counter() - t,\n                          "outcome": outcome}), flush=True)\n']' timed out after 40 seconds
+During handling of the above exception, another exception occurred:
+E   Failed: the pre-scan of the crafted bodies did not finish within 40 s (super-linear); done: '{"case": "session unterminated", "bytes": 1048576, "seconds": 10.19829452399972, "outcome": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}\n{"case": "session pairs-first", "bytes": 1048576, "seconds": 10.139813135000168, "outcome": "request body is not valid JSON: Extra data: line 1 column 3 (char 2)"}\n{"case": "session escaped-newline", "bytes": 1048576, "seconds": 10.148355070999969, "outcome": "request body is not valid JSON: Invalid \\\\escape: line 1 column 1048557 (char 1048556)"}\n'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_round4b_protocol.py:95: Failed: the pre-scan of the crafted bodies did not finish within 40 s (super-linear); done: '{"case": "session unterminated", "bytes": 1048576, "seconds": 10.19829452399972, "outcome": "request body is not valid JSON: Unterminated string starting at: line 1 column 1 (char 0)"}\n{"case": "session pairs-first", "bytes": 1048576, "seconds": 10.139813135000168, "outcome": "request body is not valid JSON: Extra data: line 1 column 3 (char 2)"}\n{"case": "session escaped-newline", "bytes": 1048576, "seconds": 10.148355070999969, "outcome": "request body is not valid JSON: Invalid \\\\escape: line 1 column 1048557 (char 1048556)"}\n'
+E   assert [('wide', b'"...', None), ...] == []
+      Left contains 227 more items, first extra item: ('wide', b'"[[[[', 'wide is nested deeper than 3 levels', None)
+      Use -v to get more diff
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_round4b_protocol.py:195: assert [('wide', b'"...', None), ...] == []
+E   AssertionError: 9.84876963500028
+    assert 9.84876963500028 < 2.0
+----------------------------- Captured stdout call -----------------------------
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_round4b_protocol.py:249: AssertionError: 9.84876963500028
+E   AttributeError: module 'tgos.verifier.service' has no attribute 'client_key'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_round4b_protocol.py:257: AttributeError: module 'tgos.verifier.service' has no attribute 'client_key'
+E   TypeError: Verifier.__init__() got an unexpected keyword argument 'max_sessions_per_client'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'max_sessions_per_client'
+E   AttributeError: module 'tgos.verifier.service' has no attribute 'ClientSlots'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_round4b_protocol.py:288: AttributeError: module 'tgos.verifier.service' has no attribute 'ClientSlots'
+E   AttributeError: 'Verifier' object has no attribute 'max_sessions_per_client'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_round4b_protocol.py:322: AttributeError: 'Verifier' object has no attribute 'max_sessions_per_client'
+E   TypeError: Verifier.create_session() got an unexpected keyword argument 'client'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_round4b_protocol.py:345: TypeError: Verifier.create_session() got an unexpected keyword argument 'client'
+E   TypeError: Verifier.__init__() got an unexpected keyword argument 'max_sessions_per_client'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'max_sessions_per_client'
+E   TypeError: Verifier.__init__() got an unexpected keyword argument 'max_sessions_per_client'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'max_sessions_per_client'
+E   TypeError: Verifier.__init__() got an unexpected keyword argument 'max_connections_per_client'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_round4b_protocol.py:419: TypeError: Verifier.__init__() got an unexpected keyword argument 'max_connections_per_client'
+E   AttributeError: 'Verifier' object has no attribute 'max_connections_per_client'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_round4b_protocol.py:451: AttributeError: 'Verifier' object has no attribute 'max_connections_per_client'
+E   TypeError: VerifierHTTPServer.__init__() got an unexpected keyword argument 'max_threads_per_client'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_protocol_hardening.py:351: TypeError: VerifierHTTPServer.__init__() got an unexpected keyword argument 'max_threads_per_client'
+E   TypeError: Verifier.__init__() got an unexpected keyword argument 'max_sessions_per_client'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_protocol_hardening.py:88: TypeError: Verifier.__init__() got an unexpected keyword argument 'max_sessions_per_client'
+E   AssertionError: 168 MiB when idle again
+    assert False
+     +  where False = <function _wait at 0x73309fb0ec40>(<function test_the_memory_of_freed_request_bodies_goes_back_to_the_kernel.<locals>.<lambda> at 0x73309fd175e0>)
+     +    where <function _wait at 0x73309fb0ec40> = ph._wait
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_round4b_protocol.py:577: AssertionError: 168 MiB when idle again
+E   TypeError: Verifier.__init__() got an unexpected keyword argument 'max_connections_per_client'
+----------------------------- Captured stdout call -----------------------------
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_round4b_protocol.py:595: TypeError: Verifier.__init__() got an unexpected keyword argument 'max_connections_per_client'
+E   AttributeError: 'Verifier' object has no attribute 'max_sessions_per_client'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_round4b_protocol.py:607: AttributeError: 'Verifier' object has no attribute 'max_sessions_per_client'
+E   AssertionError: assert {'local-fs.ta...'tpm2.target'} <= {'local-fs.ta...'tpm2.target'}
+      Extra items in the left set:
+      'plymouth-quit-wait.service'
+      'plymouth-quit.service'
+/srv/tgos-lab/r4b-protocol/cf-tree/tests/test_dashboard_packaging.py:107: AssertionError: assert {'local-fs.ta...'tpm2.target'} <= {'local-fs.ta...'tpm2.target'}
+=========================== short test summary info ============================
+FAILED tests/test_round4b_protocol.py::test_ds1_crafted_bodies_at_the_endpoint_limits_are_refused_in_linear_time
+FAILED tests/test_round4b_protocol.py::test_ds1_prescan_agrees_with_an_independent_byte_state_machine
+FAILED tests/test_round4b_protocol.py::test_ds1_one_crafted_session_request_no_longer_freezes_the_verifier
+FAILED tests/test_round4b_protocol.py::test_client_key_counts_the_addresses_one_client_can_choose_as_one
+FAILED tests/test_round4b_protocol.py::test_a_local_client_cannot_multiply_its_limits_with_loopback_addresses
+FAILED tests/test_round4b_protocol.py::test_client_slots_bound_one_address_and_let_it_wait_for_itself_only
+FAILED tests/test_round4b_protocol.py::test_one_client_address_can_no_longer_fill_the_session_table
+FAILED tests/test_round4b_protocol.py::test_honest_attesters_behind_one_address_keep_working
+FAILED tests/test_round4b_protocol.py::test_the_per_client_session_limit_over_http
+FAILED tests/test_round4b_protocol.py::test_the_real_agent_behind_an_address_at_its_session_limit
+FAILED tests/test_round4b_protocol.py::test_one_client_address_cannot_take_every_connection_slot
+FAILED tests/test_round4b_protocol.py::test_a_burst_from_one_address_waits_for_its_turn
+FAILED tests/test_round4b_protocol.py::test_a_connection_flood_from_one_address_leaves_threads_for_the_others
+FAILED tests/test_round4b_protocol.py::test_per_client_limits_at_the_global_limits_are_off
+FAILED tests/test_round4b_protocol.py::test_the_memory_of_freed_request_bodies_goes_back_to_the_kernel
+FAILED tests/test_round4b_protocol.py::test_serve_bounds_the_threads_in_total_and_per_address
+FAILED tests/test_round4b_protocol.py::test_verifier_cli_passes_the_per_client_limits
+FAILED tests/test_dashboard_packaging.py::test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth
+18 failed, 8 passed in 62.51s (0:01:02)
+
+## the same test files with my changes (private tree: snapshot + only my changed files, mktree.sh)
+shell-init: error retrieving current directory: getcwd: cannot access parent directories: No such file or directory
+  # mine: src/tgos/verifier/service.py 72b306ea5af2f0fd
+  # mine: src/tgos/cli.py ee5a87b615da869b
+  # mine: packaging/dashboard/tgos-status.service b3b75b48ce03d98b
+  # mine: packaging/dashboard/README.md 62c52bca7cf6a6f7
+  # mine: lab/verifier-start.sh 16b69c14e144e183
+  # mine: tests/test_round4b_protocol.py 5b355e88d8d892b7
+  # mine: tests/test_dashboard_packaging.py 6dfcb01af333ed49
+  # private tree /srv/tgos-lab/r4b-protocol/cf-new = /srv/tgos-lab/snap/pre-r4b-20261204 + the files above (2026-12-08T00:52:40Z)
+26 passed in 7.65s

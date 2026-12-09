@@ -1,0 +1,10 @@
+device=0000:00:03.0 group=3 type_before=DMA
+driver=virtio-pci
+unbind_rc=0
+write_identity_rc=0 
+type_after=identity
+dmesg: [   36.594536] Lockdown: python3: raw MSR access is restricted; see man kernel_lockdown.7
+dmesg: [   36.613972] Lockdown: wrmsr: raw MSR access is restricted; see man kernel_lockdown.7
+dmesg: [   36.617058] Lockdown: python3: raw io port access is restricted; see man kernel_lockdown.7
+dmesg: [   62.604018] ptrace attach of "/usr/sbin/python3 /var/tmp/tgos-suite/guest/enforce_probe.py ptrace-child"[1087] was attempted by "/usr/sbin/python3 /var/tmp/tgos-suite/guest/enforce_probe.py ptrace-child"[1086]
+dmesg: [   62.999197] ptrace attach of "sleep 60"[1088] was attempted by "/usr/sbin/python3 /var/tmp/tgos-suite/guest/enforce_probe.py ptrace-pid 1088"[1091]

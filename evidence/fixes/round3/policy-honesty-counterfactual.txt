@@ -1,0 +1,62 @@
+# counterfactual: tests/test_policy_honesty.py against the PRE-FIX policy (checks.py 4baeae44, cmdline.py f9865d18); every other module current
+# pre-fix tree: 4baeae4408ae  src/tgos/policy/checks.py f9865d18b6ba  src/tgos/policy/cmdline.py 2fa2686e3062  src/tgos/policy/measured.py 
+FAILED tests/test_policy_honesty.py::test_firmware_dma_protection_disabled_event_fails_io1[no-nul-remote]
+FAILED tests/test_policy_honesty.py::test_firmware_dma_protection_disabled_event_fails_io1[no-nul-local]
+FAILED tests/test_policy_honesty.py::test_firmware_dma_protection_disabled_event_fails_io1[nul-hashed-remote]
+FAILED tests/test_policy_honesty.py::test_firmware_dma_protection_disabled_event_fails_io1[nul-hashed-local]
+FAILED tests/test_policy_honesty.py::test_firmware_dma_protection_disabled_event_fails_io1[nul-logged-only-remote]
+FAILED tests/test_policy_honesty.py::test_firmware_dma_protection_disabled_event_fails_io1[nul-logged-only-local]
+FAILED tests/test_policy_honesty.py::test_dma_event_fails_io1_without_a_measured_command_line
+FAILED tests/test_policy_honesty.py::test_e2e_real_verifier_dma_event_and_control
+FAILED tests/test_policy_honesty.py::test_remote_io1_pass_names_its_basis
+FAILED tests/test_policy_honesty.py::test_remote_io1_without_runtime_facts_passes_on_the_measured_request_and_says_so
+FAILED tests/test_policy_honesty.py::test_attester_reported_iommu_state_can_only_add_failures[runtime0-no IOMMU groups: DMA remapping inactive]
+FAILED tests/test_policy_honesty.py::test_attester_reported_iommu_state_can_only_add_failures[runtime1-1 IOMMU groups in identity]
+FAILED tests/test_policy_honesty.py::test_attester_reported_iommu_state_can_only_add_failures[runtime2-firmware exposes no DMAR/IVRS table]
+FAILED tests/test_policy_honesty.py::test_local_io1_pass_basis_is_measured_plus_runtime
+FAILED tests/test_policy_honesty.py::test_malformed_attester_iommu_values_do_not_crash_the_verifier
+FAILED tests/test_policy_honesty.py::test_k5_remote_pass_says_the_measured_lsm_is_only_the_request
+FAILED tests/test_policy_honesty.py::test_k5_attester_report_can_only_add_a_failure
+FAILED tests/test_policy_honesty.py::test_k5_attester_lsm_report_must_be_a_list
+FAILED tests/test_policy_honesty.py::test_k5_ignores_lsm_on_a_malformed_command_line
+FAILED tests/test_policy_honesty.py::test_virt1_is_always_emitted_in_remote_attestation[virtual-none-warn-tpm-contradicted by the virtual TPM]
+FAILED tests/test_policy_honesty.py::test_virt1_is_always_emitted_in_remote_attestation[virtual-kvm-warn-tpm-VIRTUAL TPM]
+FAILED tests/test_policy_honesty.py::test_virt1_is_always_emitted_in_remote_attestation[physical-kvm-warn-runtime-Running under kvm (attester-reported, not TPM-bound]
+FAILED tests/test_policy_honesty.py::test_virt1_is_always_emitted_in_remote_attestation[physical-none-unknown-runtime-not proof of bare metal]
+FAILED tests/test_policy_honesty.py::test_virt1_is_always_emitted_in_remote_attestation[physical--unknown-runtime-virtualization 'not reported']
+FAILED tests/test_policy_honesty.py::test_virt1_is_always_emitted_in_remote_attestation[physical-unknown-unknown-runtime-virtualization 'unknown']
+FAILED tests/test_policy_honesty.py::test_e2e_virtual_tpm_is_disclosed_whatever_the_attester_says
+FAILED tests/test_policy_honesty.py::test_iommu_passthrough_accepts_every_word_the_kernel_reads_as_false[n]
+FAILED tests/test_policy_honesty.py::test_iommu_passthrough_accepts_every_word_the_kernel_reads_as_false[N]
+FAILED tests/test_policy_honesty.py::test_iommu_passthrough_accepts_every_word_the_kernel_reads_as_false[no]
+FAILED tests/test_policy_honesty.py::test_iommu_passthrough_accepts_every_word_the_kernel_reads_as_false[No]
+FAILED tests/test_policy_honesty.py::test_iommu_passthrough_accepts_every_word_the_kernel_reads_as_false[NO]
+FAILED tests/test_policy_honesty.py::test_iommu_passthrough_accepts_every_word_the_kernel_reads_as_false[off]
+FAILED tests/test_policy_honesty.py::test_iommu_passthrough_accepts_every_word_the_kernel_reads_as_false[Off]
+FAILED tests/test_policy_honesty.py::test_iommu_passthrough_accepts_every_word_the_kernel_reads_as_false[OFF]
+FAILED tests/test_policy_honesty.py::test_iommu_passthrough_accepts_every_word_the_kernel_reads_as_false[oFf]
+FAILED tests/test_policy_honesty.py::test_iommu_strict_accepts_every_word_the_kernel_reads_as_true[y]
+FAILED tests/test_policy_honesty.py::test_iommu_strict_accepts_every_word_the_kernel_reads_as_true[Y]
+FAILED tests/test_policy_honesty.py::test_iommu_strict_accepts_every_word_the_kernel_reads_as_true[yes]
+FAILED tests/test_policy_honesty.py::test_iommu_strict_accepts_every_word_the_kernel_reads_as_true[Yes]
+FAILED tests/test_policy_honesty.py::test_iommu_strict_accepts_every_word_the_kernel_reads_as_true[YES]
+FAILED tests/test_policy_honesty.py::test_iommu_strict_accepts_every_word_the_kernel_reads_as_true[on]
+FAILED tests/test_policy_honesty.py::test_iommu_strict_accepts_every_word_the_kernel_reads_as_true[On]
+FAILED tests/test_policy_honesty.py::test_iommu_strict_accepts_every_word_the_kernel_reads_as_true[ON]
+FAILED tests/test_policy_honesty.py::test_bool_words_read_the_same_on_every_kernel_version
+FAILED tests/test_policy_honesty.py::test_io2_version_dependent_values_leave_strict_mode_unproven[values0-warn-unproven]
+FAILED tests/test_policy_honesty.py::test_io2_version_dependent_values_leave_strict_mode_unproven[values1-warn-unproven]
+FAILED tests/test_policy_honesty.py::test_k2_does_not_count_version_dependent_sig_enforce_values
+FAILED tests/test_policy_honesty.py::test_k9_passes_at_ptrace_scope_1_and_says_why_2_is_not_required
+FAILED tests/test_policy_honesty.py::test_k9_never_claims_values_it_was_not_given
+FAILED tests/test_policy_honesty.py::test_e2e_genuine_vectors_stay_not_met_and_disclose_the_virtual_tpm[fc45-generic]
+FAILED tests/test_policy_honesty.py::test_e2e_genuine_vectors_stay_not_met_and_disclose_the_virtual_tpm[fc45-uki]
+FAILED tests/test_policy_honesty.py::test_e2e_protected_boot_is_met_on_virtual_tpm_with_honest_bases
+FAILED tests/test_policy_honesty.py::test_e2e_genuine_tgos_image_vectors_keep_their_verdicts[tgos-dev-protected-met_on_virtual_tpm]
+FAILED tests/test_policy_honesty.py::test_e2e_genuine_tgos_image_vectors_keep_their_verdicts[tgos-dev-general-not_met]
+54 failed, 55 passed in 1.75s
+# post-fix:
+109 passed in 2.20s
+# pre-fix tests/test_cmdline_semantics.py K-2 'true' case (changed expectation):
+FAILED tests/test_cmdline_semantics.py::test_k2_module_sig_enforce_uses_kstrtobool_enable_only[module.sig_enforce=true-False]
+1 failed, 16 passed in 0.28s

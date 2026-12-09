@@ -1,0 +1,4 @@
+PASS  bootc container lint: /srv/tgos-lab/repo/evidence/M4/0.1.3/nvidia-open/bootc-lint.txt
+PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths
+PASS  shim and GRUB builds are in the reference lists: /srv/tgos-lab/repo/evidence/M4/0.1.3/nvidia-open/boot-path-refcheck.txt
+RESULT: PASS (3/3 facts)

@@ -1,0 +1,12 @@
+# re-run of review/top/exp6_misc.py  against the current tree (2026-12-03T22:27:01Z)
+(a) genuine cert ending in 0xFF (found after 363 issuances): exact bytes ok=True trust=physical; after agent rstrip: len 621->620 ok=False problems=['EK certificate is not valid DER X.509: error parsing asn1 value: ParseError { kind: ShortData { needed: 1 } }']
+    current agent._first_der(cert + 0x-): len 621 exact=True ok=True trust=physical
+    current agent._first_der(cert + 64xff): len 621 exact=True ok=True trust=physical
+    current agent._first_der(cert + 64x00): len 621 exact=True ok=True trust=physical
+(b) check_attestation_key(SHA-1 AK): ['AK signing scheme uses a hash weaker than SHA-256']
+    create_session refused the SHA-1 AK: VerifierError AK signing scheme uses a hash weaker than SHA-256
+    verify_quote(SHA-1 sig, 700-byte qualifiedSigner): ok= False ['AK signing scheme uses a hash weaker than SHA-256']
+    parse_attest rejected it: TPMParseError TPMS_ATTEST qualifiedSigner/extraData larger than the TPM allows
+(c) no boot-loader measurements: bootloader=unknown {"verdict": "not_met", "failing": ["MB-2", "K-1", "K-2", "K-3", "K-4"], "hardware_trust": "physical", "quote_ok": true, "MB-1": "pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 4 of 4 IMA measurements.", "MB-2": "fail [measured] no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)", "K-1": "fail [measured] no bound kernel load (GRUB command line or UKI).", "seal": "ok"}
+(c) same + unextended PCR 11 event in uploaded log: bootloader=unknown {"verdict": "not_met", "failing": ["MB-2", "K-1", "K-2", "K-3", "K-4"], "hardware_trust": "physical", "quote_ok": true, "MB-1": "pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 4 of 4 IMA measurements.", "MB-2": "fail [measured] no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)", "K-1": "fail [measured] no bound kernel load (GRUB command line or UKI).", "seal": "ok"}
+# exit code: 0

@@ -1,0 +1,34 @@
+=========== PYTHONPATH=/srv/tgos-lab/snap/pre-r4-20261203/src cli.py sha256 c02fc9c26008
+# 154 signed results in /srv/tgos-lab/verifier/results (read-only), now 1796394881
+# key of the newest result (1796392707-3ee83e08fd13daacd011f2065eca4d0f.json, verifier 0.1.1): tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo= (signature valid with it: True)
+  same key as today: True   expires_at present: False  verifier version 0.1.0: 74 results
+  same key as today: True   expires_at present: True   verifier version 0.1.0: 54 results
+  same key as today: True   expires_at present: True   verifier version 0.1.1: 26 results
+# legacy results (no expires_at) signed by today's key, signature valid: 74
+  issued between 2026-12-01 22:50:02Z and 2026-12-03 01:00:55Z; verdicts {'not_met': 55, 'met_on_virtual_tpm': 19}; hardware_trust {'virtual': 74}; with subject: 0; with a relying-party challenge: 0
+# first result WITH expires_at: 1796259933-ba6b6feceab486b077945ab78cab812e.json issued 2026-12-03 01:05:33Z (verifier 0.1.0)
+
+# GENUINE legacy result (not modified, not re-signed): 1796166754-76f38eed3a7af39509b7324cf86dbbf4.json, verdict met_on_virtual_tpm, hardware_trust virtual, verifier 0.1.0, 63.4 h old
+  verify-result --public-key <today's lab key>                      : rc=0 :: signature valid (pinned verifier key)
+  ... plus --challenge <fresh 16-byte hex>                           : rc=1 :: signature valid (pinned key) but relying-party challenge mismatch (result carries None)
+  ... plus --expect-ak-name <some AK name>                           : rc=1 :: signature valid (pinned key) but subject.ak_name is None, expected '000b0000000000000000000000000000000000000000000000000000000000000000'
+
+# control: newest result WITH expires_at (1796392707-3ee83e08fd13daacd011f2065eca4d0f.json, 36 min old, TTL 600 s): rc=1 :: signature valid (pinned key) but the result EXPIRED at 1796393307
+
+=========== PYTHONPATH=/srv/tgos-lab/r4-protocol/tree/src cli.py sha256 cb853d03240d
+# 154 signed results in /srv/tgos-lab/verifier/results (read-only), now 1796394881
+# key of the newest result (1796392707-3ee83e08fd13daacd011f2065eca4d0f.json, verifier 0.1.1): tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo= (signature valid with it: True)
+  same key as today: True   expires_at present: False  verifier version 0.1.0: 74 results
+  same key as today: True   expires_at present: True   verifier version 0.1.0: 54 results
+  same key as today: True   expires_at present: True   verifier version 0.1.1: 26 results
+# legacy results (no expires_at) signed by today's key, signature valid: 74
+  issued between 2026-12-01 22:50:02Z and 2026-12-03 01:00:55Z; verdicts {'not_met': 55, 'met_on_virtual_tpm': 19}; hardware_trust {'virtual': 74}; with subject: 0; with a relying-party challenge: 0
+# first result WITH expires_at: 1796259933-ba6b6feceab486b077945ab78cab812e.json issued 2026-12-03 01:05:33Z (verifier 0.1.0)
+
+# GENUINE legacy result (not modified, not re-signed): 1796166754-76f38eed3a7af39509b7324cf86dbbf4.json, verdict met_on_virtual_tpm, hardware_trust virtual, verifier 0.1.0, 63.4 h old
+  verify-result --public-key <today's lab key>                      : rc=1 :: signature valid (pinned key) but the result is not current: no valid expires_at (missing or not a finite number: a result of a verifier older than TGOS 0.1.1, or malformed; got 'None'), so it is never current
+  ... plus --challenge <fresh 16-byte hex>                           : rc=1 :: signature valid (pinned key) but the result is not current: no valid expires_at (missing or not a finite number: a result of a verifier older than TGOS 0.1.1, or malformed; got 'None'), so it is never current; relying-party challenge mismatch (result carries None)
+  ... plus --expect-ak-name <some AK name>                           : rc=1 :: signature valid (pinned key) but the result is not current: no valid expires_at (missing or not a finite number: a result of a verifier older than TGOS 0.1.1, or malformed; got 'None'), so it is never current; subject.ak_name is None, expected '000b0000000000000000000000000000000000000000000000000000000000000000'
+
+# control: newest result WITH expires_at (1796392707-3ee83e08fd13daacd011f2065eca4d0f.json, 36 min old, TTL 600 s): rc=1 :: signature valid (pinned key) but the result EXPIRED at 1796393307 (1575 s ago by this machine's clock)
+

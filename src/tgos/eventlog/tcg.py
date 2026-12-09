@@ -1,0 +1,282 @@
+"""TCG PC Client crypto-agile event log parser and PCR replay.
+
+Spec: TCG PC Client Platform Firmware Profile (PFP) — TCG_EfiSpecIdEvent header followed by TCG_PCR_EVENT2
+records. All integers are little-endian. The log is untrusted input: replay binds it to a TPM quote, and
+`check_event_data()` binds the human-meaningful event *data* to the extended *digest* for the event types a
+policy relies on. A policy must never read event data whose digest binding was not checked.
+"""
+from __future__ import annotations
+
+import hashlib
+import struct
+from dataclasses import dataclass, field
+
+from ..tpm.structures import DIGEST_SIZES, HASH_ALGS
+from . import uefi
+
+EV_PREBOOT_CERT = 0x0
+EV_POST_CODE = 0x1
+EV_NO_ACTION = 0x3
+EV_SEPARATOR = 0x4
+EV_ACTION = 0x5
+EV_EVENT_TAG = 0x6
+EV_S_CRTM_CONTENTS = 0x7
+EV_S_CRTM_VERSION = 0x8
+EV_CPU_MICROCODE = 0x9
+EV_PLATFORM_CONFIG_FLAGS = 0xA
+EV_TABLE_OF_DEVICES = 0xB
+EV_COMPACT_HASH = 0xC
+EV_IPL = 0xD
+EV_IPL_PARTITION_DATA = 0xE
+EV_NONHOST_CODE = 0xF
+EV_NONHOST_CONFIG = 0x10
+EV_NONHOST_INFO = 0x11
+EV_OMIT_BOOT_DEVICE_EVENTS = 0x12
+EV_EFI_VARIABLE_DRIVER_CONFIG = 0x80000001
+EV_EFI_VARIABLE_BOOT = 0x80000002
+EV_EFI_BOOT_SERVICES_APPLICATION = 0x80000003
+EV_EFI_BOOT_SERVICES_DRIVER = 0x80000004
+EV_EFI_RUNTIME_SERVICES_DRIVER = 0x80000005
+EV_EFI_GPT_EVENT = 0x80000006
+EV_EFI_ACTION = 0x80000007
+EV_EFI_PLATFORM_FIRMWARE_BLOB = 0x80000008
+EV_EFI_HANDOFF_TABLES = 0x80000009
+EV_EFI_PLATFORM_FIRMWARE_BLOB2 = 0x8000000A
+EV_EFI_HANDOFF_TABLES2 = 0x8000000B
+EV_EFI_VARIABLE_BOOT2 = 0x8000000C
+EV_EFI_GPT_EVENT2 = 0x8000000D
+EV_EFI_HCRTM_EVENT = 0x80000010
+EV_EFI_VARIABLE_AUTHORITY = 0x800000E0
+EV_EFI_SPDM_FIRMWARE_BLOB = 0x800000E1
+EV_EFI_SPDM_FIRMWARE_CONFIG = 0x800000E2
+# TCG PFP 1.06 r52 section 3.3.4.8 items 4-5 and Table 9, PCR 7 only: the UEFI device signature variable ('devdb') and an
+# entry of it that verified an SPDM device. Both carry a UEFI_VARIABLE_DATA and their digest is the hash of that whole
+# structure (EDK2 edk2-stable202508: Tcg2Dxe MeasureVariable for the policy, SpdmSecurityLib SpdmAuthentication.c
+# MeasureVariable -> TpmMeasureAndLogData(VarLog, VarLogSize, VarLog, VarLogSize) for the authority).
+EV_EFI_SPDM_DEVICE_POLICY = 0x800000E3
+EV_EFI_SPDM_DEVICE_AUTHORITY = 0x800000E4
+
+EVENT_NAMES = {v: k for k, v in globals().items() if k.startswith("EV_") and isinstance(v, int)}
+
+SPEC_ID_SIGNATURE = b"Spec ID Event03\x00"
+STARTUP_LOCALITY_SIGNATURE = b"StartupLocality\x00"
+
+# Linux EFI stub tagged events (drivers/firmware/efi/libstub)
+LINUX_INITRD_EVENT_TAG = 0x8F3B22EC
+LINUX_LOAD_OPTIONS_EVENT_TAG = 0x8F3B22ED
+
+
+class EventLogError(ValueError):
+    pass
+
+
+@dataclass
+class Event:
+    index: int
+    pcr: int
+    type: int
+    digests: dict[str, bytes]          # hash name -> digest
+    data: bytes
+    decoded: object = None              # parsed payload for known types
+    data_check: str = "unchecked"       # "bound" | "mismatch" | "unchecked" | "n/a"
+    note: str = ""
+
+    @property
+    def type_name(self) -> str:
+        return EVENT_NAMES.get(self.type, f"0x{self.type:08x}")
+
+    def text(self) -> str:
+        """Event data as text (EV_IPL / EV_EFI_ACTION strings), without trailing NULs."""
+        return self.data.rstrip(b"\x00").decode("utf-8", errors="replace")
+
+
+@dataclass
+class EventLog:
+    spec_version: tuple[int, int, int]
+    algorithms: dict[str, int]          # hash name -> digest size, from the Spec ID event
+    events: list[Event] = field(default_factory=list)
+    startup_locality: int = 0
+    vendor_info: bytes = b""
+
+    def by_pcr(self, pcr: int) -> list[Event]:
+        return [e for e in self.events if e.pcr == pcr]
+
+    def replay(self, hash_name: str = "sha256", pcrs: range | list[int] = range(24)) -> dict[int, bytes]:
+        """Recompute PCR values from the log for one bank (EV_NO_ACTION events are not extended)."""
+        if hash_name not in self.algorithms:
+            raise EventLogError(f"bank {hash_name} not present in event log")
+        size = self.algorithms[hash_name]
+        values = {}
+        for p in pcrs:
+            init = bytearray(size)
+            if p == 0 and self.startup_locality:
+                init[-1] = self.startup_locality
+            if 17 <= p <= 22:
+                init = bytearray(b"\xff" * size)  # DRTM PCRs reset to all-ones until a dynamic launch
+            values[p] = bytes(init)
+        for ev in self.events:
+            if ev.type == EV_NO_ACTION or ev.pcr not in values:
+                continue
+            d = ev.digests.get(hash_name)
+            if d is None:
+                raise EventLogError(f"event {ev.index} lacks a {hash_name} digest")
+            values[ev.pcr] = hashlib.new(hash_name, values[ev.pcr] + d).digest()
+        return values
+
+
+def _hash_size_table(spec_data: bytes) -> tuple[tuple[int, int, int], dict[int, int], dict[str, int], bytes]:
+    if not spec_data.startswith(SPEC_ID_SIGNATURE):
+        raise EventLogError("first event is not a TCG_EfiSpecIdEvent (not a crypto-agile log)")
+    pos = 16
+    if len(spec_data) < pos + 12:
+        raise EventLogError("TCG_EfiSpecIdEvent truncated before its algorithm count")
+    platform_class, minor, major, errata, uintn, nalg = struct.unpack_from("<IBBBBI", spec_data, pos)
+    pos += 12
+    if nalg == 0 or nalg > 16:
+        raise EventLogError(f"implausible number of algorithms {nalg}")
+    if len(spec_data) < pos + 4 * nalg:
+        raise EventLogError(f"TCG_EfiSpecIdEvent declares {nalg} algorithms but is truncated")
+    by_id, by_name = {}, {}
+    for _ in range(nalg):
+        alg, size = struct.unpack_from("<HH", spec_data, pos)
+        pos += 4
+        if not 0 < size <= 64 or DIGEST_SIZES.get(alg, size) != size:
+            raise EventLogError(f"TCG_EfiSpecIdEvent: implausible digest size {size} for algorithm 0x{alg:04x}")
+        by_id[alg] = size
+        name = HASH_ALGS.get(alg)
+        if name:
+            by_name[name] = size
+    vendor_size = spec_data[pos] if pos < len(spec_data) else 0
+    vendor = spec_data[pos + 1:pos + 1 + vendor_size]
+    return (major, minor, errata), by_id, by_name, vendor
+
+
+def parse(raw: bytes, max_events: int = 100000) -> EventLog:
+    """Parse a crypto-agile log. Malformed input always raises EventLogError - never struct.error or IndexError -
+    so every caller takes its 'event log rejected' path (review eventlog-2)."""
+    try:
+        return _parse(raw, max_events)
+    except (struct.error, IndexError) as exc:  # defence in depth: every read below is bounds-checked first
+        raise EventLogError(f"malformed event log: {exc}") from exc
+
+
+def _parse(raw: bytes, max_events: int) -> EventLog:
+    raw = bytes(raw)
+    if len(raw) < 32:
+        raise EventLogError("event log too short")
+    # First record: legacy TCG_PCClientPCREvent carrying the Spec ID event.
+    pcr, etype = struct.unpack_from("<II", raw, 0)
+    if etype != EV_NO_ACTION:
+        raise EventLogError("first event is not EV_NO_ACTION; SHA1-only (legacy) logs are not supported")
+    size = struct.unpack_from("<I", raw, 28)[0]
+    if 32 + size > len(raw):
+        raise EventLogError("TCG_EfiSpecIdEvent exceeds the log")
+    spec_data = raw[32:32 + size]
+    version, sizes_by_id, sizes_by_name, vendor = _hash_size_table(spec_data)
+    log = EventLog(version, sizes_by_name, vendor_info=vendor)
+    pos = 32 + size
+    idx = 0
+    while pos < len(raw):
+        if len(log.events) >= max_events:
+            raise EventLogError("too many events")
+        if pos + 12 > len(raw):
+            # Some firmware pads the log with 0xff/0x00; a short tail is tolerated only if it is padding.
+            if set(raw[pos:]) <= {0x00, 0xFF}:
+                break
+            raise EventLogError(f"truncated event header at offset {pos}")
+        pcr, etype, count = struct.unpack_from("<III", raw, pos)
+        if pcr == 0xFFFFFFFF and etype == 0xFFFFFFFF:
+            break
+        p = pos + 12
+        if count == 0 or count > 16:
+            raise EventLogError(f"event at offset {pos}: implausible digest count {count}")
+        digests = {}
+        for _ in range(count):
+            if p + 2 > len(raw):
+                raise EventLogError(f"event at offset {pos}: digest list truncated")
+            alg = struct.unpack_from("<H", raw, p)[0]
+            p += 2
+            dsize = sizes_by_id.get(alg)
+            if dsize is None:
+                raise EventLogError(f"event at offset {pos}: digest algorithm 0x{alg:04x} not in Spec ID event")
+            name = HASH_ALGS.get(alg, f"0x{alg:04x}")
+            if name in digests:
+                raise EventLogError(f"event at offset {pos}: duplicate {name} digest")
+            if p + dsize > len(raw):
+                raise EventLogError(f"event at offset {pos}: {name} digest truncated")
+            digests[name] = raw[p:p + dsize]
+            p += dsize
+        if p + 4 > len(raw):
+            raise EventLogError(f"event at offset {pos}: eventSize truncated")
+        esize = struct.unpack_from("<I", raw, p)[0]
+        p += 4
+        if p + esize > len(raw):
+            raise EventLogError(f"event at offset {pos}: data exceeds log")
+        data = raw[p:p + esize]
+        idx += 1
+        ev = Event(idx, pcr, etype, digests, data)
+        if etype == EV_NO_ACTION and pcr == 0 and data.startswith(STARTUP_LOCALITY_SIGNATURE) and len(data) >= 17:
+            log.startup_locality = data[16]
+        _decode(ev)
+        log.events.append(ev)
+        pos = p + esize
+    return log
+
+
+def _decode(ev: Event) -> None:
+    try:
+        if ev.type in (EV_EFI_VARIABLE_DRIVER_CONFIG, EV_EFI_VARIABLE_BOOT, EV_EFI_VARIABLE_BOOT2,
+                       EV_EFI_VARIABLE_AUTHORITY, EV_EFI_SPDM_DEVICE_POLICY, EV_EFI_SPDM_DEVICE_AUTHORITY):
+            ev.decoded = uefi.parse_variable_data(ev.data)
+        elif ev.type in (EV_EFI_BOOT_SERVICES_APPLICATION, EV_EFI_BOOT_SERVICES_DRIVER,
+                         EV_EFI_RUNTIME_SERVICES_DRIVER):
+            ev.decoded = uefi.parse_image_load_event(ev.data)
+        elif ev.type == EV_EVENT_TAG and len(ev.data) >= 8:
+            tag, size = struct.unpack_from("<II", ev.data, 0)
+            ev.decoded = {"tag": tag, "data": ev.data[8:8 + size]}
+        elif ev.type == EV_S_CRTM_VERSION:
+            ev.decoded = uefi.ucs2(ev.data)
+    except uefi.UEFIParseError as exc:
+        ev.note = f"undecodable: {exc}"
+
+
+# --- Binding event data to digests --------------------------------------------------------------------------
+GRUB_PREFIXES = ("grub_cmd: ", "kernel_cmdline: ", "module_cmdline: ", "grub_kernel_cmdline ")
+
+
+def _digest_matches(ev: Event, payload: bytes) -> bool:
+    if not ev.digests:
+        return False
+    return all(hashlib.new(name, payload).digest() == d for name, d in ev.digests.items() if name in hashlib.algorithms_available)
+
+
+def check_event_data(ev: Event) -> str:
+    """Verify that the event's data is what was hashed, for event types whose data a policy may read.
+
+    Returns "bound" (data matches digest), "mismatch" (forged or inconsistent), or "n/a" (digest covers
+    content that is not in the log, e.g. PE images or variables measured by name only)."""
+    result = "n/a"
+    if ev.type == EV_SEPARATOR:
+        result = "bound" if _digest_matches(ev, ev.data) else "mismatch"
+    elif ev.type in (EV_EFI_ACTION, EV_ACTION):
+        result = "bound" if (_digest_matches(ev, ev.data) or _digest_matches(ev, ev.data.rstrip(b"\x00"))) else "mismatch"
+    elif ev.type in (EV_EFI_VARIABLE_DRIVER_CONFIG, EV_EFI_VARIABLE_AUTHORITY, EV_EFI_SPDM_DEVICE_POLICY,
+                     EV_EFI_SPDM_DEVICE_AUTHORITY):
+        # The digest covers the whole UEFI_VARIABLE_DATA (variable GUID, name and contents) for all four types.
+        result = "bound" if _digest_matches(ev, ev.data) else "mismatch"
+    elif ev.type == EV_IPL and ev.pcr == 8:
+        text = ev.data.rstrip(b"\x00")
+        for prefix in GRUB_PREFIXES:
+            if text.startswith(prefix.encode()):
+                body = text[len(prefix):]
+                result = "bound" if (_digest_matches(ev, body) or _digest_matches(ev, body + b"\x00")) else "mismatch"
+                break
+        else:
+            result = "bound" if (_digest_matches(ev, text) or _digest_matches(ev, ev.data)) else "unchecked"
+    ev.data_check = result
+    return result
+
+
+def check_all(log: EventLog) -> list[Event]:
+    """Run data/digest binding on every event; return the events whose data contradicts their digest."""
+    return [ev for ev in log.events if check_event_data(ev) == "mismatch"]

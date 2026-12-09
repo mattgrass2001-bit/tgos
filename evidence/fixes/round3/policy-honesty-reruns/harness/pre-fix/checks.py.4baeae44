@@ -1,0 +1,634 @@
+"""Platform-integrity requirement checks shared by the remote verifier and the local security dashboard.
+
+Every check states its *basis*:
+  measured  - derived from the TCG event log after it was bound to TPM PCRs (quote or local PCR read)
+  tpm       - derived from TPM credentials (EK certificate, AK activation, quote signature)
+  runtime   - reported by the running kernel (sysfs/procfs). Trustworthy only to the extent the measured boot
+              established kernel integrity, and never sufficient alone where a requirement says "at boot".
+  reference - derived from known properties of a measured component (e.g. a distro kernel build config)
+Requirement IDs (EAC-n, TGOS-n) refer to docs/requirements-matrix.md.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass, field
+
+from . import cmdline as kcmd
+from .measured import MeasuredBoot, mok_certificates
+from .wellknown import WellKnownKeys
+
+PASS, FAIL, WARN, UNKNOWN, NA = "pass", "fail", "warn", "unknown", "n/a"
+
+
+@dataclass
+class Check:
+    id: str
+    title: str
+    status: str
+    basis: str
+    detail: str
+    remediation: str = ""
+    requirement: str = ""
+    evidence: dict = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass
+class RuntimeState:
+    """What the running system reports. Collected by tgos.status.collectors (local) or the attestation agent."""
+    kernel_release: str = ""
+    os_id: str = ""
+    os_version: str = ""
+    proc_cmdline: str = ""
+    lockdown: str | None = None
+    lsm: list[str] = field(default_factory=list)
+    sig_enforce: bool | None = None
+    kexec_load_disabled: int | None = None
+    tainted: int | None = None
+    iommu_groups: int | None = None
+    iommu_domain_types: list[str] = field(default_factory=list)
+    # Per-group device identity for IO-1 (review policy-8): [{"group": "13", "type": "identity", "devices":
+    # [{"address": "0000:c4:00.0", "vendor": "0x1002", "device": "0x15bf", "class": "0x030000", "bridge": "0000:00:08.1",
+    #   "bridge_vendor": "0x1022", "driver": "amdgpu", "iommu": "ivhd0", "removable": "fixed"}]}]
+    iommu_group_devices: list = field(default_factory=list)
+    dmar_or_ivrs_present: bool | None = None
+    selinux: str | None = None
+    ptrace_scope: int | None = None
+    unprivileged_bpf_disabled: int | None = None
+    kptr_restrict: int | None = None
+    perf_event_paranoid: int | None = None
+    randomize_va_space: int | None = None
+    secure_boot_efivar: int | None = None
+    setup_mode_efivar: int | None = None
+    tpm_present: bool | None = None
+    tpm_version: int | None = None
+    eventlog_present: bool | None = None
+    virtualization: str = "unknown"
+    cpu_vendor: str = ""
+    cpu_flags: list[str] = field(default_factory=list)
+    chassis_type: int | None = None
+    errors: list[str] = field(default_factory=list)
+
+    @property
+    def handheld(self) -> bool:
+        # SMBIOS chassis types: 0x1E tablet, 0x1F convertible, 0x20 detachable, 0x0B hand held
+        return self.chassis_type in (0x0B, 0x1E, 0x1F, 0x20)
+
+    def _group_records(self) -> list[dict]:
+        groups = self.iommu_group_devices if isinstance(self.iommu_group_devices, list) else []
+        return [g for g in groups if isinstance(g, dict)]
+
+    def identity_group_count(self) -> int:
+        return sum(1 for g in self._group_records() if str(g.get("type", "")).lower() == "identity")
+
+    def amd_apu_igpu_identity_groups(self) -> list[dict]:
+        """Identity-domain IOMMU groups that the kernel itself forces for an AMD APU's integrated GPU (review policy-8).
+
+        Mirrors drivers/iommu/amd/iommu.c (mainline / Linux 7.x):
+          amd_iommu_def_domain_type(dev): not a PCI device -> 0; pdev->untrusted -> IOMMU_DOMAIN_DMA;
+            quirks_force_identity_mapping(pdev) -> IOMMU_DOMAIN_IDENTITY, unless cc_platform_has(CC_ATTR_MEM_ENCRYPT)
+          quirks_force_identity_mapping(pdev): pdev->vendor == PCI_VENDOR_ID_ATI (0x1002)
+            && (pdev->class >> 8) is PCI_CLASS_DISPLAY_VGA (0x0300) or PCI_CLASS_DISPLAY_OTHER (0x0380)
+            && !(pci_upstream_bridge(pdev) && bridge->vendor == PCI_VENDOR_ID_ATI)     "It is the GPU in an APU"
+        A group qualifies only if it is 'identity' and EVERY device in it matches that, sits behind an AMD-Vi unit
+        (sysfs iommu link ivhdN - the quirk belongs to the AMD IOMMU driver), is not removable (untrusted devices always
+        get DMA domains), and memory encryption is inactive ('sme'/'sev' CPU flags). Stricter than the kernel, the device
+        must also be bound to its GPU driver (amdgpu, or radeon on old APUs): a DMA card in an internal slot can claim
+        vendor 0x1002 / class 0x0300 and the kernel would give it the same identity domain, but it cannot pass the GPU
+        driver's initialisation."""
+        if {"sme", "sev"} & {str(f) for f in (self.cpu_flags or [])}:
+            return []
+        out = []
+        for g in self._group_records():
+            devices = g.get("devices")
+            if (str(g.get("type", "")).lower() == "identity" and isinstance(devices, list) and devices
+                    and all(self._is_amd_apu_igpu(d) for d in devices)):
+                out.append(g)
+        return out
+
+    @staticmethod
+    def _is_amd_apu_igpu(d) -> bool:
+        def hexval(v):
+            try:
+                return int(str(v), 16)
+            except ValueError:
+                return None
+        if not isinstance(d, dict):
+            return False
+        cls = hexval(d.get("class"))
+        bridge_ok = (d.get("bridge") is None and d.get("bridge_vendor") is None) or \
+            hexval(d.get("bridge_vendor")) not in (None, 0x1002)
+        return (hexval(d.get("vendor")) == 0x1002 and cls is not None and (cls >> 8) in (0x0300, 0x0380) and bridge_ok
+                and str(d.get("iommu") or "").startswith("ivhd") and d.get("removable") != "removable"
+                and d.get("driver") in ("amdgpu", "radeon"))
+
+
+@dataclass
+class EvalContext:
+    mode: str = "local"                          # local | remote
+    tpm_trust: str | None = None                 # physical | virtual | untrusted | None (not attested)
+    tpm_detail: str = ""
+    ek_ok: bool | None = None
+    ak_bound: bool | None = None
+    quote_ok: bool | None = None
+    log_bound: bool | None = None                # event log replay equals quoted/local PCRs
+    log_detail: str = ""
+    mok_binding: dict[str, str] = field(default_factory=dict)
+    mok_variables: dict[str, bytes] = field(default_factory=dict)
+    minimum_sbat: str = "2024040900"
+    treat_as_handheld: bool | None = None
+    # IMA boot_aggregate seal (eventlog/ima.py): ok | mismatch | missing | no-ima-evidence | None (not evaluated,
+    # which remote mode treats like no-ima-evidence). Replay binds what PCRs 0-9 hold, the seal binds when.
+    boot_seal: str | None = None
+    boot_seal_detail: str = ""
+
+
+REMEDIATION = {
+    "lockdown": "Boot the 'Protected Gaming Mode' entry (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.",
+    "kexec": "Boot the 'Protected Gaming Mode' entry (adds sysctl.kernel.kexec_load_disabled=1).",
+    "iommu": "Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).",
+    "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode.",
+    "tpm": "Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.",
+    "mok": "Remove Machine Owner Keys that are not on the well-known list (mokutil --list-enrolled; mokutil --delete), or move personal keys to the firmware db.",
+    "bpf": "Use a kernel built with CONFIG_BPF_LSM=y and include 'bpf' in CONFIG_LSM or lsm=.",
+    "measured": "Boot through shim + GRUB or systemd-boot with TPM measurements enabled; do not use a boot loader that skips measurements.",
+}
+
+
+def _cmd(mb: MeasuredBoot | None) -> kcmd.KernelCmdline | None:
+    return mb.kernel_cmdline if mb else None
+
+
+def _sbat_date(level: str) -> str:
+    m = re.search(r"sbat,1,(\d{10})", level or "")
+    return m.group(1) if m else ""
+
+
+def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys, ctx: EvalContext) -> list[Check]:
+    rt = rt or RuntimeState()
+    checks: list[Check] = []
+    cmd = _cmd(mb)
+    add = checks.append
+
+    # --- TPM -----------------------------------------------------------------------------------------------------
+    if ctx.mode == "remote":
+        if ctx.ek_ok and ctx.ak_bound and ctx.quote_ok:
+            st = PASS if ctx.tpm_trust == "physical" else WARN
+            add(Check("TPM-1", "TPM 2.0 present and genuine", st, "tpm",
+                      f"EK certificate chains to a {ctx.tpm_trust} trust anchor; AK proven resident via credential activation; quote verified. {ctx.tpm_detail}".strip(),
+                      "" if st == PASS else "Virtual TPM: validates the software path only. Repeat on physical hardware.", "EAC-2"))
+        else:
+            add(Check("TPM-1", "TPM 2.0 present and genuine", FAIL, "tpm",
+                      f"EK chain ok={ctx.ek_ok}, AK bound={ctx.ak_bound}, quote ok={ctx.quote_ok}. {ctx.tpm_detail}".strip(),
+                      REMEDIATION["tpm"], "EAC-2"))
+    else:
+        ok = rt.tpm_present and rt.tpm_version == 2
+        virtual = rt.virtualization not in ("none", "unknown", "")
+        st = (WARN if virtual else PASS) if ok else FAIL  # a VM's TPM is emulated: never a full local pass (agent-4)
+        add(Check("TPM-1", "TPM 2.0 present", st, "runtime",
+                  f"/dev/tpm0 present={rt.tpm_present}, TPM major version={rt.tpm_version}"
+                  + (f"; running under {rt.virtualization}, so this TPM is virtual/emulated" if virtual else "")
+                  + ". Genuineness is only established by remote attestation (EK certificate).",
+                  "" if st == PASS else ("Virtual TPM: validates the software path only." if ok else REMEDIATION["tpm"]), "EAC-2"))
+
+    # --- Measured boot ---------------------------------------------------------------------------------------------
+    if mb is None:  # no log, or one the parser rejected (review eventlog-2): say why
+        add(Check("MB-1", "Measured boot log bound to TPM", FAIL, "measured",
+                  f"No usable TCG event log: {ctx.log_detail}" if ctx.log_detail and not ctx.log_bound else
+                  "No TCG event log available.", REMEDIATION["measured"], "EAC-4"))
+    else:
+        add(Check("MB-1", "Measured boot log bound to TPM", PASS if ctx.log_bound else FAIL, "measured",
+                  ctx.log_detail or ("Event log replay equals the TPM PCR values." if ctx.log_bound else "Event log replay does NOT match TPM PCRs (log forged, truncated, or PCRs extended out of band)."),
+                  "" if ctx.log_bound else REMEDIATION["measured"], "EAC-4"))
+        problems = []
+        if len(mb.boot_apps) < 2:
+            problems.append("fewer than two boot applications measured in PCR 4")
+        if mb.secure_boot is None:
+            problems.append("SecureBoot variable not measured in PCR 7")
+        if mb.bootloader == "unknown":
+            problems.append("no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)")
+        if mb.unbound_events:
+            problems.append(f"event data contradicts digests: {', '.join(mb.unbound_events[:5])}")
+        if mb.separator_errors:
+            problems.append(f"measurement error separators in PCR {sorted(set(mb.separator_errors))}")
+        if mb.anomalies:
+            problems.append("event-log structure shows post-boot PCR extension or an ambiguous boot: " + "; ".join(mb.anomalies[:4]))
+        problems += kcmd.integrity_problems(mb.kernel_cmdline)  # policy-1/6: malformed, bootconfig, unclean protected line
+        unsealed = ctx.boot_seal in ("mismatch", "missing")  # review eventlog-1/policy-2
+        if unsealed:
+            problems.append(f"IMA boot_aggregate seal {ctx.boot_seal} - post-boot PCR extension or substituted log "
+                            f"cannot be excluded: {ctx.boot_seal_detail or 'PCRs 0-9 at kernel start are unproven'}")
+        sealed = {"ok": " IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.",
+                  "no-ima-evidence": " No IMA boot_aggregate seal: post-boot PCR extension cannot be excluded."}
+        add(Check("MB-2", "Boot chain measurements present and consistent", PASS if not problems else FAIL, "measured",
+                  "; ".join(problems) or (f"{len(mb.boot_apps)} boot applications measured; boot loader: {mb.bootloader}."
+                                          + sealed.get(ctx.boot_seal or "", "")),
+                  "" if not problems else (REMEDIATION["measured"] if not (mb.anomalies or unsealed) else
+                                           "Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering."
+                                           + (" The kernel must run IMA with the TPM (its first measurement, boot_aggregate, "
+                                              "seals PCRs 0-9)." if ctx.boot_seal == "missing" else "")),
+                  "EAC-4", {"boot_apps": [a.path for a in mb.boot_apps], "bootloader": mb.bootloader, "anomalies": mb.anomalies,
+                            "boot_seal": ctx.boot_seal}))
+
+    # --- Secure Boot ---------------------------------------------------------------------------------------------
+    if mb is not None and mb.secure_boot is not None:
+        ok = mb.secure_boot and mb.pk_present and mb.kek_present and mb.db_present
+        add(Check("SB-1", "UEFI Secure Boot enabled", PASS if ok else FAIL, "measured",
+                  f"SecureBoot={int(bool(mb.secure_boot))}, PK={'set' if mb.pk_present else 'empty'}, KEK={'set' if mb.kek_present else 'empty'}, db={'set' if mb.db_present else 'empty'}, dbx={'set' if mb.dbx_present else 'empty'} (PCR 7)." +
+                  (f" Runtime efivar SecureBoot={rt.secure_boot_efivar}." if rt.secure_boot_efivar is not None else ""),
+                  "" if ok else REMEDIATION["secureboot"], "EAC-3"))
+    else:
+        st = PASS if rt.secure_boot_efivar == 1 and rt.setup_mode_efivar == 0 else FAIL
+        add(Check("SB-1", "UEFI Secure Boot enabled", st, "runtime",
+                  f"efivar SecureBoot={rt.secure_boot_efivar}, SetupMode={rt.setup_mode_efivar} (not measured).",
+                  "" if st == PASS else REMEDIATION["secureboot"], "EAC-3"))
+
+    certs = [a for a in (mb.authorities if mb else []) if a.is_certificate]
+    # A CA whose only role is option-ROM/driver signing (Microsoft Option ROM UEFI CA 2023) verified a device's option
+    # ROM, never the Linux boot path: SB-2 names it with a WARN and K-1 ignores it (policy-9). Identity decides, not log
+    # position: neither PCR 4 order nor the PCR 7 separator separates option ROMs from boot applications.
+    option_rom = [a for a in certs if wk.is_option_rom_only(a.spki_sha256)]
+    boot_certs = [a for a in certs if not wk.is_option_rom_only(a.spki_sha256)]
+    if mb is not None:
+        # Fail closed: an authority that is not a recognisable certificate (unparseable payload, or a db image hash)
+        # cannot be "a well-known key", so it can never be silently ignored. Unknown certificates fail too: the log
+        # cannot prove they did not verify the boot path.
+        non_cert = [a for a in mb.authorities if a.kind not in ("x509", "sbat")]
+        unknown = [a for a in boot_certs if not wk.is_well_known(a.spki_sha256)]
+        vendor_leaf = [a for a in unknown if wk.is_shim_vendor_db(a.spki_sha256)]
+        names = [f"{a.variable}: {(wk.match(a.spki_sha256).name if wk.match(a.spki_sha256) else a.subject)}"
+                 + (" (option-ROM signing CA)" if a in option_rom else "") for a in certs]
+        names += [f"{a.variable}: {a.subject or 'unparseable authority (' + str(len(a.raw_data)) + ' bytes)'}" for a in non_cert]
+        st = FAIL if (unknown or non_cert or not boot_certs or mb.pcr7_unexplained) else (WARN if option_rom else PASS)
+        detail = ("Authorities used (PCR 7): " + "; ".join(names)) if (certs or non_cert) else "No certificate authorities measured in PCR 7."
+        if certs and not boot_certs:
+            detail += ". No boot-path authority: only option-ROM authorities are logged."
+        if mb.pcr7_unexplained:
+            detail += (f". PCR 7 events the policy cannot evaluate ({', '.join(mb.pcr7_unexplained[:4])}): an authority "
+                       "may be hidden behind a relabelled event type.")
+        if vendor_leaf:
+            detail += (". A certificate built into a shim's vendor_db verified part of the boot chain; such leaves are "
+                       "recognised in MokListRT but are never accepted as boot authorities.")
+        if option_rom and st == WARN:
+            detail += (". Option-ROM authorities verified a device option ROM (e.g. a GPU GOP driver), not the boot chain, "
+                       "and are not counted; Epic has not said whether it accepts them (research/R1, open question 8).")
+        add(Check("SB-2", "Boot chain verified only by well-known keys", st, "measured", detail,
+                  "" if st == PASS else ("No action needed for the boot chain; the warning concerns a device option ROM."
+                                         if st == WARN else
+                                         "Boot only components signed by well-known keys (see Epic's list); custom-signed boot paths are fine for the general boot entry but not for protected play."),
+                  "EAC-3", {"unknown": [a.subject for a in unknown] + [a.subject or a.variable for a in non_cert],
+                            "option_rom": [a.subject for a in option_rom]}))
+
+    first_app = mb.boot_apps[0] if mb is not None and mb.boot_apps else None
+    first_shim = wk.shims.match(first_app.sha256) if first_app else None
+    if mb is not None:
+        shim_in_chain = (first_shim is not None
+                         or any(a.variable in ("MokListRT", "MokList", "Shim", "vendor_db") for a in mb.authorities)
+                         or any("shim" in a.path.lower() for a in mb.boot_apps))
+        if not mb.mok_event_digests and shim_in_chain:
+            # shim always measures its MOK lists; their absence with shim in the chain means stripped events (tpm-3)
+            add(Check("SB-3", "All enrolled MOKs are well-known", FAIL, "measured",
+                      "shim verified part of the boot chain but no PCR 14 MOK measurements are present.", REMEDIATION["mok"], "EAC-1/EAC-3"))
+        elif not mb.mok_event_digests:
+            add(Check("SB-3", "All enrolled MOKs are well-known", NA, "measured", "No shim MOK measurements (boot path without shim)."))
+        else:
+            binding = ctx.mok_binding.get("MokList", "missing")
+            raw = ctx.mok_variables.get("MokListRT")
+            if binding != "bound" or raw is None:
+                add(Check("SB-3", "All enrolled MOKs are well-known", FAIL, "measured",
+                          f"MokListRT contents not bound to the PCR 14 measurement (status: {binding}).", REMEDIATION["mok"], "EAC-1/EAC-3"))
+            else:
+                moks = [a for a in mok_certificates(raw)]
+                # shim mirrors its built-in vendor_db/vendor_cert into MokListRT (mok.c: an ESL vendor_db is used
+                # "wholesale"), so those entries are not user-enrolled MOKs (policy-7). Leaves recognised with role
+                # shim-vendor-db are accepted here; SB-2/K-1 never count them as boot authorities.
+                vendor_db = [a for a in moks if a.is_certificate and not wk.is_well_known(a.spki_sha256)
+                             and wk.is_shim_vendor_db(a.spki_sha256)]
+                bad = [a for a in moks if not a.is_certificate
+                       or not (wk.is_well_known(a.spki_sha256) or wk.is_shim_vendor_db(a.spki_sha256))]
+                listing = "; ".join((wk.match(a.spki_sha256).name if a.is_certificate and wk.match(a.spki_sha256) else (a.subject or a.variable))
+                                    + (" (shim built-in vendor_db entry, not a boot authority)" if a in vendor_db else "") for a in moks)
+                add(Check("SB-3", "All enrolled MOKs are well-known", FAIL if bad else PASS, "measured",
+                          f"{len(moks)} entries in MokListRT (bound to PCR 14): {listing}",
+                          REMEDIATION["mok"] if bad else "", "EAC-1/EAC-3", {"not_well_known": [a.subject or a.variable for a in bad],
+                                                                             "shim_vendor_db": [a.subject for a in vendor_db]}))
+        level = _sbat_date(mb.sbat_level)
+        if mb.sbat_level:
+            st = PASS if level >= ctx.minimum_sbat else WARN
+            add(Check("SB-4", "SBAT revocation level current", st, "measured",
+                      f"SbatLevel {mb.sbat_level.splitlines()[0] if mb.sbat_level else ''} (minimum {ctx.minimum_sbat}).",
+                      "" if st == PASS else "Apply shim/SBAT updates (fwupd / distro updates).", "TGOS-SB-4"))
+
+    # --- Kernel ------------------------------------------------------------------------------------------------------
+    if mb is not None:
+        # policy-5: firmware that reports SecureBoot=1 but does not enforce image verification logs no 'db' authority,
+        # and an unverified pre-loader can chain the genuine shim. So the FIRST PCR 4 application (TPM-bound order,
+        # identified by its Authenticode digest, never by its logged path) must be a Microsoft-signed shim build from
+        # data/reference/shim-allowlist.json, and a well-known boot CA must appear as a firmware 'db' authority
+        # anywhere in PCR 7 (firmware logs each authority once, so an option ROM verified first by the same CA
+        # carries it). Option-ROM-only authorities are not boot-path authorities (policy-9).
+        non_cert = [a for a in mb.authorities if a.kind not in ("x509", "sbat")]
+        boot_ca = [a for a in boot_certs if a.variable == "db" and wk.is_boot_ca(a.spki_sha256)]
+        all_known = bool(boot_certs) and all(wk.is_well_known(a.spki_sha256) for a in boot_certs)
+        later_shim = (next((a for a in mb.boot_apps[1:] if wk.shims.match(a.sha256)), None)
+                      if first_app is not None and first_shim is None else None)
+        reasons = []
+        if not mb.secure_boot:
+            reasons.append("Secure Boot off")
+        if first_app is None:
+            reasons.append("no boot application measured in PCR 4")
+        elif first_shim is None:
+            reasons.append(f"unknown first-stage boot application (PCR 4 #{first_app.index}: Authenticode SHA-256 "
+                           f"{first_app.sha256[:16]}..., logged as '{first_app.path or first_app.type_name}') - not a "
+                           f"Microsoft-signed shim build in the reference allowlist ({len(wk.shims)} builds"
+                           + (f"; allowlist unavailable: {wk.shims.source}" if not len(wk.shims) else "") + ")"
+                           + (f"; it ran before the allowlisted {wk.shims.match(later_shim.sha256).label} shim "
+                              f"(#{later_shim.index}), which nothing may precede" if later_shim else ""))
+        if not boot_ca:
+            reasons.append("no well-known boot CA (Microsoft UEFI CA) logged as a firmware 'db' authority in PCR 7 - the "
+                           "firmware did not verify the first-stage loader")
+        if non_cert:
+            reasons.append("non-certificate authority (db image hash or unparseable) in PCR 7")
+        if not all_known:
+            reasons.append("not every boot-path verifying authority is well-known")
+        if mb.pcr7_unexplained:
+            reasons.append(f"PCR 7 events that cannot be evaluated ({', '.join(mb.pcr7_unexplained[:3])})")
+        if mb.anomalies:
+            reasons.append("event-log anomalies (see MB-2)")
+        if mb.bootloader == "unknown":
+            reasons.append("no bound kernel load (GRUB command line or UKI)")
+        ok = not reasons
+        detail = (f"Secure Boot on; first-stage loader {first_shim.label} shim (PCR 4 #{first_app.index}, Authenticode "
+                  f"{first_app.sha256[:16]}..., Microsoft-signed); firmware 'db' authority: "
+                  f"{', '.join(sorted({wk.match(a.spki_sha256).name for a in boot_ca}))}; kernel loaded by {mb.bootloader}; "
+                  "every boot-path verifying authority is well-known"
+                  + (f" ({len(option_rom)} option-ROM authority not counted)" if option_rom else "") + "."
+                  if ok else "; ".join(reasons) + ".")
+        add(Check("K-1", "Kernel signed with a well-known key", PASS if ok else FAIL, "measured", detail,
+                  "" if ok else "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim with "
+                                "Secure Boot enabled and enforced by the firmware.", "EAC-1",
+                  {"first_stage": {"sha256": first_app.sha256 if first_app else None,
+                                   "allowlisted": first_shim.label if first_shim else None},
+                   "db_authorities": [a.subject for a in boot_ca]}))
+
+    # The measured command line is read exactly as the kernel reads it (cmdline.py; review policy-1/4/10). A malformed
+    # one (lost or non-UTF-8 bytes, embedded NUL, over-long) has no certain kernel view: nothing may pass from it.
+    cmd_malformed = "; ".join(cmd.malformed) if cmd is not None else ""
+    lockdown_measured = cmd.lockdown_level() if cmd else None    # highest valid lockdown= (the kernel only raises it)
+    lockdown_values = cmd.all("lockdown") if cmd else []
+    sig_measured = bool(cmd and cmd.sig_enforce())                # any enabling module.sig_enforce (enable-only bool)
+    enforced_measured = (lockdown_measured in kcmd.LOCKDOWN_RANK or sig_measured) and not cmd_malformed
+    taint_unsigned = bool(rt.tainted is not None and rt.tainted & (1 << 13))
+    if cmd is not None or rt.sig_enforce is not None:
+        # EAC-1 does not demand an explicit boot parameter for module signatures. Distribution kernels force
+        # enforcement when booted with Secure Boot (lockdown-on-SB patch; module.sig_enforce is enable-only),
+        # so measured SecureBoot=1 plus the kernel's own report is acceptable; an explicit parameter is better.
+        # The implied path relies on the kernel's runtime report, which a remote verifier cannot trust (verifier-5).
+        implied = bool(mb and mb.secure_boot) and rt.sig_enforce is True and ctx.mode != "remote"
+        st = PASS if (enforced_measured or implied) and not taint_unsigned else FAIL
+        basis = "measured" if enforced_measured else "measured+runtime"
+        sig_values = [v for k, v in cmd.params if k == "module.sig_enforce"] if cmd else []
+        add(Check("K-2", "Kernel module signatures enforced", st, basis,
+                  f"Measured command line: effective lockdown={lockdown_measured}, module.sig_enforce "
+                  f"{'enabled' if sig_measured else 'not enabled'} (values {['(bare)' if v is None else v for v in sig_values]}; "
+                  f"enable-only, kstrtobool); measured SecureBoot={int(bool(mb and mb.secure_boot))}; runtime sig_enforce={rt.sig_enforce}; unsigned-module taint={'SET' if taint_unsigned else 'clear'}." +
+                  (f" The measured command line is malformed ({cmd_malformed})." if cmd_malformed else "") +
+                  ("" if enforced_measured else " Enforcement is implied by Secure Boot (not an explicit boot parameter)."),
+                  "" if st == PASS else REMEDIATION["lockdown"], "EAC-1"))
+
+    if cmd is not None or rt.lockdown is not None:
+        # policy-10: lockdown_param() accepts only "integrity"/"confidentiality" and lock_kernel_down() never lowers the
+        # level, so the effective level is the highest valid lockdown= anywhere on the line. Epic's requirement is
+        # integrity mode; confidentiality also withdraws bpf_probe_read_kernel from BPF programs, which BPF-LSM
+        # anti-cheat may rely on (research R1 row 10), so it cannot be confirmed as compliant: UNKNOWN.
+        level = lockdown_measured or "none"
+        rank = kcmd.LOCKDOWN_RANK
+        ignored = [v for v in lockdown_values if v not in rank]
+        if cmd is None or level == "none" or cmd_malformed:
+            st = FAIL
+        elif rt.lockdown is not None and rank.get(rt.lockdown, 0) < rank[level]:
+            st = FAIL                                  # the running kernel is below what was measured: kexec/tampering
+        elif level == "confidentiality" or rt.lockdown == "confidentiality":
+            st = UNKNOWN
+        else:
+            st = PASS
+        detail = (f"Measured command line: effective lockdown={level} (values {lockdown_values}; the kernel takes the "
+                  f"highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[{rt.lockdown}].")
+        if ignored:
+            detail += f" Ignored by the kernel: {', '.join('lockdown=' + v for v in ignored)}."
+        if cmd_malformed:
+            detail += f" The measured command line is malformed ({cmd_malformed})."
+        elif level == "none" and rt.lockdown in rank:
+            detail += (" Lockdown is active only implicitly (no valid lockdown= value on the measured command line, "
+                       "e.g. Secure Boot auto-lockdown), which EAC v2 does not accept.")
+        if st == UNKNOWN:
+            detail += (" Confidentiality mode is stricter than the integrity mode Epic requires and blocks "
+                       "bpf_probe_read_kernel for BPF programs, so compliance cannot be confirmed.")
+        add(Check("K-3", "Kernel lockdown (integrity) explicitly enabled at boot", st, "measured", detail,
+                  "" if st == PASS else ("Use exactly lockdown=integrity (not confidentiality) on the protected entry."
+                                         if st == UNKNOWN else REMEDIATION["lockdown"]), "EAC-6",
+                  {"effective": level, "values": lockdown_values}))
+
+    if cmd is not None or rt.kexec_load_disabled is not None:
+        # policy-4: process_sysctl_arg() opens /proc/sys/<name with '.' -> '/'> by its EXACT name ('-' is not '_'), and
+        # kexec_load_disabled only accepts 1 (min = max = 1), so every occurrence must be exactly "1".
+        kx = cmd.sysctl("kernel/kexec_load_disabled") if cmd else []
+        lookalikes = cmd.sysctl_lookalikes("kernel/kexec_load_disabled") if cmd else []
+        measured_ok = bool(kx) and all(v == "1" for v in kx) and not cmd_malformed
+        st = PASS if measured_ok and rt.kexec_load_disabled in (1, None) else FAIL
+        add(Check("K-4", "kexec explicitly disabled at boot", st, "measured",
+                  f"Measured sysctl kernel.kexec_load_disabled values {kx} (sysctl.kernel.kexec_load_disabled or the "
+                  f"'/' form, exact name); runtime kernel.kexec_load_disabled={rt.kexec_load_disabled}." +
+                  (f" Not applied by the kernel (sysctl names are matched exactly): {', '.join(lookalikes)}." if lookalikes else "") +
+                  (f" The measured command line is malformed ({cmd_malformed})." if cmd_malformed else ""),
+                  "" if st == PASS else REMEDIATION["kexec"], "EAC-7"))
+
+    if rt.lsm or cmd is not None:
+        lsm_param = cmd.last("lsm") if cmd else None
+        runtime_bpf = "bpf" in rt.lsm
+        if lsm_param is not None and "bpf" not in lsm_param.split(","):
+            st, basis, why = FAIL, "measured", f"lsm={lsm_param} on the measured command line omits bpf"
+        elif ctx.mode == "remote" and lsm_param is None:
+            # Without a measured lsm= the active LSM set is only attester-reported (verifier-5): cannot be a pass.
+            st, basis = UNKNOWN, "runtime"
+            why = (f"no lsm= on the measured command line; attester reports LSMs {','.join(rt.lsm) or 'unknown'} "
+                   "(not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.")
+        elif runtime_bpf:
+            st, basis = PASS, ("measured" if lsm_param else "runtime")
+            why = f"active LSMs: {','.join(rt.lsm)}" + (f"; measured lsm={lsm_param}" if lsm_param else " (kernel default CONFIG_LSM)")
+        else:
+            st, basis, why = FAIL if rt.lsm else UNKNOWN, "runtime", f"active LSMs: {','.join(rt.lsm) or 'unknown'}"
+        add(Check("K-5", "BPF LSM loaded and active", st, basis, why, "" if st == PASS else REMEDIATION["bpf"], "EAC-8"))
+
+    # --- IOMMU ---------------------------------------------------------------------------------------------------
+    # The SMBIOS chassis type is attester-reported: in remote attestation it must not grant the handheld exemption
+    # (only an explicit verifier-side policy can). (M6 N-09j)
+    claimed_handheld = rt.handheld
+    handheld = ctx.treat_as_handheld if ctx.treat_as_handheld is not None else (claimed_handheld and ctx.mode != "remote")
+    if cmd is not None or rt.iommu_groups is not None:
+        reasons, notes, exempt = [], [], []
+        vendor = rt.cpu_vendor
+        if cmd is not None:
+            # policy-1/6: a malformed line has no certain kernel view, and with 'bootconfig' the kernel adds parameters
+            # from the unverified initrd (an amd_iommu=off from there sticks despite a measured force_isolation).
+            reasons += [f"measured kernel command line malformed: {m}" for m in cmd.malformed]
+            if kcmd.bootconfig_requested(cmd):
+                reasons.append(kcmd.BOOTCONFIG_WHY)
+            # policy-3: iommu=/intel_iommu=/amd_iommu= are comma lists matched by strncmp() prefix and several switches
+            # interact in order, so every IOMMU parameter must be one of the allowlisted spellings.
+            bad = kcmd.iommu_allowlist_violations(cmd)
+            if bad:
+                reasons.append("IOMMU parameters other than " + " ".join(f"{k}={v}" for k, v in kcmd.IOMMU_ALLOWED)
+                               + ("" if cmd.protected else " (or amd_iommu=on, iommu=nopt)") + f": {', '.join(bad)} "
+                               "(the kernel matches comma-list elements by prefix: 'iommu=pt,' is passthrough, "
+                               "'intel_iommu=offline' is off)")
+            # The CPU vendor is attester-reported (runtime data). In remote attestation it must not relax a measured
+            # requirement, so intel_iommu=on is required whatever vendor is claimed (harmless on AMD). (M6 N-09i)
+            if (vendor == "GenuineIntel" or ctx.mode == "remote") and ("intel_iommu", "on") not in cmd.params:
+                reasons.append("intel_iommu=on missing from measured command line" +
+                               ("" if vendor == "GenuineIntel" else
+                                f" (required in remote attestation whatever CPU vendor the attester reports - '{vendor}' "
+                                "is not TPM-bound)"))
+            if not kcmd.passthrough_disabled(cmd):
+                reasons.append("passthrough not explicitly disabled (iommu.passthrough=0) on measured command line")
+        if rt.iommu_groups is not None:
+            if rt.iommu_groups == 0:
+                reasons.append("no IOMMU groups: DMA remapping inactive")
+            ident = max(sum(1 for t in (rt.iommu_domain_types or []) if str(t).lower() == "identity"),
+                        rt.identity_group_count())
+            # policy-8: the AMD IOMMU driver itself puts an APU's integrated GPU into an identity domain (see
+            # RuntimeState.amd_apu_igpu_identity_groups). Exempting it only removes this runtime-derived reason; the
+            # measured reasons above stay, so attester data can avoid a false failure but never create a pass.
+            exempt = [] if kcmd.mem_encrypt_requested(cmd) else rt.amd_apu_igpu_identity_groups()
+            if len(exempt) > ident:                    # inconsistent attester data: no exemption at all
+                exempt = []
+            if ident - len(exempt):
+                reasons.append(f"{ident - len(exempt)} IOMMU groups in identity (passthrough) domains")
+            if exempt:
+                notes.append("Exempted: identity group(s) " + ", ".join(
+                    f"{g.get('group')} ({', '.join(str(d.get('address')) for d in g.get('devices', []))})" for g in exempt)
+                    + " - an AMD APU's integrated GPU, which the kernel forces into an identity domain "
+                    "(drivers/iommu/amd/iommu.c quirks_force_identity_mapping), bound to its GPU driver.")
+        if rt.dmar_or_ivrs_present is False:
+            reasons.append("firmware exposes no DMAR/IVRS table (IOMMU disabled in BIOS?)")
+        st = (NA if handheld and reasons else (PASS if not reasons else FAIL))
+        if st in (PASS, NA) and cmd is None and ctx.mode == "remote":
+            st = UNKNOWN  # no measured command line: only attester-reported IOMMU state remains
+            reasons.append("no measured kernel command line; IOMMU state is attester-reported only")
+        if reasons and claimed_handheld and not handheld:
+            reasons.append("handheld exemption not applied: the chassis type is attester-reported, not TPM-bound")
+        add(Check("IO-1", "IOMMU enabled with passthrough disabled", st, "measured" if cmd is not None else "runtime",
+                  ("; ".join(reasons) or f"IOMMU active: {rt.iommu_groups} groups, domain types "
+                   f"{sorted(set(map(str, rt.iommu_domain_types or [])))}.") + "".join(" " + n for n in notes),
+                  "" if st != FAIL else REMEDIATION["iommu"], "EAC-5",
+                  {"handheld": handheld, "amd_apu_igpu_exempt": [g.get("group") for g in exempt]}))
+        if cmd is not None:
+            # iommu.strict is an early_param read with kstrtobool(); each valid occurrence overrides the previous one.
+            # A value whose meaning depends on the kernel version ('e'/'d') leaves strict mode unproven.
+            strict_values = [v for k, v in cmd.params if k == "iommu.strict"]
+            strict = None
+            for v in strict_values:
+                if kcmd.kstrtobool(v) is not None:
+                    strict = kcmd.kstrtobool(v, portable=True)
+            add(Check("IO-2", "Strict IOTLB invalidation", PASS if strict is True else WARN, "measured",
+                      f"iommu.strict values {strict_values}: {'strict' if strict is True else 'lazy or kernel default'} "
+                      "invalidation (lazy invalidation leaves a short window for stale DMA mappings).",
+                      "" if strict is True else "Add iommu.strict=1 (Protected Gaming Mode sets it).", "TGOS-IO-2"))
+
+    # --- Hardening --------------------------------------------------------------------------------------------------
+    if cmd is not None:
+        bad = kcmd.dangerous_params(cmd)
+        add(Check("K-6", "No integrity-weakening kernel parameters", FAIL if bad else PASS, "measured",
+                  "; ".join(bad) or "None of the known weakening parameters are present.",
+                  "Remove the listed parameters from the protected boot entry." if bad else "", "TGOS-K-6"))
+    if rt.selinux is not None:
+        st = PASS if rt.selinux == "enforcing" else FAIL
+        add(Check("K-7", "SELinux enforcing", st, "runtime", f"SELinux mode: {rt.selinux}.",
+                  "" if st == PASS else "Set SELINUX=enforcing and relabel if needed.", "TGOS-K-7"))
+    # The x86 decompressor finds `nokaslr` as a whole word anywhere (inside GRUB quotes, after "--"), so use that view.
+    kaslr_off = bool(cmd and (cmd.has("nokaslr") or "nokaslr" in cmd.x86_words()))
+    add(Check("K-8", "Kernel and user address space randomisation", FAIL if kaslr_off or (rt.randomize_va_space not in (2, None)) else PASS,
+              "measured" if cmd is not None else "runtime",
+              f"nokaslr on measured command line: {kaslr_off}; randomize_va_space={rt.randomize_va_space}.",
+              "Remove nokaslr; set kernel.randomize_va_space=2." if kaslr_off or rt.randomize_va_space not in (2, None) else "", "TGOS-K-8"))
+    mem_reasons = []
+    if rt.ptrace_scope is not None and rt.ptrace_scope < 1:
+        mem_reasons.append(f"ptrace_scope={rt.ptrace_scope} (0 lets any same-user process attach to any other)")
+    if rt.unprivileged_bpf_disabled is not None and rt.unprivileged_bpf_disabled < 1:
+        mem_reasons.append("unprivileged BPF allowed")
+    if rt.perf_event_paranoid is not None and rt.perf_event_paranoid < 2:
+        mem_reasons.append(f"perf_event_paranoid={rt.perf_event_paranoid}")
+    if rt.kptr_restrict is not None and rt.kptr_restrict < 1:
+        mem_reasons.append("kernel pointers not restricted (kptr_restrict=0)")
+    if rt.ptrace_scope is not None:
+        add(Check("K-9", "Process memory access restricted", WARN if mem_reasons else PASS, "runtime",
+                  "; ".join(mem_reasons) or f"ptrace_scope={rt.ptrace_scope}, unprivileged BPF off, perf restricted, kptr_restrict={rt.kptr_restrict}.",
+                  "Protected Gaming Mode sets these as measured sysctl.* boot parameters (see data/protected-kargs.conf)." if mem_reasons else "", "TGOS-K-9"))
+    if rt.cpu_flags:
+        need = {"smep", "smap", "umip"}
+        missing = sorted(need - set(rt.cpu_flags))
+        extra = [f for f in ("user_shstk", "ibt") if f in rt.cpu_flags]
+        add(Check("CPU-1", "CPU memory protections (SMEP/SMAP/UMIP)", FAIL if missing else PASS, "runtime",
+                  (f"missing: {', '.join(missing)}" if missing else "SMEP, SMAP, UMIP active") + (f"; CET: {', '.join(extra)}" if extra else "; CET shadow stack/IBT not reported"),
+                  "Use a CPU/firmware exposing SMEP/SMAP/UMIP; do not pass nosmep/nosmap." if missing else "", "TGOS-CPU-1"))
+
+    # --- Mode & disclosure -------------------------------------------------------------------------------------------
+    if cmd is not None:
+        mode = cmd.last("tgos.mode")
+        add(Check("PM-1", "Protected Gaming Mode boot entry", PASS if mode == "protected" else WARN, "measured",
+                  f"Measured boot entry marker tgos.mode={mode}.",
+                  "" if mode == "protected" else "Select 'Protected Gaming Mode' in the boot menu to play protected games.", "TGOS-PM-1",
+                  {"mode": mode or "unmarked"}))
+    if rt.virtualization not in ("none", "unknown", ""):
+        add(Check("VIRT-1", "Virtualization disclosed", WARN, "runtime",
+                  f"Running under {rt.virtualization}. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+                  "", "TGOS-VIRT"))
+    # Facts read from an event log that is NOT bound to the TPM (quote or local PCR replay failed) are attester-supplied
+    # data. MB-1 already fails; never let any other measured row claim pass/warn/n-a from that data (M6 finding N-09c).
+    if mb is not None and ctx.log_bound is False:
+        for c in checks:
+            if c.id != "MB-1" and c.basis.startswith("measured") and c.status in (PASS, WARN, NA):
+                c.status = UNKNOWN
+                c.detail = "UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). " + c.detail
+    # Remote attestation: attester-reported runtime facts may add failures but never yield a pass (agent-1/verifier-5).
+    if ctx.mode == "remote":
+        for c in checks:
+            if c.basis == "runtime" and c.status in (PASS, NA):
+                c.status = UNKNOWN
+                c.detail = "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): " + c.detail
+    # IMA boot_aggregate seal (review eventlog-1/policy-2): replay proves which digests PCRs 0-9 hold, not that they
+    # were extended before the kernel started; root can extend them later and append matching events (also on boots
+    # whose PCR 8 is genuinely empty). Every measured row other than MB-1 reads PCR 7/8/9/14 events, so without a
+    # verified seal none of them may pass remotely. Locally the log comes from the kernel (user space cannot append to
+    # it), so only a contradicting seal downgrades there; a missing one fails MB-2 above.
+    seal = ctx.boot_seal or ("no-ima-evidence" if ctx.mode == "remote" else None)
+    if mb is not None and (seal == "mismatch" or (ctx.mode == "remote" and seal != "ok")):
+        why = ("cannot exclude post-boot extension without the IMA boot_aggregate seal" if seal == "no-ima-evidence"
+               else f"IMA boot_aggregate seal {seal}: post-boot PCR extension or substituted log (see MB-2)")
+        for c in checks:
+            if c.id != "MB-1" and c.basis.startswith("measured") and c.status in (PASS, WARN, NA):
+                c.status = UNKNOWN
+                c.detail = f"UNVERIFIED: {why}. " + c.detail
+    return checks
+
+
+EAC_V2_CHECKS = ("TPM-1", "MB-1", "MB-2", "SB-1", "SB-2", "SB-3", "K-1", "K-2", "K-3", "K-4", "K-5", "IO-1")
+
+
+def eac_v2_verdict(checks: list[Check]) -> dict:
+    by = {c.id: c for c in checks}
+    missing = [i for i in EAC_V2_CHECKS if i not in by]
+    failing = [i for i in EAC_V2_CHECKS if i in by and by[i].status == FAIL]
+    unverified = [i for i in EAC_V2_CHECKS if i in by and by[i].status == UNKNOWN]  # cannot count as satisfied
+    virtual = by.get("TPM-1") is not None and by["TPM-1"].status == WARN
+    if failing or missing or unverified:
+        state = "not_met"
+    elif virtual:
+        state = "met_on_virtual_tpm"
+    else:
+        state = "met"
+    return {"state": state, "failing": failing, "not_evaluated": missing, "unverified": unverified,
+            "note": "Local/development verification of Epic's published EAC Linux v2 platform requirements. "
+                    "Not an Easy Anti-Cheat decision: Epic's service performs its own checks."}

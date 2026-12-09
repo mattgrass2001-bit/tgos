@@ -1,0 +1,18 @@
+== before: ptrace_scope=0 | tgos.mode=protected
+== protected-sysctl under its unit sandbox:
+<4>kernel.yama.ptrace_scope: runtime value 0 (set after boot, e.g. by sysctl.d) restored to the measured 1
+<6>measured sysctl parameters in force: 6 of 6 (kernel.kexec_load_disabled=1, kernel.yama.ptrace_scope=1, kernel.kptr_restrict=1, kernel.dmesg_restrict=1, kernel.unprivileged_bpf_disabled=1, kernel.perf_event_paranoid=2)
+rc=0
+== after: ptrace_scope=1 kptr_restrict=1 dmesg_restrict=1 perf_event_paranoid=2 unprivileged_bpf_disabled=1 kexec_load_disabled=1
+== mok-check, OLD unit sandbox (no capabilities):
+<6>MOK well-known: Fedora Secure Boot CA (20200709) (spki a4dd15ca4435f5d2...)
+<6>MOK well-known: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel) (spki d4a2d02f646009ad...)
+<6>MOK check: 2 enrolled, 0 not well-known (source /sys/firmware/efi/efivars/MokListRT-605dab50-e046-4300-abb6-3dd810dd8b23)
+rc=0
+== mok-check, NEW unit sandbox (CAP_SYS_ADMIN only):
+<6>MOK well-known: Fedora Secure Boot CA (20200709) (spki a4dd15ca4435f5d2...)
+<6>MOK well-known: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel) (spki d4a2d02f646009ad...)
+<6>MOK check: 2 enrolled, 0 not well-known (source /sys/firmware/efi/mok-variables/MokListRT)
+rc=0
+== sudo tgos status K-9:
+[('K-9', 'pass', 'ptrace_scope=1, unprivileged BPF off, perf restricted, kptr_restrict=1.')]

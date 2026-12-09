@@ -1,0 +1,120 @@
+         Starting systemd-userdb-load-crede…r/group Records from Credentials...
+[  OK  ] Finished systemd-userdb-load-crede…ser/group Records from Credentials.
+[  OK  ] Finished systemd-random-seed.service - Load/Save OS Random Seed.
+         Mounting proc-sys-fs-binfmt_misc.m…cutable File Formats File System...
+[  OK  ] Mounted proc-sys-fs-binfmt_misc.mo…xecutable File Formats File System.
+[  OK  ] Finished systemd-binfmt.service - Set Up Additional Binary Formats.
+[   10.498754] kauditd_printk_skb: 24 callbacks suppressed
+[   10.498756] audit: type=1130 audit(1796240472.273:39): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-binfmt comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  OK  ] Started cloud-init-main.service - Cloud-init: Single Process.
+[   11.073138] audit: type=1130 audit(1796240472.847:40): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=cloud-init-main comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+         Starting cloud-init-local.service …-init: Local Stage (pre-network)...
+[  OK  ] Finished cloud-init-local.service …ud-init: Local Stage (pre-network).
+[   11.269834] audit: type=1130 audit(1796240473.044:41): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=cloud-init-local comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  OK  ] Reached target network-pre.target - Preparation for Network.
+[  OK  ] Finished systemd-journal-flush.ser…lush Journal to Persistent Storage.
+[   13.191432] cloud-init[642]: Cloud-init v. 26.2 running 'init-local' at Wed, 02 Dec 2026 19:41:12 +0000. Up 10.95 seconds.
+[   13.346108] audit: type=1130 audit(1796240475.120:42): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-journal-flush comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+         Starting systemd-tmpfiles-setup.se…ate System Files and Directories...
+[  OK  ] Finished systemd-tmpfiles-setup.se…reate System Files and Directories.
+[   13.473604] audit: type=1130 audit(1796240475.248:43): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-tmpfiles-setup comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+         Starting auditd.service - Security Audit Logging Service...
+[   13.641707] audit: type=1305 audit(1796240475.416:44): op=set audit_enabled=1 old=1 auid=4294967295 ses=4294967295 subj=system_u:system_r:auditd_t:s0 res=1
+[   13.642901] audit: type=1300 audit(1796240475.416:44): arch=c000003e syscall=44 success=yes exit=60 a0=3 a1=7ffe0cda3b30 a2=3c a3=0 items=0 ppid=662 pid=663 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm="auditd" exe="/usr/bin/auditd" subj=system_u:system_r:auditd_t:s0 key=(null)
+[   13.645474] audit: type=1327 audit(1796240475.416:44): proctitle="/usr/bin/auditd"
+[  OK  ] Started auditd.service - Security Audit Logging Service.
+         Starting audit-rules.service - Load Audit Rules...
+         Starting systemd-update-utmp.servi…ord System Boot/Shutdown in UTMP...
+[  OK  ] Finished systemd-update-utmp.servi…ecord System Boot/Shutdown in UTMP.
+[  OK  ] Reached target sysinit.target - System Initialization.
+[  OK  ] Started dnf-makecache.timer - dnf5 makecache.
+[  OK  ] Started fstrim.timer - Discard unused filesystem blocks once a week.
+[  OK  ] Started logrotate.timer - Daily rotation of log files.
+[  OK  ] Started systemd-tmpfiles-clean.tim…y Cleanup of Temporary Directories.
+[  OK  ] Started unbound-anchor.timer - dai…f the root trust anchor for DNSSEC.
+[  OK  ] Reached target timers.target - Timer Units.
+[  OK  ] Listening on dbus.socket - D-Bus System Message Bus Socket.
+[  OK  ] Listening on sshd-unix-local.socke…temd-ssh-generator, AF_UNIX Local).
+[  OK  ] Listening on sssd-kcm.socket - SSS…ros Cache Manager responder socket.
+[  OK  ] Listening on systemd-logind-varlin…er Login Management Varlink Socket.
+[  OK  ] Reached target sockets.target - Socket Units.
+         Starting dbus-broker.service - D-Bus System Message Bus...
+[  OK  ] Finished audit-rules.service - Load Audit Rules.
+[  OK  ] Started dbus-broker.service - D-Bus System Message Bus.
+[  OK  ] Reached target basic.target - Basic System.
+         Starting NetworkManager.service - Network Manager...
+         Starting authselect-apply-changes.…rvice - Apply authselect changes...
+         Starting chronyd.service - NTP client/server...
+         Starting dracut-shutdown.service -…store /run/initramfs on shutdown...
+[  OK  ] Reached target sshd-keygen.target.
+         Starting systemd-homed.service - Home Area Manager...
+[  OK  ] Finished authselect-apply-changes.service - Apply authselect changes.
+[  OK  ] Finished dracut-shutdown.service - Restore /run/initramfs on shutdown.
+[  OK  ] Reached target nss-user-lookup.target - User and Group Name Lookups.
+         Starting systemd-logind.service - User Login Management...
+[  OK  ] Started systemd-homed.service - Home Area Manager.
+[  OK  ] Finished systemd-homed-activate.service - Home Area Activation.
+[  OK  ] Started chronyd.service - NTP client/server.
+[  OK  ] Started systemd-logind.service - User Login Management.
+         Starting systemd-hostnamed.service - Hostname Service...
+[  OK  ] Started systemd-hostnamed.service - Hostname Service.
+         Starting NetworkManager-dispatcher…anager Script Dispatcher Service...
+[  OK  ] Started NetworkManager.service - Network Manager.
+[  OK  ] Reached target network.target - Network.
+         Starting NetworkManager-wait-onlin…ce - Network Manager Wait Online...
+[  OK  ] Started NetworkManager-dispatcher.… Manager Script Dispatcher Service.
+[*     ] Job NetworkManager-wait-online.service/start running (7s / no limit)
+M[**    ] Job NetworkManager-wait-online.service/start running (8s / no limit)
+M[***   ] Job NetworkManager-wait-online.service/start running (9s / no limit)
+M[  OK  ] Finished NetworkManager-wait-onlin…vice - Network Manager Wait Online.
+         Starting cloud-init-network.service - Cloud-init: Network Stage...
+[   17.516577] cloud-init[642]: Cloud-init v. 26.2 running 'init' at Wed, 02 Dec 2026 19:41:19 +0000. Up 17.51 seconds.
+[   17.522839] cloud-init[642]: ci-info: ++++++++++++++++++++++++++++++++++++++Net device info++++++++++++++++++++++++++++++++++++++
+[   17.524094] cloud-init[642]: ci-info: +--------+------+----------------------------+---------------+--------+-------------------+
+[   17.525323] cloud-init[642]: ci-info: | Device |  Up  |          Address           |      Mask     | Scope  |     Hw-Address    |
+[   17.526523] cloud-init[642]: ci-info: +--------+------+----------------------------+---------------+--------+-------------------+
+[   17.527701] cloud-init[642]: ci-info: | enp0s2 | True |         10.0.2.15          | 255.255.255.0 | global | 52:54:00:12:34:56 |
+[   17.528859] cloud-init[642]: ci-info: | enp0s2 | True | fe80::5054:ff:fe12:3456/64 |       .       |  link  | 52:54:00:12:34:56 |
+[   17.530100] cloud-init[642]: ci-info: |   lo   | True |         127.0.0.1          |   255.0.0.0   |  host  |         .         |
+[   17.531362] cloud-init[642]: ci-info: |   lo   | True |          ::1/128           |       .       |  host  |         .         |
+[   17.532542] cloud-init[642]: ci-info: +--------+------+----------------------------+---------------+--------+-------------------+
+[   17.534289] cloud-init[642]: ci-info: +++++++++++++++++++++++++++Route IPv4 info++++++++++++++++++++++++++++
+[   17.535329] cloud-init[642]: ci-info: +-------+-------------+----------+---------------+-----------+-------+
+[   17.536348] cloud-init[642]: ci-info: | Route | Destination | Gateway  |    Genmask    | Interface | Flags |
+[   17.537339] cloud-init[642]: ci-info: +-------+-------------+----------+---------------+-----------+-------+
+[   17.538403] cloud-init[642]: ci-info: |   0   |   0.0.0.0   | 10.0.2.2 |    0.0.0.0    |   enp0s2  |   UG  |
+[   17.539483] cloud-init[642]: ci-info: |   1   |   10.0.2.0  | 0.0.0.0  | 255.255.255.0 |   enp0s2  |   U   |
+[   17.659492] cloud-init[642]: ci-info: +-------+-------------+----------+---------------+-----------+-------+
+[   17.661396] cloud-init[642]: ci-info: +++++++++++++++++++Route IPv6 info+++++++++++++++++++
+[   17.662299] cloud-init[642]: ci-info: +-------+-------------+---------+-----------+-------+
+[   17.663276] cloud-init[642]: ci-info: | Route | Destination | Gateway | Interface | Flags |
+[   17.664131] cloud-init[642]: ci-info: +-------+-------------+---------+-----------+-------+
+[   17.665121] cloud-init[642]: ci-info: |   0   |  fe80::/64  |    ::   |   enp0s2  |   U   |
+[   17.666083] cloud-init[642]: ci-info: |   2   |    local    |    ::   |   enp0s2  |   U   |
+[   17.667075] cloud-init[642]: ci-info: |   3   |  multicast  |    ::   |   enp0s2  |   U   |
+[   17.668159] cloud-init[642]: ci-info: +-------+-------------+---------+-----------+-------+
+[  OK  ] Finished cloud-init-network.service - Cloud-init: Network Stage.
+[  OK  ] Reached target cloud-config.target - Cloud-config availability.
+[  OK  ] Reached target network-online.target - Network is Online.
+         Starting cloud-config.service - Cloud-init: Config Stage...
+         Starting sshd.service - OpenSSH server daemon...
+         Starting systemd-user-sessions.service - Permit User Sessions...
+[  OK  ] Finished systemd-user-sessions.service - Permit User Sessions.
+[  OK  ] Started sshd.service - OpenSSH server daemon.
+[  OK  ] Started kmsconvt@tty1.service - KMS System Console on tty1.
+[   18.254951] cloud-init[642]: Cloud-init v. 26.2 running 'modules:config' at Wed, 02 Dec 2026 19:41:20 +0000. Up 18.24 seconds.
+[  OK  ] Started serial-getty@ttyS0.service - Serial Getty on ttyS0.
+[  OK  ] Reached target getty.target - Login Prompts.
+[  OK  ] Reached target multi-user.target - Multi-User System.
+[  OK  ] Finished cloud-config.service - Cloud-init: Config Stage.
+         Starting cloud-final.service - Cloud-init: Final Stage...
+[   18.301205] cloud-init[642]: Cloud-init v. 26.2 running 'modules:final' at Wed, 02 Dec 2026 19:41:20 +0000. Up 18.29 seconds.
+[   18.324759] cloud-init[642]: Cloud-init v. 26.2 finished at Wed, 02 Dec 2026 19:41:20 +0000. Datasource DataSourceNoCloud [seed=/dev/sr0].  Up 18.31 seconds
+[  OK  ] Finished cloud-final.service - Cloud-init: Final Stage.
+[  OK  ] Reached target cloud-init.target - Cloud-init target.
+         Starting systemd-localed.service - Locale Service...
+[  OK  ] Started systemd-localed.service - Locale Service.
+[!p]104\78[!p]104\78]3008;start=a323050e9c664d14bf5cf753a34666a3;user=root;hostname=fc45-generic;machineid=e0e27740de204674bffebcecc6d23300;bootid=538449791325437cb38b420fc6ab1f5d;pid=826;pidfdid=4303;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=2bf67678521b484f80e18ef1b4bdacba;type=service\P+q6E616D65\
+Fedora Linux 45 (Cloud Edition)
+Kernel 7.2.11-300.fc45.x86_64 on x86_64 (ttyS0)
+fc45-generic login: 

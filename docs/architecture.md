@@ -1,0 +1,462 @@
+# TGOS Architecture
+
+Trusted Gaming OS (TGOS) is a Linux gaming distribution that aims to meet the **published platform-integrity
+requirements** of modern anti-cheat — above all Epic's Easy Anti-Cheat (EAC) Linux v2, announced 2026-10-14
+([research/R1](../research/R1-eac-linux-v2.md)) — *legitimately*: by configuring and measuring real Linux
+security mechanisms, never by circumventing, patching, deceiving or disabling any anti-cheat, never by
+impersonating Windows, and never by fabricating attestation.
+
+This document describes TGOS 0.1.5 as built in the code and lab, and distinguishes throughout:
+
+- **[VERIFIED]** implemented and demonstrated with saved lab evidence (path cited);
+- **[IMPLEMENTED]** in the code/tests but not yet demonstrated end-to-end on the target image;
+- **[PLANNED]** designed, not yet built.
+
+It is a design document, not a marketing document. Where a claim is virtual-hardware-only, it says so.
+
+---
+
+## 1. Goals and non-goals
+
+### 1.1 What TGOS tries to remove
+
+Publishers give three *distinct* kinds of reason for not supporting Linux. TGOS separates them deliberately,
+because only the first two are ours to fix (see [research/R1 §"Requirements discovered"](../research/R1-eac-linux-v2.md)
+and [the requirements matrix](requirements-matrix.md)):
+
+| Category | Meaning | Can TGOS close it? |
+|---|---|---|
+| **Technical incompatibility (TI)** | A Windows-only code path (e.g. a kernel-mode anti-cheat driver, the Windows NCrypt/TBS attestation APIs). | Partially: provide the Linux-native equivalent (eBPF LSM + systemd service; TPM quote + EK/AK). The *vendor* must port or accept it. |
+| **Platform security deficiency (PSD)** | A security property Windows has on-by-default that a stock Linux desktop does not *measure* or *enforce* (explicit lockdown, kexec disabled, IOMMU translating, measured command line). | **Yes** — this is TGOS's core work: configure it, and make it provable through measured boot. |
+| **Publisher authorization (PA)** | A decision only the publisher/anti-cheat vendor can make: recognising a distro signing key, accepting Linux-native evidence instead of Windows SIPA events, accepting the absence of an HVCI equivalent. | **No.** TGOS can only make the machine easy to verify and apply for listing. |
+
+TGOS targets PSD in full, provides the Linux-native building blocks for TI, and is explicit that PA is out of
+its hands. A machine whose verdict is `met` (§9) is *configured and measured* to meet Epic's published
+requirements; it is **not** "EAC-approved" — Epic's service makes its own decision
+([research/R9 §G](../research/R9-attestation-prior-art.md)).
+
+### 1.2 Hard constraints (from the project owner)
+
+- Never circumvent, patch out, deceive or disable anti-cheat; never fabricate attestation; never hide
+  virtualization from software.
+- Virtual-hardware results (OVMF firmware, swtpm vTPM) are labelled **VIRTUAL**. A vTPM proves the software
+  path works; it does **not** establish physical platform trust ([research/R4 §F10](../research/R4-tpm-measured-boot.md)).
+- No new signing keys in the protected boot path: reuse upstream, already-listed distribution signing
+  infrastructure (decision **D-002**).
+
+---
+
+## 2. Base distribution (decision D-002)
+
+TGOS is a **bootc-derived image built `FROM ghcr.io/ublue-os/bazzite`**, pinned by digest
+`sha256:b0c3d992…` (Bazzite 45.20261125), keeping the Universal-Blue-signed kernel and out-of-tree modules
+and the Fedora shim/GRUB **byte-for-byte**. Rationale and alternatives are in
+[research/R8](../research/R8-distro-evaluation.md); the short version:
+
+- Bazzite's kernel (`7.3.5-ogc3.1.fc45`) and every out-of-tree module (NVIDIA, xone, openrazer, v4l2loopback,
+  nct6687d, …) are signed by the **Universal Blue** key (`/etc/pki/akmods/certs/akmods-ublue.der`, SPKI
+  `d4a2d02f…`), which is on Epic's well-known list. This solves the NVIDIA-module problem that defeats stock
+  Fedora, where RPM Fusion akmods are signed by a *local* MOK that is not well-known
+  ([research/R1 §2.2](../research/R1-eac-linux-v2.md), [research/R8 §1.4](../research/R8-distro-evaluation.md)).
+- The boot chain is Fedora's shim (Microsoft → Fedora CA) + GRUB 2.12, both already on Epic's list.
+- bootc 1.17 / ostree 2026.4 give an image-based, read-only, atomically-updated, rollback-capable system.
+
+### 2.1 Gap that TGOS closes
+
+Bazzite's OGC kernel has **no lockdown-on-Secure-Boot** patch: `CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT` is absent,
+`MODULE_SIG_FORCE` is unset, `INTEL_IOMMU_DEFAULT_ON` is unset, and `lockdown` was removed from `CONFIG_LSM`
+([research/R6 §F1.4, §F10](../research/R6-kernel-security.md); DEVELOPMENT.md E-013). So stock Bazzite with Secure Boot
+on runs lockdown `none`, allows kexec and starts no Intel IOMMU translation. It does refuse unsigned modules while
+Secure Boot is on (through IMA's architecture policy). The lab tested this on stock Bazzite itself, in a VM: `sig_enforce`
+is `Y` and the module is rejected ([log](../evidence/M5/0.1.5/leave.txt), E-052). But the measured command line does not
+show that. The protected parameters TGOS ships are therefore **mandatory, not cosmetic**: they are what raises Bazzite
+from "signed boot" to "meets EAC v2". Because `SECURITY_LOCKDOWN_LSM_EARLY=y` is kept, an explicit
+`lockdown=integrity` token takes effect.
+
+---
+
+## 3. Boot chain and what each PCR records
+
+TGOS boots **shim → GRUB → kernel** (not a UKI), so the competitive configuration is carried on the GRUB-measured
+kernel command line in **PCR 8**. Signers, in order, and where each step is measured
+([research/R4 §F5](../research/R4-tpm-measured-boot.md), [research/R5](../research/R5-secure-boot-chain.md)):
+
+```mermaid
+flowchart LR
+  FW["UEFI firmware<br/>(OEM / OVMF in lab)"] -->|"verifies vs db (Microsoft UEFI CA 2011/2023)"| SHIM["shimx64.efi<br/>(Fedora, MS-signed)"]
+  SHIM -->|"verifies vs Fedora SB CA"| GRUB["grubx64.efi<br/>(Fedora)"]
+  GRUB -->|"verifies via shim protocol vs Universal Blue MOK"| KERNEL["vmlinuz<br/>(ublue kernel)"]
+  KERNEL -->|"module sigs vs .machine / .builtin keyrings"| MODS["ublue/Fedora modules<br/>(incl. NVIDIA)"]
+```
+
+| PCR | Extended by | Contents relevant to TGOS |
+|---|---|---|
+| 0–3 | Firmware | Firmware code/config, option ROMs. Replay-only (per-OEM). |
+| **4** | Firmware; shim | Authenticode PE digest of each image started, in order: shim, GRUB, kernel. TGOS accepts exactly this path (below). |
+| 5 | Firmware | GPT; ExitBootServices actions. |
+| **7** | Firmware; shim | Secure Boot policy (`SecureBoot`, `PK`, `KEK`, `db`, `dbx`) **then** one `EV_EFI_VARIABLE_AUTHORITY` per certificate that verified an image: `db` → *Microsoft UEFI CA* (verified shim); `MokListRT` → *Fedora SB CA* or, on TGOS/Bazzite, the *Universal Blue* key (verified GRUB/kernel); plus `SbatLevel`. |
+| **8** | GRUB | Every GRUB command (`grub_cmd:`) and the **kernel command line** (`kernel_cmdline:`). This is where the Protected-Gaming-Mode parameters are measured. |
+| 9 | GRUB | Files GRUB read (grub.cfg, kernel, initrd). The kernel and initrd digests are not compared with a reference yet (§7). |
+| **10** | IMA (kernel) | The IMA list. Its first entry, `boot_aggregate`, is the hash of PCR 0-9 at kernel start. The quote covers PCR 10, the verifier replays the list, and `boot_aggregate` must match the replayed PCR 0-9: this seals them against later extension (decision **D-007**). |
+| **14** | shim | `MokList` and `MokListX` digests, then `MokListTrusted` and `MokPolicy` if they have data. The raw lists are supplied out-of-band and bound to these digests. |
+
+**The accepted boot path.** K-1 accepts one path, judged on the order in PCR 4: a Microsoft-signed shim, then GRUB, then
+exactly one kernel. MB-2 requires the same path whenever the log shows that GRUB loaded the kernel. Shim and GRUB must
+be builds listed by Authenticode digest in [data/reference](../data/reference/README.md). When a key enrollment was
+pending, the MokManager listed with that shim may run in between. Consequences to know: a GRUB build that is not listed
+fails until it is added, and a boot that went through shim's fallback program (after the firmware lost its boot entries)
+can fail once.
+
+Lab confirmation of this exact structure on the stock-Fedora vector (shim→GRUB→kernel, SecureBoot=1, one
+`kernel_cmdline:` in PCR 8, `db`+`MokListRT` authorities in PCR 7, three MOK events in PCR 14):
+[tests/vectors/fc45-generic](../tests/vectors/fc45-generic/) and
+[evidence/E-005/fc45-generic-probe.txt](../evidence/E-005/fc45-generic-probe.txt) **[VERIFIED, virtual]**.
+
+> **Bazzite-specific authorities.** On TGOS/Bazzite the kernel is verified by the **Universal Blue MOK**, so the
+> PCR 7 authority for the kernel is `MokListRT` = Universal Blue, and PCR 14 `MokList` includes that key
+> (DEVELOPMENT.md D-002, E-013). **[VERIFIED, virtual]** on the actual TGOS image (E-028): SB-2 names
+> `db: Microsoft Corporation UEFI CA 2011`, `MokListRT: Fedora Secure Boot CA (20200709)` (shim → GRUB) and
+> `MokListRT: Universal Blue` (kernel); SB-3 binds the two-entry MokListRT to PCR 14. Genuine vectors:
+> `tests/vectors/tgos-dev-{protected,general}`.
+
+---
+
+## 4. Two boot modes (decision D-003)
+
+**Protected Gaming Mode is the default boot. General (developer) mode is an extra entry.** This follows Epic's
+own framing: "the more distributions that meet these requirements by default, the fewer players will need to
+change their setup" ([research/R1 §1.1](../research/R1-eac-linux-v2.md)).
+
+| | Protected Gaming Mode (default) | General (developer) mode |
+|---|---|---|
+| Kernel parameters | ships the full [`data/protected-kargs.conf`](../data/protected-kargs.conf) set via `/usr/lib/bootc/kargs.d/` (bootc keeps them across updates) | same ostree deployment **minus** the protected parameters |
+| Marker | `tgos.mode=protected` | `tgos.mode=general` |
+| lockdown / kexec / IOMMU / module sig | integrity / disabled / translating+strict / enforced by parameter | distro defaults (lockdown `none`, kexec enabled, …); with Secure Boot on the kernel still refuses unsigned modules |
+| For | playing titles that require EAC v2 | kexec, kernel debugging, undervolting and other direct hardware access |
+
+Own or DKMS modules are no reason to switch: with Secure Boot on they need an enrolled Machine Owner Key (MOK) in both
+modes, and while that key is enrolled SB-3 fails in both.
+
+The two entries differ **only in the measured kernel command line (PCR 8)** and the `tgos.mode` marker — same
+signed kernel, **no new signing key**. A verifier can therefore tell them apart from the TPM-quoted event log
+without any change to the signed boot chain. This was demonstrated on Fedora 45 in the lab (DEVELOPMENT.md
+E-014): the protected entry passed every EAC v2 check (remote `MET_ON_VIRTUAL_TPM`); the stock
+entry failed exactly K-3 (lockdown), K-4 (kexec) and IO-1 (IOMMU) —
+[evidence/E-005/e2e-protected-mode.txt](../evidence/E-005/e2e-protected-mode.txt) and
+[e2e-stock-fedora.txt](../evidence/E-005/e2e-stock-fedora.txt) **[VERIFIED, virtual]**. The TGOS image shows the same
+locally (E-028). Remotely its General entry also fails K-2 and leaves K-5 unknown, because without measured parameters
+only the attester reports module-signature enforcement and the active LSMs (0.1.5:
+[security suite, N-05](../evidence/M6/tgos-dev-0.1.5/security-report.md)).
+
+On protected boots two services add what a kernel parameter cannot: `tgos-protected-hardening` locks the IOMMU group
+types, and `tgos-protected-sysctl` re-applies the measured sysctls after the distribution's own settings. Check **PM-2**
+reports whether both are in force (§9).
+
+### 4.1 How mode switching preserves measured-boot integrity
+
+Switching modes is **reboot-only**. There is no in-place transition into a protected measurement, by design:
+
+- **kexec is disabled in protected mode** (`sysctl.kernel.kexec_load_disabled=1`), so a protected boot cannot
+  hand off to another kernel without a fresh, measured boot.
+- **kexec in general mode cannot forge a protected measurement.** kexec does not reset the TPM PCRs: after a
+  `kexec` the PCRs (and the firmware event log) still describe the *original* boot
+  ([research/R1 §2.8](../research/R1-eac-linux-v2.md), [research/R4 §F6](../research/R4-tpm-measured-boot.md)).
+  So a user who kexecs from General into a "protected-looking" kernel still presents **General-mode PCR 8**,
+  and the measured command line still lacks the protected tokens → the attestation correctly fails. This is one
+  of the structural reasons Epic requires kexec disabled.
+- **Runtime must equal measured.** In remote attestation, check **MB-3**
+  ([verifier/service.py](../src/tgos/verifier/service.py), `runtime_cmdline_check()`) compares the running
+  `/proc/cmdline` with the measured `kernel_cmdline`. A difference (kexec or tampering after boot) fails the check. A
+  match is reported as *unknown*, because the attester supplies `/proc/cmdline`: MB-3 can reveal a mismatch, never prove
+  a match. It does not count in the verdict. After a kexec from General mode the verdict fails anyway, on the measured
+  General command line.
+
+> A distinct path is a root attacker *appending* a forged `kernel_cmdline:` event to PCR 8 after a General-mode
+> boot. It is closed in four layers:
+> - the first occurrence wins, and duplicates are anomalies (E-018, shown live);
+> - a label-independent PCR 8 grammar;
+> - the IMA `boot_aggregate` seal over PCR 0-9 (D-007), which also covers boots whose PCR 8 is empty;
+> - the accepted boot path in PCR 4 order (§3), which holds even if IMA was kept from sealing (E-034).
+>
+> See [threat-model.md §5, R1](threat-model.md#5-residual-risks-stated-plainly).
+
+### 4.2 Mode CLI and boot-entry generation — **[VERIFIED, virtual]** (E-028, E-051, E-052)
+
+- **The default entry is the protected one.** It is the normal ostree/BLS entry of the default deployment, so it needs no
+  entry of its own. `tgos mode general [--reboot]` selects General mode for the next boot only, through GRUB's
+  `next_entry` (as `grub2-reboot` does). `tgos mode protected [--reboot]` clears such a selection. The boot after a
+  General boot is protected again.
+- Switching needs root. The dashboard uses `pkexec /usr/libexec/tgos/tgos-mode`. `tgos mode status [--json]` shows the
+  current mode and the next boot; run it with sudo where `/boot/grub2` is readable by root only.
+- **General entries** are written by [bootentries.py](../src/tgos/bootentries.py) into a marked block of
+  `/boot/grub2/custom.cfg`, which Bazzite's static GRUB configuration sources after the default entries
+  (`configs.d/41_custom.cfg`). Each one is the deployment's own entry without the protected parameters, plus
+  `tgos.mode=general`. Everything else in the file is left as it is.
+- **Only TGOS deployments get one.** `tgos-general-<n>` belongs to deployment *n*, and `tgos-general-0` to the default
+  deployment. GRUB shows an entry only while its kernel file exists. If the default deployment is not TGOS, for example
+  after `bootc switch` to stock Bazzite, TGOS removes the block and `tgos mode general` refuses.
+- `tgos-bootentries.service` refreshes the block at every boot, and `tgos-bootentries-finalize.service` does so at shutdown,
+  after a staged update has been written. `tgos bootentries status | regenerate | remove` does it by hand; on a TGOS
+  system the services write a removed block again.
+- On the TGOS image `tgos mode general --reboot` boots General once (K-3, K-4 and IO-1 then fail, PM-1 shows `general`),
+  and the next boot is protected ([evidence](../evidence/M5/tgos-dev-general.txt)).
+
+---
+
+## 5. Components
+
+```mermaid
+flowchart TB
+  subgraph MACHINE["Attested machine"]
+    COLL["status/collectors.py<br/>(reads securityfs, sysfs,<br/>efivarfs, TPM)"]
+    POL1["policy engine<br/>(policy/*.py)"]
+    DASH["security dashboard<br/>(GUI + root helper)"]
+    AGENT["agent/agent.py<br/>(attester; tpm2-tools)"]
+    CLI["cli.py<br/>tgos status | attest | verify-result |<br/>mode | bootentries"]
+    COLL --> POL1 --> DASH
+    COLL --> CLI
+    AGENT --> CLI
+  end
+  subgraph VERIF["Verifier (independent)"]
+    VSVC["verifier/service.py<br/>HTTP, Ed25519-signed results"]
+    POL2["same policy engine<br/>(policy/*.py)"]
+    TPM["tpm/*.py<br/>quote, MakeCredential,<br/>EK chain, structures"]
+    ELOG["eventlog/*.py<br/>TCG log replay + binding"]
+    VSVC --> TPM
+    VSVC --> ELOG
+    VSVC --> POL2
+  end
+  AGENT -->|"Evidence (evidence.py)"| VSVC
+  VSVC -->|"signed attestation result"| AGENT
+```
+
+| Component | Path | Status |
+|---|---|---|
+| **Policy engine** — the 23 check IDs; local and remote paths share all but MB-3, which is remote only | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py` | **[VERIFIED]** unit suite: 1,546 passed, 1 skipped ([0.1.5](../evidence/M4/0.1.5/unit-tests-final.txt)) |
+| **Collectors** — runtime security state from kernel interfaces, plus the state of TGOS's enforcement units | [status/collectors.py](../src/tgos/status/collectors.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-052) |
+| **Attestation agent** — gathers TPM-signed evidence (tpm2-tools) | [agent/agent.py](../src/tgos/agent/agent.py) | **[VERIFIED, virtual]** E-011/E-014, E-052 |
+| **Development verifier** — independent, pure-Python appraiser | [verifier/service.py](../src/tgos/verifier/service.py) | **[VERIFIED, virtual]** E-011/E-014, E-052 |
+| **TPM core** — quote, MakeCredential, EK-cert, structures | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |
+| **Event-log core** — TCG crypto-agile parse, replay, data↔digest binding; IMA list and seal | [eventlog/*.py](../src/tgos/eventlog/) | **[VERIFIED]** E-006/E-008, E-023 |
+| **CLI** — `tgos status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` | [cli.py](../src/tgos/cli.py) | **[VERIFIED, virtual]** (E-028, E-052) |
+| **Security dashboard** — GUI + root status helper | `src/tgos/dashboard/**`, `packaging/dashboard/**` | **[VERIFIED, virtual]**: its pages were rendered without a screen on the 0.1.5 image in both modes (E-052, [pictures](../evidence/dashboard/screens/)); its two restart buttons were used by hand on 0.1.4 (E-051, [pictures](../evidence/M5/0.1.4/by-hand/README.md)) |
+| **`bootentries` / `mode`** — General-entry generator, mode switch | [mode.py](../src/tgos/mode.py), [bootentries.py](../src/tgos/bootentries.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-051, E-052) |
+| **Protected-mode runtime units** — IOMMU domain-type lock, measured-sysctl re-apply, MOK hygiene check | `image/files/usr/libexec/tgos/*` | **[VERIFIED, virtual]** (E-022, E-028, E-029, E-052) |
+
+The verifier and dashboard run the **same** `policy/checks.py`, so local self-check and remote attestation agree
+on what each requirement means; only the *basis* differs. Locally the running system may confirm what was measured.
+Remotely such facts are attester-reported: they can add a failure, and a pass that uses them says so. The verifier is
+pure Python (with the `cryptography` package) and needs no tpm2-tools, so an anti-cheat vendor can audit it (decision
+**D-004**, [research/R9 §I](../research/R9-attestation-prior-art.md)). With the policy, TPM and event-log modules it is
+about 7,600 lines, comments included; most of that is policy. It is a development tool, not a public service: it keeps
+every appraised evidence body on disk, has no CPU limit per client address, and two client addresses together can
+occupy all its connection slots.
+
+---
+
+## 6. Data flows
+
+### 6.1 Local status (`tgos status`)
+
+```mermaid
+sequenceDiagram
+  participant U as User / dashboard
+  participant C as collectors.py
+  participant F as securityfs/sysfs/TPM
+  participant P as policy/checks.py
+  U->>C: collect_runtime() + collect_local_measured_boot()
+  C->>F: read lockdown, lsm, kexec, iommu, cmdline, /proc, efivars
+  C->>F: read event log + PCRs (sysfs), bind log↔local PCRs
+  C->>P: evaluate(measured_boot, runtime, wellknown, ctx[mode=local])
+  P-->>U: checks[] + verdict (MET / MET_ON_VIRTUAL_TPM / NOT_MET)
+```
+
+Local status is bound to the **local** TPM's PCRs (event-log replay must equal `/sys/class/tpm/tpm0/pcr-*`),
+so it is honest about the current boot, but it is **not** remote attestation: genuineness of the TPM is only
+established by the EK certificate in the remote path (the `TPM-1` detail says so). `tgos status` needs root. On
+protected boots it also reads the state of the two enforcement units for PM-2.
+
+### 6.2 Remote attestation (`tgos attest`) — two round trips
+
+```mermaid
+sequenceDiagram
+  participant A as agent (attester, root)
+  participant V as verifier
+  A->>A: tpm2_createek / createak (restricted signing AK)
+  A->>V: POST /v1/sessions {ek_public, ek_certificate?, ak_public}
+  V->>V: validate EK cert chain (physical|virtual), check AK attributes
+  V->>V: MakeCredential(EK, secret, Name(AK))
+  V-->>A: {session_id, credential}
+  A->>A: secret = tpm2_activatecredential(...)  (only this TPM, this AK)
+  A->>A: nonce = SHA-256("tgos-attest-v1" || session_id || secret)
+  A->>A: tpm2_quote(PCR 0-15, nonce); gather event log, IMA list, MOK vars, runtime
+  A->>V: POST /v1/sessions/<id>/evidence {Evidence}
+  V->>V: replay log and IMA list, bind to quote, check seal, run policy, classify TPM trust
+  V-->>A: Ed25519-signed attestation result (+ DEVELOPMENT disclaimer)
+```
+
+Deriving the nonce from the activated secret makes a **single** quote prove *both* freshness *and* AK residency
+in the certified TPM. The agent treats a result as authenticated only if its signature verifies with a pinned verifier
+key (`--verifier-key`, or `VERIFIER_PUBLIC_KEY` in `/etc/tgos/attestation.conf`); otherwise `tgos attest` exits with 5,
+whatever the verdict. It refuses plain `http://` to another machine unless `--allow-insecure-http` is given (lab networks
+only). Full message formats, bindings and failure semantics are in
+[attestation-protocol.md](attestation-protocol.md). End-to-end runs:
+[evidence/E-005/e2e-protected-mode.txt](../evidence/E-005/e2e-protected-mode.txt) (protected: `MET_ON_VIRTUAL_TPM`)
+and [e2e-stock-fedora.txt](../evidence/E-005/e2e-stock-fedora.txt) (stock: `NOT_MET`, fails K-3/K-4/IO-1)
+**[VERIFIED, virtual]**.
+
+### 6.3 Mode switch — **[VERIFIED, virtual]** (E-028)
+
+```mermaid
+sequenceDiagram
+  participant U as User / dashboard
+  participant M as tgos mode (root via pkexec)
+  participant G as grub2-reboot / next_entry
+  U->>M: tgos mode general --reboot
+  M->>G: next_entry = tgos-general-0 (this one boot)
+  M->>M: reboot
+  Note over U,G: PCR 8 measures the General command line.
+  U->>M: tgos mode protected --reboot
+  M->>G: clear next_entry if one is pending
+  M->>M: reboot into the default entry
+  Note over U,G: PCR 8 measures the protected command line.<br/>No in-place transition, no kexec.
+```
+
+---
+
+## 7. Updates and rollback
+
+TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R8-distro-evaluation.md)):
+
+- **bootc / ostree** — the OS is a container image. `bootc upgrade` or `bootc switch` stages it as a new deployment, and
+  the next boot uses it. The previous deployment stays bootable for **rollback** (`bootc rollback`, or its entry in the
+  boot menu).
+- **Protected parameters survive updates** because they ship in `/usr/lib/bootc/kargs.d/` inside the image
+  (decision D-003), not in a host-side GRUB edit that an update could drop. `rpm-ostree rebase` does not read that
+  directory, so switch images with `bootc switch`.
+- **Image signatures** — with a `sigstoreSigned` rule for the TGOS repository in `/etc/containers/policy.json`,
+  `bootc switch --enforce-container-sigpolicy` refuses an unsigned image and one signed with another key. The lab tested
+  this with its own key and registry. There is no public TGOS registry and no release key yet: an installed system's
+  update source is the lab name `localhost/tgos:0.1.5`. Publishing signed images is **[PLANNED]**.
+- **Installer** — the delivered ISO is made by bootc-image-builder and finished by
+  [lab/iso-interactive-finish.sh](../lab/iso-interactive-finish.sh). Without that step Anaconda takes itself for an automatic
+  installation, because it is started with a kickstart file, and selects every disk of the PC. Installed by hand on a VM with
+  two disks: none was preselected, and the disk that was not chosen stayed bit-identical **[VERIFIED, virtual]** (E-052,
+  [record](../evidence/M5/0.1.5/by-hand/README.md)).
+- **Tested on 0.1.5** **[VERIFIED, virtual]** (E-052, [summary](../evidence/M5/0.1.5/summary.txt)): signed update from 0.1.4,
+  rollback and roll-forward, each boot attested `met_on_virtual_tpm`; both bad images refused; and leaving TGOS with
+  `bootc switch` to stock Bazzite, which removes the protected parameters, the TGOS software and the General entries,
+  and coming back with `bootc rollback`, which restores them.
+- **GRUB after a rollback** — bootupd updates GRUB on the EFI partition but never downgrades it, so an older deployment may
+  run with a newer GRUB than its own reference list knows. Local status therefore also accepts GRUB builds listed by any
+  installed TGOS deployment, or in `/etc/tgos/grub-allowlist.d/*.json`. A remote verifier uses only its own list, which its
+  operator must keep current.
+- **greenboot** — boot health checks that bring back the previous deployment by themselves after a new one failed four starts. Bazzite ships
+  and enables it, and it works on TGOS **[VERIFIED, virtual]** (E-052). TGOS adds no health check of its own today, so only the checks of greenboot and Bazzite decide.
+- **Revocation** — "signed by a well-known key" also admits *old, vulnerable* signed kernels
+  ([research/R3 §2.12](../research/R3-windows-platform-security-and-maa.md), SBAT cannot revoke a kernel without
+  SBAT metadata). TGOS compares neither the kernel nor the initrd with a reference value, and it does not judge the
+  parameters that select the deployment (`ostree=`, `roothash=`, `usrhash=`, `systemd.verity_*`). The deployment is
+  therefore not pinned ([threat-model.md](threat-model.md), R10). Keeping current with Bazzite updates (SbatLevel, dbx)
+  helps; reference values per release and a verifier-side deny-list are **[PLANNED]**
+  ([research/R4 §F10.5](../research/R4-tpm-measured-boot.md)).
+
+---
+
+## 8. Windows security features → Linux mechanism, and what is missing
+
+Condensed from [research/R3 §5.1](../research/R3-windows-platform-security-and-maa.md). TGOS must **not** fake
+any Windows-only evidence (`vbsEnabled`, `hvciEnabled`, SIPA events) — doing so would be exactly the deception
+the project forbids.
+
+| Windows mechanism | TGOS / Linux mechanism | Parity |
+|---|---|---|
+| UEFI Secure Boot + Boot Manager | shim + GRUB + signed kernel; MOK | Good |
+| Trusted Boot / ELAM | kernel + module signature verification; lockdown | Good (no ELAM veto) |
+| Measured Boot (WBCL/SIPA) | firmware TCG log + shim/GRUB PCRs; IMA seals PCR 0-9 | Partial: **no typed security-config events**; TGOS proves config via the *measured command line* |
+| TPM 2.0 (+ Microsoft AIK service) | kernel TPM stack, tpm2-tools; EK-cert + MakeCredential | Good; **no Microsoft-run AIK service** — TGOS uses EK certificates directly |
+| Kernel DMA Protection | IOMMU translation (`intel_iommu=on`, `iommu.passthrough=0`, `iommu.strict=1`, `efi=disable_early_pci_dma`) | Good; in protected mode `tgos-protected-hardening` keeps root from downgrading a group at runtime, but that lock is not measured (threat model R2) |
+| App Control / code signing (WHCP) | module signing; distro keys; `.machine` MOK keyring | Comparable; trust is federated across distro CAs + MOKs |
+| **VBS / VTL1** | **none on bare metal** | **Missing** |
+| **HVCI / memory integrity** | lockdown integrity + `STRICT_KERNEL_RWX` + module signing — **not hypervisor-enforced** | **Missing (hypervisor part)** |
+| System Guard Secure Launch (DRTM) | TrenchBoot (unmerged) | Missing upstream |
+
+### 8.1 The structural gap: no hypervisor-enforced kernel integrity on bare-metal Linux
+
+This is the one gap TGOS **cannot** close and must be honest about
+([research/R3 §5.2](../research/R3-windows-platform-security-and-maa.md), as of 2026-12-01):
+
+- Mainline (7.4-rc5) has **no HVCI/VBS equivalent** for a self-hosting bare-metal kernel.
+- **Heki** (Hypervisor-Enforced Kernel Integrity) stalled at RFC v3 (2024), not merged.
+- **LVBS for Hyper-V guests** (Microsoft, RFC 2026-09-01) and **VBS/VSM on KVM "VM planes"** (RFC 2026-08) are
+  both **guest-only** and unmerged.
+- Conclusion: an HVCI-like guarantee would need TGOS to boot as a guest of a small, measured hypervisor it
+  cannot modify. **No upstream path exists; TGOS plans nothing on it for 2027.**
+
+Consequence for the three-way split: a title whose anti-cheat *requires* HVCI (e.g. Riot Vanguard's Memory
+Integrity requirement, [research/R3 §1](../research/R3-windows-platform-security-and-maa.md)) is blocked on Linux
+by **publisher authorization** — the vendor must accept a Linux profile without a hypervisor-enforced integrity
+layer. No amount of TGOS engineering changes that, and TGOS will not pretend otherwise.
+
+---
+
+## 9. Where this leaves each EAC v2 requirement
+
+The verdict `eac_linux_v2_platform_requirements` (decision **D-009**) counts `VERDICT_CHECKS` in
+[policy/checks.py](../src/tgos/policy/checks.py):
+
+- the **12 checks** for Epic's published list: TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1 to K-5 and IO-1;
+- **K-6**: no parameter on the measured command line weakens the platform or, on the protected entry, takes control of the
+  boot;
+- **PM-2**: the runtime enforcement of Protected Gaming Mode is in force. It applies only to boots whose measured line has
+  `tgos.mode=protected`, and is n/a elsewhere, so other distributions are judged by the first two points.
+
+| Verdict | Meaning | Exit code of `tgos status` |
+|---|---|---|
+| `met` | none of them fails, is unknown or is missing, and TPM-1 passes | 0 |
+| `met_on_virtual_tpm` | the same, but the TPM is virtual (TPM-1 is a warning) | 3 |
+| `not_met` | at least one fails, is **unknown** or is **missing** | 1 |
+
+All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1) are informational.
+
+| EAC req | TGOS checks | Basis | Status on the protected boot |
+|---|---|---|---|
+| 1 signed kernel + modules | K-1, K-2, SB-3 (MOKs) | measured (PCR 4/7/8/14); a reported unsigned-module taint adds a failure | **[VERIFIED, virtual]** PASS |
+| 2 TPM 2.0 | TPM-1 | EK cert + AK activation + quote | **[VERIFIED, virtual]** WARN (virtual TPM) |
+| 3 Secure Boot, well-known keys | SB-1, SB-2, SB-3 | measured (PCR 7/14) | **[VERIFIED, virtual]** PASS |
+| 4 measured boot present | MB-1, MB-2 | log replay bound to quote; boot path; IMA seal | **[VERIFIED, virtual]** PASS |
+| 5 IOMMU, no passthrough | IO-1 | measured cmdline (the request) and no "DMA Protection Disabled" event in PCR 7; reported group types can add a failure | **[VERIFIED, virtual]** PASS (emulated VT-d) |
+| 6 lockdown integrity at boot | K-3 | measured cmdline | **[VERIFIED, virtual]** PASS |
+| 7 kexec disabled at boot | K-4 | measured cmdline | **[VERIFIED, virtual]** PASS |
+| 8 BPF LSM active | K-5 | measured `lsm=` (the request) + reported active LSMs | **[VERIFIED, virtual]** PASS |
+| — (TGOS, D-009) | K-6 | measured cmdline | **[VERIFIED, virtual]** PASS |
+| — (TGOS, D-009) | PM-2 | local: runtime; remote: attester-reported | **[VERIFIED, virtual]** PASS |
+
+The results are those of TGOS 0.1.5 (E-052, [attestation](../evidence/M5/0.1.5/update-after-0.1.5-attest.json)).
+
+**What K-6 does and does not do.** K-6 is a reject list, not an allowlist. It knows the parameters that switch off the
+IOMMU, kernel protections or CPU mitigations, replace init, open a debugger, or steer systemd on the protected entry, for
+example `iommu=pt`, `nokaslr`, `mitigations=off`, `init=` and `systemd.mask=`. It reads each one the way its own parser does.
+A word that TGOS has not reviewed passes. The list is in [policy/cmdline.py](../src/tgos/policy/cmdline.py); the
+[requirements matrix](requirements-matrix.md) (TGOS-K-6) describes its groups and how its completeness was checked. Some
+honest settings fail on purpose, and `tgos status` names the word and the command that removes it.
+
+**What PM-2 proves.** Locally it is read as root from the running system. A remote verifier gets the same facts only from
+the attester. They can add a failure, but they never prove enforcement: the verifier cannot see a masked unit in `/etc`,
+a lying attester can report "ok", and for one that reports nothing (an agent before 0.1.2, for example) PM-2 is n/a and
+does not stop the verdict.
+
+**Everything above is virtual-TPM only.** On a physical TPM the same boot should earn `met`, but no physical PC has run
+TGOS yet: the lab has no spare machine, and the Windows host's firmware must not be modified (DEVELOPMENT.md §6). The
+protocol for that test is [physical-validation.md](physical-validation.md).
+
+---
+
+## 10. Related documents
+
+- [threat-model.md](threat-model.md) — assets, adversaries, STRIDE table, residual risks.
+- [attestation-protocol.md](attestation-protocol.md) — exact message formats and cryptographic bindings.
+- [protected-gaming-mode.md](protected-gaming-mode.md) — every kernel parameter and its user impact.
+- [requirements-matrix.md](requirements-matrix.md) — every requirement, its Linux mechanism and how to verify it.
+- [physical-validation.md](physical-validation.md) — how to validate TGOS on a physical PC.
+- [research-report.md](research-report.md) — the research behind the matrix.

@@ -1,0 +1,9 @@
+kernel: 6.18.58.1-microsoft-standard-WSL2
+open(/proc/sys/kernel/yama/ptrace_scope): ok, value '1'
+open(/proc/sys//kernel/yama/ptrace_scope): ok, value '1'
+open(/proc/sys///kernel//yama/ptrace_scope): ok, value '1'
+open(/proc/sys/kernel/yama/ptrace_scope/): FAILS: Not a directory
+open(/proc/sys/kernel/yama/): FAILS: Is a directory
+open(/proc/sys/kernel): FAILS: Is a directory
+open(/proc/sys/kernel/yama, O_WRONLY): Is a directory - a directory, as for a sysctl word with an empty rest
+open(/proc/sys/kernel, O_WRONLY): Is a directory - a directory, as for a sysctl word with an empty rest

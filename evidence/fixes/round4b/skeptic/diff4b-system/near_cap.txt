@@ -1,0 +1,26 @@
+# 2026-12-08T04:22:51Z Python 3.15.2, load 5.08 3.41 1.58
+## current tree, protected line
+tgos-dev-protected, 750,000 x 'intel_iommu=off': body 30.6 MiB (limit 32), pre-scan: PASS
+   after    30 s: as_written() 425 of 1,500,000 calls, 14.2/s, _iommu_allowed() 1,500,008 of 1,500,000 calls, 49953.4/s; RSS 565 MiB, peak 613 MiB
+   after    60 s: as_written() 908 of 1,500,000 calls, 16.0/s, _iommu_allowed() 1,500,008 of 1,500,000 calls, 0.0/s; RSS 602 MiB, peak 613 MiB
+   after    90 s: as_written() 1,379 of 1,500,000 calls, 15.6/s, _iommu_allowed() 1,500,008 of 1,500,000 calls, 0.0/s; RSS 580 MiB, peak 613 MiB
+   after   120 s: as_written() 1,928 of 1,500,000 calls, 18.3/s, _iommu_allowed() 1,500,008 of 1,500,000 calls, 0.0/s; RSS 595 MiB, peak 613 MiB
+   still running after 120 s, in the as_written() loop; at the measured 18.3 calls/s its 1,500,000 calls take ~22.8 h (EXTRAPOLATED from the measured rate)
+## current tree, non-protected line
+fc45-generic, 2,000,000 x 'iommu': body 30.6 MiB (limit 32), pre-scan: PASS
+   after    30 s: as_written() 0 of 2,000,000 calls, 0.0/s, _iommu_allowed() 788 of 4,000,000 calls, 26.3/s; RSS 852 MiB, peak 852 MiB
+   after    60 s: as_written() 0 of 2,000,000 calls, 0.0/s, _iommu_allowed() 1,685 of 4,000,000 calls, 29.8/s; RSS 852 MiB, peak 852 MiB
+   after    90 s: as_written() 0 of 2,000,000 calls, 0.0/s, _iommu_allowed() 2,588 of 4,000,000 calls, 30.1/s; RSS 852 MiB, peak 852 MiB
+   after   120 s: as_written() 0 of 2,000,000 calls, 0.0/s, _iommu_allowed() 3,491 of 4,000,000 calls, 30.1/s; RSS 852 MiB, peak 852 MiB
+   still running after 120 s, in the _iommu_allowed() loop; at the measured 30.1 calls/s its 4,000,000 calls take ~36.9 h (EXTRAPOLATED from the measured rate)
+## pre-round-4b tree, non-protected line
+fc45-generic, 2,000,000 x 'iommu': body 30.6 MiB (limit 32), pre-scan: PASS
+   after    30 s: _iommu_allowed() 806 of 4,000,000 calls, 26.9/s; RSS 718 MiB, peak 807 MiB
+   after    60 s: _iommu_allowed() 1,668 of 4,000,000 calls, 28.7/s; RSS 718 MiB, peak 807 MiB
+   after    90 s: _iommu_allowed() 2,529 of 4,000,000 calls, 28.6/s; RSS 703 MiB, peak 807 MiB
+   after   121 s: _iommu_allowed() 3,342 of 4,000,000 calls, 26.5/s; RSS 704 MiB, peak 807 MiB
+   still running after 120 s, in the _iommu_allowed() loop; at the measured 26.5 calls/s its 4,000,000 calls take ~41.9 h (EXTRAPOLATED from the measured rate)
+## pre-round-4b tree, protected line
+tgos-dev-protected, 750,000 x 'intel_iommu=off': body 30.6 MiB (limit 32), pre-scan: PASS
+   after     5 s: _iommu_allowed() 1,500,008 of 1,500,000 calls, 287877.1/s; RSS 252 MiB, peak 813 MiB
+   appraisal finished after 5 s

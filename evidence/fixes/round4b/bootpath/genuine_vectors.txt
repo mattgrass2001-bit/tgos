@@ -1,0 +1,14 @@
+# /srv/tgos-lab/snap/pre-r4b-20261204/src/tgos checks.py:82b6fc40 cmdline.py:00153efc measured.py:5db956c2
+fc45-generic         not_met             failing=K-2,K-3,K-4,IO-1                   unverified=K-5      seal=ok
+fc45-mokmanager      not_met             failing=K-2,K-3,K-4,IO-1                   unverified=K-5      seal=ok
+fc45-mokpolicy       not_met             failing=MB-2,K-1,K-2,K-3,K-4,IO-1          unverified=K-5      seal=ok
+fc45-uki             not_met             failing=MB-2,K-1,K-3                       unverified=K-5,K-6  seal=ok
+tgos-dev-general     not_met             failing=K-2,K-3,K-4,IO-1                   unverified=K-5      seal=ok
+tgos-dev-protected   met_on_virtual_tpm  failing=-                                  unverified=-        seal=ok
+# /mnt/c/Users/user/Claude Code/Trusted Gaming Linux/src/tgos checks.py:b518486b cmdline.py:1bc2448f measured.py:0d8d242e
+fc45-generic         not_met             failing=K-2,K-3,K-4,IO-1                   unverified=K-5      seal=ok
+fc45-mokmanager      not_met             failing=K-2,K-3,K-4,IO-1                   unverified=K-5      seal=ok
+fc45-mokpolicy       not_met             failing=K-2,K-3,K-4,IO-1                   unverified=K-5      seal=ok
+fc45-uki             not_met             failing=MB-2,K-1,K-3                       unverified=K-5,K-6  seal=ok
+tgos-dev-general     not_met             failing=K-2,K-3,K-4,IO-1                   unverified=K-5      seal=ok
+tgos-dev-protected   met_on_virtual_tpm  failing=-                                  unverified=-        seal=ok

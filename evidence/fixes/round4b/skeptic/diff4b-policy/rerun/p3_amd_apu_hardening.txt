@@ -1,0 +1,8 @@
+== translated: group types: DMA DMA DMA DMA DMA DMA 
+<6>IOMMU domain type lock active: CAP_SYS_RAWIO dropped from PID 1's bounding set (CapBnd 000001fffffdffff -> 000001fffffdffff), self-test: skipped (no DMA group with every device bound yet); 6 IOMMU groups (DMA ); dev.tty.ldisc_autoload=unavailable
+   exit status 0 (tgos-protected-hardening.service is Type=oneshot: active)
+   result: ok | problems: [] | identity_groups: [] | lock active: True
+== igpu-identity: group types: DMA DMA DMA DMA identity DMA 
+<3>IOMMU groups already in identity (passthrough) domains at boot: 4
+   exit status 1 (tgos-protected-hardening.service is Type=oneshot: FAILED)
+   result: degraded | problems: ['IOMMU groups already in identity (passthrough) domains at boot: 4'] | identity_groups: ['4'] | lock active: True

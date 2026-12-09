@@ -1,0 +1,73 @@
+== 2026-12-02T14:39:26+00:00 session properties
+Id=46
+Seat=seat0
+TTY=tty1
+Remote=no
+Type=tty
+Class=user
+Active=yes
+uid=1000(tgos) gid=1000(tgos) groups=1000(tgos),10(wheel) context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
+== polkit decisions for this session (pkcheck; exit 0 = authorized, anything else = not authorized)
+pkcheck unit=tgos-status.service verb=start -> exit 127
+pkcheck unit=tgos-attest.service verb=start -> exit 127
+pkcheck unit=tgos-status.service verb=stop -> exit 127
+pkcheck unit=tgos-status.service verb=enable -> exit 127
+pkcheck unit=chronyd.service verb=restart -> exit 127
+pkcheck unit=sshd.service verb=start -> exit 127
+== systemctl as the session user (--no-ask-password: a password prompt counts as refusal)
+start tgos-status.service -> exit 0 (expected 0)
+Failed to stop tgos-status.service: Access denied as the requested operation requires interactive authentication. However, interactive authentication has not been enabled by the calling program.
+See system logs and 'systemctl status tgos-status.service' for details.
+stop tgos-status.service -> exit 1 (expected refusal)
+Failed to restart chronyd.service: Access denied as the requested operation requires interactive authentication. However, interactive authentication has not been enabled by the calling program.
+See system logs and 'systemctl status chronyd.service' for details.
+restart chronyd.service -> exit 1 (expected refusal)
+start tgos-attest.service -> exit 0 (expected 0)
+{
+  "format": "tgos-attest-run/1",
+  "started_at": 1796222366,
+  "verifier_url": "http://10.0.2.2:8080",
+  "ok": true,
+  "state": "met_on_virtual_tpm",
+  "error": "",
+  "finished_at": 1796222367
+}
+== mode switch path as the dashboard runs it (pkexec, no authentication agent in this session -> must be refused)
+Traceback (most recent call last):
+  File "<stdin>", line 5, in <module>
+  File "/usr/lib64/python3.15/subprocess.py", line 671, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/subprocess.py", line 1395, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/subprocess.py", line 2424, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        skip_check_and_raise=True)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/subprocess.py", line 1434, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['pkexec', '/usr/local/bin/tgos', 'mode', 'protected', '--reboot']' timed out after 120 seconds
+== GUI in this session: sway (headless backend) as user tgos; dashboard --refresh re-measures through polkit
+WAYLAND_DISPLAY=wayland-1
+dashboard --screenshot exit=0
+status.json mtime before=1796222367 after=1796222491 (changed = re-measured by tgos-status.service at the GUI's request)
+[dashboard] running: systemctl start --no-ask-password tgos-status.service
+[dashboard] exit 0: systemctl start --no-ask-password tgos-status.service
+[dashboard] refresh: ok: Platform status re-measured by tgos-status.service.
+grim exit=0
+total 2436
+-rw-r--r--. 1 tgos tgos 470262 Dec  2 14:41 attestation-full.png
+-rw-r--r--. 1 tgos tgos 141011 Dec  2 14:41 attestation-window.png
+-rw-r--r--. 1 tgos tgos 425288 Dec  2 14:41 checks-full.png
+-rw-r--r--. 1 tgos tgos 211837 Dec  2 14:41 checks-window.png
+-rw-r--r--. 1 tgos tgos 182435 Dec  2 14:41 compositor-overview.png
+-rw-r--r--. 1 tgos tgos 371161 Dec  2 14:41 games-full.png
+-rw-r--r--. 1 tgos tgos 172545 Dec  2 14:41 games-window.png
+-rw-r--r--. 1 tgos tgos 291762 Dec  2 14:41 overview-full.png
+-rw-r--r--. 1 tgos tgos 207418 Dec  2 14:41 overview-window.png
+-rw-r--r--. 1 tgos tgos    647 Dec  2 14:41 screenshots.json
+SESSION-TEST-DONE

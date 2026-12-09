@@ -1,0 +1,6 @@
+# re-run of review/top/exp_mitm.py  against the current tree (2026-12-03T22:27:02Z)
+rc = 2
+
+stderr: attestation failed: verifier result is for a different session
+persisted latest.json state: NOT WRITTEN
+# exit code: 0

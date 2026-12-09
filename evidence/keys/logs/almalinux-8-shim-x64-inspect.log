@@ -1,0 +1,108 @@
+[20:15:00Z] ===== /boot/efi/EFI/almalinux/shimx64-almalinux.efi
+[20:15:00Z] shim: /srv/tgos-lab/keys-src/almalinux/shim-x64-20261202T201418Z-644997/root/boot/efi/EFI/almalinux/shimx64-almalinux.efi sha256=223fd06a42a249e281d465216421a7a92f90513725a6f7aa1aa519af1b0fddb3
+[20:15:00Z] sbverify --list:
+    warning: data remaining[923024 vs 1051968]: gaps between PE/COFF sections?
+    signature 1
+    image signature issuers:
+     - /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+    image signature issuers:
+     - /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+    signature 3
+    image signature issuers:
+     - /emailAddress=security@almalinux.org/O=AlmaLinux OS Foundation/CN=AlmaLinux Secure Boot CA
+    image signature certificates:
+     - subject: /CN=AlmaLinux Secure Boot Signing/O=AlmaLinux OS Foundation/emailAddress=security@almalinux.org
+       issuer:  /emailAddress=security@almalinux.org/O=AlmaLinux OS Foundation/CN=AlmaLinux Secure Boot CA
+     - subject: /emailAddress=security@almalinux.org/O=AlmaLinux OS Foundation/CN=AlmaLinux Secure Boot CA
+       issuer:  /emailAddress=security@almalinux.org/O=AlmaLinux OS Foundation/CN=AlmaLinux Secure Boot CA
+[20:15:00Z]     Authenticode chain to microsoft-uefi-ca-2011: Signature verification OK
+[20:15:00Z]     Authenticode chain to microsoft-uefi-ca-2023: Signature verification OK
+[20:15:00Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=223fd06a42a249e281d465216421a7a92f90513725a6f7aa1aa519af1b0fddb3  .vendor_cert form: vendor_db
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.almalinux,3,AlmaLinux,shim,16.1,security@almalinux.org
+    [vendor_db #0] owner 9dd8a2ac-0977-4aef-99a0-e794fd2a31fe
+      subject: CN=AlmaLinux OS Foundation,O=AlmaLinux OS Foundation,ST=Florida,C=US,2.5.4.15=Private Organization,1.3.6.1.4.1.311.60.2.1.2=Delaware,1.3.6.1.4.1.311.60.2.1.3=US,2.5.4.5=5561017
+      issuer:  CN=Sectigo Public Code Signing CA EV R36,O=Sectigo Limited,C=GB
+      serial:  31e5ec2141cc8e57f9e3ce43d90c18b3
+      valid: 2022-01-31 .. 2025-01-30  key: RSA-4096  CA: False  self-signed: False
+      spki-sha256: 0415f734007f78aa32ffda0676a264c9dfe1e7029ec770921dc1411e27d64f3f
+      cert-sha256: ce56973eebadbc4cee8313064d471026c636b66ea7995f26eb5b47eda8780f38
+    [vendor_db #1] owner 33d81fe3-5ec0-44f8-ab02-c9da554f63d8
+      subject: 1.3.6.1.4.1.311.60.2.1.3=US,1.3.6.1.4.1.311.60.2.1.2=Delaware,2.5.4.15=Private Organization,CN=AlmaLinux OS Foundation,2.5.4.5=5561017,O=AlmaLinux OS Foundation,L=Fort Myers,ST=Florida,C=US
+      issuer:  CN=SSL.com EV Code Signing Intermediate CA RSA R3,O=SSL Corp,L=Houston,ST=Texas,C=US
+      serial:  5e8230519531649bf0cd571f709eb5fc
+      valid: 2022-01-20 .. 2025-01-19  key: RSA-3072  CA: False  self-signed: False
+      spki-sha256: 2b849573620f9204dee0c0c5b1342828f7ce9ac393f9941f9b08c5b86273128b
+      cert-sha256: 819ec84d74b8a0814ec5fdf20eabf5db484e6180b229418299e21504acb003d9
+    [vendor_db #2] owner 50413300-1ac7-49da-b755-bb0d93e634b6
+      subject: CN=AlmaLinux Secure Boot CA,O=AlmaLinux OS Foundation,1.2.840.113549.1.9.1=security@almalinux.org
+      issuer:  CN=AlmaLinux Secure Boot CA,O=AlmaLinux OS Foundation,1.2.840.113549.1.9.1=security@almalinux.org
+      serial:  c38b4354da0e409487230de764256adb
+      valid: 2024-03-14 .. 2034-03-14  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: 2063cf7f237f20693651ff2e4f7670f6a124d49f0f7874444b33f235b1494546
+      cert-sha256: 3d5c198dc5849ce40d55d6a88fcac398327d84d6aa25e0b91e89757b727e6dea
+    [vendor_dbx] 0 certificates, 0 hashes
+[20:15:00Z] ===== /boot/efi/EFI/almalinux/shimx64.efi
+[20:15:00Z] shim: /srv/tgos-lab/keys-src/almalinux/shim-x64-20261202T201418Z-644997/root/boot/efi/EFI/almalinux/shimx64.efi sha256=ce4d765fc7d7b4ddc18f0946a6d37fd5f1aef6c18c631bc30ae26d4bdd7a085a
+[20:15:00Z] sbverify --list:
+    warning: data remaining[920344 vs 1049288]: gaps between PE/COFF sections?
+    signature 1
+    image signature issuers:
+     - /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+    image signature issuers:
+     - /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+[20:15:00Z]     Authenticode chain to microsoft-uefi-ca-2011: Signature verification OK
+[20:15:00Z]     Authenticode chain to microsoft-uefi-ca-2023: Signature verification OK
+[20:15:00Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=ce4d765fc7d7b4ddc18f0946a6d37fd5f1aef6c18c631bc30ae26d4bdd7a085a  .vendor_cert form: vendor_db
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.almalinux,3,AlmaLinux,shim,16.1,security@almalinux.org
+    [vendor_db #0] owner 9dd8a2ac-0977-4aef-99a0-e794fd2a31fe
+      subject: CN=AlmaLinux OS Foundation,O=AlmaLinux OS Foundation,ST=Florida,C=US,2.5.4.15=Private Organization,1.3.6.1.4.1.311.60.2.1.2=Delaware,1.3.6.1.4.1.311.60.2.1.3=US,2.5.4.5=5561017
+      issuer:  CN=Sectigo Public Code Signing CA EV R36,O=Sectigo Limited,C=GB
+      serial:  31e5ec2141cc8e57f9e3ce43d90c18b3
+      valid: 2022-01-31 .. 2025-01-30  key: RSA-4096  CA: False  self-signed: False
+      spki-sha256: 0415f734007f78aa32ffda0676a264c9dfe1e7029ec770921dc1411e27d64f3f
+      cert-sha256: ce56973eebadbc4cee8313064d471026c636b66ea7995f26eb5b47eda8780f38
+    [vendor_db #1] owner 33d81fe3-5ec0-44f8-ab02-c9da554f63d8
+      subject: 1.3.6.1.4.1.311.60.2.1.3=US,1.3.6.1.4.1.311.60.2.1.2=Delaware,2.5.4.15=Private Organization,CN=AlmaLinux OS Foundation,2.5.4.5=5561017,O=AlmaLinux OS Foundation,L=Fort Myers,ST=Florida,C=US
+      issuer:  CN=SSL.com EV Code Signing Intermediate CA RSA R3,O=SSL Corp,L=Houston,ST=Texas,C=US
+      serial:  5e8230519531649bf0cd571f709eb5fc
+      valid: 2022-01-20 .. 2025-01-19  key: RSA-3072  CA: False  self-signed: False
+      spki-sha256: 2b849573620f9204dee0c0c5b1342828f7ce9ac393f9941f9b08c5b86273128b
+      cert-sha256: 819ec84d74b8a0814ec5fdf20eabf5db484e6180b229418299e21504acb003d9
+    [vendor_db #2] owner 50413300-1ac7-49da-b755-bb0d93e634b6
+      subject: CN=AlmaLinux Secure Boot CA,O=AlmaLinux OS Foundation,1.2.840.113549.1.9.1=security@almalinux.org
+      issuer:  CN=AlmaLinux Secure Boot CA,O=AlmaLinux OS Foundation,1.2.840.113549.1.9.1=security@almalinux.org
+      serial:  c38b4354da0e409487230de764256adb
+      valid: 2024-03-14 .. 2034-03-14  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: 2063cf7f237f20693651ff2e4f7670f6a124d49f0f7874444b33f235b1494546
+      cert-sha256: 3d5c198dc5849ce40d55d6a88fcac398327d84d6aa25e0b91e89757b727e6dea
+    [vendor_dbx] 0 certificates, 0 hashes
+[20:15:01Z] /boot/efi/EFI/BOOT/BOOTX64.EFI is identical to /boot/efi/EFI/almalinux/shimx64.efi (sha256 ce4d765fc7d7b4ddc18f0946a6d37fd5f1aef6c18c631bc30ae26d4bdd7a085a)
+[20:15:01Z] inspected 2 distinct shim binaries

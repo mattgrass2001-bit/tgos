@@ -1,0 +1,21 @@
+trust store: 52 physical anchors, 334 intermediates, 7 unusable intermediates (non-strict)
+
+[RSA-2048 EK @ NV 0x01c00002] ok=True trust=physical key_matches_ek=True
+   manufacturer=Intel (id 494E5443) model=MTP version=id:02BC0013
+   chain:   ->  CN=ODCA 2 CSME MTP PCH SVN 01 PTT   CA  ->  CN=ODCA 2 CSME MTP PCH SVN 01 Kernel CA  ->  CN=ODCA 2 CSME MTP PCH ROM CA  ->  CN=www.intel.com,OU=ODCA 2 CSME P_MTP PCH 00003145 Issuing CA  ->  CN=www.intel.com,OU=ODCA CA2 CSME Intermediate CA
+   warning: EK certificate is not strict DER (encoded DEFAULT); extensions read leniently from the signed TBS
+
+[ECC P-256 EK @ NV 0x01c0000a] ok=True trust=physical key_matches_ek=True
+   manufacturer=Intel (id 494E5443) model=MTP version=id:02BC0013
+   chain:   ->  CN=ODCA 2 CSME MTP PCH SVN 01 PTT   CA  ->  CN=ODCA 2 CSME MTP PCH SVN 01 Kernel CA  ->  CN=ODCA 2 CSME MTP PCH ROM CA  ->  CN=www.intel.com,OU=ODCA 2 CSME P_MTP PCH 00003145 Issuing CA  ->  CN=www.intel.com,OU=ODCA CA2 CSME Intermediate CA
+   warning: EK certificate is not strict DER (encoded DEFAULT); extensions read leniently from the signed TBS
+
+[ECC EK, high range @ NV 0x01c00016] ok=True trust=physical key_matches_ek=True
+   manufacturer=Intel (id 494E5443) model=MTP version=id:02BC0013
+   chain:   ->  CN=ODCA 2 CSME MTP PCH SVN 01 PTT   CA  ->  CN=ODCA 2 CSME MTP PCH SVN 01 Kernel CA  ->  CN=ODCA 2 CSME MTP PCH ROM CA  ->  CN=www.intel.com,OU=ODCA 2 CSME P_MTP PCH 00003145 Issuing CA  ->  CN=www.intel.com,OU=ODCA CA2 CSME Intermediate CA
+   warning: EK certificate is not strict DER (encoded DEFAULT); extensions read leniently from the signed TBS
+
+[negative] RSA EK, empty trust store -> ok=False trust=untrusted
+[negative] RSA EK, lab (virtual) CA only -> ok=False trust=untrusted
+[negative] genuine Intel EK cert presented with a different (vTPM) key -> ok=False key_matches_ek=False
+[negative] on-die ROM CA withheld from the chain -> ok=False trust=untrusted (['no trusted issuer found for CN=ODCA 2 CSME MTP PCH ROM CA'])

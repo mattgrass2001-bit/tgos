@@ -1,0 +1,7 @@
+# 2026-12-08T01:08:17Z PYTHONPATH=src:tests python3 -B prover3/prover3_mutation.py 
+# tgos imported from /srv/tgos-lab/repo/src/tgos
+baseline   {'A1': 'not_met', 'A4': 'not_met', 'A5c': 'not_met'}
+no_anchor  {'A1': 'met_on_virtual_tpm', 'A4': 'met_on_virtual_tpm', 'A5c': 'not_met'}
+no_seal    {'A1': 'not_met', 'A4': 'not_met', 'A5c': 'met_on_virtual_tpm'}
+both       {'A1': 'met_on_virtual_tpm', 'A4': 'met_on_virtual_tpm', 'A5c': 'met_on_virtual_tpm'}
+# rc=0

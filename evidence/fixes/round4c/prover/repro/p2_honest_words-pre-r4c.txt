@@ -1,0 +1,11 @@
+# pre-r4c 2026-12-08T06:24:19Z
+# tree: /srv/tgos-lab/snap/pre-r4c-20261207
+== hardware, distribution and gaming words: 71 words, each alone on the genuine line, REAL Verifier (VIRTUAL TPM)
+== hardening words: 58 words, each alone on the genuine line, REAL Verifier (VIRTUAL TPM)
+  FALSE FAIL  kvm.nx_huge_pages=force  (protected line): not_met failing=['K-6']
+     K-6: kvm.nx_huge_pages=force: switches KVM's iTLB multihit mitigation off (part of mitigations=off).
+     remediation: Remove kvm.nx_huge_pages=force from the default boot entry: sudo rpm-ostree kargs --delete=kvm.nx_huge_pages=force, then reboot.
+  FALSE FAIL  kvm.nx_huge_pages=force  (general line): not_met failing=['K-6']
+     K-6: kvm.nx_huge_pages=force: switches KVM's iTLB multihit mitigation off (part of mitigations=off).
+     remediation: Remove kvm.nx_huge_pages=force from the default boot entry: sudo rpm-ostree kargs --delete=kvm.nx_huge_pages=force, then reboot.
+words that fail: 2

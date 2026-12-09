@@ -1,0 +1,7 @@
+# 2026-12-04T15:25:56Z prover pm2_junk_http.py on the CURRENT tree (checks.py 88366638a038de8e, service.py 905b9d375047bdef)
+--- control: a live holder with integer pid/starttime
+    HTTP 200: signed result, verdict not_met, PM-2 fail
+--- junk: holder pid is a JSON array
+    HTTP 400: {"error": "cannot use 'tuple' as a set element (unhashable type: 'list')"}  (no signed result)
+--- junk: holder starttime is a JSON object
+    HTTP 400: {"error": "cannot use 'tuple' as a set element (unhashable type: 'dict')"}  (no signed result)

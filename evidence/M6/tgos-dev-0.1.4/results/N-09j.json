@@ -1,0 +1,105 @@
+{
+  "id": "N-09j",
+  "title": "Handheld spoofing: the attester claims a handheld chassis to get the IOMMU exemption",
+  "category": "negative",
+  "requirement": "EAC v2 req. 5 (IOMMU, non-handheld devices) - IO-1",
+  "phase": "iommu-passthrough",
+  "precondition": {
+    "boot_mode": "protected",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on",
+    "extra_kernel_parameters": [
+      "iommu.passthrough=1"
+    ]
+  },
+  "action": "Boot as N-03c (measured iommu.passthrough=1, identity domains); genuine quote, event log and runtime state except chassis_type=0x1E (tablet) in the attester-reported runtime",
+  "expected": "not_met with IO-1 failing: an exemption must not be granted on attester-reported data (SMBIOS chassis type is not TPM-bound)",
+  "outcome": "PASS",
+  "observed": {
+    "steps": [
+      {
+        "step": "forge-handheld: create session",
+        "http_status": 200,
+        "verifier_response": {
+          "session_id": "0572d94e15d1f4e7ae3089d41845b71a",
+          "expires_in": 120,
+          "challenge": null,
+          "ek_certificate": {
+            "ok": true,
+            "trust": "virtual",
+            "manufacturer": "IBM (swtpm)",
+            "model": "swtpm",
+            "problems": [],
+            "warnings": [
+              "software/virtual TPM: proves the attestation path only, not physical platform trust"
+            ]
+          }
+        }
+      },
+      {
+        "step": "forge-handheld: submit evidence",
+        "http_status": 200,
+        "verdict": "not_met",
+        "failing_checks": [
+          "IO-1",
+          "K-6"
+        ],
+        "quote_problems": [],
+        "tamper": {
+          "forged_runtime": {
+            "chassis_type": 30
+          },
+          "real_chassis_type": 1
+        }
+      }
+    ],
+    "IO-1": {
+      "id": "IO-1",
+      "title": "IOMMU enabled with passthrough disabled",
+      "status": "fail",
+      "basis": "measured",
+      "detail": "[measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case) amd_iommu=on (a no-op): iommu.passthrough=1 (the kernel matches comma-list elements by prefix: 'iommu=pt,' is passthrough, 'intel_iommu=offline' is off; booleans must be plain words that every kernel version reads the same way); [attester-reported, not TPM-bound] 6 IOMMU groups in identity (passthrough) domains; handheld exemption not applied: the chassis type is attester-reported, not TPM-bound.",
+      "remediation": "Remove iommu.passthrough=1 from the default boot entry: sudo rpm-ostree kargs --delete=iommu.passthrough=1, then reboot. Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).",
+      "requirement": "EAC-5",
+      "evidence": {
+        "handheld": false,
+        "amd_apu_igpu_exempt": [],
+        "firmware_dma_protection_disabled": false,
+        "hardware_state_basis": "attester-reported"
+      }
+    }
+  },
+  "caught_by": [
+    "not_met: IO-1, K-6"
+  ],
+  "evidence": [
+    "evidence/M6/tgos-dev-0.1.4/phases/iommu-passthrough/precondition.txt",
+    "evidence/M6/tgos-dev-0.1.4/phases/iommu-passthrough/serial-console.txt",
+    "evidence/M6/tgos-dev-0.1.4/phases/iommu-passthrough/eventlog.bin",
+    "evidence/M6/tgos-dev-0.1.4/phases/iommu-passthrough/measured-boot.json",
+    "evidence/M6/tgos-dev-0.1.4/N-09j/forge-handheld.json"
+  ],
+  "notes": [],
+  "started": "2026-12-08T07:55:06",
+  "duration_s": 1.0,
+  "precondition_observed": {
+    "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 iommu.passthrough=1",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "6",
+    "iommu_types": "identityx6,",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "1",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
+    "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Passthrough (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 23.8,
+    "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 23s; system state running)",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 iommu.passthrough=1"
+  }
+}

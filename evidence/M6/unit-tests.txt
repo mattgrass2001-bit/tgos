@@ -1,0 +1,20 @@
+# 2026-12-02T19:19:23-06:00 PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/   (whole unit suite, inside tgos-lab)
+........................................................................ [ 40%]
+........................................................................ [ 81%]
+.s...............................                                        [100%]
+176 passed, 1 skipped in 2.59s
+
+# M6 regression tests for the src/tgos fixes (FIX-1..6)
+tests/system/test_suite_regressions.py::test_genuine_result_verifies_with_and_without_pinned_key PASSED [  8%]
+tests/system/test_suite_regressions.py::test_edited_result_fails PASSED  [ 16%]
+tests/system/test_suite_regressions.py::test_resigned_forgery_is_rejected_only_with_a_pinned_key PASSED [ 25%]
+tests/system/test_suite_regressions.py::test_malformed_pinned_key_never_verifies PASSED [ 33%]
+tests/system/test_suite_regressions.py::test_bound_protected_case_is_met PASSED [ 41%]
+tests/system/test_suite_regressions.py::test_measured_checks_are_unverified_when_the_log_is_not_bound PASSED [ 50%]
+tests/system/test_suite_regressions.py::test_unknown_eac_check_never_yields_met PASSED [ 58%]
+tests/system/test_suite_regressions.py::test_remote_io1_does_not_trust_the_attester_reported_cpu_vendor PASSED [ 66%]
+tests/system/test_suite_regressions.py::test_local_io1_on_amd_does_not_need_intel_iommu PASSED [ 75%]
+tests/system/test_suite_regressions.py::test_remote_attester_cannot_claim_the_handheld_exemption PASSED [ 83%]
+tests/system/test_suite_regressions.py::test_local_handheld_exemption_and_explicit_verifier_policy_still_work PASSED [ 91%]
+tests/system/test_suite_regressions.py::test_k3_detail_does_not_blame_secure_boot_for_an_overridden_lockdown PASSED [100%]
+============================== 12 passed in 0.70s ==============================

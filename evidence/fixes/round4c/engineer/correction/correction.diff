@@ -1,0 +1,149 @@
+# round 4c correction diff: first-pass tree -> current (the two residual fixes only). Files: src/tgos/policy/cmdline.py, tests/test_round4c.py.
+
+--- r4c-fix/first-pass/src/tgos/policy/cmdline.py	2026-12-08 00:42:49.402025740 -0600
++++ repo/src/tgos/policy/cmdline.py	2026-12-08 00:59:54.714987700 -0600
+@@ -930,19 +930,44 @@
+     return list(dict.fromkeys(out))
+ 
+ 
++def _log_console_mmio(key: str, v: str) -> bool:
++    """Whether earlyprintk=/earlycon=/console=<v> makes the kernel map a physical address and write its log there (an MMIO
++    console) rather than drive an I/O-port UART or a named tty. Read from the TGOS kernel v7.3.5 sources
++    (evidence/fixes/round4c/engineer/log_address_proof.txt, r4c-fix/src):
++      earlyprintk=   setup_early_printk(): only an 'mmio32' element reaches early_mmio_serial_init() -> early_ioremap(). After
++                     'serial'/'ttyS', or a bare '0x', early_serial_init() programs an I/O PORT (outb), so those do NOT map
++                     memory. (arch/x86/kernel/early_printk.c; the decompressor's console=uart8250,io, path is a port too.)
++      earlycon= and its console= alias   uart_parse_earlycon() (drivers/tty/serial/serial_core.c) returns UPIO_MEM for
++                     mmio/mmio16/mmio32/mmio32be/mmio32native AND for a bare '0x<addr>' in the field right after '<name>,'
++                     - its own comment: '<addr> ... the returned iotype will be UPIO_MEM'. parse_options() then sets
++                     port->mapbase and register_earlycon() earlycon_map()s it. Only 'io,' is an I/O port, and a bare
++                     '<name>' (no field) uses the firmware SPCR/devicetree table. Review (round 4c correction, COVER
++                     residual 1): the first pass counted only 'mmio' and called a bare '0x' the COM1 I/O port; that is true
++                     for earlyprintk/the decompressor, NOT for an earlycon/console UART, where a bare 0x is MMIO - the same
++                     /dev/kmsg -> kernel-memory write primitive, so it must count too."""
++    els = v.split(",")
++    if key == "earlyprintk":
++        # setup_early_printk() scans for the 'mmio32' form (-> early_mmio_serial_init() -> early_ioremap()); 'serial'/'ttyS'
++        # and a bare '0x' drive an I/O-port UART (early_serial_init() -> outb). Any mmio element (fail closed on a debug word).
++        return any(e.startswith("mmio") for e in els)
++    # earlycon= and its console= alias: uart_parse_earlycon() reads ONLY the field right after '<name>,' (els[1]) for the
++    # iotype - mmio/mmio16/mmio32/mmio32be/mmio32native, OR a bare '0x<addr>' (UPIO_MEM), both early_ioremap()ped. 'io' is an
++    # I/O port and a bare '<name>' (no field) uses the firmware SPCR table. els[1] is never a bare 0x in an honest serial
++    # console (console=ttyS0,115200n8 -> '115200n8'; console=uart8250,io,0x3f8 -> 'io').
++    return len(els) >= 2 and (els[1].startswith("mmio") or els[1].startswith("0x"))
++
++
+ def log_address_findings(cmd: KernelCmdline) -> list[str]:
+     """K-6, every line: a kernel log console mapped at a physical memory address from the command line (found while completing
+     the early words, COVER). The kernel early_ioremap()s that address - memory like any other, nothing checks that a serial
+     port is there - and writes each character of its log to it, so whoever writes to /dev/kmsg changes kernel memory, whatever
+-    lockdown= says. TGOS kernel (evidence/fixes/round4c/engineer/log_address_proof.txt): setup_early_printk() takes
+-    'earlyprintk=mmio32,<addr>' and early_ioremap()s it, and setup_earlycon() (for earlycon= and its alias console=) takes
+-    '<name>,mmio[16|32|32be|32native],<addr>' (uart_parse_earlycon()). Only the 'mmio' forms map memory: 'io,' is an I/O port,
+-    a bare '<name>,0x<addr>' is ambiguous (0x3f8 is the COM1 I/O port), and a bare earlycon uses the firmware's SPCR table -
+-    none of those is counted, so an honest serial console does not fail."""
++    lockdown= says. The MMIO forms are judged by _log_console_mmio() from the TGOS kernel sources; an I/O-port UART ('io,' or
++    an earlyprintk/decompressor bare 0x), a named tty (console=ttyS0) and a bare earlycon (firmware SPCR) map no memory and
++    are not counted, so an honest serial console does not fail."""
+     return list(dict.fromkeys(
+         f"{tok}: maps a physical memory address given on the command line as a kernel log console - whoever writes to "
+         "/dev/kmsg can change kernel memory with it, although lockdown is on" for k, v, tok in cmd.tokens
+-        if v and k in ("earlyprintk", "earlycon", "console") and any(e.startswith("mmio") for e in v.split(","))))
++        if v and k in ("earlyprintk", "earlycon", "console") and _log_console_mmio(k, v)))
+ 
+ 
+ # --- Review DV-R02: the initcall that registers /proc/sys/kernel/kexec_load_disabled ----------------------------------
+
+--- r4c-fix/first-pass/tests/test_round4c.py	2026-12-08 00:42:50.654739763 -0600
++++ repo/tests/test_round4c.py	2026-12-08 00:53:33.761462000 -0600
+@@ -159,10 +159,23 @@
+     assert_counted(GENERAL + [word], word, "local")
+ 
+ 
++# COVER residual 1 (round 4c correction): a bare 0x<addr> right after an earlycon/console UART name is UPIO_MEM, the same
++# early_ioremap() log-write primitive as the mmio spelling (uart_parse_earlycon(), serial_core.c). The first pass left these
++# met on the protected line; they now count. earlyprintk= keeps its own rule (bare 0x there is an I/O port).
++@pytest.mark.parametrize("word", ["earlycon=uart8250,0x10000000", "console=uart8250,0x10000000", "console=uart,0x10000000",
++                                  "earlycon=uart,0xfedc9000,115200"])
++def test_cover_bare_mmio_address_console_counts(word):
++    c, _ = assert_counted(PROTECTED + [word], word)
++    assert "memory address" in c["K-6"].detail
++    assert_counted(GENERAL + [word], word, "local")
++
++
+ @pytest.mark.parametrize("word", ["console=ttyS0,115200n8", "console=tty0", "console=uart8250,io,0x3f8",
+-                                  "earlyprintk=serial,ttyS0,115200", "earlyprintk=ttyS0", "earlycon", "console=ttyAMA0"])
++                                  "earlyprintk=serial,ttyS0,115200", "earlyprintk=ttyS0", "earlyprintk=serial,0x3f8",
++                                  "earlycon", "console=ttyAMA0", "earlycon=0x10000000"])
+ def test_cover_io_and_normal_consoles_do_not_count(word):
+-    """[control] I/O-port (io, / bare 0x = COM1), named-tty and SPCR (bare earlycon) consoles map no memory."""
++    """[control] I/O-port consoles (an 'io,' element, or an earlyprintk/decompressor bare 0x = COM1), named ttys and a bare
++    earlycon (firmware SPCR) map no memory. earlycon=0x<addr> with no driver name matches no earlycon table entry."""
+     assert counted(PROTECTED + [word]) == [], word
+ 
+ 
+@@ -333,17 +346,24 @@
+ 
+ 
+ def _reviewed_or_judged(word: str, value_forms=("", "=1", "=0", "=x", "=on", "=off", "=always", "=force")) -> str | None:
+-    """Why K-6 need not count `word` on a protected line: it counts it, another check judges it, or it is reviewed-harmless."""
++    """Why K-6 need not count `word` on a protected line: it counts it, another check judges it, or it is reviewed-harmless.
++    Round 4c correction (COVER residual 2): this must really consult kcmd.K6_REVIEWED, not rubber-stamp a prefix. Before, any
++    efi=* element passed via base.startswith('efi') and no5lvl/mem_encrypt via an OTHER_CHECK set, so a future unreviewed efi=
++    element (or a dropped review reason) would NOT be flagged. nokaslr, mem, memmap etc. already return 'counted'; mem_encrypt,
++    no5lvl and the efi= elements carry their reason in K6_REVIEWED, so no separate allow-set is needed."""
+     for v in value_forms:
+         if kcmd.k6_findings(kcmd.parse(f"{' '.join(PROTECTED)} {word}{v}")).gating:
+             return "counted"
++    if word in kcmd.K6_REVIEWED:                               # exact review: efi=debug, efi=novamap, ... each on its own
++        return "reviewed"
+     base = word.split("=", 1)[0]
+-    if base in kcmd.K6_REVIEWED or word in kcmd.K6_REVIEWED:
++    # A base-name review (fred, microcode, split_lock_detect, no5lvl, mem_encrypt, quiet, hugepages, ...) covers the bare flag
++    # and all its values - EXCEPT efi=, whose elements are independent (parse_option_str): each counts or is reviewed on its
++    # own, so efi=<unreviewed element> must fall through to a finding. Bare 'efi' (no element) does nothing.
++    if base == "efi":
++        return "reviewed" if word == "efi" else None
++    if base in kcmd.K6_REVIEWED:
+         return "reviewed"
+-    # judged by another check than K-6: nokaslr (K-8), the iommu allowlist words (IO-1), lockdown/sig_enforce/lsm (K-2/3/5)
+-    OTHER_CHECK = {"nokaslr", "mem_encrypt", "no5lvl"}
+-    if base in OTHER_CHECK or base.startswith(("efi",)):
+-        return "other-check/reviewed"
+     return None
+ 
+ 
+@@ -362,12 +382,33 @@
+     # console/earlyprintk/earlycon with an mmio memory address count (log_address_findings); acpi=off is iommu_prevented (IO-1)
+     assert counted(PROTECTED + ["earlyprintk=mmio32,0x1000"]) and counted(PROTECTED + ["console=uart8250,mmio32,0xfedc9000"])
+     assert counted(PROTECTED + ["earlycon=uart,mmio32,0xfedc9000"])
++    # COVER residual 1: a bare 0x<addr> after an earlycon/console UART name is UPIO_MEM (mmio), not the COM1 I/O port
++    assert counted(PROTECTED + ["earlycon=uart8250,0x10000000"]) and counted(PROTECTED + ["console=uart,0x10000000"])
+     assert not counted(PROTECTED + ["console=uart8250,io,0x3f8"]) and not counted(PROTECTED + ["console=ttyS0,115200n8"])
+     assert not counted(PROTECTED + ["earlyprintk=serial,ttyS0,115200"]) and not counted(PROTECTED + ["earlycon"])
++    assert not counted(PROTECTED + ["earlyprintk=serial,0x3f8"])      # earlyprintk serial 0x = I/O port, not mmio
+     assert kcmd.iommu_prevented(kcmd.parse("/vmlinuz acpi=off"))
+     assert missed == [], f"early words neither counted, judged nor reviewed: {missed}"
+ 
+ 
++def test_cover_guard_flags_an_unreviewed_efi_element():
++    """COVER residual 2 (round 4c correction): the completeness guard must really consult K6_REVIEWED, so a FUTURE efi=
++    element that is neither counted nor reviewed is flagged - not rubber-stamped by an 'efi' prefix. Every CURRENT efi word
++    stays resolved."""
++    assert _reviewed_or_judged("efi=an_unreviewed_future_element") is None            # would be a finding (the fix)
++    assert _reviewed_or_judged("efi") == "reviewed"                                   # bare efi does nothing
++    assert _reviewed_or_judged("efi=no_disable_early_pci_dma") == "counted"
++    for w in ("efi=debug", "efi=novamap", "efi=nochunk", "efi=nosoftreserve", "efi=disable_early_pci_dma"):
++        assert _reviewed_or_judged(w) == "reviewed", w                                # each carries its own K6_REVIEWED key
++    assert _reviewed_or_judged("no5lvl") == "reviewed" and _reviewed_or_judged("mem_encrypt") == "reviewed"
++    # the guard rests on K6_REVIEWED: drop a reason and the word is no longer accounted for
++    saved = kcmd.K6_REVIEWED.pop("no5lvl")
++    try:
++        assert _reviewed_or_judged("no5lvl") is None
++    finally:
++        kcmd.K6_REVIEWED["no5lvl"] = saved
++
++
+ @pytest.mark.skipif(USER_FIXTURE is None, reason="no userspace-keys fixture")
+ def test_cover_every_userspace_key_has_a_decision():
+     """Every key the image's user space reads is 'counted' or carries a reason in the fixture; the counted ones really are."""

@@ -1,0 +1,25 @@
+[bench 19:10:17] pushing bench to bench-fc45
+[bench 19:10:21] === area sysinfo
+[bench 19:10:26] === area boot
+[bench 19:10:26] boot cycle 1/1: protected
+[bench 19:11:05] boot cycle 1/1: general
+[bench 19:11:55] === area perf
+[bench 19:11:55] perf run 1/1: protected
+[bench 19:14:37] perf run 1/1: general
+[bench 19:16:35] === area security
+[bench 19:16:35] security: protected
+[bench 19:17:22] security: general
+[bench 19:18:00] === area graphics
+[bench 19:18:00] graphics: protected
+[bench 19:19:02] graphics: general
+[bench 19:19:49] === area dx
+[bench 19:19:49] dx: protected
+[bench 19:24:06] dx: general
+[bench 19:28:02] === area latency
+[bench 19:28:02] latency: protected
+[bench 19:29:37] latency: general
+[bench 19:31:05] === area stability
+[bench 19:31:05] stability: protected
+[bench 19:32:17] stability: general
+[bench 19:33:39] === area update
+[bench 19:33:42] wrote evidence/M7/run-quick-smoke/results.json and evidence/M7/run-quick-smoke/report.md

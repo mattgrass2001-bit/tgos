@@ -1,0 +1,195 @@
+{
+  "id": "N-01",
+  "title": "Secure Boot disabled (blank UEFI variable store, Setup Mode)",
+  "category": "negative",
+  "requirement": "EAC v2 req. 3 (Secure Boot) - SB-1, K-1",
+  "phase": "sb-off",
+  "precondition": {
+    "boot_mode": "protected",
+    "secure_boot": "off",
+    "vtpm": "on",
+    "viommu": "on"
+  },
+  "action": "Boot the Protected Gaming Mode entry with vars-nosb (no PK/KEK/db: Secure Boot off); tgos status + tgos attest",
+  "expected": "local and remote verdict not_met; SB-1 and K-1 fail (record whether shim still boots)",
+  "outcome": "PASS",
+  "observed": {
+    "local": {
+      "verdict": "not_met",
+      "failing_eac_v2": [
+        "MB-2",
+        "SB-1",
+        "SB-2",
+        "K-1"
+      ],
+      "failing_all": [
+        "MB-2",
+        "SB-1",
+        "SB-2",
+        "K-1"
+      ],
+      "warnings": [
+        "TPM-1",
+        "SB-4",
+        "VIRT-1"
+      ],
+      "statuses": {
+        "TPM-1": "warn",
+        "MB-1": "pass",
+        "MB-2": "fail",
+        "SB-1": "fail",
+        "SB-2": "fail",
+        "SB-3": "pass",
+        "SB-4": "warn",
+        "K-1": "fail",
+        "K-2": "pass",
+        "K-3": "pass",
+        "K-4": "pass",
+        "K-5": "pass",
+        "IO-1": "pass",
+        "IO-2": "pass",
+        "K-6": "pass",
+        "K-7": "pass",
+        "K-8": "pass",
+        "K-9": "pass",
+        "CPU-1": "pass",
+        "PM-1": "pass",
+        "PM-2": "pass",
+        "VIRT-1": "warn"
+      },
+      "details": {
+        "TPM-1": "/dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
+        "MB-2": "the boot path is not the one TGOS accepts for PCR 8's GRUB kernel load (shim -> [a listed MokManager] -> an allowlisted GRUB -> one kernel): no PCR 4 measurement of a kernel after GRUB: shim measures every image GRUB has it verify (shim_lock Verify()), so GRUB had no kernel verified by shim",
+        "SB-1": "SecureBoot=0, PK=empty, KEK=empty, db=empty, dbx=empty (PCR 7). Runtime efivar SecureBoot=0.",
+        "SB-2": "No certificate authorities measured in PCR 7.",
+        "SB-4": "SbatLevel sbat,1,2021030218 (minimum 2024040900).",
+        "K-1": "Secure Boot off; no well-known boot CA (Microsoft UEFI CA) logged as a firmware 'db' authority in PCR 7 - the firmware did not verify the first-stage loader; not every boot-path verifying authority is well-known; boot path: no PCR 4 measurement of a kernel after GRUB: shim measures every image GRUB has it verify (shim_lock Verify()), so GRUB had no kernel verified by shim.",
+        "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
+      }
+    },
+    "remote": {
+      "verdict": "not_met",
+      "failing_eac_v2": [
+        "MB-2",
+        "SB-1",
+        "SB-2",
+        "K-1"
+      ],
+      "failing_all": [
+        "MB-2",
+        "SB-1",
+        "SB-2",
+        "K-1"
+      ],
+      "warnings": [
+        "TPM-1",
+        "SB-4",
+        "VIRT-1"
+      ],
+      "statuses": {
+        "TPM-1": "warn",
+        "MB-1": "pass",
+        "MB-2": "fail",
+        "SB-1": "fail",
+        "SB-2": "fail",
+        "SB-3": "pass",
+        "SB-4": "warn",
+        "K-1": "fail",
+        "K-2": "pass",
+        "K-3": "pass",
+        "K-4": "pass",
+        "K-5": "pass",
+        "IO-1": "pass",
+        "IO-2": "pass",
+        "K-6": "pass",
+        "K-7": "unknown",
+        "K-8": "pass",
+        "K-9": "unknown",
+        "CPU-1": "unknown",
+        "PM-1": "pass",
+        "PM-2": "pass",
+        "VIRT-1": "warn",
+        "MB-3": "unknown"
+      },
+      "details": {
+        "TPM-1": "EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm",
+        "MB-2": "the boot path is not the one TGOS accepts for PCR 8's GRUB kernel load (shim -> [a listed MokManager] -> an allowlisted GRUB -> one kernel): no PCR 4 measurement of a kernel after GRUB: shim measures every image GRUB has it verify (shim_lock Verify()), so GRUB had no kernel verified by shim",
+        "SB-1": "SecureBoot=0, PK=empty, KEK=empty, db=empty, dbx=empty (PCR 7). Runtime efivar SecureBoot=0.",
+        "SB-2": "No certificate authorities measured in PCR 7.",
+        "SB-4": "SbatLevel sbat,1,2021030218 (minimum 2024040900).",
+        "K-1": "Secure Boot off; no well-known boot CA (Microsoft UEFI CA) logged as a firmware 'db' authority in PCR 7 - the firmware did not verify the first-stage loader; not every boot-path verifying authority is well-known; boot path: no PCR 4 measurement of a kernel after GRUB: shim measures every image GRUB has it verify (shim_lock Verify()), so GRUB had no kernel verified by shim.",
+        "K-7": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
+        "K-9": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).",
+        "CPU-1": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported",
+        "VIRT-1": "VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (attester-reported virtualization: 'kvm'). Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+        "MB-3": "Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch)."
+      },
+      "hardware_trust": "virtual",
+      "quote_ok": true,
+      "quote_problems": [],
+      "boot_mode": "protected",
+      "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+      "session_id": "b6f31bc08196ecd34528564fcfb5bf18",
+      "signature": {
+        "signature_valid_with_embedded_key": true,
+        "verifier_key_pinned": true
+      }
+    },
+    "shim_boot": {
+      "booted_to_ssh_with_secure_boot_off": true,
+      "pcr4_boot_applications": [
+        "Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi",
+        "\\EFI\\fedora\\grubx64.efi"
+      ],
+      "measured_SecureBoot": false,
+      "measured_PK_KEK_db_dbx_present": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "pcr7_authorities": [
+        "SbatLevel"
+      ],
+      "guest_view": "SecureBoot disabled Platform is in Setup Mode; SecureBoot efivar=0, SetupMode efivar=1; lockdown none [integrity] confidentiality"
+    }
+  },
+  "caught_by": [
+    "K-1 (fail)",
+    "MB-2 (fail)",
+    "SB-1 (fail)",
+    "SB-2 (fail)"
+  ],
+  "evidence": [
+    "evidence/M6/tgos-dev-0.1.2/phases/sb-off/precondition.txt",
+    "evidence/M6/tgos-dev-0.1.2/phases/sb-off/serial-console.txt",
+    "evidence/M6/tgos-dev-0.1.2/phases/sb-off/eventlog.bin",
+    "evidence/M6/tgos-dev-0.1.2/phases/sb-off/measured-boot.json",
+    "evidence/M6/tgos-dev-0.1.2/N-01/local-status.json",
+    "evidence/M6/tgos-dev-0.1.2/N-01/remote-attestation.json"
+  ],
+  "notes": [
+    "Observed: shim still boots with Secure Boot disabled - PCR 4 records 2 boot applications (\\EFI\\fedora\\shimx64.efi -> \\EFI\\fedora\\grubx64.efi); shim was loaded; verifying authorities measured in PCR 7: ['SbatLevel']. The protected kernel parameters still apply at runtime (lockdown etc.), but the boot chain was not verified, which is what SB-1/K-1 report."
+  ],
+  "started": "2026-12-08T02:34:19",
+  "duration_s": 1.6,
+  "precondition_observed": {
+    "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+    "sb_state": "SecureBoot disabled Platform is in Setup Mode",
+    "secureboot_efivar": "0",
+    "setupmode_efivar": "1",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "6",
+    "iommu_types": "DMAx6,",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "1",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;",
+    "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 35.2,
+    "transition": "power cycle (VM configuration {'sb': 'on', 'tpm': 'on', 'iommu': 'on', 'vars': ''} -> {'sb': 'off', 'tpm': 'on', 'iommu': 'on', 'vars': ''})",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1"
+  }
+}

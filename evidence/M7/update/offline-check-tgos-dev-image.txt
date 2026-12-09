@@ -1,0 +1,30 @@
+# 2026-12-03T00:00:19-06:00 offline update-harness check against localhost/tgos:dev (lab clock)
+image id: cd6f691aeaac9e5fac6  created: 2026-11-25 15:40:35 +0000 UTC
+rc(podman)=0
+total 8
+drwx------   2 root root   80 Dec  3 00:00 .
+drwxrwxrwt 178 root root 3820 Dec  3 00:00 ..
+-rw-r--r--   1 root root 1061 Dec  3 00:00 10-tgos-protected.toml
+-rw-r--r--   1 root root  533 Dec  3 00:00 cli.txt
+bootc: /usr/sbin/bootc bootc 1.17.1
+tgos: /usr/sbin/tgos
+--- tgos mode --help
+usage: tgos mode [-h] [--reboot] [--json] [--boot-sync]
+                 [{status,protected,general}]
+
+positional arguments:
+  {status,protected,general}
+
+options:
+  -h, --help            show this help message and exit
+--- tgos bootentries --help
+usage: tgos bootentries [-h] [--boot BOOT] [--sysroot SYSROOT] [--dry-run]
+                        [--json] [--quiet]
+                        {regenerate,status}
+
+positional arguments:
+  {regenerate,status}
+harness regex: kargs\s*=\s*\[(.*?)\]
+10-tgos-protected.toml: regex=15 toml=15 identical=True
+   lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+RESULT: MATCH

@@ -1,0 +1,62 @@
+[lab 18:11:40] created VM fix4b-vd at /srv/tgos-lab/vms/fix4b-vd (ssh port 2226)
+[lab 18:12:04] ssh is up after ~9s
+systemd-262-3.fc45.x86_64
+kernel-core-7.2.11-300.fc45.x86_64
+Created symlink '/etc/systemd/system/multi-user.target.wants/vd-condition.service' → '/etc/systemd/system/vd-condition.service'.
+options no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769
+
+=================== [00:12:06Z] 1. control: the protected entry
+options now: no_timer_check console=tty1 console=ttyS0,11520
+ssh reachable on the new boot: yes
+cmdline: tgos.mode=protected 
+bash: line 2: /proc/1/environ: Permission denied
+PID 1 environment: (no container variable)
+PID 1 arguments: /usr/lib/systemd/systemd --switched-root --system --deserialize=61 
+systemd-detect-virt --container: none
+ls: cannot access '/run/systemd/container': No such file or directory
+ActiveState=active SubState=exited ConditionResult=yes 
+marker unit RAN
+
+=================== [00:12:31Z] 2. the protected entry + container=x
+options now: no_timer_check console=tty1 console=ttyS0,11520
+ssh reachable on the new boot: no
+         Stopping [0;1;39mdracut-shutdown.service[0m -…store /run/initramfs on shutdown...
+[[0;32m  OK  [0m] Stopped [0;1;39mdracut-shutdown.service[0m - Restore /run/initramfs on shutdown.
+[   22.101019] kvm: exiting hardware virtualization
+[    0.000000] Command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a
+[    0.018000] Kernel command line: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8
+[    0.018180] Unknown kernel command line parameters "container=x", will be passed to user space.
+[    0.547609] DMAR: IOMMU batching disallowed due to virtualization
+[    0.559954] DMAR: Intel(R) Virtualization Technology for Directed I/O
+Detected virtualization container-other.
+[0;1;39mBooting initrd of [0m[0;38;2;60;110;180mFedora Linux 45 (Cloud Edition) dracut-111-4.fc45 (Initramfs)[0m[0;1;39m.[0m
+]3008;start=0a9e8defc738472aaf44b64e80c04829;user=root;hostname=localhost;machineid=c898becf671c4e1aa541ae1bfe204e77;bootid=f9b6c4e599e74f31a4cfbb9c53fd78a7;pid=1;pidfdid=1;comm=systemd;type=boot\[
+         Starting [0;1;39mdracut-cmdline.service[0m - dracut cmdline hook...
+[[0;32m  OK  [0m] Finished [0;1;39mdracut-cmdline.service[0m - dracut cmdline hook.
+         Starting [0;1;39mdracut-pre-udev.service[0m - dracut pre-udev hook...
+[[0;32m  OK  [0m] Finished [0;1;39mdracut-pre-udev.service[0m - dracut pre-udev hook.
+         Starting [0;1;39mdracut-initqueue.service[0m - dracut initqueue hook...
+[[0;32m  OK  [0m] Finished [0;1;39mdracut-initqueue.service[0m - dracut initqueue hook.
+         Starting [0;1;39mdracut-pre-mount.service[0m - dracut pre-mount hook...
+[[0;32m  OK  [0m] Finished [0;1;39mdracut-pre-mount.service[0m - dracut pre-mount hook.
+         Starting [0;1;39mdracut-mount.service[0m - dracut mount hook...
+[    2.017502] dracut-mount[384]: Warning: Can't mount root filesystem
+         Starting [0;1;39mdracut-emergency.service[0m - Dracut Emergency Shell...
+Entering emergency mode. Exit the shell to continue.
+Press Enter for system maintenance
+[?2004hdracut:/root# echo MARK-BEGIN; id -u
+[?2004hdracut:/root# grep -oE 'tgos.mode=[a-z]+|container=[a-z]+' /proc/cmdline
+container=x
+[?2004hdracut:/root# tr '' '
+[?2004l[?2004h> ' </proc/1/environ | grep container
+[?2004hdracut:/root# cat /run/systemd/container
+[?2004hdracut:/root# test -e /etc/initrd-release && echo initrd=yes
+[?2004hdracut:/root# grep CapBnd /proc/self/status; echo MARK-END
+[?2004hdracut:/root# 
+
+=================== [00:19:13Z] done
+
+=================== [00:19:13Z] cleanup: stop + delete fix4b-vd
+[lab 18:19:44] fix4b-vd stopped
+removed /srv/tgos-lab/vms/fix4b-vd
+VMs now: bench-fc45 dash-fc45 fc45-generic fc45-uki fix4b-bp-cryptomgr tgos-dev tgos-iso 

@@ -1,0 +1,128 @@
+--- lab/image-runtime-checks.sh	2026-12-04 08:37:18.862470000 -0600
++++ evidence/fixes/round4/prover/image-runtime-checks.fixed.sh	2026-12-04 09:29:01.422551300 -0600
+@@ -51,12 +51,27 @@
+   echo "ssh did not come up within $1s"; tail -40 "$(vm_dir "$VM")/logs/serial.log" 2>/dev/null; return 1
+ }
+ reboot_wait() {   # reboot, wait for ssh and for the end of the boot (plymouthd, which predates the capability drop, quits)
+-  local bid0; bid0=$(gssh cat /proc/sys/kernel/random/boot_id 2>/dev/null)
++  # PROVER FIX: a failed ssh (VM still shutting down or not up yet) prints an EMPTY boot_id; the original loop took
++  # that as "the boot_id changed" and went on while the VM was down, and it waited at most 120 s after the FIRST ssh
++  # success, which can be the old boot if sshd outlives 'sleep 10'. Wait for a NEW, non-empty boot_id instead.
++  local bid0 bid t0=$SECONDS
++  bid0=$(gssh cat /proc/sys/kernel/random/boot_id 2>/dev/null) || true
++  [[ -n "$bid0" ]] || { echo "cannot read the current boot_id before rebooting"; return 1; }
+   gssh "sudo systemctl reboot" >/dev/null 2>&1 || true
+-  sleep 10; wait_ssh 900 || return 1
+-  local t0=$SECONDS
+-  while [[ "$(gssh cat /proc/sys/kernel/random/boot_id 2>/dev/null)" == "$bid0" ]] && (( SECONDS - t0 < 120 )); do sleep 3; done
+-  echo "boot finished: $(gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1) (boot_id $(gssh cat /proc/sys/kernel/random/boot_id))"
++  while :; do
++    bid=$(gssh cat /proc/sys/kernel/random/boot_id 2>/dev/null) || bid=""
++    [[ -n "$bid" && "$bid" != "$bid0" ]] && break
++    (( SECONDS - t0 < 900 )) || { echo "no new boot within 900s"; tail -40 "$(vm_dir "$VM")/logs/serial.log" 2>/dev/null; return 1; }
++    sleep 3
++  done
++  echo "new boot after $((SECONDS - t0))s (boot_id $bid)"
++  echo "boot finished: $(gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1)"
++  # PROVER FIX: PM-2 fails while a process from before the CAP_SYS_RAWIO drop lives; on Bazzite that is plymouthd.
++  local t1=$SECONDS
++  while gssh "pgrep -x plymouthd" >/dev/null 2>&1; do
++    (( SECONDS - t1 < 300 )) || { echo "plymouthd still running after 300s"; return 1; }
++    sleep 3
++  done
+ }
+ status_json() {   # status_json LABEL -> $OUT/status-LABEL.json (exit 1/3 = not met / met on a virtual TPM: no error)
+   local rc=0
+@@ -122,13 +137,21 @@
+ # --- restore on any exit -----------------------------------------------------------------------------------------
+ MASKED=0; KARG_ADDED=0
+ restore() {
++  # PROVER FIX: the original cleared MASKED/KARG_ADDED even when ssh or the command failed (e.g. interrupted while
++  # the VM was rebooting), leaving the VM masked or with the karg. Wait for ssh, use idempotent commands, keep the
++  # flag (and say so) if a command fails.
+   local need_reboot=0
++  (( MASKED || KARG_ADDED )) || return 1
++  wait_ssh 900 || { echo "[restore] VM unreachable: restore by hand (systemctl unmask $H; rpm-ostree kargs --delete-if-present=$KARG)"; return 1; }
+   if (( MASKED )); then
+-    echo "[restore] systemctl unmask $H"; gssh "sudo systemctl unmask $H" 2>&1 | sed 's/^/    /'; MASKED=0; need_reboot=1
++    echo "[restore] systemctl unmask $H"
++    if gssh "sudo systemctl unmask $H" 2>&1 | sed 's/^/    /'; then MASKED=0; need_reboot=1
++    else echo "[restore] unmask FAILED: restore by hand"; fi
+   fi
+   if (( KARG_ADDED )); then
+-    echo "[restore] rpm-ostree kargs --delete=$KARG"
+-    gssh "sudo rpm-ostree kargs --delete=$KARG" 2>&1 | tail -2 | sed 's/^/    /'; KARG_ADDED=0; need_reboot=1
++    echo "[restore] rpm-ostree kargs --delete-if-present=$KARG"
++    if gssh "sudo rpm-ostree kargs --delete-if-present=$KARG" 2>&1 | tail -2 | sed 's/^/    /'; then KARG_ADDED=0; need_reboot=1
++    else echo "[restore] karg removal FAILED: restore by hand"; fi
+   fi
+   return $(( need_reboot ? 0 : 1 ))
+ }
+@@ -150,6 +173,10 @@
+ gssh "systemctl is-enabled $H >/dev/null 2>&1; [ \"\$(systemctl is-enabled $H 2>&1)\" != masked ]" || die "$H is already masked on $VM: unmask it and reboot first"
+ gssh "grep -qw '$KARG' /proc/cmdline" && die "$VM already boots with $KARG: delete it (rpm-ostree kargs --delete) and reboot first"
+ protected_now || die "$VM is not booted in Protected Gaming Mode (no tgos.mode=protected)"
++# PROVER FIX: rpm-ostree kargs (step c) acts on a pending deployment if there is one: step c would then also boot an
++# unrelated update. Refuse a VM with a staged/pending deployment.
++gssh "rpm-ostree status --json" 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(1 if any(x.get("staged") or (not x.get("booted") and x is d["deployments"][0]) for x in d.get("deployments", [])) else 0)' \
++  || die "$VM has a staged or pending deployment: boot it (or rpm-ostree cleanup -p) first"
+ facts
+ echo "    PCR 8 GRUB events of custom.cfg (L3: '[ -f <kernel> ]' guard before each General menuentry; no PCR 9 file event for it):"
+ gssh "sudo python3 -I -c '
+@@ -176,20 +203,32 @@
+ 
+ # --- a. systemctl mask -------------------------------------------------------------------------------------------
+ step "a1. systemctl mask $H + reboot"
+-gssh "sudo systemctl mask $H" 2>&1 | sed 's/^/    /'; MASKED=1
++MASKED=1   # PROVER FIX: set BEFORE the command, so that an interrupt in between still restores (unmask is idempotent)
++gssh "sudo systemctl mask $H" 2>&1 | sed 's/^/    /'
+ reboot_wait || { verdict "a1 masked" FAIL "VM did not come back"; exit 1; }
+ facts
+ status_json a-masked; s=$(summarize "$OUT/status-a-masked.json" PM-2); echo "$s" | sed 's/^/    /'
+ attest_json a-masked; a=$(summarize "$OUT/attest-a-masked.json" PM-2 K-6); echo "$a" | sed 's/^/    /'
+ echo "    (INFO: remote result $(field state <<<"$a"), PM-2 $(field PM-2 <<<"$a"): an /etc mask is never measured; the agent's report is attester-reported)"
+-if [[ $(field state <<<"$s") == not_met && $(field PM-2 <<<"$s") == fail ]] && grep -q PM-2 <<<"$(field failing <<<"$s")"; then
+-  verdict "a1 masked" PASS "local not_met with PM-2 failing"
++# PROVER FIX: a masked unit also fails PM-2 through the missing result file, PID 1's CapBnd and the live holders, so
++# "PM-2 fail" alone does not show that the MASK is detected; require the PM-2 detail to name it.
++if [[ $(field state <<<"$s") == not_met && $(field PM-2 <<<"$s") == fail ]] && grep -q PM-2 <<<"$(field failing <<<"$s")" \
++   && python3 - "$OUT/status-a-masked.json" "$H" <<'PY'
++import json, sys
++raw = open(sys.argv[1]).read()
++d = json.loads(raw[raw.index("{"):])
++pm2 = next((c for c in d.get("checks", []) if c.get("id") == "PM-2"), {})
++fails = (pm2.get("evidence") or {}).get("failures") or []
++sys.exit(0 if any(f"{sys.argv[2]} is masked" in str(f) for f in fails) else 1)
++PY
++then
++  verdict "a1 masked" PASS "local not_met with PM-2 failing and naming the mask"
+ else
+   verdict "a1 masked" FAIL "local $(field state <<<"$s"), failing $(field failing <<<"$s"), PM-2 $(field PM-2 <<<"$s")"
+ fi
+ bootentries_check a-masked
+ step "a2. systemctl unmask $H + reboot"
+-gssh "sudo systemctl unmask $H" 2>&1 | sed 's/^/    /'; MASKED=0
++gssh "sudo systemctl unmask $H" 2>&1 | sed 's/^/    /' && MASKED=0   # PROVER FIX: keep the flag if unmask failed
+ reboot_wait || { verdict "a2 unmasked" FAIL "VM did not come back"; exit 1; }
+ facts
+ status_json a-unmasked; s=$(summarize "$OUT/status-a-unmasked.json" PM-2); echo "$s" | sed 's/^/    /'
+@@ -221,7 +260,8 @@
+ 
+ # --- c. systemd.mask= on the measured command line ----------------------------------------------------------------
+ step "c1. rpm-ostree kargs --append=$KARG + reboot"
+-gssh "sudo rpm-ostree kargs --append=$KARG 2>&1 | tail -3; echo rc=\${PIPESTATUS[0]}" 2>&1 | sed 's/^/    /'; KARG_ADDED=1
++KARG_ADDED=1   # PROVER FIX: before the (slow) append, so that an interrupt during it still restores (delete-if-present)
++gssh "sudo rpm-ostree kargs --append=$KARG 2>&1 | tail -3; echo rc=\${PIPESTATUS[0]}" 2>&1 | sed 's/^/    /'
+ reboot_wait || { verdict "c1 karg" FAIL "VM did not come back"; exit 1; }
+ gssh "grep -qw '$KARG' /proc/cmdline" && echo "    booted with $KARG" || echo "    WARNING: $KARG is not on /proc/cmdline"
+ facts
+@@ -239,7 +279,8 @@
+ fi
+ bootentries_check c-karg
+ step "c2. rpm-ostree kargs --delete=$KARG + reboot"
+-gssh "sudo rpm-ostree kargs --delete=$KARG 2>&1 | tail -3; echo rc=\${PIPESTATUS[0]}" 2>&1 | sed 's/^/    /'; KARG_ADDED=0
++gssh "sudo rpm-ostree kargs --delete-if-present=$KARG 2>&1 | tail -3; echo rc=\${PIPESTATUS[0]}" 2>&1 | sed 's/^/    /' \
++  && KARG_ADDED=0
+ reboot_wait || { verdict "c2 karg deleted" FAIL "VM did not come back"; exit 1; }
+ gssh "grep -qw '$KARG' /proc/cmdline" && echo "    WARNING: still booted with $KARG"
+ attest_json c-clean; a=$(summarize "$OUT/attest-c-clean.json" K-6); echo "$a" | sed 's/^/    /'

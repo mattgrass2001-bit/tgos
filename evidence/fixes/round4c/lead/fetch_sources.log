@@ -1,0 +1,9 @@
+fetched 2026-12-08T07:29:47Z
+200 11474 fc4491d20985bfcf28bdc74148d2941d9a0825880d719d07cbc236d30e91fcf7 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/early_printk.c?h=v7.3.5
+200 256608 9612322e8c882eec85329b6256db2714b080f90b4a0a4d7071122d7860f591d2 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/kernel/trace/trace.c?h=v7.3.5
+200 16862 cb5b5c15699e0c04af19b583cb3d10875017c6b24455b4363ecf7d1e5292cead https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/video/fbdev/efifb.c?h=v7.3.5
+200 83548 60ecaa36b83fcc0b34dc2b2fcd25b52f33ab435b8cd799279e8a1f23663adb43 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/mm/memblock.c?h=v7.3.5
+200 26489 f0ea10c5b7288acead2820d89f72942b2a70a6a62e33979862dce8b5e6939c34 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/fs/pstore/ram.c?h=v7.3.5
+200 68368 57273dfbf82005bff11eaba19609de008500c41b1e65a317a8daad00bc0fa431 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/apic/apic.c?h=v7.3.5
+200 65967 87910758ece985b4ba047cdce1d3b11d0f294bc6f3d50cba9a8ef123de984859 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/iommu/intel/dmar.c?h=v7.3.5
+200 104261 7bcc6efc4773339f63b4fb95cd10c0a6375af9927e66e32c24a75194161e16e2 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/drivers/iommu/amd/init.c?h=v7.3.5

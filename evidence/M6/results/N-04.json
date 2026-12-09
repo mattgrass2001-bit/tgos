@@ -1,0 +1,153 @@
+{
+  "id": "N-04",
+  "title": "lockdown=none appended after lockdown=integrity",
+  "category": "negative",
+  "requirement": "EAC v2 req. 6 (lockdown) - K-3, K-6",
+  "phase": "lockdown-none",
+  "precondition": {
+    "boot_mode": "protected",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on",
+    "extra_kernel_parameters": [
+      "lockdown=none"
+    ]
+  },
+  "action": "One-shot boot of a clone of the protected entry with 'lockdown=none' appended",
+  "expected": "local and remote not_met; K-3 and K-6 fail (policy applies last-occurrence-wins to the measured command line)",
+  "outcome": "PASS",
+  "observed": {
+    "local": {
+      "verdict": "not_met",
+      "failing_eac_v2": [
+        "K-3"
+      ],
+      "failing_all": [
+        "K-3",
+        "K-6"
+      ],
+      "warnings": [
+        "VIRT-1"
+      ],
+      "statuses": {
+        "TPM-1": "pass",
+        "MB-1": "pass",
+        "MB-2": "pass",
+        "SB-1": "pass",
+        "SB-2": "pass",
+        "SB-3": "pass",
+        "SB-4": "pass",
+        "K-1": "pass",
+        "K-2": "pass",
+        "K-3": "fail",
+        "K-4": "pass",
+        "K-5": "pass",
+        "IO-1": "pass",
+        "IO-2": "pass",
+        "K-6": "fail",
+        "K-7": "pass",
+        "K-8": "pass",
+        "K-9": "pass",
+        "CPU-1": "pass",
+        "PM-1": "pass",
+        "VIRT-1": "warn"
+      },
+      "details": {
+        "K-3": "Measured command line lockdown=none; runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (not requested by the last lockdown= value on the measured command line, e.g. Secure Boot auto-lockdown or an overriding later value), which EAC v2 does not accept.",
+        "K-6": "lockdown=none: disables kernel lockdown",
+        "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
+      }
+    },
+    "remote": {
+      "verdict": "not_met",
+      "failing_eac_v2": [
+        "K-3"
+      ],
+      "failing_all": [
+        "K-3",
+        "K-6"
+      ],
+      "warnings": [
+        "TPM-1",
+        "VIRT-1"
+      ],
+      "statuses": {
+        "TPM-1": "warn",
+        "MB-1": "pass",
+        "MB-2": "pass",
+        "SB-1": "pass",
+        "SB-2": "pass",
+        "SB-3": "pass",
+        "SB-4": "pass",
+        "K-1": "pass",
+        "K-2": "pass",
+        "K-3": "fail",
+        "K-4": "pass",
+        "K-5": "pass",
+        "IO-1": "pass",
+        "IO-2": "pass",
+        "K-6": "fail",
+        "K-7": "pass",
+        "K-8": "pass",
+        "K-9": "pass",
+        "CPU-1": "pass",
+        "PM-1": "pass",
+        "VIRT-1": "warn",
+        "MB-3": "pass"
+      },
+      "details": {
+        "TPM-1": "EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm",
+        "K-3": "Measured command line lockdown=none; runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (not requested by the last lockdown= value on the measured command line, e.g. Secure Boot auto-lockdown or an overriding later value), which EAC v2 does not accept.",
+        "K-6": "lockdown=none: disables kernel lockdown",
+        "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
+      },
+      "hardware_trust": "virtual",
+      "quote_ok": true,
+      "quote_problems": [],
+      "boot_mode": "protected",
+      "measured_kernel_cmdline": "(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected lockdown=none",
+      "session_id": "ea102a6a54df81cf2409b4a66214affb",
+      "signature": {
+        "signature_valid_with_embedded_key": true,
+        "verifier_key_pinned": true
+      }
+    },
+    "runtime_lockdown": "none [integrity] confidentiality"
+  },
+  "caught_by": [
+    "K-3 (fail)",
+    "K-6 (fail)"
+  ],
+  "evidence": [
+    "evidence/M6/phases/lockdown-none/precondition.txt",
+    "evidence/M6/phases/lockdown-none/serial-console.txt",
+    "evidence/M6/phases/lockdown-none/eventlog.bin",
+    "evidence/M6/phases/lockdown-none/measured-boot.json",
+    "evidence/M6/N-04/local-status.json",
+    "evidence/M6/N-04/remote-attestation.json"
+  ],
+  "notes": [
+    "Observed: runtime lockdown stays 'none [integrity] confidentiality' - the kernel ignored the appended lockdown=none (its lockdown= parser only raises the level). The verifier still rejects the measured command line, whose last lockdown= value is 'none' (conservative last-wins policy)."
+  ],
+  "started": "2026-12-02T18:57:52",
+  "duration_s": 1.5,
+  "precondition_observed": {
+    "kernel": "7.2.11-300.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected lockdown=none",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "6",
+    "iommu_types": "DMAx6,",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "1",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;",
+    "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;Malformed early option 'lockdown';DMAR: IOMMU enabled;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 23.8,
+    "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back after 23s)",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected lockdown=none"
+  }
+}

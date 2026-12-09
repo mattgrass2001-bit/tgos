@@ -1,0 +1,345 @@
+"""Boot-mode selection: Protected Gaming Mode (the default boot) vs General (developer) mode (decision D-003).
+
+  tgos mode status [--json]             current mode (from the running kernel command line) and next-boot selection
+  tgos mode general [--reboot]          boot General mode ONCE (next boot only), via GRUB's next_entry
+  tgos mode protected [--reboot]        cancel a pending one-shot selection: next boot = default = protected
+
+Protected mode needs no menu entry of its own: it is the default ostree/BLS entry, whose options carry the
+protected parameters from /usr/lib/bootc/kargs.d. General mode is the default deployment's TGOS-managed entry
+tgos-general-0 in /boot/grub2/custom.cfg (see tgos.bootentries: the n of tgos-general-<n> is the deployment index,
+and only TGOS deployments have an entry). The selection is one-shot by design (grub2-reboot semantics): after any
+General boot the machine returns to Protected Gaming Mode by default. If the default deployment is not a TGOS
+deployment (e.g. after `bootc switch` to stock Bazzite), there is no General entry at all (tgos.bootentries writes
+none then) and `tgos mode general` refuses.
+
+The GRUB environment block is edited exactly like `grub2-editenv - set next_entry=...` (= grub2-reboot), with an
+atomic write. Switching requires root; desktop users go through polkit:
+    pkexec /usr/libexec/tgos/tgos-mode general --reboot       (action org.tgos.mode.switch)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from . import bootentries as be
+
+GRUBENV_REL = Path("grub2/grubenv")
+SIGNATURE = b"# GRUB Environment Block\n"
+ENVBLK_SIZE = 1024
+PKEXEC_HELPER = "/usr/libexec/tgos/tgos-mode"
+POLKIT_ACTION = "org.tgos.mode.switch"
+
+
+class ModeError(RuntimeError):
+    pass
+
+
+# --------------------------------------------------------------------------------------------------------------
+# GRUB environment block (grub-core/lib/envblk.c format)
+# --------------------------------------------------------------------------------------------------------------
+def parse_grubenv(data: bytes) -> dict[str, str]:
+    if not data.startswith(SIGNATURE):
+        raise ModeError("not a GRUB environment block (bad signature)")
+    env: dict[str, str] = {}
+    text = data[len(SIGNATURE):].decode("utf-8", errors="replace")
+    i, n = 0, len(text)
+    while i < n:
+        if text[i] == "#":                      # padding / comment line
+            j = text.find("\n", i)
+            i = n if j == -1 else j + 1
+            continue
+        # name=value with backslash escapes, terminated by an unescaped newline
+        eq = text.find("=", i)
+        nl = text.find("\n", i)
+        if eq == -1 or (nl != -1 and nl < eq):
+            i = n if nl == -1 else nl + 1
+            continue
+        name = text[i:eq]
+        val, k = [], eq + 1
+        while k < n and text[k] != "\n":
+            if text[k] == "\\" and k + 1 < n:
+                k += 1
+            val.append(text[k])
+            k += 1
+        env[name] = "".join(val)
+        i = k + 1
+    return env
+
+
+def render_grubenv(env: dict[str, str], size: int = ENVBLK_SIZE) -> bytes:
+    body = bytearray(SIGNATURE)
+    for name, value in env.items():
+        if not name or "=" in name or "\n" in name:
+            raise ModeError(f"invalid GRUB environment variable name {name!r}")
+        esc = value.replace("\\", "\\\\").replace("\n", "\\\n")
+        body += f"{name}={esc}\n".encode()
+    if len(body) > size:
+        raise ModeError("GRUB environment block overflow")
+    body += b"#" * (size - len(body))
+    return bytes(body)
+
+
+def grubenv_path(boot: Path = be.BOOT) -> Path:
+    return boot / GRUBENV_REL
+
+
+def read_grubenv(path: Path) -> dict[str, str]:
+    try:
+        return parse_grubenv(path.read_bytes())
+    except FileNotFoundError:
+        return {}
+
+
+def write_grubenv(path: Path, env: dict[str, str], remount=be.remount_rw_private) -> list[str]:
+    """Atomically replace the environment block, following a symlinked grubenv to its target."""
+    target = Path(os.path.realpath(path))
+    notes = []
+    size = ENVBLK_SIZE
+    if target.exists():
+        size = max(ENVBLK_SIZE, target.stat().st_size)
+    note = be.ensure_writable(target.parent, remount)
+    if note:
+        notes.append(note)
+    data = render_grubenv(env, size)
+    fd, tmp = tempfile.mkstemp(prefix=".grubenv.tgos-", dir=str(target.parent))
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, target)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+        raise
+    dfd = os.open(str(target.parent), os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(dfd)
+    finally:
+        os.close(dfd)
+    return notes
+
+
+# --------------------------------------------------------------------------------------------------------------
+# Mode detection
+# --------------------------------------------------------------------------------------------------------------
+def mode_from_cmdline(cmdline: str) -> str:
+    """'protected' | 'general' | 'unmarked' - the LAST tgos.mode= wins, like the kernel's parameter parsing."""
+    mode = None
+    for tok in be.split_options(cmdline):
+        key, sep, val = tok.partition("=")
+        if key == be.MODE_KEY and sep:
+            mode = val
+    return mode if mode in ("protected", "general") else "unmarked"
+
+
+def _read_cmdline(path: Path) -> str:
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return ""
+
+
+def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path = Path("/proc/cmdline"),
+           running_root: Path = Path("/")) -> dict:
+    cmdline = _read_cmdline(cmdline_path)
+    entries = be.status(boot, sysroot, running_root)
+    errors = list(entries.get("errors", []))
+    env_path = grubenv_path(boot)
+    root_only = bool(entries.get("root_only"))
+    try:
+        env = {} if root_only else read_grubenv(env_path)
+    except PermissionError:
+        env, root_only = {}, True
+    except (ModeError, OSError) as exc:
+        env, errors = {}, errors + [f"{env_path}: {exc}"]
+    nxt = env.get("next_entry", "")
+    general_ids = [g["id"] for g in entries["general_entries"]]
+    default = entries["default_entries"][0] if entries["default_entries"] else None
+    if root_only:
+        next_boot = {"mode": "unknown", "entry": "?",
+                     "note": "the boot menu settings are readable by root only here: run `sudo tgos mode status`"}
+    elif nxt.startswith(be.ENTRY_ID_PREFIX):
+        next_boot = {"mode": "general" if nxt in general_ids else "protected",
+                     "entry": nxt if nxt in general_ids else "default",
+                     "note": "" if nxt in general_ids else f"next_entry={nxt} does not exist; GRUB falls back to the default entry"}
+    elif nxt:
+        next_boot = {"mode": "unknown", "entry": nxt, "note": "next_entry set by something other than TGOS"}
+    else:
+        dmode = default.get("tgos_mode") if default else None
+        next_boot = {"mode": dmode if dmode in ("protected", "general") else "unmarked", "entry": "default",
+                     "note": "" if dmode == "protected" else
+                     "the default boot entry does not carry tgos.mode=protected (protected parameters missing?)"}
+    return {
+        "current_mode": mode_from_cmdline(cmdline),
+        "kernel_cmdline": cmdline,
+        "next_boot": next_boot,
+        "next_entry": nxt or None,
+        "default_entry": default,
+        "general_entries": entries["general_entries"],
+        "general_entries_up_to_date": entries["up_to_date"],
+        "root_only": root_only,
+        "grubenv": str(env_path),
+        "switch": {"polkit_action": POLKIT_ACTION,
+                   "general": f"pkexec {PKEXEC_HELPER} general [--reboot]",
+                   "protected": f"pkexec {PKEXEC_HELPER} protected [--reboot]"},
+        "errors": errors,
+    }
+
+
+# --------------------------------------------------------------------------------------------------------------
+# Switching
+# --------------------------------------------------------------------------------------------------------------
+def select(target: str, boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, remount=be.remount_rw_private) -> dict:
+    """Make the NEXT boot use `target` ('general' = one-shot tgos-general-0, 'protected' = default entry)."""
+    notes: list[str] = []
+    env_path = grubenv_path(boot)
+    env = read_grubenv(env_path)
+    if target == "general":
+        res = be.regenerate(boot, sysroot, remount=remount)
+        notes += res.notes
+        if res.changed:
+            notes.append("General mode entries were missing or stale and have been regenerated")
+        target_id = f"{be.ENTRY_ID_PREFIX}0"            # the default deployment's General entry (bootentries ids)
+        entry = next((g for g in res.general if g["id"] == target_id), None)
+        if entry is None:
+            default = res.deployments[0] if res.deployments else {}
+            why = default.get("no_general_entry_reason") or "it has no General entry"
+            raise ModeError(
+                f"no General mode entry for the default deployment ({default.get('title') or 'unknown'}): {why}. "
+                + ("General mode is offered only while a TGOS deployment is the default: make one the default first "
+                   "(e.g. `sudo bootc rollback` back to TGOS), then select General mode."
+                   if default.get("tgos_deployment") is False else ""))
+        if env.get("next_entry") != target_id:
+            env["next_entry"] = target_id
+            notes += write_grubenv(env_path, env, remount)
+        notes.append(f"next boot (once): {target_id} = {entry['title']}")
+    elif target == "protected":
+        if "next_entry" in env:
+            del env["next_entry"]
+            notes += write_grubenv(env_path, env, remount)
+            notes.append("pending one-shot selection cleared")
+        st = be.status(boot, sysroot)
+        default = st["default_entries"][0] if st["default_entries"] else None
+        if not default or default.get("tgos_mode") != "protected":
+            notes.append("WARNING: the default boot entry does not carry tgos.mode=protected; "
+                         "Protected Gaming Mode parameters may be missing from this deployment")
+        else:
+            notes.append(f"next boot: default entry = {default['title']} (Protected Gaming Mode)")
+    else:
+        raise ModeError(f"unknown mode {target!r}")
+    return {"selected": target, "notes": notes}
+
+
+def undo_general(boot: Path, before: str | None, remount=be.remount_rw_private) -> str:
+    """The restart after `tgos mode general --reboot` was refused (logind obeys shutdown locks even for root, e.g. while fwupd writes firmware). Without
+    this the selection stayed armed, and an ordinary restart days later went to General mode without a visible reason (honest-machines review TLO-3)."""
+    env_path = grubenv_path(boot)
+    try:
+        env = read_grubenv(env_path)
+        if before is None:
+            env.pop("next_entry", None)
+        else:
+            env["next_entry"] = before
+        write_grubenv(env_path, env, remount)
+    except (ModeError, be.BootEntriesError, OSError, subprocess.CalledProcessError) as exc:
+        return f"General mode stays selected for the next start, because the selection could not be undone ({exc}); cancel it with: sudo tgos mode protected"
+    if (before or "").startswith(be.ENTRY_ID_PREFIX):
+        return "General mode was already selected before and stays selected for the next start; cancel it with: sudo tgos mode protected"
+    return "the selection of General mode was undone, nothing is changed"
+
+
+def boot_sync(boot: Path = be.BOOT, cmdline_path: Path = Path("/proc/cmdline"), remount=be.remount_rw_private) -> list[str]:
+    """At boot: if this boot is a General boot and next_entry still names a TGOS General entry, GRUB could not
+    clear it (save_env fails on some /boot filesystems); clear it so the selection really is one-shot."""
+    if mode_from_cmdline(_read_cmdline(cmdline_path)) != "general":
+        return []
+    env_path = grubenv_path(boot)
+    env = read_grubenv(env_path)
+    if env.get("next_entry", "").startswith(be.ENTRY_ID_PREFIX):
+        del env["next_entry"]
+        return write_grubenv(env_path, env, remount) + ["cleared one-shot next_entry that GRUB did not clear"]
+    return []
+
+
+# --------------------------------------------------------------------------------------------------------------
+# CLI (`tgos mode ...` and the pkexec helper /usr/libexec/tgos/tgos-mode)
+# --------------------------------------------------------------------------------------------------------------
+def add_arguments(p: argparse.ArgumentParser) -> None:
+    p.add_argument("action", nargs="?", default="status", choices=["status", "protected", "general"])
+    p.add_argument("--reboot", action="store_true", help="reboot immediately after selecting")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--boot", default=str(be.BOOT), help=argparse.SUPPRESS)
+    p.add_argument("--sysroot", default=str(be.SYSROOT), help=argparse.SUPPRESS)
+    p.add_argument("--boot-sync", action="store_true",
+                   help="(used by tgos-bootentries.service) clear a one-shot selection GRUB could not clear")
+
+
+def cli_main(args) -> int:
+    boot, sysroot = Path(args.boot), Path(args.sysroot)
+    try:
+        if args.boot_sync:
+            if os.geteuid() != 0:
+                print("error: --boot-sync must run as root", file=sys.stderr)
+                return 2
+            for n in boot_sync(boot):
+                print(n)
+            return 0
+        if args.action == "status":
+            st = status(boot, sysroot)
+            if args.json:
+                print(json.dumps(st, indent=2))
+            else:
+                print(f"Current boot: {st['current_mode']}")
+                nb = st["next_boot"]
+                print("Next boot:    " + (nb["note"] if st.get("root_only") else
+                                          f"{nb['mode']} ({nb['entry']})" + (f" - {nb['note']}" if nb["note"] else "")))
+                for g in st["general_entries"]:
+                    print(f"  available: {g['id']}: {g['title']}")
+                if not st.get("root_only") and not st["general_entries_up_to_date"]:
+                    print("  General mode entries are missing or stale (run: tgos bootentries regenerate)")
+                for e in st["errors"]:
+                    if not (st.get("root_only") and "readable by root only" in e):
+                        print(f"error: {e}", file=sys.stderr)
+            return 0
+        if os.geteuid() != 0:
+            print(f"error: switching modes requires root; run: pkexec {PKEXEC_HELPER} {args.action}"
+                  + (" --reboot" if args.reboot else ""), file=sys.stderr)
+            return 2
+        before = read_grubenv(grubenv_path(boot)).get("next_entry") if args.reboot and args.action == "general" else None
+        out = select(args.action, boot, sysroot)
+        if args.json:
+            print(json.dumps(out, indent=2))
+        else:
+            for n in out["notes"]:
+                print(n)
+        if args.reboot:
+            try:
+                subprocess.run(["systemctl", "reboot"], check=True)
+            except (OSError, subprocess.CalledProcessError) as exc:
+                after = undo_general(boot, before) if args.action == "general" else "General mode is not selected: the next start uses the default boot entry"
+                print(f"error: the restart was refused, probably because another program blocks it (systemd-inhibit --list shows which one); {after} ({exc})",
+                      file=sys.stderr)
+                return 1
+        return 0
+    except (ModeError, be.BootEntriesError, OSError, subprocess.CalledProcessError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="tgos-mode", description="Select Protected Gaming Mode or General (developer) mode")
+    add_arguments(p)
+    return cli_main(p.parse_args(argv))
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())

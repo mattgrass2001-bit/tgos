@@ -1,0 +1,16 @@
+
+(process:3761): Gdk-WARNING **: 14:41:30.453: Cannot get portal org.freedesktop.portal.Settings version: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not activate remote peer 'org.freedesktop.portal.Desktop': startup job failed
+
+(tgos-dashboard:3761): Gdk-WARNING **: 14:41:30.481: Cannot get portal org.freedesktop.host.portal.Registry version: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not activate remote peer 'org.freedesktop.portal.Desktop': startup job failed
+
+(tgos-dashboard:3761): Gdk-WARNING **: 14:41:30.482: Cannot get portal org.freedesktop.portal.Inhibit version: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not activate remote peer 'org.freedesktop.portal.Desktop': startup job failed
+[dashboard] running: systemctl start --no-ask-password tgos-status.service
+[dashboard] exit 0: systemctl start --no-ask-password tgos-status.service
+[dashboard] refresh: ok: Platform status re-measured by tgos-status.service.
+{"pages": {"overview": {"window": true, "full": true, "full_size": [1280, 1450]}, "checks": {"window": true, "full": true, "full_size": [1280, 2087]}, "games": {"window": true, "full": true, "full_size": [1280, 2487]}, "attestation": {"window": true, "full": true, "full_size": [1280, 2283]}}, "size": [1280, 900], "gtk": "4.24.2", "adw": "1.10.0", "renderer": "CairoRenderer", "display": "GdkWaylandDisplay"}
+
+(process:3849): Gdk-WARNING **: 14:41:36.022: Cannot get portal org.freedesktop.portal.Settings version: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not activate remote peer 'org.freedesktop.portal.Desktop': startup job failed
+
+(tgos-dashboard:3849): Gdk-WARNING **: 14:41:36.036: Cannot get portal org.freedesktop.host.portal.Registry version: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not activate remote peer 'org.freedesktop.portal.Desktop': startup job failed
+
+(tgos-dashboard:3849): Gdk-WARNING **: 14:41:36.037: Cannot get portal org.freedesktop.portal.Inhibit version: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not activate remote peer 'org.freedesktop.portal.Desktop': startup job failed

@@ -1,0 +1,30 @@
+[20:11:08Z] distro=fedora repo=https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os package=shim-x64.x86_64
+[20:11:08Z] fresh directory: /srv/tgos-lab/keys-src/fedora/shim-x64-20261202T201108Z-638048
+[20:11:08Z] trusted key file: /usr/share/distribution-gpg-keys/fedora/RPM-GPG-KEY-fedora-45-primary (sha256=846912c73a910dab32da8ef0c0d68cb89d11ff514f598d2d1dd96d04d58b2425)
+    fingerprint: 4F50A6114CD5C6976A7F1179655A4B02F577861E
+    uid: Fedora (45) <fedora-45-primary@fedoraproject.org>
+[20:11:08Z] GET https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/repodata/repomd.xml
+[20:11:08Z]     -> repomd.xml sha256=b773d5b26da503ff3512dd90059216904a980ae046e77ec3cb6e65aec62a5802 size=5966
+[20:11:09Z] repository publishes no repomd.xml.asc: index integrity rests on HTTPS; the package itself is verified by its RPM signature below
+[20:11:09Z] GET https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/repodata/ac48b5bd2c3127d576c86b5756921d4ad02fabb33f2f9c5da89d683231b8f774-primary.xml.zst
+[20:11:09Z]     -> ac48b5bd2c3127d576c86b5756921d4ad02fabb33f2f9c5da89d683231b8f774-primary.xml.zst sha256=ac48b5bd2c3127d576c86b5756921d4ad02fabb33f2f9c5da89d683231b8f774 size=16188209
+[20:11:09Z]     sha256 OK for ac48b5bd2c3127d576c86b5756921d4ad02fabb33f2f9c5da89d683231b8f774-primary.xml.zst (ac48b5bd2c3127d576c86b5756921d4ad02fabb33f2f9c5da89d683231b8f774)
+    index: 0:16.1-7 x86_64 Packages/s/shim-x64-16.1-7.x86_64.rpm sha256 04b7132d6316bff71427120b6aba85eb4490b2621ccb2f2559bd321ccb25f028 497743
+[20:11:12Z] GET https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/Packages/s/shim-x64-16.1-7.x86_64.rpm
+[20:11:12Z]     -> shim-x64-16.1-7.x86_64.rpm sha256=04b7132d6316bff71427120b6aba85eb4490b2621ccb2f2559bd321ccb25f028 size=497743
+[20:11:12Z]     sha256 OK for shim-x64-16.1-7.x86_64.rpm (04b7132d6316bff71427120b6aba85eb4490b2621ccb2f2559bd321ccb25f028)
+    rpmkeys: /srv/tgos-lab/keys-src/fedora/shim-x64-20261202T201108Z-638048/shim-x64-16.1-7.x86_64.rpm:
+    rpmkeys:     Header OpenPGP V4 RSA/SHA256 signature, key fingerprint: 4f50a6114cd5c6976a7f1179655a4b02f577861e: OK
+    rpmkeys:     Header SHA256 digest: OK
+    rpmkeys:     Payload SHA256 digest: OK
+[20:11:12Z] package: shim-x64 0:16.1-7 (x86_64) RPM signature OK
+    rpm: shim-x64-16.1-7.x86_64 buildtime=Tue 31 Mar 2026 01:18:17 PM CDT vendor=Fedora Project packager=Fedora Project sourcerpm=shim-16.1-7.src.rpm
+[20:11:12Z] unpacked into /srv/tgos-lab/keys-src/fedora/shim-x64-20261202T201108Z-638048/root:
+    ./etc/dnf/protected.d/shim.conf 38
+    ./usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI 1036008
+    ./usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi 119288
+    ./usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV 110
+    ./usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi 874360
+    ./usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi 1036008
+    ./usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi 1036008
+RESULT_DIR=/srv/tgos-lab/keys-src/fedora/shim-x64-20261202T201108Z-638048

@@ -1,0 +1,156 @@
+{
+ "boot": {
+  "mode": "general",
+  "mode_marker": null,
+  "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root"
+ },
+ "hardware_class": "VIRTUAL",
+ "versions": {
+  "wine": "wine-11.21 (Staging)",
+  "rpms": [
+   "mesa-vulkan-drivers 26.2.8-1.fc45",
+   "mingw64-gcc 16.2.1-3.fc45",
+   "mingw64-vkd3d 1.19-2.fc45",
+   "vulkan-loader 1.4.350.0-2.fc45",
+   "wine-core 11.21-1.fc45",
+   "wine-dxvk 2.7.1-7.fc45",
+   "wine-dxvk-dxgi 2.7.1-7.fc45"
+  ],
+  "d3d9.dll": null,
+  "d3d11.dll": null,
+  "dxgi.dll": null,
+  "d3d12.dll": null
+ },
+ "build": {
+  "d3d9_tri": "/home/tgos/.cache/tgos-bench/dx/bin/d3d9_tri.exe",
+  "d3d10_tri": "/home/tgos/.cache/tgos-bench/dx/bin/d3d10_tri.exe",
+  "d3d11_tri": "/home/tgos/.cache/tgos-bench/dx/bin/d3d11_tri.exe",
+  "d3d12_tri": "/home/tgos/.cache/tgos-bench/dx/bin/d3d12_tri.exe",
+  "xproc_mem": "/home/tgos/.cache/tgos-bench/dx/bin/xproc_mem.exe",
+  "log": "x86_64-w64-mingw32-gcc (GCC) 16.2.1 20261029 (Fedora MinGW 16.2.1-3.fc45)\nbuilt d3d9_tri.exe (353538 bytes, sha256 5cd524e6f97e0ae1)\nbuilt d3d10_tri.exe (362866 bytes, sha256 74b2b34266d4dc88)\nbuilt d3d11_tri.exe (382850 bytes, sha256 de9793236a45e5b5)\nbuilt d3d12_tri.exe (372180 bytes, sha256 c7873d47872c49bf)\nbuilt xproc_mem.exe (300724 bytes, sha256 9878292604efba87)\n",
+  "rc": 0,
+  "compiler": [
+   "x86_64-w64-mingw32-gcc (GCC) 16.2.1 20261029 (Fedora MinGW 16.2.1-3.fc45)"
+  ]
+ },
+ "configs": {
+  "system": {
+   "d3d9_tri": {
+    "rc": 0,
+    "seconds": 4.652,
+    "result": {
+     "api": "d3d9",
+     "result": "pass",
+     "stage": "done",
+     "hr": "0x00000000",
+     "adapter": "NVIDIA GeForce GTX 470",
+     "vendor_device": "10de:06cd",
+     "pixel_in": "ff0000ff",
+     "pixel_out": "0000ffff",
+     "present_hr": "0x00000000"
+    },
+    "impl": {},
+    "stderr_tail": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\nMESA-EGL: warning: egl: failed to create dri2 screen\nMESA-EGL: warning: egl: failed to create dri2 screen\nMESA-EGL: warning: failed to open /dev/dri/card1: Permission denied\nMESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\nMESA-EGL: warning: egl: failed to create dri2 screen\nMESA-EGL: warning: egl: failed to create dri2 screen\nMESA-EGL: warning: failed to open /dev/dri/card1: Permission denied",
+    "stdout_tail": "TGOS-DX {\"api\":\"d3d9\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"adapter\":\"NVIDIA GeForce GTX 470\",\"vendor_device\":\"10de:06cd\",\"pixel_in\":\"ff0000ff\",\"pixel_out\":\"0000ffff\",\"present_hr\":\"0x00000000\"}",
+    "status": "pass"
+   },
+   "d3d10_tri": {
+    "rc": 124,
+    "seconds": 180.111,
+    "result": null,
+    "impl": {
+     "dxvk": "2.7.1"
+    },
+    "stderr_tail": "info:  OpenVR: Failed to locate module\ninfo:    OpenXR\ninfo:  Enabled instance extensions:\ninfo:    VK_EXT_surface_maintenance1\ninfo:    VK_KHR_get_surface_capabilities2\ninfo:    VK_KHR_surface\ninfo:    VK_KHR_win32_surface\ninfo:  Found device: llvmpipe (LLVM 23.1.5, 256 bits) (llvmpipe 26.2.8)\nwine: Call from 00006FFFFFC2760A to unimplemented function dxgi.dll.DXGID3D10CreateDevice, aborting\nwine: Unimplemented function dxgi.dll.DXGID3D10CreateDevice called at address 00006FFFFFC2760A (thread 0024), starting debugger...\n\n[timeout after 180s]",
+    "stdout_tail": "WineDbg attached to pid 0020",
+    "status": "fail"
+   },
+   "d3d11_tri": {
+    "rc": 0,
+    "seconds": 0.121,
+    "result": {
+     "api": "d3d11",
+     "result": "pass",
+     "stage": "done",
+     "hr": "0x00000000",
+     "feature_level": "0xb100",
+     "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)",
+     "vendor_device": "10005:0000",
+     "pixel_in": "ff0000ff",
+     "pixel_out": "0000ffff"
+    },
+    "impl": {
+     "dxvk": "2.7.1"
+    },
+    "stderr_tail": "info:    Uniform buffer       : 16\ninfo:    Storage buffer       : 16\ninfo:    Uniform texel buffer : 64\ninfo:    Storage texel buffer : 64\ninfo:    Sampled image        : 64\ninfo:    Storage image        : 64\ninfo:  Memory type mask for sparse resources: 0x1\ninfo:  Memory type mask for buffer resources: 0x1, usage: 0x219ff\ninfo:  Creating sampler descriptor heap (64 kB)\ninfo:  DXVK: Graphics pipeline libraries supported\ninfo:  Creating resource descriptor heap (8192 kB)\ninfo:  DXVK: Using 4 compiler threads",
+    "stdout_tail": "TGOS-DX {\"api\":\"d3d11\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"feature_level\":\"0xb100\",\"adapter\":\"llvmpipe (LLVM 23.1.5, 256 bits)\",\"vendor_device\":\"10005:0000\",\"pixel_in\":\"ff0000ff\",\"pixel_out\":\"0000ffff\"}",
+    "status": "pass"
+   },
+   "d3d12_tri": {
+    "rc": 1,
+    "seconds": 0.084,
+    "result": {
+     "api": "d3d12",
+     "result": "fail",
+     "stage": "D3D12CreateDevice",
+     "hr": "0x80004002"
+    },
+    "impl": {
+     "dxvk": "2.7.1"
+    },
+    "stderr_tail": "info:    OpenVR\ninfo:  OpenVR: could not open registry key, status 2\ninfo:  OpenVR: Failed to locate module\ninfo:    OpenXR\ninfo:  Enabled instance extensions:\ninfo:    VK_EXT_surface_maintenance1\ninfo:    VK_KHR_get_surface_capabilities2\ninfo:    VK_KHR_surface\ninfo:    VK_KHR_win32_surface\ninfo:  Found device: llvmpipe (LLVM 23.1.5, 256 bits) (llvmpipe 26.2.8)\nwarn:  DxgiAdapter::QueryInterface: Unknown interface query\nwarn:  17399d75-964e-4c03-99f8-9d4fd196dd62",
+    "stdout_tail": "TGOS-DX {\"api\":\"d3d12\",\"result\":\"fail\",\"stage\":\"D3D12CreateDevice\",\"hr\":\"0x80004002\"}",
+    "status": "fail"
+   }
+  }
+ },
+ "prefix": {
+  "ok": true,
+  "seconds": 44.6,
+  "rc": 0,
+  "error": null
+ },
+ "xproc_mem": {
+  "rc": 0,
+  "seconds": 0.527,
+  "result": {
+   "api": "xproc",
+   "result": "pass",
+   "stage": "done",
+   "hr": "0x00000000",
+   "win32_error": "0"
+  },
+  "impl": {},
+  "stderr_tail": "",
+  "stdout_tail": "TGOS-DX {\"api\":\"xproc\",\"result\":\"pass\",\"stage\":\"done\",\"hr\":\"0x00000000\",\"win32_error\":\"0\"}",
+  "status": "pass"
+ },
+ "summary": {
+  "system/d3d9_tri": {
+   "status": "pass",
+   "impl": {},
+   "adapter": "NVIDIA GeForce GTX 470"
+  },
+  "system/d3d10_tri": {
+   "status": "fail",
+   "impl": {
+    "dxvk": "2.7.1"
+   },
+   "adapter": null
+  },
+  "system/d3d11_tri": {
+   "status": "pass",
+   "impl": {
+    "dxvk": "2.7.1"
+   },
+   "adapter": "llvmpipe (LLVM 23.1.5, 256 bits)"
+  },
+  "system/d3d12_tri": {
+   "status": "fail",
+   "impl": {
+    "dxvk": "2.7.1"
+   },
+   "adapter": null
+  }
+ }
+}

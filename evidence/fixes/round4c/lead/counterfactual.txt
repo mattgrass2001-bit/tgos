@@ -1,0 +1,19 @@
+# tests/test_param_effects.py on the tree before the lead patch (/srv/tgos-lab/snap/pre-r4c-lead-20261208/src = round 4c's final state)
+        'DMAR: No free IRQ vectors', 'DMAR: Initialization failed' - 0 IOMMU groups although the line requests translation."""
+        'DMAR: No free IRQ vectors', 'DMAR: Initialization failed' - 0 IOMMU groups although the line requests translation."""
+FAILED tests/test_param_effects.py::test_earlyprintk_at_a_memory_address_counts[earlyprintk=xmmio32,0x10000000]
+FAILED tests/test_param_effects.py::test_earlyprintk_at_a_memory_address_counts[earlyprintk=.mmio32,0x10000000,nocfg,keep]
+FAILED tests/test_param_effects.py::test_earlyprintk_at_a_memory_address_counts[earlyprintk=keepmmio32,0x10000000]
+FAILED tests/test_param_effects.py::test_earlyprintk_at_a_memory_address_counts[earlyprintk=x=mmio320x10000000]
+FAILED tests/test_param_effects.py::test_earlyprintk_at_a_memory_address_counts[earlyprintk=keep:mmio320x10000000]
+FAILED tests/test_param_effects.py::test_earlyprintk_at_a_memory_address_counts[earlyprintk=pciserial,force,0:1f.3,115200]
+FAILED tests/test_param_effects.py::test_earlyprintk_at_a_memory_address_counts[earlyprintk=vga,pciserialforce,0:2.0]
+FAILED tests/test_param_effects.py::test_trace_buffer_at_a_memory_address_counts[trace_instance=x@0x10000000:1M]
+FAILED tests/test_param_effects.py::test_trace_buffer_at_a_memory_address_counts[trace_instance=boot_map^traceoff@0x284500000:12M]
+FAILED tests/test_param_effects.py::test_trace_buffer_at_a_memory_address_counts[trace_instance=x@4096M:1M,sched:sched_switch]
+FAILED tests/test_param_effects.py::test_efifb_at_a_memory_address_counts[video=efifb:base:0x10000000]
+FAILED tests/test_param_effects.py::test_efifb_at_a_memory_address_counts[video=efifb:nowc,base:0x10000000,width:800]
+FAILED tests/test_param_effects.py::test_every_word_that_lost_a_protection_is_rejected_or_explained
+FAILED tests/test_param_effects.py::test_nolapic_keeps_the_iommu_from_starting[nolapic]
+FAILED tests/test_param_effects.py::test_nolapic_keeps_the_iommu_from_starting[nolapic=1]
+15 failed, 27 passed in 0.81s

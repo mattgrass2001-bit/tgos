@@ -1,0 +1,7 @@
+# 2026-12-02T19:38:57-06:00 lab clock; bench-fc45 (VIRTUAL, llvmpipe); Wine 11.21 + Fedora DXVK 2.7.1; Xvfb
+## A: Wine defaults (XRandR on)
+wine: Unhandled division by zero at address 00006FFFFA9EEAF9 (thread 0024), starting debugger...
+rc=148
+## B: UseXRandR=N, UseXVidMode=N
+TGOS-DX {"api":"d3d11","result":"pass","stage":"done","hr":"0x00000000","feature_level":"0xb100","adapter":"llvmpipe (LLVM 23.1.5, 256 bits)","vendor_device":"10005:0000","pixel_in":"ff0000ff","pixel_out":"0000ffff","present_frames":"300","present_mean_ms":"4.172"}
+rc=0

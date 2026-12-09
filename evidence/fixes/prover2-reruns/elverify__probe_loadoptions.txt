@@ -1,0 +1,7 @@
+# re-run of review/elverify/probe_loadoptions.py  against the current tree (2026-12-03T22:18:08Z)
+
+fc45-uki: PCR 9 events: [(51, 'EV_EVENT_TAG', '0x8f3b22ed'), (52, 'EV_EVENT_TAG', '0x8f3b22ec')]
+  LoadOptions event #51 sha256=c04c9361506c028a.. reproduced by: [('/proc/cmdline', 'plain/utf-16-le+NUL')]
+
+fc45-generic: PCR 9 events: [(38, 'EV_IPL', '(hd0,gpt2)/EFI/fedora/grub.cfg'), (39, 'EV_IPL', '(hd0,gpt2)/EFI/fedora/grub.cfg'), (43, 'EV_IPL', '(hd0,gpt3)/boot/grub2/grub.cfg'), (47, 'EV_IPL', '(hd0,gpt3)/boot/grub2/grubenv'), (53, 'EV_IPL', '(hd0,gpt3)512+1'), (79, 'EV_IPL', '(hd0,gpt3)/boot/loader/entries//76d2522b4551408c80'), (102, 'EV_IPL', '(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64'), (106, 'EV_IPL', '(hd0,gpt3)/boot/initramfs-7.2.11-300.fc45.x86_64.i')]
+# exit code: 0

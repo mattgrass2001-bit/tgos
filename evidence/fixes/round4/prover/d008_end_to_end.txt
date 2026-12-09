@@ -1,0 +1,95 @@
+# 2026-12-04T15:31:50Z prover d008_end_to_end.py on the CURRENT tree (checks.py 88366638a038de8e, collectors.py edc64e6ff00eabdc)
+# checks.py /mnt/c/Users/user/Claude Code/Trusted Gaming Linux/src/tgos/policy/checks.py
+== 1. verdict set (one definition)
+  checks.VERDICT_CHECKS = ('TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6', 'PM-2')  (== Epic 12 + K-6 + PM-2: True)
+  dashboard/model.py: module attribute VERDICT_CHECKS = ('TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6', 'PM-2'); equal to checks.VERDICT_CHECKS: True; derived from policy_checks.VERDICT_CHECKS: True; own literal copy (EAC_V2_CHECKS/VERDICT_CHECKS = ("TPM-1", ...)) in model.py: False
+  empty check list -> not_met, not_evaluated=['TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6', 'PM-2']
+  note: Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+== 2. LOCAL tgos status --json on fake 0.1.2 roots + the GENUINE tgos-dev-protected measured boot
+  [OK ] L0 honest 0.1.2 protected boot                                 verdict=met_on_virtual_tpm  failing=[] unverified=[] PM-2=pass/runtime
+  [OK ] L1 holder recorded at the drop, exited since (plymouthd gone)  verdict=met_on_virtual_tpm  failing=[] unverified=[] PM-2=pass/runtime
+  [OK ] L2 child-userns process with full caps (sandbox)               verdict=met_on_virtual_tpm  failing=[] unverified=[] PM-2=pass/runtime
+  [OK ] L3 systemctl mask (/etc link to /dev/null), lock absent        verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001fff
+  [OK ] L4 /etc mask of the sysctl unit only (empty file)              verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): tgos-protected-sysctl.service is masked (/etc/systemd/system/tgos-protected-sysctl.service (empty file)).
+  [OK ] L5 runtime mask (/run/systemd/system)                          verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): tgos-protected-hardening.service is masked (/run/systemd/system/tgos-protected-hardening.service -> /dev/null).
+  [OK ] L6 generator.early mask (systemd.mask= after the fact)         verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): tgos-protected-hardening.service is masked (/run/systemd/generator.early/tgos-protected-hardening.service -> /dev/null).
+  [OK ] L7 hardening file missing                                      verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started).
+  [OK ] L8 hardening file from another boot                            verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json is from another boot (boot_id 11111111-2222-4333-8444-555555555555; this boot 6f1c2d3e-0000-4000-8000-0123456789ab).
+  [OK ] L9 hardening file without boot_id (0.1.1 writer)               verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json carries no boot_id: it was written by an older tgos (before 0.1.2) and cannot be tied to this boot.
+  [OK ] L10 hardening result degraded                                  verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json reports result 'degraded': something failed.
+  [OK ] L11 hardening says lock not active                             verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json does not report the IOMMU domain type lock active.
+  [OK ] L12 PID 1 CapBnd still has CAP_SYS_RAWIO                       verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain type; 1 live process(es) in the initial user namespace can still use CAP
+  [OK ] L13 usermodehelper/bset still has CAP_SYS_RAWIO                verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): the kernel's usermode-helper bounding set still contains CAP_SYS_RAWIO (4294967295	511).
+  [OK ] L14 live pre-drop holder still running (plymouthd)             verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): 1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 400:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started bef
+  [OK ] L15 live holder via CapInh only (not in bounding set)          verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): 1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 410:odd - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability).
+  [OK ] L16 thread of a normal process holds it (CapBnd)               verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): 1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 900:steam - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)
+  [OK ] L17 holder whose user ns cannot be read (fail closed)          verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): 1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 420:mystery - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capabilit
+  [OK ] L18 /proc/1/ns/user unreadable                                 verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): not collected: the live CAP_SYS_RAWIO holders (scan failed: cannot read /proc/1/ns/user: [Errno 2] No such file or directory: '/tmp/tmper07ktfj/L18/proc/1/ns/user').
+  [OK ] L19 measured ptrace_scope drifted 1 -> 0 (ujust reisub)        verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): sysctl.kernel.yama.ptrace_scope: measured 1, running 0 - changed after boot (e.g. `systemctl restart systemd-sysctl` re-applies sysctl.d over it).
+        K-9 warn: ptrace_scope=0 (0 lets any same-user process attach to any other). Running values (runtime): ptrace_scope=0, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0
+  [OK ] L20 measured sysctl drifted to a STRICTER value (1 -> 2)       verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): sysctl.kernel.yama.ptrace_scope: measured 1, running 2 - changed after boot (e.g. `systemctl restart systemd-sysctl` re-applies sysctl.d over it).
+  [OK ] L21 dmesg_restrict lowered                                     verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): sysctl.kernel.dmesg_restrict: measured 1, running 0 - changed after boot (e.g. `systemctl restart systemd-sysctl` re-applies sysctl.d over it).
+        K-9 warn: dmesg_restrict=0 (kernel log open to unprivileged users). Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=0, dev.tty.ldisc_autoload=0. Changed
+  [OK ] L22 sysctl result file missing                                 verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-sysctl.json is missing: tgos-protected-sysctl.service did not run on this boot (masked, removed or never started).
+  [OK ] L23 sysctl result error                                        verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-sysctl.json reports result 'error': write failed.
+  [OK ] L24 running /proc/cmdline not protected (facts not collected)  verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/runtime
+        PM-2: The runtime enforcement facts were not collected on this protected boot (the collector gathers them when /proc/cmdline carries tgos.mode=protected; does the running kernel's command line differ from the measured one?).
+  [OK ] L25 ldisc_autoload=1 (K-9 only; informational)                 verdict=met_on_virtual_tpm  failing=[] unverified=[] PM-2=pass/runtime
+        K-9 warn: dev.tty.ldisc_autoload=1 (unprivileged users can make the kernel load TTY line-discipline modules; Protected Gaming Mode sets 0 at boot). Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_
+
+== 3. REMOTE: the real Verifier on the genuine vectors (SimTPM signs the genuine PCRs)
+  [OK ] tgos-dev-protected: R0 0.1.1 agent: nothing reported           verdict=met_on_virtual_tpm  failing=[] unverified=[] PM-2=n/a/attester-reported
+        PM-2: Protected Gaming Mode runtime enforcement not reported; cannot be proven remotely (an agent older than tgos 0.1.2, or not a TGOS agent). What a remote verifier could learn is attester-reported in any case: it never sees an /etc mask itself.
+  [OK ] tgos-dev-protected: R1 0.1.2 agent, honest facts               verdict=met_on_virtual_tpm  failing=[] unverified=[] PM-2=pass/attester-reported
+  [OK ] tgos-dev-protected: R2 0.1.2 agent reports the /etc mask       verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/attester-reported
+        PM-2: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every proce
+  [OK ] tgos-dev-protected: R3 0.1.2 agent reports sysctl drift        verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/attester-reported
+        PM-2: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): sysctl.kernel.yama.ptrace_scope: measured 1, running 0 - changed after boot (e.g. `systemctl restart systemd-sysctl` re-applies sysctl.d over it). Attester-reported facts can only add a failure: a remote verifier cannot see the running syst
+  [OK ] tgos-dev-protected: R4 protected_enforcement is a list (junk)  verdict=not_met             failing=[] unverified=['PM-2'] PM-2=unknown/attester-reported
+        PM-2: The attester's Protected Gaming Mode enforcement report is not an object: nothing can be read from it.
+  [OK ] tgos-dev-protected: R5 protected_enforcement is a string (junk) verdict=not_met             failing=[] unverified=['PM-2'] PM-2=unknown/attester-reported
+        PM-2: The attester's Protected Gaming Mode enforcement report is not an object: nothing can be read from it.
+  [OK ] tgos-dev-protected: R6 report without units/pid1_capbnd (incomplete) verdict=not_met             failing=[] unverified=['PM-2'] PM-2=unknown/attester-reported
+        PM-2: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): not reported: PID 1's capability bounding set; not reported: the state of tgos-protected-hardening.service; not reported: the state of tgos-protected-sysctl.service.
+  [OK ] tgos-dev-protected: R7 empty object                            verdict=not_met             failing=['PM-2'] unverified=[] PM-2=fail/attester-reported
+        PM-2: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); /run/tgos/protected-sysctl.json is missing: tgos-protected-sysctl.service did not run on this boot 
+  [OK ] fc45-generic: non-protected boot, failing PM-2 report changes nothing: not_met ['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] / with report not_met ['K-2', 'K-3', 'K-4', 'IO-1']; PM-2 n/a/n/a
+  [OK ] fc45-uki: non-protected boot, failing PM-2 report changes nothing: not_met ['MB-2', 'K-1', 'K-2', 'K-3', 'K-4'] unverified=['K-5', 'IO-1', 'K-6'] / with report not_met ['MB-2', 'K-1', 'K-2', 'K-3', 'K-4']; PM-2 n/a/n/a
+  [OK ] tgos-dev-general: non-protected boot, failing PM-2 report changes nothing: not_met ['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] / with report not_met ['K-2', 'K-3', 'K-4', 'IO-1']; PM-2 n/a/n/a
+  [OK ] fc45-mokmanager: non-protected boot, failing PM-2 report changes nothing: not_met ['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] / with report not_met ['K-2', 'K-3', 'K-4', 'IO-1']; PM-2 n/a/n/a
+
+== 4. attester-shaped junk in protected_enforcement (must give a result, never an exception)
+  [BAD] holder pid is a list (unhashable)                -> EXCEPTION TypeError: cannot use 'tuple' as a set element (unhashable type: 'list') (at checks.py:393 recorded = {(h.get("pid"), h.get("starttime")) for h in (hf.get("rawio_holders") if isinstance(hf, dict) and); over HTTP the handler maps TypeError/ValueError/KeyError to 400, others to 500
+  [BAD] holder starttime is a dict                       -> EXCEPTION TypeError: cannot use 'tuple' as a set element (unhashable type: 'dict') (at checks.py:393 recorded = {(h.get("pid"), h.get("starttime")) for h in (hf.get("rawio_holders") if isinstance(hf, dict) and); over HTTP the handler maps TypeError/ValueError/KeyError to 400, others to 500
+  [OK ] recorded holder pid is a dict, live list empty   -> met_on_virtual_tpm PM-2 pass: Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWI
+  [OK ] units entries are lists                          -> not_met PM-2 unknown: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): not reported: the state of tgo
+  [OK ] mask_files contains objects                      -> not_met PM-2 fail: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): tgos-protected-hardening.servi
+  [OK ] pid1_capbnd is a huge string                     -> not_met PM-2 fail: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): PID 1's capability bounding se
+  [OK ] usermodehelper_bset is a huge decimal            -> not_met PM-2 unknown: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): not reported: the kernel's use
+  [OK ] rawio_holders_total is a float                   -> not_met PM-2 fail: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): 1 live process(es) in the init
+  [OK ] boot_id is a number                              -> not_met PM-2 unknown: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): not reported: this boot's boot
+  [OK ] sysctl_values has list values                    -> met_on_virtual_tpm PM-2 pass: Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWI
+
+SUMMARY: part1 True, part2 (local) True, part3 (remote) True, part4 (junk) False

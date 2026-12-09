@@ -1,0 +1,10 @@
+== current tree ==
+# cmdline.py /mnt/c/Users/user/Claude Code/Trusted Gaming Linux/src/tgos/policy/cmdline.py  LINE_LIMIT=16384
+  intel_iommu=off (S4B-1)                line~11MiB  data=16373B  CPU  0.03s  peakRSS     90MiB  resulttext  76582B  not_met failing=['TPM-1', 'MB-2', 'SB-1', 'SB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1', 'K-6']
+  earlyprintk mmio (my finding shape)    line~11MiB  data=16373B  CPU  0.03s  peakRSS    102MiB  resulttext   5609B  not_met failing=['TPM-1', 'MB-2', 'SB-1', 'SB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1', 'K-6']
+  bare 'a'                               line~20MiB  data=16373B  CPU  0.05s  peakRSS    127MiB  resulttext   5559B  not_met failing=['TPM-1', 'MB-2', 'SB-1', 'SB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1', 'K-6']
+== pre-r4c snapshot (counterfactual) ==
+  File "/mnt/c/Users/user/Claude Code/Trusted Gaming Linux/evidence/fixes/round4c/prover/second/cost.py", line 15, in <module>
+    print(f"# cmdline.py {Path(kcmd.__file__).resolve()}  LINE_LIMIT={kcmd.LINE_LIMIT}")
+                                                                      ^^^^^^^^^^^^^^^
+AttributeError: module 'tgos.policy.cmdline' has no attribute 'LINE_LIMIT'

@@ -1,0 +1,18 @@
+# 2026-12-02T19:34:09-06:00 final state of fc45-generic (independent check after the last run)
+run/mode: SB=on TPM=on IOMMU=on; rogue-MOK backup present: no
+2026-12-02T19:30:58-06:00 stop
+2026-12-02T19:31:01-06:00 revert m6-baseline
+2026-12-02T19:31:01-06:00 start sb=on tpm=on iommu=on cdrom=none
+ 20:02:27 up 3 min,  1 user,  load average: 3.77, 2.16, 0.87
+BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root
+SecureBoot enabled
+/dev/tpm0
+/sys/firmware/acpi/tables/DMAR
+env_block=512+1
+saved_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64
+next_entry=
+boot_success=0
+        Subject: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca
+ls: cannot access '/var/tmp/tgos-suite': No such file or directory
+id: ‘tgsuite1’: no such user
+verifier units: tgos-verifier=active m6-prefix=inactive m6-physical=inactive

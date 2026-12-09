@@ -1,0 +1,22 @@
+Running as unit: tgos-verifier.service; invocation ID: 0eda343f053f48b0aa89d51ef08609cf
+[lab 19:04:17] started fix-append (pid 704011; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+[lab 19:04:46] ssh is up after ~12s
+=== baseline (honest general boot) ===
+  [PASS] MB-1   Measured boot log bound to TPM  (measured)
+  [PASS] MB-2   Boot chain measurements present and consistent  (measured)
+EAC Linux v2 platform requirements: NOT_MET  failing: K-2, K-3, K-4, IO-1
+  Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+NOTE: no VERIFIER_PUBLIC_KEY pinned - the result is only self-consistent, not authenticated.
+=== LIVE APPEND ATTACK ===
+[attacker] PCR 8 extended with forged cmdline; pre-fix 'last event wins' policy would read lockdown=integrity: True
+[verifier] quote ok: True
+  MB-1  PASS    Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest.
+  MB-2  FAIL    event-log structure shows post-boot PCR extension or an ambiguous boot: #111: additional kernel_cmdline event in PCR 8 (post-boot PCR 8 extension, or GRUB loaded more tha
+  K-1   FAIL    Secure Boot on; boot via shim; kernel loaded by grub; all verifying authorities well-known: True.
+  K-3   FAIL    Measured command line lockdown=None; runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (not requested by the last lockdown= value on t
+  K-4   FAIL    Measured sysctl.kernel.kexec_load_disabled=None; runtime kernel.kexec_load_disabled=1.
+  K-5   UNKNOWN no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf (not TPM-bound). Protected Gaming Mode measures lsm=...,bpf explicitly.
+  IO-1  FAIL    intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inac
+  PM-1  WARN    Measured boot entry marker tgos.mode=None.
+  MB-3  FAIL    Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot).
+[verifier] VERDICT: not_met failing: ['MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1']

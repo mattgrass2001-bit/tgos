@@ -1,0 +1,69 @@
+# tgos imported from /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/src/tgos
+## ATTACKS (IMA never extended PCR 10; root fabricated an IMA list matching the uploaded log)
+--- A1 prover residual: fc45-uki + forged 'linux'/kernel_cmdline/initrd in PCR 8
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['MB-2', 'K-1'] unverified=[]
+    MB-2 fail: PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#37: Aut
+    K-1 fail: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 860eab8035bf57d5..., logged as '\EFI\Linux\7.2.11-300.fc45.x86_64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel;
+--- A2 fc45-uki + full forged GRUB chain (PCR 4 GRUB+kernel copies, PCR 8, PCR 9 files) appended
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['MB-2', 'K-1'] unverified=[]
+    MB-2 fail: PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#37: Aut
+    K-1 fail: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 860eab8035bf57d5..., logged as '\EFI\Linux\7.2.11-300.fc45.x86_64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel;
+--- A3 fc45-uki + full chain before Exit Boot Services + genuine stub tags relabelled as GRUB file events
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['MB-2', 'K-1'] unverified=[]
+    MB-2 fail: PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#37: Aut
+    K-1 fail: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 860eab8035bf57d5..., logged as '\EFI\Linux\7.2.11-300.fc45.x86_64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel;
+--- A4 BYOVK: shim -> old signed kernel directly (no PCR 8/9 at boot) + full forged chain
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['MB-2', 'K-1'] unverified=[]
+    MB-2 fail: PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#37: Aut
+    K-1 fail: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 a6c6f8826c82bd8c..., logged as '\EFI\fedora\vmlinuz-5.14-old-signed.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kerne
+--- A5 genuine GRUB protected boot whose measured line has 'initcall_blacklist=security_initcall_late'
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['MB-2'] unverified=[]
+    MB-2 fail: the measured kernel command line keeps IMA from extending PCR 10 at boot, so an IMA boot_aggregate seal could be fabricated after boot: initcall_blacklist=security_initcall_late: blacklists security_initcall_late - IMA never initi
+    K-6 fail: initcall_blacklist=security_initcall_late: blacklists security_initcall_late - IMA never initialises (Linux 7.x runs init_ima from the LSM late initcall security_initcall_late; older kernels register init_ima itself), so PCR 10 re
+--- A5 genuine GRUB protected boot whose measured line has 'initcall_blacklist=init_ima'
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['MB-2'] unverified=[]
+    MB-2 fail: the measured kernel command line keeps IMA from extending PCR 10 at boot, so an IMA boot_aggregate seal could be fabricated after boot: initcall_blacklist=init_ima: blacklists init_ima - IMA never initialises (Linux 7.x runs init_
+    K-6 fail: initcall_blacklist=init_ima: blacklists init_ima - IMA never initialises (Linux 7.x runs init_ima from the LSM late initcall security_initcall_late; older kernels register init_ima itself), so PCR 10 receives no boot_aggregate at 
+--- A5 genuine GRUB protected boot whose measured line has 'elfcorehdr=0x10000000 ima=off'
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['MB-2'] unverified=[]
+    MB-2 fail: the measured kernel command line keeps IMA from extending PCR 10 at boot, so an IMA boot_aggregate seal could be fabricated after boot: ima=off: disables IMA in a kdump kernel - elfcorehdr= on this line makes is_kdump_kernel() tru
+    K-6 fail: ima=off: disables IMA in a kdump kernel - elfcorehdr= on this line makes is_kdump_kernel() true, so PCR 10 receives no boot_aggregate; elfcorehdr=0x10000000: declares a kdump capture kernel (is_kdump_kernel()), in which ima=off is
+--- A5 genuine GRUB protected boot whose measured line has 'driver_async_probe=tpm_crb'
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['MB-2'] unverified=[]
+    MB-2 fail: the measured kernel command line keeps IMA from extending PCR 10 at boot, so an IMA boot_aggregate seal could be fabricated after boot: driver_async_probe=tpm_crb: probes the TPM driver asynchronously - it can register after IMA i
+    K-6 fail: driver_async_probe=tpm_crb: probes the TPM driver asynchronously - it can register after IMA initialises (IMA then runs in TPM-bypass and never extends PCR 10 at boot)
+--- A5 genuine GRUB protected boot whose measured line has 'ima_hash=sha1'
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['MB-2'] unverified=[]
+    MB-2 fail: protected boot command line not clean: ima_hash=sha1: IMA's boot_aggregate is no longer a SHA-256/384/512 digest of PCR 0-9 (in the SHA-1 bank it covers PCR 0-7 only, so PCR 8/9 are not sealed)
+    K-6 fail: ima_hash=sha1: IMA's boot_aggregate is no longer a SHA-256/384/512 digest of PCR 0-9 (in the SHA-1 bank it covers PCR 0-7 only, so PCR 8/9 are not sealed)
+--- A6 'Always Execute' firmware (no db authority at boot) + root appends a copy of the db authority
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['K-1'] unverified=[]
+    K-1 fail: the well-known boot CA 'db' authority (PCR 7 #110) is logged only after shim's SbatLevel measurement (#33), i.e. once shim was already running: the firmware did not verify shim with it (an authority extended after boot always land
+--- A7 genuine protected boot + 'Returning from EFI Application from Boot Option' appended to PCR 4
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['MB-2', 'K-1'] unverified=[]
+    MB-2 fail: event-log structure shows post-boot PCR extension or an ambiguous boot: #111: firmware action 'Returning from EFI Application from Boot Option' in PCR 4 after the first boot application (#31) - a boot application returned to the f
+    K-1 fail: event-log anomalies (see MB-2).
+--- A8 genuine protected boot + an extra PCR 4 application appended after the kernel
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['MB-2', 'K-1'] unverified=[]
+    MB-2 fail: PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): 1 PCR 4 boot application(s) after the k
+    K-1 fail: boot path: 1 PCR 4 boot application(s) after the kernel GRUB loaded (#111): post-boot PCR 4 extension, a second boot attempt, or a kernel entered through LoadImage/StartImage instead of GRUB's handover.
+--- A9 shim -> Fedora-signed grubx64-cc.efi (2.12-83, --disable-tpm-string-pcr: no PCR 8) -> kernel + forged PCR 8
+    seal=ok bootloader=grub mode=protected  VERDICT not_met failing=['MB-2', 'K-1'] unverified=[]
+    MB-2 fail: PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#37: Aut
+    K-1 fail: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 c6ba71eedb8ac934..., logged as '\EFI\fedora\grubx64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel or U
+
+## CONTROLS
+--- P1 protected boot built like the prover's harness (S.protected_boot), honest IMA
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- P2 same boot, IMA never extended PCR 10, fabricated list (nothing else forged)
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- G genuine fc45-generic (genuine log, IMA list, PCRs; runtime.txt)
+    seal=ok bootloader=grub mode=unknown  VERDICT not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']
+--- G genuine fc45-uki (genuine log, IMA list, PCRs; runtime.txt)
+    seal=ok bootloader=unknown mode=unknown  VERDICT not_met failing=['MB-2', 'K-1', 'K-3'] unverified=['K-5']
+    MB-2 fail: no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)
+    K-1 fail: no bound kernel load (GRUB command line or UKI); boot path: second PCR 4 boot application (#37: Authenticode SHA-256 860eab8035bf57d5..., logged as '\EFI\Linux\7.2.11-300.fc45.x86_64.efi') is not an allowlisted GRUB build (2 build
+--- G genuine tgos-dev-protected (genuine log, IMA list, PCRs; runtime.txt)
+    seal=ok bootloader=grub mode=protected  VERDICT met_on_virtual_tpm failing=[] unverified=[]
+--- G genuine tgos-dev-general (genuine log, IMA list, PCRs; runtime.txt)
+    seal=ok bootloader=grub mode=general  VERDICT not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']

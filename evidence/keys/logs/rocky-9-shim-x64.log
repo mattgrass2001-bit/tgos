@@ -1,0 +1,34 @@
+[20:14:07Z] distro=rocky repo=https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os package=shim-x64.x86_64
+[20:14:07Z] fresh directory: /srv/tgos-lab/keys-src/rocky/shim-x64-20261202T201407Z-643354
+[20:14:07Z] trusted key file: /usr/share/distribution-gpg-keys/rocky/RPM-GPG-KEY-Rocky-9 (sha256=3a66e521e7a4abac9768d889c7cd60a8250f59512b275cf576c8a10ff34624c1)
+    fingerprint: 21CB256AE16FC54C6E652949702D426D350D275D
+    uid: Rocky Enterprise Software Foundation - Release key 2022 <releng@rockylinux.org>
+[20:14:07Z] GET https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/repodata/repomd.xml
+[20:14:07Z]     -> repomd.xml sha256=ef2f5296b0776e5c3d3114d3ba0caf92018c174c32c8dc8c008d8f3e9d3b06a5 size=4438
+[20:14:08Z] GET https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/repodata/repomd.xml.asc
+    gpgv: gpgv: Signature made Wed 02 Dec 2026 12:06:55 AM CST
+    gpgv: gpgv:                using RSA key 21CB256AE16FC54C6E652949702D426D350D275D
+    gpgv: gpgv: Good signature from "Rocky Enterprise Software Foundation - Release key 2022 <releng@rockylinux.org>"
+[20:14:08Z] GET https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/repodata/e0b2c6279edc8dd2f0c9b68f78ab2ec9f2c7e378a02110e0234b60b1d9d4fd86-primary.xml.gz
+[20:14:08Z]     -> e0b2c6279edc8dd2f0c9b68f78ab2ec9f2c7e378a02110e0234b60b1d9d4fd86-primary.xml.gz sha256=e0b2c6279edc8dd2f0c9b68f78ab2ec9f2c7e378a02110e0234b60b1d9d4fd86 size=5186461
+[20:14:08Z]     sha256 OK for e0b2c6279edc8dd2f0c9b68f78ab2ec9f2c7e378a02110e0234b60b1d9d4fd86-primary.xml.gz (e0b2c6279edc8dd2f0c9b68f78ab2ec9f2c7e378a02110e0234b60b1d9d4fd86)
+    index: 0:16.1-2.el9 x86_64 Packages/s/shim-x64-16.1-2.el9.x86_64.rpm sha256 9c30b368dbfb8c73c4c38b61e6a9e11e51eb74094c9953d4dfecf8133e562b2b 506254
+[20:14:08Z] GET https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/Packages/s/shim-x64-16.1-2.el9.x86_64.rpm
+[20:14:08Z]     -> shim-x64-16.1-2.el9.x86_64.rpm sha256=9c30b368dbfb8c73c4c38b61e6a9e11e51eb74094c9953d4dfecf8133e562b2b size=506254
+[20:14:08Z]     sha256 OK for shim-x64-16.1-2.el9.x86_64.rpm (9c30b368dbfb8c73c4c38b61e6a9e11e51eb74094c9953d4dfecf8133e562b2b)
+    rpmkeys: /srv/tgos-lab/keys-src/rocky/shim-x64-20261202T201407Z-643354/shim-x64-16.1-2.el9.x86_64.rpm:
+    rpmkeys:     Header OpenPGP V4 RSA/SHA256 signature, key fingerprint: 21cb256ae16fc54c6e652949702d426d350d275d: OK
+    rpmkeys:     Header SHA256 digest: OK
+    rpmkeys:     Payload SHA256 digest: OK
+[20:14:08Z] package: shim-x64 0:16.1-2.el9 (x86_64) RPM signature OK
+    rpm: shim-x64-16.1-2.el9.x86_64 buildtime=Sun 24 May 2026 05:17:14 AM CDT vendor=Rocky Enterprise Software Foundation packager=Release Engineering <releng@rockylinux.org> sourcerpm=shim-16.1-2.el9.src.rpm
+[20:14:08Z] unpacked into /srv/tgos-lab/keys-src/rocky/shim-x64-20261202T201407Z-643354/root:
+    ./boot/efi/EFI/BOOT/BOOTX64.EFI 1045176
+    ./boot/efi/EFI/BOOT/fbx64.efi 119816
+    ./boot/efi/EFI/rocky/BOOTX64.CSV 104
+    ./boot/efi/EFI/rocky/mmx64.efi 879008
+    ./boot/efi/EFI/rocky/shim.efi 1045176
+    ./boot/efi/EFI/rocky/shimx64.efi 1045176
+    ./boot/efi/EFI/rocky/shimx64-rocky.efi 1028312
+    ./etc/dnf/protected.d/shim.conf 38
+RESULT_DIR=/srv/tgos-lab/keys-src/rocky/shim-x64-20261202T201407Z-643354

@@ -1,0 +1,20 @@
+################ 2026-12-08T04:17:56Z current tree, PROTECTED line: cmdline.py 1bc2448f9870, checks.py b518486be169, service.py a92adc3fb6a1; TPM emulator version 0.10.2
+[    1.3 s] honest attester alone: HTTP 200 in 0.00 s, body 122,474 bytes; EK chain ok=True, trust=virtual (VIRTUAL TPM), quote ok=True, verdict not_met
+[    1.3 s] attacker (NO TPM: software keys; both bodies prepared in 0.0 s): 40,000 x 'intel_iommu=off' on the measured line of tgos-dev-protected; event log 1.27 MiB, evidence body 1.70 MiB; EK chain ok=False (['no trusted issuer found for CN=tgos test EK CA (virtual)'])
+[    1.3 s] attacker, session e73f35b7: sent, socket closed after 0.00 s
+[    1.3 s] attacker, session dfef4045: sent, socket closed after 0.00 s
+[   63.7 s] honest attempt 1: HTTP 503 after 60.1 s: verifier busy appraising other evidence; retry later (the session stays open until it expires)
+[  124.1 s] honest attempt 2: HTTP 503 after 60.1 s: verifier busy appraising other evidence; retry later (the session stays open until it expires)
+[  184.6 s] honest attempt 3: HTTP 503 after 60.2 s: verifier busy appraising other evidence; retry later (the session stays open until it expires)
+[  245.0 s] honest attempt 4: HTTP 503 after 60.1 s: verifier busy appraising other evidence; retry later (the session stays open until it expires)
+[  305.5 s] honest attempt 5: HTTP 503 after 60.2 s: verifier busy appraising other evidence; retry later (the session stays open until it expires)
+[  365.8 s] honest attempt 6: HTTP 503 after 60.1 s: verifier busy appraising other evidence; retry later (the session stays open until it expires)
+[  393.6 s] honest attempt 7: HTTP 200 after 27.5 s
+[  393.6 s] honest attester served again 392.4 s after the attacker sent its two bodies
+[  393.6 s] /healthz meanwhile: 366 requests, all 200: True, slowest 0.21 s
+[  393.6 s] attacker's bodies in the audit log: session dfef4045: appraised 392 s after it was sent, trust untrusted, verdict not_met
+[  393.7 s] its signed result: quote ok=False, 5.8 MiB on disk
+# client exit 0; verifier CPU used: 393.2 s, peak RSS 125 MiB
+[verifier] listening on http://198.18.0.1:8094  (DEVELOPMENT verifier; key APu1p5wfM/CwUaAw…; max 16 concurrent connections, 8 per client address; max 1024 open sessions, 64 per client address; qualifiedSigner check: enforce)
+[verifier] 198.18.0.2 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 198.18.0.2 "POST /v1/sessions/328cf6dd6a5e32da8ae5b0c32250a803/evidence HTTP/1.1" 200 -

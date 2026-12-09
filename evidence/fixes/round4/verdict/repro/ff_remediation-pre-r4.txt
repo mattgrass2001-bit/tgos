@@ -1,0 +1,27 @@
+# 2026-12-04T14:45:47Z src=/srv/tgos-lab/snap/pre-r4-20261203/src sha256(checks.py)=8f19607b1d91062a
+tgos imported from /srv/tgos-lab/snap/pre-r4-20261203/src/tgos (checks.py 8f19607b1d91, measured.py 4a9c331d3e5c)
+=== P1: verdict not_met
+  MB-2 remediation: 'Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering.'
+  MB-2 detail (first 300): "event-log structure shows post-boot PCR extension or an ambiguous boot: #21: firmware action 'Calling EFI Application from Boot Option' in PCR 4 after the first boot application (#20) - a boot application returned to the firmware and another boot attempt followed (or PCR 4 was extended after boot): "
+  K-1 remediation: "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a firmware boot entry is not accepted."
+  K-1 detail (first 300): "unknown first-stage boot application (PCR 4 #20: Authenticode SHA-256 930deaf55c08327b..., logged as 'Fv(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)') - not a Microsoft-signed shim build in the reference allowlist (16 builds); it ran before the allowlisted Fedo"
+=== P5: verdict not_met
+  MB-2 remediation: 'Boot through shim + GRUB or systemd-boot with TPM measurements enabled; do not use a boot loader that skips measurements.'
+  MB-2 detail (first 300): "PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#37: Authenticode SHA-256 53a2e1d5bd1cd3d7..., logged as '\\EFI\\fedora\\mmx64.ef"
+  K-1 remediation: "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a firmware boot entry is not accepted."
+  K-1 detail (first 300): "boot path: second PCR 4 boot application (#37: Authenticode SHA-256 53a2e1d5bd1cd3d7..., logged as '\\EFI\\fedora\\mmx64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel or UKI that shim started directly (UEFI boot entry with LoadOptions, GRUB sk"
+=== S4: verdict not_met
+  IO-1 remediation: "Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1)."
+  IO-1 detail (first 300): "[measured] the firmware measured 'DMA Protection Disabled' into PCR 7 (#9): VT-d/AMD-Vi or its DMA protection is disabled or lowered in firmware on this boot."
+=== G1: verdict not_met
+  MB-2 remediation: 'Boot through shim + GRUB or systemd-boot with TPM measurements enabled; do not use a boot loader that skips measurements.'
+  MB-2 detail (first 300): "PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#37: Authenticode SHA-256 537c811dceb1c34d..., logged as '\\EFI\\fedora\\grubx64."
+  K-1 remediation: "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a firmware boot entry is not accepted."
+  K-1 detail (first 300): "boot path: second PCR 4 boot application (#37: Authenticode SHA-256 537c811dceb1c34d..., logged as '\\EFI\\fedora\\grubx64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel or UKI that shim started directly (UEFI boot entry with LoadOptions, GRUB "
+=== K1: verdict not_met
+  MB-2 remediation: 'Boot through shim + GRUB or systemd-boot with TPM measurements enabled; do not use a boot loader that skips measurements.'
+  MB-2 detail (first 300): 'protected boot command line not clean: initcall_blacklist=acpi_cpufreq_init: the protected entry never blacklists initcalls (a blacklisted initcall can keep a security subsystem or the TPM driver from initialising)'
+=== K2: verdict not_met
+  MB-2 remediation: 'Boot through shim + GRUB or systemd-boot with TPM measurements enabled; do not use a boot loader that skips measurements.'
+  MB-2 detail (first 300): 'protected boot command line not clean: initcall_blacklist=simpledrm_platform_driver_init: the protected entry never blacklists initcalls (a blacklisted initcall can keep a security subsystem or the TPM driver from initialising)'
+# exit 0

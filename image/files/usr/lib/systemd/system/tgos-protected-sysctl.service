@@ -1,0 +1,39 @@
+[Unit]
+Description=TGOS Protected Gaming Mode: re-apply the measured sysctl.* kernel parameters after sysctl.d
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Only the protected entry carries tgos.mode=protected (measured in PCR 8). General mode keeps the distribution's
+# sysctl.d values (e.g. Bazzite's ptrace_scope=0).
+ConditionKernelCommandLine=tgos.mode=protected
+DefaultDependencies=no
+After=systemd-sysctl.service
+# Restarting systemd-sysctl re-applies sysctl.d (Bazzite's `ujust reisub enable|disable` does it). PartOf=
+# propagates that restart to this unit (systemd.unit(5)), and After= runs it after systemd-sysctl again, so the
+# measured values are restored. On a General boot this unit never started (condition), and a systemd-sysctl restart
+# does not start it (both observed with systemd 262, evidence/fixes/round4/image/live/). The script also leaves the
+# measured values in /run/sysctl.d/99-tgos-protected.conf, which systemd-sysctl, `sysctl --system` and tuned read
+# themselves.
+PartOf=systemd-sysctl.service
+Before=sysinit.target shutdown.target systemd-user-sessions.service
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos/tgos-protected-sysctl
+# /run/tgos for the result file, /run/sysctl.d for the drop-in: systemd creates them if needed (labelled as the
+# SELinux file contexts say: system_conf_t for /run/sysctl.d, the type systemd-sysctl reads) and makes them the only
+# writable places below /run for this unit (ProtectSystem=strict). Preserve: never removed when the unit stops or
+# restarts.
+RuntimeDirectory=tgos sysctl.d
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+# Writes /proc/sys (so no ProtectKernelTunables=, which would make it read-only) and the two directories above.
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+# Raising kernel.yama.ptrace_scope needs CAP_SYS_PTRACE; the other measured sysctls need CAP_SYS_ADMIN.
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_PTRACE

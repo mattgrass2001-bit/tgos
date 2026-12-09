@@ -1,0 +1,8 @@
+# mine: src/tgos/verifier/service.py 72b306ea5af2f0fd
+# mine: src/tgos/cli.py ee5a87b615da869b
+# mine: packaging/dashboard/tgos-status.service b3b75b48ce03d98b
+# mine: packaging/dashboard/README.md 62c52bca7cf6a6f7
+# mine: lab/verifier-start.sh 16b69c14e144e183
+# mine: tests/test_round4b_protocol.py 5b355e88d8d892b7
+# mine: tests/test_dashboard_packaging.py 6dfcb01af333ed49
+# private tree /srv/tgos-lab/r4b-protocol/tree = /srv/tgos-lab/snap/pre-r4b-20261204 + the files above (2026-12-08T00:43:44Z)

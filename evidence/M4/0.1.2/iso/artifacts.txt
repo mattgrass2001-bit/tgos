@@ -1,0 +1,11 @@
+# 2026-12-08T08:48:38Z lab/image-iso.sh: quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332, payload localhost/tgos:0.1.2 (id 8890e558e20e3ddbdcd5ce08beff16729fa88959739abb44631302af3482345e, version 45.20261125-tgos.0.1.2)
+iso-interactive  /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.2-x86_64-installer.iso
+  sha256 74e5ea663307bb3c5e631e78febf2239c66f0e01b3517eddc1a6d0c73ae88c7a
+  size   6191589376 bytes (5.8G)
+  image  localhost/tgos:0.1.2 (id 8890e558e20e3ddbdcd5ce08beff16729fa88959739abb44631302af3482345e)
+  built  2026-12-08T08:52:47Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+iso-unattended   /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.2-x86_64-LAB-unattended.iso
+  sha256 95f5dfa5e0223c4d0d0a29e37cd81b13ad4df1dbeb46bcb73adad46911e23934
+  size   6191593472 bytes (5.8G)
+  image  localhost/tgos:0.1.2 (id 8890e558e20e3ddbdcd5ce08beff16729fa88959739abb44631302af3482345e)
+  built  2026-12-08T08:57:08Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332

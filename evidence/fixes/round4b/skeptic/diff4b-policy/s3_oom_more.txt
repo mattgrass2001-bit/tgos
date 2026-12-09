@@ -1,0 +1,24 @@
+### 2026-12-08T04:17:25Z pre-round-4b, TWO uploads at the same time: cmdline.py 00153efcf24a service.py 905b9d375047
+Restart=on-failure NRestarts=0 MemoryMax=2147483648 MemorySwapMax=0 
+attacker: EK chain ok=False ['no trusted issuer found for CN=tgos test EK CA (virtual)']; 2 evidence bodies at the same time of 29.4 MiB (limit 32), measured line 11.0 MiB
+  upload 1: 200 after 22.9 s: not_met
+  upload 2: 200 after 22.8 s: not_met
+  another client's open session afterwards: 400 {'error': '{"error": "malformed evidence: unsupported evidence format None (session left open)"}'}
+ActiveState=active NRestarts=0 MemoryPeak=2147483648 
+### 2026-12-08T04:17:53Z current, one upload, 8 MiB line: cmdline.py 1bc2448f9870 service.py a92adc3fb6a1
+Restart=on-failure NRestarts=0 MemoryMax=2147483648 MemorySwapMax=0 
+attacker: EK chain ok=False ['no trusted issuer found for CN=tgos test EK CA (virtual)']; 1 evidence body of 21.4 MiB (limit 32), measured line 8.0 MiB
+  upload 1: 200 after 17.0 s: not_met
+  another client's open session afterwards: 400 {'error': '{"error": "malformed evidence: unsupported evidence format None (session left open)"}'}
+ActiveState=active NRestarts=0 MemoryPeak=1839194112 
+### 2026-12-08T04:18:15Z current, two uploads, 5 MiB line each: cmdline.py 1bc2448f9870 service.py a92adc3fb6a1
+Restart=on-failure NRestarts=0 MemoryMax=2147483648 MemorySwapMax=0 
+attacker: EK chain ok=False ['no trusted issuer found for CN=tgos test EK CA (virtual)']; 2 evidence bodies at the same time of 13.4 MiB (limit 32), measured line 5.0 MiB
+  upload 1: connection lost after 18.9 s: {'error': 'RemoteDisconnected'}
+  upload 2: connection lost after 18.9 s: {'error': 'RemoteDisconnected'}
+  another client's open session afterwards: 400 {'error': '{"error": "unknown, expired or already used session"}'}
+ActiveState=active NRestarts=1 MemoryPeak=20922368 
+tgos-verifier-sk4bp.service: The kernel OOM killer killed some processes in this unit.
+tgos-verifier-sk4bp.service: Main process exited, code=killed, status=9/KILL
+tgos-verifier-sk4bp.service: Failed with result 'oom-kill'.
+tgos-verifier-sk4bp.service: Scheduled restart job, restart counter is at 1.

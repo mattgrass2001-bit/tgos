@@ -1,0 +1,47 @@
+# 2026-12-04T15:52:16Z Python 3.15.2; tests/test_image_runtime.py sha256 b75b26f8d5e8de33
+
+## 1. shared tree before the suite: /srv/tgos-lab/repo/image/files/usr/libexec/tgos/__pycache__ absent
+## 2. the task's exact command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/
+........................................................................ [ 93%]
+.............................................................            [100%]
+924 passed, 1 skipped in 56.90s
+   after the suite: /srv/tgos-lab/repo/image/files/usr/libexec/tgos/__pycache__ absent
+
+## 3. who can write it? loaders of the script anywhere in the delivered tree (src tests image lab tools packaging bench)
+   tests/test_bootpath_anchor.py:48:    spec = importlib.util.spec_from_file_location("refvalues_tool_r3", ROOT / "tools" / "refvalues.py")
+   tests/test_bootpath_r4.py:179:    spec = importlib.util.spec_from_file_location("refvalues_tool_r4", ROOT / "tools" / "refvalues.py")
+   tests/test_boot_path.py:47:_spec = importlib.util.spec_from_file_location("refvalues_tool", ROOT / "tools" / "refvalues.py")
+   tests/test_image_runtime.py:49:        loader = importlib.machinery.SourceFileLoader("tgos_protected_sysctl", str(SYSCTL_SCRIPT))
+   tests/test_wellknown_keys.py:25:_spec = importlib.util.spec_from_file_location("wellknown_keys_tool", ROOT / "tools" / "wellknown_keys.py")
+   tools/refvalues.py:358:    spec = importlib.util.spec_from_file_location("wellknown_keys_tool", ROOT / "tools" / "wellknown_keys.py")
+   only tests/test_image_runtime.py loads tgos-protected-sysctl, and its helper sets sys.dont_write_bytecode = True:
+   3:    saved_path, saved_flag = list(sys.path), sys.dont_write_bytecode
+   4:    sys.dont_write_bytecode = True
+   6:        loader = importlib.machinery.SourceFileLoader("tgos_protected_sysctl", str(SYSCTL_SCRIPT))
+   13:        sys.dont_write_bytecode = saved_flag
+   evidence scripts of OTHER round-4 agents that load it from the SHARED tree:
+   evidence/fixes/round4/image/r5_sysctl_path_confinement.py (mtime 2026-12-04T14:25:15Z): bytecode suppressed: yes
+   evidence/fixes/round4/review/diff-verdict/r01_measured_sysctl_downgrade.py (mtime 2026-12-04T15:07:53Z): bytecode suppressed: NO
+   evidence/fixes/round4/skeptic/diff-verdict/rerun/r01_measured_sysctl_downgrade.py (mtime 2026-12-04T15:42:13Z): bytecode suppressed: NO
+   diff-verdict r01 output written 2026-12-04T15:07:54.464Z; its loader (repo = /srv/tgos-lab/repo):
+         script = D.REPO / "image/files/usr/libexec/tgos/tgos-protected-sysctl"
+         loader = importlib.machinery.SourceFileLoader("tgos_protected_sysctl", str(script))
+         spec = importlib.util.spec_from_loader("tgos_protected_sysctl", loader)
+         mod = importlib.util.module_from_spec(spec)
+         loader.exec_module(mod)
+
+## 4. mechanism, on a PRIVATE copy of image/files (/srv/tgos-lab/skeptic-ds2-files)
+   4a. the suite's own loader (test_image_runtime.py, whole file) against the clean copy:
+       14 passed in 0.37s
+       copy's __pycache__ afterwards: absent
+   4b. r01's loader verbatim (SourceFileLoader + exec_module, bytecode NOT suppressed) against the copy:
+       loaded; sys.dont_write_bytecode=False; importlib cache path: /srv/tgos-lab/skeptic-ds2-files/usr/libexec/tgos/__pycache__/tgos-protected-sysctlcpython-315.pyc
+       copy's __pycache__ now: tgos-protected-sysctlcpython-315.pyc
+   4c. the guard test against the copy that now holds that bytecode:
+       1 failed in 0.18s
+   4d. what image/build/build.sh (lines 44/46) would install from the copy: any .pyc / __pycache__?
+       matching paths: 0
+       (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type d -print) | while read -r d; do
+       (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type f ! -name '*.pyc' -print) | while read -r f; do
+
+## 5. shared tree at the end: /srv/tgos-lab/repo/image/files/usr/libexec/tgos/__pycache__ absent

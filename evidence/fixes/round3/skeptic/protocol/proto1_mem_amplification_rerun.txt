@@ -1,0 +1,8 @@
+# skeptic re-run 2026-12-04T04:35:51Z of review/protocol/mem_amplification.py (unchanged), service.py sha256 31a781e1ebf00d04
+# service.MAX_BODY = 33554432 bytes, MAX_CONNECTIONS = 16; python 3.15.2
+# kind           body_MiB  peak_RSS_increase_MiB  amplification  (one json.loads, fresh child process)
+  ints               32.0                    109           3.4x  (list)
+  empty-lists        32.0                    719          22.5x  (list)
+  empty-dicts        32.0                    719          22.5x  (list)
+  nested-lists       32.0                   1455          45.5x  (list)
+# worst payload: nested-lists: ~1455 MiB per request; the handler admits 16 concurrent requests -> ~22.7 GiB that one unauthenticated client can make the verifier allocate at once

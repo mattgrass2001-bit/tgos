@@ -1,0 +1,242 @@
+#!/usr/bin/env bash
+# Build the TGOS OS image (milestone M4) in the lab: localhost/tgos:dev (rootful podman storage, so
+# bootc-image-builder can read it from /var/lib/containers/storage).
+#
+#   lab/image-build.sh [--tag TAG] [--build-id ID] [--no-cache] [--evidence DIR] [--evidence-only] [--repro-check]
+#                      [--base REF@sha256:DIGEST --variant desktop|nvidia-open]   (the base must be pinned by digest)
+#
+# 1. syncs the build context (image/, src/tgos, data/, packaging/) from the repo to $LAB_ROOT/build/ctx
+#    (Linux filesystem: podman build contexts on /mnt/c are slow); refuses CRLF line endings in scripts/units
+# 2. podman build --network=none (the build must not need the network) with a fixed SOURCE_DATE_EPOCH (base image
+#    creation time) and --rewrite-timestamp, so equal inputs should give an equal image digest (--repro-check
+#    rebuilds with --no-cache under a second tag and compares the image ids)
+# 3. records digest, size, labels, `bootc container lint`, the generated kargs.d file, os-release, the TGOS
+#    payload and the file-level diff against the Bazzite base under evidence/M4/
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+need podman tar sha256sum
+
+TAG=localhost/tgos:dev
+BUILD_ID="dev-$(date -u +%Y%m%d)"
+NO_CACHE=()
+EVIDENCE_ONLY=0
+REPRO=0
+EVID="$REPO/evidence/M4"
+BASE_IMAGE=ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+VARIANT=desktop
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --tag) TAG="$2"; shift 2 ;;
+    --base) BASE_IMAGE="$2"; shift 2 ;;
+    --variant) VARIANT="$2"; shift 2 ;;
+    --build-id) BUILD_ID="$2"; shift 2 ;;
+    --no-cache) NO_CACHE=(--no-cache); shift ;;
+    --evidence) EVID="$2"; shift 2 ;;
+    --evidence-only) EVIDENCE_ONLY=1; shift ;;
+    --repro-check) REPRO=1; shift ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    *) die "unknown option $1" ;;
+  esac
+done
+
+BUILD="$LAB_ROOT/build"; CTX="$BUILD/ctx"; LOGS="$BUILD/logs"
+mkdir -p "$BUILD" "$LOGS" "$EVID"
+
+# --- 1. context ---------------------------------------------------------------------------------------------------
+log "syncing build context to $CTX"
+rm -rf "$CTX"; mkdir -p "$CTX"
+parts=(image src/tgos data)
+[[ -d "$REPO/packaging" ]] && parts+=(packaging)
+tar -C "$REPO" --exclude='__pycache__' --exclude='*.pyc' --owner=0 --group=0 -cf - "${parts[@]}" | tar -C "$CTX" -xf -
+mkdir -p "$CTX/packaging"
+crlf=$(grep -rlI $'\r' "$CTX/image" "$CTX/packaging" "$CTX/src" "$CTX/data/protected-kargs.conf" 2>/dev/null || true)
+[[ -z "$crlf" ]] || die "CRLF line endings in: $crlf"
+( cd "$CTX" && find . -type f | LC_ALL=C sort | xargs sha256sum ) >"$BUILD/ctx.sha256"
+CTX_DIGEST=$(sha256sum "$BUILD/ctx.sha256" | cut -d' ' -f1)
+
+TGOS_VERSION=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$CTX/src/tgos/__init__.py")
+[[ -n "$TGOS_VERSION" ]] || die "cannot read tgos __version__"
+podman image exists "$BASE_IMAGE" || podman pull "$BASE_IMAGE"
+BAZZITE_VERSION=$(podman image inspect "$BASE_IMAGE" --format '{{ index .Labels "org.opencontainers.image.version" }}')
+IMAGE_VERSION="${BAZZITE_VERSION}-tgos.${TGOS_VERSION}"
+CREATED=$(podman image inspect "$BASE_IMAGE" --format '{{ index .Labels "org.opencontainers.image.created" }}')
+[[ "$BASE_IMAGE" == *@sha256:* ]] || die "--base must be pinned by digest (REF@sha256:...)"
+BASE_NAME=${BASE_IMAGE%@*}; BASE_DIGEST=${BASE_IMAGE#*@}
+BASE_REVISION=$(podman image inspect "$BASE_IMAGE" --format '{{ index .Labels "org.opencontainers.image.revision" }}')
+SDE=$(date -u -d "$CREATED" +%s)
+
+build() {  # build TAG LOGFILE [extra podman args]
+  local tag="$1" logf="$2"; shift 2
+  podman build "$@" --pull=never --network=none -f "$CTX/image/Containerfile" \
+    --source-date-epoch "$SDE" --rewrite-timestamp \
+    --build-arg BASE_IMAGE="$BASE_IMAGE" --build-arg TGOS_VERSION="$TGOS_VERSION" \
+    --build-arg TGOS_IMAGE_VERSION="$IMAGE_VERSION" --build-arg TGOS_BUILD_ID="$BUILD_ID" \
+    --build-arg TGOS_CTX_DIGEST="$CTX_DIGEST" \
+    --build-arg BASE_NAME="$BASE_NAME" --build-arg BASE_DIGEST="$BASE_DIGEST" --build-arg BASE_VERSION="$BAZZITE_VERSION" \
+    --build-arg BASE_REVISION="$BASE_REVISION" --build-arg TGOS_VARIANT="$VARIANT" \
+    -t "$tag" "$CTX" >"$logf" 2>&1
+}
+
+# --- 2. build -----------------------------------------------------------------------------------------------------
+if (( EVIDENCE_ONLY )); then
+  LOG=$(ls -t "$LOGS"/image-build-*.log | head -1); secs="(not rebuilt: --evidence-only; see $LOG)"
+  podman image exists "$TAG" || die "$TAG does not exist"
+else
+  LOG="$LOGS/image-build-$(date -u +%Y%m%dT%H%M%SZ).log"
+  log "building $TAG ($IMAGE_VERSION, build id $BUILD_ID, SOURCE_DATE_EPOCH=$SDE); log: $LOG"
+  start=$(date +%s)
+  set +e; build "$TAG" "$LOG" "${NO_CACHE[@]}"; rc=$?; set -e
+  secs=$(( $(date +%s) - start ))
+  if [[ $rc -ne 0 ]]; then
+    tail -60 "$LOG" | tee "$EVID/image-build-FAILED.txt"
+    die "podman build failed (rc=$rc) after ${secs}s; see $LOG"
+  fi
+  rm -f "$EVID/image-build-FAILED.txt"
+fi
+
+# --- 3. evidence ---------------------------------------------------------------------------------------------------
+set +o pipefail   # `cmd | head` below must not abort the script through SIGPIPE
+ID=$(podman image inspect "$TAG" --format '{{.Id}}')
+DIGEST=$(podman image inspect "$TAG" --format '{{.Digest}}')
+SIZE=$(podman image inspect "$TAG" --format '{{.Size}}')
+{
+  echo "# TGOS image build ($(date -u +%Y-%m-%dT%H:%M:%SZ), lab/image-build.sh)"
+  echo "tag:               $TAG"
+  echo "image id:          $ID"
+  echo "manifest digest:   $DIGEST"
+  echo "size (bytes):      $SIZE"
+  echo "build seconds:     $secs"
+  echo "base image:        $BASE_IMAGE (Bazzite $BAZZITE_VERSION, created $CREATED)"
+  echo "tgos version:      $TGOS_VERSION   image version: $IMAGE_VERSION   build id: $BUILD_ID"
+  echo "SOURCE_DATE_EPOCH: $SDE (--rewrite-timestamp)"
+  echo "context digest:    $CTX_DIGEST (sha256 of the sorted per-file sha256 list, $BUILD/ctx.sha256)"
+  echo "podman:            $(podman --version)"
+  echo; echo "## layers (newest first)"
+  podman history --format '{{.ID}} {{.Size}} {{.CreatedBy}}' "$TAG" | head -6 | cut -c1-160
+  echo; echo "## labels"
+  podman image inspect "$TAG" --format '{{range $k, $v := .Labels}}{{$k}}={{$v}}{{"\n"}}{{end}}' | sort
+  echo; echo "## build log (tail, without the per-file install trace)"
+  grep -vE '^\+ (install|ln) ' "$LOG" | tail -45 | cut -c1-400
+} >"$EVID/image-build.txt"
+
+# Evidence collected INSIDE the built image (no network; read-only inspection).
+EVS="$BUILD/evidence-in-image.sh"
+cat >"$EVS" <<'EOS'
+#!/bin/bash
+set -u
+case "$1" in
+lint)
+  echo "## bootc container lint (fresh container of the built image)"; bootc container lint; echo "lint exit code: $?" ;;
+kargs)
+  echo "## /usr/lib/bootc/kargs.d"; ls -l /usr/lib/bootc/kargs.d
+  for f in /usr/lib/bootc/kargs.d/*.toml; do echo "--- $f"; cat "$f"; done
+  echo; echo "## TOML parse of the kargs.d file (what bootc will read)"
+  python3 -I -c 'import tomllib,json; d=tomllib.load(open("/usr/lib/bootc/kargs.d/10-tgos-protected.toml","rb")); print(json.dumps(d))'
+  echo; echo "## build report (gen-kargs)"; cat /usr/share/tgos/build/kargs-report.json
+  echo; echo "## kernel"; ls /usr/lib/modules
+  grep -E "^CONFIG_(LSM|BPF_LSM|SECURITY_LOCKDOWN_LSM|SECURITY_LOCKDOWN_LSM_EARLY|LOCK_DOWN_IN_EFI_SECURE_BOOT|MODULE_SIG_FORCE|INTEL_IOMMU_DEFAULT_ON)=" /usr/lib/modules/*/config
+  echo; echo "## boot payload unchanged by the TGOS build (hash of /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot)"
+  cat /usr/share/tgos/build/boot-path-digest.txt
+  echo; echo "## compiled SELinux policy of the TGOS image (compare with the base below: TGOS adds no policy)"
+  sha256sum /etc/selinux/targeted/policy/policy.*
+  echo; echo "## rpm -V of the boot packages in the TGOS image: sha256 of the full output (compare with the base below)"
+  rpm -V kernel-core shim-x64 grub2-efi-x64 2>&1 | sha256sum ;;
+base-rpmv)
+  echo "## compiled SELinux policy of the BASE image (TGOS must not change it)"; sha256sum /etc/selinux/targeted/policy/policy.*
+  echo "## rpm -V of the boot packages in the BASE image: sha256 of the full output"
+  echo "## (same sha256 as above => TGOS changed nothing rpm can see; 'T' = mtime only and 'missing .hmac' are the same in the base)"
+  rpm -V kernel-core shim-x64 grub2-efi-x64 2>&1 | sha256sum
+  rpm -V kernel-core shim-x64 grub2-efi-x64 2>&1 | head -12 ;;
+contents)
+  echo "## /usr/lib/os-release"; cat /usr/lib/os-release
+  echo; echo "## /usr/share/tgos/image-info.json"; cat /usr/share/tgos/image-info.json
+  echo; echo "## /usr/share/ublue-os/image-info.json (Bazzite's, unchanged: Bazzite's hardware/user setup reads it)"
+  cat /usr/share/ublue-os/image-info.json; echo
+  echo; echo "## runtime dependencies"; cat /usr/share/tgos/build/runtime-deps.txt
+  echo; echo "## tgos"; tgos --version; ls -l /usr/bin/tgos /usr/libexec/tgos/
+  echo; echo "## units"; ls -l /usr/lib/systemd/system/tgos-* /usr/lib/systemd/system/*.wants/tgos-* 2>&1
+  for u in /usr/lib/systemd/system/tgos-*.service; do echo "$(systemctl is-enabled "${u##*/}" 2>&1)  ${u##*/}"; done
+  echo; echo "## systemd-analyze verify (build time; empty = no diagnostics)"; cat /usr/share/tgos/build/systemd-analyze-verify.txt
+  echo; echo "## shutdown ordering: tgos-bootentries-finalize stops AFTER the finalize units it is ordered Before="
+  grep -E "^(DefaultDependencies|Before|After|Conflicts|RequiresMountsFor|ExecStop)=" /usr/lib/systemd/system/tgos-bootentries-finalize.service
+  echo "ostree-finalize-staged.service: $(grep -hE '^(ExecStop|Conflicts|Before)=' /usr/lib/systemd/system/ostree-finalize-staged.service | tr '\n' ' ')"
+  echo "bootc-finalize-staged.service:  $(grep -hE '^(ExecStop|Conflicts|Before)=' /usr/lib/systemd/system/bootc-finalize-staged.service | tr '\n' ' ')"
+  echo; echo "## GRUB: bootupd static config sources custom.cfg after blscfg (where the General entries live)"
+  ls /usr/lib/bootupd/grub2-static/configs.d/; cat /usr/lib/bootupd/grub2-static/configs.d/41_custom.cfg
+  echo; echo "## polkit"; ls -l /usr/share/polkit-1/actions/org.tgos.*
+  grep -E "action id|allow_active|exec.path" /usr/share/polkit-1/actions/org.tgos.mode.policy
+  echo; echo "## SELinux policy store: TGOS adds no module (sha256 of the compiled policy; compare with the base below)"
+  sha256sum /etc/selinux/targeted/policy/policy.*; semodule -l | grep -ciE "tgos" | sed 's/^/modules named tgos: /'
+  echo; echo "## protected-mode hardening (CAP_SYS_RAWIO bounding-set drop) and its self-test unit"
+  grep -E "^(ConditionKernelCommandLine|DefaultDependencies|Before|ExecStart)=" /usr/lib/systemd/system/tgos-protected-hardening.service /usr/lib/systemd/system/tgos-protected-selftest.service
+  echo; echo "## packaging hooks installed (packaging/*/install.sh)"
+  ls -l /usr/share/applications/org.tgos.* /usr/bin/tgos-dashboard /usr/libexec/tgos/tgos-dashboard-helper /usr/lib/systemd/system/tgos-status.service 2>&1
+  echo; echo "## well-known keys shipped (SPKI sha256)"
+  python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.policy.wellknown import WellKnownKeys; [print(k.id, k.spki_sha256, "epic_listed" if k.epic_listed else "not-counted") for k in WellKnownKeys.load().keys]'
+  echo; echo "## tgos bootentries/mode: CLI wiring (help only; /boot is not populated inside a container image)"
+  tgos bootentries --help | head -3; tgos mode --help | head -3 ;;
+esac
+EOS
+
+podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$TAG" /ev.sh lint >"$EVID/bootc-lint.txt" 2>&1 || true
+{ podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$TAG" /ev.sh kargs || true
+  echo; podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$BASE_IMAGE" /ev.sh base-rpmv || true
+} >"$EVID/kargs-and-kernel.txt" 2>&1
+podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$TAG" /ev.sh contents >"$EVID/image-contents.txt" 2>&1 || true
+
+# File-level difference between the Bazzite base and TGOS (A = added, C = changed, D = deleted).
+{
+  echo "# podman image diff $BASE_IMAGE $TAG ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+  echo "# Directories whose metadata changed are listed as C. Nothing under /usr/lib/modules, /usr/lib/efi,"
+  echo "# /usr/lib/bootupd or /boot may appear (kernel, shim, GRUB untouched)."
+  podman image diff "$BASE_IMAGE" "$TAG" | LC_ALL=C sort -k2
+} >"$EVID/image-diff-vs-bazzite.txt" 2>&1
+bad=$(grep -E '^[ACD] /(usr/lib/modules|usr/lib/efi|usr/lib/bootupd|usr/lib/ostree-boot|boot)/' "$EVID/image-diff-vs-bazzite.txt" || true)
+[[ -z "$bad" ]] || log "WARNING: boot payload paths differ from the base: $bad"
+
+# Boot-path reference values (round 3, K-1/MB-2): the verifier accepts only shim and GRUB builds whose Authenticode
+# digests are in data/reference/{shim,grub}-allowlist.json. An image whose payload is not listed would fail K-1 on
+# every installation, so the build fails here instead (add new builds with tools/refvalues.py add-package/add-grub).
+REF=$(mktemp -d "$BUILD/refcheck.XXXXXX")
+cid=$(podman create --pull=never "$TAG" /bin/true)
+podman cp "$cid:/usr/lib/efi" "$REF/efi" >/dev/null; podman rm "$cid" >/dev/null
+{
+  echo "# boot-path reference check ($(date -u +%Y-%m-%dT%H:%M:%SZ)): Authenticode of the image's EFI payload vs data/reference"
+  missing=0
+  while IFS= read -r f; do
+    a=$(python3 -I "$REPO/tools/refvalues.py" authenticode "$f" | cut -d' ' -f1)
+    case "${f##*/}" in
+      shimx64.efi) list=shim-allowlist.json ;;
+      grubx64.efi) list=grub-allowlist.json ;;
+      *) continue ;;
+    esac
+    if grep -q "\"$a\"" "$REPO/data/reference/$list"; then echo "OK      $a  ${f#"$REF"/}  ($list)"
+    else echo "MISSING $a  ${f#"$REF"/}  (not in $list)"; missing=$((missing + 1)); fi
+  done < <(find "$REF/efi" -type f \( -name shimx64.efi -o -name grubx64.efi \) | LC_ALL=C sort)
+  echo "missing: $missing"
+} | tee "$EVID/boot-path-refcheck.txt"
+[[ "$REF" == "$BUILD"/refcheck.* ]] && rm -rf -- "$REF"
+grep -q '^missing: 0$' "$EVID/boot-path-refcheck.txt" \
+  || die "the image's shim/GRUB build is not in data/reference (K-1 would fail on every installation); see $EVID/boot-path-refcheck.txt"
+
+if (( REPRO )); then
+  log "reproducibility check: rebuilding with --no-cache as $TAG-repro"
+  RLOG="$LOGS/image-build-repro-$(date -u +%Y%m%dT%H%M%SZ).log"
+  build "$TAG-repro" "$RLOG" --no-cache || die "repro build failed; see $RLOG"
+  RID=$(podman image inspect "$TAG-repro" --format '{{.Id}}')
+  {
+    echo "# reproducibility check ($(date -u +%Y-%m-%dT%H:%M:%SZ)): same context, --no-cache rebuild"
+    echo "first build:  id $ID"
+    echo "second build: id $RID"
+    if [[ "$ID" == "$RID" ]]; then echo "RESULT: identical image id (config + layer digests)"; else
+      echo "RESULT: image ids DIFFER; differing layer content follows"
+      podman image inspect "$TAG" --format '{{range .RootFS.Layers}}{{println .}}{{end}}' | tail -3 >"$BUILD/l1"
+      podman image inspect "$TAG-repro" --format '{{range .RootFS.Layers}}{{println .}}{{end}}' | tail -3 >"$BUILD/l2"
+      diff "$BUILD/l1" "$BUILD/l2" || true
+      podman image diff "$TAG" "$TAG-repro" | head -40
+    fi
+  } >"$EVID/reproducibility.txt" 2>&1
+  podman rmi "$TAG-repro" >/dev/null 2>&1 || true
+fi
+
+log "built $TAG id=$ID digest=$DIGEST in ${secs}s; evidence in $EVID"
+echo "$TAG $ID $DIGEST"

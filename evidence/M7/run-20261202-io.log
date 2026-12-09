@@ -1,0 +1,14 @@
+# 2026-12-03T00:27:32-06:00 lab clock: attach RAM-backed scratch disk
+[lab 00:27:43] bench-fc45 stopped
+[lab 00:27:48] started bench-fc45 (pid 761790; sb=on tpm=on iommu=on; ssh 127.0.0.1:2224)
+[lab 00:28:13] ssh is up after ~9s
+TARGET                      SOURCE   FSTYPE OPTIONS
+/var/tmp/tgos-bench-scratch /dev/vdb ext4   rw,relatime,seclabel
+[lab 00:28:14] bench-fc45: scratch disk /dev/shm/tgos-bench-bench-fc45-scratch.raw (1024 MiB, RAM) mounted at /var/tmp/tgos-bench-scratch
+# 2026-12-03T00:28:14-06:00 run
+[bench 00:28:15] pushing bench to bench-fc45
+[bench 00:28:18] === area sysinfo
+[bench 00:28:25] === area perf
+[bench 00:28:25] perf run 1/3: protected
+[bench 00:30:23] perf run 1/3: general
+[bench 00:32:17] perf run 1/3: diag-protected-lazy

@@ -1,0 +1,5 @@
+# The installer ISO is too big for Git (GitHub's limit is 100 MB per file); its checksum is in release/
+release/*.iso
+__pycache__/
+*.pyc
+.pytest_cache/

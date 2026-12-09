@@ -1,0 +1,13 @@
+# re-run of review/exp_uki.py (cwd=repo) 2026-12-03T22:46:43Z
+Genuine fc45-uki: PCR8 replay = 0000000000000000000000000000000000000000000000000000000000000000
+Genuine: bootloader = uki  kernel_cmdline = None  cmdline_events = 0  anomalies = []
+PCR 8 in REQUIRED_BOUND_PCRS? True (so the quote binds PCR 8; attacker must really extend it)
+
+After PCR 8 kernel_cmdline injection:
+  bootloader = uki  cmdline_events = 1  anomalies = ["#57: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous"]
+Traceback (most recent call last):
+  File "/mnt/c/Users/user/AppData/Local/Temp/claude/5d91b9c1173169cc/2a31d1c1-94ff-41b1-8676-eade562ebfc7/scratchpad/prove/rerun/top/exp_uki.py", line 38, in <module>
+    print("  parsed cmdline lockdown =", mb.kernel_cmdline.last("lockdown"),
+                                         ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'last'
+# exit code: 1

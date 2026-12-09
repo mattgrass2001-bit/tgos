@@ -1,0 +1,39 @@
+[20:17:28Z] ===== /usr/share/efi/x86_64/shim-sles.efi
+[20:17:28Z] shim: /srv/tgos-lab/keys-src/opensuse/shim-20261202T201609Z-658631/root/usr/share/efi/x86_64/shim-sles.efi sha256=a60d256c802849a0a5e23fe5298ddcf7f78445cc71f519b64573dcb61af0e6ff
+[20:17:28Z] sbverify --list:
+    warning: data remaining[838560 vs 965672]: gaps between PE/COFF sections?
+    signature 1
+    image signature issuers:
+     - /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+    image signature issuers:
+     - /CN=SUSE Linux Enterprise Secure Boot CA/C=DE/L=Nuremberg/O=SUSE Linux Products GmbH/OU=Build Team/emailAddress=build@suse.de
+    image signature certificates:
+     - subject: /CN=SUSE Linux Enterprise Secure Boot Signkey/C=DE/L=Nuremberg/O=SUSE Linux Products GmbH/OU=Build Team/emailAddress=build@suse.de
+       issuer:  /CN=SUSE Linux Enterprise Secure Boot CA/C=DE/L=Nuremberg/O=SUSE Linux Products GmbH/OU=Build Team/emailAddress=build@suse.de
+[20:17:28Z]     Authenticode chain to microsoft-uefi-ca-2011: Signature verification OK
+[20:17:28Z]     Authenticode chain to microsoft-uefi-ca-2023: no (not signed under this CA)
+[20:17:28Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=a60d256c802849a0a5e23fe5298ddcf7f78445cc71f519b64573dcb61af0e6ff  .vendor_cert form: vendor_cert
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.sle,1,SUSE Linux Enterprise,shim,15.8,mail:security@suse.de
+    [vendor_cert #0]
+      subject: 1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA
+      issuer:  1.2.840.113549.1.9.1=build@suse.de,OU=Build Team,O=SUSE Linux Products GmbH,L=Nuremberg,C=DE,CN=SUSE Linux Enterprise Secure Boot CA
+      serial:  1
+      valid: 2013-04-18 .. 2035-03-14  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: 5b464a77c657209071742b518ad46b23bcb820666a1fc523b455e8756ac0dcfb
+      cert-sha256: c315e37690d6847d6603db8c6f7b4c20aae7c89af3bf5e8e41c48416ea1da5b4
+    [vendor_dbx] 5 certificates, 0 hashes
+      revoked cert: 1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot Signkey  spki-sha256 dc31fda107f252fcada879cc2b599332ef02db60e6be6a98dec2f700b9cadefa
+      revoked cert: 1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot Signkey  spki-sha256 dc31fda107f252fcada879cc2b599332ef02db60e6be6a98dec2f700b9cadefa
+      revoked cert: 1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot Signkey  spki-sha256 dc31fda107f252fcada879cc2b599332ef02db60e6be6a98dec2f700b9cadefa
+      revoked cert: 1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot Signkey  spki-sha256 cf33392d84b5445e4fa4c3fe097848a9e92ee87380b981f0929928e867b802ee
+      revoked cert: 1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot Signkey  spki-sha256 bd4a68346d654fbf7f84922d2b01a894c90c77d23b20b169f15916506bf4624e
+[20:17:28Z] inspected 1 distinct shim binaries

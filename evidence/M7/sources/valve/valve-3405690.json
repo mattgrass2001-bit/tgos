@@ -1,0 +1,78 @@
+{
+  "fetched_utc": "2026-12-03T00:48:47+00:00",
+  "compat_url": "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=3405690&l=english",
+  "details_url": "https://store.steampowered.com/api/appdetails?appids=3405690&filters=basic",
+  "store_url": "https://store.steampowered.com/app/3405690/?l=english&cc=us",
+  "summary": {
+    "appid": 3405690,
+    "name": "EA SPORTS FC\u2122 26",
+    "deck": {
+      "category": "unsupported",
+      "tokens": [
+        "SteamOSDoesNotSupport"
+      ]
+    },
+    "steamos": {
+      "category": "unsupported",
+      "tokens": [
+        "SteamOSDoesNotSupport"
+      ]
+    },
+    "machine": {
+      "category": "unsupported",
+      "tokens": [
+        "SteamOSDoesNotSupport"
+      ]
+    },
+    "frame": {
+      "category": "unsupported",
+      "tokens": [
+        "SteamOSDoesNotSupport"
+      ]
+    },
+    "store_anticheat_disclosure": [
+      {
+        "kind": "Uses Kernel Level Anti-Cheat",
+        "names": [
+          "EA Javelin Anticheat - Requires manual removal after game uninstall"
+        ]
+      }
+    ]
+  },
+  "compat_raw": {
+    "success": 1,
+    "results": {
+      "appid": 3405690,
+      "resolved_category": 1,
+      "resolved_items": [
+        {
+          "display_type": 2,
+          "loc_token": "#SteamDeckVerified_TestResult_SteamOSDoesNotSupport"
+        }
+      ],
+      "steam_deck_blog_url": "",
+      "search_id": null,
+      "steamos_resolved_category": 1,
+      "steamos_resolved_items": [
+        {
+          "display_type": 2,
+          "loc_token": "#SteamOS_TestResult_SteamOSDoesNotSupport"
+        }
+      ],
+      "machine_resolved_category": 1,
+      "machine_resolved_items": [
+        {
+          "display_type": 2,
+          "loc_token": "#SteamMachine_TestResult_SteamOSDoesNotSupport"
+        }
+      ],
+      "frame_resolved_category": 1,
+      "frame_resolved_items": [
+        {
+          "display_type": 2,
+          "loc_token": "#SteamFrame_TestResult_SteamOSDoesNotSupport"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,18 @@
+2c2
+< # diff-system S1 live: my OWN verifier (127.0.0.1:${PORT:-8093}, state /srv/tgos-lab/verifier-r4-diffsystem-*), never
+---
+> # diff-system S1 live: my OWN verifier (127.0.0.1:${PORT:-8093}, state /srv/tgos-lab/verifier-r4b-prover-s1-*), never
+7,8c7,8
+< SNAP=/srv/tgos-lab/snap/pre-r4-20261203
+< D=$REPO/evidence/fixes/round4/review/diff-system
+---
+> SNAP=/srv/tgos-lab/snap/pre-r4b-20261204
+> D=/srv/tgos-lab/repo/evidence/fixes/round4b/prover/diff-system
+15c15
+<   local label=$1 src=$2 phases=$3 state=/srv/tgos-lab/verifier-r4-diffsystem-$1
+---
+>   local label=$1 src=$2 phases=$3 state=/srv/tgos-lab/verifier-r4b-prover-s1-$1
+34c34
+< run_tree B-pre-r4 "$SNAP/src" "$PH_B"
+---
+> run_tree B-pre-r4b "$SNAP/src" "$PH_B"

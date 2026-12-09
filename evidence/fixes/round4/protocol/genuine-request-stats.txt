@@ -1,0 +1,17 @@
+# genuine evidence bodies: 87 from /srv/tgos-lab/verifier-m6-physical/results, /srv/tgos-lab/verifier-m6-prefix/results, /srv/tgos-lab/verifier-r3-protocol/results, /srv/tgos-lab/verifier/results; python 3.15.2
+# per-body maxima (as the agent serialises them):
+  bytes          127496   (evidence-a98a2ea01b524ddb5d23b)
+  depth               6   (evidence-215c0737f7ae024315431)
+  containers         32   (evidence-215c0737f7ae024315431)
+  items             340   (evidence-00dfbce182629f6ec7742)
+  quotes            548   (evidence-215c0737f7ae024315431)
+  escapes             0   (-)
+  all ASCII   True
+  largest ima_log 45928 base64 chars (34446 bytes); largest event_log 72700 base64 chars
+# largest rebuilt session request (64-byte challenge, no TPM-stored chain): {'bytes': 2345, 'depth': 2, 'containers': 2, 'items': 9, 'quotes': 18, 'escapes': 0, 'ascii': True}
+# largest session request the verifier admits (16 x 16 KiB chain, 16 KiB EK certificate): {'bytes': 373255, 'depth': 2, 'containers': 2, 'items': 24, 'quotes': 50, 'escapes': 0, 'ascii': True}
+# runtime block of a physical machine with 64 IOMMU groups x 2 devices: {'bytes': 30344, 'depth': 6, 'containers': 263, 'items': 3256, 'quotes': 5448, 'escapes': 0, 'ascii': True}
+# runtime block of a physical machine with 512 IOMMU groups x 2 devices: {'bytes': 238629, 'depth': 6, 'containers': 2055, 'items': 25656, 'quotes': 43080, 'escapes': 0, 'ascii': True}
+# verifier limits (service.py) and their margin over the genuine maxima:
+  session request: max_bytes 1048576 (2.8x), depth 8 (4.0x), containers 64 (32x), items 4096 (171x), quotes 8192 (164x), escapes 1024
+  evidence: max_bytes 33554432 (263.2x), depth 32 (5.3x), containers 20000 (625x), items 250000 (735x), quotes 500000 (912x), escapes 65536

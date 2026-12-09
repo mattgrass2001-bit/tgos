@@ -1,0 +1,35 @@
+# re-run of review/vfy_collectors/a2_ekcert_ff_e2e.py  against the current tree (2026-12-03T22:30:57Z)
+minted 732 certificates; 0xFF-terminated one: 630 bytes ending 55f6e1ff
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/4ace0676ef3a5704bf794c4b7349d5b0/evidence HTTP/1.1" 200 -
+- DER ends in 0xFF, NV index = DER size
+    NV 630 B -> agent sends 630 B (parses)
+    verifier: verdict=met                 failing=[] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=pass/measured IO-1=pass/measured
+    TPM-1: EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel VFY-SIM
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/b3af6d6b257dd533425388d428ccdf9c/evidence HTTP/1.1" 200 -
+- DER ends in 0x??, NV index = DER size (control)
+    NV 631 B -> agent sends 631 B (parses)
+    verifier: verdict=met                 failing=[] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=pass/measured IO-1=pass/measured
+    TPM-1: EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel VFY-SIM
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/8fd623572a11a9cdb6b7ae5c9e9b6751/evidence HTTP/1.1" 200 -
+- control DER + 64 bytes 0xFF padding in NV
+    NV 695 B -> agent sends 631 B (parses)
+    verifier: verdict=met                 failing=[] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=pass/measured IO-1=pass/measured
+    TPM-1: EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel VFY-SIM
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/b943e6b4f6ae7e01addecd0284f3dbc4/evidence HTTP/1.1" 200 -
+- control DER + 64 bytes 0x00 padding in NV
+    NV 695 B -> agent sends 631 B (parses)
+    verifier: verdict=met                 failing=[] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=pass/measured IO-1=pass/measured
+    TPM-1: EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel VFY-SIM
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/74ab00a5bbeb8dcb496f10e42cd93e87/evidence HTTP/1.1" 200 -
+- 0xFF-terminated DER + 64 bytes 0xFF padding in NV
+    NV 694 B -> agent sends 630 B (parses)
+    verifier: verdict=met                 failing=[] hw_trust=physical | TPM-1=pass MB-1=pass SB-2=pass SB-3=pass K-3=pass K-4=pass K-5=pass/measured IO-1=pass/measured
+    TPM-1: EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel VFY-SIM
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+create_session response ek_certificate: {"ok": true, "trust": "physical", "manufacturer": "Intel", "model": "VFY-SIM", "problems": [], "warnings": []}
+# exit code: 0

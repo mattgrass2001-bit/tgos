@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- TGOS Security Dashboard application icon (created for TGOS; no third-party artwork) -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3584e4"/>
+      <stop offset="1" stop-color="#1a5fb4"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#bg)"/>
+  <path d="M64 20 99 33v29c0 22.5-14.8 38.6-35 47-20.2-8.4-35-24.5-35-47V33z" fill="#ffffff"/>
+  <path d="M64 28.5 91.5 38.7V62c0 17.9-11.4 31.2-27.5 38.3C47.9 93.2 36.5 79.9 36.5 62V38.7z" fill="#26a269"/>
+  <path d="M50.5 63.5l9.5 9.5 18.5-20.5" fill="none" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,80 @@
+# TGOS (Trusted Gaming OS) bootable container image - milestone M4.
+#
+# = Bazzite (Universal Blue), pinned by digest, with Protected Gaming Mode as the default boot (D-002, D-003):
+#   * /usr/lib/bootc/kargs.d/10-tgos-protected.toml - measured protected kernel parameters (generated at build
+#     time from data/protected-kargs.conf and the image kernel's CONFIG_LSM)
+#   * tgos package (/usr/lib/tgos, /usr/bin/tgos), General (developer) mode GRUB entries (tgos bootentries),
+#     mode switching (tgos mode, polkit org.tgos.mode.switch), protected-mode runtime hardening, MOK hygiene check
+#   * every packaging/*/install.sh (e.g. the security dashboard)
+# The kernel, initramfs, modules (Universal Blue-signed) and shim/GRUB (Microsoft->Fedora chain) are NOT touched;
+# build.sh asserts that by hashing the boot payload before and after. No new signing keys.
+#
+# Build: lab/image-build.sh (syncs the repo subset into a clean context and records digest + lint output).
+# The build needs no network: the base already ships every runtime dependency (build.sh would dnf-install only
+# packages a future base dropped).
+
+ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+
+# Build context as a stage, bind-mounted into the RUN below: nothing from it lands in the image except what
+# build.sh installs explicitly.
+FROM scratch AS ctx
+COPY image /image
+COPY src /src
+COPY data /data
+COPY packaging /packaging
+
+FROM ${BASE_IMAGE}
+ARG BASE_IMAGE
+# Base identity for the labels below (lab/image-build.sh reads them from the pinned base; defaults = desktop base).
+ARG BASE_NAME=ghcr.io/ublue-os/bazzite
+ARG BASE_DIGEST=sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+ARG BASE_VERSION=45.20261125
+ARG BASE_REVISION=b42cdec64f91b8218ff710724099cce6245805e0
+# desktop = Bazzite desktop (AMD/Intel graphics); nvidia-open = Bazzite's NVIDIA (open kernel modules) variant.
+ARG TGOS_VARIANT=desktop
+ARG TGOS_VERSION=0.1.5
+ARG TGOS_IMAGE_VERSION=45.20261125-tgos.0.1.5
+ARG TGOS_BUILD_ID=dev
+# sha256 over the build context's file list (lab/image-build.sh): part of the RUN cache key, so any change in the
+# bind-mounted context invalidates the cached layer.
+ARG TGOS_CTX_DIGEST=unknown
+
+# tmpfs on /run, /tmp, /var/tmp, /var/cache: nothing the build tools leave there (systemd-analyze state, dnf caches)
+# can reach the image (bootc container lint: nonempty-run-tmp, var content without tmpfiles.d entries).
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx,ro \
+    --mount=type=tmpfs,target=/run \
+    --mount=type=tmpfs,target=/tmp \
+    --mount=type=tmpfs,target=/var/tmp \
+    --mount=type=tmpfs,target=/var/cache \
+    CTX=/ctx BASE_IMAGE="${BASE_IMAGE}" TGOS_VERSION="${TGOS_VERSION}" \
+    TGOS_IMAGE_VERSION="${TGOS_IMAGE_VERSION}" TGOS_BUILD_ID="${TGOS_BUILD_ID}" TGOS_CTX_DIGEST="${TGOS_CTX_DIGEST}" \
+    bash /ctx/image/build/build.sh
+
+# bootc's own checks for a bootable container (kernel, kargs.d syntax, /var and /etc hygiene, ...).
+RUN bootc container lint
+
+# org.opencontainers.image.version becomes the ostree commit version (shown in the boot menu and bootc status).
+# Labels inherited from Bazzite that would mis-describe TGOS are overridden; Bazzite stays credited.
+LABEL org.opencontainers.image.title="TGOS" \
+      org.opencontainers.image.description="TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware." \
+      org.opencontainers.image.version="${TGOS_IMAGE_VERSION}" \
+      org.opencontainers.image.vendor="TGOS project (based on Bazzite by Universal Blue)" \
+      org.opencontainers.image.base.name="${BASE_NAME}" \
+      org.opencontainers.image.base.digest="${BASE_DIGEST}" \
+      org.opencontainers.image.revision="${TGOS_BUILD_ID}" \
+      org.opencontainers.image.source="" \
+      org.opencontainers.image.url="" \
+      org.opencontainers.image.documentation="/usr/share/doc/tgos/image-README.md" \
+      io.artifacthub.package.readme-url="" \
+      io.artifacthub.package.logo-url="" \
+      quay.expires-after="" \
+      rpmostree.inputhash="" \
+      version="${TGOS_IMAGE_VERSION}" \
+      io.tgos.version="${TGOS_VERSION}" \
+      io.tgos.base.image="${BASE_IMAGE}" \
+      io.tgos.base.bazzite-version="${BASE_VERSION}" \
+      io.tgos.base.bazzite-revision="${BASE_REVISION}" \
+      io.tgos.variant="${TGOS_VARIANT}" \
+      io.tgos.protected-kargs="/usr/lib/bootc/kargs.d/10-tgos-protected.toml" \
+      containers.bootc="1" \
+      ostree.bootable="true"

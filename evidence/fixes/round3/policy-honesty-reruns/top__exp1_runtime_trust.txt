@@ -1,0 +1,140 @@
+# round-3 re-run of top/exp1_runtime_trust.py against the current tree (2026-12-03T23:37:56Z)
+# policy: 1082f3fb38a3  src/tgos/policy/checks.py 49814c1e3ac7  src/tgos/policy/cmdline.py 2fa2686e3062  src/tgos/policy/measured.py acbab3e4391c  src/tgos/verifier/service.py 
+
+=== A. honest protected boot (baseline)
+measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected'
+runtime overrides: {}
+{
+ "verdict": "not_met",
+ "failing": [],
+ "hardware_trust": "physical",
+ "quote_ok": true,
+ "TPM-1": "pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT",
+ "MB-1": "pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 4 of 4 IMA measurements.",
+ "SB-1": "pass [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+ "K-3": "pass [measured] Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/sec",
+ "K-4": "pass [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.",
+ "K-5": "unknown [runtime] No lsm= on the measured command line; active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (attester-reported, not TPM-bound). Protected Gaming",
+ "IO-1": "pass [measured+attester-reported] Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict",
+ "K-6": "pass [measured] None of the known weakening parameters are present.",
+ "MB-3": "unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).",
+ "VIRT-1": "unknown [runtime] The attester reports virtualization 'none' (attester-reported, not TPM-bound): not proof of bare metal - a physical TPM can be passed through to a virtual machi",
+ "seal": "ok"
+}
+
+=== B. measured intel_iommu=off iommu=pt; runtime claims chassis_type=0x0B (handheld)
+measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=off amd_iommu=force_isolation iommu=pt iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected'
+runtime overrides: {'chassis_type': 11, 'iommu_groups': 0, 'iommu_domain_types': []}
+{
+ "verdict": "not_met",
+ "failing": [
+  "IO-1"
+ ],
+ "hardware_trust": "physical",
+ "quote_ok": true,
+ "TPM-1": "pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT",
+ "MB-1": "pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 4 of 4 IMA measurements.",
+ "SB-1": "pass [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+ "K-3": "pass [measured] Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/sec",
+ "K-4": "pass [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.",
+ "K-5": "unknown [runtime] No lsm= on the measured command line; active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (attester-reported, not TPM-bound). Protected Gaming",
+ "IO-1": "fail [measured] [measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case): inte",
+ "K-6": "fail [measured] intel_iommu=off: element 'off' disables Intel VT-d; iommu=pt: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory",
+ "MB-3": "unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).",
+ "VIRT-1": "unknown [runtime] The attester reports virtualization 'none' (attester-reported, not TPM-bound): not proof of bare metal - a physical TPM can be passed through to a virtual machi",
+ "seal": "ok"
+}
+
+=== C. measured cmdline lacks intel_iommu=on; runtime cpu_vendor='' (omitted), fake groups
+measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected'
+runtime overrides: {'cpu_vendor': ''}
+{
+ "verdict": "not_met",
+ "failing": [
+  "IO-1"
+ ],
+ "hardware_trust": "physical",
+ "quote_ok": true,
+ "TPM-1": "pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT",
+ "MB-1": "pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 4 of 4 IMA measurements.",
+ "SB-1": "pass [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+ "K-3": "pass [measured] Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/sec",
+ "K-4": "pass [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.",
+ "K-5": "unknown [runtime] No lsm= on the measured command line; active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (attester-reported, not TPM-bound). Protected Gaming",
+ "IO-1": "fail [measured] [measured] intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - '' is not TPM-bound).",
+ "K-6": "pass [measured] None of the known weakening parameters are present.",
+ "MB-3": "unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).",
+ "VIRT-1": "unknown [runtime] The attester reports virtualization 'none' (attester-reported, not TPM-bound): not proof of bare metal - a physical TPM can be passed through to a virtual machi",
+ "seal": "ok"
+}
+
+=== C'. same, honest cpu_vendor=GenuineIntel (control)
+measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected'
+runtime overrides: {}
+{
+ "verdict": "not_met",
+ "failing": [
+  "IO-1"
+ ],
+ "hardware_trust": "physical",
+ "quote_ok": true,
+ "TPM-1": "pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT",
+ "MB-1": "pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 4 of 4 IMA measurements.",
+ "SB-1": "pass [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+ "K-3": "pass [measured] Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/sec",
+ "K-4": "pass [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.",
+ "K-5": "unknown [runtime] No lsm= on the measured command line; active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (attester-reported, not TPM-bound). Protected Gaming",
+ "IO-1": "fail [measured] [measured] intel_iommu=on missing from measured command line.",
+ "K-6": "pass [measured] None of the known weakening parameters are present.",
+ "MB-3": "unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).",
+ "VIRT-1": "unknown [runtime] The attester reports virtualization 'none' (attester-reported, not TPM-bound): not proof of bare metal - a physical TPM can be passed through to a virtual machi",
+ "seal": "ok"
+}
+
+=== D. runtime lsm claims bpf (kernel really lacks it)
+measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected'
+runtime overrides: {'lsm': ['lockdown', 'capability', 'yama', 'selinux', 'bpf']}
+{
+ "verdict": "not_met",
+ "failing": [],
+ "hardware_trust": "physical",
+ "quote_ok": true,
+ "K-5": "unknown [runtime] No lsm= on the measured command line; active LSMs lockdown,capability,yama,selinux,bpf (attester-reported, not TPM-bound). Protected Gaming Mode measures lsm=..",
+ "seal": "ok"
+}
+
+=== D'. honest runtime lsm without bpf (control)
+measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected'
+runtime overrides: {'lsm': ['lockdown', 'capability', 'yama', 'selinux']}
+{
+ "verdict": "not_met",
+ "failing": [],
+ "hardware_trust": "physical",
+ "quote_ok": true,
+ "K-5": "unknown [runtime] No lsm= on the measured command line; active LSMs lockdown,capability,yama,selinux (attester-reported, not TPM-bound). Protected Gaming Mode measures lsm=...,bp",
+ "seal": "ok"
+}
+
+=== E. runtime proc_cmdline omitted -> MB-3 silently absent
+measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected'
+runtime overrides: {'proc_cmdline': ''}
+{
+ "verdict": "not_met",
+ "failing": [],
+ "hardware_trust": "physical",
+ "quote_ok": true,
+ "seal": "ok"
+}
+
+=== E'. VM disclosed? attester reports virtualization='none'
+measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected'
+runtime overrides: {'virtualization': 'none'}
+{
+ "verdict": "not_met",
+ "failing": [],
+ "hardware_trust": "physical",
+ "quote_ok": true,
+ "VIRT-1": "unknown [runtime] The attester reports virtualization 'none' (attester-reported, not TPM-bound): not proof of bare metal - a physical TPM can be passed through to a virtual machi",
+ "seal": "ok"
+}
+# exit code: 0

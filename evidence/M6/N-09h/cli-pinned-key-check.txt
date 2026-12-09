@@ -1,0 +1,24 @@
+# 2026-12-02T19:20:06-06:00 supplementary manual check (not part of the suite run): the repository's CLI gained
+# 'tgos verify-result --public-key' in parallel work; checked against this run's N-09h/P-02 files. Lab verifier key: tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo=
+# cli.py sha256: 1e608bc8216d592be68117acc04079562a4458cd124ab93cfad5a11a8586c055
+## evidence/M6/P-02/remote-attestation.json
+$ tgos verify-result evidence/M6/P-02/remote-attestation.json
+UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only consistent with the key embedded in the file.
+exit=3
+$ tgos verify-result --public-key <lab key> evidence/M6/P-02/remote-attestation.json
+signature valid (pinned verifier key)
+exit=0
+## evidence/M6/N-09h/forged-keep-signature.json
+$ tgos verify-result evidence/M6/N-09h/forged-keep-signature.json
+UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only NOT EVEN consistent with the key embedded in the file.
+exit=3
+$ tgos verify-result --public-key <lab key> evidence/M6/N-09h/forged-keep-signature.json
+SIGNATURE INVALID for the pinned verifier key
+exit=1
+## evidence/M6/N-09h/forged-resigned-attacker-key.json
+$ tgos verify-result evidence/M6/N-09h/forged-resigned-attacker-key.json
+UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only consistent with the key embedded in the file.
+exit=3
+$ tgos verify-result --public-key <lab key> evidence/M6/N-09h/forged-resigned-attacker-key.json
+SIGNATURE INVALID for the pinned verifier key
+exit=1

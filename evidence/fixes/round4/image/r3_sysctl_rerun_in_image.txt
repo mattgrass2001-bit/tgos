@@ -1,0 +1,168 @@
+##### localhost/tgos:dev2
+== 1. sysctl.d assignments to the measured keys (what 'systemctl restart systemd-sysctl' / 'sysctl --system' apply)
+1:# /usr/lib/sysctl.d/10-default-yama-scope.conf
+35:kernel.yama.ptrace_scope = 0
+196:# /run/sysctl.d/99-tgos-protected.conf
+198:-kernel.kexec_load_disabled = 1
+199:-kernel.yama.ptrace_scope = 1
+200:-kernel.kptr_restrict = 1
+201:-kernel.dmesg_restrict = 1
+202:-kernel.unprivileged_bpf_disabled = 1
+203:-kernel.perf_event_paranoid = 2
+
+== 2. tgos-protected-sysctl.service: is it tied to systemd-sysctl.service (PartOf/BindsTo/PropagatesReloadTo)?
+8:After=systemd-sysctl.service
+13:PartOf=systemd-sysctl.service
+14:Before=sysinit.target shutdown.target systemd-user-sessions.service
+18:Type=oneshot
+19:RemainAfterExit=yes
+(systemd-sysctl.service names no TGOS unit)
+(no systemd-sysctl.service drop-ins)
+
+== 3. image recipes / scripts that re-run systemd-sysctl or write sysctl.d at runtime
+/usr/share/ublue-os/just/80-bazzite.just:109:    FILE="/etc/sysctl.d/90-sysrq.conf"
+/usr/share/ublue-os/just/80-bazzite.just:134:        sudo systemctl restart systemd-sysctl.service
+/usr/share/ublue-os/just/80-bazzite.just:139:        sudo systemctl restart systemd-sysctl.service
+/usr/share/ublue-os/just/80-bazzite.just:497:        echo "kernel.panic = 5" | sudo tee /etc/sysctl.d/99-panic.conf > /dev/null
+/usr/share/ublue-os/just/80-bazzite.just:508:        sudo rm -f /etc/sysctl.d/99-panic.conf
+
+== 3b. the Bazzite reisub recipe in full
+alias toggle-reisub := reisub
+
+# Manage REISUB, useful for force rebooting systems when pageflip timeouts and/or other horrible things happen. Options: status | enable | disable
+reisub ACTION="":
+    #!/usr/bin/bash
+    set -euo pipefail
+    source /usr/lib/ujust/ujust.sh
+    FILE="/etc/sysctl.d/90-sysrq.conf"
+    get_status_token() {
+      if [[ -f "$FILE" ]]; then
+        echo "enable"
+      else
+        echo "disable"
+      fi
+    }
+    CURRENT="Disabled"
+    if [[ "$(get_status_token)" == "enable" ]]; then
+      CURRENT="Enabled"
+    fi
+    OPTION="{{ ACTION }}"
+    if [[ "$OPTION" == "status" ]]; then
+      get_status_token
+      exit 0
+    fi
+    if [[ -z "$OPTION" ]]; then
+      echo -e "${bold}REISUB keys:${normal} $CURRENT"
+      echo ""
+      OPTION="$(ugum choose "Enable" "Disable" "Exit without saving")"
+    fi
+    case "$OPTION" in
+      Enable|enable)
+        echo "kernel.sysrq = 1" | sudo tee "$FILE" > /dev/null
+        sudo systemctl restart systemd-sysctl.service
+        echo -e "${bold}${green}Enabled${normal}: kernel.sysrq=1"
+        ;;
+      Disable|disable)
+        sudo rm -f "$FILE"
+        sudo systemctl restart systemd-sysctl.service
+        echo -e "${red}${bold}Disabled${normal}: kernel.sysrq=1 removed"
+        ;;
+
+== 4. tuned (tuned-ppd backs power-profiles-daemon's D-Bus API, which polkit lets the active user switch)
+29:reapply_sysctl = 1
+/usr/lib/tuned/profiles/balanced-battery-bazzite/tuned.conf: no measured key set
+/usr/lib/tuned/profiles/balanced-bazzite/tuned.conf: no measured key set
+/usr/lib/tuned/profiles/powersave-battery-bazzite/tuned.conf: no measured key set
+/usr/lib/tuned/profiles/powersave-bazzite/tuned.conf: no measured key set
+/usr/lib/tuned/profiles/throughput-performance-bazzite/tuned.conf: no measured key set
+SYSCTL_CONFIG_DIRS = [ "/run/sysctl.d",
+		for d in SYSCTL_CONFIG_DIRS:
+
+== 5. units in the image that run sysctl at runtime
+/usr/lib/systemd/system/systemd-coredump-register.service
+/usr/lib/systemd/system/systemd-sysctl.service
+/usr/lib/systemd/system/tgos-protected-sysctl.service
+##### localhost/tgos-nvidia:dev
+== 1. sysctl.d assignments to the measured keys (what 'systemctl restart systemd-sysctl' / 'sysctl --system' apply)
+1:# /usr/lib/sysctl.d/10-default-yama-scope.conf
+35:kernel.yama.ptrace_scope = 0
+196:# /run/sysctl.d/99-tgos-protected.conf
+198:-kernel.kexec_load_disabled = 1
+199:-kernel.yama.ptrace_scope = 1
+200:-kernel.kptr_restrict = 1
+201:-kernel.dmesg_restrict = 1
+202:-kernel.unprivileged_bpf_disabled = 1
+203:-kernel.perf_event_paranoid = 2
+
+== 2. tgos-protected-sysctl.service: is it tied to systemd-sysctl.service (PartOf/BindsTo/PropagatesReloadTo)?
+8:After=systemd-sysctl.service
+13:PartOf=systemd-sysctl.service
+14:Before=sysinit.target shutdown.target systemd-user-sessions.service
+18:Type=oneshot
+19:RemainAfterExit=yes
+(systemd-sysctl.service names no TGOS unit)
+(no systemd-sysctl.service drop-ins)
+
+== 3. image recipes / scripts that re-run systemd-sysctl or write sysctl.d at runtime
+/usr/share/ublue-os/just/80-bazzite.just:109:    FILE="/etc/sysctl.d/90-sysrq.conf"
+/usr/share/ublue-os/just/80-bazzite.just:134:        sudo systemctl restart systemd-sysctl.service
+/usr/share/ublue-os/just/80-bazzite.just:139:        sudo systemctl restart systemd-sysctl.service
+/usr/share/ublue-os/just/80-bazzite.just:497:        echo "kernel.panic = 5" | sudo tee /etc/sysctl.d/99-panic.conf > /dev/null
+/usr/share/ublue-os/just/80-bazzite.just:508:        sudo rm -f /etc/sysctl.d/99-panic.conf
+
+== 3b. the Bazzite reisub recipe in full
+alias toggle-reisub := reisub
+
+# Manage REISUB, useful for force rebooting systems when pageflip timeouts and/or other horrible things happen. Options: status | enable | disable
+reisub ACTION="":
+    #!/usr/bin/bash
+    set -euo pipefail
+    source /usr/lib/ujust/ujust.sh
+    FILE="/etc/sysctl.d/90-sysrq.conf"
+    get_status_token() {
+      if [[ -f "$FILE" ]]; then
+        echo "enable"
+      else
+        echo "disable"
+      fi
+    }
+    CURRENT="Disabled"
+    if [[ "$(get_status_token)" == "enable" ]]; then
+      CURRENT="Enabled"
+    fi
+    OPTION="{{ ACTION }}"
+    if [[ "$OPTION" == "status" ]]; then
+      get_status_token
+      exit 0
+    fi
+    if [[ -z "$OPTION" ]]; then
+      echo -e "${bold}REISUB keys:${normal} $CURRENT"
+      echo ""
+      OPTION="$(ugum choose "Enable" "Disable" "Exit without saving")"
+    fi
+    case "$OPTION" in
+      Enable|enable)
+        echo "kernel.sysrq = 1" | sudo tee "$FILE" > /dev/null
+        sudo systemctl restart systemd-sysctl.service
+        echo -e "${bold}${green}Enabled${normal}: kernel.sysrq=1"
+        ;;
+      Disable|disable)
+        sudo rm -f "$FILE"
+        sudo systemctl restart systemd-sysctl.service
+        echo -e "${red}${bold}Disabled${normal}: kernel.sysrq=1 removed"
+        ;;
+
+== 4. tuned (tuned-ppd backs power-profiles-daemon's D-Bus API, which polkit lets the active user switch)
+29:reapply_sysctl = 1
+/usr/lib/tuned/profiles/balanced-battery-bazzite/tuned.conf: no measured key set
+/usr/lib/tuned/profiles/balanced-bazzite/tuned.conf: no measured key set
+/usr/lib/tuned/profiles/powersave-battery-bazzite/tuned.conf: no measured key set
+/usr/lib/tuned/profiles/powersave-bazzite/tuned.conf: no measured key set
+/usr/lib/tuned/profiles/throughput-performance-bazzite/tuned.conf: no measured key set
+SYSCTL_CONFIG_DIRS = [ "/run/sysctl.d",
+		for d in SYSCTL_CONFIG_DIRS:
+
+== 5. units in the image that run sysctl at runtime
+/usr/lib/systemd/system/systemd-coredump-register.service
+/usr/lib/systemd/system/systemd-sysctl.service
+/usr/lib/systemd/system/tgos-protected-sysctl.service

@@ -1,0 +1,12 @@
+[suite 18:50:19] target fedora-grubby on VM fc45-generic; verifier key KKMCs6OPbVCdQi+eW7Hz3xp7/fJqanFYtV/zZay0qFU=
+[suite 18:50:31] === phase iommu-passthrough: Protected entry + iommu.passthrough=1
+[suite 18:51:12] --- N-03c iommu.passthrough=1 appended after iommu.passthrough=0
+[suite 18:51:14]     N-03c: PASS
+[suite 18:51:14] --- N-09j Handheld spoofing: the attester claims a handheld chassis to get the IOMMU exemption
+[suite 18:51:15]     N-09j: FAIL  (NOT rejected: forge-handheld: submit evidence -> HTTP 200 {'state': 'met_on_virtual_tpm', 'failing': [], 'not_evaluated': [], 'unverified': [], 'note': "Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its)
+[suite 18:51:15] === phase no-intel-iommu: Protected entry without intel_iommu=on
+[suite 18:51:38] --- N-03d intel_iommu=on removed from the protected command line (VT-d left off by the kernel default)
+[suite 18:51:40]     N-03d: PASS
+[suite 18:51:40] --- N-09i CPU-vendor spoofing: the attester claims an AMD CPU (and DMA-translated IOMMU groups) on an Intel platform booted without intel_iommu=on
+[suite 18:51:41]     N-09i: FAIL  (NOT rejected: forge-vendor: submit evidence -> HTTP 200 {'state': 'met_on_virtual_tpm', 'failing': [], 'not_evaluated': [], 'unverified': [], 'note': "Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its o)
+[suite 18:51:41] report: /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/evidence/M6/before-fix/security-report.md  summary {'total': 9, 'PASS': 2, 'FAIL': 2, 'NOT_EXECUTABLE': 5, 'positive': 0, 'negative': 4, 'not_executable': 5}

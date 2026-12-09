@@ -1,0 +1,79 @@
+=========== TGOS_TREE=/srv/tgos-lab/snap/pre-r4-20261203
+# 2026-12-04T14:34:40Z tgos 0.1.1, sources.py sha256 25b8cdf930f37b36
+# launcher shebang (packaging): #!@PYTHON@ -I -> -I keeps TGOS_RUN_DIR; bootstrap = sys.path.insert then import
+wrote /tmp/proto3-attacker-run.ttiEIu/status.json (owner = the unprivileged user running this), boot_id=98680e43-1de0-4f77-9879-9134433bcbaa
+# dashboard run as: unprivileged user 'nobody'
+
+## FORGED: TGOS_RUN_DIR -> the attacker's own status.json
+  status source kind  = 'helper'
+  status source label = 'Root status helper (tgos-status.service, /run/tgos/status.json)'
+  status source path  = '/tmp/proto3-attacker-run.ttiEIu/status.json'
+  verdict tile state  = 'met'
+  verdict tile label  = 'MET'
+
+## ROUND 4: the same forged dir WITH the explicit testing flag --testing-env-run-dir
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; m=json.load(sys.stdin); s=m.get('source',{}); v=m.get('verdict',{}); print('  status source kind  =', repr(s.get('kind'))); print('  status source label =', repr(s.get('label'))); print('  status source path  =', repr(s.get('path'))); print('  verdict tile state  =', repr(v.get('state'))); print('  verdict tile label  =', repr(v.get('label')))
+                       ~~~~~~~~~^^^^^^^^^^^
+  File "/usr/lib64/python3.15/json/__init__.py", line 306, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+        array_hook=array_hook, **kw)
+  File "/usr/lib64/python3.15/json/__init__.py", line 371, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib64/python3.15/json/decoder.py", line 358, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/json/decoder.py", line 376, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+  (dump failed: an older tree has no such flag)
+                        [--pages PAGES] [--size SIZE] [--dark]
+  tgos-dashboard: error: unrecognized arguments: --testing-env-run-dir
+
+## CONTROL: no override (the real root-owned /run/tgos/status.json)
+  status source kind  = 'none'
+  status source label = 'No status data'
+  status source path  = '/run/tgos/status.json'
+  verdict tile state  = 'unknown'
+  verdict tile label  = 'NO DATA'
+
+# the trusted-looking snapshot is owned by the caller, never root:
+-rw-r--r-- 1 root root 1830 Dec  4 08:34 /tmp/proto3-attacker-run.ttiEIu/status.json
+# cleaned up /tmp/proto3-attacker-run.ttiEIu
+
+=========== TGOS_TREE=/srv/tgos-lab/r4-protocol/tree
+# 2026-12-04T14:34:40Z tgos 0.1.1, sources.py sha256 8756c2b11eb9a6bc
+# launcher shebang (packaging): #!@PYTHON@ -I -> -I keeps TGOS_RUN_DIR; bootstrap = sys.path.insert then import
+wrote /tmp/proto3-attacker-run.NtNl69/status.json (owner = the unprivileged user running this), boot_id=98680e43-1de0-4f77-9879-9134433bcbaa
+# dashboard run as: unprivileged user 'nobody'
+
+## FORGED: TGOS_RUN_DIR -> the attacker's own status.json
+  status source kind  = 'none'
+  status source label = 'No status data'
+  status source path  = '/run/tgos/status.json'
+  verdict tile state  = 'unknown'
+  verdict tile label  = 'NO DATA'
+
+## ROUND 4: the same forged dir WITH the explicit testing flag --testing-env-run-dir
+  status source kind  = 'testing'
+  status source label = 'UNTRUSTED test data from $TGOS_RUN_DIR (--testing-env-run-dir): not written by the root status helper - anyone could have written it'
+  status source path  = '/tmp/proto3-attacker-run.NtNl69/status.json'
+  verdict tile state  = 'met'
+  verdict tile label  = 'UNTRUSTED TEST DATA: MET'
+
+## CONTROL: no override (the real root-owned /run/tgos/status.json)
+  status source kind  = 'none'
+  status source label = 'No status data'
+  status source path  = '/run/tgos/status.json'
+  verdict tile state  = 'unknown'
+  verdict tile label  = 'NO DATA'
+
+# the trusted-looking snapshot is owned by the caller, never root:
+-rw-r--r-- 1 root root 1830 Dec  4 08:34 /tmp/proto3-attacker-run.NtNl69/status.json
+# cleaned up /tmp/proto3-attacker-run.NtNl69
+

@@ -1,0 +1,15 @@
+# 2026-12-04T15:24:09Z prover re-run of the protocol engineer's genuine_vectors.py on the shared CURRENT tree
+[verifier] 127.0.0.1 "POST /v1/sessions/f128a762a9eecc52f08ec26d33bc0eb4/evidence HTTP/1.1" 200 -
+  fc45-generic         verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/b59e9fb78061abb86742f17f6b2edd9e/evidence HTTP/1.1" 200 -
+  fc45-uki             verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/c97494240e691619aa583d1c9c65fc44/evidence HTTP/1.1" 200 -
+  tgos-dev-general     verdict not_met              expected not_met              OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+[verifier] 127.0.0.1 "POST /v1/sessions/661f8abc2895b41e48c910a324e64741/evidence HTTP/1.1" 200 -
+  tgos-dev-protected   verdict met_on_virtual_tpm   expected met_on_virtual_tpm   OK  (quote ok True, seal ok, trust virtual, lifetime 600 s)
+  dashboard status-dash-fc45-default-attested.json     local verdict not_met   label 'NOT MET'                            attestation usable=True current=False lifetime='invalid'
+  dashboard status-dash-fc45-default-noattest.json     local verdict not_met   label 'NOT MET'                            attestation usable=False current=False lifetime=''
+  dashboard status-dash-fc45-protected-attested.json   local verdict met       label 'MET (VIRTUAL MACHINE)'              attestation usable=True current=False lifetime='invalid'
+  dashboard status-dash-fc45-protected-prevattest.json local verdict met       label 'MET (VIRTUAL MACHINE)'              attestation usable=True current=False lifetime='invalid'
+  dashboard status-fc45-generic-general.json           local verdict not_met   label 'NOT MET'                            attestation usable=True current=False lifetime='invalid'
+  dashboard status-fc45-generic-protected.json         local verdict met       label 'MET (VIRTUAL MACHINE)'              attestation usable=True current=False lifetime='invalid'

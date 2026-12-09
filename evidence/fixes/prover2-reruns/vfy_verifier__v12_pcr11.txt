@@ -1,0 +1,17 @@
+# re-run of review/vfy_verifier/v12_pcr11.py  against the current tree (2026-12-03T22:18:19Z)
+REQUIRED_BOUND_PCRS: (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14)
+
+--- uploaded log = what was measured: quote.ok=True boot.bootloader=unknown verdict=not_met failing=['MB-2', 'K-1', 'K-2', 'K-3', 'K-4']
+   MB-1: pass Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equal
+   MB-2: fail no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)
+   K-1: fail no bound kernel load (GRUB command line or UKI).
+   K-3: fail Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignore
+   K-4: fail Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact
+
+--- uploaded log + unextended PCR 11 EV_IPL: quote.ok=True boot.bootloader=unknown verdict=not_met failing=['MB-2', 'K-1', 'K-2', 'K-3', 'K-4']
+   MB-1: pass Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equal
+   MB-2: fail no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)
+   K-1: fail no bound kernel load (GRUB command line or UKI).
+   K-3: fail Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignore
+   K-4: fail Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact
+# exit code: 0

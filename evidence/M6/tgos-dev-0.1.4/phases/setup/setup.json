@@ -1,0 +1,23 @@
+{
+  "deploy": "using the image's tgos 0.1.4",
+  "guest_packages": [
+    "tpm2-tools-5.8-1.fc45.x86_64",
+    "mokutil-0.7.2-7.fc45.x86_64",
+    "package msr-tools is not installed",
+    "keyutils-1.6.3-8.fc45.x86_64",
+    "python3-pyyaml-6.0.3-6.fc45.x86_64",
+    "python3-cryptography-50.0.0-1.fc45.x86_64",
+    "gcc-16.2.1-3.fc45.x86_64",
+    "make-4.4.1-13.fc45.x86_64"
+  ],
+  "rogue_mok": {
+    "subject": "O=TGOS lab negative tests,CN=TGOS suite rogue MOK (self-made test CA\\, NOT well-known)",
+    "spki_sha256": "78c84725ff11bbe9df17af2902e461560329e099aadfd8a75596e5180b059403",
+    "owner_guid": "4d4f4b5f-5447-4f53-8000-524f47554521"
+  },
+  "modules": {
+    "rc": 0,
+    "output": "unsigned /var/tmp/tgos-suite/modules/7.3.5-ogc3.1.fc45.x86_64/tgos_suite_unsigned.ko\nrogue-signed /var/tmp/tgos-suite/modules/7.3.5-ogc3.1.fc45.x86_64/tgos_suite_rogue.ko"
+  },
+  "kernel": "7.3.5-ogc3.1.fc45.x86_64"
+}

@@ -1,0 +1,51 @@
+# 2026-12-08T00:47:30Z Python 3.15.2
+################ A-r4b-fixed: /srv/tgos-lab/r4b-protocol/tree/src/tgos/verifier/service.py sha256 72b306ea5af2f0fd
+# verifier limits: max_open_sessions=1024 max_sessions_per_client=64 max_connections=16 max_connections_per_client=8
+
+## 1 flood: attacker 198.18.0.3 opens sessions until refused
+   attacker opened 64 sessions in 0.04 s (ek_certificate ok=False); then: (429, 'too many open sessions from this client address (198.18.0.3): 64 (max 64 per address); retry later')
+
+## 2 honest: the genuine lab vTPM's public EK/AK/certificate from 198.18.0.2
+   honest session request: HTTP 200 ek_certificate ok=True
+
+## 3 nat: 6 honest attesters behind ONE address (198.18.0.4), 3 full attestations each, concurrently
+   18 of 18 attestations got a signed result in 0.1 s; (session, evidence) status codes: [(200, 200)]
+
+## 4 slots: attacker 198.18.0.3 opens 40 stalled connections, then /healthz from 198.18.0.2
+   attacker sockets opened: 40; honest /healthz from 198.18.0.2: HTTP 200 {'ok': True}; GET /v1/verifier: 200
+   one more connection from the attacker's address: HTTP 429 {'error': 'too many concurrent connections from this client address; retry later'}
+
+## 4b loopback: a local process opens sessions from 20 different loopback addresses (127.0.1.1-20), 64 tries each
+   sessions opened: 64; last answer: HTTP 429 too many open sessions from this client address (127.0.0.0/8): 64 (max 64 per address); retry later
+
+## 5 residual: 2 attacker addresses (198.18.0.3, 198.18.0.5), 8 stalled connections each, then /healthz from 198.18.0.2
+   honest /healthz from 198.18.0.2: HTTP 503 {'error': 'verifier busy: too many concurrent connections; retry later'}
+
+## 5 residual: 15 more attacker addresses (198.18.0.10-24), 64 sessions each, then an honest request
+   attacker sessions now: 959 from 16 addresses; honest from 198.18.0.2: HTTP 503 verifier busy: 1024 open sessions (max 1024); retry later
+# verifier still alive: yes; threads 1; RSS 46152 kB
+# verifier log: 3327 lines; busy lines: [verifier] busy: refused 1 request(s) for capacity (last: sessions per client, client 198.18.0.3; max 16 concurrent, 8 per client address)
+[verifier] busy: refused 52 request(s) for capacity (last: connections, client 198.18.0.2; max 16 concurrent, 8 per client address)
+# audit events: {'session_created': 1042, 'busy': 2, 'appraised': 18}
+
+################ B-pre-r4b: /srv/tgos-lab/snap/pre-r4b-20261204/src/tgos/verifier/service.py sha256 905b9d375047bdef
+# verifier limits: max_open_sessions=1024 max_sessions_per_client=n/a (no per-client limit) max_connections=16 max_connections_per_client=n/a (no per-client limit)
+
+## 1 flood: attacker 198.18.0.3 opens sessions until refused
+   attacker opened 1024 sessions in 0.61 s (ek_certificate ok=False); then: (503, 'verifier busy: 1024 open sessions (max 1024); retry later')
+
+## 2 honest: the genuine lab vTPM's public EK/AK/certificate from 198.18.0.2
+   honest session request: HTTP 503 {'error': 'verifier busy: 1024 open sessions (max 1024); retry later'}
+
+## 3 nat: 6 honest attesters behind ONE address (198.18.0.4), 3 full attestations each, concurrently
+   0 of 18 attestations got a signed result in 0.0 s; (session, evidence) status codes: [(503, -1)]
+
+## 4 slots: attacker 198.18.0.3 opens 40 stalled connections, then /healthz from 198.18.0.2
+   attacker sockets opened: 40; honest /healthz from 198.18.0.2: HTTP 503 {'error': 'verifier busy: too many concurrent connections; retry later'}; GET /v1/verifier: 503
+   one more connection from the attacker's address: HTTP 503 {'error': 'verifier busy: too many concurrent connections; retry later'}
+
+## 4b loopback: a local process opens sessions from 20 different loopback addresses (127.0.1.1-20), 64 tries each
+   sessions opened: 0; last answer: HTTP 503 verifier busy: 1024 open sessions (max 1024); retry later
+# verifier still alive: yes; threads 1; RSS 40652 kB
+# verifier log: 1068 lines; busy lines: [verifier] busy: refused 1 connection(s) with 503 (max 16 concurrent)
+# audit events: {'session_created': 1024, 'busy': 1}

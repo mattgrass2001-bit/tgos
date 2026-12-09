@@ -1,0 +1,172 @@
+== load_ucode_bsp
+   848fff44 call   0xffffffff8139c340   ; <__fentry__>
+   848fff4b mov    $0x10,%ecx 
+   848fff50 mov    $0xffffffff83436cbe,%rsi   ; "microcode"
+   848fff5d mov    %gs:0x5070a3(%rip),%rax   ; <__ref_stack_chk_guard>
+   848fff7c mov    $0x40,%ecx 
+   848fff81 mov    $0xffffffff8499c900,%rdi   ; <boot_command_line>
+   848fff88 call   0xffffffff8286b730   ; <cmdline_find_option>
+   848fff8d test   %eax,%eax 
+   848fff8f jg     0xffffffff848fffe5 
+   848fff91 mov    $0xffffffff8343845c,%rsi   ; "dis_ucode_ldr"
+   848fff98 mov    $0xffffffff8499c900,%rdi   ; <boot_command_line>
+   848fff9f call   0xffffffff8286b640   ; <cmdline_find_option_bool>
+   848fffa4 test   %eax,%eax 
+   848fffa6 jle    0xffffffff848ffffe 
+   848fffa8 movb   $0x1,0x574b69(%rip)   ; <dis_ucode_ldr>
+   848fffaf jmp    0xffffffff848ffffe 
+   848fffb4 mov    $0xffffffff8343846a,%rdi   ; "force_minrev"
+   848fffbb call   0xffffffff8285d040   ; <strcmp>
+   848fffc0 test   %eax,%eax 
+   848fffc2 jne    0xffffffff848fffcb 
+   848fffc4 movb   $0x1,0x574b39(%rip)   ; <force_minrev>
+   848fffcb mov    $0xffffffff8343845c,%rsi   ; "dis_ucode_ldr"
+   848fffd5 call   0xffffffff8285d040   ; <strcmp>
+   848fffda test   %eax,%eax 
+   848fffdc jne    0xffffffff848fffe5 
+   848fffde movb   $0x1,0x574b33(%rip)   ; <dis_ucode_ldr>
+   ...
+== load_ucode_amd_bsp
+   849007f4 call   0xffffffff8139c340   ; <__fentry__>
+   849007fa mov    $0x8,%ecx 
+   84900801 mov    $0xffffffff834384e9,%rsi   ; "microcode.amd_sha_check"
+   84900810 mov    %gs:0x5067f0(%rip),%rax   ; <__ref_stack_chk_guard>
+   84900830 mov    $0xa,%ecx 
+   84900839 mov    $0x4,%ecx 
+   8490083e mov    $0xffffffff8499c900,%rdi   ; <boot_command_line>
+   84900849 call   0xffffffff8286b730   ; <cmdline_find_option>
+   8490084e test   %eax,%eax 
+   84900850 je     0xffffffff8490089b 
+   84900852 mov    $0x3,%edx 
+   84900857 mov    $0xffffffff8343afe4,%rsi   ; "off"
+   84900863 call   0xffffffff8285d0a0   ; <strncmp>
+   84900868 test   %eax,%eax 
+   8490086a jne    0xffffffff8490089b 
+   8490086c cmpb   $0x0,-0x6a9a06(%rip)   ; <__already_done.62>
+   84900873 movb   $0x0,-0xabd042(%rip)   ; <sha_check>
+   8490087a jne    0xffffffff8490088f 
+   8490087c mov    $0xffffffff8332f070,%rdi   ; "4microcode: It is a very very bad idea to disable the blobs SHA check!"
+   84900883 movb   $0x1,-0x6a9a1d(%rip)   ; <__already_done.62>
+   8490088a call   0xffffffff81218110   ; <_printk>
+   84900891 mov    $0x2,%edi 
+   ...
+== verify_sha256_digest
+   813796a0 call   0xffffffff8139c340   ; <__fentry__>
+   813796b8 mov    0x216486e(%rip),%edi   ; <bsp_cpuid_1_eax>
+   813796be mov    %gs:0x3a8d942(%rip),%r15   ; <__ref_stack_chk_guard>
+   813796f2 call   0xffffffff8286bf30   ; <x86_family>
+   813796f7 mov    0x216482f(%rip),%edi   ; <bsp_cpuid_1_eax>
+   813796ff call   0xffffffff8286bf70   ; <x86_model>
+   8137970c je     0xffffffff81379751 
+   8137970e cmp    $0x1a,%ebx 
+   81379711 je     0xffffffff8137973c 
+   81379713 mov    $0x1,%ebx 
+   8137971d sub    %gs:0x3a8d8e3(%rip),%rax   ; <__ref_stack_chk_guard>
+   81379725 jne    0xffffffff813797ee 
+   81379737 jmp    0xffffffff8288dbb0   ; <__pi___x86_return_thunk>
+   8137973f cmp    $0xf,%eax 
+   81379742 jbe    0xffffffff81379751 
+   81379744 cmp    $0x2f,%edx 
+   81379747 jbe    0xffffffff81379751 
+   8137974c cmp    $0x1f,%edx 
+   8137974f ja     0xffffffff81379713 
+   81379753 call   0xffffffff81379340   ; <get_cutoff_revision>
+   81379758 test   %eax,%eax 
+   8137975a je     0xffffffff81207980   ; <verify_sha256_digest.cold>
+   81379760 cmp    %ebp,%eax 
+   81379762 jb     0xffffffff81379713 
+   81379764 movzbl 0x2aca0cd(%rip),%ebx   ; <sha_check>
+   8137976b test   %bl,%bl 
+   8137976d je     0xffffffff81379713 
+   81379774 mov    $0x24,%ecx 
+   81379779 mov    $0xffffffff81379310,%r8   ; <cmp_id>
+   81379780 mov    $0x4f,%edx 
+   ...
+== find_blobs_in_containers
+   84900540 call   0xffffffff8139c340   ; <__fentry__>
+   84900547 mov    $0xa,%ecx 
+   8490054c mov    $0xffffffff82a18a80,%rsi   ; "amd-ucode/microcode_amd.bin"
+   8490055c mov    %gs:0x506aa4(%rip),%rax   ; <__ref_stack_chk_guard>
+   84900577 mov    $0x7,%ecx 
+   84900580 mov    -0x142265a(%rip),%edi   ; <bsp_cpuid_1_eax>
+   8490058b call   0xffffffff8286bf30   ; <x86_family>
+   84900590 mov    $0x6,%ecx 
+   8490059e cmp    $0x14,%dl 
+   849005a1 jbe    0xffffffff849005bc 
+   849005a6 mov    $0x24,%esi 
+   849005b0 mov    $0xffffffff8332ed30,%rdx   ; "amd-ucode/microcode_amd_fam%02hhxh.bin"
+   849005b7 call   0xffffffff82865320   ; <snprintf>
+   849005c4 call   0xffffffff8222b580   ; <firmware_request_builtin>
+   849005c9 test   %al,%al 
+   849005cb je     0xffffffff84900601 
+   849005d6 test   %rdx,%rdx 
+   849005d9 jne    0xffffffff849005df 
+   849005dd jmp    0xffffffff8490061e 
+   849005df test   %rax,%rax 
+   849005e2 je     0xffffffff849005db 
+   849005e9 mov    $0xa,%ecx 
+   849005fb mov    $0x1,%al 
+   849005ff jmp    0xffffffff8490061e 
+   84900601 mov    $0xffffffff82a19fa0,%rsi   ; <ucode_path>
+   8490060d call   0xffffffff849000d0   ; <find_microcode_in_initrd>
+   ...
+ucode_path strings: ['kernel/x86/microcode/AuthenticAMD.bin', 'kernel/x86/microcode/GenuineIntel.bin']
+== parse_noapic
+   8490a644 call   0xffffffff8139c340   ; <__fentry__>
+   8490a649 movl   $0x1,0x73c079(%rip)   ; <noioapicquirk>
+   8490a655 movl   $0xffffffff,0x73c069(%rip)   ; <noioapicreroute>
+   8490a65f movb   $0x1,-0x141c462(%rip)   ; <ioapic_is_disabled>
+   ...
+== nosmp
+   84928d44 call   0xffffffff8139c340   ; <__fentry__>
+   84928d4b mov    %eax,-0x91e705(%rip)   ; <setup_max_cpus>
+   84928d51 call   0xffffffff84906660   ; <arch_disable_smp_support>
+   84928d58 jmp    0xffffffff8288dbb0   ; <__pi___x86_return_thunk>
+   ...
+== maxcpus
+   84928d74 call   0xffffffff8139c340   ; <__fentry__>
+   84928d7a mov    $0xffffffff8400a64c,%rsi   ; <setup_max_cpus>
+   84928d88 call   0xffffffff82834cf0   ; <get_option>
+   84928d8d cmpl   $0x0,-0x91e748(%rip)   ; <setup_max_cpus>
+   84928d94 jne    0xffffffff84928d9b 
+   ...
+== disable_ioapic_support
+   81396784 call   0xffffffff8139c340   ; <__fentry__>
+   81396789 movl   $0x1,0x3caff39(%rip)   ; <noioapicquirk>
+   81396793 movl   $0xffffffff,0x3caff2b(%rip)   ; <noioapicreroute>
+   8139679d movb   $0x1,0x2157a60(%rip)   ; <ioapic_is_disabled>
+   ...
+== enable_IR_x2apic
+   849093b4 call   0xffffffff8139c340   ; <__fentry__>
+   849093b9 cmpb   $0x0,-0x141b1bc(%rip)   ; <ioapic_is_disabled>
+   849093c0 je     0xffffffff849093ce 
+   849093c2 mov    $0xffffffff83332b18,%rdi   ; "6Not enabling interrupt remapping due to skipped IO-APIC setup"
+   849093c9 jmp    0xffffffff81218110   ; <_printk>
+   ...
+== page_poison= and init_on_alloc (Linux v7.3.5 mm/mm_init.c; CONFIG_PAGE_POISONING=y, CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y in the TGOS config)
+11450:CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y
+12051:CONFIG_PAGE_POISONING=y
+	if ((_init_on_alloc_enabled_early || _init_on_free_enabled_early) &&
+	    page_poisoning_requested) {
+		pr_info("mem auto-init: CONFIG_PAGE_POISONING is on, "
+			"will take precedence over init_on_alloc and init_on_free\n");
+		_init_on_alloc_enabled_early = false;
+		_init_on_free_enabled_early = false;
+	}
+
+	if (_init_on_alloc_enabled_early) {
+		want_check_pages = true;
+		static_branch_enable(&init_on_alloc);
+	} else {
+		static_branch_disable(&init_on_alloc);
+	}
+== what the mitigations say without microcode (Linux v7.3.5 bugs.c)
+306:	[MDS_MITIGATION_VMWERV]	= "Vulnerable: Clear CPU buffers attempted, no microcode",
+426:	[TAA_MITIGATION_UCODE_NEEDED]	= "Vulnerable: Clear CPU buffers attempted, no microcode",
+538:	[MMIO_MITIGATION_UCODE_NEEDED]	= "Vulnerable: Clear CPU buffers attempted, no microcode",
+649:	[RFDS_MITIGATION_UCODE_NEEDED]		= "Vulnerable: No microcode",
+736:	[SRBDS_MITIGATION_UCODE_NEEDED]	= "Vulnerable: No microcode",
+879:	[GDS_MITIGATION_UCODE_NEEDED]	= "Vulnerable: No microcode",
+1542:	[TSA_MITIGATION_UCODE_NEEDED]	= "Vulnerable: No microcode",
+2903:	[SRSO_MITIGATION_UCODE_NEEDED]		= "Vulnerable: No microcode",
+2904:	[SRSO_MITIGATION_SAFE_RET_UCODE_NEEDED]	= "Vulnerable: Safe RET, no microcode",

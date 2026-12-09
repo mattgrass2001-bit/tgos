@@ -1,0 +1,4 @@
+# 2026-12-08T00:45:24Z full unit suite on my private tree (pre-round-4b snapshot + only my changed files, mktree.txt)
+........................................................................ [ 99%]
+.......                                                                  [100%]
+942 passed, 1 skipped in 29.09s

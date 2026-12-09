@@ -1,0 +1,13 @@
+# re-run of review/vfy_verifier/v4_forgery.py  against the current tree (2026-12-03T22:30:48Z)
+genuine result: state= met_on_virtual_tpm hardware_trust= virtual verify_result_signature= True
+forged: verify_result_signature(no pin)= True | with expected_public_key=real key: False
+`tgos verify-result forged.json` -> 'UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only consistent with the key embedded in the file.' exit 3
+verify-result options: usage: tgos verify-result [-h] [--public-key PUBLIC_KEY] file positional arguments: file options: -h, --help show this help message and exit --public-key PUBLIC_KEY the verifier's Ed25519 public key (
+stderr: attestation failed: verifier result is for a different session
+
+agent POSTs seen by the MITM: [('/v1/sessions', 90, ['ak_public', 'ek_certificate', 'ek_chain', 'ek_public']), ('/v1/sessions/abababababababababababababababab/evidence', 1180, ['agent', 'ak_public', 'ek_certificate', 'ek_public', 'event_log', 'format', 'ima_log', 'quote', 'runtime', 'session_id', 'uefi_variables'])]
+`tgos attest` exit code: 2 | summary line: []
+header line: []
+latest.json saved == forged: False | latest.json exists: False
+agent.py references verify_result_signature / public_key / https: ['verify_result_signature']
+# exit code: 0

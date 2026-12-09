@@ -1,0 +1,20 @@
+# 2026-12-02T19:19:23-06:00 which verifier instance produced which M6 evidence (lab journal of tgos-verifier.service)
+2026-12-02T18:52:10-06:00 systemd[1]: Started tgos-verifier.service - [systemd-run] /usr/sbin/python3 -m tgos verifier --host 127.0.0.1 --port 8080 --state /srv/tgos-lab/verifier --trust-virtual /srv/tgos-lab/swtpm-ca/state/swtpm-localca-rootca-cert.pem --trust-virtual-intermediate /srv/tgos-lab/swtpm-ca/state/issuercert.pem.
+2026-12-02T18:52:11-06:00 python3[696328]: [verifier] listening on http://127.0.0.1:8080  (DEVELOPMENT verifier; key tYANSoGyy+nfYcof…)
+2026-12-02T19:04:15-06:00 systemd[1]: Started tgos-verifier.service - [systemd-run] /usr/sbin/python3 -m tgos verifier --host 127.0.0.1 --port 8080 --state /srv/tgos-lab/verifier --trust-virtual /srv/tgos-lab/swtpm-ca/state/swtpm-localca-rootca-cert.pem --trust-virtual-intermediate /srv/tgos-lab/swtpm-ca/state/issuercert.pem.
+2026-12-02T19:04:15-06:00 systemd[1]: Started tgos-verifier.service - [systemd-run] /usr/sbin/python3 -m tgos verifier --host 127.0.0.1 --port 8080 --state /srv/tgos-lab/verifier --trust-virtual /srv/tgos-lab/swtpm-ca/state/swtpm-localca-rootca-cert.pem --trust-virtual-intermediate /srv/tgos-lab/swtpm-ca/state/issuercert.pem.
+2026-12-02T19:04:16-06:00 python3[703932]: [verifier] listening on http://127.0.0.1:8080  (DEVELOPMENT verifier; key tYANSoGyy+nfYcof…)
+
+# full run (evidence/M6/suite-run.log, lab time 18:52:28-19:02:22): served entirely by the 18:52:10 instance,
+#   started by the security-suite agent; its code hashes are in setup/verifier-restart.txt (includes FIX-1..6).
+# N-06 re-run (suite-run-N-06-rerun.log, 19:06-19:18): served by the 19:04:15 instance, restarted by another agent
+#   working on the verifier in parallel (audit log, relying-party challenge, EK pseudonyms). Repository hashes now:
+5ca5bd3f2c7fbbd8ed9269f041157e9a2b6fefaa955bd5025a1fbef12a61df17  src/tgos/policy/checks.py
+b956eafd64ccf3dc62d2244b84efd2ad7b48abf0e9e1263ad71daa29899490e2  src/tgos/verifier/service.py
+a634a0172ab71d84bc17403a6b65932a106eea2ef894ced63b49680c4bdb647e  src/tgos/evidence.py
+de51862e3c6f405f01a51f71634485477eb6c2f61fd3aa8f1fa7f81463a3205e  src/tgos/agent/agent.py
+# before-fix demonstration (before-fix/): separate instance on port 8082, code = before-fix/prefix-verifier-code.diff
+# N-12: separate instance on port 8081 (--require-physical) started and stopped by the test itself
+# units now: tgos-verifier=active m6-prefix=inactive m6-physical=inactive
+# 2026-12-02T19:34:08-06:00 second re-run (suite-run-rerun-2.log, 19:21-19:34: N-08a, N-09h, N-11 after notes/CLI-pinning updates):
+#   served by the same 19:04:15 instance (ActiveEnterTimestamp=Wed 2026-12-02 19:04:15 CST).

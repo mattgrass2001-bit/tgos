@@ -1,0 +1,13 @@
+# 2026-12-02T19:40:51-06:00 full bench run on bench-fc45 (lab clock)
+13c13
+< iommu.strict=1
+---
+> iommu.strict=0
+21c21
+< tgos.mode=protected
+---
+> tgos.mode=diag-protected-lazy
+created /boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-diag-protected-lazy.conf
+/boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf:title Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)
+/boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-diag-protected-lazy.conf:title TGOS lab DIAGNOSTIC entry diag-protected-lazy (not a TGOS mode)
+/boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf:title Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode

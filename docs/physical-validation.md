@@ -1,0 +1,129 @@
+# Physical-hardware validation protocol
+
+No physical PC has run TGOS yet. Every lab result so far uses OVMF, swtpm and an emulated IOMMU (virtual) and is labelled
+as such. Two links have been validated on physical hardware, both on the Windows PC this project is developed on: the EK certificate chain of its Intel PTT
+([evidence](../evidence/physical/intel-ptt-ek-chain.md)), and that TGOS's parser gets from the log of its firmware exactly the values in its TPM
+([evidence](../evidence/physical/windows-precheck.md)). This protocol closes the remaining gap on a **dedicated test
+machine** (never the development host: installing Linux changes its boot configuration, which the project rules forbid
+without explicit permission).
+
+## Equipment matrix (minimum)
+| Class | Example | Why |
+|---|---|---|
+| Intel desktop, PTT (On-Die CA) | Core Ultra 200S / Z890 | ODCA chain stored in TPM NV; Intel VT-d |
+| AMD desktop, fTPM | Ryzen 9000 / X870 | AMD fTPM roots (Microsoft TrustedTpm), AMD-Vi, `amd_iommu=force_isolation`; with integrated graphics also the GPU's IOMMU group |
+| Discrete TPM | Infineon SLB or Nuvoton NPCT module | dTPM bus-interposer class threat (threat model), NV-stored EK cert |
+| NVIDIA dGPU | RTX 40/50 series, with the NVIDIA-open image (`tgos-nvidia`). It has no ISO: install the desktop image, then `bootc switch` to it from a registry of your own ([install-and-recovery.md §6](install-and-recovery.md#6-updates)) | Universal-Blue-signed NVIDIA modules under protected mode |
+| Handheld (optional) | AMD handheld (non-Steam Deck) | IOMMU exemption. Handhelds are not a target yet (D-006); remote attestation never grants the exemption |
+
+## Procedure per machine
+0. **Before anything is installed,** if Windows is on the machine: `python tools\check-windows-pc.py --json precheck.json` in this repository. It is read-only and needs no administrator rights. Keep the
+   file. If it finds that the firmware's log does not match the TPM, TGOS will say `not_met` on this machine (MB-1): record the PCR numbers and the firmware version, and look for a firmware update first.
+1. **Firmware.** Load defaults; enable TPM 2.0, VT-d/AMD-Vi (and "Kernel DMA protection"/pre-boot DMA protection if
+   offered); Secure Boot **enabled with the standard (Microsoft) keys**; record firmware version and Secure Boot db/dbx
+   update state.
+2. **Install** TGOS 0.1.5 from the ISO ([install-and-recovery.md §2](install-and-recovery.md#2-install-from-the-iso)).
+   **This erases the disk you choose.** If the machine has several disks, the installer selects none by itself: mark only
+   the one for TGOS, and check its name and size. In the lab the disk that was not chosen stayed bit-identical
+   ([VIRTUAL](../evidence/M5/0.1.5/by-hand/README.md)). On a real machine, unplug disks that must not be touched. With Secure Boot on, the installer queues the Universal Blue key. Confirm it in
+   MokManager at the first reboot (password `universalblue`). If that step was missed, GRUB refuses the kernel ("bad shim signature"): follow
+   that row in the recovery table there. Never enroll any other MOK on a protected test machine, except for the
+   test in step 6. The first boot may restart once by itself (Bazzite's hardware setup).
+3. **Local status** in the default boot (Protected Gaming Mode), after logging in:
+   ```
+   sudo tgos status --json > status-protected.json; echo "exit $?"
+   ```
+   Expected: verdict `met`, exit code 0. See "What to expect from K-6 and PM-2" below.
+4. **Attest** against a verifier on a second machine that trusts only physical anchors. On the verifier machine, in this
+   repository (Python 3 with the `cryptography` package, version 42 or newer):
+   ```
+   PYTHONPATH=src python3 -m tgos verifier --host 0.0.0.0 --state ./verifier-state --require-physical \
+       --trust-physical-dir data/tpm-roots/physical --physical-intermediates-dir data/tpm-roots/intermediates
+   curl -s http://127.0.0.1:8080/v1/verifier     # in a second terminal: note "public_key"
+   ```
+   On the test machine, with that key copied by hand:
+   ```
+   sudo tgos attest --verifier http://<verifier>:8080 --verifier-key <public_key> --allow-insecure-http \
+       --json > attest-protected.json; echo "exit $?"
+   ```
+   Expected: TPM-1 `pass` with a physical trust anchor, every check listed in `counted_checks` `pass` (SB-2 may be `warn`
+   for a graphics card's option ROM), verdict `met`, exit code 0. Record `platform.ek_chain` from the result.
+   - If `tgos attest` cannot reach the verifier (exit code 2), run `curl http://<verifier>:8080/v1/verifier` on the test
+     machine. Port 8080 must be open in the verifier machine's firewall. A verifier inside WSL2 is not reachable from other
+     machines with WSL's default network: use a real Linux machine.
+   - Without `--verifier-key` the result is not authenticated, and the exit code is 5 whatever the verdict.
+   - The development verifier speaks plain HTTP, and the agent refuses that to another machine unless
+     `--allow-insecure-http` is given. The EK certificate and the boot log then cross the network unencrypted: use an
+     isolated test network, or put a TLS proxy in front and use `https://`.
+   - Some firmware TPMs (AMD, some Intel) do not store their EK certificate. The agent then fetches it from the TPM vendor's
+     service, so the test machine needs internet access. `ONLINE_EK_CERT=no` in `/etc/tgos/attestation.conf` stops that.
+   - Stop the verifier after the test. It is a development tool without the limits a public service needs, and it keeps
+     all evidence in its state directory.
+5. **General mode.** `sudo tgos mode general --reboot`; repeat 3-4 with other file names. Expected: `not_met`, exit code 1;
+   locally K-3, K-4 and IO-1 fail; remotely K-2 fails too and K-5 is unknown. PM-2 is `n/a`. The next reboot is protected
+   again.
+6. **Negative tests.** Run them by hand; physical-only items are marked *. The automated suite (`tests/system`) drives lab
+   VMs only, but its [0.1.5 report](../evidence/M6/tgos-dev-0.1.5/security-report.md) shows the expected outcome of most of
+   them. Undo each change before the next test.
+   - Firmware and keys: Secure Boot off; TPM disabled in firmware; IOMMU disabled in firmware*; a rogue MOK enrolled via
+     MokManager* (afterwards remove it with `sudo mokutil --delete <key file>` and confirm in MokManager).
+   - Measured parameters: `sudo rpm-ostree kargs --append=iommu=pt` and reboot (IO-1 and K-6 fail); the same with
+     `mitigations=off` (K-6 fails). Undo with `--delete=` and reboot.
+   - Runtime enforcement: `sudo systemctl mask tgos-protected-hardening.service` and reboot (PM-2 fails; undo with `unmask`
+     and reboot); `sudo sysctl kernel.dmesg_restrict=0` (PM-2 fails, K-9 warns; undo with
+     `sudo systemctl restart tgos-protected-sysctl.service`).
+   - Attacks: kexec from General mode into a protected command line; unsigned module load, `/dev/mem` and MSR writes in
+     protected mode; evidence replay and tampering against the verifier.
+7. **DMA** (*, requires equipment such as a PCIe DMA test card under a lab safety plan): in protected mode, attempt reads of
+   a test process's memory; expected: IOMMU faults logged (`dmesg | grep -i DMAR`/`AMD-Vi`), no data returned. Record as
+   "not executed" if the equipment is unavailable — never infer the result.
+8. **Performance.** Last, because the bench tools are not in the image and have to be layered first: follow
+   [performance.md §2.2](performance.md#22-physical-machine). Then, from a second Linux machine with SSH key access and
+   passwordless sudo on the test machine:
+   `python3 bench/run.py --target ssh:<user>@<machine> --out results/<id>` (both modes, 3 performance runs per mode by
+   default), with the dGPU. Compare the two modes with each other. The VM numbers say nothing about the cost on real
+   hardware ([performance.md](performance.md)).
+
+## What to expect from K-6 and PM-2
+
+Both count in the verdict (decision D-009), in addition to the 12 checks for Epic's list.
+
+**K-6 (measured kernel command line)** should pass on an unchanged installation, as it did in the lab. It fails if
+somebody added a parameter that weakens the platform, even for an honest reason: `mitigations=off`, `nokaslr`,
+`init_on_alloc=0`, a `memmap=` workaround for bad memory, `intel_iommu=off`, `iommu=pt` and similar. `tgos status` names
+the word and the command that removes it (`sudo rpm-ostree kargs --delete='<word>'`, then reboot).
+- If you did not add the word, report it: TGOS or Bazzite's hardware setup added it on this hardware.
+- If the machine does not work without the word, it cannot meet the requirements. Record that as a result.
+- K-6 is a reject list. A pass does not prove that an unusual parameter is harmless, so keep `/proc/cmdline` with the results.
+
+**PM-2 (runtime enforcement)** passes locally (basis `runtime`) and remotely (basis `attester-reported`). It fails:
+- while the boot splash is still running (`plymouthd` in the detail): log in and run `tgos status` again;
+- if a measured sysctl was changed after boot: the detail names it and both values;
+- if `tgos-protected-hardening` or `tgos-protected-sysctl` is masked or failed. On real hardware a failed unit is a finding:
+  save `journalctl -b -u tgos-protected-hardening.service` and `/run/tgos/protected-hardening.json`.
+
+The remote PM-2 only repeats what the test machine reports. It is not evidence of enforcement, so record the local result too.
+
+## Failures that are not faults of the machine
+
+Record these with the details, then try the remedy `tgos status` prints:
+- **MB-1 with "Replay mismatch in PCR …" on every start:** the firmware's log is incomplete. Known from other projects for PCR 5 (missing "Exit Boot Services" events) and PCR 0 (a few AMD systems). Keep
+  `/sys/kernel/security/tpm0/binary_bios_measurements` and the files in `/sys/class/tpm/tpm0/pcr-sha256/`: they decide whether TGOS may read such a log less strictly ([threat-model.md R13](threat-model.md)).
+- **MB-2 and K-1 on every start with a path `Fv(…)/FvFile(…)`:** a program of the firmware itself runs before shim, for example the Absolute/Computrace agent of business laptops. Disable it in firmware setup; if that is not possible, the
+  machine cannot meet the requirement.
+- **MB-2 and K-1 after using the firmware's boot menu or setup:** some firmware measures these programs before shim. Boot TGOS
+  directly from its own boot entry.
+- **MB-2 and K-1 on one boot after the firmware lost its boot entries:** shim's fallback program ran. Reboot once.
+- **MB-2 and K-1 with "is not an allowlisted GRUB build":** the GRUB on the EFI partition is missing from the reference list, on
+  the machine or on the verifier. Record the digest in the detail.
+- **TPM-1 with an incomplete EK chain while the quote verified:** the verifier's trust store lacks a certificate. Record the TPM
+  model.
+- **IO-1 on an AMD APU:** with the 0.1.5 kernel (7.3.5) the integrated GPU should be translated like every other device.
+  Record `grep . /sys/kernel/iommu_groups/*/type`.
+
+## Reporting
+For each machine store the JSON outputs, `/proc/cmdline`, firmware/BIOS settings photos or exports,
+`tpm2_getcap properties-fixed`, the EK chain subjects (not the EK certificate itself — it is a unique device identifier —
+and not the verifier's state directory), and the signed attestation result. A signed result is valid for 10 minutes; check
+it within that time with `tgos verify-result attest-protected.json --public-key <public_key>` (exit code 0) and store the
+output. A machine is "physically validated" only when steps 3-6 pass with evidence.

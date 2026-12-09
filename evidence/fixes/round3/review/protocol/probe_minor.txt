@@ -1,0 +1,12 @@
+# tgos 0.1.1
+
+== OBS-1 verify-result and a result without expires_at ==
+  round-3 result has expires_at=1796358975 (issued_at=1796358375, RESULT_TTL=600)
+  verify-result on a week-old result WITH NO expires_at (pinned key): rc=0 :: signature valid (pinned verifier key)
+  !! rc=0: a pre-round-3 result is accepted as valid forever (expiry gate skipped when the field is absent)
+  control: a result WITH a past expires_at: rc=1 :: signature valid (pinned key) but the result EXPIRED at 1796358365
+
+== OBS-2 dashboard local-status source is $TGOS_RUN_DIR/status.json (no signature) ==
+  dashboard status source: none path=/run/tgos/status.json
+  dashboard verdict tile:  state='unknown' label='NO DATA'
+  !! the unprivileged GUI shows a forged local verdict from a user-writable file (impact: the viewer's own screen only; the signed-attestation panel is NOT affected - it re-checks the pinned key)

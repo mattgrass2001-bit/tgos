@@ -1,0 +1,146 @@
+# 2026-12-08T01:08:06Z PYTHONPATH=src:tests python3 -B bypass/recon.py 
+
+######## fc45-generic
+======================================================================
+PCR4 apps (sha256 authenticode, order):
+   #31 9d5c8223265f3119cbc4  path='Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi'  <-- SHIM Fedora 45 shim-x64 16.1-7
+   #37 a1f4e105059c2816e6f1  path='\\EFI\\fedora\\grubx64.efi'  <-- GRUB Fedora 45 grub2-efi-x64 2.12-81.fc45
+   #103 a6c6f8826c82bd8c8e72  path=''
+bootloader=grub kernel_loads=1 kernel_image='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64'
+kernel_cmdline='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off '
+anomalies=[]
+pcr9_foreign=[]
+mok digests keys=['MokList', 'MokListX', 'MokListTrusted']  sbat='sbat,1,2024040900\nshim,4\ngrub,4\ngrub.pei'
+IMA entries=35 first='boot_aggregate' pcr=10
+IMA replay PCR10=50b54abafb7f7bd1ea7e6725  quoted PCR10=50b54abafb7f7bd1ea7e6725  match=True
+quoted PCR10 == reset(zero)? False
+
+boot_seal=ok  quote_ok=True
+   TPM-1  warn     EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credenti
+   MB-1   pass     Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR diges
+   MB-2   pass     3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2
+   SB-1   pass     SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+   SB-2   pass     Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot
+   SB-3   pass     1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+   SB-4   pass     SbatLevel sbat,1,2024040900 (minimum 2024040900).
+   K-1    pass     Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c
+   K-2    fail     Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enab
+   K-3    fail     Measured command line: effective lockdown=none (values []; the kernel takes the highest valid l
+   K-4    fail     Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the 
+   K-5    unknown  No lsm= on the measured command line; active LSMs not reported (attester-reported, not TPM-boun
+   IO-1   fail     [measured] intel_iommu=on missing from measured command line (required in remote attestation wh
+   IO-2   warn     iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short w
+   K-6    pass     None of the known weakening or boot-control parameters that count in the verdict are present.
+   K-8    pass     nokaslr on measured command line: False; randomize_va_space=not reported (attester-reported, no
+   PM-1   warn     Measured boot entry marker tgos.mode=None.
+   PM-2   n/a      Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=prote
+   VIRT-1 warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or
+   MB-3   unknown  The attester reported no usable /proc/cmdline (attester-reported runtime value missing or not t
+VERDICT=not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] missing=[]
+
+######## fc45-uki
+======================================================================
+PCR4 apps (sha256 authenticode, order):
+   #31 9d5c8223265f3119cbc4  path='Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi'  <-- SHIM Fedora 45 shim-x64 16.1-7
+   #37 860eab8035bf57d5b141  path='\\EFI\\Linux\\7.2.11-300.fc45.x86_64.efi'
+bootloader=unknown kernel_loads=0 kernel_image=''
+kernel_cmdline=None
+anomalies=[]
+pcr9_foreign=["#51 Linux EFI stub 'LOADED_IMAGE::LoadOptions' (tag 0x8f3b22ed)", "#52 Linux EFI stub 'Linux initrd' (tag 0x8f3b22ec)"]
+mok digests keys=['MokList', 'MokListX', 'MokListTrusted']  sbat='sbat,1,2024040900\nshim,4\ngrub,4\ngrub.pei'
+IMA entries=36 first='boot_aggregate' pcr=10
+IMA replay PCR10=158da14078bd145f5fd13df8  quoted PCR10=158da14078bd145f5fd13df8  match=True
+quoted PCR10 == reset(zero)? False
+
+boot_seal=ok  quote_ok=True
+   TPM-1  warn     EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credenti
+   MB-1   pass     Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR diges
+   MB-2   fail     no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)
+   SB-1   pass     SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+   SB-2   pass     Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot
+   SB-3   pass     1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+   SB-4   pass     SbatLevel sbat,1,2024040900 (minimum 2024040900).
+   K-1    fail     no bound kernel load (GRUB command line or UKI); boot path: second PCR 4 boot application (#37:
+   K-6    unknown  No measured kernel command line (no GRUB kernel_cmdline event in the event log), so whether a w
+   K-8    unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): nokaslr on measured command line: Fals
+   PM-2   n/a      No measured kernel command line, so this is not a measured TGOS Protected Gaming Mode boot: TGO
+   VIRT-1 warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or
+   MB-3   unknown  The TPM-bound event log measures no kernel command line (no GRUB kernel_cmdline event in PCR 8,
+VERDICT=not_met failing=['MB-2', 'K-1'] unverified=['K-6'] missing=['K-2', 'K-3', 'K-4', 'K-5', 'IO-1']
+
+######## tgos-dev-protected
+======================================================================
+PCR4 apps (sha256 authenticode, order):
+   #31 9d5c8223265f3119cbc4  path='Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi'  <-- SHIM Fedora 45 shim-x64 16.1-7
+   #37 f29ae65741d350a1d73b  path='\\EFI\\fedora\\grubx64.efi'  <-- GRUB Fedora 45 grub2-efi-x64 2.12-83.fc45
+   #89 ddc846e0eee958cee60d  path=''
+bootloader=grub kernel_loads=1 kernel_image='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64'
+kernel_cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc4'
+anomalies=[]
+pcr9_foreign=[]
+mok digests keys=['MokList', 'MokListX', 'MokListTrusted']  sbat='sbat,1,2024040900\nshim,4\ngrub,4\ngrub.pei'
+IMA entries=103 first='boot_aggregate' pcr=10
+IMA replay PCR10=b6f3e16044576aa18ff3f932  quoted PCR10=b6f3e16044576aa18ff3f932  match=True
+quoted PCR10 == reset(zero)? False
+
+boot_seal=ok  quote_ok=True
+   TPM-1  warn     EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credenti
+   MB-1   pass     Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR diges
+   MB-2   pass     3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2
+   SB-1   pass     SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+   SB-2   pass     Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot
+   SB-3   pass     2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kern
+   SB-4   pass     SbatLevel sbat,1,2024040900 (minimum 2024040900).
+   K-1    pass     Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c
+   K-2    pass     Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; 
+   K-3    pass     Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the
+   K-4    pass     Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or t
+   K-5    unknown  Active LSMs not reported (attester-reported, not TPM-bound); the measured lsm=lockdown,yama,int
+   IO-1   pass     Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_io
+   IO-2   pass     iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for sta
+   K-6    pass     None of the known weakening or boot-control parameters that count in the verdict are present.
+   K-8    pass     nokaslr on measured command line: False; randomize_va_space=not reported (attester-reported, no
+   PM-1   pass     Measured boot entry marker tgos.mode=protected.
+   PM-2   n/a      Protected Gaming Mode runtime enforcement not reported; cannot be proven remotely (an agent old
+   VIRT-1 warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or
+   MB-3   unknown  The attester reported no usable /proc/cmdline (attester-reported runtime value missing or not t
+VERDICT=not_met failing=[] unverified=['K-5'] missing=[]
+
+######## tgos-dev-general
+======================================================================
+PCR4 apps (sha256 authenticode, order):
+   #31 9d5c8223265f3119cbc4  path='Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi'  <-- SHIM Fedora 45 shim-x64 16.1-7
+   #37 f29ae65741d350a1d73b  path='\\EFI\\fedora\\grubx64.efi'  <-- GRUB Fedora 45 grub2-efi-x64 2.12-83.fc45
+   #92 ddc846e0eee958cee60d  path=''
+bootloader=grub kernel_loads=1 kernel_image='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64'
+kernel_cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc4'
+anomalies=[]
+pcr9_foreign=[]
+mok digests keys=['MokList', 'MokListX', 'MokListTrusted']  sbat='sbat,1,2024040900\nshim,4\ngrub,4\ngrub.pei'
+IMA entries=103 first='boot_aggregate' pcr=10
+IMA replay PCR10=c0ce3bef99e6993d011c2dc5  quoted PCR10=c0ce3bef99e6993d011c2dc5  match=True
+quoted PCR10 == reset(zero)? False
+
+boot_seal=ok  quote_ok=True
+   TPM-1  warn     EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credenti
+   MB-1   pass     Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR diges
+   MB-2   pass     3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2
+   SB-1   pass     SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+   SB-2   pass     Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot
+   SB-3   pass     2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kern
+   SB-4   pass     SbatLevel sbat,1,2024040900 (minimum 2024040900).
+   K-1    pass     Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c
+   K-2    fail     Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enab
+   K-3    fail     Measured command line: effective lockdown=none (values []; the kernel takes the highest valid l
+   K-4    fail     Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the 
+   K-5    unknown  No lsm= on the measured command line; active LSMs not reported (attester-reported, not TPM-boun
+   IO-1   fail     [measured] intel_iommu=on missing from measured command line (required in remote attestation wh
+   IO-2   warn     iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short w
+   K-6    pass     None of the known weakening or boot-control parameters that count in the verdict are present.
+   K-8    pass     nokaslr on measured command line: False; randomize_va_space=not reported (attester-reported, no
+   PM-1   warn     Measured boot entry marker tgos.mode=general.
+   PM-2   n/a      Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=prote
+   VIRT-1 warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or
+   MB-3   unknown  The attester reported no usable /proc/cmdline (attester-reported runtime value missing or not t
+VERDICT=not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] missing=[]
+# rc=0

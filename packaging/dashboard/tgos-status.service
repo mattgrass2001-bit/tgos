@@ -1,0 +1,49 @@
+[Unit]
+Description=TGOS platform status snapshot (policy engine, for the security dashboard)
+Documentation=file:///usr/share/doc/tgos-dashboard/README.md
+# Runs `tgos status --json` (tgos.status.collectors + tgos.policy.checks) as root and writes
+# /run/tgos/status.json (0644) for the unprivileged dashboard. Started at boot and on demand
+# (`systemctl start tgos-status.service`; a polkit rule lets the active local user do that).
+# The boot snapshot waits for the end of the boot splash (review DV-R07): plymouthd starts in the
+# initrd, before Protected Gaming Mode drops CAP_SYS_RAWIO, and keeps that capability until it exits.
+# PM-2 fails while it runs, so a snapshot taken earlier showed every honest boot as not met.
+# plymouth-quit-wait.service ends when plymouthd has quit, about when the login screen starts;
+# plymouth-quit.service, which makes it quit, covers systems where the former is masked.
+# After= only orders, it does not pull plymouth in. It cannot deadlock: the only unit ordered after
+# this one is multi-user.target, which waits for both plymouth units in any case. The ordering is void
+# if plymouth is not installed, and both units finish at once if it is disabled (plymouth.enable=0).
+After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
+StartLimitIntervalSec=60
+StartLimitBurst=10
+
+[Service]
+Type=oneshot
+ExecStart=@LIBEXECDIR@/tgos/tgos-dashboard-helper status --output /run/tgos/status.json
+RuntimeDirectory=tgos
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+UMask=0022
+TimeoutStartSec=120
+# Read-only measurement: no network, nothing writable except /run/tgos, TPM resource manager only
+# (tpm2_readclock for the boot counter). Hardening must not change results: see evidence/dashboard.
+NoNewPrivileges=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+DevicePolicy=closed
+DeviceAllow=/dev/tpmrm0 rw
+
+[Install]
+WantedBy=multi-user.target

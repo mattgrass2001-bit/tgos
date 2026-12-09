@@ -1,0 +1,22 @@
+# 2026-12-04T04:41:35Z tgos 0.1.1, sources.py sha256 25b8cdf930f37b36
+# launcher shebang (packaging): #!@PYTHON@ -I -> -I keeps TGOS_RUN_DIR; bootstrap = sys.path.insert then import
+wrote /tmp/proto3-attacker-run.c6ZPIY/status.json (owner = the unprivileged user running this), boot_id=f1f27bdd-2851-4f0e-9f60-edfc31234e7f
+# dashboard run as: unprivileged user 'nobody'
+
+## FORGED: TGOS_RUN_DIR -> the attacker's own status.json
+  status source kind  = 'helper'
+  status source label = 'Root status helper (tgos-status.service, /run/tgos/status.json)'
+  status source path  = '/tmp/proto3-attacker-run.c6ZPIY/status.json'
+  verdict tile state  = 'met'
+  verdict tile label  = 'MET'
+
+## CONTROL: no override (the real root-owned /run/tgos/status.json)
+  status source kind  = 'none'
+  status source label = 'No status data'
+  status source path  = '/run/tgos/status.json'
+  verdict tile state  = 'unknown'
+  verdict tile label  = 'NO DATA'
+
+# the trusted-looking snapshot is owned by the caller, never root:
+-rw-r--r-- 1 root root 1830 Dec  3 22:41 /tmp/proto3-attacker-run.c6ZPIY/status.json
+# cleaned up /tmp/proto3-attacker-run.c6ZPIY

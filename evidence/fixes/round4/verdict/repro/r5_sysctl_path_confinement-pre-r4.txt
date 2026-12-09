@@ -1,0 +1,14 @@
+# 2026-12-04T14:45:44Z src=/srv/tgos-lab/snap/pre-r4-20261203/src sha256(checks.py)=8f19607b1d91062a
+sysctl.kernel.yama.ptrace_scope      sysctl_path='kernel/yama/ptrace_scope'         target=/proc/sys/kernel/yama/ptrace_scope below /proc/sys: True
+sysctl/kernel/yama/ptrace_scope      sysctl_path='kernel/yama/ptrace_scope'         target=/proc/sys/kernel/yama/ptrace_scope below /proc/sys: True
+sysctl..run.example.target           sysctl_path='/run/example/target'              target=/run/example/target                below /proc/sys: False
+sysctl//run/example/target           sysctl_path='/run/example/target'              target=/run/example/target                below /proc/sys: False
+
+measured protected line with 'sysctl..run.example.target=1': integrity_problems=[] dangerous_params=[]
+tgos-protected-sysctl (image) target expression:
+  29: remainder such as `sysctl..run.x`: Path("/proc/sys") / "/run/x" is /run/x) or a file of another file system mounted
+  51: PROC_SYS = Path("/proc/sys")
+  84:     """(file, "") if sysctl_path() output `path` names a file of the procfs below `proc_sys`; (None, reason) if the
+  111:         path = kcmd.sysctl_path(key)
+  127:                 f.write_text(value + "\n")
+# exit 0

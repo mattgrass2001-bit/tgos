@@ -1,0 +1,16 @@
+################ 2026-12-08T04:17:56Z pre-round-4b, NON-protected line: cmdline.py 00153efcf24a, checks.py 82b6fc4085bc, service.py 905b9d375047; TPM emulator version 0.10.2
+[    1.0 s] honest attester alone: HTTP 200 in 0.01 s, body 120,462 bytes; EK chain ok=True, trust=virtual (VIRTUAL TPM), quote ok=True, verdict not_met
+[    1.0 s] attacker (NO TPM: software keys; both bodies prepared in 0.0 s): 55,000 x 'iommu' on the measured line of fc45-generic; event log 0.68 MiB, evidence body 0.91 MiB; EK chain ok=False (['no trusted issuer found for CN=tgos test EK CA (virtual)'])
+[    1.0 s] attacker, session cc3c5fe2: sent, socket closed after 0.00 s
+[    1.0 s] attacker, session cd9dd22f: sent, socket closed after 0.00 s
+[   63.3 s] honest attempt 1: HTTP 503 after 60.1 s: verifier busy appraising other evidence; retry later (the session stays open until it expires)
+[  123.6 s] honest attempt 2: HTTP 503 after 60.1 s: verifier busy appraising other evidence; retry later (the session stays open until it expires)
+[  184.0 s] honest attempt 3: HTTP 503 after 60.1 s: verifier busy appraising other evidence; retry later (the session stays open until it expires)
+[  213.1 s] honest attempt 4: HTTP 200 after 29.0 s
+[  213.1 s] honest attester served again 212.2 s after the attacker sent its two bodies
+[  213.1 s] /healthz meanwhile: 198 requests, all 200: True, slowest 0.19 s
+[  213.1 s] attacker's bodies in the audit log: session cc3c5fe2: appraised 211 s after it was sent, trust untrusted, verdict not_met
+# client exit 0; verifier CPU used: 212.7 s, peak RSS 68 MiB
+[verifier] listening on http://198.18.0.1:8094  (DEVELOPMENT verifier; key sm1unOM3gW/HI8/6…; max 16 concurrent connections; qualifiedSigner check: enforce)
+[verifier] 198.18.0.2 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 198.18.0.2 "POST /v1/sessions/f604f13ba3e5d8a88c75cd9c71075112/evidence HTTP/1.1" 200 -

@@ -1,0 +1,40 @@
+# re-run of review/vfy_collectors/a7_a8_a10_cli_e2e.py  against the current tree (2026-12-03T22:31:09Z)
+=== protected boot, honest path (direct to verifier)
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/e50b9998f09ab840a7340eaed462d0a2/evidence HTTP/1.1" 200 -
+  tgos attest -> rc=3 Remote attestation by tgos-dev-verifier (DEVELOPMENT) — TPM trust: virtual | EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+  saved result: session=e50b9998.. issued_at=1796337070 pinned-sig-valid=True
+=== reboot into General mode (agent-10a: stale 'Last remote attestation')
+  tgos status -> rc=1 EAC Linux v2 platform requirements: NOT_MET  failing: K-3, K-4, IO-1 | Last remote attestation (saved; may be from an earlier boot): met_on_virtual_tpm (TPM trust: virtual, verifier tgos-dev-verifier DEVELOPMENT, issued_at 1796337070, signature unauthenticated)
+=== agent-7: on-path rewrite of the verifier response (agent uses http:// URL)
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/354e84d78e8437f21867fa39761178d2/evidence HTTP/1.1" 200 -
+  [none    ] tgos attest -> rc=1 Remote attestation by tgos-dev-verifier (DEVELOPMENT) — TPM trust: virtual | EAC Linux v2 platform requirements: NOT_MET  failing: K-2, K-3, K-4, IO-1
+             latest.json saved: state=not_met hw=virtual session=354e84d7 pinned-sig-valid=True
+             then `tgos status` -> rc=1 EAC Linux v2 platform requirements: NOT_MET  failing: K-3, K-4, IO-1 | Last remote attestation (saved; may be from an earlier boot): not_met (TPM trust: virtual, verifier tgos-dev-verifier DEVELOPMENT, issued_at 1796337072, signature unauthenticated) 
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/7025b2c12322f397b62d6d803f7b3760/evidence HTTP/1.1" 200 -
+  [forge   ] tgos attest -> rc=2 
+             latest.json saved: state=None hw=None session=None pinned-sig-valid=None
+             then `tgos status` -> rc=1 EAC Linux v2 platform requirements: NOT_MET  failing: K-3, K-4, IO-1 
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/2832724c1b4b044cc2148f561a16e4bb/evidence HTTP/1.1" 200 -
+  [replay  ] tgos attest -> rc=2 
+             latest.json saved: state=None hw=None session=None pinned-sig-valid=None
+             then `tgos status` -> rc=1 EAC Linux v2 platform requirements: NOT_MET  failing: K-3, K-4, IO-1 
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 127.0.0.1 "POST /v1/sessions/18e13bd475c636acbe4e4435c9450909/evidence HTTP/1.1" 200 -
+  [noresult] tgos attest -> rc=2 
+             latest.json saved: state=None hw=None session=None pinned-sig-valid=None
+             then `tgos status` -> rc=1 EAC Linux v2 platform requirements: NOT_MET  failing: K-3, K-4, IO-1 
+=== agent-10b: latest.json truncated (interrupted non-atomic write)
+  tgos status        -> rc=1 stdout=4980B last stderr: 
+  tgos status --json -> rc=1 stdout=9210B last stderr: 
+  dashboard helper build_snapshot -> {"checks_in_snapshot": 21, "verdict": {"state": "not_met", "failing": ["K-3", "K-4", "IO-1"], "not_evaluated": [], "unverified": [], "note": "Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks
+=== agent-8: verifier refuses the session (HTTP 400): TPM without an NV EK certificate
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+  tgos attest -> rc=2; stdout=''
+  stderr tail: attestation failed: verifier refused (400): EK certificate required (TPM provenance cannot be established without it)
+  verifier's reason shown anywhere: True
+  unreachable verifier -> rc=2; stderr tail: attestation failed: verifier unreachable: <urlopen error [Errno 111] Connection refused>
+# exit code: 0

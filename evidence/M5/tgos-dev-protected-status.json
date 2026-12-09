@@ -1,0 +1,256 @@
+{
+  "checks": [
+    {
+      "id": "TPM-1",
+      "title": "TPM 2.0 present",
+      "status": "warn",
+      "basis": "runtime",
+      "detail": "/dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
+      "remediation": "Virtual TPM: validates the software path only.",
+      "requirement": "EAC-2",
+      "evidence": {}
+    },
+    {
+      "id": "MB-1",
+      "title": "Measured boot log bound to TPM",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).",
+      "remediation": "",
+      "requirement": "EAC-4",
+      "evidence": {}
+    },
+    {
+      "id": "MB-2",
+      "title": "Boot chain measurements present and consistent",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "3 boot applications measured; boot loader: grub. IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.",
+      "remediation": "",
+      "requirement": "EAC-4",
+      "evidence": {
+        "boot_apps": [
+          "Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi",
+          "\\EFI\\fedora\\grubx64.efi",
+          ""
+        ],
+        "bootloader": "grub",
+        "anomalies": [],
+        "boot_seal": "ok"
+      }
+    },
+    {
+      "id": "SB-1",
+      "title": "UEFI Secure Boot enabled",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+      "remediation": "",
+      "requirement": "EAC-3",
+      "evidence": {}
+    },
+    {
+      "id": "SB-2",
+      "title": "Boot chain verified only by well-known keys",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)",
+      "remediation": "",
+      "requirement": "EAC-3",
+      "evidence": {
+        "unknown": [],
+        "option_rom": []
+      }
+    },
+    {
+      "id": "SB-3",
+      "title": "All enrolled MOKs are well-known",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)",
+      "remediation": "",
+      "requirement": "EAC-1/EAC-3",
+      "evidence": {
+        "not_well_known": [],
+        "shim_vendor_db": []
+      }
+    },
+    {
+      "id": "SB-4",
+      "title": "SBAT revocation level current",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "SbatLevel sbat,1,2024040900 (minimum 2024040900).",
+      "remediation": "",
+      "requirement": "TGOS-SB-4",
+      "evidence": {}
+    },
+    {
+      "id": "K-1",
+      "title": "Kernel signed with a well-known key",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011; kernel loaded by grub; every boot-path verifying authority is well-known.",
+      "remediation": "",
+      "requirement": "EAC-1",
+      "evidence": {
+        "first_stage": {
+          "sha256": "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f",
+          "allowlisted": "Fedora 45 shim-x64 16.1-7"
+        },
+        "db_authorities": [
+          "CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US"
+        ]
+      }
+    },
+    {
+      "id": "K-2",
+      "title": "Kernel module signatures enforced",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.",
+      "remediation": "",
+      "requirement": "EAC-1",
+      "evidence": {}
+    },
+    {
+      "id": "K-3",
+      "title": "Kernel lockdown (integrity) explicitly enabled at boot",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity].",
+      "remediation": "",
+      "requirement": "EAC-6",
+      "evidence": {
+        "effective": "integrity",
+        "values": [
+          "integrity"
+        ]
+      }
+    },
+    {
+      "id": "K-4",
+      "title": "kexec explicitly disabled at boot",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.",
+      "remediation": "",
+      "requirement": "EAC-7",
+      "evidence": {}
+    },
+    {
+      "id": "K-5",
+      "title": "BPF LSM loaded and active",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm; measured lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+      "remediation": "",
+      "requirement": "EAC-8",
+      "evidence": {}
+    },
+    {
+      "id": "IO-1",
+      "title": "IOMMU enabled with passthrough disabled",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "IOMMU active: 6 groups, domain types ['DMA'].",
+      "remediation": "",
+      "requirement": "EAC-5",
+      "evidence": {
+        "handheld": false,
+        "amd_apu_igpu_exempt": []
+      }
+    },
+    {
+      "id": "IO-2",
+      "title": "Strict IOTLB invalidation",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).",
+      "remediation": "",
+      "requirement": "TGOS-IO-2",
+      "evidence": {}
+    },
+    {
+      "id": "K-6",
+      "title": "No integrity-weakening kernel parameters",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "None of the known weakening parameters are present.",
+      "remediation": "",
+      "requirement": "TGOS-K-6",
+      "evidence": {}
+    },
+    {
+      "id": "K-7",
+      "title": "SELinux enforcing",
+      "status": "pass",
+      "basis": "runtime",
+      "detail": "SELinux mode: enforcing.",
+      "remediation": "",
+      "requirement": "TGOS-K-7",
+      "evidence": {}
+    },
+    {
+      "id": "K-8",
+      "title": "Kernel and user address space randomisation",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "nokaslr on measured command line: False; randomize_va_space=2.",
+      "remediation": "",
+      "requirement": "TGOS-K-8",
+      "evidence": {}
+    },
+    {
+      "id": "K-9",
+      "title": "Process memory access restricted",
+      "status": "warn",
+      "basis": "runtime",
+      "detail": "ptrace_scope=0 (0 lets any same-user process attach to any other)",
+      "remediation": "Protected Gaming Mode sets these as measured sysctl.* boot parameters (see data/protected-kargs.conf).",
+      "requirement": "TGOS-K-9",
+      "evidence": {}
+    },
+    {
+      "id": "CPU-1",
+      "title": "CPU memory protections (SMEP/SMAP/UMIP)",
+      "status": "pass",
+      "basis": "runtime",
+      "detail": "SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported",
+      "remediation": "",
+      "requirement": "TGOS-CPU-1",
+      "evidence": {}
+    },
+    {
+      "id": "PM-1",
+      "title": "Protected Gaming Mode boot entry",
+      "status": "pass",
+      "basis": "measured",
+      "detail": "Measured boot entry marker tgos.mode=protected.",
+      "remediation": "",
+      "requirement": "TGOS-PM-1",
+      "evidence": {
+        "mode": "protected"
+      }
+    },
+    {
+      "id": "VIRT-1",
+      "title": "Virtualization disclosed",
+      "status": "warn",
+      "basis": "runtime",
+      "detail": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+      "remediation": "",
+      "requirement": "TGOS-VIRT",
+      "evidence": {}
+    }
+  ],
+  "verdict": {
+    "state": "met_on_virtual_tpm",
+    "failing": [],
+    "not_evaluated": [],
+    "unverified": [],
+    "note": "Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks."
+  },
+  "last_attestation": null,
+  "last_attestation_problem": null
+}

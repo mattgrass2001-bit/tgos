@@ -1,0 +1,11 @@
+# re-run of review/top/s3_append.py /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569 against the current tree (2026-12-03T22:46:42Z)
+--- C0 honest SB-off log: verdict=not_met failing=['SB-1', 'SB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5']
+    TPM-1=pass MB-1=pass MB-2=pass SB-1=fail SB-2=fail SB-3=pass K-1=fail K-2=fail K-3=fail K-4=fail K-5=unknown IO-1=fail
+--- C1 SB-off + appended SecureBoot=1/authorities/cmdline: verdict=not_met failing=['MB-2', 'SB-1', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified=['SB-2', 'SB-3', 'K-5']
+    TPM-1=pass MB-1=pass MB-2=fail SB-1=fail SB-2=unknown SB-3=unknown K-1=fail K-2=fail K-3=fail K-4=fail K-5=unknown IO-1=fail
+    interpret: secure_boot= False kernel_cmdline_events= 2 notes= []
+    SB-1: SecureBoot=0, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+C2 relabel+append: SecureBoot events seen= 1 kernel_cmdline_events= 2 notes= [] unbound= []
+--- C2 relabel+append: verdict=not_met failing=['MB-2', 'SB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified=['SB-1', 'SB-3', 'K-5']
+    TPM-1=pass MB-1=pass MB-2=fail SB-1=unknown SB-2=fail SB-3=unknown K-1=fail K-2=fail K-3=fail K-4=fail K-5=unknown IO-1=fail
+# exit code: 0

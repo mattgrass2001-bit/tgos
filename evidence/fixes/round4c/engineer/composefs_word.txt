@@ -1,0 +1,28 @@
+bootc-1.17.1-1.fc45.x86_64
+ostree-2026.4-1.fc45.x86_64
+== the unit, and that the initramfs carries it
+ConditionKernelCommandLine=|composefs
+ConditionKernelCommandLine=|composefs.digest
+ConditionPathExists=/etc/initrd-release
+After=sysroot.mount
+After=ostree-prepare-root.service
+Before=initrd-root-fs.target
+ExecStart=/usr/lib/bootc/initramfs-setup setup-root
+usr/lib/bootc/initramfs-setup 1 1970
+usr/lib/systemd/system/bootc-root-setup.service 1 1970
+../bootc-root-setup.service usr/lib/systemd/system/initrd-root-fs.target.wants/bootc-root-setup.service ->
+== kernel line: root=UUID=x ostree=/ostree/boot.1/default/x/0
+Error: Setting up /sysroot
+Caused by:
+    No composefs image in cmdline
+== kernel line: root=UUID=x ostree=/ostree/boot.1/default/x/0 composefs=<128 hex digits>
+Error: Setting up /sysroot
+Caused by:
+    0: Mounting composefs image
+    1: No such file or directory (os error 2)
+== kernel line: root=UUID=x ostree=/ostree/boot.1/default/x/0 composefs.digest=<128 hex digits>
+Error: Setting up /sysroot
+Caused by:
+    0: Failed to parse composefs cmdline
+    1: parsing composefs.digest= value: <digest>
+    2: expected '<version>-<hash>-<blocksize>:<hex>', got: <digest>

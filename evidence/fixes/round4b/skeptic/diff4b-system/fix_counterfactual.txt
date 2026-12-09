@@ -1,0 +1,52 @@
+# 2026-12-08T04:44:19Z Python 3.15.2, load 1.41 2.34 2.69
+## pre-round-4b (cmdline.py 00153efcf24a)
+   as-is     tgos-dev-protected     2,000 x intel_iommu=off          body  0.18 MiB  appraise     0.01 s CPU  verdict not_met
+   as-is     tgos-dev-protected     8,000 x intel_iommu=off          body  0.42 MiB  appraise     0.05 s CPU  verdict not_met
+   as-is     tgos-dev-protected    20,000 x intel_iommu=off          body  0.91 MiB  appraise     0.12 s CPU  verdict not_met
+   as-is     fc45-generic           2,000 x intel_iommu=off          body  0.16 MiB  appraise     0.15 s CPU  verdict not_met
+   as-is     fc45-generic           8,000 x intel_iommu=off          body  0.40 MiB  appraise     2.22 s CPU  verdict not_met
+   as-is     fc45-generic          20,000 x intel_iommu=off          body  0.89 MiB  appraise    14.04 s CPU  verdict not_met
+## current tree (cmdline.py 1bc2448f9870)
+   as-is     tgos-dev-protected     2,000 x intel_iommu=off          body  0.18 MiB  appraise     0.25 s CPU  verdict not_met
+   as-is     tgos-dev-protected     8,000 x intel_iommu=off          body  0.42 MiB  appraise     4.71 s CPU  verdict not_met
+   as-is     tgos-dev-protected    20,000 x intel_iommu=off          body  0.91 MiB  appraise    31.26 s CPU  verdict not_met
+   map       tgos-dev-protected     2,000 x intel_iommu=off          body  0.18 MiB  appraise     0.02 s CPU  verdict not_met
+   map       tgos-dev-protected     8,000 x intel_iommu=off          body  0.42 MiB  appraise     0.07 s CPU  verdict not_met
+   map       tgos-dev-protected    20,000 x intel_iommu=off          body  0.91 MiB  appraise     0.17 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     2,000 x intel_iommu=off          body  0.18 MiB  appraise     0.02 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     8,000 x intel_iommu=off          body  0.42 MiB  appraise     0.06 s CPU  verdict not_met
+   map+prot  tgos-dev-protected    20,000 x intel_iommu=off          body  0.91 MiB  appraise     0.16 s CPU  verdict not_met
+   as-is     fc45-generic           2,000 x intel_iommu=off          body  0.16 MiB  appraise     0.38 s CPU  verdict not_met
+   as-is     fc45-generic           8,000 x intel_iommu=off          body  0.40 MiB  appraise     6.94 s CPU  verdict not_met
+   as-is     fc45-generic          20,000 x intel_iommu=off          body  0.89 MiB  appraise    45.19 s CPU  verdict not_met
+   map       fc45-generic           2,000 x intel_iommu=off          body  0.16 MiB  appraise     0.15 s CPU  verdict not_met
+   map       fc45-generic           8,000 x intel_iommu=off          body  0.40 MiB  appraise     2.24 s CPU  verdict not_met
+   map       fc45-generic          20,000 x intel_iommu=off          body  0.89 MiB  appraise    14.07 s CPU  verdict not_met
+   map+prot  fc45-generic           2,000 x intel_iommu=off          body  0.16 MiB  appraise     0.02 s CPU  verdict not_met
+   map+prot  fc45-generic           8,000 x intel_iommu=off          body  0.40 MiB  appraise     0.06 s CPU  verdict not_met
+   map+prot  fc45-generic          20,000 x intel_iommu=off          body  0.89 MiB  appraise     0.16 s CPU  verdict not_met
+## current tree, other words the reviewer names (distinct, so that de-duplicating the tokens does not help)
+   as-is     tgos-dev-protected     2,000 x nopti={i}                body  0.15 MiB  appraise     0.22 s CPU  verdict not_met
+   as-is     tgos-dev-protected     8,000 x nopti={i}                body  0.32 MiB  appraise     3.57 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     2,000 x nopti={i}                body  0.15 MiB  appraise     0.02 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     8,000 x nopti={i}                body  0.32 MiB  appraise     0.06 s CPU  verdict not_met
+   as-is     tgos-dev-protected     2,000 x mem={i}                  body  0.14 MiB  appraise     0.21 s CPU  verdict not_met
+   as-is     tgos-dev-protected     8,000 x mem={i}                  body  0.28 MiB  appraise     3.62 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     2,000 x mem={i}                  body  0.14 MiB  appraise     0.01 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     8,000 x mem={i}                  body  0.28 MiB  appraise     0.05 s CPU  verdict not_met
+   as-is     tgos-dev-protected     2,000 x noefi={i}                body  0.15 MiB  appraise     0.22 s CPU  verdict not_met
+   as-is     tgos-dev-protected     8,000 x noefi={i}                body  0.32 MiB  appraise     3.71 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     2,000 x noefi={i}                body  0.15 MiB  appraise     0.02 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     8,000 x noefi={i}                body  0.32 MiB  appraise     0.05 s CPU  verdict not_met
+   as-is     tgos-dev-protected     2,000 x kgdb{i}                  body  0.14 MiB  appraise     0.18 s CPU  verdict not_met
+   as-is     tgos-dev-protected     8,000 x kgdb{i}                  body  0.28 MiB  appraise     3.18 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     2,000 x kgdb{i}                  body  0.14 MiB  appraise     0.02 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     8,000 x kgdb{i}                  body  0.28 MiB  appraise     0.05 s CPU  verdict not_met
+   as-is     tgos-dev-protected     2,000 x --x{i}                   body  0.13 MiB  appraise     0.24 s CPU  verdict not_met
+   as-is     tgos-dev-protected     8,000 x --x{i}                   body  0.26 MiB  appraise     4.23 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     2,000 x --x{i}                   body  0.13 MiB  appraise     0.02 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     8,000 x --x{i}                   body  0.26 MiB  appraise     0.07 s CPU  verdict not_met
+   as-is     tgos-dev-protected     2,000 x intel_iommu=off{i}       body  0.20 MiB  appraise     0.43 s CPU  verdict not_met
+   as-is     tgos-dev-protected     8,000 x intel_iommu=off{i}       body  0.50 MiB  appraise     7.33 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     2,000 x intel_iommu=off{i}       body  0.20 MiB  appraise     0.02 s CPU  verdict not_met
+   map+prot  tgos-dev-protected     8,000 x intel_iommu=off{i}       body  0.50 MiB  appraise     0.07 s CPU  verdict not_met

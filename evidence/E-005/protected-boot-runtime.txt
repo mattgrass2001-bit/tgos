@@ -1,0 +1,9 @@
+protected boot up (try 1)
+cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+lockdown: none [integrity] confidentiality
+kexec_load_disabled=1 ptrace_scope=2 kptr=1
+iommu_groups=6
+      6 DMA
+[    0.026662] DMAR: IOMMU enabled
+[    0.397201] iommu: Default domain type: Translated (set via kernel command line)
+[    0.397732] iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line)

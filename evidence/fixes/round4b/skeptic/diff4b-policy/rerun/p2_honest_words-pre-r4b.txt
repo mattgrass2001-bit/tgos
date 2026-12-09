@@ -1,0 +1,7 @@
+# tree: /srv/tgos-lab/snap/pre-r4b-20261204
+== hardware, distribution and gaming words: 71 words, each alone on the genuine line, REAL Verifier (VIRTUAL TPM)
+  FALSE FAIL  initcall_blacklist=algif_aead_init  (protected line): not_met failing=['MB-2', 'K-6']
+     K-6: initcall_blacklist=algif_aead_init: blacklists algif_aead_init - not an initcall TGOS knows to be harmless (only acpi_cpufreq_init, amd_pstate_init, efifb_driver_init, intel_pstate_init, simpledrm_platform_driver_init, sysfb_init,
+     remediation: Remove initcall_blacklist=algif_aead_init from the default boot entry: sudo rpm-ostree kargs --delete=initcall_blacklist=algif_aead_init, then reboot.
+== hardening words: 58 words, each alone on the genuine line, REAL Verifier (VIRTUAL TPM)
+words that fail: 1

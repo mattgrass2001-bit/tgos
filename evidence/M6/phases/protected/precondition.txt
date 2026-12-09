@@ -1,0 +1,34 @@
+# phase protected: Protected Gaming Mode boot (Secure Boot on, vTPM, vIOMMU)
+# declared: {"boot_mode": "protected", "secure_boot": "on", "vtpm": "on", "viommu": "on"}
+# boot selection: {"mechanism": "grub2-reboot 'Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode'  (BLS id 76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected)", "entry": "76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected", "entry_title": "Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode", "reboot_cmd": "systemctl reboot"}
+# target boot state after selection:
+env_block=512+1
+saved_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64
+boot_success=1
+boot_success=0
+next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+# cleanup: env_block=512+1
+saved_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64
+boot_success=1
+boot_success=0
+# uefi vars: unchanged
+# transition: in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back after 38s)
+# boot_id before: 478bcf07-ae9f-4668-8160-321477603aca
+
+kernel=7.2.11-300.fc45.x86_64
+cmdline=BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+sb_state=SecureBoot enabled 
+secureboot_efivar=1
+setupmode_efivar=0
+tpm_dev=yes
+dmar_table=yes
+iommu_groups=6
+iommu_types=DMAx6,
+lockdown=none [integrity] confidentiality
+kexec_load_disabled=1
+boot_id=e3fae941-7a7b-43ca-9c14-952f97fb3a4a
+mok_enrolled=C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;
+dmesg_security=Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;
+virt=kvm
+
+# precondition problems: none

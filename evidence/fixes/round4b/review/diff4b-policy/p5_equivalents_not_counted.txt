@@ -1,0 +1,24 @@
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+== counted: nointremap; enable_IR_x2apic(): 'Not enabling interrupt remapping due to skipped IO-APIC setup'
+  nointremap (protected line)                              not_met              failing=['K-6'] K-6=fail IO-1=pass
+  nointremap (general line)                                not_met              failing=['K-6'] K-6=fail IO-1=pass
+  noapic (protected line)                                  met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+  noapic (general line)                                    met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+  nosmp (protected line)                                   met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+  nosmp (general line)                                     met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+  maxcpus=0 (protected line)                               met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+  maxcpus=0 (general line)                                 met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+== counted: init_on_alloc=0; mem_debugging_and_hardening_init(): page poisoning clears init_on_alloc
+  init_on_alloc=0 (protected line)                         not_met              failing=['K-6'] K-6=fail IO-1=pass
+  init_on_alloc=0 (general line)                           not_met              failing=['K-6'] K-6=fail IO-1=pass
+  page_poison=1 (protected line)                           met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+  page_poison=1 (general line)                             met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+  page_poison=on (protected line)                          met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+  page_poison=on (general line)                            met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+== counted: spec_rstack_overflow=microcode; no microcode update: SRSO, GDS, TSA, RFDS, SRBDS 'Vulnerable: No microcode'
+  spec_rstack_overflow=microcode (protected line)          not_met              failing=['K-6'] K-6=fail IO-1=pass
+  spec_rstack_overflow=microcode (general line)            not_met              failing=['K-6'] K-6=fail IO-1=pass
+  dis_ucode_ldr (protected line)                           met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+  dis_ucode_ldr (general line)                             met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+  microcode=dis_ucode_ldr (protected line)                 met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass
+  microcode=dis_ucode_ldr (general line)                   met_on_virtual_tpm   failing=[] K-6=pass IO-1=pass

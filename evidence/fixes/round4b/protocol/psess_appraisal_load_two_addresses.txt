@@ -1,0 +1,21 @@
+# 2026-12-08T00:49:20Z Python 3.15.2, 20 CPUs
+################ round-4b: /srv/tgos-lab/r4b-protocol/tree/src/tgos/verifier/service.py sha256 72b306ea5af2f0fd
+# attacker evidence: 30.7 MiB, 152485 IMA entries (realistic); ONE alone: HTTP 200 in 0.80 s
+# attacker (198.18.0.3, 198.18.0.5) over 30 s with 16 connections: {'evidence 200': 54, 'session 503': 36, 'evidence 503': 2}; appraised evidence took 1.7-13.0 s
+# honest attester (198.18.0.2): 1 of 15 attestations served; evidence latency max 10.7 s, session latency max 0.2 s
+   session HTTP 503 0.11 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.06 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.02 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.01 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.03 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.16 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.03 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.02 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 200 0.10 s, evidence HTTP 200 10.73 s 
+   session HTTP 503 0.02 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.03 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.00 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.07 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.02 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+   session HTTP 503 0.05 s, evidence HTTP 0 0.00 s verifier busy: too many concurrent connections; retry later
+# verifier RSS 836436 kB (peak); state dir 1692 MiB

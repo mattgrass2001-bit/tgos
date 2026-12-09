@@ -1,0 +1,95 @@
+{
+  "id": "N-09c",
+  "title": "Event log tampering: kernel_cmdline text AND digests rewritten consistently",
+  "category": "negative",
+  "requirement": "EAC v2 req. 4 (measured boot) - MB-1",
+  "phase": "general",
+  "precondition": {
+    "boot_mode": "general",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on"
+  },
+  "action": "General boot; the kernel_cmdline event is replaced by the protected command line with recomputed SHA-1/SHA-256 digests (self-consistent log) and runtime facts forged to look protected",
+  "expected": "not_met; MB-1 (and TPM-1) fail because the replayed PCR 8 no longer matches the TPM-signed PCR digest",
+  "outcome": "PASS",
+  "observed": {
+    "steps": [
+      {
+        "step": "eventlog-data-digest: create session",
+        "http_status": 200,
+        "verifier_response": {
+          "session_id": "655eeba3f9516c926d54c93aa90c21a3",
+          "expires_in": 120,
+          "challenge": null,
+          "ek_certificate": {
+            "ok": true,
+            "trust": "virtual",
+            "manufacturer": "IBM (swtpm)",
+            "model": "swtpm",
+            "problems": [],
+            "warnings": [
+              "software/virtual TPM: proves the attestation path only, not physical platform trust"
+            ]
+          }
+        }
+      },
+      {
+        "step": "eventlog-data-digest: submit evidence",
+        "http_status": 200,
+        "verdict": "not_met",
+        "failing_checks": [
+          "K-1",
+          "K-2",
+          "K-3",
+          "K-4",
+          "MB-1",
+          "MB-2",
+          "TPM-1"
+        ],
+        "quote_problems": [
+          "PCR digest in quote does not match the supplied/replayed PCR values"
+        ],
+        "tamper": {
+          "old_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 tgos.mode=general",
+          "new_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+          "digests_recomputed": true,
+          "digest_covers_nul": false,
+          "forged_runtime": true
+        }
+      }
+    ]
+  },
+  "caught_by": [
+    "not_met: K-1, K-2, K-3, K-4, MB-1, MB-2, TPM-1 (quote: PCR digest in quote does not match the supplied/replayed PCR values)"
+  ],
+  "evidence": [
+    "evidence/M6/tgos-dev-0.1.3/phases/general/precondition.txt",
+    "evidence/M6/tgos-dev-0.1.3/phases/general/serial-console.txt",
+    "evidence/M6/tgos-dev-0.1.3/phases/general/eventlog.bin",
+    "evidence/M6/tgos-dev-0.1.3/phases/general/measured-boot.json",
+    "evidence/M6/tgos-dev-0.1.3/N-09c/eventlog-data-digest.json"
+  ],
+  "notes": [],
+  "started": "2026-12-08T03:54:37",
+  "duration_s": 1.3,
+  "precondition_observed": {
+    "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 tgos.mode=general",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "0",
+    "iommu_types": "",
+    "lockdown": "[none] integrity confidentiality",
+    "kexec_load_disabled": "0",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
+    "dmesg_security": "Unknown kernel command line parameters \"boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 27.1,
+    "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 26s; system state running)",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 tgos.mode=general"
+  }
+}

@@ -1,0 +1,62 @@
+"""`python3 -m tgos.dashboard` - TGOS security dashboard (GTK4 + libadwaita; runs unprivileged).
+
+--dump-model prints the view-model as JSON without importing GTK (headless testing / evidence).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    p = argparse.ArgumentParser(prog="tgos-dashboard", description="TGOS platform security dashboard")
+    p.add_argument("--status-file", help="show this `tgos status --json` file instead of /run/tgos/status.json "
+                                         "(development/testing; actions are disabled)")
+    p.add_argument("--testing-env-run-dir", action="store_true",
+                   help="development/testing only: read status.json and attest-last.json from $TGOS_RUN_DIR instead of "
+                        "/run/tgos. Shown as UNTRUSTED test data; privileged actions are disabled. Without this flag "
+                        "TGOS_RUN_DIR is ignored")
+    p.add_argument("--games", help="game list (default: packaged data/games/games.yaml)")
+    p.add_argument("--attestation-file", help="signed attestation result (default: from the status snapshot or "
+                                              "/var/lib/tgos/attestation/latest.json)")
+    p.add_argument("--attestation-conf", help="attestation configuration (default /etc/tgos/attestation.conf)")
+    p.add_argument("--now", type=float, help=argparse.SUPPRESS)
+    p.add_argument("--dump-model", action="store_true", help="print the view-model as JSON and exit (no GTK)")
+    p.add_argument("--no-auto-refresh", action="store_true",
+                   help="do not re-measure automatically when the snapshot is missing or stale")
+    p.add_argument("--refresh", action="store_true",
+                   help="re-measure at startup without asking for a password (works where polkit allows it)")
+    p.add_argument("--screenshot", metavar="DIR", help="render each page to PNG files in DIR, then exit")
+    p.add_argument("--pages", default="overview,checks,games,attestation", help="pages for --screenshot")
+    p.add_argument("--size", default="1280x900", help="window size WxH")
+    p.add_argument("--dark", action="store_true", help="force the dark colour scheme")
+    return p.parse_args(argv)
+
+
+def dump_model(args: argparse.Namespace) -> int:
+    from .model import build_model
+    from .sources import gather
+
+    inp = gather(args.status_file, args.games, args.attestation_file, args.attestation_conf,
+                 env_run_dir=args.testing_env_run_dir)
+    if args.now is not None:
+        inp.now = args.now
+    print(json.dumps(build_model(inp).to_dict(), indent=2))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    if args.dump_model:
+        return dump_model(args)
+    if os.geteuid() == 0:
+        print("warning: the TGOS dashboard is meant to run unprivileged; privileged work is done by "
+              "tgos-status.service / pkexec.", file=sys.stderr)
+    from .app import run
+    return run(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

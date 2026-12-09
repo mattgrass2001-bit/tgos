@@ -1,0 +1,2 @@
+[unhashable pid in the hardening file's rawio_holders] Verifier.appraise RAISED TypeError: cannot use 'tuple' as a set element (unhashable type: 'list')  (HTTP: 400, session consumed, no verdict)
+[unhashable pid in the live holder list] Verifier.appraise RAISED TypeError: cannot use 'tuple' as a set element (unhashable type: 'dict')  (HTTP: 400, session consumed, no verdict)

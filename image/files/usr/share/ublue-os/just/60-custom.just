@@ -1,0 +1,94 @@
+# TGOS recipes. Bazzite's justfile imports this file as its optional "60-custom.just" (the Universal Blue slot for
+# derived images). Bazzite's own recipes stay available, including `ujust check-anticheat` (an independent EAC Linux
+# v2 readiness check) and `ujust enroll-secure-boot-key`.
+
+# TGOS platform-integrity status from this boot's TPM-backed measurements (EAC Linux v2 checks)
+[group("tgos")]
+tgos-status:
+    #!/usr/bin/bash
+    # pkexec refuses to run for somebody whose login shell is not in /etc/shells (Homebrew's zsh, for example), hence SHELL.
+    # The exit status of `tgos status` is the verdict (0 met, 1 not met, 3 met on a virtual TPM). just would call 1 and 3 an error of this recipe.
+    SHELL=/usr/bin/bash pkexec /usr/bin/tgos status
+    rc=$?
+    [[ $rc == 1 || $rc == 3 ]] || exit $rc
+
+# Restart into Protected Gaming Mode or General (developer) mode
+[group("tgos")]
+tgos-mode MODE="":
+    #!/usr/bin/bash
+    set -euo pipefail
+    mode="{{ MODE }}"
+    if [[ -z $mode ]]; then
+        /usr/bin/tgos mode status
+        echo
+        echo "usage: ujust tgos-mode protected|general   (restarts the computer into that mode)"
+        exit 0
+    fi
+    SHELL=/usr/bin/bash exec pkexec /usr/bin/tgos mode "$mode" --reboot
+
+# Put back the kernel parameters of Protected Gaming Mode on the default boot entry, if some were removed
+[group("tgos")]
+tgos-restore-parameters:
+    #!/usr/bin/bash
+    set -euo pipefail
+    list=/usr/lib/bootc/kargs.d/10-tgos-protected.toml
+    mapfile -t args < <(sed -nE 's/^ *"([^"]+)",?$/--append-if-missing=\1/p' "$list")
+    (( ${#args[@]} > 5 )) || { echo "This system has no list of TGOS's parameters ($list)."; exit 1; }
+    SHELL=/usr/bin/bash pkexec rpm-ostree kargs "${args[@]}"
+    echo "Restart the computer, then check with: ujust tgos-status"
+
+# Download Epic's official Epic Games Launcher AppImage (Fortnite on Linux uses EAC Linux v2) into ~/Applications
+[group("gaming")]
+install-epic-games-launcher:
+    #!/usr/bin/bash
+    set -euo pipefail
+    URL="https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncher-x86_64.AppImage"
+    DEST="${HOME}/Applications/EpicGamesLauncher-x86_64.AppImage"
+    echo "This downloads the Epic Games Launcher for Linux (Preview) from Epic Games:"
+    echo "  ${URL}"
+    echo "Epic supports the AppImage on Fedora-family systems. TGOS does not modify or repackage it."
+    echo "No kernel parameters are needed: Protected Gaming Mode already measures the ones Epic's guide lists for Bazzite."
+    read -rp "Continue? [y/N] " answer
+    [[ ${answer,,} == y* ]] || exit 0
+    mkdir -p "${HOME}/Applications" "${HOME}/.local/share/applications"
+    tmp=$(mktemp "${DEST}.XXXXXX")
+    trap 'rm -f "$tmp"' EXIT
+    curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$tmp" "$URL"
+    # An AppImage is an ELF executable carrying the AppImage magic "AI" at offset 8.
+    if [[ $(head -c 4 "$tmp" | od -An -tx1 | tr -d ' \n') != 7f454c46 || $(dd if="$tmp" bs=1 skip=8 count=2 status=none) != AI ]]; then
+        echo "The download is not an AppImage; nothing was installed."
+        exit 1
+    fi
+    chmod 0755 "$tmp"
+    mv -f "$tmp" "$DEST"
+    trap - EXIT
+    echo "Saved ${DEST}"
+    echo "SHA-256: $(sha256sum "$DEST" | cut -d' ' -f1)"
+    printf '%s\n' "[Desktop Entry]" "Type=Application" "Name=Epic Games Launcher" \
+        "Comment=Epic Games Launcher for Linux (Preview), downloaded from Epic Games" \
+        "Exec=\"${DEST}\" %U" "Terminal=false" "Categories=Game;" \
+        > "${HOME}/.local/share/applications/tgos-epic-games-launcher.desktop"
+    echo "Added 'Epic Games Launcher' to the application menu."
+    echo "On the first Fortnite launch, the launcher asks to install Epic's anti-cheat service (administrator password)."
+
+# Install Epic's Easy Anti-Cheat helper service, needed only by launchers that run inside a Flatpak sandbox
+[group("gaming")]
+install-eac-helper:
+    #!/usr/bin/bash
+    set -euo pipefail
+    URL="https://modules-cdn.eac-prod.on.epicgames.com/service/linux_x64/easyanticheat_eos_setup"
+    echo "Epic's player guide: launchers inside a sandbox (Flatpak) need the EAC helper service on the host."
+    echo "The Epic Games Launcher AppImage does not; it installs the anti-cheat service itself."
+    echo "This downloads Epic's installer from ${URL}"
+    echo "and runs it as root: easyanticheat_eos_setup install standalone"
+    echo "To undo later: sudo easyanticheat_eos_setup uninstall standalone"
+    read -rp "Continue? [y/N] " answer
+    [[ ${answer,,} == y* ]] || exit 0
+    dir=$(mktemp -d)
+    trap 'rm -rf "$dir"' EXIT
+    curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$dir/easyanticheat_eos_setup" "$URL"
+    chmod 0755 "$dir/easyanticheat_eos_setup"
+    echo "SHA-256: $(sha256sum "$dir/easyanticheat_eos_setup" | cut -d' ' -f1)"
+    cd "$dir"
+    # Exactly Epic's documented command (player guide, "If using Flatpak").
+    sudo ./easyanticheat_eos_setup install standalone

@@ -1,0 +1,22 @@
+== unit suite (skeptic falsefail, end; no src/ or tests/ file changed by the skeptic) Fri Dec  4 05:38:47 AM UTC 2026
+8f19607b1d91062ab  src/tgos/policy/checks.py
+4a9c331d3e5cfd489  src/tgos/policy/measured.py
+49814c1e3ac748870  src/tgos/policy/cmdline.py
+27cc1645aff34b228  src/tgos/tpm/ekcert.py
+31a781e1ebf00d04b  src/tgos/verifier/service.py
+.............................................................s.......... [ 95%]
+.............................                                            [100%]
+604 passed, 1 skipped in 27.02s
+listeners 8091-8095: 0
+fix3 VMs: 0
+== note: unit-suite-start.txt printed 17 characters per digest and its 17th character does not match sha256sum for 3 files (a formatting slip in that draft line); the first 16 hex digits match for all 4 files and every mtime predates this skeptic run (started 05:16 UTC), so no source file changed. Full digests and mtimes:
+8f19607b1d91062ab3c14391f1dfdbf0b4e36b391ba1484e26fb4e2d43c804fb  src/tgos/policy/checks.py
+4a9c331d3e5cfd489e1ed1c07a66a5b6ee02daabea95e1f4c9651da7c990c326  src/tgos/policy/measured.py
+49814c1e3ac74887032efe6eea2bd822f96ed4e696e8062a039dbbc354f9581f  src/tgos/policy/cmdline.py
+27cc1645aff34b228d687028054728629502e6acbc40bce3de3f8b4775521e8d  src/tgos/tpm/ekcert.py
+31a781e1ebf00d04b93d94ff6c2e68b4a5ecd7f4b3ed21b924a1a061436ed136  src/tgos/verifier/service.py
+2026-12-03 17:54:24.244139400 -0600  src/tgos/policy/checks.py
+2026-12-03 18:08:50.278558400 -0600  src/tgos/policy/measured.py
+2026-12-03 17:29:06.925363400 -0600  src/tgos/policy/cmdline.py
+2026-12-02 13:22:19.213452700 -0600  src/tgos/tpm/ekcert.py
+2026-12-03 17:43:00.834885300 -0600  src/tgos/verifier/service.py

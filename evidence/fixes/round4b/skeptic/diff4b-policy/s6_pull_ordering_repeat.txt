@@ -1,0 +1,50 @@
+== systemd.pull=tar,sysext,verify=no,runtime=yes:x:http://192.0.2.1/x.tar
+        11 imports.target/start
+         3 imports.target/start systemd-sysext.service/start
+         2 dbus-broker.service/start
+         2 NetworkManager.service/start
+         2 NetworkManager-wait-online.service/start NetworkManager.service/start
+         1 imports.target/start systemd-machined.socket/start
+         1 imports.target/start sockets.target/start
+         1 bazzite-iwd-migration.service/start imports.target/start sockets.target/start
+         1 auditd.service/start imports.target/start systemd-sysext.service/start systemd-tmpfiles-setup.service/start systemd-update-utmp.service/start tgos-protected-sysctl.service/start
+         1 NetworkManager-wait-online.service/start auditd.service/start imports.target/start sssd-kcm.socket/start systemd-journal-catalog-update.service/start systemd-sysext.service/start systemd-tmpfiles-setup.service/start systemd-update-utmp.service/start
+== systemd.pull=tar,sysext,verify=no:x:http://192.0.2.1/x.tar
+         5 imports.target/start
+         1 network-online.target/start
+         1 imports.target/start systemd-sysext.service/start systemd-tmpfiles-setup.service/start
+         1 imports.target/start systemd-sysext.service/start
+         1 imports.target/start systemd-firstboot.service/start systemd-sysext.service/start systemd-tmpfiles-setup.service/start tgos-protected-sysctl.service/start
+         1 imports.target/start rpmdb-rebuild.service/start sssd-kcm.socket/start systemd-logind-varlink.socket/start
+         1 imports.target/start rpmdb-rebuild.service/start
+         1 imports.target/start network-pre.target/start network.target/start systemd-sysext.service/start
+         1 imports.target/start network-pre.target/start network.target/start paths.target/start rpmdb-rebuild.service/start sockets.target/start
+         1 dbus.socket/start sockets.target/start
+         1 dbus.socket/start
+         1 dbus-broker.service/start systemd-update-utmp.service/start tgos-protected-sysctl.service/start
+         1 cups.socket/start dbus.socket/start rpmdb-rebuild.service/start
+         1 avahi-daemon.socket/start imports.target/start systemd-sysext.service/start
+         1 avahi-daemon.socket/start imports.target/start paths.target/start systemd-machined.socket/start systemd-pcrphase-sysinit.service/start
+         1 auditd.service/start dbus-broker.service/start ldconfig.service/start systemd-update-utmp.service/start tgos-protected-sysctl.service/start
+         1 NetworkManager.service/start paths.target/start
+         1 NetworkManager-wait-online.service/start bazzite-iwd-migration.service/start imports.target/start network-pre.target/start
+         1 NetworkManager-wait-online.service/start NetworkManager.service/start rpmdb-rebuild.service/start
+         1 NetworkManager-wait-online.service/start NetworkManager.service/start avahi-daemon.socket/start cups.socket/start paths.target/start systemd-logind-varlink.socket/start
+         1 NetworkManager-wait-online.service/start NetworkManager.service/start
+== systemd.pull=tar,confext,verify=no:y:http://192.0.2.1/y.tar
+        10 imports.target/start
+         3 imports.target/start systemd-confext.service/start
+         1 network-online.target/start
+         1 imports.target/start rpmdb-rebuild.service/start
+         1 imports.target/start ldconfig.service/start systemd-confext.service/start systemd-sysext.service/start systemd-tmpfiles-setup.service/start systemd-update-done.service/start
+         1 imports.target/start ldconfig.service/start systemd-confext.service/start systemd-sysext.service/start
+         1 imports.target/start ldconfig.service/start systemd-confext.service/start systemd-firstboot.service/start systemd-tmpfiles-setup.service/start
+         1 dbus.socket/start
+         1 dbus-broker.service/start
+         1 avahi-daemon.socket/start imports.target/start network-pre.target/start paths.target/start rpmdb-rebuild.service/start sssd-kcm.socket/start systemd-logind-varlink.socket/start systemd-pcrphase-sysinit.service/start
+         1 auditd.service/start dbus-broker.service/start systemd-journal-catalog-update.service/start systemd-update-done.service/start systemd-update-utmp.service/start
+         1 NetworkManager.service/start sssd-kcm.socket/start
+         1 NetworkManager.service/start ldconfig.service/start network.target/start systemd-sysext.service/start systemd-update-done.service/start
+         1 NetworkManager-wait-online.service/start imports.target/start network-pre.target/start systemd-logind-varlink.socket/start systemd-pcrphase-sysinit.service/start
+== systemd.pull=tar,sysext,verify=no:x:file:///var/tmp/x.tar
+        25 (no cycle, nothing deleted)

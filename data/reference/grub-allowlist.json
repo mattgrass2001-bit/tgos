@@ -1,0 +1,82 @@
+{
+  "format": "tgos-grub-allowlist/1",
+  "updated": "2026-12-03",
+  "entries": [
+    {
+      "authenticode_sha256": "a1f4e105059c2816e6f1a3a961fb66ae8ad273fe6cbbb04b37053f7b7949ff78",
+      "distro": "Fedora",
+      "release": "45",
+      "package": "grub2-efi-x64",
+      "version": "2.12-81.fc45",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/lib/efi/grub2/1:2.12-81.fc45/EFI/fedora/grubx64.efi",
+          "sha256": "a3af8ec994afc588c2c4e1158f789d5bc5832f8a145df11119e90d277dfed765",
+          "size": 4157864,
+          "signed_under": [
+            "fedora-secure-boot-ca-20200709"
+          ]
+        }
+      ],
+      "signed_under": [
+        "fedora-secure-boot-ca-20200709"
+      ],
+      "core_image_objects": {
+        "elf": 116,
+        "memdisk": 1,
+        "prefix": 1
+      },
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\ngrub,5,Free Software Foundation,grub,2.12,https//www.gnu.org/software/grub/\ngrub.rh,2,Red Hat,grub2,2.12-81.fc45,mailto:secalert@redhat.com",
+      "package_url": "https://kojipkgs.fedoraproject.org/packages/grub2/2.12/81.fc45/data/signed/f577861e/x86_64/grub2-efi-x64-2.12-81.fc45.x86_64.rpm",
+      "package_sha256": "2cebd219fc6101e1bb888e9d51dab41a2e163177a531fc3372fbc798dd0aa198",
+      "package_verified": "rpm -K: Header OpenPGP V4 RSA/SHA256 signature, key fingerprint 4f50a6114cd5c6976a7f1179655a4b02f577861e (Fedora 45 primary): OK; payload SHA256 OK",
+      "seen_in": [
+        "Fedora-Cloud-Base-Generic-45-1.4 ESP (/EFI/fedora/grubx64.efi, read with guestfish --ro from the throwaway overlay fix3-grubsrc) - byte-identical; its Authenticode digest is PCR 4 event #37 of the genuine vector tests/vectors/fc45-generic"
+      ],
+      "logs": [
+        "evidence/fixes/round3/bootpath-anchor-grub-allowlist-build.txt"
+      ],
+      "retrieved": "2026-12-03"
+    },
+    {
+      "authenticode_sha256": "f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be",
+      "distro": "Fedora",
+      "release": "45",
+      "package": "grub2-efi-x64",
+      "version": "2.12-83.fc45",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi",
+          "sha256": "49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f",
+          "size": 4157864,
+          "signed_under": [
+            "fedora-secure-boot-ca-20200709"
+          ]
+        }
+      ],
+      "signed_under": [
+        "fedora-secure-boot-ca-20200709"
+      ],
+      "core_image_objects": {
+        "elf": 116,
+        "memdisk": 1,
+        "prefix": 1
+      },
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\ngrub,5,Free Software Foundation,grub,2.12,https//www.gnu.org/software/grub/\ngrub.rh,2,Red Hat,grub2,2.12-83.fc45,mailto:secalert@redhat.com",
+      "package_url": "https://kojipkgs.fedoraproject.org/packages/grub2/2.12/83.fc45/data/signed/f577861e/x86_64/grub2-efi-x64-2.12-83.fc45.x86_64.rpm",
+      "package_sha256": "190badba747947a2e2428f835abf7d85f51cdd776e9b6c00124dee2d7649a198",
+      "package_verified": "rpm -K: Header OpenPGP V4 RSA/SHA256 signature, key fingerprint 4f50a6114cd5c6976a7f1179655a4b02f577861e (Fedora 45 primary): OK; payload SHA256 OK",
+      "seen_in": [
+        "TGOS image localhost/tgos:dev (image id eddfbd386bbf80fe, created 2026-11-25): /usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi, the bootupd payload (EFI.json: grub2-1:2.12-83.fc45,shim-16.1-7) - byte-identical",
+        "bootc-image-builder ESP tree of the TGOS disk build (/srv/tgos-lab/build/bib-store/.../boot/efi/EFI/fedora/grubx64.efi) - byte-identical"
+      ],
+      "logs": [
+        "evidence/fixes/round3/bootpath-anchor-grub-allowlist-build.txt"
+      ],
+      "retrieved": "2026-12-03"
+    }
+  ],
+  "semantics": "Authenticode SHA-256 (what shim extends into PCR 4 for its second stage) of distribution-signed x86-64 GRUB builds; K-1 requires the second PCR 4 boot application to be one of them (TGOS boot path shim -> GRUB -> kernel)."
+}

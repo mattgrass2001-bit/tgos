@@ -1,0 +1,89 @@
+# 2026-12-04T14:45:42Z src=src sha256(checks.py)=88366638a038de8e
+==============================================================================================================
+A. MEASURED systemd.mask on the protected line -> real Verifier (SimTPM signs; vTPM => VIRTUAL label)
+==============================================================================================================
+method check: re-measuring with nothing appended reproduces the genuine log: True; IMA list: True; PCR 8 = quoted PCR 8: True; PCR 10 = quoted: True
+
+[control] genuine tgos-dev-protected vector, unmodified
+    verdict: met_on_virtual_tpm  failing=[]  boot_seal=ok  hardware_trust=virtual
+    MB-1   pass     Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 103 of 103 IMA
+    MB-2   pass     3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggr
+    SB-1   pass     SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    K-1    pass     Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' autho
+    K-3    pass     Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/
+    K-6    pass     None of the known weakening or boot-control parameters that count in the verdict are present.
+    IO-1   pass     Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 io
+    PM-1   pass     Measured boot entry marker tgos.mode=protected.
+    PM-2   n/a      Protected Gaming Mode runtime enforcement not reported; cannot be proven remotely (an agent older than tgos 0.1.2, or not a TGOS agent). What a remote
+    TPM-1  warn     EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel tgos-sim
+
+[attack] protected line + 'systemd.mask=tgos-protected-hardening.service'
+    measured kernel_cmdline ends: ...3007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 systemd.mask=tgos-protected-hardening.service
+    PCR 8 changed: True, IMA boot_aggregate recomputed, PCR 10 = IMA replay
+    verdict: not_met  failing=['K-6']  boot_seal=ok  hardware_trust=virtual
+    MB-1   pass     Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 103 of 103 IMA
+    MB-2   pass     3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggr
+    SB-1   pass     SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    K-1    pass     Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' autho
+    K-3    pass     Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/
+    K-6    fail     systemd.mask=tgos-protected-hardening.service: masks a unit for this boot (tgos-protected-hardening.service: no IOMMU type lock) - not allowed on the 
+    IO-1   pass     Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 io
+    PM-1   pass     Measured boot entry marker tgos.mode=protected.
+    PM-2   n/a      Protected Gaming Mode runtime enforcement not reported; cannot be proven remotely (an agent older than tgos 0.1.2, or not a TGOS agent). What a remote
+    TPM-1  warn     EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel tgos-sim
+
+[attack] protected line + 'systemd.mask=tgos-protected-hardening.service systemd.mask=tgos-protected-sysctl.service'
+    measured kernel_cmdline ends: ...3ae5/0 bluetooth.disable_ertm=1 systemd.mask=tgos-protected-hardening.service systemd.mask=tgos-protected-sysctl.service
+    PCR 8 changed: True, IMA boot_aggregate recomputed, PCR 10 = IMA replay
+    verdict: not_met  failing=['K-6']  boot_seal=ok  hardware_trust=virtual
+    MB-1   pass     Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 103 of 103 IMA
+    MB-2   pass     3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggr
+    SB-1   pass     SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    K-1    pass     Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' autho
+    K-3    pass     Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/
+    K-6    fail     systemd.mask=tgos-protected-hardening.service: masks a unit for this boot (tgos-protected-hardening.service: no IOMMU type lock) - not allowed on the 
+    IO-1   pass     Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 io
+    PM-1   pass     Measured boot entry marker tgos.mode=protected.
+    PM-2   n/a      Protected Gaming Mode runtime enforcement not reported; cannot be proven remotely (an agent older than tgos 0.1.2, or not a TGOS agent). What a remote
+    TPM-1  warn     EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel tgos-sim
+
+[comparison: a systemd parameter K-6 does know] protected line + 'systemd.debug_shell=1'
+    measured kernel_cmdline ends: ...efault/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 systemd.debug_shell=1
+    PCR 8 changed: True, IMA boot_aggregate recomputed, PCR 10 = IMA replay
+    verdict: not_met  failing=['K-6']  boot_seal=ok  hardware_trust=virtual
+    MB-1   pass     Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 103 of 103 IMA
+    MB-2   pass     3 boot applications measured; boot loader: grub. Boot path shim -> Fedora 45 grub2-efi-x64 2.12-83.fc45 -> kernel (PCR 4 #31, #37, #89). IMA boot_aggr
+    SB-1   pass     SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+    K-1    pass     Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' autho
+    K-3    pass     Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/
+    K-6    fail     systemd.debug_shell=1: starts a root debug shell.
+    IO-1   pass     Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 io
+    PM-1   pass     Measured boot entry marker tgos.mode=protected.
+    PM-2   n/a      Protected Gaming Mode runtime enforcement not reported; cannot be proven remotely (an agent older than tgos 0.1.2, or not a TGOS agent). What a remote
+    TPM-1  warn     EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel tgos-sim
+
+==============================================================================================================
+B. UNMEASURED `systemctl mask tgos-protected-hardening.service` -> unmodified `tgos status --json` (local)
+==============================================================================================================
+
+[lock ACTIVE (hardening ran)] fake root lock-active: run/tgos/protected-hardening.json present=True, PID 1 CapBnd:	000001fffffdffff
+    exit code 3, verdict met_on_virtual_tpm, failing [], unverified []
+    TPM-1  warn     /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote a
+    K-3    pass     Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); run
+    IO-1   pass     Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passth
+    K-9    pass     Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldi
+    PM-1   pass     Measured boot entry marker tgos.mode=protected.
+    PM-2   pass     Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAW
+
+[unit MASKED (no lock, PID 1 keeps CAP_SYS_RAWIO)] fake root unit-masked: run/tgos/protected-hardening.json present=False, PID 1 CapBnd:	000001ffffffffff
+    exit code 1, verdict not_met, failing ['PM-2'], unverified []
+    TPM-1  warn     /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote a
+    K-3    pass     Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); run
+    IO-1   pass     Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passth
+    K-9    warn     dev.tty.ldisc_autoload=1 (unprivileged users can make the kernel load TTY line-discipline modules; Protected Gaming Mode sets 0 at boot). Ru
+    PM-1   pass     Measured boot entry marker tgos.mode=protected.
+    PM-2   fail     Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening
+
+`tgos status --json` output byte-identical for lock active vs. unit masked: False (sha256 8758a51e0daa3b60 / 68add3c5d705e451)
+src/ files that read protected-hardening.json or CapBnd at all: ['src/tgos/policy/checks.py', 'src/tgos/policy/cmdline.py', 'src/tgos/status/collectors.py']
+# exit 0

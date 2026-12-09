@@ -1,0 +1,9 @@
+policy a61169e3b7ddecf0 3921764 bytes; selinux-policy-targeted-45.24-1.fc45.noarch
+allow systemd_importd_t root_t:dir watch -> NO RULE (denied)
+allow systemd_importd_t var_run_t:dir watch -> NO RULE (denied)
+allow systemd_importd_t var_run_t:dir write -> NO RULE (denied)
+allow systemd_importd_t user_tmp_t:file open -> NO RULE (denied)
+allow systemd_importd_t tmp_t:file open -> NO RULE (denied)
+allow systemd_importd_t var_lib_t:dir write -> NO RULE (denied)
+allow systemd_importd_t var_lib_t:dir create -> NO RULE (denied)
+permissive domains: 0 match systemd_importd_t

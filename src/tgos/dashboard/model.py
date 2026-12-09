@@ -1,0 +1,1108 @@
+"""View-model for the TGOS security dashboard (pure Python; never imports GTK).
+
+Inputs (collected by sources.py, all optional so that every failure mode can still be rendered):
+
+* the platform status produced by the policy engine: exactly what ``tgos status --json`` prints
+  (tgos.status.collectors + tgos.policy.checks), run as ROOT by the status helper (tgos-status.service writes
+  /run/tgos/status.json and adds a ``meta`` block) or by ``pkexec tgos status --json``;
+* the last remote-attestation result (signed JSON); its Ed25519 signature is verified again here with
+  tgos.verifier.service.verify_result_signature against the VERIFIER_PUBLIC_KEY pinned in attestation.conf. Only a
+  result that verifies with that pinned key is used; an invalid, wrong-key or UNPINNED (unauthenticated) result is
+  never shown as valid (review verifier-4/agent-7);
+* data/games/games.yaml (schema tgos-games/1) for per-game platform readiness;
+* /etc/tgos/attestation.conf, only to decide whether "Run attestation" can be offered and which verifier key is pinned.
+
+Honesty rules implemented here (unit-tested in tests/test_dashboard_model.py):
+
+* Every status comes from a policy-check result. Nothing is inferred from configuration files.
+* Each row carries its *basis* (measured / runtime / tpm / measured+runtime, and in verifier results
+  attester-reported / measured+attester-reported) and its *provenance* (LOCAL verification on this machine vs.
+  attestation by a VERIFIER) so the UI can keep them visually apart.
+* The checks that gate the EAC Linux v2 verdict come from tgos.policy.checks (D-009), never from a copy kept here.
+* Virtual platforms (VIRT-1 WARN/FAIL, vTPM EK chained to a virtual CA) are labelled VIRTUAL everywhere they matter; a
+  VIRT-1 UNKNOWN (the attester claims no hypervisor) is shown as that claim, never as proof of bare metal (review L1).
+* A remote result is CURRENT only within its signed lifetime (expires_at; none = never current, review PROTO-2), for this
+  boot and boot mode. The local status is labelled 'Root status helper' only when /run/tgos/status.json and its
+  directory are root-owned and writable by nobody else (review PROTO-3).
+* A game is never presented as playable or supported because platform checks pass: platform readiness and the
+  publisher-authorization status are separate fields, and the only positive platform wording is
+  "Platform requirements satisfied (locally verified)" (or "... (attested by verifier ...)").
+"""
+from __future__ import annotations
+
+import base64
+import binascii
+import hashlib
+import re
+import time
+from dataclasses import asdict, dataclass, field
+
+from ..policy import checks as policy_checks
+from .actions import attest_command, mode_command, refresh_command
+
+MODEL_FORMAT = "tgos-dashboard-model/1"
+GAMES_SCHEMA = "tgos-games/1"
+RESULT_FORMAT = "tgos-attestation-result/1"
+SNAPSHOT_FORMAT = "tgos-status-snapshot/1"
+STALE_AFTER_SECONDS = 15 * 60
+PAGE_OLD_AFTER_SECONDS = 60
+
+
+def look_again(active: bool, busy: bool, built_at: float | None, now: float) -> bool:
+    """Read the snapshot again when somebody comes back to a window that was open for a while? Ages and lifetimes are computed when the page is
+    built, so an old page would call a result of this morning '20 s ago' (honest-machines review TLO-2). Not at every change of focus: building
+    the page loses the scroll position. A clock that was set back counts as 'for a while'."""
+    return bool(active and not busy and built_at is not None and not 0 <= now - built_at < PAGE_OLD_AFTER_SECONDS)
+
+
+def verdict_check_ids(present=()) -> tuple[str, ...]:
+    """D-009: the checks that gate the 'EAC Linux v2 platform requirements' verdict - Epic's published list plus the
+    measured command-line integrity (K-6) and, on TGOS protected boots, the runtime enforcement (PM-2). ONE definition,
+    in tgos.policy.checks; the dashboard keeps no copy. It uses tgos.policy.checks.VERDICT_CHECKS when the policy names
+    the set so; otherwise it asks the policy's own verdict function which checks it counts: every id in `present` (the
+    rows on screen) and EAC_V2_CHECKS is offered as FAILING, and the verdict's failing + not_evaluated lists are exactly
+    the ids it counts (a missing gating check is not_evaluated: D-009's 'missing means not met')."""
+    named = getattr(policy_checks, "VERDICT_CHECKS", None)
+    if isinstance(named, (tuple, list)) and named:
+        return tuple(str(i) for i in named)
+    ids = list(dict.fromkeys([str(i) for i in present] + list(policy_checks.EAC_V2_CHECKS)))
+    try:
+        probe = [policy_checks.Check(id=i, title=i, status=policy_checks.FAIL, basis="measured", detail="") for i in ids]
+        v = policy_checks.eac_v2_verdict(probe)
+        gating = {str(i) for i in (v.get("failing") or [])} | {str(i) for i in (v.get("not_evaluated") or [])}
+    except Exception:  # noqa: BLE001 - a policy API change must not take the dashboard down; Epic's list at least
+        return tuple(policy_checks.EAC_V2_CHECKS)
+    return tuple(i for i in ids if i in gating) + tuple(sorted(gating - set(ids)))
+
+
+# Import-time value (rows on screen may add ids the probe then includes: see build_model).
+VERDICT_CHECKS = verdict_check_ids()
+EAC_V2_CHECKS = VERDICT_CHECKS   # former name; now the verdict's whole check list, not only Epic's published one
+
+STATUS_LABEL = {"pass": "PASS", "fail": "FAIL", "warn": "WARNING", "unknown": "UNKNOWN", "n/a": "N/A"}
+SEVERITY = {"fail": 0, "unknown": 1, "warn": 2, "pass": 3, "n/a": 4}
+
+BASIS = {
+    # raw basis -> (kind used for styling, badge label, explanation); explanations follow tgos.policy.checks
+    "measured": ("measured", "MEASURED",
+                 "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a "
+                 "TPM-signed quote during remote attestation)."),
+    "tpm": ("tpm", "TPM",
+            "Derived from TPM credentials: EK certificate chain, AK credential activation and the quote signature. "
+            "Only remote attestation produces this basis."),
+    "runtime": ("runtime", "RUNTIME",
+                "Reported by the running kernel (sysfs/procfs). Only as trustworthy as the measured boot that "
+                "established kernel integrity; never sufficient alone for an 'at boot' requirement."),
+    "measured+runtime": ("mixed", "MEASURED + RUNTIME",
+                         "Combines a measured boot fact with a value reported by the running kernel."),
+    # Remote attestation (review L2): what the attesting machine's own software sent is not bound to the TPM quote.
+    "attester-reported": ("attester", "ATTESTER-REPORTED",
+                          "Sent by the attesting machine's own software (the TGOS agent), NOT bound to the TPM quote. "
+                          "A verifier uses such a value only to add a failure: it can never make a check pass, and a "
+                          "dishonest attester can hide a problem here."),
+    "measured+attester-reported": ("mixed-attester", "MEASURED + ATTESTER-REPORTED",
+                                   "A pass rests on a measured, TPM-bound boot parameter (what the boot requested). The "
+                                   "running state it requested is only attester-reported: not bound to the TPM quote, "
+                                   "and able only to add failures, never to make the check pass."),
+    "reference": ("reference", "REFERENCE",
+                  "Derived from known properties of a measured component (for example the distribution kernel's "
+                  "build configuration)."),
+}
+
+PROVENANCE = {
+    "local": ("LOCAL", "Local verification",
+              "Evaluated on this machine by the TGOS policy engine running as root: the firmware event log is "
+              "replayed against this machine's own TPM PCRs and the running kernel is inspected. Nothing is "
+              "signed by the TPM and no third party checked it; TPM genuineness is not established locally."),
+    "verifier": ("VERIFIER", "Attested by verifier",
+                 "Evaluated by a remote verifier from a TPM-signed quote over a fresh nonce, the event log and the "
+                 "EK certificate chain. The verifier signs its result (Ed25519); the dashboard re-checks that "
+                 "signature before showing anything."),
+}
+
+GROUPS = (
+    ("boot", "Secure Boot and boot chain", ("SB-1", "SB-2", "SB-3", "SB-4")),
+    ("tpm", "TPM and measured boot", ("TPM-1", "MB-1", "MB-2", "MB-3")),
+    ("kernel", "Kernel integrity", ("K-1", "K-2", "K-3", "K-4", "K-5", "K-6")),
+    ("dma", "DMA protection (IOMMU)", ("IO-1", "IO-2")),
+    ("hardening", "System hardening", ("K-7", "K-8", "K-9", "CPU-1")),
+    ("mode", "Boot mode, Protected Gaming Mode enforcement and disclosure", ("PM-1", "PM-2", "VIRT-1")),
+)
+
+# Overview tiles: (key, title, check ids, per-status one-liners). The one-liners restate what the check's
+# result means; the check's own detail text is always shown next to them.
+TILES = (
+    ("secure_boot", "Secure Boot", ("SB-1",),
+     {"pass": "Enabled", "fail": "Disabled, in Setup Mode, or not measured"}),
+    ("tpm", "TPM 2.0", ("TPM-1",),
+     {"pass": "TPM 2.0 present (genuineness needs attestation)", "fail": "No usable TPM 2.0 found",
+      "warn": "Virtual or unverified TPM"}),
+    ("measured_boot", "Measured boot", ("MB-1", "MB-2"),
+     {"pass": "Event log bound to TPM PCRs; boot chain measured",
+      "fail": "Event log missing, not bound to the TPM, or inconsistent"}),
+    ("kernel_signature", "Kernel signature", ("K-1",),
+     {"pass": "Kernel verified by well-known keys under Secure Boot",
+      "fail": "Kernel not verified by well-known keys"}),
+    ("module_integrity", "Kernel module integrity", ("K-2",),
+     {"pass": "Module signatures enforced", "fail": "Unsigned modules can load (or one is loaded)"}),
+    ("lockdown", "Kernel lockdown", ("K-3",),
+     {"pass": "Integrity lockdown explicitly enabled at boot", "fail": "Not explicitly enabled at boot"}),
+    ("kexec", "kexec", ("K-4",),
+     {"pass": "Disabled from boot", "fail": "Not disabled at boot"}),
+    ("bpf_lsm", "BPF LSM", ("K-5",),
+     {"pass": "BPF LSM active", "fail": "BPF LSM not active", "unknown": "Active LSMs could not be determined"}),
+    ("iommu", "IOMMU (DMA protection)", ("IO-1",),
+     {"pass": "DMA remapping on, passthrough off", "fail": "IOMMU off or passthrough allowed",
+      "n/a": "Not required for this device class"}),
+    # D-009: both count in the verdict as well (CheckRow.eac_v2 / "COUNTS IN VERDICT")
+    ("cmdline_integrity", "Boot parameters (K-6)", ("K-6",),
+     {"pass": "No integrity-weakening or boot-control parameter measured",
+      "fail": "An integrity-weakening or boot-control parameter was measured"}),
+    ("enforcement", "Protected mode enforcement (PM-2)", ("PM-2",),
+     {"pass": "Runtime enforcement of the protected boot in force",
+      "fail": "Runtime enforcement missing, masked, failed or drifted",
+      "n/a": "Not a TGOS Protected Gaming Mode boot",
+      "unknown": "Could not be determined"}),
+)
+HARDWARE_TILES = {"secure_boot", "tpm", "measured_boot", "iommu"}
+GENERIC_TEXT = {"pass": "Requirement met", "fail": "Requirement not met", "warn": "Warning - see details",
+                "unknown": "Could not be determined", "n/a": "Not applicable"}
+
+MODE_LABEL = {
+    "protected": "Protected Gaming Mode",
+    "general": "General (developer) mode",
+    "unmarked": "Unmarked boot entry (not Protected Gaming Mode)",
+    "unknown": "Unknown (no measured kernel command line)",
+}
+MODE_EXPLANATION = {
+    "protected": "The measured kernel command line carries tgos.mode=protected: this boot used the Protected Gaming "
+                 "Mode entry (lockdown, kexec off, IOMMU strict, module signatures enforced).",
+    "general": "The measured kernel command line carries tgos.mode=general: developer boot without the protected "
+               "kernel parameters. Protected games will refuse this configuration.",
+    "unmarked": "The measured kernel command line has no tgos.mode marker: this is not a TGOS Protected Gaming Mode boot.",
+    "unknown": "No measured kernel command line is available (event log missing or unreadable), so the boot mode "
+               "cannot be determined from measurements.",
+}
+
+PUBLISHER_STATUS = {
+    # games.yaml status -> (kind, label). Wording never claims that a game is playable or supported.
+    "fully_verified": ("verified", "Fully verified: run end-to-end by TGOS with evidence"),
+    "platform_requirements_satisfied": ("platform", "Platform requirements satisfied per review; not run end-to-end"),
+    "pending_publisher_authorization": ("pending", "Pending publisher authorization: Linux not enabled by the publisher"),
+    "blocked_proprietary_os_dependency": ("blocked", "Blocked: depends on a proprietary OS component"),
+    "not_tested": ("untested", "Not tested"),
+}
+
+ANTI_CHEAT_NAMES = {
+    "easy-anti-cheat": "Easy Anti-Cheat", "eac": "Easy Anti-Cheat", "battleye": "BattlEye",
+    "ricochet": "RICOCHET", "vanguard": "Riot Vanguard", "faceit": "FACEIT", "javelin": "Javelin",
+    "vac": "Valve Anti-Cheat", "valve-anti-cheat": "Valve Anti-Cheat", "gameguard": "nProtect GameGuard",
+    "xigncode": "XIGNCODE3", "denuvo-anti-cheat": "Denuvo Anti-Cheat", "punkbuster": "PunkBuster",
+    "mhyprot": "mhyprot", "hyperion": "Hyperion (Byfron)", "ace": "Anti-Cheat Expert",
+}
+
+PLATFORM_LOCAL_OK = "Platform requirements satisfied (locally verified)"
+NOT_A_GAME_DECISION = ("Platform readiness is not game availability. Whether a game runs on Linux is decided by its "
+                       "publisher and anti-cheat vendor (server-side); TGOS can only show whether this machine meets "
+                       "the published platform requirements.")
+
+
+# --------------------------------------------------------------------------------------------------------------
+# data classes (rendered 1:1 by app.py; asdict() gives the --dump-model JSON)
+# --------------------------------------------------------------------------------------------------------------
+@dataclass
+class Badge:
+    kind: str
+    label: str
+    tooltip: str = ""
+
+
+@dataclass
+class CheckRow:
+    id: str
+    title: str
+    status: str
+    status_label: str
+    status_raw: str
+    basis: str
+    basis_kind: str
+    basis_label: str
+    provenance: str
+    provenance_label: str
+    detail: str
+    remediation: str
+    requirement: str
+    eac_v2: bool                  # counts in the 'EAC Linux v2 platform requirements' verdict (D-009: incl. K-6, PM-2)
+    evidence: dict = field(default_factory=dict)
+
+
+@dataclass
+class Group:
+    id: str
+    title: str
+    status: str
+    rows: list[CheckRow] = field(default_factory=list)
+
+
+@dataclass
+class Tile:
+    key: str
+    title: str
+    status: str
+    status_label: str
+    text: str
+    detail: str
+    check_ids: list[str]
+    bases: list[Badge]
+    provenance: str
+    virtual: bool = False
+
+
+@dataclass
+class VerdictView:
+    available: bool
+    state: str
+    label: str
+    status: str
+    failing: list[dict] = field(default_factory=list)
+    not_evaluated: list[str] = field(default_factory=list)
+    unknown: list[str] = field(default_factory=list)
+    note: str = ""
+    scope: str = ""
+    virtual: bool = False
+    gating: list[str] = field(default_factory=list)     # what this verdict counts (D-009, from tgos.policy.checks)
+    untrusted_source: bool = False                       # PROTO-3: test data, not the root helper's snapshot
+
+
+@dataclass
+class ModeView:
+    current: str
+    label: str
+    status: str
+    detail: str
+    explanation: str
+    basis_label: str = "MEASURED"
+    source_check: str = "PM-1"
+
+
+@dataclass
+class PlatformView:
+    is_virtual: bool | None
+    virtualization: str
+    banner: str
+    note: str = ""                # VIRT-1 UNKNOWN: what the attester claims, and that this proves nothing (review L1)
+
+
+@dataclass
+class SourceView:
+    kind: str                     # helper | pkexec | file | testing | none
+    label: str
+    path: str
+    generated_at: float | None
+    generated_at_text: str
+    age_seconds: float | None
+    stale: bool
+    stale_reason: str
+    error: str
+    host: dict = field(default_factory=dict)
+
+
+@dataclass
+class AttestationView:
+    present: bool
+    usable: bool                  # verified with the PINNED verifier key, format understood
+    status: str
+    headline: str
+    signature: str                # valid (pinned key) | unauthenticated (no pin) | wrong-key | invalid | not-checked
+    signature_text: str
+    signature_status: str = "unknown"   # pass ONLY when the pinned key verified the signature
+    key_fingerprint: str = ""
+    key_pinned: bool | None = None
+    key_text: str = ""
+    verifier_name: str = ""
+    verifier_version: str = ""
+    verifier_mode: str = ""
+    disclaimer: str = ""
+    tpm_trust: str = ""
+    tpm_label: str = ""
+    tpm_virtual: bool = False
+    state: str = ""
+    state_label: str = ""
+    failing: list[str] = field(default_factory=list)
+    note: str = ""
+    issued_at: float | None = None
+    issued_at_text: str = ""
+    expires_at: float | None = None
+    expires_at_text: str = ""
+    lifetime: str = ""            # valid | expired | invalid (PROTO-2: invalid = no valid expires_at: never current)
+    lifetime_text: str = ""
+    lifetime_status: str = "unknown"
+    current: bool = False         # usable, within its signed lifetime, not of another boot or boot mode
+    boot_mode: str = ""
+    same_boot: bool | None = None
+    freshness_text: str = ""
+    mode_matches: bool | None = None
+    platform: dict = field(default_factory=dict)
+    platform_text: str = ""       # platform fields, attester-reported ones labelled as such
+    platform_virtual: bool | None = None   # from the result's VIRT-1: True only for WARN/FAIL (review L1)
+    virtualization_text: str = ""
+    checks: list[CheckRow] = field(default_factory=list)
+    path: str = ""
+    notes: list[str] = field(default_factory=list)
+    last_run: dict | None = None
+
+
+@dataclass
+class Readiness:
+    state: str                    # satisfied | not_satisfied | not_evaluated | no_profile | unknown_profile
+    label: str
+    status: str                   # pass | fail | unknown | n/a (for icons)
+    basis: str                    # local | verifier
+    required: list[str] = field(default_factory=list)
+    failing: list[str] = field(default_factory=list)
+    missing: list[str] = field(default_factory=list)
+    undetermined: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    not_applicable: list[str] = field(default_factory=list)
+
+
+@dataclass
+class GameView:
+    id: str
+    title: str
+    publisher: str
+    anti_cheat: list[str]
+    anti_cheat_names: list[str]
+    profile: str | None
+    profile_title: str
+    platform: Readiness
+    attested: Readiness | None
+    publisher_status: str
+    publisher_status_kind: str
+    publisher_status_label: str
+    blocker: str
+    sources: list[str]
+    last_reviewed: str
+    virtual_platform: bool = False
+
+
+@dataclass
+class GamesView:
+    available: bool
+    path: str
+    message: str
+    disclaimer: str = NOT_A_GAME_DECISION
+    profiles: dict = field(default_factory=dict)
+    items: list[GameView] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
+
+
+@dataclass
+class ActionState:
+    id: str
+    label: str
+    enabled: bool
+    reason: str
+    command: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Notice:
+    level: str                    # info | warning | error
+    text: str
+
+
+@dataclass
+class DashboardModel:
+    format: str
+    generated_at: float
+    source: SourceView
+    platform: PlatformView
+    verdict: VerdictView
+    mode: ModeView
+    summary: list[Tile]
+    groups: list[Group]
+    problems: list[CheckRow]
+    attestation: AttestationView
+    games: GamesView
+    actions: list[ActionState]
+    notices: list[Notice]
+    legend: dict
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+# --------------------------------------------------------------------------------------------------------------
+# inputs
+# --------------------------------------------------------------------------------------------------------------
+@dataclass
+class AttestationConfig:
+    path: str = "/etc/tgos/attestation.conf"
+    present: bool = False
+    verifier_url: str | None = None
+    verifier_public_key: str | None = None
+    allow_insecure_http: bool = False
+    problems: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Inputs:
+    status: dict | None = None
+    status_source: str = "none"   # helper | pkexec | file | testing | none
+    status_path: str = ""
+    status_error: str = ""
+    status_refused: str = ""      # PROTO-3: why /run/tgos/status.json was not used (not root-owned / writable by others)
+    source_notes: list[str] = field(default_factory=list)   # e.g. an ignored TGOS_RUN_DIR
+    attestation: dict | None = None
+    attestation_path: str = ""
+    attestation_error: str = ""
+    attest_run: dict | None = None
+    games: dict | None = None
+    games_path: str = ""
+    games_error: str = ""
+    config: AttestationConfig = field(default_factory=AttestationConfig)
+    now: float | None = None
+    local_boot_id: str | None = None
+    tgos_command: str = "tgos"
+    mode_helper: str | None = None
+    status_unit: bool = False     # tgos-status.service installed
+    attest_unit: bool = False     # tgos-attest.service installed
+
+
+# --------------------------------------------------------------------------------------------------------------
+# helpers
+# --------------------------------------------------------------------------------------------------------------
+def norm_status(value) -> str:
+    s = str(value or "").strip().lower()
+    return s if s in STATUS_LABEL else "unknown"
+
+
+def worst(statuses) -> str:
+    """Worst-of: fail < unknown < warn < pass; n/a only if everything is n/a; no input -> unknown."""
+    sts = [norm_status(s) for s in statuses]
+    if not sts:
+        return "unknown"
+    applicable = [s for s in sts if s != "n/a"]
+    if not applicable:
+        return "n/a"
+    return min(applicable, key=lambda s: SEVERITY[s])
+
+
+def basis_info(raw: str) -> tuple[str, str, str]:
+    raw = str(raw or "").strip().lower()
+    if raw in BASIS:
+        return BASIS[raw]
+    return ("other", raw.upper() or "UNSPECIFIED", "Basis not documented by this dashboard version.")
+
+
+def fmt_time(ts: float | None) -> str:
+    if ts is None:
+        return ""
+    try:
+        return time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime(float(ts)))
+    except (OverflowError, ValueError, OSError):
+        return str(ts)
+
+
+def fmt_age(seconds: float | None) -> str:
+    if seconds is None:
+        return ""
+    s = int(max(0, seconds))
+    if s < 90:
+        return f"{s} s"
+    if s < 90 * 60:
+        return f"{s // 60} min"
+    if s < 48 * 3600:
+        return f"{s // 3600} h {s % 3600 // 60} min"
+    return f"{s // 86400} days"
+
+
+def _str(v, default: str = "") -> str:
+    return default if v is None else str(v)
+
+
+def check_rows(checks, provenance: str, notices: list[Notice] | None = None,
+               gating: tuple[str, ...] | None = None) -> list[CheckRow]:
+    rows: list[CheckRow] = []
+    if not isinstance(checks, list):
+        if notices is not None:
+            notices.append(Notice("error", "Status data has no list of checks."))
+        return rows
+    if gating is None:
+        gating = verdict_check_ids(str(c["id"]) for c in checks if isinstance(c, dict) and c.get("id"))
+    for i, c in enumerate(checks):
+        if not isinstance(c, dict) or not c.get("id"):
+            if notices is not None:
+                notices.append(Notice("warning", f"Check entry #{i + 1} is malformed and was ignored."))
+            continue
+        status = norm_status(c.get("status"))
+        kind, blabel, _ = basis_info(c.get("basis"))
+        plabel = PROVENANCE[provenance][1]
+        rows.append(CheckRow(
+            id=str(c["id"]), title=_str(c.get("title"), str(c["id"])), status=status, status_label=STATUS_LABEL[status],
+            status_raw=_str(c.get("status")), basis=_str(c.get("basis")), basis_kind=kind, basis_label=blabel,
+            provenance=provenance, provenance_label=plabel, detail=_str(c.get("detail")),
+            remediation=_str(c.get("remediation")), requirement=_str(c.get("requirement")),
+            eac_v2=str(c["id"]) in gating,
+            evidence=c.get("evidence") if isinstance(c.get("evidence"), dict) else {}))
+    return rows
+
+
+def _by_id(rows: list[CheckRow]) -> dict[str, CheckRow]:
+    out: dict[str, CheckRow] = {}
+    for r in rows:
+        out.setdefault(r.id, r)   # first occurrence wins (the policy engine emits each id once)
+    return out
+
+
+# --------------------------------------------------------------------------------------------------------------
+# sections
+# --------------------------------------------------------------------------------------------------------------
+VIRT_NOT_REPORTED = "virtualization: the attester reports none (not TPM-bound, not proof of bare metal)"
+VIRTUAL_BANNER = ("VIRTUAL MACHINE ({}): firmware, Secure Boot and TPM results describe VIRTUAL hardware (e.g. OVMF, "
+                  "swtpm). They validate the software path only and do not establish physical platform trust.")
+
+
+def build_platform(by: dict[str, CheckRow], meta: dict) -> PlatformView:
+    """Virtual only when VIRT-1 says so (WARN/FAIL: a virtual TPM, or a hypervisor the system reports) or the root
+    helper detected one (meta). The verifier always emits VIRT-1; UNKNOWN there means the attester claims no hypervisor,
+    which is not TPM-bound and proves nothing either way (review L1)."""
+    virt = by.get("VIRT-1")
+    what = _str(meta.get("virtualization"))
+    if virt is not None and virt.status in ("warn", "fail"):
+        claimed = virt.evidence.get("attester_virtualization")
+        claimed = claimed if isinstance(claimed, str) and claimed not in ("", "none", "unknown") else None
+        m = re.search(r"Running under (\S+?)[.\s(]", virt.detail + " ")
+        if virt.evidence.get("virtual_tpm") is True:
+            what = "virtual TPM" + (f"; the attester reports {claimed}" if claimed else "")
+        else:
+            what = claimed or (m.group(1) if m else None) or (what if what not in ("", "unknown", "none") else
+                                                              "a hypervisor")
+        return PlatformView(True, what, VIRTUAL_BANNER.format(what))
+    if virt is not None:              # UNKNOWN (or pass/n-a): the attester's unbound claim, never "bare metal"
+        claimed = virt.evidence.get("attester_virtualization")
+        note = (VIRT_NOT_REPORTED if claimed in (None, "", "none", "unknown") else
+                f"virtualization: the attester reports {claimed} (not TPM-bound)")
+        if what not in ("", "unknown", "none"):          # the local root helper saw a hypervisor: that decides locally
+            return PlatformView(True, what, f"VIRTUAL MACHINE ({what}): results describe virtual hardware only.", note)
+        return PlatformView(None, str(claimed) if claimed else "not reported", "", note)
+    if what in ("", "unknown") or not by:
+        return PlatformView(None, what or "unknown", "")
+    if what != "none":
+        return PlatformView(True, what, f"VIRTUAL MACHINE ({what}): results describe virtual hardware only.")
+    return PlatformView(False, "none", "")
+
+
+def build_verdict(status: dict | None, by: dict[str, CheckRow], platform: PlatformView,
+                  gating: tuple[str, ...] = VERDICT_CHECKS, untrusted_source: bool = False) -> VerdictView:
+    scope = ("Local verification on this machine: the measured boot log is checked against this machine's TPM PCRs "
+             "and the running kernel is inspected. This is not remote attestation and does not prove the TPM is genuine.")
+    v = status.get("verdict") if isinstance(status, dict) else None
+    if not isinstance(v, dict):
+        return VerdictView(False, "unknown", "NO DATA", "unknown", scope=scope,
+                           note="No platform status available yet.", gating=list(gating),
+                           untrusted_source=untrusted_source)
+    state = _str(v.get("state"), "unknown")
+    failing = [{"id": i, "title": by[i].title if i in by else i} for i in (v.get("failing") or [])]
+    # A gating check absent from the rows was not evaluated (e.g. a status of an older tgos that did not count it):
+    # never presented as satisfied (D-009: UNKNOWN or missing in a gating check means not met).
+    not_eval = list(dict.fromkeys([str(i) for i in (v.get("not_evaluated") or [])] + [i for i in gating if i not in by]))
+    undetermined = list(dict.fromkeys([i for i in gating if i in by and by[i].status == "unknown"]
+                                      + [str(i) for i in (v.get("unverified") or []) if str(i) not in not_eval]))
+    label = {"met": "MET", "met_on_virtual_tpm": "MET ON VIRTUAL TPM", "not_met": "NOT MET"}.get(state, state.upper() or "UNKNOWN")
+    st = {"met": "pass", "met_on_virtual_tpm": "warn", "not_met": "fail"}.get(state, "unknown")
+    if st == "pass" and (undetermined or not_eval):
+        st = "warn"
+    virtual = bool(platform.is_virtual)
+    if virtual and state.startswith("met"):
+        label += " (VIRTUAL MACHINE)"
+        st = "warn" if st == "pass" else st
+    if untrusted_source:              # PROTO-3: never shown as this machine's state
+        label = f"UNTRUSTED TEST DATA: {label}"
+        st = "unknown"
+    return VerdictView(True, state, label, st, failing, not_eval, undetermined, _str(v.get("note")), scope, virtual,
+                       list(gating), untrusted_source)
+
+
+def build_mode(by: dict[str, CheckRow]) -> ModeView:
+    pm = by.get("PM-1")
+    if pm is None:
+        return ModeView("unknown", MODE_LABEL["unknown"], "unknown", "No PM-1 check in the status data.",
+                        MODE_EXPLANATION["unknown"])
+    raw = pm.evidence.get("mode") if isinstance(pm.evidence, dict) else None
+    if raw is None:
+        m = re.search(r"tgos\.mode=(\S*?)\.?\s*$", pm.detail)
+        raw = m.group(1) if m else None
+    if pm.status == "pass":
+        current = "protected"
+    elif raw in (None, "", "None"):
+        current = "unmarked"
+    elif raw == "general":
+        current = "general"
+    elif raw == "protected":          # marker present but the check did not pass: trust the check, not the text
+        current = "unmarked"
+    else:
+        current = "unmarked"
+    return ModeView(current, MODE_LABEL[current], pm.status, pm.detail, MODE_EXPLANATION[current])
+
+
+def build_tiles(by: dict[str, CheckRow], platform: PlatformView) -> list[Tile]:
+    tiles = []
+    for key, title, ids, texts in TILES:
+        rows = [by[i] for i in ids if i in by]
+        if not rows:
+            tiles.append(Tile(key, title, "unknown", "NOT EVALUATED", "Not evaluated (no data for " + ", ".join(ids) + ")",
+                              "", list(ids), [], "local", bool(platform.is_virtual and key in HARDWARE_TILES)))
+            continue
+        st = worst(r.status for r in rows)
+        text = texts.get(st) or GENERIC_TEXT[st]
+        missing = [i for i in ids if i not in by]
+        if missing:
+            text += f" (not evaluated: {', '.join(missing)})"
+            st = worst([st, "unknown"])
+        seen, bases = set(), []
+        for r in rows:
+            if r.basis_kind not in seen:
+                seen.add(r.basis_kind)
+                bases.append(Badge(r.basis_kind, r.basis_label, basis_info(r.basis)[2]))
+        detail = "\n".join(f"{r.id}: {r.detail}" for r in rows)
+        tiles.append(Tile(key, title, st, STATUS_LABEL[st], text, detail, list(ids), bases, rows[0].provenance,
+                          bool(platform.is_virtual and key in HARDWARE_TILES)))
+    return tiles
+
+
+def build_groups(rows: list[CheckRow]) -> list[Group]:
+    groups, placed = [], set()
+    for gid, title, ids in GROUPS:
+        members = [r for r in rows if r.id in ids]
+        members.sort(key=lambda r: ids.index(r.id))
+        placed.update(r.id for r in members)
+        if members:
+            groups.append(Group(gid, title, worst(r.status for r in members), members))
+    other = [r for r in rows if r.id not in placed]
+    if other:
+        groups.append(Group("other", "Other checks", worst(r.status for r in other), other))
+    return groups
+
+
+def build_problems(rows: list[CheckRow]) -> list[CheckRow]:
+    order = {r.id: i for i, r in enumerate(rows)}
+    probs = [r for r in rows if r.status in ("fail", "unknown", "warn")]
+    probs.sort(key=lambda r: (SEVERITY[r.status], not r.eac_v2, order[r.id]))
+    return probs
+
+
+def _b64(text) -> bytes | None:
+    try:
+        return base64.b64decode(str(text), validate=True)
+    except (binascii.Error, ValueError, TypeError):
+        return None
+
+
+def _verify_signature(signed: dict) -> bool:
+    from ..verifier.service import verify_result_signature   # Ed25519 over canonical JSON (cryptography)
+    return verify_result_signature(signed)
+
+
+def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: float | None = None) -> AttestationView:
+    now = (time.time() if inp.now is None else inp.now) if now is None else now
+    cfg = inp.config
+    if signed is None:
+        text = "No remote attestation result on this machine yet."
+        if inp.attestation_error:
+            text = f"Attestation result unreadable: {inp.attestation_error}"
+        return AttestationView(False, False, "unknown", text, "not-checked", "", path=inp.attestation_path,
+                               last_run=inp.attest_run)
+    if not isinstance(signed, dict) or not isinstance(signed.get("result"), dict):
+        return AttestationView(True, False, "fail", "Unrecognised attestation file (no signed result) - ignored.",
+                               "not-checked", "", path=inp.attestation_path, last_run=inp.attest_run)
+    sig_ok = _verify_signature(signed)                # against the key EMBEDDED in the file: integrity only
+    key = _b64(signed.get("verifier_public_key"))
+    fp = hashlib.sha256(key).hexdigest()[:32] if key else ""
+    pinned_key = _b64(cfg.verifier_public_key) if cfg.verifier_public_key else None
+    if cfg.verifier_public_key and (pinned_key is None or len(pinned_key) != 32):
+        pinned: bool | None = False
+        key_text = (f"The VERIFIER_PUBLIC_KEY in {cfg.path} is not a base64 Ed25519 public key, so no result can be "
+                    "authenticated.")
+    elif pinned_key is None:
+        pinned = None
+        key_text = (f"No verifier key pinned (VERIFIER_PUBLIC_KEY unset in {cfg.path}): a signature that matches the key "
+                    "embedded in the result shows only that it was not modified after signing, not who signed it - "
+                    "anyone able to answer for the verifier could have produced it.")
+    else:
+        pinned = pinned_key == key
+        key_text = ("Signed by the pinned verifier key." if pinned else
+                    "Signed by a key that does NOT match the pinned VERIFIER_PUBLIC_KEY.")
+    if not sig_ok:
+        signature, sig_text = "invalid", "Ed25519 signature INVALID"
+    elif pinned is None:
+        signature, sig_text = "unauthenticated", "Ed25519 signature consistent with the key embedded in the result (UNAUTHENTICATED)"
+    elif pinned is False:
+        signature, sig_text = "wrong-key", "Ed25519 signature does not verify with the pinned verifier key"
+    else:
+        signature, sig_text = "valid", "Ed25519 signature valid for the pinned verifier key"
+    view = AttestationView(True, False, "fail", "", signature, sig_text,
+                           signature_status={"valid": "pass", "unauthenticated": "warn"}.get(signature, "fail"),
+                           key_fingerprint=fp, key_pinned=pinned, key_text=key_text, path=inp.attestation_path,
+                           last_run=inp.attest_run)
+    if not sig_ok:
+        view.headline = "Signature INVALID - the attestation result was modified or forged and is ignored."
+        return view
+    if pinned is False:
+        view.headline = "Signed by an untrusted key - the attestation result is ignored."
+        return view
+    if pinned is None:
+        view.status = "warn"
+        view.headline = ("UNAUTHENTICATED - no verifier key pinned (VERIFIER_PUBLIC_KEY), so the attestation result is "
+                         "not used.")
+        return view
+    r = signed["result"]
+    if r.get("format") != RESULT_FORMAT:
+        view.headline = f"Unsupported result format {r.get('format')!r} - ignored."
+        return view
+    view.usable = True
+    ver = r.get("verifier") or {}
+    view.verifier_name, view.verifier_version = _str(ver.get("name")), _str(ver.get("version"))
+    view.verifier_mode = _str(ver.get("mode"))
+    view.disclaimer = _str(r.get("disclaimer"))
+    plat = r.get("platform") or {}
+    verdicts = r.get("verdicts") or {}
+    trust = _str(plat.get("tpm_trust") or verdicts.get("hardware_trust"), "unknown")
+    view.tpm_trust = trust
+    view.tpm_virtual = trust == "virtual"
+    view.tpm_label = {
+        "virtual": "VIRTUAL TPM: the EK certificate chains to a virtual/lab CA. Validates the software path only; "
+                   "does not establish physical platform trust.",
+        "physical": "Physical TPM: the EK certificate chains to a TPM manufacturer CA.",
+    }.get(trust, f"TPM provenance not established (trust: {trust}).")
+    view.platform = {k: plat.get(k) for k in ("tpm_manufacturer", "tpm_model", "virtualization", "kernel", "os")}
+    view.checks = check_rows(r.get("checks"), "verifier")
+    # L1: the result's VIRT-1 decides, and only WARN/FAIL means virtual; UNKNOWN is the attester's unbound claim.
+    att_platform = build_platform(_by_id(view.checks), {})
+    view.platform_virtual = att_platform.is_virtual
+    view.virtualization_text = att_platform.note or (f"virtualization: {att_platform.virtualization}"
+                                                     if att_platform.is_virtual else "")
+    # virtualization/kernel/os always came from the agent's software (results of older verifiers carry no basis map)
+    basis = plat.get("basis") if isinstance(plat.get("basis"), dict) else {}
+    reported = {"virtualization", "kernel", "os"} | {k for k, b in basis.items() if b == "attester-reported"}
+    view.platform_text = ", ".join(
+        att_platform.note if k == "virtualization" and att_platform.note else
+        f"{k}: {v}" + (" (attester-reported)" if k in reported else "")
+        for k, v in view.platform.items() if v)
+    eac = verdicts.get("eac_linux_v2_platform_requirements") or {}
+    view.state = _str(eac.get("state"), "unknown")
+    view.state_label = {"met": "MET", "met_on_virtual_tpm": "MET ON VIRTUAL TPM",
+                        "not_met": "NOT MET"}.get(view.state, view.state.upper())
+    view.failing = [str(x) for x in (eac.get("failing") or [])]
+    view.note = _str(eac.get("note"))
+    try:
+        view.issued_at = float(r.get("issued_at")) if r.get("issued_at") is not None else None
+    except (TypeError, ValueError, OverflowError):
+        view.issued_at = None
+    view.issued_at_text = fmt_time(view.issued_at)
+    # PROTO-2: the signed lifetime. No valid expires_at (older TGOS verifiers did not set it, or malformed) = never current.
+    from ..verifier.service import result_lifetime
+    view.lifetime, view.lifetime_text = result_lifetime(r, now)
+    view.expires_at = float(r["expires_at"]) if view.lifetime != "invalid" else None
+    view.expires_at_text = fmt_time(view.expires_at)
+    view.lifetime_status = {"valid": "pass", "expired": "warn"}.get(view.lifetime, "fail")
+    boot = r.get("boot") or {}
+    view.boot_mode = _str(boot.get("mode"), "unknown")
+
+    # Does this result describe the CURRENT boot? Prefer the TPM reset counter (signed into the quote, increments
+    # on every TPM reset = every boot) over wall-clock comparisons, which depend on synchronised clocks.
+    tpm_clock = meta.get("tpm_clock") if isinstance(meta.get("tpm_clock"), dict) else {}
+    q_clock = (r.get("quote") or {}).get("clock") or {}
+    cur_reset, att_reset = tpm_clock.get("reset_count"), q_clock.get("reset_count")
+    cur_boot = meta.get("boot_id") or (inp.local_boot_id if inp.status_source in ("helper", "pkexec") else None)
+    att_boot = signed.get("boot_id") if isinstance(signed.get("boot_id"), str) else None
+    if isinstance(cur_reset, int) and isinstance(att_reset, int):
+        view.same_boot = cur_reset == att_reset
+        view.freshness_text = (f"Current boot: the TPM reset counter in the signed quote ({att_reset}) equals this boot's ({cur_reset})."
+                               if view.same_boot else
+                               f"PREVIOUS BOOT: the TPM reset counter in the signed quote ({att_reset}) differs from this "
+                               f"boot's ({cur_reset}); the result does not describe the current boot.")
+    elif cur_boot and att_boot:          # agent-10: boot_id the agent recorded when it saved the result
+        view.same_boot = cur_boot == att_boot
+        view.freshness_text = ("Current boot: the agent saved this result during this boot (boot_id)." if view.same_boot
+                               else "PREVIOUS BOOT: the agent saved this result during another boot (boot_id differs).")
+    elif isinstance(meta.get("boot_time"), (int, float)) and view.issued_at is not None:
+        view.same_boot = view.issued_at >= float(meta["boot_time"])
+        view.freshness_text = (("Issued after this boot started" if view.same_boot else
+                                "PREVIOUS BOOT: issued before this boot started") +
+                               " (by timestamps; assumes the verifier's and this machine's clocks agree).")
+    else:
+        view.same_boot = None
+        view.freshness_text = "Cannot tell whether this result describes the current boot (no boot reference in the status data)."
+    if current_mode in ("protected", "general", "unmarked") and view.boot_mode:
+        att_mode = view.boot_mode if view.boot_mode in ("protected", "general") else "unmarked"
+        view.mode_matches = att_mode == current_mode
+        if not view.mode_matches:
+            view.notes.append(f"The attested boot was {MODE_LABEL[att_mode]}; the current boot is {MODE_LABEL[current_mode]}.")
+    if view.same_boot is False:
+        view.notes.append("This attestation describes an earlier boot. Run attestation again to attest the current boot.")
+
+    stale = view.same_boot is False or view.mode_matches is False
+    view.current = view.lifetime == "valid" and not stale
+    if view.state == "not_met":
+        view.status = "fail"
+        view.headline = "NOT MET" + (f" - failing {', '.join(view.failing)}" if view.failing else "")
+    elif view.state == "met_on_virtual_tpm" or (view.state == "met" and view.tpm_virtual):
+        view.status = "warn"
+        view.headline = "MET ON VIRTUAL TPM - validates the software path only"
+    elif view.state == "met" and trust == "physical" and view.platform_virtual is not True:
+        view.status = "pass"
+        view.headline = "MET - physical TPM"
+    elif view.state == "met" and trust == "physical":     # L1: a physical TPM, but the platform reports a hypervisor
+        view.status = "warn"
+        view.headline = f"MET - physical TPM, but the attested platform reports {view.virtualization_text}"
+    else:
+        view.status = "unknown"
+        view.headline = f"Verdict: {view.state_label or 'unknown'}"
+    if stale:
+        view.headline += " (describes another boot)"
+        view.status = worst([view.status, "warn"])
+    if view.lifetime == "invalid":       # PROTO-2: a failure - never shown as current
+        view.headline += " - NOT CURRENT: the signed result has no valid expiry; run attestation again"
+        view.status = "fail"
+        view.notes.append(f"This result cannot be current: {view.lifetime_text}.")
+    elif view.lifetime == "expired":
+        view.headline += " (EXPIRED - run attestation again)"
+        view.status = worst([view.status, "warn"])
+        view.notes.append(f"The signed result {view.lifetime_text}; it is shown as history, not as the current state.")
+    if view.verifier_mode.upper() == "DEVELOPMENT":
+        view.notes.append("Issued by a DEVELOPMENT verifier: not an anti-cheat vendor decision.")
+    return view
+
+
+def evaluate_requirements(required: list[str], by: dict[str, CheckRow]) -> dict[str, list[str]]:
+    res = {"failing": [], "missing": [], "undetermined": [], "warnings": [], "not_applicable": []}
+    for cid in required:
+        row = by.get(cid)
+        if row is None:
+            res["missing"].append(cid)
+        elif row.status == "fail":
+            res["failing"].append(cid)
+        elif row.status == "unknown":
+            res["undetermined"].append(cid)
+        elif row.status == "warn":
+            res["warnings"].append(cid)
+        elif row.status == "n/a":
+            res["not_applicable"].append(cid)
+    return res
+
+
+def readiness(required: list[str], by: dict[str, CheckRow], basis: str, attested_label: str = "") -> Readiness:
+    if not by:
+        return Readiness("not_evaluated", "Platform requirements not evaluated (no status data)", "unknown", basis,
+                         list(required), missing=list(required))
+    ev = evaluate_requirements(required, by)
+    if ev["failing"]:
+        state, status = "not_satisfied", "fail"
+        label = "Platform requirements NOT satisfied: " + ", ".join(ev["failing"])
+    elif ev["missing"] or ev["undetermined"]:
+        state, status = "not_evaluated", "unknown"
+        label = "Platform requirements not fully evaluated: " + ", ".join(ev["missing"] + ev["undetermined"])
+    else:
+        state, status = "satisfied", "pass"
+        label = PLATFORM_LOCAL_OK if basis == "local" else f"Platform requirements satisfied ({attested_label})"
+        if ev["warnings"]:
+            status = "warn"
+    return Readiness(state, label, status, basis, list(required), **ev)
+
+
+def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView, platform: PlatformView) -> GamesView:
+    path = inp.games_path
+    if inp.games is None:
+        msg = inp.games_error or "Game list not installed."
+        return GamesView(False, path, msg)
+    g = inp.games
+    if not isinstance(g, dict):
+        return GamesView(False, path, "Game list is not a YAML mapping.")
+    if g.get("schema") != GAMES_SCHEMA:
+        return GamesView(False, path, f"Unsupported game list schema {g.get('schema')!r} (expected {GAMES_SCHEMA}).")
+    problems: list[str] = []
+    profiles: dict[str, dict] = {}
+    for pid, p in (g.get("profiles") or {}).items():
+        if not isinstance(p, dict) or not isinstance(p.get("checks"), list):
+            problems.append(f"Profile {pid!r} has no list of checks; ignored.")
+            continue
+        profiles[str(pid)] = {"title": _str(p.get("title"), str(pid)), "checks": [str(c) for c in p["checks"]]}
+    # only a CURRENT attestation counts here: usable, within its signed lifetime (PROTO-2), same boot and boot mode
+    att_by = _by_id(att.checks) if (att.usable and att.current) else {}
+    att_label = "attested by " + (att.verifier_name or "verifier") + (f", {att.verifier_mode} verifier" if att.verifier_mode else "") + \
+        (", VIRTUAL TPM" if att.tpm_virtual else "")
+    items: list[GameView] = []
+    games = g.get("games") or []
+    if not isinstance(games, list):
+        problems.append("'games' is not a list.")
+        games = []
+    for i, e in enumerate(games):
+        if not isinstance(e, dict) or not e.get("id") or not e.get("title"):
+            problems.append(f"Game entry #{i + 1} has no id/title; ignored.")
+            continue
+        prof = e.get("profile")
+        ac = [str(a) for a in (e.get("anti_cheat") or [])] if isinstance(e.get("anti_cheat"), list) else []
+        if prof in (None, "", "null"):
+            plat = Readiness("no_profile", "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+                             "n/a", "local")
+            attested = None
+            ptitle = ""
+        elif str(prof) not in profiles:
+            plat = Readiness("unknown_profile", f"Unknown requirement profile {prof!r}", "unknown", "local")
+            attested = None
+            ptitle = str(prof)
+        else:
+            req = profiles[str(prof)]["checks"]
+            ptitle = profiles[str(prof)]["title"]
+            plat = readiness(req, local_by, "local")
+            attested = readiness(req, att_by, "verifier", att_label) if att_by else None
+        raw_status = _str(e.get("status"), "not_tested")
+        kind, plabel = PUBLISHER_STATUS.get(raw_status, ("unknown", f"Unrecognised status {raw_status!r}"))
+        srcs = [str(s) for s in e.get("sources") or []] if isinstance(e.get("sources"), list) else []
+        items.append(GameView(
+            id=str(e["id"]), title=str(e["title"]), publisher=_str(e.get("publisher")), anti_cheat=ac,
+            anti_cheat_names=[ANTI_CHEAT_NAMES.get(a.lower(), a) for a in ac], profile=None if prof in (None, "", "null") else str(prof),
+            profile_title=ptitle, platform=plat, attested=attested, publisher_status=raw_status,
+            publisher_status_kind=kind, publisher_status_label=plabel, blocker=_str(e.get("blocker")),
+            sources=srcs, last_reviewed=_str(e.get("last_reviewed")), virtual_platform=bool(platform.is_virtual)))
+    msg = f"{len(items)} games from {path}" if path else f"{len(items)} games"
+    return GamesView(True, path, msg, profiles=profiles, items=items, problems=problems)
+
+
+UNTRUSTED_SOURCES = ("file", "testing")      # shown, but never as this machine's state; no privileged actions
+
+
+def build_source(inp: Inputs, meta: dict, now: float) -> SourceView:
+    labels = {
+        # 'helper' only for /run/tgos/status.json owned by root and writable by nobody else (sources.read_root_json)
+        "helper": "Root status helper (tgos-status.service, /run/tgos/status.json)",
+        "pkexec": "pkexec tgos status --json (run as root after polkit authorization)",
+        "file": "Status file given on the command line (not measured on this machine by the dashboard)",
+        "testing": "UNTRUSTED test data from $TGOS_RUN_DIR (--testing-env-run-dir): not written by the root status "
+                   "helper - anyone could have written it",
+        "none": "No status data",
+    }
+    gen = meta.get("generated_at")
+    gen = float(gen) if isinstance(gen, (int, float)) else None
+    age = (now - gen) if gen is not None else None
+    stale, reason = False, ""
+    if inp.status_source == "helper":
+        if meta.get("boot_id") and inp.local_boot_id and meta["boot_id"] != inp.local_boot_id:
+            stale, reason = True, "The snapshot was taken during a different boot."
+        elif age is not None and age > STALE_AFTER_SECONDS:
+            stale, reason = True, f"The snapshot is {fmt_age(age)} old; runtime values may have changed since."
+        elif age is not None and age < -60:        # a wrong hardware clock was corrected after the snapshot (review ENV-2)
+            stale, reason = True, "The clock was set back after the snapshot was taken, so its age is not known."
+        elif gen is None and inp.status is not None:
+            stale, reason = True, "The snapshot has no timestamp."
+    host = {k: meta.get(k) for k in ("kernel_release", "os", "virtualization", "boot_id") if meta.get(k) is not None}
+    return SourceView(inp.status_source, labels.get(inp.status_source, inp.status_source), inp.status_path, gen,
+                      fmt_time(gen), age, stale, reason, inp.status_error, host)
+
+
+def build_actions(inp: Inputs, mode: ModeView) -> list[ActionState]:
+    cfg = inp.config
+    tg = inp.tgos_command
+    if inp.status_source in UNTRUSTED_SOURCES:
+        why = ("Showing a status file, not this machine: privileged actions are disabled "
+               "(start the dashboard without --status-file or --testing-env-run-dir).")
+        return [ActionState("refresh", "Reload file", True, f"Re-read {inp.status_path}."),
+                ActionState("attest", "Run attestation", False, why),
+                ActionState("mode_protected", "Restart into Protected Gaming Mode", False, why),
+                ActionState("mode_general", "Restart into General (developer) mode", False, why)]
+    acts = [ActionState("refresh", "Refresh", True,
+                        "Re-run the policy engine as root (tgos-status.service, or pkexec tgos status --json).",
+                        refresh_command(tg, inp.status_unit))]
+    from ..evidence import verifier_url_problem   # stdlib-only module (no GTK, no TPM tooling)
+    transport = verifier_url_problem(cfg.verifier_url, cfg.allow_insecure_http) if cfg.verifier_url else None
+    if not cfg.verifier_url:
+        why = "; ".join(cfg.problems) if cfg.problems else f"No VERIFIER_URL configured in {cfg.path}."
+        acts.append(ActionState("attest", "Run attestation", False, why))
+    elif not cfg.verifier_public_key:
+        acts.append(ActionState("attest", "Run attestation", False,
+                                f"No VERIFIER_PUBLIC_KEY configured in {cfg.path}: results could not be authenticated "
+                                "(they would never be shown as valid), so attestation is not offered."))
+    elif transport:
+        acts.append(ActionState("attest", "Run attestation", False, f"{transport} (configured in {cfg.path})."))
+    else:
+        acts.append(ActionState("attest", "Run attestation", True,
+                                f"Attest this machine to {cfg.verifier_url} (configured in {cfg.path}; results "
+                                "authenticated with the pinned verifier key).",
+                                attest_command(tg, inp.attest_unit, cfg.verifier_url) or []))
+    for target in ("protected", "general"):
+        label = "Restart into Protected Gaming Mode" if target == "protected" else "Restart into General (developer) mode"
+        enabled = mode.current != target
+        reason = (f"Already running in {MODE_LABEL[target]} (measured)." if not enabled else
+                  "Boots the General (developer) entry ONCE and restarts now; later boots return to Protected Gaming Mode."
+                  if target == "general" else
+                  "Clears any one-shot selection so the default entry (Protected Gaming Mode) boots, and restarts now.")
+        acts.append(ActionState(f"mode_{target}", label, enabled, reason, mode_command(tg, target, inp.mode_helper)))
+    return acts
+
+
+GATING_TEXT = ("Counts in the 'EAC Linux v2 platform requirements' verdict (D-009): Epic's published list, plus the "
+               "measured kernel command-line integrity (K-6) and, on TGOS Protected Gaming Mode boots, the runtime "
+               "enforcement (PM-2). A FAIL, UNKNOWN or missing result in any of them means NOT MET.")
+
+
+def legend(gating: tuple[str, ...] = VERDICT_CHECKS) -> dict:
+    return {
+        "basis": [{"kind": k, "label": lbl, "text": txt} for (k, lbl, txt) in
+                  (BASIS["measured"], BASIS["runtime"], BASIS["tpm"], BASIS["measured+runtime"],
+                   BASIS["attester-reported"], BASIS["measured+attester-reported"])],
+        "provenance": [{"kind": k, "label": v[0], "title": v[1], "text": v[2]} for k, v in PROVENANCE.items()],
+        "gating": {"label": "COUNTS IN VERDICT", "checks": list(gating), "text": GATING_TEXT},
+    }
+
+
+def build_model(inp: Inputs) -> DashboardModel:
+    now = time.time() if inp.now is None else inp.now
+    notices: list[Notice] = []
+    status = inp.status if isinstance(inp.status, dict) else None
+    if inp.status is not None and status is None:
+        notices.append(Notice("error", "Status data is not a JSON object; ignored."))
+    meta = status.get("meta") if status and isinstance(status.get("meta"), dict) else {}
+    present = [str(c["id"]) for c in (status.get("checks") if status and isinstance(status.get("checks"), list) else [])
+               if isinstance(c, dict) and c.get("id")]
+    gating = verdict_check_ids(present)            # D-009: the policy's own verdict set (tgos.policy.checks)
+    rows = check_rows(status.get("checks"), "local", notices, gating) if status else []
+    by = _by_id(rows)
+    if inp.status_refused:                         # PROTO-3: a status file root did not write is never shown
+        notices.append(Notice("error", inp.status_refused))
+    if status is None:
+        notices.append(Notice("warning", inp.status_error or "No platform status yet. Use Refresh to measure this machine "
+                                                            "(the policy engine runs as root via tgos-status.service or pkexec)."))
+    elif inp.status_error:
+        notices.append(Notice("warning", inp.status_error))
+    notices.extend(Notice("warning", n) for n in inp.source_notes)
+    if inp.status_source == "testing" and status is not None:
+        notices.append(Notice("error", "UNTRUSTED TEST DATA: this status was read from $TGOS_RUN_DIR "
+                                       "(--testing-env-run-dir), not from the root status helper. It is not this "
+                                       "machine's verified state."))
+    if meta.get("error"):
+        notices.append(Notice("error", f"Status helper error: {meta['error']}"))
+    platform = build_platform(by, meta)
+    verdict = build_verdict(status, by, platform, gating, untrusted_source=inp.status_source == "testing")
+    mode = build_mode(by) if status else ModeView("unknown", MODE_LABEL["unknown"], "unknown", "No status data.",
+                                                  MODE_EXPLANATION["unknown"])
+    source = build_source(inp, meta, now)
+    if source.stale:
+        notices.append(Notice("warning", f"Status snapshot may be out of date: {source.stale_reason} Use Refresh."))
+    att = build_attestation(inp.attestation, inp, mode.current, meta, now)
+    att_tile = Tile("attestation", "Remote attestation", att.status, STATUS_LABEL[att.status], att.headline,
+                    att.freshness_text, [], [Badge("tpm", "TPM", BASIS["tpm"][2])] if att.usable else [], "verifier",
+                    att.tpm_virtual)
+    mode_tile = Tile("boot_mode", "Boot mode", mode.status if status else "unknown",
+                     STATUS_LABEL[mode.status if status else "unknown"], mode.label, mode.detail, ["PM-1"],
+                     [Badge("measured", "MEASURED", BASIS["measured"][2])] if "PM-1" in by else [], "local")
+    tiles = build_tiles(by, platform) if status else []
+    summary = ([mode_tile] + tiles + [att_tile]) if status else [att_tile]
+    if inp.config.problems:
+        notices.extend(Notice("warning", p) for p in inp.config.problems)
+    games = build_games(inp, by, att, platform)
+    return DashboardModel(
+        format=MODEL_FORMAT, generated_at=now, source=source, platform=platform, verdict=verdict, mode=mode,
+        summary=summary, groups=build_groups(rows), problems=build_problems(rows), attestation=att, games=games,
+        actions=build_actions(inp, mode), notices=notices, legend=legend(gating))

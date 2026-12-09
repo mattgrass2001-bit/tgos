@@ -1,0 +1,26 @@
+exit 1
+
+--- stderr ---
+Traceback (most recent call last):
+  File "<frozen runpy>", line 201, in _run_module_as_main
+  File "<frozen runpy>", line 87, in _run_code
+  File "/usr/local/lib/tgos/src/tgos/__main__.py", line 3, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/usr/local/lib/tgos/src/tgos/cli.py", line 134, in main
+    return args.fn(args)
+           ~~~~~~~^^^^^^
+  File "/usr/local/lib/tgos/src/tgos/cli.py", line 53, in cmd_attest
+    signed = attest(args.verifier)
+  File "/usr/local/lib/tgos/src/tgos/agent/agent.py", line 143, in attest
+    ek_pub, ek_cert, ak_pub = prepare_keys(w)
+                              ~~~~~~~~~~~~^^^
+  File "/usr/local/lib/tgos/src/tgos/agent/agent.py", line 80, in prepare_keys
+    _run(["tpm2_createek", "-c", "ek.ctx", "-G", "rsa", "-u", "ek.pub"], w)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/tgos/src/tgos/agent/agent.py", line 35, in _run
+    raise AgentError(f"{' '.join(args)} failed: {p.stderr.decode(errors='replace').strip()}")
+tgos.agent.agent.AgentError: tpm2_createek -c ek.ctx -G rsa -u ek.pub failed: ERROR:tcti:src/tss2-tcti/tcti-device.c:421:Tss2_Tcti_Device_Init() Failed to open specified TCTI device file /dev/tpmrm0: No such file or directory 
+ERROR:tcti:src/tss2-tcti/tctildr-dl.c:142:tcti_from_file() Could not initialize TCTI file: device 
+ERROR:tcti:src/tss2-tcti/tctildr.c:430:tctildr_init_context_data() Failed to instantiate TCTI 
+ERROR: Could not load tcti, got: "device:/dev/tpmrm0"

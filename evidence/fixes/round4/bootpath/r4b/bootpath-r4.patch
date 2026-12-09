@@ -1,0 +1,2060 @@
+--- snap/pre-r4-20261203/src/tgos/policy/measured.py	2026-12-03 22:46:17.126275300 -0600
++++ repo/src/tgos/policy/measured.py	2026-12-04 08:36:20.170270900 -0600
+@@ -44,13 +44,36 @@
+     (drivers/firmware/efi/libstub x86-stub.c efi_allocate_bootparams -> efi_convert_cmdline, v7.3.5), never through
+     the handover entry Fedora's GRUB uses (genuine tests/vectors/fc45-generic: no tag).
+ ima_seal_params() lists the kernel parameters that keep IMA from extending PCR 10 at boot or weaken its boot_aggregate.
++
++Round 4 (false-fail review FF3-1/3/4/6/8). Every rule still fails closed; only honest boots and wordings change:
++  * FF3-1, GRUB allowlist for LOCAL appraisal: bootupd updates the ESP's GRUB but never downgrades it, so after a rollback
++    the booted deployment's own grub-allowlist.json may not list the GRUB on the ESP. When the installed copy is used on a
++    booted ostree/bootc system (/run/ostree-booted), grub_allowlist_for() adds the builds of every deployment's
++    /ostree/deploy/*/deploy/*/usr/lib/tgos/data/reference/grub-allowlist.json (each shipped by a TGOS release) and of
++    /etc/tgos/grub-allowlist.d/*.json. Every extra entry passes the structural checks of refvalues.py verify-grub; a
++    file that does not is skipped and named (GrubAllowlist.skipped). A verifier on a non-ostree host keeps its own file.
++  * FF3-4, MokManager: shim 16.1 starts MokManager after measuring its MOK state and before GRUB when a MOK request is
++    pending, and measures it into PCR 4. It is accepted between shim and GRUB only when its Authenticode digest is listed
++    with the allowlisted shim build that ran (data/reference/shim-allowlist.json "mokmanager"); MokManager resets the
++    machine after any change. Genuine vector: tests/vectors/fc45-mokmanager.
++  * FF3-6, PCR 4 before shim: PCR 4 order is TPM-bound, so applications and boot-attempt actions measured before the first
++    allowlisted shim ran before shim. They get their own problem (P_PRESHIM) instead of the post-boot wording, and K-1
++    still fails on them: the log cannot prove what they were. Boot-attempt markers are classified by DIGEST (PFP 1.06 r52
++    Tables 9/29/30, incl. "Booting to <Boot####> Option" and EV_OMIT_BOOT_DEVICE_EVENTS "BOOT ATTEMPTS OMITTED").
++  * FF3-8, PCR 7 SPDM device policy/authority (PFP 1.06 r52 3.3.4.8 items 4-5): digest-bound like the Secure Boot
++    variables, accepted only for the device signature database 'devdb', and kept apart from the boot authorities
++    (MeasuredBoot.device_authorities; SB-2 reports them as a WARN via device_authority_warning()).
++  * FF3-3, ima_seal_params: an initcall_blacklist= of the protected line is accepted for the known-harmless CPU-frequency
++    and firmware-framebuffer initcalls only (HARMLESS_INITCALLS); an ima_hash= value the kernel rejects is a no-op.
++  * boot_problem_remediation(problem): the specific remediation for every problem kind this module produces.
+ """
+ from __future__ import annotations
+ 
+ import hashlib
+ import json
++import re
+ from dataclasses import dataclass, field
+-from pathlib import Path
++from pathlib import Path, PureWindowsPath
+ 
+ from cryptography import x509
+ 
+@@ -84,18 +107,31 @@
+ 
+ 
+ # Fixed PCR 4 measurements that are not applications (TCG PC Client PFP): EV_EFI_ACTION / EV_ACTION strings and the
+-# EV_SEPARATOR value. Classified by DIGEST, so relabelling an application as one of these types cannot hide it.
++# EV_SEPARATOR value. Classified by DIGEST, so relabelling an application as one of these types cannot hide it: an
++# application's Authenticode digest is never the hash of one of these strings.
++#   PFP 1.06 r52 Table 30 (EV_EFI_ACTION, PCR 4): "Calling EFI Application from Boot Option", "Returning from EFI
++#   Application from Boot Option", "Booting to <Boot####> Option" (new in 1.06; see _BOOTING_TO); Table 29 (EV_ACTION,
++#   PCR 4): "Calling Ready to Boot", "Returned Ready to Boot", "Return via INT 18h"; older PFP/BIOS: "Calling INT 19h",
++#   "Returned INT 19h"; Table 9: EV_OMIT_BOOT_DEVICE_EVENTS, event field "BOOT ATTEMPTS OMITTED", measured once instead of
++#   the per-attempt "Calling ..." when firmware does not record boot attempts (3.3.4.5: every UEFI application is still
++#   measured into PCR 4).
+ _PCR4_ACTIONS = (b"Calling EFI Application from Boot Option", b"Returning from EFI Application from Boot Option",
+-                 b"Calling INT 19h", b"Returned INT 19h", b"Return via INT 18h")
++                 b"Calling INT 19h", b"Returned INT 19h", b"Return via INT 18h", b"Calling Ready to Boot",
++                 b"Returned Ready to Boot", b"BOOT ATTEMPTS OMITTED")
++_BOOTING_TO = re.compile(rb"Booting to Boot[0-9A-Fa-f]{4} Option")
+ _SEPARATOR_DIGEST = hashlib.sha256(b"\x00\x00\x00\x00").digest()
+ _PCR4_BENIGN = {hashlib.sha256(s + nul).digest() for s in _PCR4_ACTIONS for nul in (b"", b"\x00")} | {_SEPARATOR_DIGEST}
+ # The boot manager measures these around boot attempts (TCG PC Client PFP; EDK2 Tcg2Dxe OnReadyToBoot logs "Returning
+ # ..." then "Calling ..." again for every attempt after the first). After the first application they mean that an
+-# application returned to the firmware and another boot attempt followed.
++# application returned to the firmware and another boot attempt followed (or that PCR 4 was extended after boot):
++# _pcr4_applications() and tgos_boot_path() tell which from their TPM-bound position relative to shim and the kernel.
+ _PCR4_BOOT_ATTEMPT = {hashlib.sha256(s + nul).digest(): s.decode() for s in _PCR4_ACTIONS for nul in (b"", b"\x00")}
+-# Event types each policy PCR's writer logs (firmware PCR 7, GRUB PCR 8/9, Linux EFI stub PCR 9, shim PCR 7/14).
++_SPDM_TYPES = (tcg.EV_EFI_SPDM_DEVICE_POLICY, tcg.EV_EFI_SPDM_DEVICE_AUTHORITY)
++# Event types each policy PCR's writer logs (firmware PCR 7 incl. PFP 1.06 SPDM device authentication, GRUB PCR 8/9,
++# Linux EFI stub PCR 9, shim PCR 7/14).
+ _ALLOWED_TYPES = {
+-    7: {tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, tcg.EV_EFI_VARIABLE_AUTHORITY, tcg.EV_SEPARATOR, tcg.EV_EFI_ACTION},
++    7: {tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, tcg.EV_EFI_VARIABLE_AUTHORITY, tcg.EV_SEPARATOR, tcg.EV_EFI_ACTION,
++        *_SPDM_TYPES},
+     8: {tcg.EV_IPL, tcg.EV_SEPARATOR},
+     9: {tcg.EV_IPL, tcg.EV_EVENT_TAG, tcg.EV_SEPARATOR},
+     14: {tcg.EV_IPL, tcg.EV_SEPARATOR},
+@@ -139,6 +175,15 @@
+     pcr7_unexplained: list[str] = field(default_factory=list)   # PCR 7 events the policy could not evaluate (SB-2 fails)
+     firmware_version: str = ""
+     notes: list[str] = field(default_factory=list)
++    # Round 4. PCR 4 boot-attempt markers (by digest) after the first application: (event index, marker text).
++    pcr4_boot_attempts: list[tuple[int, str]] = field(default_factory=list)
++    # PCR 4 events TPM-bound to precede the first allowlisted shim (FF3-6): descriptions, and that shim's event index.
++    pcr4_preshim: list[str] = field(default_factory=list)
++    preshim_shim_index: int | None = None
++    # PCR 7 SPDM device authentication (TCG PFP 1.06), digest-bound and kept apart from `authorities`: they verified a
++    # device, not the boot chain. Epic has not said whether it accepts them (SB-2: WARN, see device_authority_warning()).
++    device_authorities: list[Authority] = field(default_factory=list)    # EV_EFI_SPDM_DEVICE_AUTHORITY ('devdb')
++    spdm_device_policy: list[str] = field(default_factory=list)          # EV_EFI_SPDM_DEVICE_POLICY ('devdb'), described
+ 
+ 
+ def _cert_authority(name: str, data: bytes) -> Authority:
+@@ -168,9 +213,12 @@
+     return a
+ 
+ 
+-def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None) -> MeasuredBoot:
++def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None) -> MeasuredBoot:
+     """`bound_pcrs`: PCRs whose replay was proven equal to the TPM. Events in other PCRs are attester-supplied and are
+-    not interpreted (e.g. PCR 11 UKI events are only usable once systemd's PCR 11 log is replayed and bound)."""
++    not interpreted (e.g. PCR 11 UKI events are only usable once systemd's PCR 11 log is replayed and bound).
++    `shims`: the shim allowlist (WellKnownKeys.shims) that locates the first-stage loader in PCR 4; default: the installed
++    data/reference/shim-allowlist.json. It only decides how PCR 4 events BEFORE that shim are worded and where they are
++    reported (FF3-6); K-1 and tgos_boot_path() judge the first stage with the caller's own allowlist."""
+     mb = MeasuredBoot()
+     mismatched = tcg.check_all(log)
+     mb.unbound_events = [f"#{e.index} PCR{e.pcr} {e.type_name}" for e in mismatched]
+@@ -179,6 +227,7 @@
+     mb.pcr7_unexplained = [f"#{e.index} data contradicts digest" for e in mismatched if e.pcr == 7]
+     separators: dict[int, int] = {}
+     seen_config: set[str] = set()
++    seen_spdm_policy: set[str] = set()
+     for ev in log.events:
+         if ev.index in bad:
+             continue
+@@ -229,7 +278,9 @@
+                 a = _cert_authority(v.name, v.data)
+                 a.index = ev.index
+                 mb.authorities.append(a)
+-        if (ev.pcr == 7 and ev.type in (tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, tcg.EV_EFI_VARIABLE_AUTHORITY)
++        if ev.pcr == 7 and ev.type in _SPDM_TYPES and isinstance(ev.decoded, uefi.VariableData):
++            _spdm_event(ev, mb, bool(separators.get(7)), seen_spdm_policy)
++        if (ev.pcr == 7 and ev.type in (tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, tcg.EV_EFI_VARIABLE_AUTHORITY, *_SPDM_TYPES)
+                 and not isinstance(ev.decoded, uefi.VariableData)):
+             mb.anomalies.append(f"#{ev.index}: undecodable PCR 7 {ev.type_name} event - its variable cannot be evaluated")
+             mb.pcr7_unexplained.append(f"#{ev.index} undecodable {ev.type_name}")
+@@ -256,9 +307,10 @@
+             mb.uki_sections.append(ev.text())
+             mb.bootloader = "uki" if mb.bootloader == "unknown" else mb.bootloader
+     _check_event_types(log, mb)
+-    _pcr4_applications(log, mb)
++    _pcr4_applications(log, mb, shims if shims is not None else default_shim_allowlist())
+     _pcr8_grammar(log, mb)     # a paired GRUB kernel load sets bootloader=grub (with bound UKI sections: anomaly)
+     _pcr14_positions(log, mb)
++    _preshim_markers(mb)       # needs the boot loader: off the GRUB path, pre-shim boot attempts stay MB-2 anomalies
+     return mb
+ 
+ 
+@@ -272,24 +324,125 @@
+                 mb.pcr7_unexplained.append(f"#{ev.index} {ev.type_name}")
+ 
+ 
+-def _pcr4_applications(log: tcg.EventLog, mb: MeasuredBoot) -> None:
+-    """Every PCR 4 extension except the fixed action/separator digests, in TPM-bound order, whatever its logged type.
+-    A boot-attempt action (by digest) after the first application is an anomaly: an application returned to the boot
+-    manager and another boot option ran (or PCR 4 was extended after boot)."""
++def _spdm_event(ev: tcg.Event, mb: MeasuredBoot, after_separator: bool, seen_policy: set[str]) -> None:
++    """PCR 7 SPDM device policy / device authority (TCG PFP 1.06 r52 3.3.4.8 items 4-5; EDK2 Tcg2Dxe
++    MeasureAllSecureVariables and SpdmSecurityLib SpdmAuthentication.c). tcg.check_event_data() bound the digest to the
++    whole UEFI_VARIABLE_DATA before this runs, so the variable named here is TPM-bound. Firmware logs both events for
++    its device signature database 'devdb' (EFI_DEVICE_SIGNATURE_DATABASE_GUID) only: anything else under these types is
++    a relabelled event and stays unexplained (SB-2 and K-1 fail), e.g. a 'db' authority relabelled to hide it."""
++    v = ev.decoded
++    if v.vendor_guid != uefi.EFI_DEVICE_SIGNATURE_DATABASE_GUID or v.name != uefi.EFI_DEVICE_SECURITY_DATABASE:
++        mb.anomalies.append(f"#{ev.index}: PCR 7 {ev.type_name} whose digest-bound data names the variable '{v.name}' "
++                            f"({v.vendor_guid}), not the device signature database 'devdb' that firmware measures for "
++                            "SPDM device authentication (relabelled event?)")
++        mb.pcr7_unexplained.append(f"#{ev.index} {ev.type_name} for '{v.name}'")
++        return
++    if ev.type == tcg.EV_EFI_SPDM_DEVICE_POLICY:
++        if after_separator:     # measured with the Secure Boot policy variables, before the PCR 7 separator
++            mb.anomalies.append(f"#{ev.index}: PCR 7 SPDM device policy 'devdb' after the PCR 7 separator (post-boot "
++                                "injection?)")
++            return
++        if v.key in seen_policy:
++            mb.anomalies.append(f"#{ev.index}: duplicate PCR 7 SPDM device policy 'devdb' (the first one is authoritative)")
++            return
++        seen_policy.add(v.key)
++        try:
++            n = sum(len(sl.entries) for sl in uefi.parse_signature_lists(v.data))
++            what = f"{n} signature entr{'y' if n == 1 else 'ies'}" if v.data else "variable absent or empty"
++        except uefi.UEFIParseError as exc:
++            what = f"{len(v.data)} bytes that are not EFI_SIGNATURE_LISTs ({exc})"
++        mb.spdm_device_policy.append(f"#{ev.index}: devdb ({what})")
++        mb.notes.append(f"#{ev.index}: firmware measured its SPDM device signature database 'devdb' ({what}) into PCR 7")
++        return
++    a = _cert_authority(uefi.EFI_DEVICE_SECURITY_DATABASE, v.data)
++    a.index = ev.index
++    mb.device_authorities.append(a)
++    mb.notes.append(f"#{ev.index}: firmware verified an SPDM device against 'devdb' with "
++                    f"{a.subject or (a.kind + ' authority')} (PCR 7; a device identity, not the boot chain)")
++
++
++_SHIM_CACHE: dict[tuple, object] = {}
++
++
++def default_shim_allowlist():
++    """The installed data/reference/shim-allowlist.json (wellknown.ShimAllowlist), re-read when it changes. An unreadable
++    or malformed file gives an empty allowlist: no shim is located and PCR 4 keeps its round-3 classification."""
++    from .wellknown import DEFAULT_SHIM_ALLOWLIST, ShimAllowlist
++
++    key = (str(DEFAULT_SHIM_ALLOWLIST), _mtime(DEFAULT_SHIM_ALLOWLIST))
++    if key not in _SHIM_CACHE:
++        try:
++            _SHIM_CACHE[key] = ShimAllowlist.load(DEFAULT_SHIM_ALLOWLIST)
++        except (OSError, ValueError, KeyError, TypeError, AttributeError):
++            _SHIM_CACHE[key] = ShimAllowlist([], source=f"{DEFAULT_SHIM_ALLOWLIST} (unreadable)")
++    return _SHIM_CACHE[key]
++
++
++def _pcr4_marker(ev: tcg.Event) -> str | None:
++    """The fixed boot-manager string this PCR 4 measurement is - proven by its SHA-256 digest, never by its type or data
++    alone - else None. "Booting to <Boot####> Option" (PFP 1.06 r52 Table 30) is matched on the event data and accepted
++    only if the digest is that string's hash."""
++    digest = ev.digests.get("sha256", b"")
++    marker = _PCR4_BOOT_ATTEMPT.get(digest)
++    if marker is not None:
++        return marker
++    text = ev.data.rstrip(b"\x00")
++    if _BOOTING_TO.fullmatch(text) and digest in (hashlib.sha256(text).digest(), hashlib.sha256(text + b"\x00").digest()):
++        return text.decode("ascii")
++    return None
++
++
++def _pcr4_applications(log: tcg.EventLog, mb: MeasuredBoot, shims) -> None:
++    """Every PCR 4 extension except the separator and the fixed boot-manager markers (by digest), in TPM-bound order,
++    whatever its logged type, is a boot application. A boot-attempt marker after the first application means an
++    application returned to the boot manager and another boot option ran, or PCR 4 was extended after boot. Markers and
++    applications BEFORE the first allowlisted shim ran before shim (root can only append): they are recorded in
++    `pcr4_preshim` (FF3-6; tgos_boot_path() and K-1 reject them with their own wording), the others are anomalies."""
+     for ev in log.events:
+         if ev.pcr != 4 or ev.type == tcg.EV_NO_ACTION:
+             continue
+         digest = ev.digests.get("sha256", b"")
+-        if digest in _PCR4_BENIGN:
+-            action = _PCR4_BOOT_ATTEMPT.get(digest)
+-            if action and mb.boot_apps:
+-                mb.anomalies.append(f"#{ev.index}: firmware action '{action}' in PCR 4 after the first boot application "
+-                                    f"(#{mb.boot_apps[0].index}) - a boot application returned to the firmware and "
+-                                    "another boot attempt followed (or PCR 4 was extended after boot): the chain that "
+-                                    "started the kernel is ambiguous")
++        if digest == _SEPARATOR_DIGEST:
++            continue
++        marker = _pcr4_marker(ev)
++        if marker is not None:
++            if mb.boot_apps:
++                mb.pcr4_boot_attempts.append((ev.index, marker))
++            elif marker == "BOOT ATTEMPTS OMITTED":
++                mb.notes.append(f"#{ev.index}: the firmware does not record boot attempts (EV_OMIT_BOOT_DEVICE_EVENTS in "
++                                "PCR 4); it still measures every boot application (PFP 1.06 r52 3.3.4.5)")
+             continue
+         path = ev.decoded.device_path if isinstance(ev.decoded, uefi.ImageLoadEvent) else ""
+         mb.boot_apps.append(BootApp(4, path, digest.hex(), ev.index, ev.type_name))
++    if not mb.boot_apps:
++        return
++    first = mb.boot_apps[0]
++    match = getattr(shims, "match", None)
++    shim = next((a for a in mb.boot_apps if callable(match) and match(a.sha256) is not None), None)
++    preshim: list[tuple[int, str]] = []
++    if shim is not None and shim is not first:
++        mb.preshim_shim_index = shim.index
++        preshim = [(a.index, f"#{a.index} application logged as '{a.path or a.type_name}'")
++                   for a in mb.boot_apps if a.index < shim.index]
++    for idx, marker in mb.pcr4_boot_attempts:
++        if shim is not None and idx < shim.index:
++            preshim.append((idx, f"#{idx} firmware action '{marker}'"))
++            continue
++        where = (f"(shim, #{shim.index})" if shim is first else
++                 f"(#{first.index})" + (f", after the first-stage loader (shim, #{shim.index})" if shim is not None else ""))
++        mb.anomalies.append(f"#{idx}: firmware action '{marker}' in PCR 4 after the first boot application {where} - a "
++                            "boot application returned to the firmware and another boot attempt followed, or PCR 4 was "
++                            "extended after boot: the chain that started the kernel is ambiguous")
++    mb.pcr4_preshim = [text for _, text in sorted(preshim)]
++
++
++def _preshim_markers(mb: MeasuredBoot) -> None:
++    """Off the GRUB path tgos_boot_path() does not feed MB-2, so boot-attempt markers before the shim stay an MB-2
++    anomaly there (as in round 3), worded as what they are; on the GRUB path the boot path reports them (FF3-6)."""
++    markers = [d for d in mb.pcr4_preshim if " firmware action " in f" {d}"]
++    if markers and mb.bootloader != "grub":
++        mb.anomalies.append(f"{'; '.join(markers[:3])}: PCR 4 boot-attempt markers before the allowlisted shim "
++                            f"(#{mb.preshim_shim_index}) - {P_PRESHIM} (they ran before shim: PCR 4 order is TPM-bound)")
+ 
+ 
+ def _digest_proves(ev: tcg.Event, payload: bytes) -> bool:
+@@ -473,9 +626,22 @@
+     return out
+ 
+ 
+-# --- TGOS boot path: shim -> GRUB -> kernel (round 3) ---------------------------------------------------------------
++# --- TGOS boot path: shim -> [MokManager] -> GRUB -> kernel (round 3; round 4: FF3-1, FF3-4, FF3-6) ------------------
+ GRUB_ALLOWLIST_FORMAT = "tgos-grub-allowlist/1"
+ DEFAULT_GRUB_ALLOWLIST = Path(__file__).resolve().parents[3] / "data" / "reference" / "grub-allowlist.json"
++# Core-image objects that switch PCR 8 measurement or shim verification off inside a signed GRUB (tools/refvalues.py).
++GRUB_REFUSED_OBJECTS = frozenset({"disable_shim_lock", "disable_tpm_string_pcr"})
++# LOCAL appraisal on a booted ostree/bootc system (round 4, FF3-1). ostree v2026.4 checks every deployment out as a
++# hardlink tree <sysroot>/ostree/deploy/<stateroot>/deploy/<checksum>.<serial> (ostree-sysroot.c
++# ostree_sysroot_get_deployment_dirpath; ostree-sysroot-deploy.c checkout_deployment_tree, also with composefs, which only
++# adds .ostree.cfs to it), ostree-prepare-root writes /run/ostree-booted on every ostree boot (otcore.h OTCORE_RUN_BOOTED)
++# and the TGOS image links /ostree -> sysroot/ostree. So the allowlist every installed TGOS release shipped is readable
++# there. The drop-in directory holds an administrator's own entries.
++OSTREE_BOOTED = Path("/run/ostree-booted")
++OSTREE_DEPLOY_ROOT = Path("/ostree/deploy")
++DEPLOYMENT_GRUB_ALLOWLIST = "usr/lib/tgos/data/reference/grub-allowlist.json"
++GRUB_ALLOWLIST_DROPIN_DIR = Path("/etc/tgos/grub-allowlist.d")
++_EXTRA_REQUIRED = ("package", "version", "package_url", "package_sha256", "package_verified", "files", "sbat")
+ 
+ 
+ @dataclass(frozen=True)
+@@ -487,42 +653,92 @@
+     package: str
+     version: str
+     signed_under: tuple[str, ...]
++    source: str = ""        # "" = the appraiser's own allowlist; else the extra local allowlist that listed it (FF3-1)
+ 
+     @property
+     def label(self) -> str:
+-        return f"{self.distro} {self.release} {self.package} {self.version}".strip()
++        base = f"{self.distro} {self.release} {self.package} {self.version}".strip()
++        return f"{base} (listed by {self.source})" if self.source else base
++
++
++def _extra_entry_problem(e: dict, vendor_cas: frozenset[str]) -> str | None:
++    """The structural checks of tools/refvalues.py verify-grub, for an entry of an EXTRA local allowlist (another
++    deployment's file or an /etc drop-in): an entry that fails them never adds a build."""
++    signed = e.get("signed_under")
++    if not isinstance(signed, list) or not signed or not {str(s) for s in signed} <= vendor_cas:
++        return f"signed_under {signed!r} is not a non-empty list of shim vendor CAs of data/wellknown-keys"
++    missing = [k for k in _EXTRA_REQUIRED if not e.get(k)]
++    if missing:
++        return f"missing {', '.join(missing)}"
++    if "grub," not in str(e.get("sbat")):
++        return "its SBAT names no 'grub' component"
++    objects = e.get("core_image_objects")
++    if not isinstance(objects, dict) or not objects or set(objects) & GRUB_REFUSED_OBJECTS:
++        return (f"core image objects {objects!r} missing or include a marker that switches off PCR 8 measurement or shim "
++                "verification")
++    return None
+ 
+ 
+ class GrubAllowlist:
+     """data/reference/grub-allowlist.json (built and proven by tools/refvalues.py add-grub). A missing file allowlists
+-    nothing, so no boot is on the TGOS path (K-1 fails closed); a malformed file raises."""
++    nothing, so no boot is on the TGOS path (K-1 fails closed); a malformed file raises. `skipped` names the extra local
++    allowlists (union()) that failed their checks and contributed nothing."""
+ 
+-    def __init__(self, builds: list[GrubBuild], source: str = ""):
++    def __init__(self, builds: list[GrubBuild], source: str = "", skipped: list[str] | None = None):
+         self.builds = builds
+         self.source = source
++        self.skipped = list(skipped or [])
+         self._by_digest: dict[str, GrubBuild] = {}
+         for b in builds:
+             self._by_digest.setdefault(b.authenticode_sha256, b)
+ 
+     @classmethod
+-    def load(cls, path: Path = DEFAULT_GRUB_ALLOWLIST) -> "GrubAllowlist":
++    def load(cls, path: Path = DEFAULT_GRUB_ALLOWLIST, vendor_cas: frozenset[str] | None = None,
++             source_label: str = "") -> "GrubAllowlist":
++        """`vendor_cas`/`source_label` are for EXTRA local allowlists only: every entry must then also pass
++        _extra_entry_problem(), and its builds are labelled with where they were listed."""
+         path = Path(path)
+         if not path.exists():
+             return cls([], source=f"{path} (missing)")
+         doc = json.loads(path.read_text(encoding="utf-8"))
+-        if doc.get("format") != GRUB_ALLOWLIST_FORMAT:
+-            raise ValueError(f"{path}: format {doc.get('format')!r} is not {GRUB_ALLOWLIST_FORMAT}")
++        if not isinstance(doc, dict) or doc.get("format") != GRUB_ALLOWLIST_FORMAT:
++            raise ValueError(f"{path}: format {doc.get('format') if isinstance(doc, dict) else None!r} is not "
++                             f"{GRUB_ALLOWLIST_FORMAT}")
++        entries = doc.get("entries", [])
++        if not isinstance(entries, list):
++            raise ValueError(f"{path}: 'entries' is not a list")
+         builds = []
+-        for e in doc.get("entries", []):
++        for e in entries:
++            if not isinstance(e, dict):
++                raise ValueError(f"{path}: an entry is not an object")
+             d = str(e.get("authenticode_sha256", "")).lower()
+             if len(d) != 64 or any(c not in "0123456789abcdef" for c in d):
+                 raise ValueError(f"{path}: bad authenticode_sha256 {d!r}")
+             if not e.get("signed_under"):
+                 raise ValueError(f"{path}: {d} has no verified signature recorded")
+-            builds.append(GrubBuild(d, e.get("distro", ""), e.get("release", ""), e.get("package", ""),
+-                                    e.get("version", ""), tuple(e["signed_under"])))
++            if vendor_cas is not None:
++                problem = _extra_entry_problem(e, vendor_cas)
++                if problem:
++                    raise ValueError(f"{path}: {d}: {problem}")
++            builds.append(GrubBuild(d, str(e.get("distro", "")), str(e.get("release", "")), str(e.get("package", "")),
++                                    str(e.get("version", "")), tuple(map(str, e["signed_under"])), source_label))
+         return cls(builds, source=str(path))
+ 
++    @classmethod
++    def union(cls, primary: "GrubAllowlist", extras: list[Path], vendor_cas: frozenset[str]) -> "GrubAllowlist":
++        """`primary` plus the builds of every extra local allowlist that passes the checks (FF3-1). The primary's entry
++        wins for a digest listed twice; a malformed or failing extra file is skipped as a whole and named in `skipped`."""
++        builds, skipped, used = list(primary.builds), [], [primary.source]
++        for p in extras:
++            try:
++                extra = cls.load(p, vendor_cas=vendor_cas, source_label=_local_source_label(p))
++            except (OSError, ValueError, UnicodeDecodeError) as exc:
++                skipped.append(f"{p}: {exc}")
++                continue
++            builds += extra.builds
++            used.append(str(p))
++        return cls(builds, source=" + ".join(used), skipped=skipped)
++
+     def match(self, authenticode_hex: str) -> GrubBuild | None:
+         return self._by_digest.get((authenticode_hex or "").lower())
+ 
+@@ -530,33 +746,92 @@
+         return len(self._by_digest)
+ 
+ 
+-_GRUB_CACHE: dict[tuple[str, int], GrubAllowlist] = {}
++def _local_source_label(path: Path) -> str:
++    parts, root = Path(path).parts, OSTREE_DEPLOY_ROOT.parts
++    if parts[:len(root)] == root and len(parts) > len(root) + 2 and parts[len(root) + 1] == "deploy":
++        return f"TGOS deployment {parts[len(root)]}/{parts[len(root) + 2]}"
++    return str(path)
++
++
++def local_grub_allowlist_sources() -> list[Path]:
++    """The extra GRUB allowlists of LOCAL appraisal (FF3-1): on a booted ostree/bootc system, every deployment's
++    usr/lib/tgos/data/reference/grub-allowlist.json and /etc/tgos/grub-allowlist.d/*.json; elsewhere none."""
++    try:
++        if not OSTREE_BOOTED.exists():
++            return []
++        out = sorted(p for p in OSTREE_DEPLOY_ROOT.glob("*/deploy/*/" + DEPLOYMENT_GRUB_ALLOWLIST) if p.is_file())
++        if GRUB_ALLOWLIST_DROPIN_DIR.is_dir():
++            out += sorted(p for p in GRUB_ALLOWLIST_DROPIN_DIR.glob("*.json") if p.is_file())
++        return out
++    except OSError:          # unreadable (not root): no extra builds - the appraiser's own file only (fail closed)
++        return []
++
++
++_GRUB_CACHE: dict[tuple, GrubAllowlist] = {}
++
++
++def _mtime(path: Path) -> int | None:
++    try:
++        return Path(path).stat().st_mtime_ns
++    except OSError:
++        return None
+ 
+ 
+ def grub_allowlist(path: Path | str | None = None) -> GrubAllowlist:
+     """The GRUB allowlist at `path` (default: the repository / image copy), re-read when the file changes."""
+     path = Path(path) if path is not None else DEFAULT_GRUB_ALLOWLIST
+-    try:
+-        key = (str(path), path.stat().st_mtime_ns)
+-    except OSError:
++    mtime = _mtime(path)
++    if mtime is None:
+         return GrubAllowlist([], source=f"{path} (missing)")
++    key = (str(path), mtime)
+     if key not in _GRUB_CACHE:
+         _GRUB_CACHE[key] = GrubAllowlist.load(path)
+     return _GRUB_CACHE[key]
+ 
+ 
++def _shim_vendor_ca_ids(wk) -> frozenset[str]:
++    """ids of the 'shim-vendor' CAs of `wk` (WellKnownKeys), else of the installed data/wellknown-keys index; empty if
++    neither is readable, which makes every extra allowlist entry fail its check (fail closed)."""
++    keys = getattr(wk, "keys", None)
++    if isinstance(keys, list) and keys:
++        return frozenset(str(k.id) for k in keys if "shim-vendor" in (getattr(k, "roles", None) or []))
++    try:
++        doc = json.loads((Path(__file__).resolve().parents[3] / "data" / "wellknown-keys" / "index.json")
++                         .read_text(encoding="utf-8"))
++        return frozenset(str(k["id"]) for k in doc.get("keys", []) if "shim-vendor" in (k.get("roles") or []))
++    except (OSError, ValueError, KeyError, TypeError, AttributeError):
++        return frozenset()
++
++
+ def grub_allowlist_for(wk) -> GrubAllowlist:
+     """The GRUB allowlist that travels with a WellKnownKeys `wk`: an explicit `wk.grubs`, else grub-allowlist.json next to
+-    the shim allowlist `wk` was loaded with, else the default copy."""
++    the shim allowlist `wk` was loaded with, else the default copy. When that is the installed default copy and this runs
++    on a booted ostree/bootc system (local appraisal: `tgos status`, the dashboard helper), the builds listed by every
++    installed deployment and by /etc/tgos/grub-allowlist.d/*.json are added (FF3-1: bootupd never downgrades the ESP's
++    GRUB, so after a rollback the ESP can hold a build that only a newer deployment lists). Pin an appraiser to one file
++    with `wk.grubs = GrubAllowlist.load(path)`, or a --wellknown directory outside the installed tree."""
+     explicit = getattr(wk, "grubs", None)
+     if isinstance(explicit, GrubAllowlist):
+         return explicit
++    base = DEFAULT_GRUB_ALLOWLIST
+     src = str(getattr(getattr(wk, "shims", None), "source", "") or "")
+-    if src and not src.endswith("(missing)"):
++    if src and not src.endswith(("(missing)", "(unreadable)")):
+         sibling = Path(src).parent / "grub-allowlist.json"
+         if sibling.exists():
+-            return grub_allowlist(sibling)
+-    return grub_allowlist()
++            base = sibling
++    primary = grub_allowlist(base)
++    try:
++        is_default = Path(base).resolve() == DEFAULT_GRUB_ALLOWLIST.resolve()
++    except OSError:
++        is_default = False
++    extras = local_grub_allowlist_sources() if is_default else []
++    if not extras:
++        return primary
++    cas = _shim_vendor_ca_ids(wk)
++    key = ("union", str(base), _mtime(Path(base)), tuple(sorted(cas)), tuple((str(p), _mtime(p)) for p in extras))
++    if key not in _GRUB_CACHE:
++        _GRUB_CACHE[key] = GrubAllowlist.union(primary, extras, cas)
++    return _GRUB_CACHE[key]
+ 
+ 
+ @dataclass
+@@ -568,47 +843,144 @@
+     consistency: list[str] = field(default_factory=list)
+     grub: GrubBuild | None = None
+     kernel: BootApp | None = None
++    # Round 4: the applications in their TPM-bound PCR 4 places. Cite these, not boot_apps[0]/[1]: those differ from them
++    # when MokManager ran between shim and GRUB (FF3-4) or applications ran before shim (FF3-6).
++    shim_app: BootApp | None = None
++    mokmanager: BootApp | None = None             # the MokManager listed with the shim build that ran (FF3-4)
++    grub_app: BootApp | None = None
++    preboot: list[BootApp] = field(default_factory=list)     # applications measured before the allowlisted shim
+ 
+     @property
+     def ok(self) -> bool:
+         return not (self.problems or self.consistency)
+ 
++    @property
++    def summary(self) -> str:
++        """The accepted path with its PCR 4 event numbers ('' unless ok)."""
++        if not (self.ok and self.shim_app and self.grub_app and self.kernel and self.grub):
++            return ""
++        mm = (f"MokManager (#{self.mokmanager.index}: a MOK request was pending; it returned without a change, since it "
++              "resets the machine after any change) -> " if self.mokmanager else "")
++        return (f"shim (PCR 4 #{self.shim_app.index}) -> {mm}{self.grub.label} (#{self.grub_app.index}) -> kernel "
++                f"(#{self.kernel.index})")
++
++
++# Stable phrases of the problems this module produces. boot_problem_remediation() recognises them, also inside the joined
++# texts that the MB-2 and K-1 checks build (checks.py prefixes and joins them).
++P_PRESHIM = "firmware applications or boot attempts before shim"
++P_MOKMANAGER = "MokManager ran on this boot"
++P_GRUB_UNLISTED = "is not an allowlisted GRUB build"
++P_GRUB_ROLLBACK = "bootupd updates the ESP's GRUB but never downgrades it"
++P_DIRECT = "a kernel or UKI that shim started directly"
++P_NO_GRUB = "no allowlisted GRUB build ran after"
++P_NO_KERNEL = "no PCR 4 measurement of a kernel after GRUB"
++P_LOADER_AS_KERNEL = "GRUB started another boot loader"
++P_APPS_AFTER_KERNEL = "boot application(s) after the kernel GRUB loaded"
++P_ACTION_ON_PATH = "an application on the boot path returned to the firmware"
++P_ACTION_AFTER_KERNEL = "after the kernel's PCR 4 measurement"
++P_MOK_MISSING = "is missing although shim started GRUB"
++P_NOT_GRUB_LOADED = "the kernel was not loaded by GRUB"
++P_PCR9_STUB = "PCR 9 holds measurements GRUB never makes"
++P_PCR9_FILES = "GRUB's PCR 9 file measurements do not include"
++
++
++def _logged_name(app: BootApp) -> str:
++    """The file name an application was logged under, lower case (display only: device paths are not digest-bound)."""
++    return PureWindowsPath((app.path or "").split("/")[-1]).name.lower()
++
++
++def _unlisted_second_stage(app: BootApp, grubs: GrubAllowlist, where: str, shim_build,
++                           mokmanagers: frozenset[str]) -> str:
++    """Why the application after shim (or after MokManager) is not accepted. The logged name only picks the wording; the
++    decision is the digest's: nothing but a listed GRUB build (or the listed MokManager) is accepted in this place."""
++    ident = f"{where} (#{app.index}: Authenticode SHA-256 {app.sha256}, logged as '{app.path or app.type_name}')"
++    count = (f"{len(grubs)} builds" + (f"; allowlist unavailable: {grubs.source}" if not len(grubs) else "")
++             + (f"; {len(grubs.skipped)} local allowlist file(s) skipped: {'; '.join(grubs.skipped[:2])}"
++                if getattr(grubs, "skipped", None) else ""))
++    name = _logged_name(app)
++    if name.startswith("mm") and name.endswith(".efi") and shim_build is not None:
++        listed = ", ".join(sorted(m[:16] + "..." for m in mokmanagers)) or "none"
++        return (f"{ident} is neither an allowlisted GRUB build ({count}) nor the MokManager listed with the allowlisted "
++                f"{shim_build.label} shim (listed: {listed}): {P_MOKMANAGER} (it is logged as MokManager, which shim "
++                "starts before GRUB when a MOK request is pending - shim 16.1 mok.c check_mok_request), but TGOS does not "
++                "list this MokManager build (the logged name is not digest-bound)")
++    if name.startswith("grub") and name.endswith(".efi"):
++        return (f"{ident} {P_GRUB_UNLISTED} ({count}): the ESP holds a GRUB build that this allowlist does not list - "
++                f"{P_GRUB_ROLLBACK}, so after a rollback (bootc rollback, an older deployment chosen in the boot menu, "
++                "greenboot's fallback), after a rebase from a newer Bazzite or with an ESP shared with another Fedora "
++                "install it can hold a newer Fedora-signed GRUB than the booted deployment lists (the logged name is not "
++                "digest-bound: only a listed build is accepted here)")
++    return (f"{ident} {P_GRUB_UNLISTED} ({count}) - TGOS accepts exactly shim -> GRUB -> kernel; {P_DIRECT} (UEFI boot "
++            "entry with LoadOptions, GRUB skipped) is measured here, and measurements appended after boot can never take "
++            "this place")
++
+ 
+ def tgos_boot_path(mb: MeasuredBoot, shims, grubs: GrubAllowlist | None = None) -> BootPath:
+-    """Judge PCR 4 position 2 onwards (K-1 judges the first application, the shim) and PCR 9 against shim -> GRUB ->
+-    kernel: second application an allowlisted GRUB build, then exactly one application, the kernel GRUB had shim verify
+-    (no boot loader build), GRUB's single paired kernel load in PCR 8, and - labels only - GRUB's PCR 9 file
+-    measurements of that kernel and its initrd without Linux EFI-stub tags."""
++    """Judge PCR 4 from the first allowlisted shim onwards (K-1 judges that the first application IS that shim) and PCR 9
++    against shim -> [MokManager] -> GRUB -> kernel: the next application an allowlisted GRUB build (after, at most, the
++    MokManager listed with that shim build), then exactly one application, the kernel GRUB had shim verify (no boot
++    loader build), GRUB's single paired kernel load in PCR 8, and - labels only - GRUB's PCR 9 file measurements of that
++    kernel and its initrd without Linux EFI-stub tags. Applications and boot attempts before the shim get their own
++    problem (FF3-6); boot attempts after it are a return to the firmware or, after the kernel, tampering."""
+     grubs = grubs if grubs is not None else grub_allowlist()
+     bp = BootPath()
+     apps = mb.boot_apps
++    match = getattr(shims, "match", None)
++
++    def shim_build(app: BootApp):
++        return match(app.sha256) if callable(match) else None
++
++    shim_pos = next((i for i, a in enumerate(apps) if shim_build(a) is not None), None)
++    shim = apps[shim_pos] if shim_pos is not None else None
++    build = shim_build(shim) if shim is not None else None
++    lookup = getattr(shims, "mokmanagers", None)
++    mokmanagers = frozenset(lookup(shim.sha256)) if shim is not None and callable(lookup) else frozenset()
++    if shim_pos:
++        bp.preboot = apps[:shim_pos]
++        items = [f"#{a.index} application logged as '{a.path or a.type_name}'" for a in bp.preboot[:3]]
++        items += [f"#{i} firmware action '{t}'" for i, t in mb.pcr4_boot_attempts if i < shim.index][:3]
++        bp.problems.append(
++            f"{len(bp.preboot)} PCR 4 application(s) measured before the allowlisted {build.label} shim (#{shim.index}): "
++            f"{'; '.join(items)} - {P_PRESHIM} (the firmware's setup or one-time boot menu application, a boot option "
++            "that ran and returned to the firmware, or an unknown pre-loader). PCR 4 order is TPM-bound, so they ran "
++            "before shim, but the log cannot prove what they were (device paths are not digest-bound), and code that runs "
++            "before shim could fake every later measurement")
++    bp.shim_app = shim
++    rest = apps[shim_pos or 0:]    # without an allowlisted shim: judged from the first application (K-1 rejects it)
+ 
+     def is_loader(app: BootApp) -> bool:
+-        return (shims is not None and shims.match(app.sha256) is not None) or grubs.match(app.sha256) is not None
++        return shim_build(app) is not None or grubs.match(app.sha256) is not None or app.sha256 in mokmanagers
+ 
+-    if len(apps) < 2:
+-        bp.problems.append("no second PCR 4 boot application: no allowlisted GRUB build ran after the first stage")
++    pos = 1
++    if len(rest) > 1 and rest[1].sha256 in mokmanagers:
++        bp.mokmanager = rest[1]
++        pos = 2
++    where = (f"PCR 4 boot application after MokManager (#{bp.mokmanager.index})" if bp.mokmanager else
++             f"PCR 4 boot application after shim (#{shim.index})" if shim_pos else "second PCR 4 boot application")
++    if len(rest) <= pos:
++        bp.problems.append(f"no second PCR 4 boot application: {P_NO_GRUB} the first stage" if pos == 1 else
++                           f"no PCR 4 boot application after MokManager: {P_NO_GRUB} MokManager")
+     else:
+-        second = apps[1]
++        second = rest[pos]
+         bp.grub = grubs.match(second.sha256)
+         if bp.grub is None:
+-            bp.problems.append(
+-                f"second PCR 4 boot application (#{second.index}: Authenticode SHA-256 {second.sha256[:16]}..., logged as "
+-                f"'{second.path or second.type_name}') is not an allowlisted GRUB build ({len(grubs)} builds"
+-                + (f"; allowlist unavailable: {grubs.source}" if not len(grubs) else "") + ") - TGOS accepts exactly "
+-                "shim -> GRUB -> kernel; a kernel or UKI that shim started directly (UEFI boot entry with LoadOptions, "
+-                "GRUB skipped) is measured here, and measurements appended after boot can never take this place")
+-        elif len(apps) == 2:
+-            bp.problems.append("no PCR 4 measurement of a kernel after GRUB: shim measures every image GRUB has it verify "
+-                               "(shim_lock Verify()), so GRUB had no kernel verified by shim")
++            bp.problems.append(_unlisted_second_stage(second, grubs, where, build, mokmanagers))
++        elif len(rest) == pos + 1:
++            bp.grub_app = second
++            bp.problems.append(f"{P_NO_KERNEL}: shim measures every image GRUB has it verify (shim_lock Verify()), so "
++                               "GRUB had no kernel verified by shim")
+         else:
+-            bp.kernel = apps[2]
+-            if is_loader(apps[2]):
+-                bp.problems.append(f"third PCR 4 boot application (#{apps[2].index}) is a shim/GRUB build, not a kernel - "
+-                                   "GRUB started another boot loader")
+-            if len(apps) > 3:
+-                bp.problems.append(f"{len(apps) - 3} PCR 4 boot application(s) after the kernel GRUB loaded "
+-                                   f"({', '.join('#%d' % a.index for a in apps[3:6])}): post-boot PCR 4 extension, a "
++            bp.grub_app = second
++            bp.kernel = rest[pos + 1]
++            if is_loader(bp.kernel):
++                what = ("MokManager" if bp.kernel.sha256 in mokmanagers and grubs.match(bp.kernel.sha256) is None
++                        and shim_build(bp.kernel) is None else "a shim/GRUB build")
++                bp.problems.append(f"third PCR 4 boot application on the path (#{bp.kernel.index}) is {what}, not a "
++                                   f"kernel - {P_LOADER_AS_KERNEL}")
++            extra = rest[pos + 2:]
++            if extra:
++                bp.problems.append(f"{len(extra)} PCR 4 {P_APPS_AFTER_KERNEL} "
++                                   f"({', '.join('#%d' % a.index for a in extra[:3])}): post-boot PCR 4 extension, a "
+                                    "second boot attempt, or a kernel entered through LoadImage/StartImage instead of "
+                                    "GRUB's handover")
+         # PCR 14 on this path: shim 16.1 logs MokList and MokListX (never empty: its vendor certificate and vendor dbx
+@@ -617,29 +989,42 @@
+         # two extensions are therefore shim's - positions root could otherwise fill after boot without IMA.
+         missing_mok = [n for n in MOK_MEASUREMENTS[:2] if n not in mb.mok_event_digests]
+         if bp.grub is not None and missing_mok:
+-            bp.problems.append(f"shim's PCR 14 measurement of {' and '.join(missing_mok)} is missing although shim "
+-                               "started GRUB: shim measures them before it starts its second stage and stops the boot "
+-                               "if it cannot")
++            bp.problems.append(f"shim's PCR 14 measurement of {' and '.join(missing_mok)} {P_MOK_MISSING}: shim measures "
++                               "them before it starts its second stage and stops the boot if it cannot")
++    # Boot-attempt markers after the shim (interpret() made each one an anomaly as well). MokManager and GRUB are started
++    # by shim and the kernel by GRUB without the firmware's boot manager, so a marker between shim and the kernel means an
++    # application on the path returned to the firmware; one after the kernel's measurement is post-boot (or a kernel that
++    # returned). Markers before the shim belong to the pre-shim problem above.
++    if shim is not None:
++        for idx, marker in mb.pcr4_boot_attempts:
++            if idx < shim.index:
++                continue
++            if bp.kernel is not None and idx > bp.kernel.index:
++                bp.problems.append(f"firmware action '{marker}' (PCR 4 #{idx}) {P_ACTION_AFTER_KERNEL} "
++                                   f"(#{bp.kernel.index}): PCR 4 was extended after boot, or the kernel returned to the "
++                                   "firmware - treated as tampering")
++            else:
++                bp.problems.append(f"firmware action '{marker}' (PCR 4 #{idx}) after shim (#{shim.index}) and before any "
++                                   f"kernel measurement: {P_ACTION_ON_PATH} and another boot attempt followed")
+     if mb.bootloader != "grub" or mb.kernel_loads != 1:
+-        bp.problems.append("the kernel was not loaded by GRUB: PCR 8 holds no single GRUB 'linux' command paired with "
+-                           "its kernel command line")
++        bp.problems.append(f"{P_NOT_GRUB_LOADED}: PCR 8 holds no single GRUB 'linux' command paired with its kernel "
++                           "command line")
+         return bp
+     if mb.pcr9_foreign:
+         bp.consistency.append(
+-            f"PCR 9 holds measurements GRUB never makes ({', '.join(mb.pcr9_foreign[:3])}): the Linux EFI stub measures "
+-            "LoadOptions only when the kernel is entered through its PE entry point (firmware/shim StartImage), never "
+-            "through the handover entry TGOS's GRUB uses, so the kernel's command line may not be the one in PCR 8")
++            f"{P_PCR9_STUB} ({', '.join(mb.pcr9_foreign[:3])}): the Linux EFI stub measures LoadOptions only when the "
++            "kernel is entered through its PE entry point (firmware/shim StartImage), never through the handover entry "
++            "TGOS's GRUB uses, so the kernel's command line may not be the one in PCR 8")
+     labels = [p for p, _ in mb.grub_files]
+     if mb.kernel_image not in labels:
+-        bp.consistency.append(f"GRUB's PCR 9 file measurements do not include the kernel image of the PCR 8 'linux' "
+-                              f"command ({mb.kernel_image!r})")
++        bp.consistency.append(f"{P_PCR9_FILES} the kernel image of the PCR 8 'linux' command ({mb.kernel_image!r})")
+     else:
+         pos = labels.index(mb.kernel_image)
+         for f in mb.initrd_images:
+             nxt = next((j for j in range(pos + 1, len(labels)) if labels[j] == f), None)
+             if nxt is None:
+-                bp.consistency.append(f"GRUB's PCR 9 file measurements do not include the initrd {f!r} of the PCR 8 "
+-                                      "'initrd' command after the kernel image")
++                bp.consistency.append(f"{P_PCR9_FILES} the initrd {f!r} of the PCR 8 'initrd' command after the kernel "
++                                      "image")
+                 break
+             pos = nxt
+     return bp
+@@ -659,9 +1044,39 @@
+ #   ima_crypto.c                      boot_aggregate covers PCR 8/9 only outside the SHA-1 bank; ima_hash= picks the bank
+ #   ima_template.c                    ima_template=ima / a custom ima_template_fmt starting with 'd' log a SHA-1 digest
+ #   drivers/base driver_async_probe=  a TPM probed asynchronously may register after init_ima() -> TPM-bypass
++# Round 4 (FF3-3), same sources (fetched with provenance: evidence/fixes/round4/bootpath/r4b/fetch_sources.log):
++#   init/main.c initcall_blacklisted()  compares each listed name with strcmp() against the kallsyms name of an initcall
++#       or module init function (" [module]" cut off), so a listed name blocks exactly that function, nothing else.
++#   ima_main.c hash_setup() (__setup "ima_hash="): with the 'ima' template only a "sha1"/"md5" prefix (strncmp) is
++#       accepted, otherwise match_string(hash_algo_name, ...) (lib/string_helpers.c: exact, case-sensitive strcmp). A
++#       rejected value is logged ("invalid hash algorithm") and leaves hash_setup_done unset; init_ima() then calls
++#       hash_setup(CONFIG_IMA_DEFAULT_HASH), "sha256" on the TGOS kernel (its /usr/lib/modules/<kver>/config). So a value
++#       the kernel rejects changes nothing (ima_hash=SHA256 included).
+ IMA_SEAL_HASHES = ("sha256", "sha384", "sha512")
+ _IMA_INITCALLS = ("init_ima", "security_initcall_late", "security_initcall_late_sync")
+ _TPM_DRIVER_HINTS = ("tpm", "crb", "tis")
++# lib/crypto/hash_info.c hash_algo_name[] (v7.3.5): the only names match_string() accepts for ima_hash=.
++HASH_ALGO_NAMES = ("md4", "md5", "sha1", "rmd160", "sha256", "sha384", "sha512", "sha224", "rmd128", "rmd256", "rmd320",
++                   "wp256", "wp384", "wp512", "tgr128", "tgr160", "tgr192", "sm3", "streebog256", "streebog512",
++                   "sha3-256", "sha3-384", "sha3-512")
++# Initcalls an honest protected entry may blacklist (FF3-3): CPU-frequency and firmware-framebuffer drivers that no TGOS
++# guarantee depends on (no IOMMU/DMA, TPM, IMA/EVM, LSM, key/revocation list, sysctl or module-signing code). Each name
++# is the init function in Linux v7.3.5 and in the TGOS kernel 7.3.5-ogc3.1.fc45 (System.map; acpi_cpufreq_init is the
++# init of the acpi-cpufreq module, CONFIG_X86_ACPI_CPUFREQ=m):
++#   acpi_cpufreq_init  drivers/cpufreq/acpi-cpufreq.c (old amd-pstate advice blacklists it)
++#   amd_pstate_init / intel_pstate_init  drivers/cpufreq/{amd-pstate,intel_pstate}.c device_initcall
++#   simpledrm_platform_driver_init  drivers/gpu/drm/sysfb/simpledrm.c module_platform_driver (old NVIDIA advice)
++#   sysfb_init  drivers/firmware/sysfb.c device_initcall (firmware framebuffer device; GPU-passthrough guides)
++#   efifb_driver_init / vesafb_driver_init  drivers/video/fbdev/{efifb,vesafb}.c platform drivers
++# Every other name still fails on a protected line (an allowlist, not a denylist: a security-relevant initcall that a
++# denylist misses would be a false pass). The list matches names exactly, as the kernel does.
++HARMLESS_INITCALLS = frozenset({"acpi_cpufreq_init", "amd_pstate_init", "intel_pstate_init",
++                                "simpledrm_platform_driver_init", "sysfb_init", "efifb_driver_init", "vesafb_driver_init"})
++# Name fragments of initcalls TGOS's guarantees depend on, for the wording only (IOMMU/DMA remapping, TPM, IMA/EVM, LSMs,
++# lockdown, key and revocation lists, sysctl registration such as kexec_core_sysctl_init, module signing).
++_SECURITY_INITCALL_HINTS = ("iommu", "dmar", "ivrs", "tpm", "tis", "crb", "ima", "integrity", "evm", "security", "lsm",
++                            "lockdown", "selinux", "yama", "landlock", "apparmor", "ipe", "bpf", "keyring", "cert",
++                            "blacklist", "uefi", "efi", "sysctl", "kexec", "module", "sig", "seccomp", "random")
+ 
+ 
+ @dataclass
+@@ -669,11 +1084,18 @@
+     disables: list[str] = field(default_factory=list)        # IMA cannot extend PCR 10 at boot: a seal can be fabricated
+     weakens: list[str] = field(default_factory=list)         # boot_aggregate not SHA-2 over PCR 0-9, kdump mode, EVM fix
+     protected_only: list[str] = field(default_factory=list)  # no business on a protected line; may affect IMA/TPM init
++    ignored: list[str] = field(default_factory=list)         # present, but without effect on the seal (never a finding)
+ 
+     def all(self) -> list[str]:
+         return self.disables + self.weakens + self.protected_only
+ 
+ 
++def _ima_hash_accepted(value: str) -> bool:
++    """Whether hash_setup() accepts `value` under SOME template: an exact hash_algo_name, or the 'ima' template's
++    "sha1"/"md5" prefix. Conservative: a value that only the 'ima' template would accept still counts as effective."""
++    return value in HASH_ALGO_NAMES or value.startswith(("sha1", "md5"))
++
++
+ def ima_seal_params(cmd: kcmd.KernelCmdline | None) -> ImaSealParams:
+     """Kernel parameters on the measured command line that keep IMA from extending PCR 10 at boot or weaken the
+     boot_aggregate seal (names compared as the kernel does: '-' equals '_')."""
+@@ -695,8 +1117,23 @@
+                 out.disables.append(f"{tok}: blacklists {', '.join(tpm_hit)} - the TPM driver is not registered when IMA "
+                                     "initialises, so IMA runs in TPM-bypass and never extends PCR 10 at boot")
+             if not (ima_hit or tpm_hit):
+-                out.protected_only.append(f"{tok}: the protected entry never blacklists initcalls (a blacklisted "
+-                                          "initcall can keep a security subsystem or the TPM driver from initialising)")
++                other = [e for e in entries if e not in HARMLESS_INITCALLS]
++                security = [e for e in other if any(h in e.lower() for h in _SECURITY_INITCALL_HINTS)]
++                unknown = [e for e in other if e not in security]
++                if security:
++                    out.protected_only.append(
++                        f"{tok}: blacklists {', '.join(security)} - a security-relevant initcall (IOMMU/DMA remapping, "
++                        "TPM, IMA/EVM, an LSM, key or revocation lists, sysctl registration, module signing): the "
++                        "protected entry never blacklists it")
++                if unknown:
++                    out.protected_only.append(
++                        f"{tok}: blacklists {', '.join(unknown)} - not an initcall TGOS knows to be harmless (only "
++                        f"{', '.join(sorted(HARMLESS_INITCALLS))} are accepted on the protected entry); a blacklisted "
++                        "initcall can keep a security subsystem from initialising")
++                if not other:
++                    out.ignored.append(f"{tok}: " + (f"blacklists only {', '.join(entries)} (CPU-frequency or firmware-"
++                                                     "framebuffer drivers) - no effect on IMA, the TPM or the IOMMU"
++                                                     if entries else "names no initcall - no effect"))
+         elif k == "driver_async_probe":
+             names = [e for e in (v or "").split(",") if e]
+             if any(n == "*" or any(h in n.lower() for h in _TPM_DRIVER_HINTS) for n in names):
+@@ -712,6 +1149,10 @@
+         elif k == "elfcorehdr":
+             out.weakens.append(f"{tok}: declares a kdump capture kernel (is_kdump_kernel()), in which ima=off is honoured "
+                                "- never part of a normal boot")
++        elif k == "ima_hash" and not _ima_hash_accepted(v or ""):
++            out.ignored.append(f"{tok}: no effect - the kernel rejects it (hash_setup(): match_string() against "
++                               "hash_algo_name[] is an exact, case-sensitive strcmp; the 'ima' template accepts only a "
++                               "sha1/md5 prefix) and IMA keeps CONFIG_IMA_DEFAULT_HASH (sha256 on the TGOS kernel)")
+         elif k == "ima_hash" and (v or "") not in IMA_SEAL_HASHES:
+             out.weakens.append(f"{tok}: IMA's boot_aggregate is no longer a SHA-256/384/512 digest of PCR 0-9 (in the "
+                                "SHA-1 bank it covers PCR 0-7 only, so PCR 8/9 are not sealed)")
+@@ -723,3 +1164,125 @@
+         elif k == "evm" and (v or "").startswith("fix"):
+             out.weakens.append(f"{tok}: EVM fix mode lets security.evm be rewritten regardless of integrity status")
+     return out
++
++
++# --- PCR 7 SPDM device authorities in SB-2 (round 4, FF3-8) ----------------------------------------------------------
++def device_authority_warning(mb: MeasuredBoot | None, wk=None) -> str | None:
++    """SB-2 WARN text for SPDM device authorities (TCG PFP 1.06 EV_EFI_SPDM_DEVICE_AUTHORITY, 'devdb'), else None.
++    They verified a device's SPDM identity, not the boot chain, so they are not boot authorities (SB-2/K-1 never count
++    them) and never a failure; Epic has not said whether it accepts them, so SB-2 shows them as a WARN, like option-ROM
++    authorities. The SPDM device policy ('devdb' contents) alone is configuration, like 'db', and warrants no WARN."""
++    auths = list(getattr(mb, "device_authorities", None) or [])
++    if not auths:
++        return None
++    names = []
++    for a in auths:
++        k = wk.match(a.spki_sha256) if wk is not None and a.spki_sha256 else None
++        who = k.name if k is not None else (a.subject or f"{a.kind} authority ({len(a.raw_data)} bytes)")
++        names.append(f"#{a.index} {who}" + ("" if k is not None and k.epic_listed else " (not a well-known key)"))
++    policy = list(getattr(mb, "spdm_device_policy", None) or [])
++    return ("SPDM device authorities (PCR 7, TCG PFP 1.06): " + "; ".join(names)
++            + (f" (device signature database: {'; '.join(policy)})" if policy else "")
++            + ". They verified a device's SPDM identity against the firmware's device signature database 'devdb', not "
++              "the boot chain, and are not counted as boot authorities; Epic has not said whether it accepts them.")
++
++
++# --- Remediation for the problems this module produces (round 4; interface for the MB-2/K-1 remediation, FF3-9) -------
++_R_PRESHIM = ("Boot TGOS directly: start it from its own firmware boot entry (first in the boot order), not through "
++              "firmware setup or the one-time boot menu - if you used one, reboot once without it. If this happens on "
++              "every boot, a boot option earlier in the boot order runs and returns to the firmware (for example removable "
++              "media or a network boot loader): remove it or move TGOS before it. What ran before shim cannot be "
++              "identified from PCR 4, so such a boot is not accepted.")
++_R_MOKMANAGER = ("shim ran MokManager on this boot because a MOK request was pending (mokutil --import, --delete, "
++                 "--password, --disable-validation and similar), and TGOS does not list that MokManager build. Reboot "
++                 "once: MokManager deletes the request variables when it runs, so the next boot goes from shim straight "
++                 "to GRUB. If it appears on every boot, something re-creates the request: check `mokutil --list-new` and "
++                 "`mokutil --list-delete`, and withdraw it with `sudo mokutil --revoke-import` / `sudo mokutil "
++                 "--revoke-delete`.")
++_R_GRUB_UNLISTED = ("The ESP holds a GRUB build (its Authenticode SHA-256 is named in the detail) that this appraiser's "
++                    "GRUB allowlist does not list. bootupd updates the ESP's GRUB but never downgrades it, so after a "
++                    "rollback (bootc rollback, an older entry in the boot menu, greenboot's fallback) the ESP keeps the "
++                    "newer GRUB, which the older deployment's allowlist does not know. Local status (TGOS 0.1.2 and later) "
++                    "also accepts the builds listed by every installed TGOS deployment and by "
++                    "/etc/tgos/grub-allowlist.d/*.json: boot the newest deployment or update TGOS so that a deployment "
++                    "that lists the build is installed. A remote verifier needs the build in its "
++                    "data/reference/grub-allowlist.json. Only ever list a build that tools/refvalues.py add-grub verified "
++                    "from the signed grub2-efi package.")
++_R_DIRECT = ("Boot TGOS through its boot menu (shim -> GRUB -> kernel). A kernel or UKI that shim starts directly from a "
++             "firmware boot entry with load options (GRUB skipped) is not accepted: make the firmware's TGOS boot entry "
++             "start \\EFI\\fedora\\shimx64.efi without load options (`sudo bootupctl update` restores TGOS's entry).")
++_R_PATH = ("Boot a TGOS boot menu entry: GRUB must load the kernel itself (shim verifies it) and nothing else may be started "
++           "on the way. If the ESP's boot files are damaged, `sudo bootupctl update` restores them.")
++_R_AFTER_KERNEL = ("Reboot cleanly into a TGOS boot menu entry. PCR 4 measurements after the kernel's are post-boot "
++                   "extensions (treated as tampering) or a second boot attempt; if this repeats on a clean boot, find the "
++                   "software that extends PCR 4 after boot.")
++_R_ACTION_ON_PATH = ("An application on the boot path returned to the firmware and the firmware started another boot "
++                     "option. Reboot; if it repeats, restore the boot loader (`sudo bootupctl update`) and check the "
++                     "firmware boot order.")
++_R_BOOT_ATTEMPT = ("Reboot cleanly into a TGOS boot menu entry. A firmware boot-attempt marker after the first boot "
++                   "application means that an application returned to the firmware and another boot option ran, or that "
++                   "PCR 4 was extended after boot (treated as tampering). If it repeats, restore the boot loader (`sudo "
++                   "bootupctl update`) and check the firmware boot order.")
++_R_MOK_MISSING = ("shim's PCR 14 measurements of MokList/MokListX are missing although shim started GRUB: the event log is "
++                  "incomplete or was altered (shim stops a Secure Boot boot when it cannot measure them). Reboot cleanly "
++                  "into TGOS; if it repeats, report the event log.")
++_R_NOT_GRUB = ("Boot TGOS through its GRUB boot menu entries: GRUB must load the kernel with one 'linux' command, paired "
++               "with its kernel command line in PCR 8; a kernel started any other way is not accepted.")
++_R_PCR9 = ("The PCR 9 log does not match a GRUB boot of the measured kernel. Reboot cleanly through TGOS's GRUB menu; if it "
++           "repeats, the event log does not belong to this boot.")
++_R_SHIM_VALIDATION = ("Re-enable shim's image validation: `sudo mokutil --enable-validation`, confirm it in MokManager on "
++                      "the next boot, then boot TGOS.")
++_R_DEBUG_MODE = "Turn the firmware's debugger / debug mode off in firmware setup: Secure Boot guarantees do not hold while it is on."
++_R_ANOMALY = ("Reboot cleanly into a TGOS boot menu entry. The event log shows measurements that the boot components never "
++              "make in that place (extended after boot, relabelled, duplicated or out of order); a boot whose log shows "
++              "them is treated as tampering. If it repeats on a clean boot, report the event log (`sudo tgos status "
++              "--json`) as a TGOS issue.")
++# Kernel parameters ima_seal_params() reports; a finding starts with the parameter token, then ': ' (checks.py prefixes
++# findings with '...: ' and joins them with '; ').
++_SEAL_FINDING = re.compile(r"(?:^|: |; )((?:initcall_blacklist|driver_async_probe|elfcorehdr|ima_template_fmt|ima_template"
++                           r"|ima_hash|ima|evm)(?:=[^\s;]*?)?): ")
++_ANOMALY_PHRASES = ("post-boot", "relabelled", "after the PCR 7 separator", "second EV_SEPARATOR", "kernel_cmdline-like",
++                    "matches no string", "undecodable PCR 7", "kernel loads in PCR 8", "not immediately followed in PCR 8",
++                    "control may have passed", "both a GRUB kernel load", "duplicate", "data contradicts digest",
++                    "cannot be evaluated", "after the first boot application")
++
++
++def boot_problem_remediation(problem: str) -> str | None:
++    """Specific remediation for an MB-2/K-1 problem string that measured.py produced (also inside the joined and
++    prefixed texts checks.py builds from them), else None. The first matching kind wins; the order puts the most
++    specific and most actionable first."""
++    p = problem or ""
++    if P_PRESHIM in p:
++        return _R_PRESHIM
++    if P_MOKMANAGER in p:
++        return _R_MOKMANAGER
++    if P_GRUB_ROLLBACK in p:
++        return _R_GRUB_UNLISTED
++    if P_DIRECT in p:
++        return _R_DIRECT
++    if "MokSBState" in p:
++        return _R_SHIM_VALIDATION
++    if "UEFI Debug Mode" in p:
++        return _R_DEBUG_MODE
++    tokens = list(dict.fromkeys(m.group(1) for m in _SEAL_FINDING.finditer(p)))
++    if tokens:
++        return ("Remove " + ", ".join(tokens) + " from TGOS's boot entries: " + "; ".join(
++            f"`sudo rpm-ostree kargs --delete={t}`" for t in tokens) + " (spelled as `rpm-ostree kargs` lists it), then "
++            "reboot. TGOS never sets these parameters and the protected entry needs none of them.")
++    if P_ACTION_AFTER_KERNEL in p or P_APPS_AFTER_KERNEL in p:
++        return _R_AFTER_KERNEL
++    if P_ACTION_ON_PATH in p:
++        return _R_ACTION_ON_PATH
++    if "another boot attempt followed" in p:
++        return _R_BOOT_ATTEMPT
++    if P_NO_GRUB in p or P_NO_KERNEL in p or P_LOADER_AS_KERNEL in p or P_GRUB_UNLISTED in p:
++        return _R_PATH
++    if P_MOK_MISSING in p:
++        return _R_MOK_MISSING
++    if P_NOT_GRUB_LOADED in p:
++        return _R_NOT_GRUB
++    if P_PCR9_STUB in p or P_PCR9_FILES in p:
++        return _R_PCR9
++    if any(a in p for a in _ANOMALY_PHRASES):
++        return _R_ANOMALY
++    return None
+--- snap/pre-r4-20261203/src/tgos/policy/wellknown.py	2026-12-03 22:46:17.129277800 -0600
++++ repo/src/tgos/policy/wellknown.py	2026-12-04 08:12:58.386891100 -0600
+@@ -9,6 +9,15 @@
+ policy-9); a 'shim-vendor-db' leaf is accepted in MokListRT by SB-3 but never as a boot authority (review policy-7).
+ The first-stage reference values (data/reference/shim-allowlist.json, Authenticode digests of Microsoft-signed shim
+ builds; tools/refvalues.py) travel with the key list as `WellKnownKeys.shims` (K-1, review policy-5).
++
++Round 4 (FF3-4): an entry may also list the MokManager image(s) of the SAME shim package ("mokmanager": Authenticode
++digests proven by tools/refvalues.py add-mokmanager - an embedded signature over exactly that digest verifies and chains to
++a vendor certificate that this shim build embeds, so this shim accepts it). shim 16.1 starts MokManager (\\mm<arch>.efi)
++from import_mok_state() when a MOK request is pending, after measuring its MOK state and before it starts GRUB, through
++the same loader that measures GRUB into PCR 4 (mok.c check_mok_request -> shim.c start_image -> pe.c handle_image ->
++tpm_log_pe); MokManager resets the machine after any change (MokManager.c enter_mok_menu: mok_changed -> reset_system),
++so a boot that goes on to GRUB ran it without a change. measured.tgos_boot_path accepts only a digest listed with the
++shim build that ran (ShimAllowlist.mokmanagers()).
+ """
+ from __future__ import annotations
+ 
+@@ -40,12 +49,18 @@
+     package: str
+     version: str
+     microsoft_signed_under: tuple[str, ...]
++    mokmanager: tuple[str, ...] = ()      # Authenticode SHA-256 of this package's MokManager image(s) (FF3-4)
+ 
+     @property
+     def label(self) -> str:
+         return f"{self.distro} {self.release} {self.package} {self.version}".strip()
+ 
+ 
++def _hex64(value) -> str | None:
++    d = str(value or "").lower() if isinstance(value, str) else ""
++    return d if len(d) == 64 and all(c in "0123456789abcdef" for c in d) else None
++
++
+ class ShimAllowlist:
+     """data/reference/shim-allowlist.json (built and proven by tools/refvalues.py). A missing file allowlists nothing,
+     so every first-stage loader is then unknown (fail closed); a malformed file raises."""
+@@ -54,8 +69,11 @@
+         self.builds = builds
+         self.source = source
+         self._by_digest: dict[str, ShimBuild] = {}
++        self._mokmanagers: dict[str, frozenset[str]] = {}
+         for b in builds:
+             self._by_digest.setdefault(b.authenticode_sha256, b)
++            self._mokmanagers[b.authenticode_sha256] = (self._mokmanagers.get(b.authenticode_sha256, frozenset())
++                                                        | frozenset(b.mokmanager))
+ 
+     @classmethod
+     def load(cls, path: Path = DEFAULT_SHIM_ALLOWLIST) -> "ShimAllowlist":
+@@ -73,16 +91,41 @@
+             if not e.get("microsoft_signed_under"):
+                 raise ValueError(f"{path}: {d} has no verified Microsoft signature recorded")
+             builds.append(ShimBuild(d, e.get("distro", ""), e.get("release", ""), e.get("package", ""),
+-                                    e.get("version", ""), tuple(e["microsoft_signed_under"])))
++                                    e.get("version", ""), tuple(e["microsoft_signed_under"]),
++                                    _mokmanager_digests(path, d, e.get("mokmanager", []))))
+         return cls(builds, source=str(path))
+ 
+     def match(self, authenticode_hex: str) -> ShimBuild | None:
+         return self._by_digest.get((authenticode_hex or "").lower())
+ 
++    def mokmanagers(self, shim_authenticode_hex: str) -> frozenset[str]:
++        """Authenticode digests of the MokManager images listed with the shim build `shim_authenticode_hex` (over every
++        entry with that digest: the Fedora package and the Bazzite image carry the same build). Empty if none."""
++        return self._mokmanagers.get((shim_authenticode_hex or "").lower(), frozenset())
++
+     def __len__(self) -> int:
+         return len(self._by_digest)
+ 
+ 
++def _mokmanager_digests(path: Path, shim: str, listed) -> tuple[str, ...]:
++    """Schema check of an entry's "mokmanager" list: [{"authenticode_sha256": hex64, "signed_under": [ids], ...}].
++    Every listed image needs a verified signature recorded (refvalues.py add-mokmanager); a malformed list raises."""
++    if not isinstance(listed, list):
++        raise ValueError(f"{path}: {shim} 'mokmanager' is not a list")
++    out = []
++    for m in listed:
++        md = _hex64(m.get("authenticode_sha256")) if isinstance(m, dict) else None
++        if md is None:
++            raise ValueError(f"{path}: {shim} lists a MokManager without a valid authenticode_sha256")
++        signed = m.get("signed_under")
++        if not (isinstance(signed, list) and signed and all(isinstance(s, str) and s for s in signed)):
++            raise ValueError(f"{path}: {shim} MokManager {md} has no verified signature recorded")
++        if md == shim:
++            raise ValueError(f"{path}: {shim} lists itself as its MokManager")
++        out.append(md)
++    return tuple(out)
++
++
+ @dataclass
+ class WellKnownKey:
+     id: str
+--- snap/pre-r4-20261203/src/tgos/eventlog/tcg.py	2026-12-03 22:46:17.158284200 -0600
++++ repo/src/tgos/eventlog/tcg.py	2026-12-04 08:12:32.138382000 -0600
+@@ -49,6 +49,12 @@
+ EV_EFI_VARIABLE_AUTHORITY = 0x800000E0
+ EV_EFI_SPDM_FIRMWARE_BLOB = 0x800000E1
+ EV_EFI_SPDM_FIRMWARE_CONFIG = 0x800000E2
++# TCG PFP 1.06 r52 section 3.3.4.8 items 4-5 and Table 9, PCR 7 only: the UEFI device signature variable ('devdb') and an
++# entry of it that verified an SPDM device. Both carry a UEFI_VARIABLE_DATA and their digest is the hash of that whole
++# structure (EDK2 edk2-stable202508: Tcg2Dxe MeasureVariable for the policy, SpdmSecurityLib SpdmAuthentication.c
++# MeasureVariable -> TpmMeasureAndLogData(VarLog, VarLogSize, VarLog, VarLogSize) for the authority).
++EV_EFI_SPDM_DEVICE_POLICY = 0x800000E3
++EV_EFI_SPDM_DEVICE_AUTHORITY = 0x800000E4
+ 
+ EVENT_NAMES = {v: k for k, v in globals().items() if k.startswith("EV_") and isinstance(v, int)}
+ 
+@@ -220,7 +226,7 @@
+ def _decode(ev: Event) -> None:
+     try:
+         if ev.type in (EV_EFI_VARIABLE_DRIVER_CONFIG, EV_EFI_VARIABLE_BOOT, EV_EFI_VARIABLE_BOOT2,
+-                       EV_EFI_VARIABLE_AUTHORITY):
++                       EV_EFI_VARIABLE_AUTHORITY, EV_EFI_SPDM_DEVICE_POLICY, EV_EFI_SPDM_DEVICE_AUTHORITY):
+             ev.decoded = uefi.parse_variable_data(ev.data)
+         elif ev.type in (EV_EFI_BOOT_SERVICES_APPLICATION, EV_EFI_BOOT_SERVICES_DRIVER,
+                          EV_EFI_RUNTIME_SERVICES_DRIVER):
+@@ -254,7 +260,9 @@
+         result = "bound" if _digest_matches(ev, ev.data) else "mismatch"
+     elif ev.type in (EV_EFI_ACTION, EV_ACTION):
+         result = "bound" if (_digest_matches(ev, ev.data) or _digest_matches(ev, ev.data.rstrip(b"\x00"))) else "mismatch"
+-    elif ev.type in (EV_EFI_VARIABLE_DRIVER_CONFIG, EV_EFI_VARIABLE_AUTHORITY):
++    elif ev.type in (EV_EFI_VARIABLE_DRIVER_CONFIG, EV_EFI_VARIABLE_AUTHORITY, EV_EFI_SPDM_DEVICE_POLICY,
++                     EV_EFI_SPDM_DEVICE_AUTHORITY):
++        # The digest covers the whole UEFI_VARIABLE_DATA (variable GUID, name and contents) for all four types.
+         result = "bound" if _digest_matches(ev, ev.data) else "mismatch"
+     elif ev.type == EV_IPL and ev.pcr == 8:
+         text = ev.data.rstrip(b"\x00")
+--- snap/pre-r4-20261203/src/tgos/eventlog/uefi.py	2026-12-03 22:46:17.162783900 -0600
++++ repo/src/tgos/eventlog/uefi.py	2026-12-04 08:12:34.866557000 -0600
+@@ -14,6 +14,10 @@
+ EFI_CERT_RSA2048_GUID = "3c5766e8-269c-4e34-aa14-ed776e85b3b6"
+ EFI_CERT_X509_SHA256_GUID = "3bd2a492-96c0-4079-b420-fcf98ef103ed"
+ MICROSOFT_OWNER_GUID = "77fa9abd-0359-4d32-bd60-28f4e78f784b"
++# UEFI device signature database for SPDM device authentication (EDK2 MdePkg/Include/Guid/DeviceAuthentication.h:
++# EFI_DEVICE_SIGNATURE_DATABASE_GUID, EFI_DEVICE_SECURITY_DATABASE L"devdb"; TCG PFP 1.06 PCR 7 SPDM device events).
++EFI_DEVICE_SIGNATURE_DATABASE_GUID = "b9c2b4f4-bf5f-462d-8adf-c5c70ac35dad"
++EFI_DEVICE_SECURITY_DATABASE = "devdb"
+ 
+ SIGNATURE_TYPES = {
+     EFI_CERT_X509_GUID: "x509",
+--- snap/pre-r4-20261203/tools/refvalues.py	2026-12-03 22:46:16.063465300 -0600
++++ repo/tools/refvalues.py	2026-12-04 08:21:23.554884600 -0600
+@@ -23,6 +23,12 @@
+                            # scan an unpacked grub2-efi package for x86-64 GRUB images and merge every build whose
+                            # Authenticode signature verifies under a shim vendor CA of data/wellknown-keys
+   refvalues.py verify-grub [--grub-allowlist FILE] [--root DIR ...]
++  refvalues.py add-mokmanager ROOT --package-url URL --verified TEXT [--seen-in TEXT ...] [--log PATH ...]
++                              [--allowlist FILE]
++                           # round 4 (FF3-4): find the x86-64 MokManager image(s) in the unpacked package ROOT that also
++                           # holds a listed shim build, and record each whose Authenticode signature verifies under a
++                           # vendor CA that this shim build embeds (so this shim accepts it) with that shim's entry
++                           # (the entry whose package_url is URL)
+ 
+ Authenticode digest (Microsoft "Windows Authenticode Portable Executable Signature Format", EDK2 HashPeImage):
+   1. hash the headers up to SizeOfHeaders, skipping OptionalHeader.CheckSum and the Certificate Table data directory
+@@ -53,7 +59,8 @@
+ from cryptography.hazmat.primitives import hashes  # noqa: E402
+ from cryptography.hazmat.primitives.asymmetric import padding  # noqa: E402
+ 
+-from tgos.policy.measured import DEFAULT_GRUB_ALLOWLIST, GRUB_ALLOWLIST_FORMAT, GrubAllowlist  # noqa: E402
++from tgos.policy.measured import DEFAULT_GRUB_ALLOWLIST, GRUB_ALLOWLIST_FORMAT, GRUB_REFUSED_OBJECTS  # noqa: E402
++from tgos.policy.measured import GrubAllowlist  # noqa: E402
+ from tgos.policy.wellknown import DEFAULT_DIR as WELLKNOWN_DIR  # noqa: E402
+ from tgos.policy.wellknown import DEFAULT_SHIM_ALLOWLIST, ShimAllowlist  # noqa: E402
+ 
+@@ -505,7 +512,8 @@
+ GRUB_MODULE_MAGIC = 0x676D696D
+ GRUB_OBJECTS = {0: "elf", 1: "memdisk", 2: "config", 3: "prefix", 4: "pubkey", 5: "dtb", 6: "disable_shim_lock",
+                 7: "gpg_pubkey", 8: "x509_pubkey", 9: "disable_cli", 10: "disable_tpm_string_pcr"}
+-GRUB_REFUSED_OBJECTS = {"disable_shim_lock", "disable_tpm_string_pcr"}
++# GRUB_REFUSED_OBJECTS (imported from tgos.policy.measured, which applies the same rule to extra local allowlists):
++# {"disable_shim_lock", "disable_tpm_string_pcr"}.
+ 
+ 
+ def grub_objects(data: bytes) -> list[str]:
+@@ -650,6 +658,104 @@
+     return problems
+ 
+ 
++# --- MokManager builds (FF3-4: the only application allowed between shim and GRUB) -------------------------------------
++# shim 16.1 starts \mm<arch>.efi from import_mok_state() when a MOK request is pending (mok.c check_mok_request ->
++# shim.c start_image -> pe.c handle_image), after verifying it with its own trust (verify_buffer: vendor certificate, db,
++# MokList) and measuring its Authenticode digest into PCR 4 (tpm_log_pe), exactly like GRUB. A MokManager image is
++# recognised by content: an x86-64 PE with shim's SBAT component, without shim's .vendor_cert section, carrying the
++# UTF-16 menu title "Perform MOK management" (MokManager.c enter_mok_menu; neither shim nor fallback has it).
++MOKMANAGER_MARKER = "Perform MOK management".encode("utf-16-le")
++
++
++def is_mokmanager(data: bytes) -> bool:
++    try:
++        secs = _wellknown_tool().pe_sections(data)
++        lay = pe_layout(data)
++    except ValueError:
++        return False
++    sbat = secs.get(".sbat", b"").decode("ascii", "replace")
++    machine = struct.unpack_from("<H", data, struct.unpack_from("<I", data, 0x3C)[0] + 4)[0]
++    return (".vendor_cert" not in secs and any(line.startswith("shim,") for line in sbat.splitlines())
++            and MOKMANAGER_MARKER in data and lay.pe32plus and machine == 0x8664)
++
++
++def describe_mokmanager(data: bytes, cas: dict[str, x509.Certificate]) -> dict:
++    """Digests, SBAT and the embedded signatures of a MokManager image, chains checked against `cas`."""
++    info: dict = {"file_sha256": hashlib.sha256(data).hexdigest(), "file_size": len(data),
++                  "authenticode_sha256": authenticode_digest(data).hex()}
++    info["sbat"] = _wellknown_tool().pe_sections(data).get(".sbat", b"").rstrip(b"\x00 \n").decode("ascii", "replace").strip()
++    sigs = embedded_signatures(data, cas)
++    info["signatures"] = [{"signed_digest_alg": s.digest_alg, "signed_digest_matches": (
++        s.signed_digest == authenticode_digest(data, s.digest_alg) if s.digest_alg in HASHES else False),
++        "signer": s.signer_subject, "issuer": s.signer_issuer, "chain_to": s.chain_to, "verified": s.verified,
++        "nested": s.nested, "problems": s.problems} for s in sigs]
++    return info
++
++
++def shim_vendor_ca_ids(entry: dict) -> list[str]:
++    """data/wellknown-keys ids (role shim-vendor) of the vendor certificates a listed shim build embeds."""
++    cas = vendor_cas()
++    return sorted({c["wellknown_id"] for c in entry.get("vendor_certs", []) if c.get("wellknown_id") in cas})
++
++
++def scan_mokmanagers(root: Path, ca_ids: list[str]) -> dict[str, dict]:
++    """{authenticode_sha256: description} for every x86-64 MokManager image under an unpacked package root, with the
++    vendor CAs (of `ca_ids`) under which a verified signature over exactly its Authenticode digest chains."""
++    cas = {i: c for i, c in vendor_cas().items() if i in ca_ids}
++    found: dict[str, dict] = {}
++    for p in sorted(root.rglob("*")):
++        if not p.is_file() or p.is_symlink():
++            continue
++        data = p.read_bytes()
++        if not is_mokmanager(data):
++            continue
++        info = describe_mokmanager(data, cas)
++        signed = vendor_signed(info)
++        rel = "/" + str(p.relative_to(root)).replace("\\", "/")
++        entry = found.setdefault(info["authenticode_sha256"], {"files": [], "signed": set(), "info": info})
++        entry["files"].append({"path": rel, "sha256": info["file_sha256"], "size": info["file_size"], "signed_under": signed})
++        entry["signed"].update(signed)
++    return found
++
++
++def cmd_add_mokmanager(args) -> None:
++    root, path = Path(args.root), Path(args.allowlist)
++    doc = _read(path)
++    shims = scan_package(root)
++    targets = [e for e in doc["entries"] if e.get("package_url") == args.package_url and e["authenticode_sha256"] in shims]
++    if not targets:
++        sys.exit(f"no allowlist entry with package_url {args.package_url} lists a shim build found under {root}")
++    added = 0
++    for e in targets:
++        ca_ids = shim_vendor_ca_ids(e)
++        if not ca_ids:
++            print(f"SKIP shim {e['authenticode_sha256']}: its vendor certificates are not shim-vendor CAs of data/wellknown-keys")
++            continue
++        found = scan_mokmanagers(root, ca_ids)
++        if not found:
++            sys.exit(f"no x86-64 MokManager image under {root}")
++        listed = []
++        for digest, f in sorted(found.items()):
++            if not f["signed"]:
++                print(f"SKIP {digest}: no verified signature under the vendor CAs {ca_ids} of shim "
++                      f"{e['authenticode_sha256'][:16]}... ({[x['path'] for x in f['files']]})")
++                continue
++            sig = next(s for s in f["info"]["signatures"] if s["verified"] and s["signed_digest_matches"] and s["chain_to"])
++            listed.append({"authenticode_sha256": digest, "files": f["files"], "signed_under": sorted(f["signed"]),
++                           "signer": sig["signer"], "sbat": f["info"]["sbat"], "package_url": args.package_url,
++                           "package_sha256": e.get("package_sha256", ""), "package_verified": args.verified,
++                           "seen_in": list(args.seen_in or []), "logs": list(args.log or []), "retrieved": args.retrieved})
++            print(f"ADD  MokManager {digest} with shim {e['authenticode_sha256'][:16]}... ({e['distro']} {e['release']} "
++                  f"{e['package']} {e['version']}): signed under {', '.join(sorted(f['signed']))}  files: "
++                  f"{', '.join(x['path'] for x in f['files'])}")
++        if listed:
++            e["mokmanager"] = listed
++            added += len(listed)
++    doc["updated"] = args.retrieved
++    _write(path, doc)
++    print(f"{added} MokManager build(s) recorded in {path}")
++
++
+ def verify_allowlist(path: Path, roots: list[Path] | None = None) -> list[str]:
+     problems = []
+     doc = _read(path)
+@@ -665,6 +771,17 @@
+         for k in ("package_url", "package_sha256", "package_verified", "files", "sbat"):
+             if not e.get(k):
+                 problems.append(f"{e.get('authenticode_sha256')}: missing {k}")
++        ca_ids = set(shim_vendor_ca_ids(e))
++        for m in e.get("mokmanager", []):
++            if not m.get("signed_under") or not set(m["signed_under"]) <= ca_ids:
++                problems.append(f"{e.get('authenticode_sha256')}: MokManager {m.get('authenticode_sha256')} signed_under "
++                                f"{m.get('signed_under')} is not a vendor CA of this shim build ({sorted(ca_ids)})")
++            for k in ("files", "sbat", "package_url", "package_verified"):
++                if not m.get(k):
++                    problems.append(f"{e.get('authenticode_sha256')}: MokManager {m.get('authenticode_sha256')} missing {k}")
++            if "shim," not in m.get("sbat", ""):
++                problems.append(f"{e.get('authenticode_sha256')}: MokManager {m.get('authenticode_sha256')} SBAT names "
++                                "no 'shim' component")
+     for root in roots or []:
+         for e in doc.get("entries", []):
+             for f in e["files"]:
+@@ -675,6 +792,19 @@
+                         problems.append(f"{p}: file sha256 differs from the allowlist")
+                     elif authenticode_digest(data).hex() != e["authenticode_sha256"]:
+                         problems.append(f"{p}: Authenticode digest differs from the allowlist")
++            cas = {i: c for i, c in vendor_cas().items() if i in shim_vendor_ca_ids(e)}
++            for m in e.get("mokmanager", []):
++                for f in m.get("files", []):
++                    p = root / f["path"].lstrip("/")
++                    if not p.exists():
++                        continue
++                    data = p.read_bytes()
++                    if hashlib.sha256(data).hexdigest() != f["sha256"]:
++                        problems.append(f"{p}: MokManager file sha256 differs from the allowlist")
++                    elif not is_mokmanager(data) or authenticode_digest(data).hex() != m["authenticode_sha256"]:
++                        problems.append(f"{p}: not the listed MokManager image")
++                    elif sorted(vendor_signed(describe_mokmanager(data, cas))) != sorted(m["signed_under"]):
++                        problems.append(f"{p}: MokManager's verified signatures differ from the allowlist")
+     return problems
+ 
+ 
+@@ -766,6 +896,13 @@
+     s.set_defaults(fn=cmd_add_grub)
+     s = sub.add_parser("verify-grub"); s.add_argument("--grub-allowlist", default=str(DEFAULT_GRUB_ALLOWLIST))
+     s.add_argument("--root", action="append"); s.set_defaults(fn=cmd_verify_grub)
++    s = sub.add_parser("add-mokmanager"); s.add_argument("root")
++    for a in ("--package-url", "--verified"):
++        s.add_argument(a, required=True)
++    s.add_argument("--seen-in", action="append"); s.add_argument("--log", action="append")
++    s.add_argument("--allowlist", default=str(DEFAULT_SHIM_ALLOWLIST))
++    s.add_argument("--retrieved", default=f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%d}")
++    s.set_defaults(fn=cmd_add_mokmanager)
+     s = sub.add_parser("add-package"); s.add_argument("root")
+     for a in ("--distro", "--release", "--package", "--version", "--package-url", "--package-sha256", "--verified"):
+         s.add_argument(a, required=True)
+--- snap/pre-r4-20261203/data/reference/shim-allowlist.json	2026-12-03 22:46:27.217968100 -0600
++++ repo/data/reference/shim-allowlist.json	2026-12-04 08:21:41.183794900 -0600
+@@ -1,6 +1,6 @@
+ {
+   "format": "tgos-shim-allowlist/1",
+-  "updated": "2026-12-02",
++  "updated": "2026-12-04",
+   "entries": [
+     {
+       "authenticode_sha256": "c84e8605b1b2f69d7f09dbc09aebffba0fa4beb1a50f87f60b08876be05cd884",
+@@ -384,7 +384,38 @@
+         "evidence/keys/logs/fedora-45-shim-x64.log",
+         "evidence/keys/logs/fedora-45-shim-x64-inspect.log"
+       ],
+-      "retrieved": "2026-12-02"
++      "retrieved": "2026-12-02",
++      "mokmanager": [
++        {
++          "authenticode_sha256": "e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c",
++          "files": [
++            {
++              "path": "/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi",
++              "sha256": "ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27",
++              "size": 874360,
++              "signed_under": [
++                "fedora-secure-boot-ca-20200709"
++              ]
++            }
++          ],
++          "signed_under": [
++            "fedora-secure-boot-ca-20200709"
++          ],
++          "signer": "CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\\, Inc.,L=Cambridge,ST=Massachusetts,C=US",
++          "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nshim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\nshim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64\nshim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64\nshim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64",
++          "package_url": "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/Packages/s/shim-x64-16.1-7.x86_64.rpm",
++          "package_sha256": "04b7132d6316bff71427120b6aba85eb4490b2621ccb2f2559bd321ccb25f028",
++          "package_verified": "rpm -K: Header OpenPGP V4 RSA/SHA256 signature, key fingerprint 4f50a6114cd5c6976a7f1179655a4b02f577861e (Fedora 45 primary): OK; payload SHA256 OK - the same package file and unpacked root as this shim entry",
++          "seen_in": [
++            "TGOS 0.1.1 images localhost/tgos:dev2 and localhost/tgos-nvidia:dev: /usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi, byte-identical (evidence/fixes/round4/bootpath/r4b/mm_facts.txt)",
++            "Fedora-Cloud-Base-Generic-45-1.4 ESP /EFI/fedora/mmx64.efi (file sha256 ed4442fa88cc...): shim 16.1-7 measured this digest into PCR 4 between itself and GRUB on a genuine boot with a pending MOK request - tests/vectors/fc45-mokmanager PCR 4 #37"
++          ],
++          "logs": [
++            "evidence/fixes/round4/bootpath/r4b/add-mokmanager.txt"
++          ],
++          "retrieved": "2026-12-04"
++        }
++      ]
+     },
+     {
+       "authenticode_sha256": "017a410ceed20e8b61b3bebac8ae8e2ffb5e0821af933e54970436ac1c9a0ff3",
+--- snap/pre-r4-20261203/data/reference/README.md	2026-12-03 22:46:27.214968500 -0600
++++ repo/data/reference/README.md	2026-12-04 08:33:29.863112400 -0600
+@@ -14,7 +14,11 @@
+ 1. the **first PCR 4 boot application** - the first PCR 4 extension whose digest is not one of the fixed firmware action
+    or separator digests, in TPM-bound order, whatever its logged type - has an Authenticode digest from this file.
+    Nothing may precede it: a firmware application (boot menu, setup UI), a failed boot option or a pre-loader measured
+-   before shim makes K-1 fail with "unknown first-stage boot application";
++   before shim makes K-1 fail with "unknown first-stage boot application" (round 4, FF3-6: MB-2 and the boot path then
++   name them "firmware applications or boot attempts before shim", not post-boot tampering). The fixed digests are those
++   of the TCG PFP 1.06 r52 boot-manager strings: "Calling/Returning EFI Application from Boot Option", "Booting to
++   <Boot####> Option", "Calling/Returned Ready to Boot", the legacy INT 19h/18h strings, and EV_OMIT_BOOT_DEVICE_EVENTS
++   "BOOT ATTEMPTS OMITTED" (firmware that does not record boot attempts still measures every application);
+ 2. a well-known boot CA (Microsoft UEFI CA 2011 / 2023, role `db` in `data/wellknown-keys`) is logged as a firmware
+    `db` authority somewhere in PCR 7 (firmware logs each authority once, so an option ROM verified first by the same CA
+    satisfies it).
+@@ -111,6 +115,40 @@
+ fail closed by design. SBAT revocation of a listed shim is SB-4's concern, not this list's. This file is TGOS's
+ reconstruction for a development verifier, not Epic's list.
+ 
++## MokManager: the only application allowed between shim and GRUB (round 4, review FF3-4)
++
++When a MOK request is pending (`mokutil --import`, `--delete`, `--password`, `--disable-validation`, ...), shim 16.1
++starts MokManager (`\EFI\<vendor>\mmx64.efi`) from `import_mok_state()` - after it has measured its MOK state, before it
++starts GRUB - through the same loader that measures GRUB (`mok.c check_mok_request` -> `shim.c start_image` ->
++`pe.c handle_image`: verify, then `tpm_log_pe` into PCR 4 with the Authenticode digest). MokManager measures nothing
++itself and resets the machine after any change (`MokManager.c enter_mok_menu`: `mok_changed` -> `reset_system()`), so a
++boot that goes on to GRUB ran it without a change; its countdown expiring or "Continue boot" is such a boot. The request
++variables are consumed, so the next boot goes straight from shim to GRUB. Sources: shim 16.1 (`rhboot/shim` tag 16.1),
++fetched with provenance in `evidence/fixes/round4/bootpath/r4b/fetch_sources.log`.
++
++An entry may therefore list `mokmanager`: the Authenticode digests of the MokManager image(s) of the **same package**,
++each proven by `tools/refvalues.py add-mokmanager`: the image is recognised by content (x86-64 PE, shim's SBAT component,
++no `.vendor_cert` section, the UTF-16 menu title "Perform MOK management"), and an embedded Authenticode signature over
++exactly its digest verifies and is directly issued by a vendor CA that this shim build embeds (`vendor_certs`) - so this
++shim accepts it. `measured.tgos_boot_path` accepts it only right after the shim build it is listed with, at most once, and
++only if an allowlisted GRUB follows; any other image logged as MokManager fails MB-2/K-1 as "MokManager ran on this boot"
++(remediation: reboot once).
++
++| Shim build | MokManager Authenticode SHA-256 (PCR 4) | mmx64.efi SHA-256 | Signed under | Seen in |
++|---|---|---|---|---|
++| Fedora 45 shim-x64 16.1-7 (`9d5c8223...`) | `e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c` | `ed4442fa88cc...` | `fedora-secure-boot-ca-20200709` (signer "Fedora Secure Boot Signer") | rpm -K verified package (`04b7132d...`); both TGOS 0.1.1 images (byte-identical); the genuine boot `tests/vectors/fc45-mokmanager`, where shim measured it as PCR 4 #37 between itself (#31) and GRUB 2.12-81 (#38) |
++
++The record is attached to the Fedora package entry; the lookup is by shim digest, so the Bazzite image entry (the same
++build) gets it too. Log: `evidence/fixes/round4/bootpath/r4b/add-mokmanager.txt`; a compressed copy of the image is the
++test fixture `tests/fixtures/shim/fedora-45-shim-x64-16.1-7.mmx64.efi.gz`. Other distributions' MokManagers are not
++listed (their boots fail the TGOS GRUB allowlist anyway); `add-mokmanager` adds them from their verified packages.
++
++```sh
++python3 tools/refvalues.py add-mokmanager ROOT --package-url URL-of-the-shim-entry --verified "how" \
++    --seen-in "where the same file was found" --log evidence/...
++python3 tools/refvalues.py verify --root ROOT     # re-hashes and re-verifies shim AND MokManager files
++```
++
+ # GRUB builds: the second PCR 4 application (round 3)
+ 
+ `grub-allowlist.json` (format `tgos-grub-allowlist/1`) lists the **Authenticode SHA-256** of the distribution-signed
+@@ -152,7 +190,31 @@
+ 
+ bootupd updates the ESP's shim/GRUB only when `bootupctl update` runs, so an installed TGOS machine can boot an older
+ Fedora 45 GRUB than the image carries. Every GRUB build that can be on a TGOS ESP must be listed; one that is not makes
+-MB-2 and K-1 fail ("not an allowlisted GRUB build") - fail closed by design.
++MB-2 and K-1 fail ("not an allowlisted GRUB build") - fail closed by design. A remote verifier must never prune a build
++and must list a build before any TGOS release ships it.
++
++### Rollback: the local appraiser reads every installed deployment's list (round 4, review FF3-1)
++
++bootupd (0.3.2) also never **downgrades** the ESP: after `bootc rollback`, choosing an older deployment in the boot menu,
++or greenboot's fallback, the ESP keeps the newer GRUB, which the older deployment's own `grub-allowlist.json` may not list.
++So when `tgos status` (and the dashboard helper, which runs it) appraises with the installed copy on a booted ostree/bootc
++system (`/run/ostree-booted` exists), `measured.grub_allowlist_for()` adds the builds listed by
++
++- every deployment's `/ostree/deploy/<stateroot>/deploy/<checksum>.<serial>/usr/lib/tgos/data/reference/grub-allowlist.json`
++  (ostree checks every deployment out there as a hardlink tree, also with composefs; TGOS images link
++  `/ostree -> sysroot/ostree`), each shipped by a TGOS release; and
++- `/etc/tgos/grub-allowlist.d/*.json`: an administrator's own entries, same format as this file.
++
++Every entry of these extra files must pass the structural checks of `refvalues.py verify-grub`: a 64-hex digest,
++`signed_under` a non-empty subset of the shim vendor CAs of `data/wellknown-keys`, `package`, `version`, `package_url`,
++`package_sha256`, `package_verified`, `files` and `sbat` present, a `grub,` SBAT component, and core-image objects without
++`disable_shim_lock`/`disable_tpm_string_pcr`. A file with any failing entry is skipped as a whole and named in the problem
++text. Builds listed this way are labelled with where they were listed. Limits: a deployment whose tgos code predates
++0.1.2 does not read other deployments; a remote verifier (no `/run/ostree-booted`, or an explicit `--wellknown` data
++directory) uses its own file only; `/etc` is per deployment in ostree (it merges `/etc` changes into a NEW deployment only
++when that is created: ostree v2026.4 `ostree-sysroot-deploy.c merge_configuration_from`), so a drop-in written while a
++newer deployment ran is not visible after rolling back to an older one. Only ever add a build that `tools/refvalues.py add-grub` verified from
++the signed package (`add-grub ... --grub-allowlist /etc/tgos/grub-allowlist.d/local.json`).
+ 
+ ```sh
+ python3 tools/refvalues.py add-grub ROOT --distro Fedora --release 45 --package grub2-efi-x64 --version V \
+--- snap/pre-r4-20261203/tests/test_bootpath_r4.py	1969-12-31 18:00:00.000000000 -0600
++++ repo/tests/test_bootpath_r4.py	1969-12-31 18:00:00.000000000 -0600
+@@ -0,0 +1,599 @@
++"""Round 4 boot-path false-fail fixes (review FF3-1, FF3-3, FF3-4, FF3-6, FF3-8) and the remediation interface (FF3-9).
++
++Every case is an HONEST boot built from a genuine vector (OVMF Secure Boot + swtpm: VIRTUAL TPM): the TPM's PCRs are the
++replay of the case's log and the kernel's IMA sealed it (boot_aggregate over PCR 0-9 of that log, seal 'ok'), so only the
++policy can reject it. The REAL Verifier appraises the remote cases; the local cases run evaluate() as `tgos status` does.
++The regression tests fail on the pre-round-4 tree (/srv/tgos-lab/snap/pre-r4-20261203) and pass now
++(evidence/fixes/round4/bootpath/r4b/counterfactual-*.txt); the guards marked 'stays failing' pass on both trees.
++Verdicts are compared with the genuine control appraised the same way, so other checks' rules cannot mask a change here.
++
++Genuine data: tests/vectors/tgos-dev-protected (TGOS 0.1.1 Protected Gaming Mode: shim 16.1-7 -> GRUB 2.12-83 -> kernel);
++tests/vectors/fc45-mokmanager (round 4: Fedora 45 cloud boot on which shim 16.1-7 ran MokManager for a pending MOK
++request, the countdown expired and the boot continued: shim #31 -> MokManager #37 -> GRUB 2.12-81 #38 -> kernel #104;
++evidence/fixes/round4/bootpath/r4b/vm_mokmanager.log); tests/fixtures/shim/fedora-45-shim-x64-16.1-7.mmx64.efi.gz (the
++mmx64.efi of the rpm -K verified shim-x64-16.1-7 package, byte-identical in both TGOS 0.1.1 images).
++"""
++from __future__ import annotations
++
++import datetime as dt
++import gzip
++import hashlib
++import importlib.util
++import json
++import shutil
++import struct
++import uuid
++from pathlib import Path
++
++import pytest
++import test_ima_seal as S
++from cryptography import x509
++from cryptography.hazmat.primitives import hashes, serialization
++from cryptography.hazmat.primitives.asymmetric import ec
++from cryptography.x509.oid import NameOID
++
++from tgos.eventlog import ima, tcg, uefi
++from tgos.evidence import REQUIRED_BOUND_PCRS
++from tgos.policy import measured
++from tgos.policy.checks import FAIL, PASS, EvalContext, RuntimeState, evaluate
++from tgos.policy.wellknown import ShimAllowlist, WellKnownKeys
++from tgos.tpm import ekcert
++from tgos.verifier.service import Verifier
++
++ROOT = Path(__file__).resolve().parents[1]
++VEC = ROOT / "tests" / "vectors"
++PROT = "tgos-dev-protected"
++MMV = "fc45-mokmanager"
++SHIM = "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f"   # Fedora 45 shim-x64 16.1-7
++MM = "e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c"     # its mmx64.efi (MokManager)
++GRUB_81 = "a1f4e105059c2816e6f1a3a961fb66ae8ad273fe6cbbb04b37053f7b7949ff78"
++GRUB_83 = "f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be"
++EV_APP = tcg.EV_EFI_BOOT_SERVICES_APPLICATION
++CALLING = b"Calling EFI Application from Boot Option"
++RETURNING = b"Returning from EFI Application from Boot Option"
++DEVDB_GUID = "b9c2b4f4-bf5f-462d-8adf-c5c70ac35dad"
++# TCG PFP 1.06 r52 Table 9 values as literals: the counterfactual run imports the pre-round-4 tcg module.
++EV_SPDM_POLICY, EV_SPDM_AUTHORITY = 0x800000E3, 0x800000E4
++OVMF_DXEFV, UIAPP = "7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1", "462caa21-7614-4503-836e-8ab6f4662331"
++
++
++# --- harness ------------------------------------------------------------------------------------------------------
++@pytest.fixture(scope="module")
++def vfy(tmp_path_factory):
++    work = tmp_path_factory.mktemp("bootpath-r4")
++    tpm = S.SimTPM(work)
++    trust = ekcert.TrustStore()
++    trust.add_file(tpm.ca_path, "virtual", label="tgos-test-anchor")
++    return tpm, Verifier(trust, S.WK, work / "state")
++
++
++def runtime(vm: str, extra: str = "") -> dict:
++    """runtime.txt as lab/guest/capture-vectors.sh writes it (attester-reported; it can only add failures)."""
++    kernel, cmdline, lockdown, lsm = ((VEC / vm / "runtime.txt").read_text().splitlines() + [""] * 4)[:4]
++    level = lockdown.split("[", 1)[1].split("]", 1)[0] if "[" in lockdown else None
++    return {"kernel_release": kernel, "proc_cmdline": f"{cmdline} {extra}".strip(), "lockdown": level,
++            "lsm": lsm.split(","), "virtualization": "kvm"}
++
++
++def honest(vfy, vm: str, log_bytes: bytes, extra: str = "") -> dict:
++    """The REAL Verifier on an honest boot whose log is `log_bytes`: the TPM holds its replay, IMA sealed it at boot."""
++    ima_bytes = S.ima_with_boot_aggregate(S.raw_ima(vm), S.aggregate(log_bytes))
++    pcrs = S.quoted_pcrs(vm)
++    pcrs.update({p: v for p, v in tcg.parse(log_bytes).replay("sha256").items() if p in REQUIRED_BOUND_PCRS})
++    pcrs[10] = ima.parse(ima_bytes).replay_prefixes()[-1]
++    res = S.appraise(vfy, vm, log_bytes, pcrs, ima_bytes, runtime=runtime(vm, extra))
++    assert res["quote"]["ok"] and res["boot"]["boot_seal"]["state"] == "ok", res["boot"]["boot_seal"]
++    return res
++
++
++def verdict(res: dict) -> dict:
++    return res["verdicts"]["eac_linux_v2_platform_requirements"]
++
++
++def same_verdict(res: dict, control: dict) -> bool:
++    return (verdict(res)["state"], verdict(res)["failing"]) == (verdict(control)["state"], verdict(control)["failing"])
++
++
++def interp(raw: bytes) -> measured.MeasuredBoot:
++    return measured.interpret(tcg.parse(raw), bound_pcrs=set(REQUIRED_BOUND_PCRS))
++
++
++def local_checks(vm: str, raw: bytes, wk) -> dict:
++    """evaluate() as `tgos status` runs it: log bound to the local TPM, the vector's MOK variables, seal ok."""
++    mb = interp(raw)
++    mv = {n: (VEC / vm / "mok" / n).read_bytes() for n in S.MOK_NAMES}
++    ctx = EvalContext(mode="local", log_bound=True, mok_binding=measured.bind_mok_variables(mb, mv), mok_variables=mv,
++                      boot_seal="ok")
++    return {c.id: c for c in evaluate(mb, RuntimeState(), wk, ctx)}
++
++
++def recs(raw: bytes) -> dict[int, bytes]:
++    return {i: raw[a:b] for i, a, b in S.records(raw)}
++
++
++def first(raw: bytes, pred) -> int:
++    return next(e.index for e in tcg.parse(raw).events if pred(e))
++
++
++def action(pcr: int, text: bytes, etype: int = tcg.EV_EFI_ACTION) -> bytes:
++    return S.tcg_event(pcr, etype, text, text)
++
++
++def image_event(path: str) -> bytes:
++    fp = path.encode("utf-16-le") + b"\x00\x00"
++    dp = bytes([4, 4]) + struct.pack("<H", 4 + len(fp)) + fp + bytes([0x7F, 0xFF, 4, 0])
++    return struct.pack("<QQQQ", 0x7E000000, 0x40000, 0, len(dp)) + dp
++
++
++def fv_image_event(fv: str, file: str) -> bytes:
++    dp = (bytes([4, 7]) + struct.pack("<H", 20) + uuid.UUID(fv).bytes_le + bytes([4, 6]) + struct.pack("<H", 20)
++          + uuid.UUID(file).bytes_le + bytes([0x7F, 0xFF, 4, 0]))
++    return struct.pack("<QQQQ", 0x7E000000, 0x40000, 0, len(dp)) + dp
++
++
++def app(data: bytes, digest_hex: str) -> bytes:
++    """A PCR 4 boot application measured with the given Authenticode SHA-256 (what firmware/shim extend)."""
++    sha256 = bytes.fromhex(digest_hex)
++    return (struct.pack("<III", 4, EV_APP, 2) + struct.pack("<H", 0x0004) + hashlib.sha1(sha256).digest()
++            + struct.pack("<H", 0x000B) + sha256 + struct.pack("<I", len(data)) + data)
++
++
++def var_data(guid: str, name: str, data: bytes) -> bytes:
++    n = name.encode("utf-16-le")
++    return uuid.UUID(guid).bytes_le + struct.pack("<QQ", len(name), len(data)) + n + data
++
++
++def with_kargs(vm: str, extra: str) -> bytes:
++    """The genuine GRUB vector with `extra` appended to GRUB's 'linux' command and its kernel_cmdline, both re-measured
++    exactly as GRUB measures them (the text after the label is hashed): the user added the karg with rpm-ostree."""
++    raw = S.raw_log(vm)
++    edits = {}
++    for e in tcg.parse(raw).by_pcr(8):
++        text = e.data.rstrip(b"\x00").decode()
++        prefix = "kernel_cmdline: " if text.startswith("kernel_cmdline: ") else "grub_cmd: "
++        if text.startswith(("kernel_cmdline: ", "grub_cmd: linux ")):
++            new = text[len(prefix):] + " " + extra
++            edits[e.index] = S.tcg_event(8, tcg.EV_IPL, (prefix + new).encode() + b"\x00", new.encode())
++    return S.rewrite(raw, edits)
++
++
++def device_cert_der() -> bytes:
++    """A throwaway SPDM device CA (test-only)."""
++    key = ec.generate_private_key(ec.SECP256R1())
++    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "TGOS test SPDM device CA")])
++    now = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
++    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
++            .serial_number(7).not_valid_before(now).not_valid_after(now + dt.timedelta(days=3650))
++            .sign(key, hashes.SHA256()))
++    return cert.public_bytes(serialization.Encoding.DER)
++
++
++def esl(der: bytes) -> bytes:
++    """One EFI_SIGNATURE_LIST holding one x509 EFI_SIGNATURE_DATA."""
++    owner = uuid.UUID("11111111-2222-3333-4444-555555555555").bytes_le
++    return (uuid.UUID(uefi.EFI_CERT_X509_GUID).bytes_le + struct.pack("<III", 28 + 16 + len(der), 0, 16 + len(der))
++            + owner + der)
++
++
++def _refvalues():
++    spec = importlib.util.spec_from_file_location("refvalues_tool_r4", ROOT / "tools" / "refvalues.py")
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod
++
++
++def remediation(problem: str) -> str:
++    fn = getattr(measured, "boot_problem_remediation", None)
++    assert fn is not None, "measured.boot_problem_remediation is missing (round-4 interface)"
++    return fn(problem) or ""
++
++
++# === FF3-1: rollback across a GRUB update (bootupd never downgrades the ESP) ========================================
++def installed_data(dest: Path, grub_versions: tuple[str, ...]) -> Path:
++    """/usr/lib/tgos/data of a TGOS release whose GRUB allowlist lists exactly `grub_versions`."""
++    d = dest / "usr" / "lib" / "tgos" / "data"
++    shutil.copytree(ROOT / "data" / "wellknown-keys", d / "wellknown-keys")
++    (d / "reference").mkdir(parents=True)
++    shutil.copy(ROOT / "data" / "reference" / "shim-allowlist.json", d / "reference" / "shim-allowlist.json")
++    ref = json.loads((ROOT / "data" / "reference" / "grub-allowlist.json").read_text())
++    (d / "reference" / "grub-allowlist.json").write_text(
++        json.dumps(dict(ref, entries=[e for e in ref["entries"] if e["version"] in grub_versions])))
++    return d
++
++
++@pytest.fixture
++def ostree(tmp_path, monkeypatch):
++    """A booted ostree/bootc system after `bootc rollback`: the booted deployment N (its TGOS release lists GRUB 2.12-81
++    only) runs `tgos status`; the rollback deployment N+1 (lists 2.12-81 and 2.12-83) put 2.12-83 on the ESP. The genuine
++    tgos-dev-protected boot is exactly that ESP state: PCR 4 #37 is GRUB 2.12-83."""
++    deploy = tmp_path / "ostree" / "deploy"
++    booted = installed_data(deploy / "default" / "deploy" / "1111aaaa.0", ("2.12-81.fc45",))
++    newer = installed_data(deploy / "default" / "deploy" / "2222bbbb.0", ("2.12-81.fc45", "2.12-83.fc45"))
++    (tmp_path / "run").mkdir()
++    (tmp_path / "run" / "ostree-booted").write_text("")
++    # raising=False: on pre-round-4 code these names do not exist and nothing reads them (the test then fails)
++    monkeypatch.setattr(measured, "DEFAULT_GRUB_ALLOWLIST", booted / "reference" / "grub-allowlist.json")
++    monkeypatch.setattr(measured, "OSTREE_BOOTED", tmp_path / "run" / "ostree-booted", raising=False)
++    monkeypatch.setattr(measured, "OSTREE_DEPLOY_ROOT", deploy, raising=False)
++    monkeypatch.setattr(measured, "GRUB_ALLOWLIST_DROPIN_DIR", tmp_path / "etc" / "tgos" / "grub-allowlist.d", raising=False)
++    return {"tmp": tmp_path, "booted": booted, "newer": newer, "wk": WellKnownKeys.load(booted / "wellknown-keys")}
++
++
++def test_ff3_1_local_status_after_rollback_accepts_the_grub_another_installed_deployment_lists(ostree):
++    raw = S.raw_log(PROT)
++    assert interp(raw).boot_apps[1].sha256 == GRUB_83
++    c = local_checks(PROT, raw, ostree["wk"])
++    assert c["MB-2"].status == PASS and c["K-1"].status == PASS, (c["MB-2"].detail, c["K-1"].detail)
++    build = measured.grub_allowlist_for(ostree["wk"]).match(GRUB_83)
++    assert build is not None and "TGOS deployment default/2222bbbb.0" in build.label
++
++
++def test_ff3_1_without_another_deployment_the_unlisted_grub_is_named_with_the_bootupd_reason(ostree):
++    """Stays failing (fail closed) when no installed deployment lists it, but says what happened and what to do."""
++    shutil.rmtree(ostree["newer"].parents[3])
++    raw = S.raw_log(PROT)
++    c = local_checks(PROT, raw, ostree["wk"])
++    assert c["MB-2"].status == FAIL and c["K-1"].status == FAIL
++    bp = measured.tgos_boot_path(interp(raw), ostree["wk"].shims, measured.grub_allowlist_for(ostree["wk"]))
++    problem = next(p for p in bp.problems if GRUB_83 in p)            # names the build: its full Authenticode digest
++    assert "\\EFI\\fedora\\grubx64.efi" in problem and "never downgrades" in problem, problem
++    text = remediation(problem)
++    assert "bootupd" in text and "never downgrades" in text and "refvalues.py add-grub" in text and "systemd-boot" not in text
++
++
++def _full_entry(version: str) -> dict:
++    return next(e for e in json.loads((ROOT / "data" / "reference" / "grub-allowlist.json").read_text())["entries"]
++                if e["version"] == version)
++
++
++@pytest.mark.parametrize("bad", [None, "foreign CA", "no package_url", "refused core-image object", "not json",
++                                 "wrong format"])
++def test_ff3_1_etc_dropin_is_used_only_when_every_entry_passes_the_checks(ostree, bad):
++    """Deployment N+1 is gone (pruned); the administrator listed the ESP's build in /etc/tgos/grub-allowlist.d."""
++    shutil.rmtree(ostree["newer"].parents[3])
++    entry = _full_entry("2.12-83.fc45")
++    doc = {"format": "tgos-grub-allowlist/1", "entries": [entry]}
++    if bad == "foreign CA":
++        entry["signed_under"] = ["my-own-ca"]
++    elif bad == "no package_url":
++        entry.pop("package_url")
++    elif bad == "refused core-image object":
++        entry["core_image_objects"] = dict(entry["core_image_objects"], disable_tpm_string_pcr=1)
++    elif bad == "wrong format":
++        doc["format"] = "tgos-grub-allowlist/0"
++    dropin = ostree["tmp"] / "etc" / "tgos" / "grub-allowlist.d"
++    dropin.mkdir(parents=True)
++    (dropin / "local.json").write_text("{not json" if bad == "not json" else json.dumps(doc))
++    c = local_checks(PROT, S.raw_log(PROT), ostree["wk"])
++    allow = measured.grub_allowlist_for(ostree["wk"])
++    if bad is None:
++        assert c["MB-2"].status == PASS and c["K-1"].status == PASS, c["K-1"].detail
++        assert "local.json" in allow.match(GRUB_83).label and allow.skipped == []
++    else:
++        assert c["MB-2"].status == FAIL and c["K-1"].status == FAIL and allow.match(GRUB_83) is None, bad
++        assert len(allow.skipped) == 1 and "local.json" in allow.skipped[0], allow.skipped
++        assert "local.json" in c["K-1"].detail                       # the skipped file is named in the problem
++
++
++def test_ff3_1_the_union_is_for_local_appraisal_on_ostree_only(ostree, monkeypatch, tmp_path):
++    """Stays failing: no /run/ostree-booted (a verifier host) or an appraiser pinned to its own data directory never
++    picks up other allowlists."""
++    raw = S.raw_log(PROT)
++    monkeypatch.setattr(measured, "OSTREE_BOOTED", tmp_path / "absent", raising=False)
++    assert local_checks(PROT, raw, ostree["wk"])["K-1"].status == FAIL
++    monkeypatch.setattr(measured, "OSTREE_BOOTED", ostree["tmp"] / "run" / "ostree-booted", raising=False)
++    pinned = installed_data(tmp_path / "verifier", ("2.12-81.fc45",))   # e.g. tgos verifier --wellknown <dir>
++    assert local_checks(PROT, raw, WellKnownKeys.load(pinned / "wellknown-keys"))["K-1"].status == FAIL
++
++
++def test_ff3_1_remote_verifier_names_the_unlisted_grub(vfy):
++    """G1: the ESP holds a Fedora-signed GRUB build the verifier does not list. Stays failing, with a specific text."""
++    raw = S.raw_log(PROT)
++    g = tcg.parse(raw).events[37 - 1]
++    other = hashlib.sha256(b"Fedora 45 grub2-efi-x64 2.12-84.fc45 (not yet listed)").hexdigest()
++    res = honest(vfy, PROT, S.rewrite(raw, replace={37: app(g.data, other)}))
++    c = S.by_id(res)
++    assert c["MB-2"]["status"] == FAIL and c["K-1"]["status"] == FAIL
++    problems = c["K-1"]["evidence"]["boot_path"]["problems"]
++    assert any(other in p and measured.P_GRUB_ROLLBACK in p for p in problems), problems
++    assert "never downgrades" in remediation(next(p for p in problems if other in p))
++
++
++# === FF3-3: harmless initcall_blacklist values and an ima_hash the kernel rejects ====================================
++HARMLESS = ["initcall_blacklist=acpi_cpufreq_init", "initcall_blacklist=simpledrm_platform_driver_init",
++            "initcall-blacklist=sysfb_init", "initcall_blacklist=amd_pstate_init,acpi_cpufreq_init", "ima_hash=SHA256",
++            "ima_hash=Sha256 ima_hash=sha256"]
++
++
++@pytest.mark.parametrize("extra", HARMLESS)
++def test_ff3_3_harmless_parameters_on_the_protected_entry_pass(vfy, extra):
++    control = honest(vfy, PROT, S.raw_log(PROT))
++    res = honest(vfy, PROT, with_kargs(PROT, extra), extra)
++    c = S.by_id(res)
++    assert c["MB-2"]["status"] == PASS and c["K-6"]["status"] == PASS, (c["MB-2"]["detail"], c["K-6"]["detail"])
++    assert same_verdict(res, control) and verdict(control)["state"] == "met_on_virtual_tpm", verdict(res)
++    seal = measured.ima_seal_params(interp(with_kargs(PROT, extra)).kernel_cmdline)
++    assert seal.all() == [] and seal.ignored, seal
++
++
++STILL_FAILING = {"initcall_blacklist=pci_iommu_init": "initcall_blacklist=pci_iommu_init",
++                 "initcall_blacklist=foo_driver_init": "initcall_blacklist=foo_driver_init",
++                 "initcall_blacklist=acpi_cpufreq_init,kexec_core_sysctl_init":
++                     "initcall_blacklist=acpi_cpufreq_init,kexec_core_sysctl_init",
++                 "initcall_blacklist=init_ima": "initcall_blacklist=init_ima",
++                 "ima_hash=sha1": "ima_hash=sha1",
++                 "ima_hash=SHA256 ima_hash=md5": "ima_hash=md5",
++                 "ima_hash=sha1x": "ima_hash=sha1x"}
++
++
++@pytest.mark.parametrize("extra", list(STILL_FAILING))
++def test_ff3_3_other_initcalls_and_effective_weak_hashes_still_fail_with_a_kargs_remediation(vfy, extra):
++    """Stays failing (MB-2 and K-6); the new part is the remediation that names the parameter to delete."""
++    res = honest(vfy, PROT, with_kargs(PROT, extra), extra)
++    c = S.by_id(res)
++    assert c["MB-2"]["status"] == FAIL and c["K-6"]["status"] == FAIL and verdict(res)["state"] == "not_met"
++    seal = measured.ima_seal_params(interp(with_kargs(PROT, extra)).kernel_cmdline)
++    token = STILL_FAILING[extra]
++    finding = next(f for f in seal.all() if f.startswith(token + ":"))
++    assert f"rpm-ostree kargs --delete={token}" in remediation(finding)
++    assert f"rpm-ostree kargs --delete={token}" in remediation(f"protected boot command line not clean: {finding}")
++
++
++def test_ff3_3_kernel_semantics_of_ima_hash_and_initcall_names():
++    p = measured.ima_seal_params
++    from tgos.policy import cmdline as kcmd
++    for v in ("SHA256", "Sha1", "sha-256", "", "MD5"):           # match_string()/strncmp are case-sensitive and exact
++        assert p(kcmd.parse(f"/vmlinuz ima_hash={v}")).all() == [], v
++    for v in ("sha1", "md5", "sha1foo", "sha224", "sm3", "sha3-256"):   # accepted by the kernel and not SHA-256/384/512
++        assert p(kcmd.parse(f"/vmlinuz ima_hash={v}")).weakens, v
++    assert p(kcmd.parse("/vmlinuz initcall_blacklist=")).all() == []
++    assert p(kcmd.parse("/vmlinuz tgos.mode=protected initcall_blacklist=Acpi_cpufreq_init")).protected_only  # strcmp
++    assert all(not any(h in n for h in ("tpm", "crb", "tis", "ima")) for n in measured.HARMLESS_INITCALLS)
++
++
++# === FF3-4: MokManager between shim and GRUB (a pending MOK request) =================================================
++def test_ff3_4_genuine_mokmanager_boot_is_on_the_accepted_path(vfy):
++    """tests/vectors/fc45-mokmanager is a genuine boot: shim 16.1-7 ran MokManager (#37), its countdown expired, shim
++    started GRUB 2.12-81 (#38), GRUB the kernel (#104). Only the stock-Fedora checks that fc45-generic fails remain."""
++    control = honest(vfy, "fc45-generic", S.raw_log("fc45-generic"))
++    res = honest(vfy, MMV, S.raw_log(MMV))
++    c = S.by_id(res)
++    for i in ("MB-2", "SB-1", "SB-2", "SB-3", "K-1"):
++        assert c[i]["status"] == PASS, (i, c[i]["detail"])
++    assert same_verdict(res, control), (verdict(res), verdict(control))
++    bp = measured.tgos_boot_path(interp(S.raw_log(MMV)), S.WK.shims, measured.grub_allowlist_for(S.WK))
++    assert bp.ok and bp.mokmanager.sha256 == MM and bp.mokmanager.index == 37 and bp.grub_app.index == 38
++    assert bp.kernel.index == 104 and "MokManager (#37" in bp.summary
++
++
++def test_ff3_4_another_mokmanager_build_is_rejected_and_explained(vfy):
++    """Stays failing; the new part is the wording ('MokManager ran on this boot') and the 'reboot once' remediation."""
++    raw = S.raw_log(MMV)
++    mm = tcg.parse(raw).events[37 - 1]
++    res = honest(vfy, MMV, S.rewrite(raw, replace={37: app(mm.data, hashlib.sha256(b"other mmx64").hexdigest())}))
++    c = S.by_id(res)
++    assert c["MB-2"]["status"] == FAIL and c["K-1"]["status"] == FAIL
++    problem = next(p for p in c["K-1"]["evidence"]["boot_path"]["problems"] if measured.P_MOKMANAGER in p)
++    assert "Reboot once" in remediation(problem) and "UKI" not in problem
++
++
++@pytest.mark.parametrize("case", ["mokmanager where the kernel belongs", "mokmanager twice", "mokmanager, no grub",
++                                  "not listed with the shim that ran"])
++def test_ff3_4_mokmanager_is_accepted_only_once_right_after_its_own_shim(case, tmp_path):
++    """Guards (stay failing): the listed MokManager is accepted exactly between its own shim and GRUB."""
++    raw = S.raw_log(MMV)
++    r = recs(raw)
++    wk = S.WK
++    if case == "mokmanager where the kernel belongs":
++        log = S.rewrite(raw, replace={37: None, 104: r[37]})
++    elif case == "mokmanager twice":
++        log = S.rewrite(raw, insert_before={38: r[37]})
++    elif case == "mokmanager, no grub":
++        log = S.rewrite(raw, replace={38: None})
++    else:
++        doc = json.loads((ROOT / "data" / "reference" / "shim-allowlist.json").read_text())
++        for e in doc["entries"]:
++            e.pop("mokmanager", None)
++        (tmp_path / "shim.json").write_text(json.dumps(doc))
++        wk = WellKnownKeys(S.WK.keys, ShimAllowlist.load(tmp_path / "shim.json"))
++        wk.grubs = measured.grub_allowlist()
++        log = raw
++    c = local_checks(MMV, log, wk)
++    assert c["K-1"].status == FAIL and c["MB-2"].status == FAIL, (case, c["K-1"].detail)
++
++
++def test_ff3_4_listed_mokmanager_is_the_genuine_signed_image():
++    rv = _refvalues()
++    data = gzip.decompress((ROOT / "tests" / "fixtures" / "shim" / "fedora-45-shim-x64-16.1-7.mmx64.efi.gz").read_bytes())
++    assert hashlib.sha256(data).hexdigest() == "ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27"
++    assert rv.is_mokmanager(data) and rv.authenticode_digest(data).hex() == MM
++    assert rv.vendor_signed(rv.describe_mokmanager(data, rv.vendor_cas())) == ["fedora-secure-boot-ca-20200709"]
++    shim = gzip.decompress((ROOT / "tests" / "fixtures" / "shim" / "fedora-45-shim-x64-16.1-7.shimx64.efi.gz").read_bytes())
++    assert not rv.is_mokmanager(shim)
++    assert S.WK.shims.mokmanagers(SHIM) == frozenset({MM})
++    assert tcg.parse(S.raw_log(MMV)).events[37 - 1].digests["sha256"].hex() == MM      # what shim measured
++    assert rv.verify_allowlist(rv.DEFAULT_SHIM_ALLOWLIST) == []
++
++
++@pytest.mark.parametrize("mm", ["not a list", [{"authenticode_sha256": "zz"}], [{"authenticode_sha256": MM}],
++                                [{"authenticode_sha256": SHIM, "signed_under": ["x"]}]])
++def test_ff3_4_malformed_mokmanager_records_are_rejected_by_the_loader(tmp_path, mm):
++    doc = json.loads((ROOT / "data" / "reference" / "shim-allowlist.json").read_text())
++    entry = next(e for e in doc["entries"] if e["authenticode_sha256"] == SHIM)
++    entry["mokmanager"] = mm
++    (tmp_path / "shim.json").write_text(json.dumps(doc))
++    with pytest.raises(ValueError):
++        ShimAllowlist.load(tmp_path / "shim.json")
++
++
++# === FF3-6: firmware applications and boot attempts before shim ======================================================
++def _preshim(case: str) -> bytes:
++    raw = S.raw_log(PROT)
++    calling = first(raw, lambda e: e.pcr == 4 and e.type == tcg.EV_EFI_ACTION)
++    db_auth = first(raw, lambda e: e.pcr == 7 and e.type == tcg.EV_EFI_VARIABLE_AUTHORITY)
++    if case == "setup/boot-menu application (UiApp) before 'Calling'":
++        ui = S.tcg_event(4, EV_APP, fv_image_event(OVMF_DXEFV, UIAPP), b"OVMF UiApp Authenticode (illustrative)")
++        return S.rewrite(raw, insert_before={calling: ui})
++    usb = S.tcg_event(4, EV_APP, image_event("\\EFI\\BOOT\\BOOTX64.EFI"), b"removable media loader (illustrative)")
++    return S.rewrite(raw, insert_before={db_auth: usb + action(4, RETURNING) + action(4, CALLING)})
++
++
++@pytest.mark.parametrize("case", ["setup/boot-menu application (UiApp) before 'Calling'",
++                                  "boot option that ran and returned, then TGOS"])
++def test_ff3_6_firmware_events_before_shim_are_named_as_such_and_k1_still_fails(vfy, case):
++    raw = _preshim(case)
++    mb = interp(raw)
++    assert mb.anomalies == [], mb.anomalies             # not 'post-boot PCR extension': PCR 4 order is TPM-bound
++    res = honest(vfy, PROT, raw)
++    c = S.by_id(res)
++    assert c["K-1"]["status"] == FAIL and c["MB-2"]["status"] == FAIL and verdict(res)["state"] == "not_met"
++    assert measured.P_PRESHIM in c["MB-2"]["detail"] and measured.P_PRESHIM in c["K-1"]["detail"]
++    assert "post-boot PCR extension" not in c["MB-2"]["detail"]
++    problem = next(p for p in c["K-1"]["evidence"]["boot_path"]["problems"] if measured.P_PRESHIM in p)
++    assert "Boot TGOS directly" in remediation(problem)
++
++
++@pytest.mark.parametrize("marker", ["EV_OMIT_BOOT_DEVICE_EVENTS replaces 'Calling'", "PFP 1.06 'Booting to <Boot####>'",
++                                    "EV_ACTION 'Returned Ready to Boot'"])
++def test_ff3_6_pfp_boot_manager_markers_before_any_application_are_not_applications(vfy, marker):
++    """PFP 1.06 r52: EV_OMIT_BOOT_DEVICE_EVENTS ('BOOT ATTEMPTS OMITTED', Table 9) is measured once instead of the
++    per-attempt 'Calling ...', every UEFI application is still measured (3.3.4.5); 'Booting to <Boot####> Option'
++    (Table 30) and 'Returned Ready to Boot' (Table 29) are PCR 4 boot-manager strings. Classified by digest."""
++    raw = S.raw_log(PROT)
++    calling = first(raw, lambda e: e.pcr == 4 and e.type == tcg.EV_EFI_ACTION)
++    if marker.startswith("EV_OMIT"):
++        log = S.rewrite(raw, replace={calling: S.tcg_event(4, tcg.EV_OMIT_BOOT_DEVICE_EVENTS, b"BOOT ATTEMPTS OMITTED")})
++    elif marker.startswith("PFP 1.06"):
++        log = S.rewrite(raw, insert_before={calling + 1: action(4, b"Booting to Boot0001 Option")})
++    else:
++        log = S.rewrite(raw, insert_before={calling: action(4, b"Returned Ready to Boot", tcg.EV_ACTION)})
++    control = honest(vfy, PROT, raw)
++    res = honest(vfy, PROT, log)
++    c = S.by_id(res)
++    assert c["MB-2"]["status"] == PASS and c["K-1"]["status"] == PASS, (c["MB-2"]["detail"], c["K-1"]["detail"])
++    assert same_verdict(res, control)
++    assert [a.sha256 for a in interp(log).boot_apps] == [a.sha256 for a in interp(raw).boot_apps]   # shim, GRUB, kernel
++
++
++@pytest.mark.parametrize("case", ["marker after the kernel", "preloader relabelled as 'Booting to'",
++                                  "UKI boot with an application before shim"])
++def test_ff3_6_guards(case):
++    """Guards (stay failing): a marker after the kernel is post-boot tampering; a 'Booting to' text whose digest is not
++    that string's hash is an application; off the GRUB path pre-shim markers stay an MB-2 anomaly (FF3-6 wording)."""
++    if case == "marker after the kernel":
++        raw = S.raw_log(PROT) + action(4, CALLING)
++        mb = interp(raw)
++        bp = measured.tgos_boot_path(mb, S.WK.shims, measured.grub_allowlist())
++        assert mb.anomalies and any(measured.P_ACTION_AFTER_KERNEL in p for p in bp.problems)
++        assert "tampering" in remediation(next(p for p in bp.problems if measured.P_ACTION_AFTER_KERNEL in p))
++        c = local_checks(PROT, raw, S.WK)
++    elif case == "preloader relabelled as 'Booting to'":
++        raw = S.raw_log(PROT)
++        calling = first(raw, lambda e: e.pcr == 4 and e.type == tcg.EV_EFI_ACTION)
++        pre = S.tcg_event(4, tcg.EV_EFI_ACTION, b"Booting to Boot0001 Option", b"unsigned pre-loader image")
++        raw = S.rewrite(raw, insert_before={calling + 1: pre})
++        assert interp(raw).boot_apps[0].type_name == "EV_EFI_ACTION"         # its digest is not the string's hash
++        c = local_checks(PROT, raw, S.WK)
++        assert "unknown first-stage boot application" in c["K-1"].detail
++    else:
++        raw = S.raw_log("fc45-uki")
++        calling = first(raw, lambda e: e.pcr == 4 and e.type == tcg.EV_EFI_ACTION)
++        ui = S.tcg_event(4, EV_APP, fv_image_event(OVMF_DXEFV, UIAPP), b"OVMF UiApp Authenticode (illustrative)")
++        raw = S.rewrite(raw, insert_before={calling: ui})
++        mb = interp(raw)
++        assert mb.bootloader != "grub" and any(measured.P_PRESHIM in a for a in mb.anomalies), mb.anomalies
++        c = local_checks("fc45-uki", raw, S.WK)
++    assert c["K-1"].status == FAIL and c["MB-2"].status == FAIL, (case, c["MB-2"].detail)
++
++
++# === FF3-8: PCR 7 SPDM device policy and device authority (TCG PFP 1.06) ============================================
++def _spdm_boot(policy_where: str = "before separator", authority_name: tuple[str, str] = (DEVDB_GUID, "devdb"),
++               authority_type: int = EV_SPDM_AUTHORITY, der: bytes | None = None) -> bytes:
++    raw = S.raw_log(PROT)
++    der = der or device_cert_der()
++    sep7 = first(raw, lambda e: e.pcr == 7 and e.type == tcg.EV_SEPARATOR)
++    db_auth = first(raw, lambda e: e.pcr == 7 and e.type == tcg.EV_EFI_VARIABLE_AUTHORITY)
++    policy = S.tcg_event(7, EV_SPDM_POLICY, var_data(DEVDB_GUID, "devdb", esl(der)))
++    owner = uuid.UUID("11111111-2222-3333-4444-555555555555").bytes_le
++    auth = S.tcg_event(7, authority_type, var_data(authority_name[0], authority_name[1], owner + der))
++    ins = {db_auth: auth}
++    ins[sep7 if policy_where == "before separator" else db_auth] = policy + (ins.get(db_auth, b"")
++                                                                             if policy_where != "before separator" else b"")
++    return S.rewrite(raw, insert_before=ins)
++
++
++def test_ff3_8_spdm_device_policy_and_authority_are_bound_and_evaluated_not_anomalies(vfy):
++    raw = _spdm_boot()
++    mb = interp(raw)
++    assert mb.anomalies == [] and mb.pcr7_unexplained == [] and mb.unbound_events == []
++    assert len(mb.spdm_device_policy) == 1 and "1 signature entry" in mb.spdm_device_policy[0]
++    assert [a.subject for a in mb.device_authorities] == ["CN=TGOS test SPDM device CA"]
++    assert all(a.variable != "devdb" for a in mb.authorities)            # never counted as a boot authority
++    warn = measured.device_authority_warning(mb, S.WK)
++    assert "CN=TGOS test SPDM device CA" in warn and "not a well-known key" in warn and "Epic has not said" in warn
++    control = honest(vfy, PROT, S.raw_log(PROT))
++    res = honest(vfy, PROT, raw)
++    c = S.by_id(res)
++    assert c["MB-2"]["status"] == PASS and c["K-1"]["status"] == PASS and c["SB-2"]["status"] != FAIL, c["SB-2"]["detail"]
++    assert same_verdict(res, control), verdict(res)
++
++
++@pytest.mark.parametrize("case", ["db authority relabelled as an SPDM device authority", "devdb policy after the separator",
++                                  "SPDM event whose data contradicts its digest"])
++def test_ff3_8_guards(case):
++    """Guards (stay failing): the digest-bound variable name decides, so a 'db' authority cannot hide behind the SPDM
++    type; the device policy is configuration measured before the separator; unbound data is never read."""
++    if case.startswith("db authority"):
++        raw = _spdm_boot(authority_name=(uefi.EFI_IMAGE_SECURITY_DATABASE, "db"))
++    elif case.startswith("devdb policy"):
++        raw = _spdm_boot(policy_where="after separator")
++    else:
++        raw = _spdm_boot()
++        r = recs(raw)
++        idx = first(raw, lambda e: e.type == EV_SPDM_AUTHORITY)
++        rec = bytearray(r[idx])
++        rec[-1] ^= 0xFF                                                   # data no longer what was hashed
++        raw = S.rewrite(raw, replace={idx: bytes(rec)})
++    mb = interp(raw)
++    c = local_checks(PROT, raw, S.WK)
++    assert mb.anomalies or mb.unbound_events
++    assert c["MB-2"].status == FAIL, (case, c["MB-2"].detail)
++    if not case.startswith("devdb policy"):
++        assert mb.pcr7_unexplained and c["SB-2"].status == FAIL and c["K-1"].status == FAIL, (case, c["SB-2"].detail)
++
++
++# === FF3-9 interface: a specific remediation for every problem kind measured.py produces ============================
++def test_boot_problem_remediation_covers_every_problem_kind():
++    cases = {
++        f"2 PCR 4 application(s) ... {measured.P_PRESHIM} (...)": "Boot TGOS directly",
++        f"... {measured.P_MOKMANAGER} (it is logged as MokManager ...)": "Reboot once",
++        f"... {measured.P_GRUB_UNLISTED} (2 builds): ... - {measured.P_GRUB_ROLLBACK}, so ...": "never downgrades",
++        f"... {measured.P_GRUB_UNLISTED} (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; {measured.P_DIRECT}":
++            "without load options",
++        "#36: shim measured MokSBState - shim's image validation is disabled": "mokutil --enable-validation",
++        "#9: firmware measured 'UEFI Debug Mode' into PCR 7": "debug mode",
++        "initcall_blacklist=foo_init: blacklists foo_init - not an initcall": "--delete=initcall_blacklist=foo_init",
++        "protected boot command line not clean: ima_hash=sha1: IMA's boot_aggregate": "--delete=ima_hash=sha1",
++        "elfcorehdr=0x1000: declares a kdump capture kernel, in which ima=off is honoured": "--delete=elfcorehdr=0x1000",
++        f"firmware action 'Calling EFI Application from Boot Option' (PCR 4 #95) {measured.P_ACTION_AFTER_KERNEL}":
++            "tampering",
++        f"1 PCR 4 {measured.P_APPS_AFTER_KERNEL} (#96)": "post-boot",
++        f"... before any kernel measurement: {measured.P_ACTION_ON_PATH} and another boot attempt followed":
++            "bootupctl update",
++        "#40: firmware action 'Returning from EFI Application from Boot Option' in PCR 4 after the first boot "
++        "application (shim, #31) - a boot application returned to the firmware and another boot attempt followed":
++            "another boot option ran",
++        f"{measured.P_NO_KERNEL}: shim measures": "GRUB must load the kernel",
++        f"shim's PCR 14 measurement of MokList {measured.P_MOK_MISSING}": "PCR 14",
++        f"{measured.P_NOT_GRUB_LOADED}: PCR 8 holds no single GRUB 'linux' command": "one 'linux' command",
++        f"{measured.P_PCR9_STUB} (#50 ...)": "PCR 9",
++        "#12: additional kernel_cmdline-like measurement in PCR 8 (post-boot PCR 8 extension?)": "tampering",
++        "#12: PCR 7 EV_EFI_SPDM_DEVICE_AUTHORITY whose digest-bound data names the variable 'db' (relabelled event?)":
++            "tampering",
++    }
++    for problem, want in cases.items():
++        text = remediation(problem)
++        assert want in text, (problem, text)
++        assert "systemd-boot" not in text
++    assert measured.boot_problem_remediation("protected boot command line not clean: double-quote characters") is None
++    assert measured.boot_problem_remediation("") is None
+--- snap/pre-r4-20261203/tests/test_bootpath_anchor.py	2026-12-03 22:46:16.098135800 -0600
++++ repo/tests/test_bootpath_anchor.py	2026-12-04 08:37:06.106056083 -0600
+@@ -301,7 +301,8 @@
+                  "initcall-blacklist=acpi_cpufreq_init,init_ima", "initcall_blacklist=crb_acpi_driver_init",
+                  "elfcorehdr=0x10000000 ima=off", "driver_async_probe=tpm_crb", "driver_async_probe=*"]
+ IMA_WEAKENING = ["ima_hash=sha1", "ima_hash=md5", "ima_template=ima", "ima_template_fmt=d|n", "elfcorehdr=0x10000000",
+-                 "ima=off", "evm=fix", "initcall_blacklist=acpi_cpufreq_init", "driver_async_probe=nvme"]
++                 "ima=off", "evm=fix", "initcall_blacklist=foo_driver_init", "initcall_blacklist=pci_iommu_init",
++                 "initcall_blacklist=acpi_cpufreq_init,kexec_core_sysctl_init", "driver_async_probe=nvme"]
+ 
+ 
+ @pytest.mark.parametrize("extra", IMA_DISABLING + IMA_WEAKENING)
+
+# binary/data files added (not shown above):
+#   84e3358eb70dd8b9  tests/vectors/fc45-mokmanager/ak.name
+#   621dc7fb8390eb4a  tests/vectors/fc45-mokmanager/ak.pem
+#   7567fa04158a4c36  tests/vectors/fc45-mokmanager/ak.priv
+#   08715a8483e23ee1  tests/vectors/fc45-mokmanager/ak.pub
+#   4dcc6b0dffefe1b4  tests/vectors/fc45-mokmanager/ak.yaml
+#   dc51b8c96c2d745d  tests/vectors/fc45-mokmanager/checkquote.result
+#   6fa074bbc9b6cc20  tests/vectors/fc45-mokmanager/checkquote.yaml
+#   bee886a15887f19d  tests/vectors/fc45-mokmanager/ek-ecc-cert.missing
+#   8ff2cf34613187c2  tests/vectors/fc45-mokmanager/ek.pem
+#   4fc21684bde7ca3f  tests/vectors/fc45-mokmanager/ek.pub
+#   83524f02815d4619  tests/vectors/fc45-mokmanager/ek-rsa-cert.der
+#   20888e71d34637f4  tests/vectors/fc45-mokmanager/eventlog.bin
+#   e9ee4c4f21e690e9  tests/vectors/fc45-mokmanager/eventlog.yaml
+#   6b8c4f82b4f6b8b5  tests/vectors/fc45-mokmanager/ima.bin
+#   054c7cc2d16837ce  tests/vectors/fc45-mokmanager/nonce.bin
+#   1450f5cc474d09dc  tests/vectors/fc45-mokmanager/nv-indices.yaml
+#   ea6307991eeb9877  tests/vectors/fc45-mokmanager/pcrs.yaml
+#   a562d0975ca52378  tests/vectors/fc45-mokmanager/quote.msg
+#   624133b891c95738  tests/vectors/fc45-mokmanager/quote.pcrs
+#   d0098b8498d2f79d  tests/vectors/fc45-mokmanager/quote.sig
+#   3fc33db811606870  tests/vectors/fc45-mokmanager/quote.yaml
+#   96db2cae53d7f5f5  tests/vectors/fc45-mokmanager/runtime.txt
+#   c5a5c0a69c6d026b  tests/fixtures/shim/fedora-45-shim-x64-16.1-7.mmx64.efi.gz
+#   tests/vectors/fc45-mokmanager/mok/: 29 files

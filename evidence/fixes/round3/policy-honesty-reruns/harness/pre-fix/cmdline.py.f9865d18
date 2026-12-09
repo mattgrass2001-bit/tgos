@@ -1,0 +1,461 @@
+"""Kernel command-line parsing with the kernel's own semantics (review policy-1, -3, -4, -6, -10).
+
+GRUB measures into PCR 8 what grub_create_loader_cmdline() built: the `linux` arguments joined by single spaces,
+an argument containing a space wrapped in double quotes, and backslash, single and double quote characters
+backslash-escaped. The kernel receives "BOOT_IMAGE=" + that string and never un-escapes anything, so a POSIX
+tokenizer (shlex) reads a different command line than the kernel does. Everything here is a port of the kernel,
+applied to the exact measured bytes (one character per byte, i.e. latin-1):
+
+  lib/cmdline.c next_arg()       every '"' toggles quoting and there is no escape character ("you can't escape");
+                                 a token ends at an unquoted isspace() byte, its value starts after its first '=',
+                                 and one opening quote of the token or of the value and the token's last quote go.
+  lib/ctype.c isspace()          tab, newline, vertical tab, form feed, carriage return, space and 0xA0.
+  kernel/params.c parse_args()   leading spaces are skipped; a bare "--" (no value; the quoted form too) stops it:
+                                 the rest goes to init and no early, normal, sysctl or bootconfig handler sees it.
+  kernel/params.c parameq()      '-' and '_' are equal in the names of early params, module params and __setup
+                                 prefixes ...
+  fs/proc/proc_sysctl.c          ... but process_sysctl_arg() takes "sysctl" + '.' or '/', replaces '.' by '/' and
+                                 opens /proc/sys/<that> by its EXACT name, so sysctl.* names are kept verbatim here.
+  arch/x86/lib/cmdline.c         x86 early options (nokaslr in the decompressor, mem_encrypt=, clearcpuid=, ...) are
+                                 whole words split at any byte <= 0x20, with no quoting and no "--" stop.
+
+A TGOS protected boot needs none of this: integrity_problems() requires its measured command line to be printable
+ASCII words separated by single spaces, without quote or backslash characters, so that every parser agrees.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+KSPACE = frozenset(" \t\n\v\f\r\xa0")        # lib/ctype.c: the _S class (0x09-0x0d, 0x20, 0xa0)
+BOOT_IMAGE = "BOOT_IMAGE="                    # GRUB's prefix (grub-core/loader/i386/linux.c LINUX_IMAGE)
+X86_COMMAND_LINE_SIZE = 2048                  # arch/x86/include/asm/setup.h; the boot protocol allows 2047 + NUL
+LOCKDOWN_RANK = {"integrity": 1, "confidentiality": 2}
+
+
+@dataclass
+class KernelCmdline:
+    raw: str                                           # the measured string as text (undecodable bytes as U+FFFD)
+    image: str = ""                                    # BOOT_IMAGE= value: GRUB's kernel path "(hd0,gpt3)/boot/vmlinuz-..."
+    params: list[tuple[str, str | None]] = field(default_factory=list)   # kernel parameters in order (_normalise_key)
+    init_args: list[str] = field(default_factory=list)                   # after a bare "--": init's, not the kernel's
+    data: bytes = b""                                  # the exact bytes that were tokenised (trailing NULs removed)
+    malformed: list[str] = field(default_factory=list)  # reasons the kernel's view of `data` is not certain
+    dashes: bool = False                               # a bare "--" ended kernel parameter parsing
+
+    def last(self, key: str) -> str | None:
+        """Value of the last occurrence (None if absent; '' for a bare flag)."""
+        val = None
+        for k, v in self.params:
+            if k == key:
+                val = "" if v is None else v
+        return val
+
+    def all(self, key: str) -> list[str]:
+        return ["" if v is None else v for k, v in self.params if k == key]
+
+    def has(self, key: str) -> bool:
+        return any(k == key for k, _ in self.params)
+
+    def list_values(self, key: str) -> list[str]:
+        """Cumulative comma-separated values across all occurrences (e.g. intel_iommu=on,sm_on)."""
+        out: list[str] = []
+        for v in self.all(key):
+            out.extend(x for x in v.split(",") if x)
+        return out
+
+    @property
+    def protected(self) -> bool:
+        """The line claims TGOS Protected Gaming Mode: tgos.mode=protected anywhere - as any parameter, or merely inside
+        another word (userspace splits the line its own way). Every rule keyed on this is the STRICTER one, so the
+        broad reading fails closed."""
+        return b"tgos.mode=protected" in self.data or any(k == "tgos.mode" and v == "protected" for k, v in self.params)
+
+    def lockdown_level(self) -> str:
+        """Effective lockdown requested on the command line (policy-10). security/lockdown/lockdown.c: lockdown_param()
+        accepts exactly "integrity" or "confidentiality" (strcmp; 'none' and anything else are -EINVAL, i.e. ignored)
+        and lock_kernel_down() refuses any level that is not higher than the current one, so the effective level is
+        the HIGHEST valid occurrence, wherever it is on the line - not the last one."""
+        best = "none"
+        for k, v in self.params:
+            if k == "lockdown" and v in LOCKDOWN_RANK and LOCKDOWN_RANK[v] > LOCKDOWN_RANK.get(best, 0):
+                best = v
+        return best
+
+    def sig_enforce(self) -> bool:
+        """module.sig_enforce is module_param(sig_enforce, bool_enable_only) (kernel/module/signing.c): a bare flag
+        sets it (KERNEL_PARAM_OPS_FL_NOARG), a value goes through kstrtobool(), and once set it cannot be cleared
+        (param_set_bool_enable_only() returns -EROFS). So ANY enabling occurrence enables it (policy-10). Only values
+        that every kernel version reads as true count ('e'/'E' became true only recently)."""
+        return any(k == "module.sig_enforce" and (v is None or kstrtobool(v, portable=True) is True)
+                   for k, v in self.params)
+
+    def sysctl(self, path: str) -> list[str | None]:
+        """Values of every parameter process_sysctl_arg() writes to /proc/sys/<path> (e.g. "kernel/kexec_load_disabled"),
+        in order. Names are compared exactly after the kernel's own rewrite ('.' -> '/'); '-' is NOT '_' (policy-4)."""
+        return [v for k, v in self.params if sysctl_path(k) == path]
+
+    def sysctl_lookalikes(self, path: str) -> list[str]:
+        """Parameters that resemble the sysctl /proc/sys/<path> but that the kernel does not apply to it (for example
+        sysctl.kernel.kexec-load-disabled=1, or kernel.kexec_load_disabled=1 without the sysctl prefix)."""
+        loose = path.replace("/", ".").replace("-", "_").lower()
+        out = []
+        for k, v in self.params:
+            name = k.replace("/", ".").replace("-", "_").lower()
+            if sysctl_path(k) != path and name in (loose, "sysctl." + loose):
+                out.append(k if v is None else f"{k}={v}")
+        return out
+
+    def bootconfig(self) -> bool:
+        """lib/bootconfig.c bootconfig_cmdline_requested(): parse_args() + strcmp(param, "bootconfig"), with or without a
+        value, before any "--". Spellings the kernel would not honour (case, '-'/'_') count as well: fail closed."""
+        return any(k.lower().replace("_", "").replace("-", "") == "bootconfig" for k, _ in self.params)
+
+    def x86_words(self) -> list[str]:
+        """The words arch/x86/lib/cmdline.c (and the decompressor's copy) look options up in: split at every byte
+        <= 0x20, with no quoting and no "--" stop."""
+        return [w for w in re.split(r"[\x00-\x20]+", self.data.decode("latin-1")) if w]
+
+
+def kstrtobool(v: str | None, portable: bool = False) -> bool | None:
+    """lib/kstrtox.c kstrtobool(): the first character e E y Y t T 1 -> True, d D n N f F 0 -> False, 'o'/'O' followed
+    by n/N -> True or f/F -> False; anything else (and no value) is invalid -> None. 'e'/'d' (enable/disable) were added
+    recently; portable=True treats them as invalid so that no decision depends on the kernel version."""
+    if not v:
+        return None
+    c0, c1 = v[0], v[1:2]
+    if c0 in "yYtT1" or (c0 in "eE" and not portable):
+        return True
+    if c0 in "nNfF0" or (c0 in "dD" and not portable):
+        return False
+    if c0 in "oO" and c1:
+        if c1 in "nN":
+            return True
+        if c1 in "fF":
+            return False
+    return None
+
+
+def sysctl_path(name: str) -> str | None:
+    """fs/proc/proc_sysctl.c process_sysctl_arg(): "sysctl" then '.' or '/', the rest with every '.' replaced by '/'
+    (opened as /proc/sys/<rest> by exact name). None if the kernel does not treat `name` as a sysctl."""
+    if name.startswith("sysctl") and len(name) > 6 and name[6] in "./":
+        return name[7:].replace(".", "/")
+    return None
+
+
+def _normalise_key(k: str) -> str:
+    """parameq(): '-' and '_' are equal in parameter names - except sysctl.* names, which process_sysctl_arg() looks up
+    exactly (policy-4), so they are kept verbatim."""
+    return k if k.startswith("sysctl") else k.replace("-", "_")
+
+
+def next_arg(s: str, pos: int = 0) -> tuple[str, str | None, int]:
+    """Exact port of lib/cmdline.c next_arg() on s[pos:], including its trailing skip_spaces().
+
+    Returns (param, val, position of the next argument). `s` holds one character per byte and no NUL. Works on
+    absolute indices (linear time: /proc/cmdline comes from the attester); `cuts` are where C writes its NULs."""
+    n = len(s)
+    in_quote = quoted = False
+    if pos < n and s[pos] == '"':
+        pos += 1
+        in_quote = quoted = True
+    end, equals = pos, -1                              # the token is s[pos:end]; args[i] is s[pos + i]
+    while end < n:                                     # for (i = 0; args[i]; i++)
+        c = s[end]
+        if c in KSPACE and not in_quote:
+            break
+        if equals < 0 and c == "=" and end != pos:     # an '=' at index 0 is never recorded (equals stays 0)
+            equals = end
+        if c == '"':
+            in_quote = not in_quote
+        end += 1
+    cuts = []
+    val_at = None
+    if equals >= 0:
+        cuts.append(equals)                            # args[equals] = '\0'
+        val_at = equals + 1
+        if val_at < end and s[val_at] == '"':          # "Don't include quotes in value."
+            val_at += 1
+            if s[end - 1] == '"':
+                cuts.append(end - 1)
+    if quoted and end > pos and s[end - 1] == '"':     # (a no-op in C if the value block already cut there)
+        cuts.append(end - 1)
+    param = s[pos:min([end] + cuts)]
+    val = None if val_at is None else s[val_at:min([end] + [c for c in cuts if c >= val_at])]
+    nxt = end + 1 if end < n else end                  # args[i] = '\0'; args += i + 1;
+    while nxt < n and s[nxt] in KSPACE:                # skip_spaces()
+        nxt += 1
+    return param, val, nxt
+
+
+def parse_args(s: str) -> tuple[list[tuple[str, str | None]], str | None]:
+    """kernel/params.c parse_args(): [(param, val)] in order, and the text after a bare "--" (None if there is none)."""
+    pos = 0
+    while pos < len(s) and s[pos] in KSPACE:
+        pos += 1
+    out: list[tuple[str, str | None]] = []
+    while pos < len(s):
+        param, val, pos = next_arg(s, pos)
+        if val is None and param == "--":
+            return out, s[pos:]
+        out.append((param, val))
+    return out, None
+
+
+def parse(raw: str | bytes, strip_image: bool = True) -> KernelCmdline:
+    """Read a command line exactly as the kernel does (review policy-1: never shlex).
+
+    `raw` is GRUB's measured kernel_cmdline body - preferably the digest-bound BYTES - or a /proc/cmdline text.
+    Text is converted back to its UTF-8 bytes; text that lost bytes in decoding (U+FFFD) is marked malformed.
+    With strip_image (the default) `raw` is GRUB's string, which the kernel receives as "BOOT_IMAGE=" + raw: its first
+    word is the kernel image whatever it looks like. Text already starting with BOOT_IMAGE= (/proc/cmdline) is
+    tokenised as it is."""
+    malformed: list[str] = []
+    if isinstance(raw, (bytes, bytearray, memoryview)):
+        data = bytes(raw)
+    else:
+        if "\ufffd" in raw:
+            malformed.append("it contains U+FFFD: bytes were lost when the measured string was decoded as text")
+        try:
+            data = raw.encode("utf-8", "surrogateescape")
+        except UnicodeEncodeError:
+            data = raw.encode("utf-8", "replace")
+            malformed.append("it contains unpaired surrogates (not decoded from bytes)")
+    data = data.rstrip(b"\x00")                        # the C terminator GRUB logs after the string
+    if b"\x00" in data:
+        malformed.append("embedded NUL byte: GRUB measures a C string, and the kernel stops reading at the NUL")
+        data = data.split(b"\x00", 1)[0]
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        malformed.append("not valid UTF-8: a loader that hands it over as UEFI LoadOptions (UTF-16) would alter it")
+    text = data.decode("latin-1")
+    view = text if (not strip_image or text.startswith(BOOT_IMAGE)) else BOOT_IMAGE + text
+    if len(view) > X86_COMMAND_LINE_SIZE - 1:
+        malformed.append(f"{len(view)} bytes with BOOT_IMAGE=: the kernel keeps only {X86_COMMAND_LINE_SIZE - 1}")
+    tokens, rest = parse_args(view)
+    out = KernelCmdline(raw=data.decode("utf-8", "replace"), data=data, malformed=malformed)
+    if strip_image and tokens and tokens[0][0] == "BOOT_IMAGE":
+        out.image = tokens.pop(0)[1] or ""
+    out.params = [(_normalise_key(k), v) for k, v in tokens]
+    if rest is not None:
+        out.dashes = True
+        out.init_args = [k if v is None else f"{k}={v}" for k, v in parse_args(rest)[0]]
+    return out
+
+
+def _is(*vals):
+    return lambda v: v is not None and v.lower() in vals
+
+
+def _tok(k: str, v: str | None) -> str:
+    return k if v is None else f"{k}={v}"
+
+
+# --- Protected-boot and IOMMU policy (review policy-1, policy-3, policy-6) ------------------------------------------
+
+BOOTCONFIG_WHY = ("'bootconfig' on the measured command line: the kernel then adds parameters from a bootconfig blob in "
+                  "the initrd, which nothing verifies (it is only hashed into PCR 9) - e.g. amd_iommu=off, "
+                  "intel_iommu=igfx_off, init= - so the measured command line is not the one the kernel applied")
+
+
+def bootconfig_requested(cmd: KernelCmdline) -> bool:
+    """'bootconfig' in any form (policy-6). A protected boot may not even mention it, anywhere."""
+    return cmd.bootconfig() or (cmd.protected and b"bootconfig" in cmd.data.lower())
+
+
+def clean_line_problems(cmd: KernelCmdline) -> list[str]:
+    """A protected boot's measured command line must be printable ASCII words separated by single spaces, without
+    quote or backslash characters and without a bare "--" (policy-1). On such a line GRUB's escaping, the kernel's
+    next_arg(), the x86 early-option word parser and systemd's/dracut's unquoting all read the same words."""
+    data, out = cmd.data, []
+    odd = sorted({b for b in data if b < 0x20 or b > 0x7E})
+    if odd:
+        out.append("bytes outside printable ASCII (" + " ".join(f"0x{b:02x}" for b in odd[:8]) + ")")
+    for ch, name in ((b'"', "double-quote"), (b"\\", "backslash"), (b"'", "single-quote")):
+        if ch in data:
+            out.append(f"{name} characters (GRUB escapes them; the kernel toggles quoting at every '\"' and has no "
+                       "escape character)")
+    if data.startswith(b" ") or data.endswith(b" ") or b"  " in data:
+        out.append("separators other than single spaces")
+    if cmd.dashes:
+        out.append("a bare '--': the words after it are not kernel parameters but still reach init and userspace")
+    return out
+
+
+def integrity_problems(cmd: KernelCmdline | None) -> list[str]:
+    """Reasons the measured command line cannot be taken for the one the kernel applied (MB-2, IO-1 and K-6):
+    a malformed string or 'bootconfig' on any boot, and an unclean line on a protected boot."""
+    if cmd is None:
+        return []
+    out = [f"measured kernel command line malformed: {m}" for m in cmd.malformed]
+    if bootconfig_requested(cmd):
+        out.append(BOOTCONFIG_WHY)
+    if cmd.protected:
+        out += [f"protected boot command line not clean: {p}" for p in clean_line_problems(cmd)]
+    return out
+
+
+# IO-1 (policy-3): iommu=, intel_iommu= and amd_iommu= are comma lists matched with strncmp() PREFIXES (iommu=pt, and
+# iommu=ptx mean passthrough, intel_iommu=offline and amd_iommu=offline switch the IOMMU off, intel_iommu=on,igfx_off
+# leaves the iGPU untranslated) and several switches interact in command-line order. Instead of modelling every
+# spelling, the IOMMU parameters must be exactly these (compared as the kernel does: '-' equals '_' in the name).
+IOMMU_ALLOWED = (("intel_iommu", "on"), ("amd_iommu", "force_isolation"), ("iommu.passthrough", "0"), ("iommu.strict", "1"))
+# Also tolerated when the boot is not a TGOS protected boot (another distribution configured by hand):
+#  - amd_iommu=on is not an option at all: parse_amd_iommu_options() logs "Unknown option - 'on'" and changes nothing
+#    (AMD-Vi is enabled by default whenever firmware provides an IVRS table);
+#  - iommu=nopt is iommu_setup()'s iommu_set_default_translated(true), the same effect as iommu.passthrough=0.
+IOMMU_TOLERATED = (("amd_iommu", "on"), ("iommu", "nopt"))
+
+
+def iommu_params(cmd: KernelCmdline) -> list[tuple[str, str | None]]:
+    """Every kernel parameter whose name mentions 'iommu' (iommu=, iommu.*, intel_iommu=, amd_iommu=, amd_iommu_*...)."""
+    return [(k, v) for k, v in cmd.params if "iommu" in k.lower()]
+
+
+def iommu_allowlist_violations(cmd: KernelCmdline) -> list[str]:
+    allowed = set(IOMMU_ALLOWED) if cmd.protected else set(IOMMU_ALLOWED) | set(IOMMU_TOLERATED)
+    return [_tok(k, v) for k, v in iommu_params(cmd) if (k, v) not in allowed]
+
+
+def passthrough_disabled(cmd: KernelCmdline) -> bool:
+    """iommu.passthrough=0 (or, outside protected boots, iommu=nopt) is on the line. Only meaningful together with an
+    empty iommu_allowlist_violations(): then nothing else can switch the default domain back to passthrough."""
+    return ("iommu.passthrough", "0") in cmd.params or (not cmd.protected and ("iommu", "nopt") in cmd.params)
+
+
+def iommu_weakening(cmd: KernelCmdline) -> list[str]:
+    """What the IOMMU switches do with kernel semantics, for K-6's report (IO-1 applies the allowlist above)."""
+    out: list[str] = []
+    default, default_src, strict, strict_src = None, "", None, ""
+    for k, v in cmd.params:
+        tok = _tok(k, v)
+        if k == "iommu" and v:                         # arch/x86/kernel/pci-dma.c iommu_setup(), early_param
+            for el in v.split(","):
+                if el.startswith("off"):
+                    out.append(f"{tok}: element '{el}' sets no_iommu - DMA remapping disabled")
+                if el.startswith("pt"):
+                    default, default_src = "identity", tok
+                if el.startswith("nopt"):
+                    default, default_src = "translated", tok
+                if el.startswith("usedac"):            # iommu_setup() returns here: later elements are ignored
+                    break
+        elif k == "iommu.passthrough":                 # drivers/iommu/iommu.c, early_param + kstrtobool()
+            b = kstrtobool(v)
+            if b is not None:
+                default, default_src = ("identity" if b else "translated"), tok
+        elif k == "iommu.strict":
+            b = kstrtobool(v)
+            if b is not None:
+                strict, strict_src = b, tok
+        elif k == "intel_iommu" and v:                 # drivers/iommu/intel/iommu.c intel_iommu_setup(), __setup
+            for el in (e for e in v.split(",") if e):
+                if el.startswith("on"):
+                    continue
+                if el.startswith("off"):
+                    out.append(f"{tok}: element '{el}' disables Intel VT-d")
+                elif el.startswith("igfx_off"):
+                    out.append(f"{tok}: element '{el}' leaves the integrated GPU untranslated (DMA to all memory)")
+                elif el.startswith("tboot_noforce"):
+                    out.append(f"{tok}: element '{el}' stops tboot from forcing VT-d on")
+        elif k == "amd_iommu" and v:                   # drivers/iommu/amd/init.c parse_amd_iommu_options(), __setup
+            for el in (e for e in v.split(",") if e):
+                if el.startswith("off"):
+                    out.append(f"{tok}: element '{el}' disables the AMD IOMMU (sticky: no later amd_iommu= undoes it)")
+    if default == "identity":
+        out.append(f"{default_src}: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory")
+    if strict is False:
+        out.append(f"{strict_src}: lazy IOTLB invalidation leaves a DMA window")
+    return out
+
+
+def mem_encrypt_requested(cmd: KernelCmdline | None) -> bool:
+    """mem_encrypt= other than 'off' (arch/x86/mm/mem_encrypt_identity.c sme_enable() reads it as an x86 word)."""
+    if cmd is None:
+        return False
+    words = [w.split("=", 1)[1] if "=" in w else "" for w in cmd.x86_words() if w.split("=", 1)[0] == "mem_encrypt"]
+    return any(v != "off" for v in words) or any(k == "mem_encrypt" and v != "off" for k, v in cmd.params)
+
+
+# --- K-6 ---------------------------------------------------------------------------------------------------------
+# Parameters that undermine platform integrity when present (key -> (predicate on the LAST value, why)). lockdown=,
+# module.sig_enforce=, the IOMMU switches, sysctl kexec_load_disabled, efi= and bootconfig are evaluated with kernel
+# semantics in dangerous_params() instead.
+_PREFIX_SETUP = ("nosmep", "nosmap")           # __setup() names without '=': obsolete_checksetup() matches a prefix
+_X86_WORDS = {"nokaslr": "nokaslr", "nousershstk": "nousershstk", "clearcpuid": "clearcpuid="}   # x86 word parser
+
+DANGEROUS = {
+    "selinux": (_is("0"), "disables SELinux"),
+    "enforcing": (_is("0"), "puts SELinux in permissive mode"),
+    "nokaslr": (lambda v: v is not None, "disables kernel address space randomisation"),
+    "init": (lambda v: v is not None, "replaces the init process"),
+    "rdinit": (lambda v: v is not None, "replaces the initramfs init process"),
+    "rd.break": (lambda v: v is not None, "drops to an initramfs shell"),
+    "systemd.debug_shell": (lambda v: v is not None and v.lower() not in ("0", "no", "false"), "starts a root debug shell"),
+    "rd.shell": (lambda v: v is not None and v.lower() not in ("0", "no", "false"), "allows an initramfs root shell"),
+    "kgdboc": (lambda v: v is not None, "enables the kernel debugger"),
+    "kgdbwait": (lambda v: v is not None, "enables the kernel debugger"),
+    "ima_appraise": (_is("off", "fix", "log"), "disables IMA appraisal"),
+    "nosmep": (lambda v: v is not None, "disables SMEP"),
+    "nosmap": (lambda v: v is not None, "disables SMAP"),
+    "rodata": (_is("off", "0"), "makes kernel read-only data writable"),
+    "memmap": (lambda v: v is not None, "hides physical memory from the kernel"),
+    "mem": (lambda v: v is not None, "limits/hides physical memory from the kernel"),
+    "vfio_pci.ids": (lambda v: v is not None, "hands devices to VFIO (DMA from userspace/VMs)"),
+    # Added from the requirements matrix (TGOS-K-6 gaps)
+    "proc_mem.force_override": (_is("always"), "lets processes write other processes' memory through /proc/<pid>/mem"),
+    "mitigations": (_is("off"), "disables CPU side-channel mitigations (cross-process data leakage)"),
+    "clearcpuid": (lambda v: v is not None, "clears CPU feature bits (can remove SMEP/SMAP/UMIP/CET)"),
+    "nousershstk": (lambda v: v is not None, "disables user-space shadow stacks (CET)"),
+    "hardened_usercopy": (_is("off", "0", "n", "no"), "disables hardened usercopy checks"),
+    "init_on_alloc": (_is("0", "off", "n", "no"), "disables zeroing of new kernel allocations"),
+    "debugfs": (_is("on"), "exposes debugfs, a large kernel attack and inspection surface"),
+}
+
+
+def dangerous_params(cmd: KernelCmdline) -> list[str]:
+    """K-6: everything on the measured command line that weakens platform integrity, read with kernel semantics."""
+    findings = integrity_problems(cmd)
+    for v in cmd.all("lockdown"):
+        if v not in LOCKDOWN_RANK:
+            findings.append(f"lockdown={v}: not a lockdown level - the kernel ignores it (lockdown can only be raised); "
+                            "remove it")
+    if not cmd.sig_enforce():
+        values = [v for k, v in cmd.params if k == "module.sig_enforce" and v is not None]
+        if values:
+            findings.append(f"module.sig_enforce={values[-1]}: does not enable module signature enforcement")
+    for v in cmd.sysctl("kernel/kexec_load_disabled"):
+        if v != "1":
+            findings.append(f"{_tok('sysctl.kernel.kexec_load_disabled', v)}: does not disable kexec (only 1 is accepted)")
+    for tok in cmd.sysctl_lookalikes("kernel/kexec_load_disabled"):
+        findings.append(f"{tok}: not applied - the kernel matches sysctl names exactly, so kexec stays enabled")
+    findings += iommu_weakening(cmd)
+    efi = [o for k, v in cmd.params if k == "efi" and v for o in v.split(",")]   # parse_option_str(): exact elements
+    if "noruntime" in efi:
+        findings.append("efi=noruntime: disables EFI runtime services")
+    dma = [o for o in efi if o in ("disable_early_pci_dma", "no_disable_early_pci_dma")]
+    if dma and dma[-1] == "no_disable_early_pci_dma":
+        findings.append("efi=no_disable_early_pci_dma: devices may DMA freely until the kernel enables the IOMMU")
+    for key, (pred, why) in DANGEROUS.items():
+        if key in _PREFIX_SETUP:
+            hits = [_tok(k, v) for k, v in cmd.params if k.startswith(key)]
+            if hits:
+                findings.append(f"{hits[-1]}: {why}")
+            continue
+        val = cmd.last(key)
+        if pred(val):
+            findings.append(f"{key}{'=' + val if val else ''}: {why}")
+        elif key in _X86_WORDS:
+            w = _X86_WORDS[key]
+            word = next((x for x in cmd.x86_words() if x == w or (w.endswith("=") and x.startswith(w))), None)
+            if word is not None:
+                findings.append(f"{word}: {why} (an x86 early option: quoting and '--' do not hide it)")
+    for tok in cmd.init_args:                          # the kernel ignores them; dracut/systemd read /proc/cmdline
+        name, _, value = tok.partition("=")
+        if name in _USERSPACE and DANGEROUS[name][0](value if "=" in tok else ""):
+            findings.append(f"{tok} (after '--'): {DANGEROUS[name][1]}")
+    return findings
+
+
+_USERSPACE = ("rd.break", "rd.shell", "systemd.debug_shell")

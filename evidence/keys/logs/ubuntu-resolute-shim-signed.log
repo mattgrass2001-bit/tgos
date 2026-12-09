@@ -1,0 +1,41 @@
+[20:13:53Z] distro=ubuntu suite=resolute package=shim-signed keyring=/srv/tgos-lab/keys-src/debian-ubuntu-keyring/trixie-ubuntu-keyring-20261202T201334Z-639635/root/usr/share/keyrings/ubuntu-archive-keyring.gpg
+[20:13:53Z] fresh directory: /srv/tgos-lab/keys-src/ubuntu/resolute-shim-signed-20261202T201353Z-641158
+[20:13:53Z] GET https://archive.ubuntu.com/ubuntu/dists/resolute/InRelease
+[20:13:53Z]     -> InRelease sha256=45f95ce276cdba3e41870516a130e03c58b8b7a79e9546b0efe9e526d255740c size=135549
+    gpgv: gpgv: Signature made Thu 23 Apr 2026 12:07:30 PM CDT
+    gpgv: gpgv:                using RSA key F6ECB3762474EDA9D21B7022871920D1991BC93C
+    gpgv: gpgv: Good signature from "Ubuntu Archive Automatic Signing Key (2018) <ftpmaster@ubuntu.com>"
+    InRelease: Origin: Ubuntu
+    InRelease: Label: Ubuntu
+    InRelease: Suite: resolute
+    InRelease: Version: 26.04
+    InRelease: Codename: resolute
+    InRelease: Date: Thu, 23 Apr 2026 17:07:15 UTC
+[20:13:55Z] GET https://archive.ubuntu.com/ubuntu/dists/resolute/main/binary-amd64/Packages.xz
+[20:13:55Z]     -> Packages.xz sha256=ed9ac41cb263efaecc5a06a0742dc56570e2fb5ff94c4f2e4b2fbdcddd73cf24 size=1480032
+[20:13:55Z]     sha256 OK for Packages.xz (ed9ac41cb263efaecc5a06a0742dc56570e2fb5ff94c4f2e4b2fbdcddd73cf24)
+    index: 1.59+15.8-0ubuntu2 amd64 pool/main/s/shim-signed/shim-signed_1.59+15.8-0ubuntu2_amd64.deb f8ed71ce2d91a304b6d5eb84997f846f331b554578bc02dbfe78e13ad8ac81a9 667236
+[20:13:56Z] GET https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.59+15.8-0ubuntu2_amd64.deb
+[20:13:56Z]     -> shim-signed_1.59+15.8-0ubuntu2_amd64.deb sha256=f8ed71ce2d91a304b6d5eb84997f846f331b554578bc02dbfe78e13ad8ac81a9 size=667236
+[20:13:56Z]     sha256 OK for shim-signed_1.59+15.8-0ubuntu2_amd64.deb (f8ed71ce2d91a304b6d5eb84997f846f331b554578bc02dbfe78e13ad8ac81a9)
+[20:13:56Z] package: shim-signed 1.59+15.8-0ubuntu2 (amd64) from https://archive.ubuntu.com/ubuntu/pool/main/s/shim-signed/shim-signed_1.59+15.8-0ubuntu2_amd64.deb
+[20:13:56Z] unpacked into /srv/tgos-lab/keys-src/ubuntu/resolute-shim-signed-20261202T201353Z-641158/root:
+    ./etc/kernel/postinst.d/zz-shim 372
+    ./usr/lib/shim/BOOTX64.CSV 108
+    ./usr/lib/shim/fbx64.efi 88344
+    ./usr/lib/shim/is-not-revoked 1622
+    ./usr/lib/shim/mmx64.efi 856280
+    ./usr/lib/shim/mok/openssl.cnf 827
+    ./usr/lib/shim/shimx64.efi 957042
+    ./usr/lib/shim/shimx64.efi.dualsigned 968696
+    ./usr/lib/shim/shimx64.efi.signed.latest 966768
+    ./usr/lib/shim/shimx64.efi.signed.previous 955656
+    ./usr/lib/shim/shimx64.nx.efi 957042
+    ./usr/lib/shim/shimx64.nx.efi.signed.latest 966792
+    ./usr/sbin/update-secureboot-policy 7605
+    ./usr/share/apport/package-hooks/source_shim-signed.py 2000
+    ./usr/share/doc/shim-signed/changelog.Debian.gz 3346
+    ./usr/share/doc/shim-signed/changelog.gz 3346
+    ./usr/share/doc/shim-signed/copyright 1534
+    ./usr/share/lintian/overrides/shim-signed 73
+RESULT_DIR=/srv/tgos-lab/keys-src/ubuntu/resolute-shim-signed-20261202T201353Z-641158

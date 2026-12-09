@@ -1,0 +1,85 @@
+# tools/wellknown_keys.py from-eventlog tests/vectors/fc45-generic/eventlog.bin  (genuine TCG log, Fedora 45 Cloud VM, OVMF edk2-ovmf-20261117 Microsoft-enrolled vars - VIRTUAL platform)
+926964726e7f2cd91a7d9a3e4fb840f48b0d75a28cc7a3086362a4c995176ace  /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/tests/vectors/fc45-generic/eventlog.bin
+PK entry
+  subject: 1.2.840.113549.1.9.1=secalert@redhat.com,CN=Red Hat Secure Boot (PK/KEK key 1)
+  issuer:  1.2.840.113549.1.9.1=secalert@redhat.com,CN=Red Hat Secure Boot (PK/KEK key 1)
+  serial:  fef588e8f396c0f1
+  valid: 2014-10-31 .. 2037-10-25  key: RSA-2048  CA: False  self-signed: True
+  spki-sha256: 7f01225c24f0fc1922f182843c8829c730b6dc9a0ca5447ce698d37ee38f1be1
+  cert-sha256: 7f122fab825041c2b0c67696bb151db6f39fed7df2d1104107f5b892b354ef5c
+KEK entry
+  subject: 1.2.840.113549.1.9.1=secalert@redhat.com,CN=Red Hat Secure Boot (PK/KEK key 1)
+  issuer:  1.2.840.113549.1.9.1=secalert@redhat.com,CN=Red Hat Secure Boot (PK/KEK key 1)
+  serial:  fef588e8f396c0f1
+  valid: 2014-10-31 .. 2037-10-25  key: RSA-2048  CA: False  self-signed: True
+  spki-sha256: 7f01225c24f0fc1922f182843c8829c730b6dc9a0ca5447ce698d37ee38f1be1
+  cert-sha256: 7f122fab825041c2b0c67696bb151db6f39fed7df2d1104107f5b892b354ef5c
+KEK entry
+  subject: CN=Microsoft Corporation KEK CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+  issuer:  CN=Microsoft Corporation Third Party Marketplace Root,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+  serial:  610ad188000000000003
+  valid: 2011-06-24 .. 2026-06-24  key: RSA-2048  CA: True  self-signed: False
+  spki-sha256: 8b0efb708d89cc30580fb810aee3bd1dd33f84e07b5ac7f0a43c428df286b899
+  cert-sha256: a1117f516a32cefcba3f2d1ace10a87972fd6bbe8fe0d0b996e09e65d802a503
+KEK entry
+  subject: CN=Microsoft Corporation KEK 2K CA 2023,O=Microsoft Corporation,C=US
+  issuer:  CN=Microsoft RSA Devices Root CA 2021,O=Microsoft Corporation,C=US
+  serial:  33000000131416b8616d82824b000000000013
+  valid: 2023-03-02 .. 2038-03-02  key: RSA-2048  CA: True  self-signed: False
+  spki-sha256: 0f5b9c6e752dc238a09810a1e58cf25d82c532bffd34e82480195e8243892e1a
+  cert-sha256: 3cd3f0309edae228767a976dd40d9f4affc4fbd5218f2e8cc3c9dd97e8ac6f9d
+db entry
+  subject: CN=Microsoft Windows Production PCA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+  issuer:  CN=Microsoft Root Certificate Authority 2010,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+  serial:  61077656000000000008
+  valid: 2011-10-19 .. 2026-10-19  key: RSA-2048  CA: True  self-signed: False
+  spki-sha256: 96fcf444012a77ea14f34f349c469c85e2749fce709e0bcdf2e5eab431cdccae
+  cert-sha256: e8e95f0733a55e8bad7be0a1413ee23c51fcea64b3c8fa6a786935fddcc71961
+db entry
+  subject: CN=Windows UEFI CA 2023,O=Microsoft Corporation,C=US
+  issuer:  CN=Microsoft Root Certificate Authority 2010,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+  serial:  330000001a888b9800562284c100000000001a
+  valid: 2023-06-13 .. 2035-06-13  key: RSA-2048  CA: True  self-signed: False
+  spki-sha256: b45bbdd94c9bf231bb8d9dbf47f6dc917fe7ebea7ef95aeede218d7e9d395f9a
+  cert-sha256: 076f1fea90ac29155ebf77c17682f75f1fdd1be196da302dc8461e350a9ae330
+db entry
+  subject: CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+  issuer:  CN=Microsoft Corporation Third Party Marketplace Root,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+  serial:  6108d3c4000000000004
+  valid: 2011-06-27 .. 2026-06-27  key: RSA-2048  CA: True  self-signed: False
+  spki-sha256: 2c627ccbb690409550ad6e2d46a03eb10aa6d62d272a5dc3c86a8863ae19b2bb
+  cert-sha256: 48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507
+db entry
+  subject: CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US
+  issuer:  CN=Microsoft RSA Devices Root CA 2021,O=Microsoft Corporation,C=US
+  serial:  330000001636bf36899f1575cc000000000016
+  valid: 2023-06-13 .. 2038-06-13  key: RSA-2048  CA: True  self-signed: False
+  spki-sha256: f0f6d23f74457473749a72d5aa55b9efe491dd0bc3068905b019940abe8b5cc3
+  cert-sha256: f6124e34125bee3fe6d79a574eaa7b91c0e7bd9d929c1a321178efd611dad901
+db entry
+  subject: CN=Microsoft Option ROM UEFI CA 2023,O=Microsoft Corporation,C=US
+  issuer:  CN=Microsoft RSA Devices Root CA 2021,O=Microsoft Corporation,C=US
+  serial:  3300000017b3ec4d8f01e27005000000000017
+  valid: 2023-10-26 .. 2038-10-26  key: RSA-2048  CA: True  self-signed: False
+  spki-sha256: 70b05022adf8de3061983894f3be9140205f84aaa49a860734337a45d9d93d4a
+  cert-sha256: e5be3e64c6e66a281457ecdece0d6d0787577aad2a3a0144262c10c14ba8d8f1
+authority db
+  subject: CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+  issuer:  CN=Microsoft Corporation Third Party Marketplace Root,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+  serial:  6108d3c4000000000004
+  valid: 2011-06-27 .. 2026-06-27  key: RSA-2048  CA: True  self-signed: False
+  spki-sha256: 2c627ccbb690409550ad6e2d46a03eb10aa6d62d272a5dc3c86a8863ae19b2bb
+  cert-sha256: 48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507
+authority MokListRT
+  subject: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US
+  issuer:  CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US
+  serial:  2239af04130c4444b3f377edbe1af786
+  valid: 2020-07-13 .. 2037-01-19  key: RSA-2048  CA: True  self-signed: True
+  spki-sha256: a4dd15ca4435f5d222d4e0aa149561b71aaa6ee5b09b810613914900508a176c
+  cert-sha256: a3b384810d48f1666d5df01c0684c5f5325b57ef5dee5223d9bf66aeefef332e
+
+# virt-fw-vars --print of the OVMF template used by the lab
+-rw-r--r-- 1 root root 561152 Nov 23 18:00 /usr/share/edk2/ovmf/OVMF_VARS_4M.secboot.qcow2
+KEK                 : blob: 4042 bytes
+db                  : blob: 7636 bytes
+dbx                 : blob: 21388 bytes

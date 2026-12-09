@@ -1,0 +1,11 @@
+image: localhost/tgos:dev2 (3976bb8e01d5); kernel 7.3.5-ogc3.1.fc45.x86_64
+System.map: 293612 symbols; vmlinux 81741996 bytes
+  quirks_force_identity_mapping      System.map: 0
+  amd_iommu_def_domain_type          System.map: 1
+  pdev_get_caps                      System.map: 0
+  pdev_pasid_supported               System.map: 0
+  iommu_init_device                  System.map: 2
+  amd_iommu_gt_ppr_supported         System.map: 1
+  string 'quirks_force_identity' anywhere in vmlinux (kallsyms names are compressed, so 0 here is not proof;
+  System.map lists every non-inlined static function): 0
+ffffffff82143910 t amd_iommu_def_domain_type

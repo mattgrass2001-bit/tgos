@@ -1,0 +1,42 @@
+[20:14:18Z] distro=almalinux repo=https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os package=shim-x64.x86_64
+[20:14:18Z] fresh directory: /srv/tgos-lab/keys-src/almalinux/shim-x64-20261202T201418Z-644997
+[20:14:18Z] trusted key file: /usr/share/distribution-gpg-keys/alma/RPM-GPG-KEY-AlmaLinux-8 (sha256=2cbe597b108cefbf571d8d430d238d0a7a6575eebf6c80649be5e10c323e7023)
+    fingerprint: 5E9B8F5617B5066CE92057C3488FCF7C3ABB34F8
+    uid: AlmaLinux <packager@almalinux.org>
+    fingerprint: E53CF5EF91CEB0AD1812ECB851D6647EC21AD6EA
+    fingerprint: BC5EDDCADF502C077F1582882AE81E8ACED7258B
+    uid: AlmaLinux OS 8 <packager@almalinux.org>
+[20:14:18Z] GET https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os/repodata/repomd.xml
+[20:14:18Z]     -> repomd.xml sha256=56e8c840205a26401092c4b619f700f9eb8c1af1e7588ee7e5fa04b2e54f2cda size=3895
+[20:14:18Z] GET https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os/repodata/repomd.xml.asc
+    gpgv: gpgv: Signature made Tue 01 Dec 2026 04:58:27 AM CST
+    gpgv: gpgv:                using RSA key BC5EDDCADF502C077F1582882AE81E8ACED7258B
+    gpgv: gpgv: Good signature from "AlmaLinux OS 8 <packager@almalinux.org>"
+[20:14:19Z] GET https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os/repodata/d6f9010bcc6228e07165e10339a15b842ee68b0e19955406766797101e628bd2-primary.xml.gz
+[20:14:19Z]     -> d6f9010bcc6228e07165e10339a15b842ee68b0e19955406766797101e628bd2-primary.xml.gz sha256=d6f9010bcc6228e07165e10339a15b842ee68b0e19955406766797101e628bd2 size=79298107
+[20:14:19Z]     sha256 OK for d6f9010bcc6228e07165e10339a15b842ee68b0e19955406766797101e628bd2-primary.xml.gz (d6f9010bcc6228e07165e10339a15b842ee68b0e19955406766797101e628bd2)
+    index: 0:15.8-4.el8_9.alma.1 x86_64 Packages/shim-x64-15.8-4.el8_9.alma.1.x86_64.rpm sha256 7f274577375b61be494a295b6c31c280bca6c95c2f7b8be7dd4f5e0f938241f6 490528
+    index: 0:15.8-4.el8_9.alma.2 x86_64 Packages/shim-x64-15.8-4.el8_9.alma.2.x86_64.rpm sha256 d509293e340467769de05f0dd1a1df9c5f6b29d6c44c82bd3eafb0b109cce520 491484
+    index: 0:16.1-2.el8.alma.1 x86_64 Packages/shim-x64-16.1-2.el8.alma.1.x86_64.rpm sha256 803e29ac821121a09a64b6e2624895f29d7b785ef94f92612e919a006eaf793c 595792
+[20:14:26Z] GET https://repo.almalinux.org/almalinux/8/BaseOS/x86_64/os/Packages/shim-x64-16.1-2.el8.alma.1.x86_64.rpm
+[20:14:26Z]     -> shim-x64-16.1-2.el8.alma.1.x86_64.rpm sha256=803e29ac821121a09a64b6e2624895f29d7b785ef94f92612e919a006eaf793c size=595792
+[20:14:26Z]     sha256 OK for shim-x64-16.1-2.el8.alma.1.x86_64.rpm (803e29ac821121a09a64b6e2624895f29d7b785ef94f92612e919a006eaf793c)
+warning: Certificate 488FCF7C3ABB34F8:
+  The certificate is expired: The primary key is not live, because Expired on 2024-01-12T11:33:34Z
+  Subkey 51D6647EC21AD6EA is expired: The certificate is not live, because The primary key is not live, because Expired on 2024-01-12T11:33:34Z
+  Certificate does not have any usable signing keys
+    rpmkeys: /srv/tgos-lab/keys-src/almalinux/shim-x64-20261202T201418Z-644997/shim-x64-16.1-2.el8.alma.1.x86_64.rpm:
+    rpmkeys:     Header OpenPGP V4 RSA/SHA256 signature, key fingerprint: bc5eddcadf502c077f1582882ae81e8aced7258b: OK
+    rpmkeys:     Header SHA256 digest: OK
+    rpmkeys:     Payload SHA256 digest: OK
+    rpmkeys:     Legacy OpenPGP V4 RSA/SHA256 signature, key fingerprint: bc5eddcadf502c077f1582882ae81e8aced7258b: OK
+[20:14:26Z] package: shim-x64 0:16.1-2.el8.alma.1 (x86_64) RPM signature OK
+    rpm: shim-x64-16.1-2.el8.alma.1.x86_64 buildtime=Thu 11 Jun 2026 06:56:04 AM CDT vendor=AlmaLinux packager=AlmaLinux Packaging Team <packager@almalinux.org> sourcerpm=shim-16.1-2.el8.alma.1.src.rpm
+[20:14:26Z] unpacked into /srv/tgos-lab/keys-src/almalinux/shim-x64-20261202T201418Z-644997/root:
+    ./boot/efi/EFI/almalinux/BOOTX64.CSV 122
+    ./boot/efi/EFI/almalinux/mmx64.efi 879560
+    ./boot/efi/EFI/almalinux/shimx64-almalinux.efi 1051968
+    ./boot/efi/EFI/almalinux/shimx64.efi 1049288
+    ./boot/efi/EFI/BOOT/BOOTX64.EFI 1049288
+    ./boot/efi/EFI/BOOT/fbx64.efi 120240
+RESULT_DIR=/srv/tgos-lab/keys-src/almalinux/shim-x64-20261202T201418Z-644997

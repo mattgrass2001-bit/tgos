@@ -1,0 +1,16 @@
+[Unit]
+Description=TGOS: generate the General (developer) mode GRUB entries for the current deployments
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Boot-time pass: makes /boot/grub2/custom.cfg match the deployments GRUB will offer (also creates the block on the
+# first boot after installation and repairs a missing or hand-edited one) and clears a one-shot General selection
+# GRUB itself could not clear (save_env failure).
+# Static unit: pulled in by /usr/lib/systemd/system/multi-user.target.wants/ (part of the immutable image).
+ConditionPathExists=/run/ostree-booted
+RequiresMountsFor=/boot /sysroot
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/tgos mode --boot-sync
+ExecStart=/usr/bin/tgos bootentries regenerate --quiet
+TimeoutStartSec=2min

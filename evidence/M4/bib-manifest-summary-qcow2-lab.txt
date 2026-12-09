@@ -1,0 +1,21 @@
+# osbuild manifest /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.0-x86_64-LAB.qcow2.osbuild-manifest.json (version 2)
+pipeline build: container-deploy selinux
+pipeline image: truncate sfdisk mkfs.fat mkfs.ext4 mkfs.btrfs btrfs.subvol mkdir mkdir selinux selinux bootc.install-to-filesystem systemd.unit.create systemd.unit.create systemd.unit.create systemd mkdir users copy chmod selinux selinux
+pipeline qcow2: qemu
+pipeline vmdk: qemu
+pipeline vpc: qemu
+pipeline ovf: copy ovf
+pipeline archive: tar
+pipeline gce: tar
+[image] org.osbuild.mkfs.btrfs: {"uuid": "cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f", "label": "root"}
+[image] org.osbuild.btrfs.subvol: {"subvolumes": [{"name": "/root"}]}
+[image] org.osbuild.bootc.install-to-filesystem: {"kernel-args": ["rw", "console=tty0", "console=ttyS0"], "target-imgref": "localhost/tgos:dev"}
+[qcow2] org.osbuild.qemu: {"filename": "disk.qcow2", "format": {"type": "qcow2", "compat": "1.1"}}
+[vmdk] org.osbuild.qemu: {"filename": "disk.vmdk", "format": {"type": "vmdk", "subformat": "streamOptimized"}}
+[vpc] org.osbuild.qemu: {"filename": "disk.vhd", "format": {"type": "vpc"}}
+source org.osbuild.containers-storage: 1 items
+source org.osbuild.inline: 2 items
+--- inline file (kickstart written to the ISO as /osbuild.ks):
+PasswordAuthentication no
+--- inline file (kickstart written to the ISO as /osbuild.ks):
+tgos ALL=(ALL) NOPASSWD: ALL

@@ -1,0 +1,15 @@
+## round 4c correction: residual tests on CURRENT (pass) vs pre-r4c snapshot src (fail - fix absent). Full suite: 1330 passed, 1 skipped.
+### CURRENT
+...............                                                          [100%]
+15 passed, 78 deselected in 0.78s
+
+### pre-r4c snapshot src
+tests/test_round4c.py:357: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_round4c.py::test_cover_bare_mmio_address_console_counts[earlycon=uart8250,0x10000000]
+FAILED tests/test_round4c.py::test_cover_bare_mmio_address_console_counts[console=uart8250,0x10000000]
+FAILED tests/test_round4c.py::test_cover_bare_mmio_address_console_counts[console=uart,0x10000000]
+FAILED tests/test_round4c.py::test_cover_bare_mmio_address_console_counts[earlycon=uart,0xfedc9000,115200]
+FAILED tests/test_round4c.py::test_cover_every_early_word_is_counted_judged_or_reviewed
+FAILED tests/test_round4c.py::test_cover_guard_flags_an_unreviewed_efi_element
+6 failed, 87 deselected in 0.45s

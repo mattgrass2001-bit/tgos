@@ -1,0 +1,49 @@
+# Why the earlier SELinux IOMMU-group lock design was dropped (static policy analysis, 2026-12-03T05:29:53Z)
+# Policy analysed: /srv/tgos-lab/build/selinux/tgos-policy.35 (Bazzite 45.20261125 targeted policy + the former tgos_iommu_lock CIL module, built 2026-12-02)
+# sha256 10c261925ab2204dd424fa068bf0c849e1ddfcc079b42d05ca2e511becdc53b6; base policy /srv/tgos-lab/build/selinux/bazzite-policy.35 sha256 a61169e3b7ddecf095835601ddb1f27b2efe614e5959a63e3e4c0a2a5506ca4a
+# Design: genfscon label tgos_iommu_group_t on /sys/kernel/iommu_groups, write only for unconfined domains while a
+# boolean is off, then secure_mode_policyload=1. Flaw: SELinux enforces nothing for PERMISSIVE domains, and root
+# (unconfined_t) may transition into any domain, so 'runcon -r system_r -t <permissive domain> sh -c "echo identity > ..."'
+# or systemd-run -p SELinuxContext=... sidesteps the lock. Replaced by the CAP_SYS_RAWIO bounding-set drop
+# (kernel capability check, independent of SELinux): evidence/M4/iommu-lock-experiment-fc45.txt
+
+## permissive domains in the policy
+
+Permissive Types: 31
+   bootupd_t
+   coreos_boot_mount_generator_t
+   coreos_bootloader_migrate_generator_t
+   coreos_installer_generator_t
+   coreos_liveiso_autologin_generator_t
+   coreos_sulogin_force_generator_t
+   dhcpc_hook_t
+   go_fdo_server_t
+   rhc_playbook_verifier_t
+   rhc_worker_playbook_t
+   systemd_clonesetup_generator_t
+   systemd_generic_generator_t
+   systemd_hibernate_resume_generator_t
+   systemd_hibernate_resume_t
+   systemd_imds_generator_t
+   systemd_import_generator_t
+   systemd_integritysetup_generator_t
+   systemd_nfs_generator_t
+   systemd_nm_initrd_generator_t
+   systemd_pcrextend_t
+   systemd_pcrlock_t
+   systemd_run_generator_t
+   systemd_ssh_issue_t
+   systemd_system_update_generator_t
+   systemd_tpm2_generator_t
+   systemd_veritysetup_generator_t
+   systemd_zram_generator_t
+   virtqemud_t
+   virtsecretd_t
+   virtstoraged_t
+   virtvboxd_t
+
+## unconfined_t may transition into every domain
+allow unconfined_t domain:process transition;
+
+## the former lock's only write rule (conditional) - irrelevant for permissive subjects
+allow unconfined_domain_type tgos_iommu_group_t:file { append write }; [ tgos_iommu_group_lock ]:False

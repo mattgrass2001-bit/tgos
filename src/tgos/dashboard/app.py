@@ -1,0 +1,805 @@
+"""GTK4 + libadwaita front end of the TGOS security dashboard. Runs UNPRIVILEGED.
+
+It renders tgos.dashboard.model.DashboardModel and nothing else: no status is computed here. Privileged work
+(re-measuring, attestation, boot-mode switch) is delegated to systemd units / pkexec (see actions.py).
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+gi.require_version("Graphene", "1.0")
+gi.require_version("Pango", "1.0")
+from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango  # noqa: E402
+
+from .. import __version__  # noqa: E402
+from . import actions as act  # noqa: E402
+from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
+                    fmt_age, look_again)
+from .sources import ATTEST_RUN, gather, read_root_json, tgos_command  # noqa: E402
+
+APP_ID = "org.tgos.Dashboard"
+# Own symbolic icons (src/tgos/dashboard/icons): identical on GNOME (Adwaita) and KDE (Breeze) icon themes.
+ICON_DIR = Path(__file__).resolve().parent / "icons"
+STATUS_ICON = {"pass": "tgos-status-pass-symbolic", "fail": "tgos-status-fail-symbolic", "warn": "tgos-status-warn-symbolic",
+               "unknown": "tgos-status-unknown-symbolic", "n/a": "tgos-status-na-symbolic"}
+STATUS_CSS = {"pass": "success", "fail": "error", "warn": "warning", "unknown": "dim-label", "n/a": "dim-label"}
+PAGES = (("overview", "Overview", "security-high-symbolic"), ("checks", "All checks", "view-list-symbolic"),
+         ("games", "Games", "input-gaming-symbolic"), ("attestation", "Attestation", "network-server-symbolic"))
+
+CSS = """
+.tgos-badge { border-radius: 999px; padding: 1px 8px; font-size: 0.78em; font-weight: 800; letter-spacing: 0.04em; }
+.tgos-basis-measured { background-color: rgba(53,132,228,0.18); color: #1a5fb4; }
+.tgos-basis-runtime { background-color: rgba(246,211,45,0.35); color: #7a5600; }
+.tgos-basis-tpm { background-color: rgba(145,65,172,0.18); color: #613583; }
+.tgos-basis-mixed { background-color: rgba(38,162,105,0.18); color: #1d6b48; }
+.tgos-basis-attester { background-color: rgba(230,97,0,0.18); color: #8f3b00; }
+.tgos-basis-mixed-attester { background-color: rgba(38,162,105,0.12); color: #8f3b00; border: 1px dashed #c64600; }
+.tgos-gating { background-color: rgba(28,113,216,0.12); color: #1c3f6e; border: 1px solid #1c71d8; }
+.tgos-basis-reference, .tgos-basis-other { background-color: rgba(119,118,123,0.20); color: #3d3846; }
+.tgos-prov { border-radius: 4px; padding: 0px 6px; font-size: 0.78em; font-weight: 800; border-width: 1px; border-style: solid; }
+.tgos-prov-local { border-color: #5e5c64; color: #3d3846; }
+.tgos-prov-verifier { border-color: #613583; color: #613583; background-color: rgba(145,65,172,0.08); }
+.tgos-virtual { background-color: #c64600; color: #ffffff; }
+.tgos-dev { background-color: #1c1c1c; color: #f6d32d; }
+.tgos-tile { padding: 12px 14px; }
+.tgos-tile-title { font-weight: 700; }
+.tgos-verdict { padding: 16px 18px; }
+.tgos-verdict-label { font-size: 1.6em; font-weight: 900; }
+.tgos-mono { font-family: monospace; font-size: 0.9em; }
+.tgos-section-note { font-size: 0.92em; }
+.tgos-dark .tgos-basis-measured { color: #99c1f1; }
+.tgos-dark .tgos-basis-runtime { color: #f8e45c; }
+.tgos-dark .tgos-basis-tpm { color: #dc8add; }
+.tgos-dark .tgos-basis-mixed { color: #8ff0a4; }
+.tgos-dark .tgos-basis-attester, .tgos-dark .tgos-basis-mixed-attester { color: #ffbe6f; }
+.tgos-dark .tgos-gating { color: #99c1f1; }
+.tgos-dark .tgos-basis-reference, .tgos-dark .tgos-basis-other { color: #deddda; }
+.tgos-dark .tgos-prov-local { border-color: #c0bfbc; color: #deddda; }
+.tgos-dark .tgos-prov-verifier { border-color: #dc8add; color: #dc8add; }
+"""
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# small widget helpers
+# ----------------------------------------------------------------------------------------------------------------
+def label(text: str, *classes: str, wrap: bool = True, xalign: float = 0.0, selectable: bool = False,
+          max_chars: int = 0) -> Gtk.Label:
+    lb = Gtk.Label(label=text or "")
+    if max_chars:
+        lb.set_max_width_chars(max_chars)
+    lb.set_wrap(wrap)
+    if wrap:
+        lb.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+    lb.set_xalign(xalign)
+    lb.set_selectable(selectable)
+    for c in classes:
+        if c:
+            lb.add_css_class(c)
+    return lb
+
+
+def status_icon(status: str, size: int = 16) -> Gtk.Image:
+    img = Gtk.Image.new_from_icon_name(STATUS_ICON.get(status, STATUS_ICON["unknown"]))
+    img.set_pixel_size(size)
+    img.add_css_class(STATUS_CSS.get(status, "dim-label"))
+    img.set_tooltip_text(STATUS_LABEL.get(status, status))
+    return img
+
+
+def status_word(status: str, text: str | None = None) -> Gtk.Label:
+    lb = label(text or STATUS_LABEL.get(status, status.upper()), STATUS_CSS.get(status, "dim-label"), "heading",
+               wrap=False)
+    return lb
+
+
+def basis_badge(kind: str, text: str, tooltip: str = "") -> Gtk.Label:
+    lb = label(text, "tgos-badge", f"tgos-basis-{kind}", wrap=False)
+    lb.set_valign(Gtk.Align.CENTER)
+    lb.set_tooltip_text(tooltip or "Basis of this result")
+    return lb
+
+
+def provenance_badge(prov: str) -> Gtk.Label:
+    short, title, text = PROVENANCE.get(prov, (prov.upper(), prov, ""))
+    lb = label(short, "tgos-prov", f"tgos-prov-{prov}", wrap=False)
+    lb.set_valign(Gtk.Align.CENTER)
+    lb.set_tooltip_text(f"{title}: {text}")
+    return lb
+
+
+def flag_badge(text: str, css: str, tooltip: str) -> Gtk.Label:
+    lb = label(text, "tgos-badge", css, wrap=False)
+    lb.set_valign(Gtk.Align.CENTER)
+    lb.set_tooltip_text(tooltip)
+    return lb
+
+
+def hbox(spacing: int = 6, *children) -> Gtk.Box:
+    b = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=spacing)
+    for c in children:
+        if c is not None:
+            b.append(c)
+    return b
+
+
+def vbox(spacing: int = 6, *children) -> Gtk.Box:
+    b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=spacing)
+    for c in children:
+        if c is not None:
+            b.append(c)
+    return b
+
+
+def card(*children, spacing: int = 6, css: str = "") -> Gtk.Box:
+    b = vbox(spacing, *children)
+    b.add_css_class("card")
+    if css:
+        b.add_css_class(css)
+    return b
+
+
+def action_row(title: str, subtitle: str = "", status: str | None = None) -> Adw.ActionRow:
+    row = Adw.ActionRow()
+    row.set_use_markup(False)          # check texts contain '<', '&' etc.
+    row.set_title(title)
+    if subtitle:
+        row.set_subtitle(subtitle)
+    row.set_subtitle_lines(0)
+    row.set_title_lines(0)
+    if hasattr(row, "set_subtitle_selectable"):
+        row.set_subtitle_selectable(True)
+    if status is not None:
+        row.add_prefix(status_icon(status, 20))
+    return row
+
+
+def group(title: str, description: str = "") -> Adw.PreferencesGroup:
+    g = Adw.PreferencesGroup()
+    g.set_title(GLib.markup_escape_text(title))
+    if description:
+        g.set_description(GLib.markup_escape_text(description))
+    return g
+
+
+def check_row(r: CheckRow) -> Adw.ActionRow:
+    sub = r.detail
+    if r.remediation and r.status != "pass":
+        sub += f"\nRemediation: {r.remediation}"
+    row = action_row(f"{r.id}  {r.title}", sub, r.status)
+    row.add_suffix(status_word(r.status))
+    row.add_suffix(basis_badge(r.basis_kind, r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
+    row.add_suffix(provenance_badge(r.provenance))
+    if r.eac_v2:   # D-009: the verdict's check list, as the view-model resolved it (Epic's list + K-6 + PM-2)
+        row.add_suffix(flag_badge("COUNTS IN VERDICT", "tgos-gating", GATING_TEXT))
+    return row
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# window
+# ----------------------------------------------------------------------------------------------------------------
+class DashboardWindow(Adw.ApplicationWindow):
+    def __init__(self, app: Adw.Application, args):
+        super().__init__(application=app, title="TGOS Security Dashboard")
+        self.args = args
+        self.model: DashboardModel | None = None
+        self.status_override: dict | None = None
+        self.busy = False
+        self.built_at: float | None = None
+        self.page_content: dict[str, Gtk.Widget] = {}
+        w, _, h = (args.size or "1280x900").partition("x")
+        self.set_default_size(int(w or 1280), int(h or 900))
+
+        self.toasts = Adw.ToastOverlay()
+        self.toolbar = Adw.ToolbarView()
+        self.toasts.set_child(self.toolbar)
+        self.set_content(self.toasts)
+
+        header = Adw.HeaderBar()
+        self.stack = Adw.ViewStack()
+        switcher = Adw.ViewSwitcher()
+        switcher.set_stack(self.stack)
+        switcher.set_policy(Adw.ViewSwitcherPolicy.WIDE)
+        header.set_title_widget(switcher)
+        self.refresh_btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
+        self.refresh_btn.set_tooltip_text("Re-measure this machine (runs the policy engine as root)")
+        self.refresh_btn.connect("clicked", lambda *_: self.on_refresh())
+        header.pack_start(self.refresh_btn)
+        self.spinner = Gtk.Spinner()
+        header.pack_start(self.spinner)
+        menu = Gio.Menu()
+        menu.append("Run attestation", "win.attest")
+        menu.append("Restart into Protected Gaming Mode", "win.mode-protected")
+        menu.append("Restart into General (developer) mode", "win.mode-general")
+        menu.append("About", "win.about")
+        mbtn = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu)
+        mbtn.set_tooltip_text("Actions")
+        header.pack_end(mbtn)
+        self.toolbar.add_top_bar(header)
+
+        self.virtual_banner = Adw.Banner()
+        self.stale_banner = Adw.Banner()
+        self.stale_banner.set_button_label("Refresh")
+        self.stale_banner.connect("button-clicked", lambda *_: self.on_refresh())
+        self.toolbar.add_top_bar(self.virtual_banner)
+        self.toolbar.add_top_bar(self.stale_banner)
+
+        self.pages: dict[str, Gtk.ScrolledWindow] = {}
+        for name, title, icon in PAGES:
+            sw = Gtk.ScrolledWindow()
+            sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            self.pages[name] = sw
+            self.stack.add_titled_with_icon(sw, name, title, icon)
+        self.toolbar.set_content(self.stack)
+        bottom = Adw.ViewSwitcherBar()
+        bottom.set_stack(self.stack)
+        self.toolbar.add_bottom_bar(bottom)
+
+        for name, cb in (("attest", self.on_attest), ("mode-protected", lambda: self.on_mode("protected")),
+                         ("mode-general", lambda: self.on_mode("general")), ("about", self.on_about)):
+            a = Gio.SimpleAction.new(name, None)
+            a.connect("activate", lambda _a, _p, cb=cb: cb())
+            self.add_action(a)
+
+        sm = Adw.StyleManager.get_default()
+        if args.dark:
+            sm.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+        sm.connect("notify::dark", lambda *_: self._apply_dark())
+        self._apply_dark()
+        self.reload()
+        self.connect("notify::is-active", lambda *_: self.on_return())
+
+    # ---- data ---------------------------------------------------------------------------------------------------
+    def _apply_dark(self):
+        if Adw.StyleManager.get_default().get_dark():
+            self.add_css_class("tgos-dark")
+        else:
+            self.remove_css_class("tgos-dark")
+
+    def reload(self, status_override: dict | None = None):
+        if status_override is not None:
+            self.status_override = status_override
+        a = self.args
+        inp = gather(a.status_file, a.games, a.attestation_file, a.attestation_conf,
+                     status_override=self.status_override if not a.status_file else None,
+                     env_run_dir=getattr(a, "testing_env_run_dir", False))
+        if a.now is not None:
+            inp.now = a.now
+        self.model = build_model(inp)
+        self.built_at = time.time()
+        self.render()
+
+    def auto_refresh_wanted(self) -> bool:
+        """Measure again without being asked? Only this machine's own snapshot, if it is missing or stale and the service is there."""
+        a, m = self.args, self.model
+        return (not a.status_file and not getattr(a, "testing_env_run_dir", False) and not a.no_auto_refresh and m is not None
+                and (m.source.kind == "none" or m.source.stale) and act.unit_installed(act.STATUS_UNIT))
+
+    def on_return(self):
+        """Somebody came back to this window: show the current state, not the one of the time when it was opened. Not behind an open question
+        ('Restart into ...?'): the measurement would end the busy state while the confirmed restart still waits for the password."""
+        dialog = self.get_visible_dialog() if hasattr(self, "get_visible_dialog") else None
+        if (self.args.screenshot or self.args.now is not None or dialog is not None
+                or not look_again(self.is_active(), self.busy, self.built_at, time.time())):
+            return
+        self.reload()
+        if self.auto_refresh_wanted():
+            self.on_refresh(interactive=False)
+
+    def action_state(self, aid: str):
+        for x in (self.model.actions if self.model else []):
+            if x.id == aid:
+                return x
+        return None
+
+    # ---- rendering --------------------------------------------------------------------------------------------
+    def render(self):
+        m = self.model
+        self.virtual_banner.set_title(GLib.markup_escape_text(m.platform.banner))
+        self.virtual_banner.set_revealed(bool(m.platform.is_virtual))
+        stale = m.source.stale or m.source.kind == "none"
+        self.stale_banner.set_title(GLib.markup_escape_text(
+            m.source.stale_reason if m.source.stale else "No platform status yet: measure this machine with Refresh."))
+        self.stale_banner.set_revealed(stale and m.source.kind != "file")
+        for aid, name in (("attest", "attest"), ("mode_protected", "mode-protected"), ("mode_general", "mode-general")):
+            st = self.action_state(aid)
+            self.lookup_action(name).set_enabled(bool(st and st.enabled) and not self.busy)
+        self.refresh_btn.set_sensitive(not self.busy)
+        builders = {"overview": self.build_overview, "checks": self.build_checks, "games": self.build_games,
+                    "attestation": self.build_attestation}
+        for name, builder in builders.items():
+            content = vbox(18)
+            content.set_margin_top(18)
+            content.set_margin_bottom(24)
+            content.set_margin_start(12)
+            content.set_margin_end(12)
+            builder(content)
+            clamp = Adw.Clamp()
+            clamp.set_maximum_size(1160)
+            clamp.set_tightening_threshold(900)
+            clamp.set_child(content)
+            self.pages[name].set_child(clamp)
+            self.page_content[name] = clamp
+        self.refresh_btn.grab_focus()
+
+    def build_overview(self, box: Gtk.Box):
+        m = self.model
+        for n in m.notices:
+            st = {"error": "fail", "warning": "warn"}.get(n.level, "unknown")
+            box.append(card(hbox(10, status_icon(st, 20), label(n.text)), css="tgos-tile"))
+        v = m.verdict
+        head = hbox(10, status_icon(v.status, 32),
+                    vbox(2, label("Easy Anti-Cheat Linux v2 platform requirements", "tgos-tile-title"),
+                         label(v.label, "tgos-verdict-label", STATUS_CSS.get(v.status, ""))))
+        head.append(Gtk.Box(hexpand=True))
+        head.append(provenance_badge("local"))
+        if v.virtual:
+            head.append(flag_badge("VIRTUAL MACHINE", "tgos-virtual", m.platform.banner))
+        parts = [head]
+        if v.failing:
+            parts.append(label("Failing: " + "; ".join(f"{f['id']} {f['title']}" for f in v.failing), "error"))
+        if v.unknown or v.not_evaluated:
+            parts.append(label("Not determined: " + ", ".join(v.unknown + v.not_evaluated), "warning"))
+        parts.append(label(v.scope, "dim-label", "tgos-section-note"))
+        if v.note:
+            parts.append(label(v.note, "dim-label", "tgos-section-note"))
+        s = m.source
+        src = f"Source: {s.label}"
+        if s.generated_at_text:
+            src += f" - measured {s.generated_at_text}" + (f" ({fmt_age(s.age_seconds)} ago)" if s.age_seconds is not None else "")
+        if s.path:
+            src += f" - {s.path}"
+        if s.host:
+            src += " - " + ", ".join(f"{k}: {val}" for k, val in s.host.items() if k != "boot_id")
+        parts.append(label(src, "dim-label", "tgos-section-note"))
+        box.append(card(*parts, spacing=8, css="tgos-verdict"))
+
+        # boot mode
+        md = m.mode
+        mode_head = hbox(10, status_icon(md.status, 24),
+                         vbox(2, label("Current boot mode", "tgos-tile-title"), label(md.label, "title-3")))
+        mode_head.append(Gtk.Box(hexpand=True))
+        mode_head.append(basis_badge("measured", "MEASURED", BASIS["measured"][2]))
+        mode_head.append(provenance_badge("local"))
+        btns = hbox(8)
+        reasons = []
+        for target in ("protected", "general"):
+            st = self.action_state(f"mode_{target}")
+            b = Gtk.Button(label=st.label if st else target)
+            b.set_sensitive(bool(st and st.enabled) and not self.busy)
+            b.set_tooltip_text(st.reason if st else "")
+            if target == "protected" and st and st.enabled:
+                b.add_css_class("suggested-action")
+            b.connect("clicked", lambda _b, t=target: self.on_mode(t))
+            btns.append(b)
+            if st and not st.enabled and st.reason not in reasons:
+                reasons.append(st.reason)
+        if reasons:
+            btns.append(label(" ".join(reasons), "dim-label", "tgos-section-note"))
+        box.append(card(mode_head, label(f"{md.source_check}: {md.detail}", "tgos-mono"),
+                        label(md.explanation, "dim-label", "tgos-section-note"), btns, spacing=8, css="tgos-tile"))
+
+        # tiles
+        fb = Gtk.FlowBox()
+        fb.set_selection_mode(Gtk.SelectionMode.NONE)
+        fb.set_homogeneous(True)
+        fb.set_max_children_per_line(4)
+        fb.set_min_children_per_line(1)
+        fb.set_column_spacing(12)
+        fb.set_row_spacing(12)
+        for t in m.summary:
+            title = hbox(6, status_icon(t.status, 18), label(t.title, "tgos-tile-title", max_chars=22))
+            badges = hbox(4)
+            for b in t.bases:
+                badges.append(basis_badge(b.kind, b.label, b.tooltip))
+            badges.append(provenance_badge(t.provenance))
+            if t.virtual:
+                badges.append(flag_badge("VIRTUAL", "tgos-virtual", "Result describes virtual hardware"))
+            c = card(title, status_word(t.status, t.status_label), label(t.text, max_chars=26), badges, spacing=6,
+                     css="tgos-tile")
+            c.set_tooltip_text(t.detail or t.text)
+            fb.append(c)
+        box.append(fb)
+
+        # problems
+        g = group("Failed and warning checks", "Every check that did not pass, with the remediation reported by the policy engine.")
+        if not m.problems:
+            g.add(action_row("No failed or warning checks", "" if m.groups else "No status data.", "pass" if m.groups else "unknown"))
+        for r in m.problems:
+            row = check_row(r)
+            if r.status != "pass" and not r.remediation:
+                row.set_subtitle(r.detail + "\nRemediation: none needed (informational).")
+            g.add(row)
+        box.append(g)
+        self.add_legend(box)
+
+    def add_legend(self, box: Gtk.Box):
+        lg = self.model.legend
+        g = group("How to read the badges", "Basis = where a result comes from. Provenance = who evaluated it.")
+        for b in lg["basis"]:
+            row = action_row(b["label"], b["text"])
+            row.add_prefix(basis_badge(b["kind"], b["label"]))
+            g.add(row)
+        for p in lg["provenance"]:
+            row = action_row(p["title"], p["text"])
+            row.add_prefix(provenance_badge(p["kind"]))
+            g.add(row)
+        gt = lg.get("gating")
+        if gt:
+            row = action_row(gt["label"].title(), f"{gt['text']} Checks: {', '.join(gt['checks'])}.")
+            row.add_prefix(flag_badge(gt["label"], "tgos-gating", gt["text"]))
+            g.add(row)
+        box.append(g)
+
+    def build_checks(self, box: Gtk.Box):
+        m = self.model
+        if not m.groups:
+            box.append(card(label("No status data. Use Refresh to measure this machine."), css="tgos-tile"))
+        box.append(label("Local verification by the TGOS policy engine (tgos status). Each row shows its status, "
+                         "basis and provenance.", "dim-label"))
+        for gr in m.groups:
+            g = group(gr.title, f"Group status: {STATUS_LABEL[gr.status]}")
+            for r in gr.rows:
+                g.add(check_row(r))
+            box.append(g)
+        self.add_legend(box)
+
+    def build_games(self, box: Gtk.Box):
+        gv = self.model.games
+        title = "Platform readiness is not game availability"
+        intro = card(hbox(10, status_icon("unknown", 22), label(title, "title-4")),
+                     label(gv.disclaimer.replace(title + ". ", "", 1)),
+                     label("Each game shows two separate facts: (1) whether THIS machine satisfies the platform "
+                           "requirement profile, measured locally (and, if available, attested); (2) the publisher-"
+                           "authorization / review status from the TGOS compatibility list.", "dim-label"),
+                     spacing=8, css="tgos-tile")
+        box.append(intro)
+        if not gv.available:
+            box.append(card(hbox(10, status_icon("unknown", 20), label(gv.message)), css="tgos-tile"))
+            return
+        box.append(label(gv.message, "dim-label"))
+        for p in gv.problems:
+            box.append(label(f"Game list problem: {p}", "warning"))
+        pub_status = {"verified": "pass", "platform": "warn", "pending": "warn", "blocked": "fail", "untested": "unknown",
+                      "unknown": "unknown"}
+        for gm in gv.items:
+            ac = ", ".join(gm.anti_cheat_names) or "no anti-cheat listed"
+            g = group(gm.title, f"{gm.publisher} - anti-cheat: {ac}")
+            pr = action_row("Platform readiness on this machine", gm.platform.label, gm.platform.status)
+            pr.add_suffix(provenance_badge("local"))
+            if gm.virtual_platform and gm.platform.state in ("satisfied", "not_satisfied", "not_evaluated"):
+                pr.add_suffix(flag_badge("VIRTUAL MACHINE", "tgos-virtual", self.model.platform.banner))
+            g.add(pr)
+            if gm.attested is not None:
+                ar = action_row("Platform readiness (remote attestation)", gm.attested.label, gm.attested.status)
+                ar.add_suffix(provenance_badge("verifier"))
+                g.add(ar)
+            pub = action_row("Publisher authorization / review status", gm.publisher_status_label,
+                             pub_status.get(gm.publisher_status_kind, "unknown"))
+            pub.add_suffix(label(gm.publisher_status, "dim-label", "tgos-mono", wrap=False))
+            g.add(pub)
+            if gm.blocker:
+                g.add(action_row("Blocker", gm.blocker))
+            if not gm.profile:
+                prof = "none"
+            elif gm.profile_title and gm.profile_title != gm.profile:
+                prof = f"{gm.profile_title} ({gm.profile})"
+            else:
+                prof = gm.profile
+            req = ", ".join(gm.platform.required)
+            g.add(action_row("Requirement profile", prof + (f": {req}" if req else "")))
+            meta = f"Last reviewed {gm.last_reviewed}" + (("; sources: " + " ".join(gm.sources)) if gm.sources else "")
+            g.add(action_row("Review", meta))
+            box.append(g)
+
+    def build_attestation(self, box: Gtk.Box):
+        m = self.model
+        a = m.attestation
+        head = hbox(10, status_icon(a.status, 32),
+                    vbox(2, label("Last remote attestation", "tgos-tile-title"), label(a.headline, "title-3", STATUS_CSS.get(a.status, ""))))
+        head.append(Gtk.Box(hexpand=True))
+        head.append(provenance_badge("verifier"))
+        if a.verifier_mode:
+            head.append(flag_badge(a.verifier_mode.upper(), "tgos-dev", "Verifier mode reported in the signed result"))
+        if a.tpm_virtual:
+            head.append(flag_badge("VIRTUAL TPM", "tgos-virtual", a.tpm_label))
+        parts = [head]
+        st = self.action_state("attest")
+        btn = Gtk.Button(label="Run attestation")
+        btn.set_sensitive(bool(st and st.enabled) and not self.busy)
+        btn.set_tooltip_text(st.reason if st else "")
+        btn.connect("clicked", lambda *_: self.on_attest())
+        parts.append(hbox(10, btn, label(st.reason if st else "", "dim-label")))
+        box.append(card(*parts, spacing=8, css="tgos-verdict"))
+
+        if a.present:
+            g = group("Result")
+            # PASS only when the PINNED verifier key verified the signature (model.signature_status; review verifier-4)
+            g.add(action_row("Signature", f"{a.signature_text}. {a.key_text}"
+                             + (f" Key fingerprint (SHA-256): {a.key_fingerprint}" if a.key_fingerprint else ""),
+                             a.signature_status))
+            if a.usable:
+                g.add(action_row("Verifier", f"{a.verifier_name} {a.verifier_version} - mode {a.verifier_mode}"))
+                g.add(action_row("TPM trust", a.tpm_label, "warn" if a.tpm_virtual else ("pass" if a.tpm_trust == "physical" else "unknown")))
+                g.add(action_row("EAC Linux v2 verdict (verifier)", a.state_label + (f" - failing {', '.join(a.failing)}" if a.failing else ""),
+                                 a.status))
+                g.add(action_row("Issued", a.issued_at_text or "unknown"))
+                # PROTO-2: a result is current only within its signed lifetime; none = never current
+                g.add(action_row("Signed lifetime", a.lifetime_text, a.lifetime_status))
+                g.add(action_row("Describes the current boot?", a.freshness_text,
+                                 {True: "pass", False: "warn", None: "unknown"}[a.same_boot]))
+                if a.virtualization_text:   # L1: WARN/FAIL VIRT-1 = virtual; UNKNOWN = the attester's unbound claim
+                    g.add(action_row("Virtualization (attested result)", a.virtualization_text,
+                                     "warn" if a.platform_virtual else "unknown"))
+                g.add(action_row("Attested boot mode", a.boot_mode + ("" if a.mode_matches is not False else " (differs from the current boot)"),
+                                 {True: "pass", False: "warn", None: "unknown"}[a.mode_matches]))
+                g.add(action_row("Attested platform", a.platform_text))
+                for n in a.notes:
+                    g.add(action_row("Note", n, "warn"))
+            if a.path:
+                g.add(action_row("Result file", a.path))
+            box.append(g)
+            if a.disclaimer:
+                box.append(card(label("Verifier disclaimer (verbatim from the signed result)", "tgos-tile-title"),
+                                label(a.disclaimer), spacing=6, css="tgos-tile"))
+        if a.last_run:
+            lr = a.last_run
+            txt = ("completed: " + str(lr.get("state"))) if lr.get("ok") else ("FAILED: " + str(lr.get("error")))
+            g = group("Last attestation run (tgos-attest.service)")
+            g.add(action_row(f"Verifier {lr.get('verifier_url')}", txt, "pass" if lr.get("ok") else "fail"))
+            box.append(g)
+        if a.usable and a.checks:
+            desc = "From the TPM-signed quote and event log; the verifier signed these results."
+            if a.same_boot is False or a.mode_matches is False:
+                desc = (f"These results describe the ATTESTED boot ({a.boot_mode}, issued {a.issued_at_text}), "
+                        "not the current boot. " + desc)
+            elif not a.current:
+                desc = f"NOT CURRENT ({a.lifetime_text}): shown as history. " + desc
+            g = group("Checks evaluated by the verifier", desc)
+            for r in a.checks:
+                g.add(check_row(r))
+            box.append(g)
+
+    # ---- actions ----------------------------------------------------------------------------------------------
+    def set_busy(self, busy: bool):
+        self.busy = busy
+        if busy:
+            self.spinner.start()
+        else:
+            self.spinner.stop()
+        if self.model:
+            self.render()
+
+    def toast(self, text: str):
+        t = Adw.Toast.new(GLib.markup_escape_text(text))
+        t.set_timeout(8)
+        self.toasts.add_toast(t)
+
+    def alert(self, heading: str, body: str):
+        if hasattr(Adw, "AlertDialog"):
+            d = Adw.AlertDialog.new(heading, body)
+            d.add_response("ok", "OK")
+            d.present(self)
+        else:
+            d = Adw.MessageDialog.new(self, heading, body)
+            d.add_response("ok", "OK")
+            d.present()
+
+    def run_command(self, argv: list[str], done):
+        print(f"[dashboard] running: {' '.join(argv)}", file=sys.stderr, flush=True)
+        try:
+            launcher = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
+            if argv[:1] == ["pkexec"]:     # it refuses to run for somebody whose login shell is not in /etc/shells, e.g. Homebrew's zsh (review ENV-1)
+                launcher.setenv("SHELL", "/usr/bin/bash", True)
+            proc = launcher.spawnv(argv)
+        except GLib.Error as exc:
+            done(act.CommandResult(argv, None, "", "", exc.message))
+            return
+
+        def finished(p, res):
+            try:
+                _ok, out, err = p.communicate_utf8_finish(res)
+            except GLib.Error as exc:
+                done(act.CommandResult(argv, None, "", "", exc.message))
+                return
+            rc = p.get_exit_status() if p.get_if_exited() else None
+            print(f"[dashboard] exit {rc}: {' '.join(argv)}", file=sys.stderr, flush=True)
+            done(act.CommandResult(argv, rc, out or "", err or ""))
+
+        proc.communicate_utf8_async(None, None, finished)
+
+    def on_refresh(self, interactive: bool = True, then=None):
+        if self.busy:
+            return
+        if self.args.status_file:
+            self.reload()
+            self.toast("Status file reloaded.")
+            if then:
+                GLib.timeout_add(500, then)
+            return
+        units = act.unit_installed(act.STATUS_UNIT)
+        argv = act.refresh_command(tgos_command(), units, interactive)
+        self.set_busy(True)
+
+        def done(res):
+            out = act.interpret_refresh(res)
+            self.set_busy(False)
+            print(f"[dashboard] refresh: {'ok' if out.ok else 'failed'}: {out.message}", file=sys.stderr, flush=True)
+            if out.ok:
+                self.reload(out.status)
+                self.toast(out.message)
+            elif interactive:
+                self.alert("Refresh failed", out.message)
+            if then:
+                GLib.timeout_add(800, then)
+        self.run_command(argv, done)
+
+    def on_attest(self):
+        st = self.action_state("attest")
+        if self.busy or not st or not st.enabled:
+            return
+        argv = list(st.command)          # model: systemctl start tgos-attest.service, or the pkexec fallback
+        if not argv:
+            self.alert("Attestation not configured", st.reason)
+            return
+        self.set_busy(True)
+
+        def done(res):
+            record, _, _ = read_root_json(ATTEST_RUN)    # only a root-written run record (PROTO-3)
+            out = act.interpret_attest(res, record)
+            self.set_busy(False)
+            self.reload()
+            if out.ok:
+                self.toast(out.message)
+            else:
+                self.alert("Attestation failed", out.message)
+        self.run_command(argv, done)
+
+    def on_mode(self, target: str):
+        st = self.action_state(f"mode_{target}")
+        if self.busy or not st or not st.enabled:
+            return
+        name = "Protected Gaming Mode" if target == "protected" else "General (developer) mode"
+        body = "The computer restarts immediately. Save your work first.\n\n"
+        if target == "general":
+            body += ("The next boot uses the General (developer) entry ONCE: no protected kernel parameters, so games "
+                     "that require the protected platform will not run. Later boots return to Protected Gaming Mode.")
+        else:
+            body += ("Any pending one-shot selection is cleared and the default entry, Protected Gaming Mode, boots. "
+                     "After the restart the dashboard shows the mode that was actually measured.")
+
+        def respond(_d, response):
+            if response == "restart":
+                self._run_mode(target)
+        if hasattr(Adw, "AlertDialog"):
+            d = Adw.AlertDialog.new(f"Restart into {name}?", body)
+            d.add_response("cancel", "Cancel")
+            d.add_response("restart", "Restart now")
+            d.set_response_appearance("restart", Adw.ResponseAppearance.DESTRUCTIVE)
+            d.set_default_response("cancel")
+            d.set_close_response("cancel")
+            d.connect("response", respond)
+            d.present(self)
+        else:
+            d = Adw.MessageDialog.new(self, f"Restart into {name}?", body)
+            d.add_response("cancel", "Cancel")
+            d.add_response("restart", "Restart now")
+            d.set_response_appearance("restart", Adw.ResponseAppearance.DESTRUCTIVE)
+            d.connect("response", respond)
+            d.present()
+
+    def _run_mode(self, target: str):
+        argv = act.mode_command(tgos_command(), target, act.mode_helper())
+        self.set_busy(True)
+
+        def done(res):
+            out = act.interpret_mode(target, res)
+            self.set_busy(False)
+            if out.ok:
+                self.toast(out.message)
+            else:
+                self.alert("Boot mode not changed", out.message)
+        self.run_command(argv, done)
+
+    def on_about(self):
+        text = (f"TGOS Security Dashboard {__version__}\n\nShows the platform-integrity state measured by the TGOS "
+                "policy engine (run as root) and the last remote attestation. Local verification and the TGOS "
+                "development verifier are not anti-cheat vendor decisions.")
+        self.alert("About", text)
+
+    # ---- screenshots (headless evidence) ----------------------------------------------------------------------
+    def capture(self, widget: Gtk.Widget, path: Path) -> bool:
+        w, h = widget.get_width(), widget.get_height()
+        if w <= 0 or h <= 0:
+            return False
+        paintable = Gtk.WidgetPaintable.new(widget)
+        snap = Gtk.Snapshot()
+        bg = Gdk.RGBA()
+        bg.parse("#222226" if Adw.StyleManager.get_default().get_dark() else "#fafafb")
+        rect = Graphene.Rect().init(0, 0, w, h)
+        snap.append_color(bg, rect)
+        paintable.snapshot(snap, w, h)
+        node = snap.to_node()
+        if node is None:
+            return False
+        texture = self.get_renderer().render_texture(node, rect)
+        texture.save_to_png(str(path))
+        return True
+
+
+class DashboardApp(Adw.Application):
+    def __init__(self, args):
+        flags = Gio.ApplicationFlags.NON_UNIQUE if args.screenshot else getattr(
+            Gio.ApplicationFlags, "DEFAULT_FLAGS", Gio.ApplicationFlags.FLAGS_NONE)
+        super().__init__(application_id=APP_ID, flags=flags)
+        self.args = args
+        self.win: DashboardWindow | None = None
+        self.connect("activate", self.on_activate)
+
+    def on_activate(self, _app):
+        if self.win is None:
+            provider = Gtk.CssProvider()
+            if hasattr(provider, "load_from_string"):
+                provider.load_from_string(CSS)
+            else:
+                provider.load_from_data(CSS.encode())
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
+                                                      Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(str(ICON_DIR))
+            self.win = DashboardWindow(self, self.args)
+        self.win.present()
+        self.win.on_return()                   # started a second time: this window may be old
+        then = self.take_screenshots if self.args.screenshot else None
+        auto = self.win.auto_refresh_wanted()
+        if self.args.refresh or (auto and not self.args.screenshot):
+            # Non-interactive: succeeds only where polkit allows it without a password (active local session).
+            GLib.timeout_add(300, self.auto_refresh, then)
+        elif then:
+            GLib.timeout_add(1500, then)
+
+    def auto_refresh(self, then=None):
+        self.win.on_refresh(interactive=False, then=then)
+        return False
+        return False
+
+    def take_screenshots(self):
+        out = Path(self.args.screenshot)
+        out.mkdir(parents=True, exist_ok=True)
+        pages = [p for p in self.args.pages.split(",") if p]
+        report = {"pages": {}, "size": [self.win.get_width(), self.win.get_height()], "gtk": f"{Gtk.get_major_version()}.{Gtk.get_minor_version()}.{Gtk.get_micro_version()}",
+                  "adw": f"{Adw.get_major_version()}.{Adw.get_minor_version()}.{Adw.get_micro_version()}",
+                  "renderer": type(self.win.get_renderer()).__name__, "display": type(Gdk.Display.get_default()).__name__}
+
+        def step(i: int):
+            if i >= len(pages):
+                (out / "screenshots.json").write_text(json.dumps(report, indent=2))
+                print(json.dumps(report), flush=True)
+                self.quit()
+                return False
+            name = pages[i]
+            self.win.stack.set_visible_child_name(name)
+
+            def shoot():
+                win_ok = self.win.capture(self.win, out / f"{name}-window.png")
+                full_ok = self.win.capture(self.win.page_content[name], out / f"{name}-full.png")
+                report["pages"][name] = {"window": win_ok, "full": full_ok,
+                                         "full_size": [self.win.page_content[name].get_width(),
+                                                       self.win.page_content[name].get_height()]}
+                GLib.idle_add(step, i + 1)
+                return False
+            GLib.timeout_add(900, shoot)
+            return False
+        step(0)
+        return False
+
+
+def run(args) -> int:
+    app = DashboardApp(args)
+    return app.run([sys.argv[0]])

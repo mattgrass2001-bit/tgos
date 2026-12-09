@@ -1,0 +1,46 @@
+[lab 17:52:26] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+[lab 17:52:26] created VM fix4b-bp-imaclosure at /srv/tgos-lab/vms/fix4b-bp-imaclosure (ssh port 2226)
+[lab 17:52:26] started fix4b-bp-imaclosure (pid 11422; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+[lab 17:52:50] ssh is up after ~9s
+tpm2-tools-5.8-1.fc45.x86_64
+7.2.11-300.fc45.x86_64
+== built-in crypto / lib-crypto / key initcalls of the guest kernel (modules.builtin path -> System.map initcall)
+63 names: aes_mod_init aesni_init af_alg_init algif_aead_init algif_hash_init algif_skcipher_init bpf_crypto_skcipher_init chacha_mod_init crc32c_mod_init cryptd_init crypto842_mod_init crypto_aes_mod_init crypto_algapi_init crypto_authenc_esn_module_init crypto_authenc_module_init crypto_blake2b_mod_init crypto_cbc_module_init crypto_ccm_module_init crypto_cmac_module_init crypto_ctr_module_init crypto_cts_module_init crypto_ecb_module_init crypto_gcm_module_init crypto_kdf108_init crypto_kfunc_init crypto_md5_mod_init cryptomgr_init crypto_null_mod_init crypto_sha1_mod_init crypto_sha256_mod_init crypto_sha3_mod_init crypto_sha512_mod_init deflate_mod_init dh_init drbg_init ecdh_init ecdsa_init gf128hash_mod_init hmac_module_init hwrng_modinit init_encrypted init_trusted jent_mod_init libaescfb_init libaesgcm_init lrw_module_init lz4_mod_init lzo_mod_init lzorle_mod_init mldsa_init mldsa_mod_init poly1305_mod_init rng_init rsa_init seqiv_module_init sha1_mod_init sha256_mod_init sha3_mod_init sha512_mod_init virtio_rng_driver_init x509_key_init xts_module_init xxhash_mod_init 
+[lab 17:52:53] fix4b-bp-imaclosure stopped
+[lab 17:52:53] started fix4b-bp-imaclosure (pid 11572; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+[lab 17:53:10] ssh is up after ~6s
+
+== control: initcall_blacklist=
+    10: 0xC68FC0E13CB912211C3CE916F43FB3EE00EB807E1D6F48F2EC404A7E6BC04A4B
+[    0.009371] ACPI: Reserving TPM2 table memory at [mem 0x7bf68000-0x7bf6804b]
+[    0.009360] ACPI: TPM2 0x000000007BF68000 00004C (v04 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] efi: ACPI=0x7bf71000 ACPI 2.0=0x7bf71014 SMBIOS=0x7bda6000 OvmfDebugLog=0x7bdbf000 TPMFinalLog=0x7bfda000 MEMATTR=0x795a2018 MOKvar=0x7
+[    0.731766] ima: Allocated hash algorithm: sha256
+[    2.105569] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +
+[    4.787091] systemd[1]: systemd-pcrextend.socket - TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-os
+IMA list: 5682 bytes
+
+== single: initcall_blacklist=crypto_sha1_mod_init
+    10: 0x0000000000000000000000000000000000000000000000000000000000000000
+[    0.009398] ACPI: Reserving TPM2 table memory at [mem 0x7bf68000-0x7bf6804b]
+[    0.009387] ACPI: TPM2 0x000000007BF68000 00004C (v04 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] efi: ACPI=0x7bf71000 ACPI 2.0=0x7bf71014 SMBIOS=0x7bda6000 OvmfDebugLog=0x7bdbf000 TPMFinalLog=0x7bfda000 MEMATTR=0x795a2018 MOKvar=0x7
+[    0.745051] ima: Allocated hash algorithm: sha256
+[    0.749372] ima: Can not allocate sha1 (reason: -2)
+[    2.105391] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +
+bash: line 1: /sys/kernel/security/ima/binary_runtime_measurements: No such file or directory
+IMA list: absent bytes
+
+== single: initcall_blacklist=drbg_init
+    10: 0x18228032464A60822B62507F53B3CB8B253391DE3C4FFF728E9E5C4C5C37791C
+[    0.010523] ACPI: Reserving TPM2 table memory at [mem 0x7bf68000-0x7bf6804b]
+[    0.010512] ACPI: TPM2 0x000000007BF68000 00004C (v04 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] efi: ACPI=0x7bf71000 ACPI 2.0=0x7bf71014 SMBIOS=0x7bda6000 OvmfDebugLog=0x7bdbf000 TPMFinalLog=0x7bfda000 MEMATTR=0x795a2018 MOKvar=0x7
+[    0.833554] ima: Allocated hash algorithm: sha256
+[    2.232613] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +
+[    4.957013] systemd[1]: systemd-pcrextend.socket - TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-os
+IMA list: 5682 bytes
+
+== single: initcall_blacklist=cryptomgr_init

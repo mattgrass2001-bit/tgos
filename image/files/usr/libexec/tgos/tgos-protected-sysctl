@@ -1,0 +1,205 @@
+#!/usr/bin/python3 -I
+"""TGOS Protected Gaming Mode: the MEASURED sysctl.* kernel parameters win over sysctl.d.
+
+The kernel applies every `sysctl.<name>=<value>` of the (TPM-measured) command line before init runs
+(fs/proc/proc_sysctl.c process_sysctl_arg). systemd-sysctl then applies the sysctl.d directories, which may set the
+same keys again: Fedora's yama-ptrace-enable package (installed by Bazzite) ships /usr/lib/sysctl.d/
+10-default-yama-scope.conf with kernel.yama.ptrace_scope = 0, silently lowering the measured ptrace_scope=1 (found in
+M5 on tgos-dev). In Protected Gaming Mode the measured value is what a verifier was told, so on protected boots
+(tgos.mode=protected on the command line: the same rule as the unit's ConditionKernelCommandLine= and as
+tgos-protected-hardening) this unit
+
+1. re-applies every sysctl.* parameter of /proc/cmdline in command-line order (the last occurrence wins, as in the
+   kernel), after systemd-sysctl, and records what it restored;
+2. writes the values now in force to /run/sysctl.d/99-tgos-protected.conf (round 4, IMG-2). Every later application
+   of the sysctl.d directories then restores the measured values instead of lowering them again: `systemctl restart
+   systemd-sysctl` (Bazzite's `ujust reisub enable|disable` runs it), `sysctl --system`, tuned's reapply_sysctl.
+   systemd-sysctl and procps order the files of all sysctl.d directories by file name, and a later assignment wins;
+   99-tgos-protected.conf sorts after every file the TGOS images ship (the last of them, /etc/sysctl.d/99-sysctl.conf,
+   is empty). Every line carries sysctl.d's '-' prefix, so a value that can no longer be set (a ptrace_scope raised
+   to 3 is locked) is logged and skipped instead of failing systemd-sysctl.service. An administrator's file that
+   sorts later, or /etc/sysctl.conf under `sysctl --system` (procps applies it last), still wins: that is drift after
+   boot, which `tgos status` reports. /run is per boot, so a General mode boot never sees this file;
+3. runs again whenever systemd-sysctl.service is restarted (PartOf= in the unit), repeating 1 and 2.
+
+Only keys that appear on the measured command line are touched; General mode is left alone. Parameters without a
+value, or with an empty one, are skipped: the kernel ignores them too (process_sysctl_arg returns -EINVAL). A target
+is used only if it resolves below /proc/sys and belongs to the procfs mounted there (round 4, IMG-3): the kernel looks
+a name up as sys/<name> in its own internal proc mount, so a name whose path would leave /proc/sys (an absolute
+remainder such as `sysctl..run.x`: Path("/proc/sys") / "/run/x" is /run/x) or a file of another file system mounted
+below /proc/sys (fs/binfmt_misc) is something the kernel never wrote. Such words are refused and reported as errors,
+never read or written. Values are compared word by word (the kernel prints multi-value sysctls tab-separated).
+
+Result: journal + /run/tgos/protected-sysctl.json (schema tgos-protected-sysctl/1): "boot_id" (the boot that wrote
+the file, /proc/sys/kernel/random/boot_id; /run is per boot, so a reader compares it with its own), "applied"
+[{sysctl, measured, before, after}], "errors" (every occurrence not in force; with "error" when it could not be read,
+written or was refused), "sysctl_d" {path, written, keys, error} and "result" (ok | error | not-protected). The file
+records what this unit did when it last ran. It is not proof that the values are still in force: `tgos status`
+compares the running values with the measured command line itself (PM-2, K-9).
+"""
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/tgos/src")
+
+from tgos.policy import cmdline as kcmd  # noqa: E402
+
+PROC_SYS = Path("/proc/sys")
+OUT = Path("/run/tgos/protected-sysctl.json")
+DROPIN = Path("/run/sysctl.d/99-tgos-protected.conf")
+BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
+# A key that sysctl.d(5) reads exactly as written: no leading '-' (ignore-failure prefix), '#' or ';' (comment), no
+# glob character (systemd-sysctl expands '*', '?', '['), no blank and no '='.
+_DROPIN_KEY = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.:@+,-]*")
+
+
+def log(prio: int, msg: str) -> None:
+    print(f"<{prio}>{msg}", flush=True)
+
+
+def same_value(a: str, b: str) -> bool:
+    return a.split() == b.split()
+
+
+def in_force(item: dict) -> bool:
+    return "error" not in item and same_value(item.get("after", ""), item["measured"])
+
+
+def protected_boot(cmd) -> bool:
+    return "protected" in cmd.all("tgos.mode")
+
+
+def read_boot_id(path: Path = BOOT_ID) -> str | None:
+    try:
+        return path.read_text().strip() or None
+    except OSError:
+        return None
+
+
+def target_for(path: str, proc_sys: Path = PROC_SYS) -> tuple[Path | None, str]:
+    """(file, "") if sysctl_path() output `path` names a file of the procfs below `proc_sys`; (None, reason) if the
+    target must not be used. A target that does not exist is returned as it is (reading it then reports that)."""
+    f = proc_sys / path
+    try:
+        root = proc_sys.resolve(strict=True)
+        resolved = f.resolve()
+    except (OSError, RuntimeError) as exc:
+        return None, f"cannot resolve {f}: {exc}"
+    if resolved == root or not resolved.is_relative_to(root):
+        return None, (f"refused: the target resolves to {resolved}, outside {root} (the kernel looks sysctl names up "
+                      "below its own /proc/sys only)")
+    try:
+        if resolved.stat().st_dev != root.stat().st_dev:
+            return None, (f"refused: {resolved} belongs to another file system mounted below {root}, not to the "
+                          "procfs sysctl tree (the kernel's own proc mount does not have it)")
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        return None, f"cannot stat {resolved}: {exc}"
+    return resolved, ""
+
+
+def apply(cmd, proc_sys: Path = PROC_SYS) -> list[dict]:
+    """Re-apply the measured sysctl.* parameters of `cmd` (a KernelCmdline), one item per occurrence in command-line
+    order: {sysctl, measured, before, after}, or {sysctl, measured, error} when it could not be applied."""
+    items = []
+    for key, value in cmd.params:
+        path = kcmd.sysctl_path(key)
+        if path is None:
+            continue
+        if not value:
+            log(5, f"measured {key}{'' if value is None else '='}: no value - ignored, as the kernel ignores it")
+            continue
+        item = {"sysctl": path.replace("/", "."), "measured": value}
+        items.append(item)
+        f, why = target_for(path, proc_sys)
+        if f is None:
+            item["error"] = why
+            log(3, f"measured {key}={value}: {why}")
+            continue
+        try:
+            before = f.read_text().strip()
+            if not same_value(before, value):
+                f.write_text(value + "\n")
+            after = f.read_text().strip()
+        except OSError as exc:
+            item["error"] = str(exc)
+            log(3, f"could not apply measured {item['sysctl']}={value}: {exc}")
+            continue
+        item.update(before=before, after=after)
+        if not same_value(before, value):
+            restored = same_value(after, value)
+            log(4 if restored else 3,
+                f"{item['sysctl']}: runtime value {before} (set after boot, e.g. by sysctl.d) "
+                f"{'restored to' if restored else 'could NOT be restored to'} the measured {value}")
+    return items
+
+
+def dropin_entries(items: list[dict]) -> list[tuple[str, str]]:
+    """(key, value) lines for the sysctl.d drop-in: per key the LAST measured occurrence (the kernel's rule), only if
+    it is in force and its key can be written into sysctl.d syntax unchanged."""
+    last: dict[str, dict] = {}
+    for item in items:
+        last.pop(item["sysctl"], None)
+        last[item["sysctl"]] = item
+    return [(k, " ".join(i["measured"].split())) for k, i in last.items()
+            if in_force(i) and _DROPIN_KEY.fullmatch(k) and i["measured"].split()]
+
+
+def write_dropin(entries: list[tuple[str, str]], dropin: Path = DROPIN) -> dict:
+    info = {"path": str(dropin), "written": False, "keys": [k for k, _ in entries], "error": None}
+    text = ("# Written by tgos-protected-sysctl.service on a Protected Gaming Mode boot (/run: this boot only).\n"
+            "# The measured sysctl.* kernel parameters of this boot. This file sorts after the distribution's sysctl.d\n"
+            "# files, so systemd-sysctl, `sysctl --system` and tuned re-apply these values instead of lowering them.\n"
+            "# '-': a value that can no longer be set is logged and skipped instead of failing systemd-sysctl.\n"
+            + "".join(f"-{k} = {v}\n" for k, v in entries))
+    try:
+        dropin.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+        tmp = dropin.with_name("." + dropin.name + ".tmp")     # not *.conf: never read by sysctl.d readers
+        tmp.write_text(text)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, dropin)
+        info["written"] = True
+    except OSError as exc:
+        info["error"] = str(exc)
+    return info
+
+
+def main(cmdline_path: Path = Path("/proc/cmdline"), proc_sys: Path = PROC_SYS, out: Path = OUT,
+         dropin: Path = DROPIN, boot_id_path: Path = BOOT_ID) -> int:
+    cmd = kcmd.parse(cmdline_path.read_bytes())
+    doc = {"schema": "tgos-protected-sysctl/1", "time": int(time.time()), "boot_id": read_boot_id(boot_id_path),
+           "applied": [], "errors": [], "sysctl_d": None, "result": "ok"}
+    if not protected_boot(cmd):
+        log(5, "not a Protected Gaming Mode boot (no tgos.mode=protected): nothing to do")
+        doc["result"] = "not-protected"
+    else:
+        items = apply(cmd, proc_sys)
+        doc["applied"] = [i for i in items if "error" not in i]
+        doc["errors"] = [i for i in items if not in_force(i)]
+        doc["sysctl_d"] = write_dropin(dropin_entries(items), dropin)
+        if not doc["sysctl_d"]["written"]:
+            log(3, f"could not write {dropin}: {doc['sysctl_d']['error']} (a later systemd-sysctl run would apply the "
+                   "distribution's values again)")
+        doc["result"] = "ok" if not doc["errors"] and doc["sysctl_d"]["written"] else "error"
+        log(6 if doc["result"] == "ok" else 3,
+            f"measured sysctl parameters in force: {sum(1 for i in items if in_force(i))} of {len(items)} "
+            f"({', '.join(i['sysctl'] + '=' + i.get('after', '?') for i in items)}); {dropin}: "
+            f"{'written' if doc['sysctl_d']['written'] else 'NOT written'} ({len(doc['sysctl_d']['keys'])} keys)")
+    try:
+        out.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+        tmp = out.with_suffix(".tmp")
+        tmp.write_text(json.dumps(doc, indent=2))
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, out)
+    except OSError as exc:
+        log(4, f"could not write {out}: {exc}")
+    return 1 if doc["result"] == "error" else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

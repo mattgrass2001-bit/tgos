@@ -1,0 +1,400 @@
+[  OK  ] Reached target veritysetup.target - Local Verity Protected Volumes.
+[  OK  ] Listening on dm-event.socket - Device-mapper event daemon FIFOs.
+[  OK  ] Listening on lvm2-lvmpolld.socket - LVM2 poll daemon socket.
+[  OK  ] Listening on systemd-ask-password.… User Interactively for a Password.
+[  OK  ] Listening on systemd-coredump.socket - Process Core Dump Socket.
+[  OK  ] Listening on systemd-creds.socket - Credential Encryption/Decryption.
+[  OK  ] Listening on systemd-cryptenroll.s…cryption Enrollment Service Socket.
+[  OK  ] Listening on systemd-factory-reset.socket - Factory Reset Management.
+[  OK  ] Listening on systemd-hostnamed.socket - Hostname Service Socket.
+systemd[1]: Created slice system-kmsconvt.slice - Slice /system/kmsconvt.
+systemd[1]: Created slice system-serial\x2dgetty.slice - Slice /system/serial-getty.
+systemd[1]: Created slice system-sshd\x2dkeygen.slice - Slice /system/sshd-keygen.
+systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+systemd[1]: Created slice user.slice - User and Session Slice.
+systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch skipped, unmet condition check ConditionPathExists=!/run/plymouth/pid
+systemd[1]: Started systemd-ask-password-wall.path - Forward Password Requests to Wall Directory Watch.
+systemd[1]: Set up automount proc-sys-fs-binfmt_misc.automount - Arbitrary Executable File Formats File System Automount Point.
+systemd[1]: Expecting device dev-disk-by\x2duuid-25E7\x2d97E8.device - /dev/disk/by-uuid/25E7-97E8...
+systemd[1]: Expecting device dev-disk-by\x2duuid-5c90dc18\x2d1fae\x2d4ba9\x2daa3b\x2d7e4a59d02895.device - /dev/disk/by-uuid/5c90dc18-1fae-4ba9-aa3b-7e4a59d02895...
+systemd[1]: Expecting device dev-ttyS0.device - /dev/ttyS0...
+systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+systemd[1]: Reached target clonesetup.target - Local dm-clone Devices.
+systemd[1]: Reached target imports.target - Image Downloads.
+systemd[1]: Stopped target initrd-switch-root.target - Switch Root.
+systemd[1]: Stopped target initrd-fs.target - Initrd File Systems.
+systemd[1]: Stopped target initrd-root-fs.target - Initrd Root File System.
+systemd[1]: Reached target integritysetup.target - Local Integrity Protected Volumes.
+systemd[1]: Reached target slices.target - Slice Units.
+systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+systemd[1]: Listening on dm-event.socket - Device-mapper event daemon FIFOs.
+systemd[1]: Listening on lvm2-lvmpolld.socket - LVM2 poll daemon socket.
+systemd[1]: Listening on systemd-ask-password.socket - Query the User Interactively for a Password.
+systemd[1]: Listening on systemd-coredump.socket - Process Core Dump Socket.
+systemd[1]: Listening on systemd-creds.socket - Credential Encryption/Decryption.
+systemd[1]: Listening on systemd-cryptenroll.socket - Disk Encryption Enrollment Service Socket.
+systemd[1]: Listening on systemd-factory-reset.socket - Factory Reset Management.
+systemd[1]: Listening on systemd-hostnamed.socket - Hostname Service Socket.
+[  OK  ] Listening on systemd-journald-audit.socket - Journal Audit Socket.
+systemd[1]: Listening on systemd-journald-audit.socket - Journal Audit Socket.
+systemd[1]: Listening on systemd-mountfsd.socket - DDI File System Mounter Socket.
+[  OK  ] Listening on systemd-mountfsd.socket - DDI File System Mounter Socket.
+[  OK  ] Listening on systemd-mute-console.…nsole Output Muting Service Socket.
+[  OK  ] Listening on systemd-nsresourced.s… Namespace Resource Manager Socket.
+[  OK  ] Listening on systemd-oomd.socket -… Out-Of-Memory (OOM) Killer Socket.
+systemd[1]: Listening on systemd-mute-console.socket - Console Output Muting Service Socket.
+systemd[1]: Listening on systemd-nsresourced.socket - Namespace Resource Manager Socket.
+systemd[1]: Listening on systemd-oomd.socket - Userspace Out-Of-Memory (OOM) Killer Socket.
+systemd[1]: systemd-pcrextend.socket - TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-os
+systemd[1]: systemd-pcrlock.socket - Make TPM PCR Policy skipped, unmet condition check ConditionSecurity=measured-uki
+[  OK  ] Listening on systemd-repart.socket…Disk Repartitioning Service Socket.
+systemd[1]: Listening on systemd-repart.socket - Disk Repartitioning Service Socket.
+[  OK  ] Listening on systemd-report-basic.…Report System Basic Metrics Socket.
+systemd[1]: Listening on systemd-report-basic.socket - Report System Basic Metrics Socket.
+systemd[1]: Listening on systemd-report-cgroup.socket - CGroup Report Varlink Socket.
+[  OK  ] Listening on systemd-report-cgroup…ket - CGroup Report Varlink Socket.
+[  OK  ] Listening on systemd-report-files.…cket - Report Files Metrics Socket.
+systemd[1]: Listening on systemd-report-files.socket - Report Files Metrics Socket.
+systemd[1]: systemd-report-sign-tsm.socket - Report Signing Socket (configfs-tsm) skipped, unmet condition check ConditionSecurity=cvm
+[  OK  ] Listening on systemd-report.socket - System Report Socket.
+[  OK  ] Listening on systemd-resolved-moni…t - Resolve Monitor Varlink Socket.
+[  OK  ] Listening on systemd-resolved-varl…t - Resolve Service Varlink Socket.
+systemd[1]: Listening on systemd-report.socket - System Report Socket.
+systemd[1]: Listening on systemd-resolved-monitor.socket - Resolve Monitor Varlink Socket.
+systemd[1]: Listening on systemd-resolved-varlink.socket - Resolve Service Varlink Socket.
+systemd[1]: Listening on systemd-storage-block.socket - Simple Block Device Backed Storage Provider.
+[  OK  ] Listening on systemd-storage-block…ock Device Backed Storage Provider.
+[  OK  ] Listening on systemd-sysinstall.socket - System Install Tool.
+systemd[1]: Listening on systemd-sysinstall.socket - System Install Tool.
+systemd[1]: systemd-sysupdate-notify-pcrlock.socket - Recompute TPM PCR Policy on Completed System Update skipped, unmet condition check ConditionSecurity=measured-uki
+[  OK  ] Listening on systemd-sysupdate.socket - System Updates.
+systemd[1]: Listening on systemd-sysupdate.socket - System Updates.
+[  OK  ] Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[  OK  ] Listening on systemd-userdbd.socket - User Database Manager Socket.
+systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+systemd[1]: Listening on systemd-userdbd.socket - User Database Manager Socket.
+         Mounting dev-hugepages.mount - Huge Pages File System...
+systemd[1]: Mounting dev-hugepages.mount - Huge Pages File System...
+systemd[1]: dev-hugepages1G.mount - 1GB Huge Pages File System skipped, unmet condition check ConditionKernelCommandLine=hugepagesz=1G
+         Mounting dev-mqueue.mount - POSIX Message Queue File System...
+systemd[1]: Mounting dev-mqueue.mount - POSIX Message Queue File System...
+systemd[1]: Mounting sys-kernel-debug.mount - Kernel Debug File System...
+         Mounting sys-kernel-debug.mount - Kernel Debug File System...
+         Mounting sys-kernel-tracing.mount - Kernel Trace File System...
+systemd[1]: Mounting sys-kernel-tracing.mount - Kernel Trace File System...
+systemd[1]: auth-rpcgss-module.service - Kernel Module supporting RPCSEC_GSS skipped, unmet condition check ConditionPathExists=/etc/krb5.keytab
+systemd[1]: fips-crypto-policy-overlay.service - Bind-mount FIPS crypto-policy in FIPS mode skipped, unmet condition check ConditionKernelCommandLine=fips=1
+         Starting kmod-static-nodes.service…eate List of Static Device Nodes...
+systemd[1]: Starting kmod-static-nodes.service - Create List of Static Device Nodes...
+systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+         Mounting sys-fs-fuse-connections.mount - FUSE Control File System...
+systemd[1]: Mounting sys-fs-fuse-connections.mount - FUSE Control File System...
+systemd[1]: ostree-prepare-root.service: Deactivated successfully.
+systemd[1]: Stopped ostree-prepare-root.service - OSTree Prepare OS/.
+systemd[1]: plymouth-switch-root.service: Deactivated successfully.
+systemd[1]: Stopped plymouth-switch-root.service - Plymouth switch root service.
+systemd[1]: systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+systemd[1]: systemd-fsck-root.service: Deactivated successfully.
+systemd[1]: Stopped systemd-fsck-root.service - File System Check on Root Device.
+systemd[1]: systemd-hibernate-clear.service - Clear Stale Hibernate Storage Info skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/HibernateLocation-8cf2644b-4b0b-428f-9387-6d876050dc67
+[  OK  ] Stopped ostree-prepare-root.service - OSTree Prepare OS/.
+[  OK  ] Stopped plymouth-switch-root.service - Plymouth switch root service.
+[  OK  ] Stopped systemd-fsck-root.service - File System Check on Root Device.
+systemd[1]: systemd-hwdb-update.service - Rebuild Hardware Database skipped, unmet condition check ConditionNeedsUpdate=/etc
+         Starting systemd-journald.service - Journal Service...
+systemd[1]: Starting systemd-journald.service - Journal Service...
+         Starting systemd-modules-load.service - Load Kernel Modules...
+systemd[1]: Starting systemd-modules-load.service - Load Kernel Modules...
+         Starting systemd-network-generator…k Units from Kernel Command Line...
+[  OK  ] Reached target cryptsetup.target - Local Encrypted Volumes.
+systemd[1]: Starting systemd-network-generator.service - Generate Network Units from Kernel Command Line...
+systemd[1]: systemd-pcrmachine.service - TPM PCR Machine ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+systemd[1]: systemd-pcrosseparator.service - TPM PCR OS Separator skipped, unmet condition check ConditionSecurity=measured-os
+systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+systemd[1]: systemd-pcrnvdone.service - TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+systemd[1]: Reached target cryptsetup.target - Local Encrypted Volumes.
+systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+         Starting systemd-udev-load-credent…Load udev Rules from Credentials...
+systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+         Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+systemd[1]: tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+systemd[1]: Starting lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling...
+         Starting lvm2-monitor.service - Mo…ing dmeventd or progress polling...
+[  OK  ] Mounted dev-hugepages.mount - Huge Pages File System.
+[  OK  ] Mounted dev-mqueue.mount - POSIX Message Queue File System.
+[  OK  ] Mounted sys-kernel-debug.mount - Kernel Debug File System.
+[  OK  ] Mounted sys-kernel-tracing.mount - Kernel Trace File System.
+[  OK  ] Finished kmod-static-nodes.service…Create List of Static Device Nodes.
+[  OK  ] Mounted sys-fs-fuse-connections.mount - FUSE Control File System.
+[  OK  ] Finished systemd-udev-load-credent…- Load udev Rules from Credentials.
+systemd[1]: Mounted dev-hugepages.mount - Huge Pages File System.
+         Starting systemd-tmpfiles-setup-de… Device Nodes in /dev gracefully...
+systemd[1]: Mounted dev-mqueue.mount - POSIX Message Queue File System.
+systemd[1]: Mounted sys-kernel-debug.mount - Kernel Debug File System.
+systemd[1]: Mounted sys-kernel-tracing.mount - Kernel Trace File System.
+systemd[1]: Finished kmod-static-nodes.service - Create List of Static Device Nodes.
+systemd[1]: Mounted sys-fs-fuse-connections.mount - FUSE Control File System.
+systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+systemd[1]: Starting systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully...
+systemd-journald[632]: Collecting audit messages is enabled.
+[  OK  ] Started systemd-journald.service - Journal Service.
+systemd[1]: Started systemd-journald.service - Journal Service.
+audit: type=1130 audit(1796723665.234:7): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-journald comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+system76: Model does not utilize this driver
+audit: type=1130 audit(1796723665.252:8): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-network-generator comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  OK  ] Finished systemd-network-generator…ork Units from Kernel Command Line.
+[  OK  ] Finished lvm2-monitor.service - Mo…using dmeventd or progress polling.
+audit: type=1130 audit(1796723665.257:9): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=lvm2-monitor comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+nct6687: active fan config=default (unlisted board), 8 fan channels, MSI fan brute force disabled, fan mask=0x1ff, temp mask=0x7f, board "unknown"
+scsi host6: vhba
+[  OK  ] Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+audit: type=1130 audit(1796723665.268:10): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  OK  ] Finished systemd-modules-load.service - Load Kernel Modules.
+         Starting systemd-sysctl.service - Apply Kernel Variables...
+[  OK  ] Finished systemd-tmpfiles-setup-de…ic Device Nodes in /dev gracefully.
+kauditd_printk_skb: 1 callbacks suppressed
+audit: type=1130 audit(1796723665.302:12): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-tmpfiles-setup-dev-early comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+         Starting bootc-sysusers-shadow-syn…/gshadow before systemd-sysusers...
+[  OK  ] Finished systemd-sysctl.service - Apply Kernel Variables.
+audit: type=1130 audit(1796723665.310:13): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-sysctl comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  OK  ] Finished bootc-sysusers-shadow-syn…tc/gshadow before systemd-sysusers.
+audit: type=1130 audit(1796723665.324:14): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=bootc-sysusers-shadow-sync comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+         Starting systemd-journalctl-metric… - Journal Metrics Report Socket...
+         Starting systemd-journalctl.socket - Journal Log Access Socket...
+         Starting systemd-resolved.service - Network Name Resolution...
+audit: type=1334 audit(1796723665.335:15): prog-id=48 op=LOAD
+         Starting systemd-tmpfiles-setup-de…eate Static Device Nodes in /dev...
+[  OK  ] Listening on systemd-journalctl-me…et - Journal Metrics Report Socket.
+[  OK  ] Listening on systemd-journalctl.socket - Journal Log Access Socket.
+         Starting modprobe@tun.service - Load Kernel Module tun...
+         Starting systemd-userdbd.service - User Database Manager...
+audit: type=1334 audit(1796723665.341:16): prog-id=49 op=LOAD
+audit: type=1334 audit(1796723665.341:17): prog-id=50 op=LOAD
+audit: type=1334 audit(1796723665.341:18): prog-id=51 op=LOAD
+[  OK  ] Finished systemd-tmpfiles-setup-de…Create Static Device Nodes in /dev.
+audit: type=1130 audit(1796723665.344:19): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-tmpfiles-setup-dev comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  OK  ] Reached target local-fs-pre.target…Preparation for Local File Systems.
+audit: type=1334 audit(1796723665.349:20): prog-id=23 op=UNLOAD
+audit: type=1334 audit(1796723665.349:21): prog-id=22 op=UNLOAD
+tun: Universal TUN/TAP device driver, 1.6
+         Starting systemd-udevd.service - R…ager for Device Events and Files...
+[  OK  ] Finished modprobe@tun.service - Load Kernel Module tun.
+         Starting systemd-nsresourced.service - Namespace Resource Manager...
+[  OK  ] Started systemd-userdbd.service - User Database Manager.
+[  OK  ] Started systemd-udevd.service - Ru…anager for Device Events and Files.
+[  OK  ] Found device dev-zram0.device - /dev/zram0.
+         Starting systemd-zram-setup@zram0.…vice - Create swap on /dev/zram0...
+zram0: detected capacity change from 0 to 3921920
+[  OK  ] Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+         Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[  OK  ] Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+Adding 1960956k swap on /dev/zram0.  Priority:100 extents:1 across:1960956k SSDsc
+[  OK  ] Reached target swap.target - Swaps.
+         Starting systemd-oomd.service - Us…space Out-Of-Memory (OOM) Killer...
+         Expecting device dev-tpm0.device - /dev/tpm0...
+lpc_ich 0000:00:1f.0: I/O space for GPIO uninitialized
+[  OK  ] Found device dev-tpm0.device - /dev/tpm0.
+[  OK  ] Reached target tpm2.target - Trusted Platform Module.
+i801_smbus 0000:00:1f.3: enabling device (0000 -> 0001)
+i801_smbus 0000:00:1f.3: Enabling SMBus device
+i801_smbus 0000:00:1f.3: SMBus using PCI interrupt
+i2c i2c-0: Memory type 0x07 not supported yet, not instantiating SPD
+input: PC Speaker as /devices/platform/pcspkr/input/input5
+parport_pc 00:02: reported by Plug and Play ACPI
+parport0: PC-style at 0x378, irq 7 [PCSPP,TRISTATE]
+[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.
+         Stopping systemd-vconsole-setup.service - Virtual Console Setup...
+         Starting systemd-vconsole-setup.service - Virtual Console Setup...
+iTCO_wdt iTCO_wdt.1.auto: Found a ICH9 TCO device (Version=2, TCOBASE=0x0660)
+iTCO_wdt iTCO_wdt.1.auto: initialized. heartbeat=30 sec (nowayout=0)
+RAPL PMU: API unit is 2^-32 Joules, 0 fixed counters, 10737418240 ms ovfl timer
+[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.
+virtio_net virtio1 enp0s2: renamed from eth0
+         Starting systemd-vconsole-setup.service - Virtual Console Setup...
+ppdev: user-space parallel port driver
+[  OK  ] Finished systemd-vconsole-setup.service - Virtual Console Setup.
+[  OK  ] Started systemd-nsresourced.service - Namespace Resource Manager.
+[  OK  ] Started systemd-oomd.service - Userspace Out-Of-Memory (OOM) Killer.
+[  OK  ] Started systemd-resolved.service - Network Name Resolution.
+[  OK  ] Reached target nss-lookup.target - Host and Network Name Lookups.
+         Mounting boot.mount - /boot...
+         Mounting tmp.mount - Temporary Directory /tmp...
+         Mounting var.mount - /var...
+[  OK  ] Mounted tmp.mount - Temporary Directory /tmp.
+[  OK  ] Mounted var.mount - /var.
+[  OK  ] Listening on systemd-report-sign-p…igning Socket (Local Software Key).
+[  OK  ] Listening on systemd-storage-fs.so…ile System Backed Storage Provider.
+[  OK  ] Reached target machines.target - Virtual Machines and Containers.
+[  OK  ] Listening on systemd-importd.socke…Disk Image Download Service Socket.
+         Starting ostree-remount.service - OSTree Remount OS/ Bind Mounts...
+EXT4-fs (vda3): mounted filesystem 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ro with ordered data mode. Quota mode: none.
+[  OK  ] Mounted boot.mount - /boot.
+[  OK  ] Finished ostree-remount.service - OSTree Remount OS/ Bind Mounts.
+         Mounting boot-efi.mount - /boot/efi...
+         Starting systemd-journal-flush.ser…sh Journal to Persistent Storage...
+         Starting systemd-random-seed.service - Load/Save OS Random Seed...
+[  OK  ] Mounted boot-efi.mount - /boot/efi.
+[  OK  ] Reached target local-fs.target - Local File Systems.
+systemd-journald[632]: Received client request to flush runtime journal.
+[  OK  ] Listening on systemd-bootctl.socke…Boot Loader Control Service Socket.
+[  OK  ] Listening on systemd-sysext.socket… System Extension Image Management.
+[  OK  ] Listening on systemd-sysupdate-not…to-Link on Completed System Update.
+[  OK  ] Listening on systemd-sysupdate-not…Refresh on Completed System Update.
+         Starting bootc-update-ca-trust.ser…erate CA certificate trust store...
+         Starting bootc-update-crypto-polic…o-policies backend configuration...
+         Starting plymouth-read-write.servi…ymouth To Write Out Runtime Data...
+         Starting systemd-binfmt.service - Set Up Additional Binary Formats...
+         Starting systemd-userdb-load-crede…r/group Records from Credentials...
+[  OK  ] Finished systemd-random-seed.service - Load/Save OS Random Seed.
+         Mounting proc-sys-fs-binfmt_misc.m…cutable File Formats File System...
+[  OK  ] Finished plymouth-read-write.servi…Plymouth To Write Out Runtime Data.
+[  OK  ] Finished systemd-userdb-load-crede…ser/group Records from Credentials.
+[  OK  ] Mounted proc-sys-fs-binfmt_misc.mo…xecutable File Formats File System.
+[  OK  ] Finished systemd-binfmt.service - Set Up Additional Binary Formats.
+[  OK  ] Finished systemd-journal-flush.ser…lush Journal to Persistent Storage.
+         Starting systemd-tmpfiles-setup.se…ate System Files and Directories...
+         Starting tgos-bootentries-finalize…r staged-deployment finalization...
+[  OK  ] Finished tgos-bootentries-finalize…ter staged-deployment finalization.
+[  OK  ] Finished bootc-update-crypto-polic…pto-policies backend configuration.
+[  OK  ] Finished systemd-tmpfiles-setup.se…reate System Files and Directories.
+         Starting auditd.service - Security Audit Logging Service...
+[  OK  ] Started auditd.service - Security Audit Logging Service.
+         Starting audit-rules.service - Load Audit Rules...
+         Starting systemd-update-utmp.servi…ord System Boot/Shutdown in UTMP...
+[  OK  ] Finished systemd-update-utmp.servi…ecord System Boot/Shutdown in UTMP.
+[  OK  ] Finished audit-rules.service - Load Audit Rules.
+         Mounting var-lib-nfs-rpc_pipefs.mount - RPC Pipe File System...
+RPC: Registered named UNIX socket transport module.
+RPC: Registered udp transport module.
+RPC: Registered tcp transport module.
+RPC: Registered tcp-with-tls transport module.
+RPC: Registered tcp NFSv4.1 backchannel transport module.
+[  OK  ] Mounted var-lib-nfs-rpc_pipefs.mount - RPC Pipe File System.
+[  OK  ] Reached target rpc_pipefs.target.
+[  OK  ] Finished bootc-update-ca-trust.ser…enerate CA certificate trust store.
+[  OK  ] Reached target sysinit.target - System Initialization.
+[  OK  ] Started bootc-status-updated.path - Monitor bootc for status changes.
+[  OK  ] Started cups.path - CUPS Scheduler.
+[  OK  ] Started lvm-devices-import.path - …es-import to create system.devices.
+[  OK  ] Started fstrim.timer - Discard unused filesystem blocks once a week.
+[  OK  ] Started logrotate.timer - Daily rotation of log files.
+[  OK  ] Started raid-check.timer - Weekly RAID setup health check.
+[  OK  ] Started rpm-ostree-countme.timer - Weekly rpm-ostree Count Me timer.
+[  OK  ] Started systemd-tmpfiles-clean.tim…y Cleanup of Temporary Directories.
+[  OK  ] Started unbound-anchor.timer - dai…f the root trust anchor for DNSSEC.
+[  OK  ] Reached target bootc-status-update… - Bootc status trigger state sync.
+[  OK  ] Reached target paths.target - Path Units.
+[  OK  ] Listening on avahi-daemon.socket -…DNS/DNS-SD Stack Activation Socket.
+[  OK  ] Listening on cups.socket - CUPS Scheduler.
+[  OK  ] Listening on dbus.socket - D-Bus System Message Bus Socket.
+         Starting pcscd.socket - PC/SC Smart Card Daemon Activation Socket...
+[  OK  ] Listening on sshd-unix-local.socke…temd-ssh-generator, AF_UNIX Local).
+[  OK  ] Listening on sssd-kcm.socket - SSS…ros Cache Manager responder socket.
+[  OK  ] Listening on systemd-logind-varlin…er Login Management Varlink Socket.
+[  OK  ] Listening on systemd-machined.sock…tainer Registration Service Socket.
+         Starting dbus-broker.service - D-Bus System Message Bus...
+[  OK  ] Listening on pcscd.socket - PC/SC Smart Card Daemon Activation Socket.
+[  OK  ] Reached target sockets.target - Socket Units.
+[  OK  ] Started dbus-broker.service - D-Bus System Message Bus.
+[  OK  ] Reached target basic.target - Basic System.
+         Starting authselect-apply-changes.…rvice - Apply authselect changes...
+         Starting avahi-daemon.service - Avahi mDNS/DNS-SD Stack...
+         Starting bazzite-iwd-migration.service - Handle IWD migration...
+         Starting bootloader-update.service - Update bootloader on boot...
+         Starting cardwired.service - Cardwire Daemon...
+         Starting chronyd.service - NTP client/server...
+[  OK  ] Started dmemcg-booster-system.serv…ing foreground games, system-level.
+         Starting dracut-shutdown.service -…store /run/initramfs on shutdown...
+[  OK  ] Started ds-inhibit.service - DualShock 4/DualSense mouse inhibitor.
+[  OK  ] Started firewalld.service - firewalld - dynamic firewall daemon.
+[  OK  ] Reached target network-pre.target - Preparation for Network.
+         Starting input-remapper.service - …odes without the GUI application...
+         Starting lm_sensors.service - Hardware Monitoring Sensors...
+         Starting lvm-devices-import.service - Create lvm system.devices...
+         Starting polkit.service - Authorization Manager...
+         Starting rtkit-daemon.service - Re…imeKit Scheduling Policy Service...
+[  OK  ] Reached target sshd-keygen.target.
+         Starting systemd-homed.service - Home Area Manager...
+         Starting tgos-bootentries.service …ries for the current deployments...
+         Starting tgos-mok-check.service - …er Key is well-known (read-only)...
+         Starting udisks2.service - Disk Manager...
+         Starting upower.service - Daemon for power management...
+         Starting fedora-atomic-desktop-man…c Desktops to update mandb cache...
+[  OK  ] Started chronyd.service - NTP client/server.
+[  OK  ] Finished authselect-apply-changes.service - Apply authselect changes.
+[  OK  ] Finished dracut-shutdown.service - Restore /run/initramfs on shutdown.
+[  OK  ] Finished lvm-devices-import.service - Create lvm system.devices.
+[  OK  ] Reached target nss-user-lookup.target - User and Group Name Lookups.
+         Starting accounts-daemon.service - Accounts Service...
+         Starting systemd-logind.service - User Login Management...
+[  OK  ] Finished lm_sensors.service - Hardware Monitoring Sensors.
+[  OK  ] Started systemd-logind.service - User Login Management.
+[  OK  ] Started polkit.service - Authorization Manager.
+[  OK  ] Finished tgos-mok-check.service - …wner Key is well-known (read-only).
+[  OK  ] Finished tgos-bootentries.service …ntries for the current deployments.
+[  OK  ] Finished bootloader-update.service - Update bootloader on boot.
+[  OK  ] Started upower.service - Daemon for power management.
+[  OK  ] Finished bazzite-iwd-migration.service - Handle IWD migration.
+[  OK  ] Started udisks2.service - Disk Manager.
+[  OK  ] Started input-remapper.service - S…ycodes without the GUI application.
+[  OK  ] Started accounts-daemon.service - Accounts Service.
+[  OK  ] Started systemd-homed.service - Home Area Manager.
+[  OK  ] Started rtkit-daemon.service - RealtimeKit Scheduling Policy Service.
+[  OK  ] Started avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
+         Starting NetworkManager.service - Network Manager...
+         Starting ModemManager.service - Modem Manager...
+[  OK  ] Finished systemd-homed-activate.service - Home Area Activation.
+         Starting systemd-hostnamed.service - Hostname Service...
+[  OK  ] Started systemd-hostnamed.service - Hostname Service.
+[  OK  ] Listening on systemd-rfkill.socket…ll Switch Status /dev/rfkill Watch.
+         Starting NetworkManager-dispatcher…anager Script Dispatcher Service...
+NET: Registered PF_QIPCRTR protocol family
+[  OK  ] Started NetworkManager.service - Network Manager.
+[  OK  ] Reached target network.target - Network.
+         Starting NetworkManager-wait-onlin…ce - Network Manager Wait Online...
+         Starting gssproxy.service - GSSAPI Proxy Daemon...
+         Starting sshd.service - OpenSSH server daemon...
+         Starting tuned.service - Dynamic System Tuning Daemon...
+[  OK  ] Started ModemManager.service - Modem Manager.
+[  OK  ] Started NetworkManager-dispatcher.… Manager Script Dispatcher Service.
+[  OK  ] Started sshd.service - OpenSSH server daemon.
+[  OK  ] Started gssproxy.service - GSSAPI Proxy Daemon.
+[  OK  ] Reached target nfs-client.target - NFS client services.
+[  OK  ] Reached target remote-fs-pre.targe…reparation for Remote File Systems.
+[  OK  ] Reached target remote-cryptsetup.target - Remote Encrypted Volumes.
+[  OK  ] Reached target remote-fs.target - Remote File Systems.
+[  OK  ] Reached target remote-integrityset…Remote Integrity Protected Volumes.
+[  OK  ] Reached target remote-veritysetup.… - Remote Verity Protected Volumes.
+[  OK  ] Finished fedora-atomic-desktop-man…mic Desktops to update mandb cache.
+[  OK  ] Finished NetworkManager-wait-onlin…vice - Network Manager Wait Online.
+[  OK  ] Reached target network-online.target - Network is Online.
+[  OK  ] Started uupd.timer - Auto Update System Timer For Universal Blue.
+[  OK  ] Reached target timers.target - Timer Units.
+         Starting greenboot-healthcheck.ser…- Greenboot Health Checks Runner...
+         Starting rpc-statd-notify.service - Notify NFS peers of a restart...
+[  OK  ] Started rpc-statd-notify.service - Notify NFS peers of a restart.
+         Starting rpm-ostreed.service - rpm-ostree System Management Daemon...
+[  OK  ] Started rpm-ostreed.service - rpm-ostree System Management Daemon.
+[  OK  ] Started cardwired.service - Cardwire Daemon.
+EXT4-fs (vda3): re-mounted 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 r/w.
+[  OK  ] Finished greenboot-healthcheck.ser…e - Greenboot Health Checks Runner.
+[  OK  ] Reached target boot-complete.target - Boot Completion Check.
+[  OK  ] Reached target greenboot-success.t…eenBoot Healthcheck Success Target.
+EXT4-fs (vda3): re-mounted 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895.
+[  OK  ] Started tuned.service - Dynamic System Tuning Daemon.
+         Starting bazzite-hardware-setup.se…ure Bazzite for current hardware...
+         Starting tuned-ppd.service - PPD-to-TuneD API Translation Daemon...
+[  OK  ] Finished bazzite-hardware-setup.se…igure Bazzite for current hardware.
+         Starting bazzite-flatpak-manager.service - Manage system flatpaks...
+         Starting systemd-user-sessions.service - Permit User Sessions...
+[  OK  ] Finished systemd-user-sessions.service - Permit User Sessions.
+         Starting plymouth-quit-wait.servic…d until boot process finishes up...
+         Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+[  OK  ] Finished bazzite-flatpak-manager.service - Manage system flatpaks.
+[!p]104\78[!p]104\78]3008;start=95a439ff1eb6423092ebed4e76821e5d;user=root;hostname=bazzite;machineid=228d096b831140a3bebcf0c9c44ae5cf;bootid=88c565cd81504058bb7eed1846bafdfa;pid=2222;pidfdid=461;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=4f3f4bf82c1c4ce090fadf0d40c8652b;type=service\P+q6E616D65\
+TGOS (Bazzite-based)
+Kernel 7.3.5-ogc3.1.fc45.x86_64 on x86_64 (ttyS0)
+bazzite login: 

@@ -1,0 +1,82 @@
+# 2026-12-04T15:17:29Z collectors.py sha256 edc64e6ff00eabdc; systemd systemd 262 (262.2-1.fc45)
+# sandbox properties copied from packaging/dashboard/tgos-status.service:
+#   UMask=0022
+#   NoNewPrivileges=yes
+#   PrivateNetwork=yes
+#   RestrictAddressFamilies=AF_UNIX
+#   PrivateTmp=yes
+#   ProtectHome=yes
+#   ProtectSystem=strict
+#   ProtectKernelModules=yes
+#   ProtectKernelTunables=yes
+#   ProtectControlGroups=yes
+#   ProtectClock=yes
+#   ProtectHostname=yes
+#   RestrictNamespaces=yes
+#   RestrictRealtime=yes
+#   RestrictSUIDSGID=yes
+#   LockPersonality=yes
+#   SystemCallArchitectures=native
+#   DevicePolicy=closed
+#   DeviceAllow=/dev/tpmrm0 rw
+
+## A. plain root (no sandbox)
+{
+ "boot_id_read": true,
+ "euid": 0,
+ "hardening_error": null,
+ "holder_user_ns_unreadable": 0,
+ "pid1_capbnd_read": true,
+ "rawio_holders_total": 38,
+ "rawio_scan_error": null,
+ "sysctl_values_unreadable": [],
+ "units": {
+  "tgos-protected-hardening.service": [
+   "active_state",
+   "load_state",
+   "result",
+   "sub_state",
+   "unit_file_state"
+  ],
+  "tgos-protected-sysctl.service": [
+   "active_state",
+   "load_state",
+   "result",
+   "sub_state",
+   "unit_file_state"
+  ]
+ },
+ "units_error": null,
+ "usermodehelper_bset_read": true
+}
+
+## B. transient unit with tgos-status.service's sandbox
+{
+ "boot_id_read": true,
+ "euid": 0,
+ "hardening_error": null,
+ "holder_user_ns_unreadable": 0,
+ "pid1_capbnd_read": true,
+ "rawio_holders_total": 40,
+ "rawio_scan_error": null,
+ "sysctl_values_unreadable": [],
+ "units": {
+  "tgos-protected-hardening.service": [
+   "active_state",
+   "load_state",
+   "result",
+   "sub_state",
+   "unit_file_state"
+  ],
+  "tgos-protected-sysctl.service": [
+   "active_state",
+   "load_state",
+   "result",
+   "sub_state",
+   "unit_file_state"
+  ]
+ },
+ "units_error": null,
+ "usermodehelper_bset_read": true
+}
+# transient unit exit: 0

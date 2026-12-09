@@ -1,0 +1,15 @@
+# prover re-run of the round-3 reviewer live_mem.sh (own unit r4prover-livemem-verifier, port 8095) on the CURRENT tree
+# 2026-12-04T15:13:10Z tgos 0.1.1, service.py sha256 905b9d375047bdef
+# verifier unit r4prover-livemem-verifier pid 38448, MemoryMax=4294967296 (4 GiB), default --max-connections 16
+body: 33554304 bytes (32.0 MiB) JSON array of nested empty lists (depth 32)
+before        : VmHWM:  35964 kB VmRSS:  35964 kB | /healthz -> HTTP/1.0 200 OK
+1 request     : BrokenPipeError: [Errno 32] Broken pipe (0.0s)
+after 1       : VmHWM:  36124 kB VmRSS:  36124 kB | /healthz -> HTTP/1.0 200 OK
+concurrent c0 : BrokenPipeError: [Errno 32] Broken pipe (0.0s)
+concurrent c1 : BrokenPipeError: [Errno 32] Broken pipe (0.0s)
+concurrent c2 : BrokenPipeError: [Errno 32] Broken pipe (0.0s)
+concurrent c3 : BrokenPipeError: [Errno 32] Broken pipe (0.0s)
+after 4 at once: VmHWM:  36316 kB VmRSS:  36316 kB | /healthz -> HTTP/1.0 200 OK
+# unit state after the test:
+ActiveState=active SubState=running MainPID=38448 Result=success 
+# cleaned up: unit stopped/reset, state dir removed

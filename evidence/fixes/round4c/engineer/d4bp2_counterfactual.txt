@@ -1,0 +1,12 @@
+# D4BP-2 counterfactual: the hardening script on a modelled AMD APU whose integrated GPU is in an identity domain (Linux 7.4).
+# The change is one bash line (problems+= -> log). Its effect, isolated (test_round4c._inventory_result), and the full script via p3.
+
+## the IOMMU-inventory fragment, identity group present:
+  pre-r4c  script: pytest -> 1 failed
+  CURRENT  script: pytest -> 1 passed
+
+## the FULL image script in a private namespace (p3_amd_apu_hardening.sh), igpu-identity case:
+  -- pre-r4c script:
+       exit status 1 (tgos-protected-hardening.service is Type=oneshot: FAILED)
+  -- CURRENT script:
+          exit status 0 (tgos-protected-hardening.service is Type=oneshot: active)

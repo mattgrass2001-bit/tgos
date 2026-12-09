@@ -1,0 +1,54 @@
+Fri Dec  4 05:29:22 AM UTC 2026
+##### CURRENT TREE (round 3)
+tgos imported from /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/src/tgos (checks.py 8f19607b1d91, measured.py 4a9c331d3e5c)
+--- P1 (reviewer) UiApp before 'Calling'
+    VERDICT not_met failing=['MB-2', 'K-1'] seal=ok
+    MB-2 fail: event-log structure shows post-boot PCR extension or an ambiguous boot: #21: firmware action 'Calling EFI Application from Boot Option' in PCR 4 after the first boot application (#20) - a boot application returned to the firmware and anothe
+       remediation: Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering.
+    K-1 fail: unknown first-stage boot application (PCR 4 #20: Authenticode SHA-256 930deaf55c08327b..., logged as 'Fv(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)') - not a Microsoft-signed shim build in the referen
+       remediation: Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a firmware boot entry is not accepted.
+--- P3 (reviewer) app ran and returned, then TGOS
+    VERDICT not_met failing=['MB-2', 'K-1'] seal=ok
+    MB-2 fail: event-log structure shows post-boot PCR extension or an ambiguous boot: #30: firmware action 'Returning from EFI Application from Boot Option' in PCR 4 after the first boot application (#29) - a boot application returned to the firmware and
+       remediation: Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering.
+    K-1 fail: unknown first-stage boot application (PCR 4 #29: Authenticode SHA-256 eb6e53719bafa43a..., logged as '\EFI\BOOT\BOOTX64.EFI') - not a Microsoft-signed shim build in the reference allowlist (16 builds); it ran before the allowlisted Fedora 4
+       remediation: Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a firmware boot entry is not accepted.
+--- P4 (reviewer) EV_OMIT_BOOT_DEVICE_EVENTS inserted before 'Calling'
+    VERDICT not_met failing=['MB-2', 'K-1'] seal=ok
+    MB-2 fail: event-log structure shows post-boot PCR extension or an ambiguous boot: #21: firmware action 'Calling EFI Application from Boot Option' in PCR 4 after the first boot application (#20) - a boot application returned to the firmware and anothe
+       remediation: Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering.
+    K-1 fail: unknown first-stage boot application (PCR 4 #20: Authenticode SHA-256 b3566b8752d884bb..., logged as 'EV_OMIT_BOOT_DEVICE_EVENTS') - not a Microsoft-signed shim build in the reference allowlist (16 builds); it ran before the allowlisted Fed
+       remediation: Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a firmware boot entry is not accepted.
+--- P4b EV_OMIT_BOOT_DEVICE_EVENTS replacing 'Calling' (as PFP firmware logs it)
+    VERDICT not_met failing=['MB-2', 'K-1'] seal=ok
+    MB-2 fail: PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#31: Authenticode 
+       remediation: Boot through shim + GRUB or systemd-boot with TPM measurements enabled; do not use a boot loader that skips measurements.
+    K-1 fail: unknown first-stage boot application (PCR 4 #20: Authenticode SHA-256 b3566b8752d884bb..., logged as 'EV_OMIT_BOOT_DEVICE_EVENTS') - not a Microsoft-signed shim build in the reference allowlist (16 builds); it ran before the allowlisted Fed
+       remediation: Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a firmware boot entry is not accepted.
+--- P5 (reviewer) MokManager between shim and GRUB
+    VERDICT not_met failing=['MB-2', 'K-1'] seal=ok
+    MB-2 fail: PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PCR 4 boot application (#37: Authenticode 
+       remediation: Boot through shim + GRUB or systemd-boot with TPM measurements enabled; do not use a boot loader that skips measurements.
+    K-1 fail: boot path: second PCR 4 boot application (#37: Authenticode SHA-256 53a2e1d5bd1cd3d7..., logged as '\EFI\fedora\mmx64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts exactly shim -> GRUB -> kernel; a kernel or UKI that shim
+       remediation: Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a firmware boot entry is not accepted.
+
+##### ROUND-2 SNAPSHOT /srv/tgos-lab/snap/r2-20261203
+tgos imported from /srv/tgos-lab/snap/r2-20261203/src/tgos (checks.py 4baeae4408ae, measured.py 05c8d1cb3537)
+--- P1 (reviewer) UiApp before 'Calling'
+    VERDICT not_met failing=['K-1'] seal=ok
+    K-1 fail: unknown first-stage boot application (PCR 4 #20: Authenticode SHA-256 930deaf55c08327b..., logged as 'Fv(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)') - not a Microsoft-signed shim build in the referen
+       remediation: Boot the distribution-signed kernel through the distribution's Microsoft-signed shim with Secure Boot enabled and enforced by the firmware.
+--- P3 (reviewer) app ran and returned, then TGOS
+    VERDICT not_met failing=['K-1'] seal=ok
+    K-1 fail: unknown first-stage boot application (PCR 4 #29: Authenticode SHA-256 eb6e53719bafa43a..., logged as '\EFI\BOOT\BOOTX64.EFI') - not a Microsoft-signed shim build in the reference allowlist (16 builds); it ran before the allowlisted Fedora 4
+       remediation: Boot the distribution-signed kernel through the distribution's Microsoft-signed shim with Secure Boot enabled and enforced by the firmware.
+--- P4 (reviewer) EV_OMIT_BOOT_DEVICE_EVENTS inserted before 'Calling'
+    VERDICT not_met failing=['K-1'] seal=ok
+    K-1 fail: unknown first-stage boot application (PCR 4 #20: Authenticode SHA-256 b3566b8752d884bb..., logged as 'EV_OMIT_BOOT_DEVICE_EVENTS') - not a Microsoft-signed shim build in the reference allowlist (16 builds); it ran before the allowlisted Fed
+       remediation: Boot the distribution-signed kernel through the distribution's Microsoft-signed shim with Secure Boot enabled and enforced by the firmware.
+--- P4b EV_OMIT_BOOT_DEVICE_EVENTS replacing 'Calling' (as PFP firmware logs it)
+    VERDICT not_met failing=['K-1'] seal=ok
+    K-1 fail: unknown first-stage boot application (PCR 4 #20: Authenticode SHA-256 b3566b8752d884bb..., logged as 'EV_OMIT_BOOT_DEVICE_EVENTS') - not a Microsoft-signed shim build in the reference allowlist (16 builds); it ran before the allowlisted Fed
+       remediation: Boot the distribution-signed kernel through the distribution's Microsoft-signed shim with Secure Boot enabled and enforced by the firmware.
+--- P5 (reviewer) MokManager between shim and GRUB
+    VERDICT met_on_virtual_tpm failing=[] seal=ok

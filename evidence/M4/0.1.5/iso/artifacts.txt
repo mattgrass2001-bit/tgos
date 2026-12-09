@@ -1,0 +1,18 @@
+# 2026-12-08T17:58:07Z lab/image-iso.sh: quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332, payload localhost/tgos:0.1.5 (id 33094d96f463a7cad52792b3b1dda5607909740ff8b79ddbc1613e7f90168bd9, version 45.20261125-tgos.0.1.5)
+iso-interactive  /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.5-x86_64-installer.iso
+  sha256 2f300d6417a1450174dc325bcab82447c572738a6cf6bdee047c121aa0ef6c64
+  size   6191579136 bytes (5.8G)
+  image  localhost/tgos:0.1.5 (id 33094d96f463a7cad52792b3b1dda5607909740ff8b79ddbc1613e7f90168bd9)
+  built  2026-12-08T18:03:08Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+iso-unattended   /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.5-x86_64-LAB-unattended.iso
+  sha256 aa04907107968e65de4f2563095961754d1d864c2ac628ad21b043f0b25c16f7
+  size   6191609856 bytes (5.8G)
+  image  localhost/tgos:0.1.5 (id 33094d96f463a7cad52792b3b1dda5607909740ff8b79ddbc1613e7f90168bd9)
+  built  2026-12-08T18:07:54Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+# The interactive ISO was built again with a better lab/iso-interactive-finish.sh (rescue entry, stricter checks, names for Windows). Same image. The first record above is replaced by the last one below.
+# 2026-12-08T18:30:52Z lab/image-iso.sh: quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332, payload localhost/tgos:0.1.5 (id 33094d96f463a7cad52792b3b1dda5607909740ff8b79ddbc1613e7f90168bd9, version 45.20261125-tgos.0.1.5)
+iso-interactive  /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.5-x86_64-installer.iso
+  sha256 b29759b448e05f40a209f02adfe257fb44120129a113dd6608e578981e3f6c3f
+  size   6191710208 bytes (5.8G)
+  image  localhost/tgos:0.1.5 (id 33094d96f463a7cad52792b3b1dda5607909740ff8b79ddbc1613e7f90168bd9)
+  built  2026-12-08T18:35:57Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332

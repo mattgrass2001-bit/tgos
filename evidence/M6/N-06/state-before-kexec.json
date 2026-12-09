@@ -1,0 +1,20 @@
+{
+  "boot_id": "3dc8291e-feec-4c48-9693-611cefd806ea",
+  "uptime_s": "34.25 91.94",
+  "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root",
+  "lockdown": "none [integrity] confidentiality",
+  "kexec_load_disabled": "0",
+  "tpm_present": true,
+  "eventlog_present": true,
+  "eventlog_bytes": 50552,
+  "eventlog_sha256": "d34760772ae7a5b9d83cd6d6a63cfe20832f1584821b96be84eb51e286f8dece",
+  "pcr_sha256": {
+    "0": "b5484d821fc2027c4095e7f25d652022235eb89dfb129c7313be48bbd1c77097",
+    "4": "b66a9f5eab6167ec76976000e8cbdbaa96ea7144525997aa6a31de0995fa4f21",
+    "7": "078ded20dcf80290edcf47e166481ab3a97a147524bd8622ae4ebf2431645c92",
+    "8": "03f80aa6659115408442f7f96f5bb601408b5863b37ad3b7451eb958f6a66065",
+    "9": "9b4d131cc6d38e08447fbe432d98aec67ed7e54c986041ea77f60f58060c151d",
+    "14": "17cdefd9548f4383b67a37a901673bf3c8ded6f619d36c8007562de1d93c81cc"
+  },
+  "kexec_loaded": "0"
+}

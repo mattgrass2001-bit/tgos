@@ -1,0 +1,11 @@
+# 2026-12-08T01:08:28Z PYTHONPATH=src:tests python3 -B pm2_junk_http.py 
+[verifier] 127.0.0.1 "POST /v1/sessions/105710d8b613d1f6c783f25c123f72e5/evidence HTTP/1.1" 200 -
+--- control: a live holder with integer pid/starttime
+    HTTP 200: signed result, verdict not_met, PM-2 fail
+[verifier] 127.0.0.1 "POST /v1/sessions/19a31a5ce78f0a3288c1496650369985/evidence HTTP/1.1" 200 -
+--- junk: holder pid is a JSON array
+    HTTP 200: signed result, verdict not_met, PM-2 fail
+[verifier] 127.0.0.1 "POST /v1/sessions/74f6c6953ed5102b6642a25cc8965798/evidence HTTP/1.1" 200 -
+--- junk: holder starttime is a JSON object
+    HTTP 200: signed result, verdict not_met, PM-2 fail
+# rc=0

@@ -1,0 +1,58 @@
+# 2026-12-08T00:50:04Z Python 3.15.2, glibc-2.44-2.fc45.x86_64
+
+################ OLD: /srv/tgos-lab/snap/pre-r4b-20261204 (service.py sha256 905b9d375047bdef)
+# unit: MainPID=58143 MemoryMax=2147483648 MemorySwapMax=0 
+# client addresses: ['10.255.255.254', '172.29.208.236', '10.88.0.1', '127.0.0.1']
+## shaped-16: 16 connections of 32 MiB from 2 addresses, wall 1.6 s; peak RSS 690 MiB, most threads 17; cgroup memory.peak 722526208 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    16 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+## shaped-64, round 1: 64 connections of 32 MiB from 4 addresses, wall 2.8 s; peak RSS 1284 MiB, most threads 41; cgroup memory.peak 1345343488 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    31 x BrokenPipeError
+    33 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+## shaped-64, round 2: 64 connections of 32 MiB from 4 addresses, wall 2.6 s; peak RSS 1348 MiB, most threads 41; cgroup memory.peak 1422585856 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    31 x BrokenPipeError
+    33 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+## shaped-64, round 3: 64 connections of 32 MiB from 4 addresses, wall 2.6 s; peak RSS 1338 MiB, most threads 41; cgroup memory.peak 1422585856 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    30 x BrokenPipeError
+    33 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+     1 x HTTP/1.0 503 Service Unavailable verifier busy: too many concurrent connections; retry later
+## shaped-64, round 4: 64 connections of 32 MiB from 4 addresses, wall 3.3 s; peak RSS 1299 MiB, most threads 28; cgroup memory.peak 1422585856 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    18 x BrokenPipeError
+    44 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+     2 x HTTP/1.0 503 Service Unavailable verifier busy: too many concurrent connections; retry later
+## shaped-64, round 5: 64 connections of 32 MiB from 4 addresses, wall 2.5 s; peak RSS 1460 MiB, most threads 41; cgroup memory.peak 1547366400 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    29 x BrokenPipeError
+    34 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+     1 x HTTP/1.0 503 Service Unavailable verifier busy: too many concurrent connections; retry later
+## shaped-64, round 6: 64 connections of 32 MiB from 4 addresses, wall 2.8 s; peak RSS 1396 MiB, most threads 35; cgroup memory.peak 1547366400 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    26 x BrokenPipeError
+    38 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+## idle again, 2 s after the last answer: RSS 1107 MiB
+# unit after: ActiveState=active Result=success NRestarts=0 ; same PID: yes
+# kernel OOM kills of this unit (journal since 2026-12-07 18:50:04): 0
+
+################ NEW: /srv/tgos-lab/r4b-protocol/tree (service.py sha256 72b306ea5af2f0fd)
+# unit: MainPID=59056 MemoryMax=2147483648 MemorySwapMax=0 
+# client addresses: ['10.255.255.254', '172.29.208.236', '10.88.0.1', '127.0.0.1']
+## shaped-16: 16 connections of 32 MiB from 2 addresses, wall 1.7 s; peak RSS 586 MiB, most threads 17; cgroup memory.peak 646828032 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    16 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+## shaped-64, round 1: 64 connections of 32 MiB from 4 addresses, wall 5.2 s; peak RSS 602 MiB, most threads 42; cgroup memory.peak 646828032 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    15 x BrokenPipeError
+    49 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+## shaped-64, round 2: 64 connections of 32 MiB from 4 addresses, wall 5.2 s; peak RSS 593 MiB, most threads 38; cgroup memory.peak 674504704 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    15 x BrokenPipeError
+    49 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+## shaped-64, round 3: 64 connections of 32 MiB from 4 addresses, wall 5.1 s; peak RSS 617 MiB, most threads 41; cgroup memory.peak 674504704 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    16 x BrokenPipeError
+    48 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+## shaped-64, round 4: 64 connections of 32 MiB from 4 addresses, wall 5.0 s; peak RSS 567 MiB, most threads 39; cgroup memory.peak 674504704 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    16 x BrokenPipeError
+    48 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+## shaped-64, round 5: 64 connections of 32 MiB from 4 addresses, wall 5.1 s; peak RSS 622 MiB, most threads 45; cgroup memory.peak 674504704 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    16 x BrokenPipeError
+    48 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+## shaped-64, round 6: 64 connections of 32 MiB from 4 addresses, wall 5.1 s; peak RSS 565 MiB, most threads 44; cgroup memory.peak 674504704 bytes, low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0
+    16 x BrokenPipeError
+    48 x HTTP/1.0 400 Bad Request evidence keys differ from the keys bound at session creation (session
+## idle again, 2 s after the last answer: RSS 41 MiB
+# unit after: ActiveState=active Result=success NRestarts=0 ; same PID: yes
+# kernel OOM kills of this unit (journal since 2026-12-07 18:50:25): 0

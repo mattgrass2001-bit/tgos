@@ -1,0 +1,279 @@
+diff -ru '--exclude=__pycache__' src/tgos/dashboard/app.py /srv/tgos-lab/repo/src/tgos/dashboard/app.py
+--- src/tgos/dashboard/app.py	2026-12-04 12:43:19.850019500 -0600
++++ /srv/tgos-lab/repo/src/tgos/dashboard/app.py	2026-12-08 03:17:22.186976500 -0600
+@@ -511,8 +511,7 @@
+                                  a.status))
+                 g.add(action_row("Issued", a.issued_at_text or "unknown"))
+                 # PROTO-2: a result is current only within its signed lifetime; none = never current
+-                g.add(action_row("Signed lifetime", (f"expires {a.expires_at_text}: " if a.expires_at_text else "")
+-                                 + a.lifetime_text, a.lifetime_status))
++                g.add(action_row("Signed lifetime", a.lifetime_text, a.lifetime_status))
+                 g.add(action_row("Describes the current boot?", a.freshness_text,
+                                  {True: "pass", False: "warn", None: "unknown"}[a.same_boot]))
+                 if a.virtualization_text:   # L1: WARN/FAIL VIRT-1 = virtual; UNKNOWN = the attester's unbound claim
+diff -ru '--exclude=__pycache__' src/tgos/__init__.py /srv/tgos-lab/repo/src/tgos/__init__.py
+--- src/tgos/__init__.py	2026-12-03 22:46:17.038261600 -0600
++++ /srv/tgos-lab/repo/src/tgos/__init__.py	2026-12-08 03:29:44.879585100 -0600
+@@ -1,2 +1,2 @@
+ """TGOS - Trusted Gaming OS platform security tooling (attestation, verification, status)."""
+-__version__ = "0.1.1"
++__version__ = "0.1.3"
+diff -ru '--exclude=__pycache__' src/tgos/policy/checks.py /srv/tgos-lab/repo/src/tgos/policy/checks.py
+--- src/tgos/policy/checks.py	2026-12-08 00:07:16.310342300 -0600
++++ /srv/tgos-lab/repo/src/tgos/policy/checks.py	2026-12-08 03:20:33.939640100 -0600
+@@ -210,7 +210,7 @@
+     """Remediation for parameters that must leave the default (Protected Gaming Mode) entry (FF3-3/FF3-7/FF3-9)."""
+     toks = list(dict.fromkeys(t for t in tokens if t))
+     return ("Remove " + ", ".join(toks) + " from the default boot entry: "
+-            + "; ".join(f"sudo rpm-ostree kargs --delete={t}" for t in toks) + ", then reboot.")
++            + "; ".join(kcmd.kargs_delete_command(t) for t in toks) + ", then reboot.")
+ 
+ 
+ def _first_token(problem: str) -> str:
+diff -ru '--exclude=__pycache__' src/tgos/policy/cmdline.py /srv/tgos-lab/repo/src/tgos/policy/cmdline.py
+--- src/tgos/policy/cmdline.py	2026-12-08 01:38:16.156663043 -0600
++++ /srv/tgos-lab/repo/src/tgos/policy/cmdline.py	2026-12-08 03:25:41.572387700 -0600
+@@ -25,6 +25,7 @@
+ from __future__ import annotations
+ 
+ import re
++import shlex
+ from dataclasses import dataclass, field
+ from functools import cached_property
+ 
+@@ -371,6 +372,13 @@
+     return token if cmd is None else cmd.spelling.get(token, token)
+ 
+ 
++def kargs_delete_command(token: str) -> str:
++    """The command that removes one parameter from the default boot entry, as text to paste into a shell. The word comes from the
++    measured line, so it can hold anything: an honest memmap=64K$0x1000 would lose its '$0x1000' to the shell, and a hostile
++    'x;reboot' would run. Plain words stay as they are (shlex.quote)."""
++    return "sudo rpm-ostree kargs --delete=" + shlex.quote(token)
++
++
+ # --- Protected-boot and IOMMU policy (review policy-1, policy-3, policy-6) ------------------------------------------
+ 
+ BOOTCONFIG_WHY = ("'bootconfig' on the measured command line: the kernel then adds parameters from a bootconfig blob in "
+@@ -490,11 +498,17 @@
+                           neither intel_iommu_init() nor amd_iommu_init() finds a unit. Any occurrence counts: only
+                           acpi=force undoes it, acpi=strict and others do not.
+       initcall_blacklist= an IOMMU initcall, e.g. pci_iommu_init (arch/x86/kernel/pci-dma.c, rootfs_initcall), which calls
+-                          x86_init.iommu.iommu_init = intel_iommu_init / amd_iommu_init (they are not initcalls)."""
++                          x86_init.iommu.iommu_init = intel_iommu_init / amd_iommu_init (they are not initcalls).
++      nolapic             arch/x86/kernel/apic/apic.c setup_nolapic() (early_param, ignores a value): no local APIC, so there is
++                          no interrupt vector for the IOMMU's fault reports and the driver gives up ('DMAR: No free IRQ vectors',
++                          'DMAR: Initialization failed', 0 IOMMU groups). Found by booting the TGOS kernel with every parameter it
++                          knows (round 4c, lead: evidence/fixes/round4c/lead/param_sweep.py and its results)."""
+     out = []
+     for k, v, tok in (cmd.tokens if cmd is not None else ()):
+         if k == "acpi" and v == "off":
+             out.append(f"{tok}: the kernel reads no ACPI tables, finds no DMAR/IVRS table and starts no IOMMU")
++        elif k == "nolapic":
++            out.append(f"{tok}: without the CPU's local APIC the IOMMU driver gets no interrupt and does not start")
+         elif k == "initcall_blacklist":
+             hit = [e for e in (v or "").split(",") if any(h in e.lower() for h in ("iommu", "dmar", "ivrs"))]
+             if hit:
+@@ -671,7 +685,7 @@
+                      "lets every FireWire peer read and write memory by DMA from early boot on (a debugging aid)"),
+     "hardened_usercopy": (lambda v: v is not None and (v.lower() == "off" or kstrtobool(v) is False),
+                           "disables hardened usercopy checks"),
+-    # page_poison=1 also ends init_on_alloc, but is a protection of its own and does not count: K6_NOT_COUNTED (D4BP-7)
++    # page_poison=1 also ends init_on_alloc, but is a protection of its own and does not count: K6_REVIEWED (D4BP-7)
+     "init_on_alloc": (lambda v: v is not None and (v.lower() == "off" or kstrtobool(v) is False),
+                       "disables zeroing of new kernel allocations"),
+     "debugfs": (_is("on"), "exposes debugfs, a large kernel attack and inspection surface"),
+@@ -723,7 +737,7 @@
+     "nopentium": "not a parameter: a value of mem=, which counts whatever its value",
+     "quiet": "fewer messages",
+     "noinitrd": "the EFI stub loads no initrd: without it TGOS finds no root file system and does not start",
+-    "video": "a display mode",
++    "video": "a display mode (video=efifb:...base:<address> counts: log_address_findings())",
+     "efi=disable_early_pci_dma": "a protection: no DMA from PCI devices until the IOMMU runs (its counterpart "
+                                  "efi=no_disable_early_pci_dma counts)",
+     "efi=debug": "more messages of the EFI stub",
+@@ -914,7 +928,7 @@
+     they are in none of the kernel's parameter tables:
+       microcode.amd_sha_check=off   amd.c load_ucode_amd_bsp(), strncmp(buf, "off", 3), a prefix: an AMD patch whose SHA-256 is
+                                     not on the kernel's built-in list is loaded as well. The CPU's own signature check of
+-                                    Zen 1 to Zen 5 is broken without a firmware update (EntrySign, CVE-2024-56161).
++                                    Zen 1 to Zen 5 is broken without a firmware update (EntrySign, CVE-2024-36347 and CVE-2024-56161).
+       dis_ucode_ldr, or microcode= with the element dis_ucode_ldr   core.c early_parse_cmdline(): no update is loaded, and the
+                                     mitigations that need one stay 'Vulnerable: No microcode' (bugs.c). microcode=force_minrev
+                                     only refuses updates without a minimum revision: not counted."""
+@@ -934,9 +948,13 @@
+     """Whether earlyprintk=/earlycon=/console=<v> makes the kernel map a physical address and write its log there (an MMIO
+     console) rather than drive an I/O-port UART or a named tty. Read from the TGOS kernel v7.3.5 sources
+     (evidence/fixes/round4c/engineer/correction/log_console_proof.txt; provenance fetch_sources.log there):
+-      earlyprintk=   setup_early_printk(): only an 'mmio32' element reaches early_mmio_serial_init() -> early_ioremap(). After
+-                     'serial'/'ttyS', or a bare '0x', early_serial_init() programs an I/O PORT (outb), so those do NOT map
+-                     memory. (arch/x86/kernel/early_printk.c; the decompressor's console=uart8250,io, path is a port too.)
++      earlyprintk=   setup_early_printk() (arch/x86/kernel/early_printk.c) tests its words at EVERY byte of the value, not per
++                     comma element: 'mmio32' anywhere reaches early_mmio_serial_init() -> early_ioremap(), so xmmio32,0x... and
++                     keepmmio32,0x... map memory as well (review NEW-1 of round 4c's second proof; booted:
++                     evidence/fixes/round4c/lead/words_boot.txt). 'pciserial,force,<device>' does the same with the memory
++                     behind BAR 0 of ANY PCI device; without 'force' only a serial port is accepted. After 'serial'/'ttyS', or
++                     a bare '0x', early_serial_init() programs an I/O PORT (outb): no memory. (The decompressor's
++                     console=uart8250,io, path is a port too.)
+       earlycon= and its console= alias   uart_parse_earlycon() (drivers/tty/serial/serial_core.c) returns UPIO_MEM for
+                      mmio/mmio16/mmio32/mmio32be/mmio32native AND for a bare '0x<addr>' in the field right after '<name>,'
+                      - its own comment: '<addr> ... the returned iotype will be UPIO_MEM'. parse_options() then sets
+@@ -947,9 +965,7 @@
+                      /dev/kmsg -> kernel-memory write primitive, so it must count too."""
+     els = v.split(",")
+     if key == "earlyprintk":
+-        # setup_early_printk() scans for the 'mmio32' form (-> early_mmio_serial_init() -> early_ioremap()); 'serial'/'ttyS'
+-        # and a bare '0x' drive an I/O-port UART (early_serial_init() -> outb). Any mmio element (fail closed on a debug word).
+-        return any(e.startswith("mmio") for e in els)
++        return "mmio" in v or ("pciserial" in v and "force" in v)      # anywhere in the value, like the kernel's own scan
+     # earlycon= and its console= alias: uart_parse_earlycon() reads ONLY the field right after '<name>,' (els[1]) for the
+     # iotype - mmio/mmio16/mmio32/mmio32be/mmio32native, OR a bare '0x<addr>' (UPIO_MEM), both early_ioremap()ped. 'io' is an
+     # I/O port and a bare '<name>' (no field) uses the firmware SPCR table. els[1] is never a bare 0x in an honest serial
+@@ -958,16 +974,35 @@
+ 
+ 
+ def log_address_findings(cmd: KernelCmdline) -> list[str]:
+-    """K-6, every line: a kernel log console mapped at a physical memory address from the command line (found while completing
+-    the early words, COVER). The kernel early_ioremap()s that address - memory like any other, nothing checks that a serial
+-    port is there - and writes each character of its log to it, so whoever writes to /dev/kmsg changes kernel memory, whatever
+-    lockdown= says. The MMIO forms are judged by _log_console_mmio() from the TGOS kernel sources; an I/O-port UART ('io,' or
+-    an earlyprintk/decompressor bare 0x), a named tty (console=ttyS0) and a bare earlycon (firmware SPCR) map no memory and
+-    are not counted, so an honest serial console does not fail."""
+-    return list(dict.fromkeys(
+-        f"{tok}: maps a physical memory address given on the command line as a kernel log console - whoever writes to "
+-        "/dev/kmsg can change kernel memory with it, although lockdown is on" for k, v, tok in cmd.tokens
+-        if v and k in ("earlyprintk", "earlycon", "console") and _log_console_mmio(k, v)))
++    """K-6, every line: words that make the kernel map a physical memory address given on the command line and write there.
++    Nothing checks what is at that address, so the word is a way to change kernel memory, whatever lockdown= says.
++      earlyprintk=, earlycon=, console=   a kernel log console (found while completing the early words, COVER). The kernel
++                        early_ioremap()s the address and writes each character of its log to it: /dev/kmsg is the pen. The
++                        MMIO forms are judged by _log_console_mmio(); an I/O-port UART ('io,' or an earlyprintk/decompressor
++                        bare 0x), a named tty (console=ttyS0) and a bare earlycon (firmware SPCR) map no memory and are not
++                        counted, so an honest serial console does not fail.
++      trace_instance=<name>@<address>:<size>   kernel/trace/trace.c enable_instances() (v7.3.5): an address that starts with a
++                        digit is mapped writable (map_pages()) as the instance's ring buffer, and trace_marker_raw writes
++                        binary data of root's choice into it. tracefs is closed by lockdown=confidentiality only. @<name> is
++                        memory the kernel itself reserved (reserve_mem=): not counted. Any '@<digit>' counts, because the value
++                        is split at tabs once more. Booted: evidence/fixes/round4c/lead/words_boot.txt.
++      video=efifb:...base:<address>   drivers/video/fbdev/efifb.c efifb_setup(): the frame buffer the console draws on, where
++                        efifb drives the screen (simpledrm normally does). efifb:off, :nobgrt and modes are not counted."""
++    out = []
++    for k, v, tok in cmd.tokens:
++        if not v:
++            continue
++        if k in ("earlyprintk", "earlycon", "console") and _log_console_mmio(k, v):
++            what = "a kernel log console - whoever writes to /dev/kmsg"
++        elif k == "trace_instance" and re.search("@[0-9]", v):
++            what = "a trace buffer - whoever writes to its trace_marker_raw file"
++        elif k == "video" and v.startswith("efifb:") and any(e.startswith("base:") for e in v[6:].split(",")):
++            what = "the frame buffer - whoever draws on the console"
++        else:
++            continue
++        out.append(f"{tok}: maps a physical memory address given on the command line as {what} can change kernel memory with it, "
++                   "although lockdown is on")
++    return list(dict.fromkeys(out))
+ 
+ 
+ # --- Review DV-R02: the initcall that registers /proc/sys/kernel/kexec_load_disabled ----------------------------------
+diff -ru '--exclude=__pycache__' src/tgos/policy/measured.py /srv/tgos-lab/repo/src/tgos/policy/measured.py
+--- src/tgos/policy/measured.py	2026-12-07 18:23:04.568148500 -0600
++++ /srv/tgos-lab/repo/src/tgos/policy/measured.py	2026-12-08 03:20:33.940641900 -0600
+@@ -1535,7 +1535,7 @@
+     tokens = list(dict.fromkeys(m.group(1) for m in _SEAL_FINDING.finditer(p)))
+     if tokens:
+         return ("Remove " + ", ".join(tokens) + " from TGOS's boot entries: " + "; ".join(
+-            f"`sudo rpm-ostree kargs --delete={t}`" for t in tokens) + " (spelled as `rpm-ostree kargs` lists it), then "
++            f"`{kcmd.kargs_delete_command(t)}`" for t in tokens) + " (spelled as `rpm-ostree kargs` lists it), then "
+             "reboot. TGOS never sets these parameters and the protected entry needs none of them.")
+     if P_ACTION_AFTER_KERNEL in p or P_APPS_AFTER_KERNEL in p:
+         return _R_AFTER_KERNEL
+diff -ru '--exclude=__pycache__' src/tgos/verifier/service.py /srv/tgos-lab/repo/src/tgos/verifier/service.py
+--- src/tgos/verifier/service.py	2026-12-07 18:58:03.832854300 -0600
++++ /srv/tgos-lab/repo/src/tgos/verifier/service.py	2026-12-08 03:29:44.773919700 -0600
+@@ -246,6 +246,14 @@
+     return f if math.isfinite(f) else None
+ 
+ 
++def _utc(ts: float) -> str:
++    """A time stamp for people. A signed number outside the calendar stays a number."""
++    try:
++        return time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime(ts))
++    except (OverflowError, ValueError, OSError):
++        return str(int(ts))
++
++
+ def result_lifetime(result, now: float | None = None) -> tuple[str, str]:
+     """How long a signed result may be relied on, by THIS machine's clock. Returns (state, text):
+       'valid'   - issued_at and expires_at are finite numbers, 0 < expires_at - issued_at <= RESULT_MAX_LIFETIME, and
+@@ -269,8 +277,8 @@
+         return "invalid", (f"implausible lifetime expires_at - issued_at = {expires - issued:.0f} s (must be more than 0 "
+                            f"and at most {RESULT_MAX_LIFETIME} s), so it is never current")
+     if now > expires:
+-        return "expired", f"EXPIRED at {int(expires)} ({now - expires:.0f} s ago by this machine's clock)"
+-    return "valid", f"valid until {int(expires)} ({expires - now:.0f} s left by this machine's clock)"
++        return "expired", f"EXPIRED at {_utc(expires)} ({now - expires:.0f} s ago by this machine's clock)"
++    return "valid", f"valid until {_utc(expires)} ({expires - now:.0f} s left by this machine's clock)"
+ 
+ 
+ @dataclass
+@@ -646,7 +654,7 @@
+                                    "are not TPM-bound.")
+         if ima_note:
+             notes.append(ima_note)
+-        mb = mbmod.interpret(log, bound_pcrs=set(REQUIRED_BOUND_PCRS) if qv.ok else set()) if log else None
++        mb = mbmod.interpret(log, bound_pcrs=set(REQUIRED_BOUND_PCRS) if qv.ok else set(), shims=self.wk.shims) if log else None
+         mok_binding = mbmod.bind_mok_variables(mb, ev.uefi_variables) if mb else {}
+         rt = RuntimeState(**{k: v for k, v in ev.runtime.items() if k in RuntimeState.__dataclass_fields__})
+         # Trust labels only once this session proved the AK is in the certified TPM (review verifier-3), and - when the
+@@ -897,7 +905,7 @@
+             if length <= 0:
+                 return self._refuse(400, "invalid Content-Length" if length < 0 else "request body missing")
+             if length > limits.max_bytes:
+-                hint = (" - a very large IMA measurement list? See docs/threat-model.md (row D)" if endpoint == "evidence"
++                hint = (" - a very large IMA measurement list? See docs/threat-model.md (section 4.5, very large IMA lists)" if endpoint == "evidence"
+                         else "")
+                 return self._refuse(413, f"{limits.name} body of {length} bytes exceeds this verifier's limit of "
+                                          f"{limits.max_bytes} bytes{hint}",
+diff -ru data/games/anticheat-test-environments.yaml /srv/tgos-lab/repo/data/games/anticheat-test-environments.yaml
+--- data/games/anticheat-test-environments.yaml	2026-12-03 22:46:27.220970300 -0600
++++ /srv/tgos-lab/repo/data/games/anticheat-test-environments.yaml	2026-12-08 03:25:41.570321000 -0600
+@@ -31,7 +31,7 @@
+     offers: "Published requirements (eight items) and an Epic-maintained list of well-known signing-key owners. Live since 2026-12-02 for Fortnite (beta, Proton via the Epic Games Launcher). A public player guide gives per-distribution kernel parameters (Bazzite, Fedora, Debian/Ubuntu); Epic publishes the system-service installer (easyanticheat_eos_setup) for sandboxed launchers."
+     access: "Players: any Epic account, the Epic Games Launcher (AppImage on Fedora-family systems) and Fortnite. Developers: EAC v2 for other games only after the Fortnite pilot; no public SDK or test service. Distribution maintainers: linux-gaming@epicgames.com."
+     tgos_status: "Reachable for an end-to-end test on a physical TGOS machine with an Epic account (Fortnite is free); not exercised in the lab (no account, no GPU, VIRTUAL TPM). Contacting Epic is for the project lead."
+-    notes: "TGOS validated the published platform requirements with its own independent verifier (Protected Gaming Mode: MET locally, MET_ON_VIRTUAL_TPM remotely; evidence/E-005). That is evidence about the platform, not an Epic acceptance decision: Epic's verdict is computed server-side and has not been observed for a TGOS machine. TGOS relies on Universal Blue/Fedora keys, which are on Epic's list, and adds no keys of its own."
++    notes: "TGOS validated the published platform requirements with its own development verifier, on virtual hardware only (Protected Gaming Mode: met_on_virtual_tpm, DEVELOPMENT.md E-045). That is evidence about the platform, not an Epic acceptance decision: Epic's verdict is computed server-side and has not been observed for a TGOS machine. TGOS relies on Universal Blue/Fedora keys, which are on Epic's list, and adds no keys of its own."
+     sources:
+       - "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta"
+       - "https://www.easy.ac/support/articles#linux-setup"
+@@ -81,6 +81,6 @@
+   anti-cheat client code on TGOS needs a developer or publisher relationship (EOS organization with the Anti-Cheat
+   agreement, BattlEye license, Steamworks partner) and, for server-side requirement enforcement, a paid EOS
+   enterprise agreement. Without those, TGOS can (1) reproduce the published EAC Linux v2 platform checks with
+-  its own verifier (evidence/E-005), (2) verify the Wine/Proton/DXVK/VKD3D-Proton software path and the boot-mode
++  its own verifier (DEVELOPMENT.md E-045), (2) verify the Wine/Proton/DXVK/VKD3D-Proton software path and the boot-mode
+   effects on it with bench/ (evidence/M7), and (3) prepare the end-to-end protocol in docs/performance.md for the
+   day a maintainer with such agreements can run it.
+diff -ru data/games/games.yaml /srv/tgos-lab/repo/data/games/games.yaml
+--- data/games/games.yaml	2026-12-03 22:46:27.223469400 -0600
++++ /srv/tgos-lab/repo/data/games/games.yaml	2026-12-08 03:17:22.186448800 -0600
+@@ -24,7 +24,9 @@
+ profiles:
+   eac-linux-v2:
+     title: "Easy Anti-Cheat Linux v2"
+-    checks: [TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1, K-2, K-3, K-4, K-5, IO-1]
++    # The checks of the 'EAC Linux v2 platform requirements' verdict (tgos.policy.checks.VERDICT_CHECKS, decision D-009; a test compares them):
++    # Epic's 12 published requirements, K-6 (measured command line) and PM-2 (runtime enforcement; n/a outside TGOS protected boots).
++    checks: [TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1, K-2, K-3, K-4, K-5, IO-1, K-6, PM-2]
+   proton-runtime:
+     title: "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)"
+     checks: []
+@@ -39,7 +41,7 @@
+     anti_cheat: [easy-anti-cheat, battleye]
+     profile: eac-linux-v2
+     status: platform_requirements_satisfied
+-    blocker: "Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own verifier finds all twelve EAC v2 checks met in the lab on a VIRTUAL TPM only (MET_ON_VIRTUAL_TPM, evidence/E-005). Not run end-to-end: no physical TGOS machine and no game account in the lab; Epic's server-side attestation verdict for a TGOS machine has not been observed; the anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr) and starts in Protected Gaming Mode without CAP_SYS_RAWIO (lab, install-only, E-031), but its behaviour during a protected game session is untested."
++    blocker: "Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own development verifier finds every counted check met in the lab, on a VIRTUAL TPM only (met_on_virtual_tpm, DEVELOPMENT.md E-045). Not run end-to-end: no physical TGOS machine and no game account in the lab; Epic's server-side attestation verdict for a TGOS machine has not been observed; the anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr) and starts in Protected Gaming Mode without CAP_SYS_RAWIO (lab, install-only, E-031), but its behaviour during a protected game session is untested."
+     sources:
+       - "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta"
+       - "https://www.easy.ac/support/articles#linux-setup"

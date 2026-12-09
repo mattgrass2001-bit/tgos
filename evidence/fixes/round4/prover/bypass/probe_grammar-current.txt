@@ -1,0 +1,44 @@
+# 2026-12-04T15:01:45Z prover re-run of round-3 probe_grammar.py on the CURRENT tree (checks.py 88366638a038de8e)
+=== baseline genuine protected
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=met_on_virtual_tpm failing=[] unverified=[] missing=[]
+    !!!!!!!!!! POSSIBLE BYPASS !!!!!!!!!!
+=== append 4th PCR4 app
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:fail  SB-1:pass  SB-2:pass  SB-3:pass  K-1:fail  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=not_met failing=['MB-2', 'K-1'] unverified=[] missing=[]
+=== append 2nd protected linux load to PCR8
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:fail  SB-1:pass  SB-2:pass  SB-3:pass  K-1:fail  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=not_met failing=['MB-2', 'K-1'] unverified=[] missing=[]
+=== append EV_NO_ACTION to PCR4
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=met_on_virtual_tpm failing=[] unverified=[] missing=[]
+    !!!!!!!!!! POSSIBLE BYPASS !!!!!!!!!!
+=== append 2nd PCR7 separator
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:fail  SB-1:pass  SB-2:pass  SB-3:pass  K-1:fail  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=not_met failing=['MB-2', 'K-1'] unverified=[] missing=[]
+=== duplicate last PCR9 file measurement
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=met_on_virtual_tpm failing=[] unverified=[] missing=[]
+    !!!!!!!!!! POSSIBLE BYPASS !!!!!!!!!!
+=== append MokSBState to PCR14
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:fail  SB-1:pass  SB-2:pass  SB-3:pass  K-1:fail  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=not_met failing=['MB-2', 'K-1'] unverified=[] missing=[]
+=== append extra MokListTrusted to PCR14
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:fail  SB-1:pass  SB-2:pass  SB-3:pass  K-1:fail  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=not_met failing=['MB-2', 'K-1'] unverified=[] missing=[]
+=== relabel kernel_cmdline -> EV_EVENT_TAG
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:fail  SB-1:pass  SB-2:pass  SB-3:pass  K-1:fail  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=not_met failing=['MB-2', 'K-1'] unverified=[] missing=[]
+=== append chainloader to PCR8
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:fail  SB-1:pass  SB-2:pass  SB-3:pass  K-1:fail  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=not_met failing=['MB-2', 'K-1'] unverified=[] missing=[]

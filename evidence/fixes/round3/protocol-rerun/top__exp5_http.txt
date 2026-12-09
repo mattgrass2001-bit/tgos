@@ -1,0 +1,23 @@
+# re-run of review/top/exp5_http.py  against the current tree (2026-12-03T23:44:22Z)
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+1 JSON list body       : HTTP/1.0 400 Bad Request | /0.1.0 Python/3.15.2 Date: Thu, 03 Dec 2026 23:44:22 GMT Content-Type: application/json Content-Length: 47  {"error": "request body must be a JSON object"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+2 ek_public is a number: HTTP/1.0 400 Bad Request | , 03 Dec 2026 23:44:22 GMT Content-Type: application/json Content-Length: 78  {"error": "argument should be a bytes-like object or ASCII string, not 'int'"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+3 ek_chain [null]      : HTTP/1.0 400 Bad Request | :44:22 GMT Content-Type: application/json Content-Length: 94  {"error": "malformed key material: TPMT_PUBLIC: truncated (need 2 bytes at offset 0, have 0)"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+4 bad Content-Length   : HTTP/1.0 400 Bad Request | dev-verifier/0.1.0 Python/3.15.2 Date: Thu, 03 Dec 2026 23:44:22 GMT Content-Type: application/json Content-Length: 35  {"error": "invalid Content-Length"}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 500 -
+5 nested JSON          : HTTP/1.0 500 Internal Server Error | .2 Date: Thu, 03 Dec 2026 23:44:22 GMT Content-Type: application/json Content-Length: 65  {"error": "internal error while processing the request (logged)"}
+[verifier] busy: refused 1 connection(s) with 503 (max 16 concurrent)
+6 slow bodies: server threads before/after 50 stalled clients: 2 29
+[verifier] 127.0.0.1 "POST /v1/sessions/050ec3327aee79060d27f16ec24f50c5/evidence HTTP/1.1" 400 -
+7 garbage evidence (third party knowing sid): HTTP/1.0 400 Bad Request | c 2026 23:44:24 GMT Content-Type: application/json Content-Length: 85  {"error": "malformed evidence: unsupported evidence format None (session left open)"}
+[verifier] 127.0.0.1 "POST /v1/sessions/050ec3327aee79060d27f16ec24f50c5/evidence HTTP/1.1" 200 -
+  then the genuine evidence: HTTP/1.0 200 OK | IjunZrskfAVp2v09/Zuq873p7kCXyNpLa9Df7YuBA==", "verifier_public_key": "4eBykTAWyH30shslvZEuLY1jMCZHippn9w17KYEifoc=", "signature_alg": "Ed25519(canonical-json)"}
+[verifier] 127.0.0.1 "POST /v1/sessions/56cd2ac662ddc1783f7bfa0736d239e4/evidence HTTP/1.1" 400 -
+8 runtime.tainted='x' (type confusion): HTTP/1.0 400 Bad Request | 15.2 Date: Thu, 03 Dec 2026 23:44:24 GMT Content-Type: application/json Content-Length: 63  {"error": "unsupported operand type(s) for &: 'str' and 'int'"}
+[verifier] 127.0.0.1 "POST /v1/sessions/6829526054277a8c4011f37a9b1ee55e/evidence HTTP/1.1" 400 -
+9 evidence with swapped AK: HTTP/1.0 400 Bad Request | 3:44:24 GMT Content-Type: application/json Content-Length: 93  {"error": "evidence keys differ from the keys bound at session creation (session left open)"}
+audit records written: ['1796341464-050ec3327aee79060d27f16ec24f50c5.json', 'evidence-2dc806513ee9e697eff2ff56c53ae2acbce7fc555a04590beeed17893dce6d24.json']
+# exit code: 0

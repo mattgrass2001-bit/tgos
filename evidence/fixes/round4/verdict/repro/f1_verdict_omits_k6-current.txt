@@ -1,0 +1,25 @@
+# 2026-12-04T14:45:31Z src=src sha256(checks.py)=88366638a038de8e
+K-6 in EAC_V2_CHECKS verdict set? True | verdict set = ('TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6', 'PM-2')
+
+parameter added to protected cmdline   VERDICT                K-6   MB-2
+--------------------------------------------------------------------------------
+(none / baseline protected)            met_on_virtual_tpm     pass  pass
+init=/bin/sh                           not_met                fail  pass
+rdinit=/sbin/evil                      not_met                fail  pass
+rd.break                               not_met                fail  pass
+rd.shell                               not_met                fail  pass
+systemd.debug_shell                    not_met                fail  pass
+kgdboc=ttyS0,115200                    not_met                fail  pass
+kgdbwait                               not_met                fail  pass
+vfio_pci.ids=10de:2484                 met_on_virtual_tpm     warn  pass
+mem=4G                                 not_met                fail  pass
+memmap=1M$0x1000                       not_met                fail  pass
+rodata=off                             not_met                fail  pass
+ima_appraise=off                       met_on_virtual_tpm     warn  pass
+efi=no_disable_early_pci_dma           not_met                fail  pass
+nokaslr                                not_met                fail  pass
+nosmep                                 not_met                fail  pass
+mitigations=off                        not_met                fail  pass
+debugfs=on                             not_met                fail  pass
+proc_mem.force_override=always         not_met                fail  pass
+# exit 0

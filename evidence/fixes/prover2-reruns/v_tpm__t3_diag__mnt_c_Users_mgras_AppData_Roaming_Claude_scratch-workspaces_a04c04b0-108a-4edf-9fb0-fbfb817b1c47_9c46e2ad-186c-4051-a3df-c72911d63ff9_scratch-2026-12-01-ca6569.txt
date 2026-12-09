@@ -1,0 +1,14 @@
+# re-run of review/v_tpm/t3_diag.py /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569 against the current tree (2026-12-03T22:18:10Z)
+PCR14 events:
+   EV_IPL 'MokList' e8e48e3ad10bc243
+   EV_IPL 'MokListX' 8d8a3aae50d5d258
+   EV_IPL 'MokListTrusted' 4bf5122f344554c5
+var sha256: {'MokListRT': 'e8e48e3ad10bc243', 'MokListXRT': '8d8a3aae50d5d258', 'MokListTrustedRT': '4bf5122f344554c5'}
+other PCR events by pcr: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14]
+MokListRT entries: [('CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\\, Inc.,L=Cambridge,ST=Massachusetts,C=US', True)]
+boot apps: ['Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi', '\\EFI\\fedora\\grubx64.efi', ''] | bootloader: grub | SB: True
+measured cmdline: (hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root
+{'TPM-1': 'pass', 'MB-1': 'pass', 'MB-2': 'unknown', 'SB-1': 'unknown', 'SB-2': 'unknown', 'SB-3': 'unknown', 'SB-4': 'unknown', 'K-1': 'unknown', 'K-2': 'fail', 'K-3': 'fail', 'K-4': 'fail', 'K-5': 'unknown', 'IO-1': 'fail', 'IO-2': 'unknown', 'K-6': 'unknown', 'K-8': 'unknown', 'PM-1': 'unknown'}
+SB-3 detail: UNVERIFIED: cannot exclude post-boot extension without the IMA boot_aggregate seal. 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+verdict: {'state': 'not_met', 'failing': ['K-2', 'K-3', 'K-4', 'IO-1'], 'not_evaluated': [], 'unverified': ['MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-5'], 'note': "Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks."}
+# exit code: 0

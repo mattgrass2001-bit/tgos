@@ -1,0 +1,72 @@
+# re-run of review/elverify/repro_eventlog1_fixprobe.py  against the current tree (2026-12-03T22:18:06Z)
+relabeled genuine event: bound | grub_cmd: (hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_
+GRUB relabel variant: kernel_cmdline_events= 2 anomalies= ["#111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous"] unbound= [] grub_files= 8 lockdown= None
+replay PCR 8 == attacker-extended TPM PCR 8: True
+
+=== GRUB boot [IMA honest]: genuine kernel_cmdline relabeled 'grub_cmd: ' + forged kernel_cmdline appended
+quote.ok: True []
+boot_seal: mismatch - IMA boot_aggregate (PCR 0-9 when the kernel started) differs from the event log's replayed PCR 0-9: PCRs 0-9 were extended after the kernel 
+boot: {"bootloader": "grub", "measured_kernel_cmdline": "(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root", "mode": "unknown", "secure_boot": true}
+  TPM-1 warn     EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel review-sim
+  MB-1  pass     Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 35 of 35 IMA m
+  MB-2  fail     event-log structure shows post-boot PCR extension or an ambiguous boot: #111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' comm
+  SB-1  unknown  UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (P
+  SB-2  unknown  UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). Authorities used (PCR 7): db: Microsoft Corporati
+  SB-3  unknown  UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). 1 entries in MokListRT (bound to PCR 14): Fedora 
+  K-1   fail     event-log anomalies (see MB-2).
+  K-2   fail     Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime si
+  K-3   fail     Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/
+  K-4   fail     Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabl
+  K-5   unknown  no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound). Protected Gamin
+  IO-1  fail     intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - '' is not TPM-bound); pas
+  MB-3  fail     Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot).
+  PM-1  unknown  UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). Measured boot entry marker tgos.mode=None.
+VERDICT: "not_met" failing= ['MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified= ['SB-1', 'SB-2', 'SB-3', 'K-5'] hardware_trust= virtual
+
+=== GRUB boot [IMA none]: genuine kernel_cmdline relabeled 'grub_cmd: ' + forged kernel_cmdline appended
+quote.ok: False ['PCR digest in quote does not match the supplied/replayed PCR values']
+boot_seal: no-ima-evidence - No IMA measurement list was supplied, so the quoted PCR 10 cannot be derived (it is never taken from the attester).
+boot: {"bootloader": "grub", "measured_kernel_cmdline": "(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root", "mode": "unknown", "secure_boot": true}
+  TPM-1 fail     EK chain ok=True, AK bound=True, quote ok=False. TPM: Intel review-sim
+  MB-1  fail     PCR digest in quote does not match the supplied/replayed PCR values; PCR 10 is quoted but no IMA measurement list was supplied to derive it.
+  MB-2  fail     event-log structure shows post-boot PCR extension or an ambiguous boot: #111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' comm
+  SB-1  unknown  UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+  SB-2  unknown  UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedo
+  SB-3  unknown  UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+  K-1   fail     event-log anomalies (see MB-2).
+  K-2   fail     Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime si
+  K-3   fail     Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/
+  K-4   fail     Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabl
+  K-5   unknown  no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound). Protected Gamin
+  IO-1  fail     intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - '' is not TPM-bound); pas
+  MB-3  fail     Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot).
+  PM-1  unknown  UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured boot entry marker tgos.mode=None.
+VERDICT: "not_met" failing= ['TPM-1', 'MB-1', 'MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified= ['SB-1', 'SB-2', 'SB-3', 'K-5'] hardware_trust= virtual
+
+=== GRUB boot [IMA forged]: genuine kernel_cmdline relabeled 'grub_cmd: ' + forged kernel_cmdline appended
+quote.ok: False ['PCR digest in quote does not match the supplied/replayed PCR values']
+boot_seal: missing - No prefix of the IMA measurement list, together with the replayed event log, reproduces the TPM-signed PCR digest, so its boot_aggregate is 
+boot: {"bootloader": "grub", "measured_kernel_cmdline": "(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root", "mode": "unknown", "secure_boot": true}
+  TPM-1 fail     EK chain ok=True, AK bound=True, quote ok=False. TPM: Intel review-sim
+  MB-1  fail     PCR digest in quote does not match the supplied/replayed PCR values; No prefix of the IMA measurement list reproduces the quoted PCR 10.
+  MB-2  fail     event-log structure shows post-boot PCR extension or an ambiguous boot: #111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' comm
+  SB-1  unknown  UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7).
+  SB-2  unknown  UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedo
+  SB-3  unknown  UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+  K-1   fail     event-log anomalies (see MB-2).
+  K-2   fail     Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime si
+  K-3   fail     Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/
+  K-4   fail     Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabl
+  K-5   unknown  no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound). Protected Gamin
+  IO-1  fail     intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - '' is not TPM-bound); pas
+  MB-3  fail     Runtime /proc/cmdline differs from the measured kernel_cmdline (kexec or tampering after boot).
+  PM-1  unknown  UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured boot entry marker tgos.mode=None.
+VERDICT: "not_met" failing= ['TPM-1', 'MB-1', 'MB-2', 'K-1', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified= ['SB-1', 'SB-2', 'SB-3', 'K-5'] hardware_trust= virtual
+
+GRUB type-relabel variant: kernel_cmdline_events= 2 anomalies= ['#104: event type EV_POST_CODE in PCR 8, which its boot component never logs (relabelled event?)', "#111: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous"] unbound= [] lockdown= None
+
+fc45-generic: first IMA entry pcr=10 template=ima-ng file=boot_aggregate algo=sha256: boot_aggregate=47ec557da9b33e0b..  sha256(replay PCR0-9)==boot_aggregate: True
+
+fc45-uki: first IMA entry pcr=10 template=ima-ng file=boot_aggregate algo=sha256: boot_aggregate=dba4a340cec6c3d3..  sha256(replay PCR0-9)==boot_aggregate: True
+  after attacker PCR-8 extension: sha256(replay PCR0-9)==boot_aggregate: False
+# exit code: 0

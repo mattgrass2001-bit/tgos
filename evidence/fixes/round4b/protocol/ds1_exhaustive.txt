@@ -1,0 +1,9 @@
+# run 2026-12-08T00:43:44Z inside tgos-lab; NEW service.py 72b306ea5af2f0fd, OLD 905b9d375047bdef
+# /srv/tgos-lab/r4b-protocol/tree/src/tgos/verifier/service.py sha256 72b306ea5af2f0fd; python 3.15.2
+# loaded _JSON_TOKEN: b'"[^"\\\\]*(?:\\\\.[^"\\\\]*)*(?:"|\\\\?\\Z)|[\\[\\]{}]' flags 16
+   12093235 strings (all up to length 9 over b'"\\[]\na'), 17736745 quote positions, 40 s
+1. token attempts that fail at a quote: new regex 0, round-4 regex 9876142 (control, must be > 0); new tokens ending anywhere but at the string's end: 0
+2. json_body_problem() differs from the state machine: 0
+3. valid JSON reached: 20158; deeper than 1: 678; of those let through: 0
+   curly brackets behave like square ones: 0 differences in 19531 strings
+RESULT: PASS

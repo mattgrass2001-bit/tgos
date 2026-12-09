@@ -1,0 +1,36 @@
+[20:20:59Z] repository https://github.com/microsoft/secureboot_objects ref=main
+[20:20:59Z] fresh directory: /srv/tgos-lab/keys-src/second-source/microsoft_secureboot_objects-main-20261202T202059Z-669916
+[20:21:00Z] GET https://api.github.com/repos/microsoft/secureboot_objects/commits/main
+[20:21:00Z]     -> commit.json sha256=cd94b4213251f10263966ea77f3d6f15c65fdb6d2944f2e701284d3533d90efd size=6885
+    resolved commit: 81b51ff1a4bcbba9f61464df6c2d9413b86f687d 2026-12-01T16:19:24Z - pip: bump edk2-pytool-library to 0.23.18, edk2-pytool-extensions to 0.31.4, ruff to 0.17.6, pytest t
+[20:21:00Z] GET https://raw.githubusercontent.com/microsoft/secureboot_objects/81b51ff1a4bcbba9f61464df6c2d9413b86f687d/PreSignedObjects/DB/Certificates/MicCorUEFCA2011_2011-06-27.der
+[20:21:00Z]     -> PreSignedObjects_DB_Certificates_MicCorUEFCA2011_2011-06-27.der sha256=48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507 size=1556
+[20:21:00Z]     git blob sha1 of PreSignedObjects/DB/Certificates/MicCorUEFCA2011_2011-06-27.der: 9aa6ac6c79b21cf1c23b01b5a747aea6ca15da37
+    /srv/tgos-lab/keys-src/second-source/microsoft_secureboot_objects-main-20261202T202059Z-669916/PreSignedObjects_DB_Certificates_MicCorUEFCA2011_2011-06-27.der
+      subject: CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+      issuer:  CN=Microsoft Corporation Third Party Marketplace Root,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US
+      serial:  6108d3c4000000000004
+      valid: 2011-06-27 .. 2026-06-27  key: RSA-2048  CA: True  self-signed: False
+      spki-sha256: 2c627ccbb690409550ad6e2d46a03eb10aa6d62d272a5dc3c86a8863ae19b2bb
+      cert-sha256: 48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507
+[20:21:00Z] GET https://raw.githubusercontent.com/microsoft/secureboot_objects/81b51ff1a4bcbba9f61464df6c2d9413b86f687d/PreSignedObjects/DB/Certificates/microsoft%20uefi%20ca%202023.der
+[20:21:00Z]     -> PreSignedObjects_DB_Certificates_microsoft%20uefi%20ca%202023.der sha256=f6124e34125bee3fe6d79a574eaa7b91c0e7bd9d929c1a321178efd611dad901 size=1448
+[20:21:00Z]     git blob sha1 of PreSignedObjects/DB/Certificates/microsoft%20uefi%20ca%202023.der: 39a91b31730ad8dfd588a301a066f6f93d90d409
+    /srv/tgos-lab/keys-src/second-source/microsoft_secureboot_objects-main-20261202T202059Z-669916/PreSignedObjects_DB_Certificates_microsoft%20uefi%20ca%202023.der
+      subject: CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US
+      issuer:  CN=Microsoft RSA Devices Root CA 2021,O=Microsoft Corporation,C=US
+      serial:  330000001636bf36899f1575cc000000000016
+      valid: 2023-06-13 .. 2038-06-13  key: RSA-2048  CA: True  self-signed: False
+      spki-sha256: f0f6d23f74457473749a72d5aa55b9efe491dd0bc3068905b019940abe8b5cc3
+      cert-sha256: f6124e34125bee3fe6d79a574eaa7b91c0e7bd9d929c1a321178efd611dad901
+[20:21:01Z] GET https://raw.githubusercontent.com/microsoft/secureboot_objects/81b51ff1a4bcbba9f61464df6c2d9413b86f687d/PreSignedObjects/DB/Certificates/microsoft%20option%20rom%20uefi%20ca%202023.der
+[20:21:01Z]     -> PreSignedObjects_DB_Certificates_microsoft%20option%20rom%20uefi%20ca%202023.der sha256=e5be3e64c6e66a281457ecdece0d6d0787577aad2a3a0144262c10c14ba8d8f1 size=1459
+[20:21:01Z]     git blob sha1 of PreSignedObjects/DB/Certificates/microsoft%20option%20rom%20uefi%20ca%202023.der: bfdda98f6df3edde8600a50b881bc9c273d79e97
+    /srv/tgos-lab/keys-src/second-source/microsoft_secureboot_objects-main-20261202T202059Z-669916/PreSignedObjects_DB_Certificates_microsoft%20option%20rom%20uefi%20ca%202023.der
+      subject: CN=Microsoft Option ROM UEFI CA 2023,O=Microsoft Corporation,C=US
+      issuer:  CN=Microsoft RSA Devices Root CA 2021,O=Microsoft Corporation,C=US
+      serial:  3300000017b3ec4d8f01e27005000000000017
+      valid: 2023-10-26 .. 2038-10-26  key: RSA-2048  CA: True  self-signed: False
+      spki-sha256: 70b05022adf8de3061983894f3be9140205f84aaa49a860734337a45d9d93d4a
+      cert-sha256: e5be3e64c6e66a281457ecdece0d6d0787577aad2a3a0144262c10c14ba8d8f1
+RESULT_DIR=/srv/tgos-lab/keys-src/second-source/microsoft_secureboot_objects-main-20261202T202059Z-669916

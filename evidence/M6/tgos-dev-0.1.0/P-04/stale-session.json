@@ -1,0 +1,48 @@
+{
+  "prepare": {
+    "scenario": "prepare-session",
+    "steps": [
+      {
+        "step": "prepared session: create session",
+        "http_status": 200,
+        "response": {
+          "session_id": "9ecee245931e64dd960fc468c32997ba",
+          "expires_in": 120,
+          "challenge": null,
+          "ek_certificate": {
+            "ok": true,
+            "trust": "virtual",
+            "manufacturer": "IBM (swtpm)",
+            "model": "swtpm",
+            "problems": [],
+            "warnings": [
+              "software/virtual TPM: proves the attestation path only, not physical platform trust"
+            ]
+          }
+        }
+      },
+      {
+        "step": "prepared session: correct evidence built and saved, not submitted",
+        "http_status": null,
+        "session_id": "9ecee245931e64dd960fc468c32997ba",
+        "expires_in": 120,
+        "saved": "/var/tmp/tgos-suite/out/late-evidence.json"
+      }
+    ]
+  },
+  "lab_seconds_between_prepare_and_submit": 125.7,
+  "guest_clock_rate_vs_lab_clock": 1.0,
+  "submit": {
+    "scenario": "submit",
+    "steps": [
+      {
+        "step": "submit saved evidence",
+        "http_status": 400,
+        "response": {
+          "error": "unknown, expired or already used session"
+        },
+        "session_id": "9ecee245931e64dd960fc468c32997ba"
+      }
+    ]
+  }
+}

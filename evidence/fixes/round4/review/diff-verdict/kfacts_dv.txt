@@ -1,0 +1,82 @@
+image: localhost/tgos:dev2 (3976bb8e01d5); kernel 7.3.5-ogc3.1.fc45.x86_64
+System.map: 293612 symbols
+
+=== initcalls that switch off a gating property (System.map: the function and its initcall entry)
+--- pci_iommu_init
+ffffffff848f5750 t pci_iommu_init
+ffffffff84bbeca4 d __initcall__kmod_pci_dma__459_187_pci_iommu_initrootfs
+--- kexec_core_sysctl_init
+ffffffff8492a0c0 t kexec_core_sysctl_init
+ffffffff84bbf34c d __initcall__kmod_kexec_core__664_1105_kexec_core_sysctl_init7
+--- iommu_subsys_init
+ffffffff84975510 t iommu_subsys_init
+ffffffff84bbea48 d __initcall__kmod_iommu__638_271_iommu_subsys_init4
+--- who sets x86_init.iommu.iommu_init (intel_iommu_init / amd_iommu_init are not initcalls themselves)
+ffffffff84973750 t amd_iommu_init
+ffffffff84973800 T amd_iommu_detect
+ffffffff849740f0 T intel_iommu_init
+ffffffff84974e30 T detect_intel_iommu
+640072:initcall_blacklisted
+640073:initcall_blacklist
+937056:blacklisting initcall %s
+937057:initcall %s blacklisted
+1126626:initcall_blacklist
+
+=== kexec (K-4 / EAC-7): what remains possible when the kexec_load_disabled sysctl is never registered
+CONFIG_KEXEC=y
+CONFIG_KEXEC_FILE=y
+CONFIG_KEXEC_SIG=y
+CONFIG_KEXEC_BZIMAGE_VERIFY_SIG=y
+CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y
+941965:kexec_load_disabled
+941966:kexec_load_limit_panic
+941967:kexec_load_limit_reboot
+921758:3Failed to set sysctl parameter '%s=%s': parameter not found
+921759:3Failed to set sysctl parameter '%s=%s': permission denied (read-only?)
+921761:3Failed to set sysctl parameter '%s=%s': invalid value
+
+=== K-6 equivalents: parameter names present in this kernel (exact string lines)
+  noefi                          1
+  efi                            3
+  nopti                          1
+  pti                            3
+  spectre_v2                     2
+  nospectre_v1                   1
+  nospectre_v2                   1
+  spectre_v2_user                2
+  spec_store_bypass_disable      1
+  nospec_store_bypass_disable    1
+  mds                            7
+  tsx_async_abort                2
+  mmio_stale_data                2
+  l1tf                           3
+  retbleed                       2
+  srbds                          2
+  gather_data_sampling           2
+  reg_file_data_sampling         2
+  spectre_bhi                    1
+  spec_rstack_overflow           2
+  indirect_target_selection      2
+  tsa                            2
+  vmscape                        2
+  mitigations                    1
+  intremap                       1
+  ibt                            2
+  randomize_kstack_offset        1
+  dis_ucode_ldr                  1
+--- runtime-disable messages (proof the switch is implemented)
+916445:3Spectre V2 : Ignoring unknown spectre_v2_user option (%s).
+916446:3Spectre V2 : Ignoring unknown spectre_v2 option (%s).
+916447:3Spectre V2 : Ignoring unknown spectre_bhi option (%s)
+916451:3Spectre V2 : EIBRS selected but CPU doesn't have Enhanced or Automatic IBRS. Switching to AUTO select
+916452:3Spectre V2 : LFENCE selected, but CPU doesn't have a serializing LFENCE. Switching to AUTO select
+916453:3Spectre V2 : IBRS selected but not Intel CPU. Switching to AUTO select
+916454:3Spectre V2 : IBRS selected but CPU doesn't have IBRS. Switching to AUTO select
+916455:3Spectre V2 : IBRS selected but running as XenPV guest. Switching to AUTO select
+--- unsafe-interrupt module parameters (built-in modinfo / module)
+CONFIG_AMD_IOMMU=y
+CONFIG_INTEL_IOMMU=y
+CONFIG_IRQ_REMAP=y
+959706:nosid
+959707:no_x2apic_optout
+1240026:intremap

@@ -1,0 +1,24 @@
+# 2026-12-08T08:57:08Z: RPM signature check of the osbuild source cache (/srv/tgos-lab/build/bib-store/sources/org.osbuild.files)
+# keystore: an empty rpm root holding ONLY /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary
+#   pub   rsa4096 2025-07-29 [SCE]
+#         4F50 A611 4CD5 C697 6A7F  1179 655A 4B02 F577 861E
+#   uid                      Fedora (45) <fedora-45-primary@fedoraproject.org>
+#   
+NOT-RPM sha256:17d746a8f35b3f200cf4e6a8d9428a0beabcf57a2e0ef3d29cbf26301583103e: 4951 bytes, Python script, ASCII text executable
+NOT-RPM sha256:34401fdb0d3e13375a9fe543cacfdb7e5f8b58e8e4826f060ddea844972c21e4: 8199 bytes, Python script, ASCII text executable
+NOT-RPM sha256:474ef6932d6b998ec97b122a9d86af024b988d64c243f3caf01dd9e5ed41618e: 26 bytes, ASCII text
+NOT-RPM sha256:5195089d53a45f8f56f0e09e9bf4cc7d75c634ee0cbd76e82175402d231bef4e: 8199 bytes, Python script, ASCII text executable
+NOT-RPM sha256:909a78815205c721335a5b1d19ff5da64fee9d7a4c9513be02a2b0d59e0b01d6: 29 bytes, ASCII text
+NOT-RPM sha256:a8fa83ee75665493e48b394a05cab2d8ce0aee84494bfaec77c904f1219011a5: 79 bytes, ASCII text
+non-RPM inline files in the cache (not packages): 6
+checked 1013 RPMs: 1013 signed by Fedora 45 (4f50a6114cd5c6976a7f1179655a4b02f577861e) with valid header+payload digests, 0 failed
+kernel/shim/grub of the installer runtime:
+  anaconda-core anaconda-core-45.30-1.fc45.x86_64 RSA/SHA256, Fri 16 Oct 2026 07:50:30 AM CDT, Key ID 655a4b02f577861e
+  bootc bootc-1.17.1-1.fc45.x86_64 RSA/SHA256, Thu 08 Oct 2026 06:32:00 PM CDT, Key ID 655a4b02f577861e
+  grub2-efi-x64-cdboot grub2-efi-x64-cdboot-2.12-83.fc45.x86_64 RSA/SHA256, Wed 14 Oct 2026 02:23:56 PM CDT, Key ID 655a4b02f577861e
+  grub2-efi-x64 grub2-efi-x64-2.12-83.fc45.x86_64 RSA/SHA256, Wed 14 Oct 2026 02:23:55 PM CDT, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.6-300.fc45.x86_64 RSA/SHA256, Wed 25 Nov 2026 06:39:06 PM CST, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.8-300.fc45.x86_64 RSA/SHA256, Sun 06 Dec 2026 02:33:52 PM CST, Key ID 655a4b02f577861e
+  lorax lorax-45.4-1.fc45.x86_64 RSA/SHA256, Tue 22 Sep 2026 04:27:42 PM CDT, Key ID 655a4b02f577861e
+  shim-x64 shim-x64-16.1-7.x86_64 RSA/SHA256, Tue 31 Mar 2026 02:44:12 PM CDT, Key ID 655a4b02f577861e
+  skopeo skopeo-1.25.1-2.fc45.x86_64 RSA/SHA256, Sun 15 Nov 2026 08:05:34 PM CST, Key ID 655a4b02f577861e

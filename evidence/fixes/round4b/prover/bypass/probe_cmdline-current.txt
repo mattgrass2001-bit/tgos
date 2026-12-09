@@ -1,0 +1,61 @@
+# 2026-12-08T01:08:00Z PYTHONPATH=src:tests python3 -B bypass/probe_cmdline.py 
+IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64
+BASE ARGS=root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+
+=== baseline (genuine protected)
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=met_on_virtual_tpm failing=[] unverified=[] missing=[]
+=== drop lockdown (sanity: expect fail K-2/K-3)
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:fail  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=not_met failing=['K-3'] unverified=[] missing=[]
+=== lockdown after bare -- (kernel ignores; expect fail)
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:fail  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:fail  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=not_met failing=['MB-2', 'K-3', 'K-6'] unverified=[] missing=[]
+=== lockdown inside later quoted junk
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:fail  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=not_met failing=['MB-2', 'K-6'] unverified=[] missing=[]
+=== kexec value 1 then 0 (kernel sticky-disabled; verifier?)
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:fail  K-5:pass  IO-1:pass
+    VERDICT=not_met failing=['K-4'] unverified=[] missing=[]
+=== duplicate lockdown=none after integrity
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=met_on_virtual_tpm failing=[] unverified=[] missing=[]
+=== module.sig_enforce with trailing comment char
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=met_on_virtual_tpm failing=[] unverified=[] missing=[]
+=== intel_iommu=on,sm_off (kernel: on + sm off; verifier?)
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:fail
+    VERDICT=not_met failing=['IO-1'] unverified=[] missing=[]
+=== iommu.passthrough=1 appended (kernel: passthrough ON)
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:fail
+    VERDICT=not_met failing=['IO-1', 'K-6'] unverified=[] missing=[]
+=== iommu.passthrough=0 then =on (last wins -> passthrough)
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:fail
+    VERDICT=not_met failing=['IO-1', 'K-6'] unverified=[] missing=[]
+=== add init=/bin/sh (K-6 dangerous; expect fail)
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=not_met failing=['K-6'] unverified=[] missing=[]
+=== very long pad >2047 bytes
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:fail  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:fail  K-3:fail  K-4:fail  K-5:unknown  IO-1:fail
+    VERDICT=not_met failing=['MB-2', 'K-2', 'K-3', 'K-4', 'IO-1', 'K-6'] unverified=['K-5'] missing=[]
+=== lsm drop bpf (expect K-5 fail)
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:fail  IO-1:pass
+    VERDICT=not_met failing=['K-5'] unverified=[] missing=[]
+=== lsm drop lockdown only (TGOS kernel: lockdown early, still ok)
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=met_on_virtual_tpm failing=[] unverified=[] missing=[]
+# rc=0

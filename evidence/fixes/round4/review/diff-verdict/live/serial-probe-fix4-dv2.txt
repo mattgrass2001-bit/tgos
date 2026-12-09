@@ -1,0 +1,12 @@
+
+dracut:/root# echo MARK-BEGIN; id; echo "pid1=$(tr '' ' ' </proc/1/cmdline)"; gr ep -o -- '--unit x' /proc/cmdline; echo "initrd=$(test -e /etc/initrd-release &&  echo yes)"; grep CapBnd /proc/self/status; cat /sys/kernel/security/lockdown; e cho MARK-END
+MARK-BEGIN
+sh: id: command not found
+sh: warning: command substitution: ignored null byte in input
+pid1=/init--unitx
+--unit x
+initrd=yes
+CapBnd:	000001ffffffffff
+none [integrity] confidentiality
+MARK-END
+dracut:/root# 

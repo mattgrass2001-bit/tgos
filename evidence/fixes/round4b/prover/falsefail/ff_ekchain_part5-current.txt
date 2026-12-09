@@ -1,0 +1,14 @@
+# 2026-12-08T01:08:10Z PYTHONPATH=src:tests python3 -B falsefail/ff_ekchain_part5.py 
+--- reviewer: AK bound, quote ok, EK chain incomplete
+    status=fail
+    remediation="Not a firmware setting: the TPM is enabled and works (the AK is bound to it and the quote verified), but this verifier could not complete its EK certificate chain - a gap in the verifier's trust store. Report the TPM model and the chain problem shown in the detail to the verifier's operator."
+    is REMEDIATION[tpm] (Enable the TPM): False
+--- EK certificate does not match the TPM
+    status=fail
+    remediation="The EK certificate presented does not belong to this TPM, so the TPM's identity cannot be established; no firmware setting changes that. Present the TPM's own EK certificate (tpm2_getekcertificate) or report the TPM model to the verifier's operator."
+    is REMEDIATION[tpm] (Enable the TPM): False
+--- control: the TPM did not answer (AK not bound, no quote)
+    status=fail
+    remediation='Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.'
+    is REMEDIATION[tpm] (Enable the TPM): True
+# rc=0

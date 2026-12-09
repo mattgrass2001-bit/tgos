@@ -1,0 +1,198 @@
+[20:20:31Z] ===== /usr/lib/shim/shimx64.efi
+[20:20:31Z] shim: /srv/tgos-lab/keys-src/ubuntu/stonking-shim-signed-20261202T202017Z-669259/root/usr/lib/shim/shimx64.efi sha256=e0998956d4af07192246ffe45ba80351dea4457d2b55b523f42562715fae9fa3
+[20:20:31Z] sbverify --list:
+    warning: data remaining[830976 vs 957042]: gaps between PE/COFF sections?
+    warning: data remaining[830976 vs 957048]: gaps between PE/COFF sections?
+    No signature table present
+[20:20:31Z]     Authenticode chain to microsoft-uefi-ca-2011: no (not signed under this CA)
+[20:20:31Z]     Authenticode chain to microsoft-uefi-ca-2023: no (not signed under this CA)
+[20:20:31Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=e0998956d4af07192246ffe45ba80351dea4457d2b55b523f42562715fae9fa3  .vendor_cert form: vendor_cert
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.ubuntu,1,Ubuntu,shim,15.8-0ubuntu2,https://www.ubuntu.com/
+    [vendor_cert #0]
+      subject: CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      issuer:  CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      serial:  b94124a0182c9267
+      valid: 2012-04-12 .. 2042-04-11  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a
+      cert-sha256: ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c
+    [vendor_dbx] 8 certificates, 0 hashes
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing,OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 3038ce7cfbfb15bfb858666a06e55b0899e9c72d388325f190beecaab7683b2c
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2017),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 37837717331f0c1cead3e6ccfc6e1c1d3cd0511c446b36cc35dfcb8a57a06915
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (ESM 2018),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 d7354db9c864db97b63ee2e079113c94c7ff92ff69932de002eb2ae43b1e5587
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2019),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 517af6926387ec9ce49a4d923c17867e8ad1f076b7fefb1be1fc403f02379b71
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (Ubuntu Core 2019),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 7cb80001b025d85aaba977fa400d52475057e878a828475255568095fb96b714
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v1),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 a609c81e25f8c70bf99e1dc8e3aff694bce3d8c17b33c59d33ebea08523c7de8
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v2),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 73f7ce04a20007b4c067b7ff65b1b42ecc1b0a36c0d567add29c34c06b44b1a7
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v3),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 bc6ff85b5bb04845e317777734dd8dcc3540d8c08cfe7e608bd743f0c8957a0e
+[20:20:32Z] ===== /usr/lib/shim/shimx64.efi.dualsigned
+[20:20:32Z] shim: /srv/tgos-lab/keys-src/ubuntu/stonking-shim-signed-20261202T202017Z-669259/root/usr/lib/shim/shimx64.efi.dualsigned sha256=d51bd80c4d3064d787e65cf16f74ca3773fd706ba2753327bb98df85ab2a8092
+[20:20:32Z] sbverify --list:
+    warning: data remaining[842624 vs 968696]: gaps between PE/COFF sections?
+    signature 1
+    image signature issuers:
+     - /C=GB/ST=Isle of Man/L=Douglas/O=Canonical Ltd./CN=Canonical Ltd. Master Certificate Authority
+    image signature certificates:
+     - subject: /C=GB/ST=Isle of Man/O=Canonical Ltd./OU=Secure Boot/CN=Canonical Ltd. Secure Boot Signing (2022 v1)
+       issuer:  /C=GB/ST=Isle of Man/L=Douglas/O=Canonical Ltd./CN=Canonical Ltd. Master Certificate Authority
+    signature 2
+    image signature issuers:
+     - /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+[20:20:32Z]     Authenticode chain to microsoft-uefi-ca-2011: Signature verification OK
+[20:20:32Z]     Authenticode chain to microsoft-uefi-ca-2023: no (not signed under this CA)
+[20:20:32Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=d51bd80c4d3064d787e65cf16f74ca3773fd706ba2753327bb98df85ab2a8092  .vendor_cert form: vendor_cert
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.ubuntu,1,Ubuntu,shim,15.8-0ubuntu2,https://www.ubuntu.com/
+    [vendor_cert #0]
+      subject: CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      issuer:  CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      serial:  b94124a0182c9267
+      valid: 2012-04-12 .. 2042-04-11  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a
+      cert-sha256: ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c
+    [vendor_dbx] 8 certificates, 0 hashes
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing,OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 3038ce7cfbfb15bfb858666a06e55b0899e9c72d388325f190beecaab7683b2c
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2017),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 37837717331f0c1cead3e6ccfc6e1c1d3cd0511c446b36cc35dfcb8a57a06915
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (ESM 2018),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 d7354db9c864db97b63ee2e079113c94c7ff92ff69932de002eb2ae43b1e5587
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2019),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 517af6926387ec9ce49a4d923c17867e8ad1f076b7fefb1be1fc403f02379b71
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (Ubuntu Core 2019),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 7cb80001b025d85aaba977fa400d52475057e878a828475255568095fb96b714
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v1),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 a609c81e25f8c70bf99e1dc8e3aff694bce3d8c17b33c59d33ebea08523c7de8
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v2),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 73f7ce04a20007b4c067b7ff65b1b42ecc1b0a36c0d567add29c34c06b44b1a7
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v3),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 bc6ff85b5bb04845e317777734dd8dcc3540d8c08cfe7e608bd743f0c8957a0e
+[20:20:32Z] ===== /usr/lib/shim/shimx64.efi.signed.latest
+[20:20:32Z] shim: /srv/tgos-lab/keys-src/ubuntu/stonking-shim-signed-20261202T202017Z-669259/root/usr/lib/shim/shimx64.efi.signed.latest sha256=4c89145e958cf592a6f16552eadf112ef2c1c525e2435c2761e6a99fa88188b3
+[20:20:32Z] sbverify --list:
+    warning: data remaining[840696 vs 966768]: gaps between PE/COFF sections?
+    signature 1
+    image signature issuers:
+     - /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+[20:20:32Z]     Authenticode chain to microsoft-uefi-ca-2011: Signature verification OK
+[20:20:32Z]     Authenticode chain to microsoft-uefi-ca-2023: no (not signed under this CA)
+[20:20:32Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=4c89145e958cf592a6f16552eadf112ef2c1c525e2435c2761e6a99fa88188b3  .vendor_cert form: vendor_cert
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.ubuntu,1,Ubuntu,shim,15.8-0ubuntu2,https://www.ubuntu.com/
+    [vendor_cert #0]
+      subject: CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      issuer:  CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      serial:  b94124a0182c9267
+      valid: 2012-04-12 .. 2042-04-11  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a
+      cert-sha256: ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c
+    [vendor_dbx] 8 certificates, 0 hashes
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing,OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 3038ce7cfbfb15bfb858666a06e55b0899e9c72d388325f190beecaab7683b2c
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2017),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 37837717331f0c1cead3e6ccfc6e1c1d3cd0511c446b36cc35dfcb8a57a06915
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (ESM 2018),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 d7354db9c864db97b63ee2e079113c94c7ff92ff69932de002eb2ae43b1e5587
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2019),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 517af6926387ec9ce49a4d923c17867e8ad1f076b7fefb1be1fc403f02379b71
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (Ubuntu Core 2019),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 7cb80001b025d85aaba977fa400d52475057e878a828475255568095fb96b714
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v1),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 a609c81e25f8c70bf99e1dc8e3aff694bce3d8c17b33c59d33ebea08523c7de8
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v2),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 73f7ce04a20007b4c067b7ff65b1b42ecc1b0a36c0d567add29c34c06b44b1a7
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v3),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 bc6ff85b5bb04845e317777734dd8dcc3540d8c08cfe7e608bd743f0c8957a0e
+[20:20:32Z] ===== /usr/lib/shim/shimx64.efi.signed.previous
+[20:20:32Z] shim: /srv/tgos-lab/keys-src/ubuntu/stonking-shim-signed-20261202T202017Z-669259/root/usr/lib/shim/shimx64.efi.signed.previous sha256=f037d2f20ce5d739c95fa71435410f1d71876868b7e635adb23cdb66fcf4619a
+[20:20:32Z] sbverify --list:
+    warning: data remaining[830784 vs 955656]: gaps between PE/COFF sections?
+    signature 1
+    image signature issuers:
+     - /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+[20:20:32Z]     Authenticode chain to microsoft-uefi-ca-2011: Signature verification OK
+[20:20:32Z]     Authenticode chain to microsoft-uefi-ca-2023: no (not signed under this CA)
+[20:20:32Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=f037d2f20ce5d739c95fa71435410f1d71876868b7e635adb23cdb66fcf4619a  .vendor_cert form: vendor_cert
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,1,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.ubuntu,1,Ubuntu,shim,15.4-0ubuntu9,https://www.ubuntu.com/
+    [vendor_cert #0]
+      subject: CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      issuer:  CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      serial:  b94124a0182c9267
+      valid: 2012-04-12 .. 2042-04-11  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a
+      cert-sha256: ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c
+    [vendor_dbx] 1 certificates, 378 hashes
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing,OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 3038ce7cfbfb15bfb858666a06e55b0899e9c72d388325f190beecaab7683b2c
+[20:20:33Z] ===== /usr/lib/shim/shimx64.nx.efi
+[20:20:33Z] shim: /srv/tgos-lab/keys-src/ubuntu/stonking-shim-signed-20261202T202017Z-669259/root/usr/lib/shim/shimx64.nx.efi sha256=a52e66a6d58f923ae3621ff34e89f922c49210390f15fdf174c26ab1a34cdd1d
+[20:20:33Z] sbverify --list:
+    warning: data remaining[830976 vs 957042]: gaps between PE/COFF sections?
+    warning: data remaining[830976 vs 957048]: gaps between PE/COFF sections?
+    No signature table present
+[20:20:33Z]     Authenticode chain to microsoft-uefi-ca-2011: no (not signed under this CA)
+[20:20:33Z]     Authenticode chain to microsoft-uefi-ca-2023: no (not signed under this CA)
+[20:20:33Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=a52e66a6d58f923ae3621ff34e89f922c49210390f15fdf174c26ab1a34cdd1d  .vendor_cert form: vendor_cert
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.ubuntu,1,Ubuntu,shim,15.8-0ubuntu2,https://www.ubuntu.com/
+    [vendor_cert #0]
+      subject: CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      issuer:  CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      serial:  b94124a0182c9267
+      valid: 2012-04-12 .. 2042-04-11  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a
+      cert-sha256: ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c
+    [vendor_dbx] 8 certificates, 0 hashes
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing,OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 3038ce7cfbfb15bfb858666a06e55b0899e9c72d388325f190beecaab7683b2c
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2017),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 37837717331f0c1cead3e6ccfc6e1c1d3cd0511c446b36cc35dfcb8a57a06915
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (ESM 2018),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 d7354db9c864db97b63ee2e079113c94c7ff92ff69932de002eb2ae43b1e5587
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2019),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 517af6926387ec9ce49a4d923c17867e8ad1f076b7fefb1be1fc403f02379b71
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (Ubuntu Core 2019),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 7cb80001b025d85aaba977fa400d52475057e878a828475255568095fb96b714
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v1),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 a609c81e25f8c70bf99e1dc8e3aff694bce3d8c17b33c59d33ebea08523c7de8
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v2),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 73f7ce04a20007b4c067b7ff65b1b42ecc1b0a36c0d567add29c34c06b44b1a7
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v3),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 bc6ff85b5bb04845e317777734dd8dcc3540d8c08cfe7e608bd743f0c8957a0e
+[20:20:33Z] ===== /usr/lib/shim/shimx64.nx.efi.signed.latest
+[20:20:33Z] shim: /srv/tgos-lab/keys-src/ubuntu/stonking-shim-signed-20261202T202017Z-669259/root/usr/lib/shim/shimx64.nx.efi.signed.latest sha256=4e35f09f7ef5349acc5594f4af927a414ea52be128bc5d959288e0f6e9fd7a30
+[20:20:33Z] sbverify --list:
+    warning: data remaining[840720 vs 966792]: gaps between PE/COFF sections?
+    signature 1
+    image signature issuers:
+     - /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+    image signature certificates:
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+[20:20:33Z]     Authenticode chain to microsoft-uefi-ca-2011: Signature verification OK
+[20:20:33Z]     Authenticode chain to microsoft-uefi-ca-2023: no (not signed under this CA)
+[20:20:33Z] embedded vendor certificates (.vendor_cert section):
+    shim sha256=4e35f09f7ef5349acc5594f4af927a414ea52be128bc5d959288e0f6e9fd7a30  .vendor_cert form: vendor_cert
+      sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+      sbat: shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
+      sbat: shim.ubuntu,1,Ubuntu,shim,15.8-0ubuntu2,https://www.ubuntu.com/
+    [vendor_cert #0]
+      subject: CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      issuer:  CN=Canonical Ltd. Master Certificate Authority,O=Canonical Ltd.,L=Douglas,ST=Isle of Man,C=GB
+      serial:  b94124a0182c9267
+      valid: 2012-04-12 .. 2042-04-11  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a
+      cert-sha256: ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c
+    [vendor_dbx] 8 certificates, 0 hashes
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing,OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 3038ce7cfbfb15bfb858666a06e55b0899e9c72d388325f190beecaab7683b2c
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2017),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 37837717331f0c1cead3e6ccfc6e1c1d3cd0511c446b36cc35dfcb8a57a06915
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (ESM 2018),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 d7354db9c864db97b63ee2e079113c94c7ff92ff69932de002eb2ae43b1e5587
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2019),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 517af6926387ec9ce49a4d923c17867e8ad1f076b7fefb1be1fc403f02379b71
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (Ubuntu Core 2019),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 7cb80001b025d85aaba977fa400d52475057e878a828475255568095fb96b714
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v1),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 a609c81e25f8c70bf99e1dc8e3aff694bce3d8c17b33c59d33ebea08523c7de8
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v2),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 73f7ce04a20007b4c067b7ff65b1b42ecc1b0a36c0d567add29c34c06b44b1a7
+      revoked cert: CN=Canonical Ltd. Secure Boot Signing (2021 v3),OU=Secure Boot,O=Canonical Ltd.,ST=Isle of Man,C=GB  spki-sha256 bc6ff85b5bb04845e317777734dd8dcc3540d8c08cfe7e608bd743f0c8957a0e
+[20:20:33Z] inspected 6 distinct shim binaries

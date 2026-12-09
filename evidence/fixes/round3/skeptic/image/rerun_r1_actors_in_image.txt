@@ -1,0 +1,56 @@
+######## localhost/tgos:dev2 (3976bb8e01d5)
+== rpm-ostree polkit rule: actions granted WITHOUT authentication (kargs = org.projectatomic.rpmostree1.bootconfig)
+org.projectatomic.rpmostree1.cancel
+org.projectatomic.rpmostree1.cleanup
+org.projectatomic.rpmostree1.client-management
+org.projectatomic.rpmostree1.install-uninstall-packages
+org.projectatomic.rpmostree1.reload-daemon
+org.projectatomic.rpmostree1.repo-refresh
+org.projectatomic.rpmostree1.rollback
+org.projectatomic.rpmostree1.upgrade
+rules mentioning bootconfig: 0
+== systemd unit management (systemctl mask) for non-root: org.freedesktop.systemd1.manage-unit-files defaults
+                        <allow_any>auth_admin</allow_any>
+                        <allow_inactive>auth_admin</allow_inactive>
+                        <allow_active>auth_admin_keep</allow_active>
+== GRUB menu editing: superuser/password only if a user.cfg exists (none shipped in the image)
+# Keep the comment for grub2-set-password
+### BEGIN /etc/grub.d/01_users ###
+if [ -f ${prefix}/user.cfg ]; then
+  source ${prefix}/user.cfg
+  if [ -n "${GRUB2_PASSWORD}" ]; then
+    set superusers="root"
+    export superusers
+    password_pbkdf2 root ${GRUB2_PASSWORD}
+  fi
+fi
+(end of user.cfg search)
+
+######## localhost/tgos-nvidia:dev (a5d6f2d18d83)
+== rpm-ostree polkit rule: actions granted WITHOUT authentication (kargs = org.projectatomic.rpmostree1.bootconfig)
+org.projectatomic.rpmostree1.cancel
+org.projectatomic.rpmostree1.cleanup
+org.projectatomic.rpmostree1.client-management
+org.projectatomic.rpmostree1.install-uninstall-packages
+org.projectatomic.rpmostree1.reload-daemon
+org.projectatomic.rpmostree1.repo-refresh
+org.projectatomic.rpmostree1.rollback
+org.projectatomic.rpmostree1.upgrade
+rules mentioning bootconfig: 0
+== systemd unit management (systemctl mask) for non-root: org.freedesktop.systemd1.manage-unit-files defaults
+                        <allow_any>auth_admin</allow_any>
+                        <allow_inactive>auth_admin</allow_inactive>
+                        <allow_active>auth_admin_keep</allow_active>
+== GRUB menu editing: superuser/password only if a user.cfg exists (none shipped in the image)
+# Keep the comment for grub2-set-password
+### BEGIN /etc/grub.d/01_users ###
+if [ -f ${prefix}/user.cfg ]; then
+  source ${prefix}/user.cfg
+  if [ -n "${GRUB2_PASSWORD}" ]; then
+    set superusers="root"
+    export superusers
+    password_pbkdf2 root ${GRUB2_PASSWORD}
+  fi
+fi
+(end of user.cfg search)
+

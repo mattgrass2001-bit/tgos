@@ -1,0 +1,23 @@
+# Review diff4b-system, finding S4B-1: a single crafted evidence body makes one Verifier.appraise() take minutes.
+# Measured in-process through the real Verifier.appraise() (tests/test_protocol_hardening helpers, QNTPM simulated TPM).
+# The measured kernel command line is N copies of "intel_iommu=off" inside the PCR-8 event-log event (R4.with_kargs).
+# The whole evidence body passes the (linear) DS-1 pre-scan; the cost is in evaluate()'s K-6/IO-1 remediation build,
+# which round 4b changed from _first_token(f)/bad_iommu to kcmd.as_written(cmd, token) (O(params) per token -> O(N^2)).
+# appraise() runs while an appraisal slot is held (service.appraise; MAX_APPRAISALS=2, APPRAISAL_WAIT=60).
+#
+# pre-r4b snapshot /srv/tgos-lab/snap/pre-r4b-20261204 (linear):
+#   N= 2,000  appraise  0.01 s      N=20,000  appraise  0.11 s
+#   N= 8,000  appraise  0.05 s      N=40,000  appraise  0.23 s   (body 1.7 MiB)
+#
+# round-4b tree /srv/tgos-lab/r4b-review-system/tree (= repo; service.py a92adc3f, checks.py / cmdline.py as shipped):
+#   N= 2,000  cmdline 0.0 MiB  body 0.2 MiB  pre-scan=PASS  appraise   0.26 s   MB-2=fail
+#   N= 8,000  cmdline 0.1 MiB  body 0.4 MiB  pre-scan=PASS  appraise   4.60 s   MB-2=fail
+#   N=20,000  cmdline 0.3 MiB  body 0.9 MiB  pre-scan=PASS  appraise  39.95 s   MB-2=fail   (~ APPRAISAL_WAIT)
+#   N=40,000  cmdline 0.6 MiB  body 1.7 MiB  pre-scan=PASS  appraise 112.82 s   MB-2=fail   (one slot held ~2 min)
+#
+# Quadratic: 8000/2000=4x -> 4.60/0.26=18x; 20000/8000=2.5x -> 39.95/4.60=8.7x; 40000/20000=2x -> 112.82/39.95=2.8x.
+# The whole body stays far below MAX_BODY=32 MiB; a body near the cap carries ~20x more words (N~2,000,000) -> hours.
+# Two such bodies occupy both appraisal slots; honest attesters then wait APPRAISAL_WAIT=60 s and get HTTP 503.
+# Reaching appraise() needs only a software TPM (swtpm): the session's quote must verify, but no trusted EK anchor.
+# Cross-reference: the bootpath engineer's evidence/fixes/round4b/bootpath/long_line_cost.txt already shows
+# "50,000 x intel_iommu=off  STILL RUNNING AFTER 120 s" on the new tree vs 0.2 s on pre-r4b.

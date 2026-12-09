@@ -1,0 +1,8 @@
+
+=================== [23:38:48Z] installer media: /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.0-x86_64-LAB-unattended.iso (5.8G), sha256 d75d4bd03f9724d6012a29190e1df5011aab12e14fa20199813700efa74a41c1
+[lab 17:38:48] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 17:38:48] created VM tgos-iso at /srv/tgos-lab/vms/tgos-iso (ssh port 2228)
+
+=================== [23:38:48Z] unattended installation (Secure Boot ON, Microsoft keys only, no MOK pre-enrolled; vTPM; vIOMMU)
+[lab 17:38:49] started tgos-iso (pid 65077; sb=on tpm=on iommu=on; ssh 127.0.0.1:2228)
+installer powered the VM off after 721s

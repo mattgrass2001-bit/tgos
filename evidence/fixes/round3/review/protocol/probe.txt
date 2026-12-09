@@ -1,0 +1,50 @@
+# tgos 0.1.1, service.py under test: /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/src/tgos/verifier/service.py
+
+== PROBE genuine vectors through the enforcing verifier (real runtime.txt) ==
+  fc45-generic: verdict=not_met quote.ok=True seal=ok MB-3=unknown failing=['K-2', 'K-3', 'K-4', 'IO-1']
+      proc_cmdline='BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_che'
+      measured   ='(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console='
+      MB-3 detail: Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+  fc45-uki: verdict=not_met quote.ok=True seal=ok MB-3=unknown failing=['MB-2', 'K-1', 'K-3']
+      proc_cmdline='console=tty0 console=ttyS0'
+      measured   ='None'
+      MB-3 detail: The TPM-bound event log measures no kernel command line (no GRUB kernel_cmdline event in PCR 8, e.g. a UKI or direct EFI-stub boot), so the attester-r
+  tgos-dev-general: verdict=not_met quote.ok=True seal=ok MB-3=unknown failing=['K-2', 'K-3', 'K-4', 'IO-1']
+      proc_cmdline='BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57'
+      measured   ='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+      MB-3 detail: Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+  tgos-dev-protected: verdict=met_on_virtual_tpm quote.ok=True seal=ok MB-3=unknown failing=[]
+      proc_cmdline='BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57'
+      measured   ='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+      MB-3 detail: Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+
+== PROBE quote PCR-selection / bank substitution ==
+  two-bank quote (sha256 real + sha1 PCR0 the verifier has no value for): verdict=not_met quote.ok=False problems=["'no sha1 PCR values supplied'"]
+
+== PROBE JSON/encoding tricks in evidence ==
+  duplicate session_id in body -> json.loads keeps '345db5925b1bf13b388965962380afce' (url sid 345db592..)
+    appraise with dup-key body: verdict=not_met  (session consumed)
+    session still open after that call: False
+  ek_public newline-in-b64: refused: malformed evidence: evidence: field 'ek_public' is not base64 (Only base64 data 
+    session still open: True
+  ek_public urlsafe-b64: refused: malformed evidence: evidence: field 'ek_public' is not base64 (Only base64 data 
+    session still open: True
+  huge-int PCR key: refused: VerifierError: malformed evidence: evidence.quote.pcrs.sha256: Exceeds the limit (4300 digits) 
+    session still open: True
+
+== PROBE AK attribute edge cases ==
+  scheme=NULL (wildcard) restricted-sign: check_attestation_key -> ['AK has no fixed RSASSA/RSAPSS/ECDSA signing scheme']
+  decrypt+sign both set: check_attestation_key -> ['AK must not be a decryption key']
+  not restricted: check_attestation_key -> ['AK lacks restricted']
+  no fixedTPM: check_attestation_key -> ['AK lacks fixedTPM']
+
+== PROBE session-state race (same valid evidence, 8 threads) ==
+  signed results: 1  refusals: 7 (e.g. ['VerifierError: unknown, expired or already used session'])
+
+== PROBE relying-party challenge + verify-result binding ==
+  echoed challenge == sent: True; subject.ak_name set: True; expires_at set: True
+  wrong-challenge quote refused: the quote is not this session's activation token (signed by the sessio; session open: True
+  verify-result pinned, no expectations: (0, 'signature valid (pinned verifier key)')
+  verify-result wrong --challenge: (1, "signature valid (pinned key) but relying-party challenge mismatch (result carries 'AAECAwQFBgcICQoLDA0ODw==')")
+  verify-result wrong --expect-ak-name: (1, "signature valid (pinned key) but subject.ak_name is '000b93250a8c4d0a91002b1bbfda6a44e2dd919ce940344d74f07f9e780db1a9397f', expected 'deadbeef'")
+  verify-result correct --challenge: rc=0

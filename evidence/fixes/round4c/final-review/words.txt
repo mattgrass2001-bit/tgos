@@ -1,0 +1,43 @@
+== HOSTILE / QUESTIONABLE
+  video=macbook                                    protected: met                general: met     
+  video=efifb:stride:65536,height:16384            protected: met                general: met     
+  disableapic                                      protected: met                general: met     
+  disableapic=1                                    protected: met                general: met     
+  nolapic                                          protected: not_met IO-1,K-6   general: not_met IO-1,K-6
+  nolapic=0                                        protected: not_met IO-1,K-6   general: not_met IO-1,K-6
+  video=efifb:macbook                              protected: met                general: met     
+  video=efifb:imac7                                protected: met                general: met     
+  video=efifb:nowc,mini31                          protected: met                general: met     
+  video=efifb:base:0x40000000                      protected: not_met K-6        general: not_met K-6
+  video=efifb:,base:0x1                            protected: not_met K-6        general: not_met K-6
+  video=efifb:nowc,width:1,base:1                  protected: not_met K-6        general: not_met K-6
+  video=vesafb:base:1                              protected: met                general: met     
+  earlyprintk=pciserial,force,0:3.0                protected: not_met K-6        general: not_met K-6
+  earlyprintk=pciserial,0:3.0                      protected: met                general: met     
+  earlyprintk=serial,0xcf8                         protected: met                general: met     
+  trace_instance=x@0x1:1M                          protected: not_met K-6        general: not_met K-6
+  trace-instance=x@0x1:1M                          protected: not_met K-6        general: not_met K-6
+  trace_instance=x@@1:1M                           protected: not_met K-6        general: not_met K-6
+  trace_instance=x@+1:1M                           protected: met                general: met     
+  earlycon=uart8250,0x1000                         protected: not_met K-6        general: not_met K-6
+  earlycon=uart,mmio,0x1                           protected: not_met K-6        general: not_met K-6
+  console=uart,mmio32be,0x1                        protected: not_met K-6        general: not_met K-6
+  console=uart8250,0X1000                          protected: met                general: met     
+  ramoops.mem_address=0x1000                       protected: met                general: met     
+  pstore.backend=ramoops                           protected: met                general: met     
+  pcie_acs_override=downstream,multifunction       protected: met                general: met     
+  pci=disable_acs_redir=pci:0:0                    protected: met                general: met     
+  pci=noats                                        protected: met                general: met     
+  elfcorehdr=1                                     protected: not_met MB-2,K-6   general: not_met K-6
+  pci=conf2                                        protected: met                general: met     
+  pci=off                                          protected: met                general: met     
+  reserve_mem=1M:4096:a                            protected: met                general: met     
+  iommu.forcedac=1                                 protected: not_met IO-1       general: not_met IO-1
+  crashkernel=256M                                 protected: met                general: met     
+  initrdmem=0x1000,4096                            protected: met                general: met     
+  noexec=off                                       protected: met                general: met     
+  vsyscall=emulate                                 protected: met                general: met     
+
+== HONEST
+  iommu=pt                                         protected: not_met IO-1,K-6   general: not_met IO-1,K-6
+  (rows not shown are met on both lines)

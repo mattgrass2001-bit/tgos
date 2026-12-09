@@ -1,0 +1,7 @@
+1796299940 -> valid | valid until 2026-12-03 12:22:20 UTC (540 s left by this machine's clock)
+100000000000000000 -> valid | valid until 100000000000000640 (99999998203700640 s left by this machine's clock
+10000000000000000000... -> CRASH   File "/mnt/c/Users/user/Claude Code/Trusted Gaming Linux/src/tgos/dashboard/model.py", line 792, in build_attestation
+    view.issued_at = float(r.get("issued_at")) if r.get("issued_at") is not None else None
+                     ~~~~~^^^^^^^^^^^^^^^^^^^^
+OverflowError: int too large to convert to float
+

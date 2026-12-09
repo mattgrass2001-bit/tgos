@@ -1,0 +1,22 @@
+# Proton test on tgos-iso, mode protected, 2026-12-08T03:27:22-06:00 (VIRTUAL lab: software rendering, no GPU)
+x86_64-w64-mingw32-gcc (GCC) 16.2.1 20261029 (Fedora MinGW 16.2.1-3.fc45)
+built d3d9_tri.exe (354912 bytes, sha256 a52e9da2984a7a5d)
+built d3d10_tri.exe (363728 bytes, sha256 dc517b87dd0ff072)
+built d3d11_tri.exe (380934 bytes, sha256 f86306db2d0ab89c)
+built d3d12_tri.exe (373554 bytes, sha256 22c01e67e25c6b06)
+built xproc_mem.exe (301646 bytes, sha256 8848c46b573ffbe6)
+PRETTY_NAME="TGOS (Bazzite-based)"
+IMAGE_VERSION="45.20261125-tgos.0.1.2"
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=f2d1b752-9fa8-4225-9514-da10e9c3ab8a vconsole.keymap= rootflags=subvol=root rw bluetooth.disable_ertm=1
+d3d9_tri 0 TGOS-DX {"api":"d3d9","result":"pass","stage":"done","hr":"0x00000000","adapter":"AMD Radeon RX 6700 XT","vendor_device":"1002:73df","pixel_in":"ff0000ff","pixel_out":"0000ffff","present_hr":"0x00000000"} DXVK v3.2-24-gac01fcec0d7d0ec-GE-Proton
+d3d10_tri 0 TGOS-DX {"api":"d3d10","result":"pass","stage":"done","hr":"0x00000000","adapter":"llvmpipe (LLVM 23.1.5, 256 bits)","vendor_device":"0005:0000","pixel_in":"ff0000ff","pixel_out":"0000ffff"} DXVK v3.2-24-gac01fcec0d7d0ec-GE-Proton
+d3d11_tri 0 TGOS-DX {"api":"d3d11","result":"pass","stage":"done","hr":"0x00000000","feature_level":"0xb100","adapter":"llvmpipe (LLVM 23.1.5, 256 bits)","vendor_device":"0005:0000","pixel_in":"ff0000ff","pixel_out":"0000ffff"} DXVK v3.2-24-gac01fcec0d7d0ec-GE-Proton
+d3d12_tri 0 TGOS-DX {"api":"d3d12","result":"pass","stage":"done","hr":"0x00000000","adapter":"llvmpipe (LLVM 23.1.5, 256 bits)","vendor_device":"0005:0000","pixel_in":"ff0000ff","pixel_out":"0000ffff"} DXVK v3.2-24-gac01fcec0d7d0ec-GE-Proton
+xproc_mem 0 TGOS-DX {"api":"xproc","result":"pass","stage":"done","hr":"0x00000000","win32_error":"0"} DXVK None
+all passed -> /home/tgos/proton-dx/protected.json
+--- kernel memory as root in this mode
+CapBnd 000001fffffdffff | lockdown none [integrity] confidentiality
+/proc/kcore refused: Operation not permitted
+/dev/mem refused: Operation not permitted
+/dev/port refused: Operation not permitted
+--- denials in the kernel log and the audit log of this boot (lines about the test programs, Proton, or user namespaces)

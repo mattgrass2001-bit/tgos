@@ -1,0 +1,185 @@
+"""lab/release_judge.py decides whether a release test stage passed. The fixtures are trimmed copies of real lab logs: the
+0.1.0 -> 0.1.1 update (good update, but its negative step wrongly shared the signed digest), the corrected negative run,
+leaving TGOS 0.1.1 (which left the General block behind) and the 0.1.1 security suite (N-08a failed)."""
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+FIX = Path(__file__).resolve().parent / "fixtures" / "release-judge"
+spec = importlib.util.spec_from_file_location("release_judge", REPO / "lab" / "release_judge.py")
+rj = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rj)
+
+
+def text(name: str) -> str:
+    return (FIX / name).read_text(encoding="utf-8")
+
+
+def failed(j) -> list[str]:
+    return [name for ok, name, _ in j.rows if not ok]
+
+
+def test_real_update_passes_and_wrong_versions_fail():
+    assert rj.judge_update(text("update-0.1.0-to-0.1.1.txt"), "0.1.0", "0.1.1").ok
+    assert not rj.judge_update(text("update-0.1.0-to-0.1.1.txt"), "0.1.1", "0.1.2").ok
+
+
+@pytest.mark.parametrize("old,new,label", [
+    ("--- attestation: met_on_virtual_tpm", "--- attestation: not_met", "attestation"),
+    ("authenticated: authenticated", "authenticated: UNAUTHENTICATED", "attestation"),
+    ("measured mode: protected", "measured mode: general", "attestation"),
+    ("seal: ok", "seal: mismatch", "attestation"),
+])
+def test_update_needs_an_authenticated_protected_met_attestation_after_every_boot(old, new, label):
+    j = rj.judge_update(text("update-0.1.0-to-0.1.1.txt").replace(old, new), "0.1.0", "0.1.1")
+    assert [n for n in failed(j) if label in n] == [f"{s}: attestation" for s in ("before", "after update", "rolled back", "rolled forward")]
+
+
+def test_update_log_that_stops_early_fails():
+    t = text("update-0.1.0-to-0.1.1.txt")
+    j = rj.judge_update(t[:t.index("bootc rollback")], "0.1.0", "0.1.1")
+    assert "rolled back: booted tgos 0.1.0" in failed(j) and "rolled forward: attestation" in failed(j)
+
+
+def test_negative_step_that_accepted_the_images_fails():
+    assert len(failed(rj.judge_negative(text("update-0.1.0-to-0.1.1.txt")))) == 6
+
+
+def test_corrected_negative_run_passes():
+    assert rj.judge_negative(text("negative-rerun.txt")).ok
+
+
+def test_refusal_for_another_reason_is_not_a_signature_refusal():
+    # A registry that is down also makes bootc fail and stage nothing.
+    t = text("negative-rerun.txt")
+    for pat in rj.REFUSAL.values():
+        t = pat.sub("connection refused", t)
+    assert failed(rj.judge_negative(t)) == ["unsigned image: refused because of its signature",
+                                            "foreign image: refused because of its signature"]
+
+
+FALLBACK = """
+=================== [16:00:00Z] fallback: before the update to 0.1.5
+booted    registry.tgos.lab:5000/tgos:0.1.4 45.20261125-tgos.0.1.4 sha256:3e48ed4fe4ee
+--- attestation: met_on_virtual_tpm | trust: virtual | authenticated: authenticated | measured mode: protected | seal: ok
+
+=================== [16:01:00Z] fallback: bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos:0.1.5
+rc=0
+
+=================== [16:02:00Z] fallback: one restart by hand, the rest is up to the system
+after 200s; system state: running
+--- health check results of every start
+2026-12-08T16:03:00Z 45.20261125-tgos.0.1.5 fail 11111111-aaaa
+2026-12-08T16:04:00Z 45.20261125-tgos.0.1.5 fail 22222222-bbbb
+2026-12-08T16:05:00Z 45.20261125-tgos.0.1.4 pass 33333333-cccc
+
+=================== [16:06:00Z] fallback: the system that came back
+booted    registry.tgos.lab:5000/tgos:0.1.4 45.20261125-tgos.0.1.4 sha256:3e48ed4fe4ee
+--- attestation: met_on_virtual_tpm | trust: virtual | authenticated: authenticated | measured mode: protected | seal: ok
+"""
+
+
+def test_fallback():
+    assert rj.judge_fallback(FALLBACK, "0.1.4", "0.1.5").ok
+    last = "2026-12-08T16:05:00Z 45.20261125-tgos.0.1.4 pass 33333333-cccc\n"
+    stuck = FALLBACK.replace(last, "")                                                  # only the new version ever started
+    assert failed(rj.judge_fallback(stuck, "0.1.4", "0.1.5")) == ["0.1.4 came back without a person"]
+    never = re.sub(r".*tgos\.0\.1\.5 fail.*\n", "", FALLBACK)                           # the new version never started: nothing was tested
+    assert failed(rj.judge_fallback(never, "0.1.4", "0.1.5")) == ["0.1.5 started and failed its health check"]
+    head, tail = FALLBACK.split("the system that came back", 1)
+    weak = head + "the system that came back" + tail.replace("measured mode: protected", "measured mode: general")
+    assert failed(rj.judge_fallback(weak, "0.1.4", "0.1.5")) == ["after: attestation"]
+    assert not rj.judge_fallback("", "0.1.4", "0.1.5").ok
+
+
+# The way back (`bootc rollback` on stock Bazzite) is part of the test since 0.1.5; the recorded 0.1.1 log ends before it.
+BACK = """
+=================== [15:01:00Z] bootc rollback on stock Bazzite
+Next boot: rollback deployment
+rc=0
+ssh back after 40s; system state: running
+
+=================== [15:02:00Z] back: tgos-dev
+--- os-release: NAME="TGOS" VERSION="45.20261125-tgos.0.1.5 (Bazzite 45.20261125, Kinoite)"
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/x/vmlinuz root=UUID=1 rw lockdown=integrity tgos.mode=protected
+--- /boot/grub2/custom.cfg
+1:### BEGIN TGOS GENERAL MODE ENTRIES (managed by 'tgos bootentries regenerate' - do not edit this block) ###
+23:\tlinux ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 tgos.mode=general
+--- verdict: EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+"""
+BACK_FACTS = [f"back: {x}" for x in ("rollback accepted", "TGOS booted", "Protected Gaming Mode", "General-mode entries written again", "verdict")]
+
+
+def test_leave_finds_the_general_block_tgos_0_1_1_left_behind():
+    assert failed(rj.judge_leave(text("leave-0.1.1.txt") + BACK)) == ["General-mode block removed from custom.cfg"]
+
+
+def test_the_script_does_not_cut_off_what_the_judge_looks_for():
+    """Review LAB-1: the marker is the last word of a long line, and inspect() cut every line of custom.cfg at 230 characters."""
+    script = (REPO / "lab" / "image-leave-test.sh").read_text(encoding="utf-8")
+    cut = int(re.search(r"/boot/grub2/custom\.cfg \| cut -c1-(\d+)", script)[1])
+    longest = max(len(line) for line in BACK.splitlines())
+    assert longest > 400 and cut > 2 * longest, (cut, longest)
+
+
+def test_leave_needs_the_way_back():
+    assert failed(rj.judge_leave(text("leave-0.1.1.txt")))[1:] == BACK_FACTS
+    for old, new, fact in (('NAME="TGOS"', 'NAME="Bazzite"', BACK_FACTS[1]), ("rw lockdown=integrity tgos.mode=protected", "rw", BACK_FACTS[2]),
+                           ("BEGIN TGOS", "", BACK_FACTS[3]), ("MET_ON_VIRTUAL_TPM", "NOT_MET  failing: PM-2", BACK_FACTS[4]), ("rc=0", "rc=1", BACK_FACTS[0])):
+        assert old in BACK and failed(rj.judge_leave(text("leave-0.1.1.txt") + BACK.replace(old, new)))[1:] == [fact], fact
+
+
+def test_leave_passes_without_the_block_and_fails_with_a_leftover_parameter():
+    head, after = text("leave-0.1.1.txt").split("after: ", 1)
+    clean = head + "after: " + "\n".join(l for l in after.splitlines() if "TGOS GENERAL MODE" not in l) + "\n" + BACK
+    assert rj.judge_leave(clean).ok
+    leftover = head + "after: " + clean.split("after: ", 1)[1].replace("--- /proc/cmdline: ", "--- /proc/cmdline: lockdown=integrity ", 1)
+    assert failed(rj.judge_leave(leftover)) == ["no TGOS protected parameter on the command line"]
+
+
+def test_suite_needs_every_test_and_no_failure():
+    doc = json.loads(text("suite-0.1.1.json"))
+    assert failed(rj.judge_suite(doc)) == ["no failed or errored test"]           # N-08a
+    for t in doc["tests"]:
+        t["outcome"] = "PASS" if t["id"] == "N-08a" else t["outcome"]
+    assert rj.judge_suite(doc).ok
+    assert "complete suite" in failed(rj.judge_suite({"tests": doc["tests"][:10]}))
+    doc["tests"][0]["outcome"] = "NOT_EXECUTABLE"                                 # P-01 silently skipped
+    assert failed(rj.judge_suite(doc)) == ["only the tests no lab VM can run (X-*) not executable"]
+    assert not rj.judge_suite({}).ok
+
+
+def test_nvidia_image_boot_without_a_gpu():
+    assert rj.judge_nvidia(text("nvidia-0.1.1.txt"), "0.1.1").ok
+    assert failed(rj.judge_nvidia(text("nvidia-0.1.1.txt"), "0.1.2")) == ["NVIDIA image 0.1.2 booted"]
+
+
+def test_nvidia_signature_refusal_or_foreign_signer_fails():
+    t = text("nvidia-0.1.1.txt")
+    sig = "kernel accepted the driver's signature in Protected Gaming Mode"
+    assert failed(rj.judge_nvidia(t.replace("No such device", "Key was rejected by service"), "0.1.1")) == [sig]
+    assert failed(rj.judge_nvidia(t.replace("No such device", "").replace("No NVIDIA GPU found", ""), "0.1.1")) == [sig]
+    assert failed(rj.judge_nvidia(t.replace("signer: ublue kernel", "signer: local MOK", 1), "0.1.1")) ==         ["all five NVIDIA modules signed by Universal Blue"]
+
+
+def test_build_evidence(tmp_path):
+    (tmp_path / "bootc-lint.txt").write_text("lint exit code: 0\n")
+    (tmp_path / "image-diff-vs-bazzite.txt").write_text("# diff\nA /usr/bin/tgos\n")
+    (tmp_path / "boot-path-refcheck.txt").write_text("OK x\nmissing: 0\n")
+    (tmp_path / "reproducibility.txt").write_text("RESULT: identical image id (config + layer digests)\n")
+    assert rj.judge_build(tmp_path, repro=True).ok
+    (tmp_path / "image-diff-vs-bazzite.txt").write_text("C /usr/lib/modules/7.3.5/vmlinuz\n")
+    (tmp_path / "reproducibility.txt").write_text("RESULT: image ids DIFFER; differing layer content follows\n")
+    assert failed(rj.judge_build(tmp_path, repro=True)) == ["kernel, shim, GRUB and modules unchanged from Bazzite", "bit-identical rebuild"]
+
+
+def test_missing_evidence_never_passes(tmp_path, capsys):
+    assert rj.main(["leave", str(tmp_path / "nope.txt")]) == 1
+    assert "RESULT: FAIL" in capsys.readouterr().out
+    assert not rj.judge_build(tmp_path, repro=False).ok
+    for judge in (rj.judge_negative, rj.judge_leave, lambda t: rj.judge_update(t, "0.1.1", "0.1.2")):
+        assert not judge("").ok

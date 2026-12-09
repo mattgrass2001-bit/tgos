@@ -1,0 +1,22 @@
+== Fri Dec  4 05:28:15 AM UTC 2026 read-only: mokutil duplicate handling, initcall names in the TGOS kernel (localhost/tgos:dev2)
+## mokutil strings about duplicates
+%s is already in MokListX
+%s is already in db
+%s is already in the MokX deletion request
+%s is already in the MokX enrollment request
+%s is already in the built-in trusted keyring
+%s is already in the deletion request
+%s is already in the enrollment request
+CA of %s is already enrolled
+SKIP: 
+## kernel 7.3.5-ogc3.1.fc45.x86_64: System.map initcall symbols and config
+ffffffff8494e660 t security_initcall_late
+ffffffff849533d0 t init_ima
+ffffffff84976000 t simpledrm_platform_driver_init
+ffffffff8497f520 t amd_pstate_init
+CONFIG_X86_AMD_PSTATE=y
+CONFIG_X86_ACPI_CPUFREQ=m
+CONFIG_DRM_SIMPLEDRM=y
+CONFIG_IMA_DEFAULT_HASH_SHA256=y
+CONFIG_IMA_DEFAULT_HASH="sha256"
+acpi-cpufreq.ko

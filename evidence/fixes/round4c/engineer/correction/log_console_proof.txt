@@ -1,0 +1,144 @@
+# COVER residual 1 proof (round 4c correction): a bare 0x<addr> after an earlycon/console UART name is UPIO_MEM (MMIO),
+# the same early_ioremap()+writeb() /dev/kmsg->kernel-memory primitive as the mmio keyword. earlyprintk= and the
+# decompressor treat a bare 0x as an I/O PORT (outb), which is why those stay uncounted. Linux v7.3.5 sources, fetched
+# 2026-12-08 (SHA-256 below; provenance evidence/fixes/round4c/engineer/correction/fetch_sources.log).
+
+## drivers_tty_serial_serial_core.c  SHA-256 7b4e77634440474fa8ae6e67f917e6778fe6d64aed2f066bea38c86d54a07816
+## drivers_tty_serial_earlycon.c  SHA-256 04ebe99d076a22a3a027e6bfef7c02a52a692f06132102f1c5dab870c64e281d
+## drivers_tty_serial_8250_8250_early.c  SHA-256 d5dad7b7b16279de9ca6e725b42a5471dc491f407610421365fe55aa571e4f8b
+## arch_x86_kernel_early_printk.c  SHA-256 fc4491d20985bfcf28bdc74148d2941d9a0825880d719d07cbc236d30e91fcf7
+## arch_x86_boot_early_serial_console.c  SHA-256 164413ef65cc1f27c74be3ad1f89628b34504c45ae2498f591ff430fcac73ea1
+
+== uart_parse_earlycon() (serial_core.c): bare 0x -> UPIO_MEM; io, -> UPIO_PORT; mmio* -> UPIO_MEM*
+ * Decodes earlycon kernel command line parameters of the form:
+ *  * earlycon=<name>,io|mmio|mmio16|mmio32|mmio32be|mmio32native,<addr>,<options>
+ *  * console=<name>,io|mmio|mmio16|mmio32|mmio32be|mmio32native,<addr>,<options>
+ *
+ * The optional form:
+ *  * earlycon=<name>,0x<addr>,<options>
+ *  * console=<name>,0x<addr>,<options>
+ *
+ * is also accepted; the returned @iotype will be %UPIO_MEM.
+ *
+ * Returns: 0 on success or -%EINVAL on failure
+ */
+int uart_parse_earlycon(char *p, enum uart_iotype *iotype,
+			resource_size_t *addr, char **options)
+{
+	if (strncmp(p, "mmio,", 5) == 0) {
+		*iotype = UPIO_MEM;
+		p += 5;
+	} else if (strncmp(p, "mmio16,", 7) == 0) {
+		*iotype = UPIO_MEM16;
+		p += 7;
+	} else if (strncmp(p, "mmio32,", 7) == 0) {
+		*iotype = UPIO_MEM32;
+		p += 7;
+	} else if (strncmp(p, "mmio32be,", 9) == 0) {
+		*iotype = UPIO_MEM32BE;
+		p += 9;
+	} else if (strncmp(p, "mmio32native,", 13) == 0) {
+		*iotype = IS_ENABLED(CONFIG_CPU_BIG_ENDIAN) ?
+			UPIO_MEM32BE : UPIO_MEM32;
+		p += 13;
+	} else if (strncmp(p, "io,", 3) == 0) {
+		*iotype = UPIO_PORT;
+		p += 3;
+	} else if (strncmp(p, "0x", 2) == 0) {
+		*iotype = UPIO_MEM;
+	} else {
+		return -EINVAL;
+	}
+
+== parse_options() (earlycon.c): UPIO_MEM/MEM16/MEM32* set port->mapbase (-> earlycon_map() ioremap); UPIO_PORT sets iobase
+static int __init parse_options(struct earlycon_device *device, char *options)
+{
+	struct uart_port *port = &device->port;
+	int length;
+	resource_size_t addr;
+
+	if (uart_parse_earlycon(options, &port->iotype, &addr, &options))
+		return -EINVAL;
+
+	switch (port->iotype) {
+	case UPIO_MEM:
+		port->mapbase = addr;
+		break;
+	case UPIO_MEM16:
+		port->regshift = 1;
+		port->mapbase = addr;
+		break;
+	case UPIO_MEM32:
+	case UPIO_MEM32BE:
+		port->regshift = 2;
+		port->mapbase = addr;
+		break;
+	case UPIO_PORT:
+		port->iobase = addr;
+		break;
+	default:
+		return -EINVAL;
+
+== serial8250_early_out() (8250_early.c): UPIO_MEM* write to port->membase (MMIO); UPIO_PORT uses outb
+{
+	offset <<= port->regshift;
+
+	switch (port->iotype) {
+	case UPIO_MEM:
+		return readb(port->membase + offset);
+	case UPIO_MEM16:
+		return readw(port->membase + offset);
+	case UPIO_MEM32:
+		return readl(port->membase + offset);
+	case UPIO_MEM32BE:
+		return ioread32be(port->membase + offset);
+#ifdef CONFIG_HAS_IOPORT
+	case UPIO_PORT:
+		return inb(port->iobase + offset);
+#endif
+	default:
+		return 0;
+	}
+}
+
+static void serial8250_early_out(struct uart_port *port, int offset, int value)
+{
+	offset <<= port->regshift;
+
+
+== CONTRAST earlyprintk= early_serial_init() (early_printk.c): a bare 0x after serial/ttyS is an I/O PORT base (io_serial_out=outb)
+
+static __init void early_serial_init(char *s)
+{
+	unsigned divisor;
+	unsigned long baud = DEFAULT_BAUD;
+	char *e;
+
+	if (*s == ',')
+		++s;
+
+	if (*s) {
+		unsigned port;
+		if (!strncmp(s, "0x", 2)) {
+			early_serial_base = simple_strtoul(s, &e, 16);
+		} else {
+			static const int __initconst bases[] = { 0x3f8, 0x2f8 };
+
+			if (!strncmp(s, "ttyS", 4))
+				s += 4;
+			port = simple_strtoul(s, &e, 10);
+			if (port > 1 || s == e)
+				port = 0;
+			early_serial_base = bases[port];
+		}
+		s += strcspn(s, ",");
+		if (*s == ',')
+			s++;
+	}
+
+	if (*s) {
+		baud = simple_strtoull(s, &e, 0);
+
+		if (baud == 0 || s == e)
+			baud = DEFAULT_BAUD;
+	}

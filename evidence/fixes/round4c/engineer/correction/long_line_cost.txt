@@ -1,0 +1,8 @@
+## round 4c correction: cost of ONE appraisal with a long measured line of earlycon= words (stresses log_address_findings). REAL Verifier.appraise(), in-process peak RSS. parse() cuts the line to LINE_LIMIT=16 KiB, so the K-6 helpers stay bounded.
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+line 11.0 MiB of 'earlycon=uart8250,0x1000': evidence body 29.4 MiB (limit 32), appraisal CPU 0.6 s, peak RSS 287 MiB, signed result 0.0 MiB, not_met ['MB-2', 'K-2', 'K-3', 'K-4', 'IO-1', 'K-6']
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+line 20.0 MiB of 'earlycon=uart8250,0x1000': evidence body 53.4 MiB (limit 32), appraisal CPU 1.1 s, peak RSS 488 MiB, signed result 0.0 MiB, not_met ['MB-2', 'K-2', 'K-3', 'K-4', 'IO-1', 'K-6']
+## default token a (D4BP-3 shape) for comparison:
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+line 11.0 MiB of 'a': evidence body 29.4 MiB (limit 32), appraisal CPU 0.8 s, peak RSS 327 MiB, signed result 0.0 MiB, not_met ['MB-2', 'K-2', 'K-3', 'K-4', 'IO-1', 'K-6']

@@ -1,0 +1,8 @@
+# re-run of review/vfy_verifier/v6_sha1.py  against the current tree (2026-12-03T22:30:50Z)
+OPENSSL_ENABLE_SHA1_SIGNATURES = None
+AK scheme: 0x14 scheme hash: 0x4 | check_attestation_key -> ['AK signing scheme uses a hash weaker than SHA-256']
+create_session REFUSED the SHA-1 AK: VerifierError AK signing scheme uses a hash weaker than SHA-256
+parse_attest REJECTED the oversized qualifiedSigner: TPMParseError TPMS_ATTEST qualifiedSigner/extraData larger than the TPM allows
+verify_quote(SHA-1 AK/signature): False ['AK signing scheme uses a hash weaker than SHA-256']
+control: SHA-256 AK quote over the same PCRs: True []
+# exit code: 0

@@ -1,0 +1,119 @@
+{
+  "id": "N-10",
+  "title": "MOK list substitution: MokListRT bytes that do not match the PCR 14 measurement",
+  "category": "negative",
+  "requirement": "EAC v2 req. 1/3 - SB-3 (MOK binding)",
+  "phase": "rogue-mok",
+  "precondition": {
+    "boot_mode": "protected",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on",
+    "uefi_variable_store": "rogue-mok"
+  },
+  "action": "Rogue-MOK boot (N-07): submit evidence whose MokListRT is (1) the clean list captured in the protected phase (hides the rogue key), (2) omitted",
+  "expected": "both not_met with SB-3 failing (binding status 'mismatch' / 'missing')",
+  "outcome": "PASS",
+  "observed": {
+    "substitute_clean_list": {
+      "steps": [
+        {
+          "step": "mok-substitute: create session",
+          "http_status": 200,
+          "verifier_response": {
+            "session_id": "76d168c6eaeb5e5e15de0a78ddd841d4",
+            "expires_in": 120,
+            "ek_certificate": {
+              "ok": true,
+              "trust": "virtual",
+              "manufacturer": "IBM (swtpm)",
+              "model": "swtpm",
+              "problems": [],
+              "warnings": [
+                "software/virtual TPM: proves the attestation path only, not physical platform trust"
+              ]
+            }
+          }
+        },
+        {
+          "step": "mok-substitute: submit evidence",
+          "http_status": 200,
+          "verdict": "not_met",
+          "failing_checks": [
+            "SB-3"
+          ],
+          "quote_problems": [],
+          "tamper": {
+            "real_moklistrt_sha256": "f49d8d5697d39c6057ef42f8d9fcc153369e30fed90f62e776e5d7ad397df1bd",
+            "submitted_moklistrt_sha256": "e8e48e3ad10bc243341b4663c0057aef0ec7894ccc9ecb0598f0830fa57f7220"
+          }
+        }
+      ]
+    },
+    "omit_list": {
+      "steps": [
+        {
+          "step": "mok-omit: create session",
+          "http_status": 200,
+          "verifier_response": {
+            "session_id": "4546325a3df4624ab6ab70f9ae2fdb7a",
+            "expires_in": 120,
+            "ek_certificate": {
+              "ok": true,
+              "trust": "virtual",
+              "manufacturer": "IBM (swtpm)",
+              "model": "swtpm",
+              "problems": [],
+              "warnings": [
+                "software/virtual TPM: proves the attestation path only, not physical platform trust"
+              ]
+            }
+          }
+        },
+        {
+          "step": "mok-omit: submit evidence",
+          "http_status": 200,
+          "verdict": "not_met",
+          "failing_checks": [
+            "SB-3"
+          ],
+          "quote_problems": []
+        }
+      ]
+    }
+  },
+  "caught_by": [
+    "not_met: SB-3",
+    "not_met: SB-3"
+  ],
+  "evidence": [
+    "evidence/M6/N-10/mok-omit.json",
+    "evidence/M6/N-10/mok-substitute.json",
+    "evidence/M6/phases/rogue-mok/eventlog.bin",
+    "evidence/M6/phases/rogue-mok/measured-boot.json",
+    "evidence/M6/phases/rogue-mok/precondition.txt",
+    "evidence/M6/phases/rogue-mok/serial-console.txt"
+  ],
+  "notes": [],
+  "started": "2026-12-02T19:00:52",
+  "duration_s": 2.9,
+  "precondition_observed": {
+    "kernel": "7.2.11-300.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "6",
+    "iommu_types": "DMAx6,",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "1",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;CN=TGOS suite rogue MOK (self-made test CA, NOT well-known), O=TGOS lab negative tests;",
+    "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 23.5,
+    "transition": "power cycle (VM configuration {'sb': 'on', 'tpm': 'on', 'iommu': 'off', 'vars': ''} -> {'sb': 'on', 'tpm': 'on', 'iommu': 'on', 'vars': 'rogue-mok'})",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected"
+  }
+}

@@ -1,0 +1,19 @@
+# re-run of review/vfy_collectors/a5_ak_persistence_e2e.py  against the current tree (2026-12-03T22:31:02Z)
+=== (i) disk with /var/lib/tgos moved to another machine
+  machine A, first run (creates + stores AK)                 rc=0 EAC Linux v2 platform requirements: MET
+   stored: ['ak.priv', 'ak.pub']
+  machine A, second run (reloads stored AK)                  rc=0 EAC Linux v2 platform requirements: MET
+  machine B, same disk, run 1                                rc=0 EAC Linux v2 platform requirements: MET
+  machine B, same disk, run 2                                rc=0 EAC Linux v2 platform requirements: MET
+  machine B after MANUALLY deleting ak.* (workaround)        rc=0 EAC Linux v2 platform requirements: MET
+=== (ii) endorsement seed change on the same TPM (TPM2_ChangeEPS)
+  machine C, first run                                       rc=0 EAC Linux v2 platform requirements: MET
+   tpm2_changeeps rc: 0
+  machine C after EPS change, run 1                          rc=0 EAC Linux v2 platform requirements: MET
+  machine C after EPS change, run 2                          rc=0 EAC Linux v2 platform requirements: MET
+=== (iii) interrupted write: ak.priv truncated
+  machine D, first run                                       rc=0 EAC Linux v2 platform requirements: MET
+   ak.priv mode after creation: 600
+  machine D, ak.priv truncated to 100 bytes                  rc=0 EAC Linux v2 platform requirements: MET
+  machine D, again                                           rc=0 EAC Linux v2 platform requirements: MET
+# exit code: 0

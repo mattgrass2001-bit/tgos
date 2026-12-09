@@ -1,0 +1,17 @@
+image: localhost/tgos:dev2 (3976bb8e01d5); kernel 7.3.5-ogc3.1.fc45.x86_64
+--- attack-vector words (exact string lines):
+  no_user_kernel     1
+  no_user_user       1
+  no_guest_host      1
+  no_guest_guest     1
+  no_cross_thread    1
+  auto,nosmt         1
+--- mitigation-parser symbols in System.map:
+  attack_vectors
+  cpu_attack_vector_mitigated
+  cpu_mitigations_off
+  mitigations_parse_cmdline
+  pti_check_boottime_disable
+--- messages:
+917729:2Unsupported mitigations=%s, system may still be vulnerable
+939411:disabled on command line.

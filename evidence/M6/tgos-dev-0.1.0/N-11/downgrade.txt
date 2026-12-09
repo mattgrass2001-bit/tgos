@@ -1,0 +1,10 @@
+device=0000:00:03.0 group=3 type_before=DMA
+driver=virtio-pci
+unbind_rc=0
+write_identity_rc=1 bash: line 9: echo: write error: Permission denied
+type_after=DMA
+dmesg: [   10.989765] EXT4-fs (vda3): re-mounted 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 r/w.
+dmesg: [   11.063242] EXT4-fs (vda3): re-mounted 5c90dc18-1fae-4ba9-aa3b-7e4a59d02895.
+dmesg: [   12.324163] clocksource: Watchdog remote CPU 3 read timed out
+dmesg: [  159.161588] Loading of unsigned module is rejected
+dmesg: [  159.168042] Loading of module with unavailable key is rejected

@@ -1,0 +1,14 @@
+tgos-dev-protected [remote, 0.1.1 agent]   pre-r4c met_on_virtual_tpm  now met_on_virtual_tpm  failing=[] unverified=[] seal=ok quote/log bound=True
+tgos-dev-protected [remote, 0.1.2 agent]   pre-r4c met_on_virtual_tpm  now met_on_virtual_tpm  failing=[] unverified=[] seal=ok quote/log bound=True
+tgos-dev-protected [local]                 pre-r4c met_on_virtual_tpm  now met_on_virtual_tpm  failing=[] unverified=[] seal=ok quote/log bound=True
+tgos-dev-general [remote, 0.1.1 agent]     pre-r4c not_met             now not_met             failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] seal=ok quote/log bound=True
+tgos-dev-general [local]                   pre-r4c not_met             now not_met             failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=[] seal=ok quote/log bound=True
+fc45-generic [remote, 0.1.1 agent]         pre-r4c not_met             now not_met             failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] seal=ok quote/log bound=True
+fc45-generic [local]                       pre-r4c not_met             now not_met             failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=[] seal=ok quote/log bound=True
+fc45-uki [remote, 0.1.1 agent]             pre-r4c not_met             now not_met             failing=['MB-2', 'K-1', 'K-3'] unverified=['K-5', 'K-6'] seal=ok quote/log bound=True
+fc45-uki [local]                           pre-r4c not_met             now not_met             failing=['MB-2', 'K-1', 'K-3'] unverified=['K-6'] seal=ok quote/log bound=True
+fc45-mokmanager [remote, 0.1.1 agent]      pre-r4c not_met             now not_met             failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] seal=ok quote/log bound=True
+fc45-mokmanager [local]                    pre-r4c not_met             now not_met             failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=[] seal=ok quote/log bound=True
+fc45-mokpolicy [remote, 0.1.1 agent]       pre-r4c not_met             now not_met             failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] seal=ok quote/log bound=True
+fc45-mokpolicy [local]                     pre-r4c not_met             now not_met             failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=[] seal=ok quote/log bound=True
+five older vectors identical on both trees (verdict, failing, unverified, every check status): True

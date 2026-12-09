@@ -1,0 +1,3 @@
+# 2026-12-04T15:12:55Z prover re-run on the CURRENT tree (service.py 905b9d375047bdef, cli.py a9fdf969a102776f, sources.py 8756c2b11eb9a6bc)
+# control (genuine, expired): 1796259933-ba6b6feceab486b077945ab78cab812e.json: issued_at 1796259933 expires_at 1796260533 age 38.1 h
+  verify-result --public-key <today's lab key>: rc=1 :: signature valid (pinned key) but the result EXPIRED at 1796260533 (136646 s ago by this machine's clock)

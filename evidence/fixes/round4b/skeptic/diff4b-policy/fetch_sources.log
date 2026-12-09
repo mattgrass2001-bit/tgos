@@ -1,0 +1,24 @@
+fetched 2026-12-08T04:14:28Z
+200 29751 216937cd3f191fd724ac64bc7e8fd8ddffbe6de456579629dbf68c57c2ef9bf0 linux-v7.3.5_arch_x86_kernel_cpu_microcode_amd.c https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/cpu/microcode/amd.c?h=v7.3.5
+200 23973 c31115445fd010b76250a3279af78a9bb21c6d0c8759151991ffb0459fad7795 linux-v7.3.5_arch_x86_kernel_cpu_microcode_core.c https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/cpu/microcode/core.c?h=v7.3.5
+200 27307 dbd0431e89f6e864f737e7ae6be96726f96e44318d499f24d0b9566dd8490b5a linux-v7.3.5_arch_x86_kernel_cpu_microcode_intel.c https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/cpu/microcode/intel.c?h=v7.3.5
+200 68368 57273dfbf82005bff11eaba19609de008500c41b1e65a317a8daad00bc0fa431 linux-v7.3.5_arch_x86_kernel_apic_apic.c https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/apic/apic.c?h=v7.3.5
+200 78812 47ef62c0deee970b3c814803beed65a5897630d036c35bb8e3c5b96e67301984 linux-v7.3.5_arch_x86_kernel_apic_io_apic.c https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/apic/io_apic.c?h=v7.3.5
+200 39634 db9003db12433739fa20dce26f83f9e6b800d8c02d32aa2fadf3dfd5b8a3168e linux-v7.3.5_arch_x86_kernel_smpboot.c https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/smpboot.c?h=v7.3.5
+200 36865 1f1416ea419241841c4570db0b0699c7e1159a1a436a78deb60cf2f1d8f26813 linux-v7.3.5_kernel_smp.c https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/kernel/smp.c?h=v7.3.5
+200 39385 54010ae1cebbc65ce3c73a267b42e6ab449d8d33736fbd0b7dfd5e0cae62e965 linux-v7.3.5_arch_x86_kernel_cpu_amd.c https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/cpu/amd.c?h=v7.3.5
+200 2521 86bc543e459067b19b51dfd5d394c003a9e7d1ec01788ad945607e02a4f76281 linux-v7.3.5_mm_page_poison.c https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/mm/page_poison.c?h=v7.3.5
+200 319874 2fcd6a6f5dbd127de54fe297f04b4dc230e2e3c9ad7bc5835fa1c5d0484d72cf linux-v7.3.5_Documentation_admin-guide_kernel-parameters.txt https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/Documentation/admin-guide/kernel-parameters.txt?h=v7.3.5
+200 8003 0b158c3b3e3ebced9344e35dfdb52c8cc236cbd0e3027d6e2f1a36456ee32974 linux-v7.3.5_Documentation_arch_x86_microcode.rst https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/Documentation/arch/x86/microcode.rst?h=v7.3.5
+200 24399 6ac4be524a1305ee82cc49f11ed88be45b31b834004dc30aed3c302c59c67adf linux-v6.12_arch_x86_kernel_cpu_microcode_amd.c https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/cpu/microcode/amd.c?h=v6.12
+200 24787 eb8b5e58e784d2eeecc56848e4fb3dfba0fbd495e797eb3140d83e4acc0e7e7b linux-v6.13_arch_x86_kernel_cpu_microcode_amd.c https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/cpu/microcode/amd.c?h=v6.13
+200 27609 8a0e87cf57ba65ff3d66869974f182aaf9024d8e8456d0234746ab7388720b5a linux-v6.14_arch_x86_kernel_cpu_microcode_amd.c https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/x86/kernel/cpu/microcode/amd.c?h=v6.14
+200 16247 d2f884419c677542877228c2f9fcd84c59a7f50daeff7aa3772baa69d40939fa systemd-v262_src_import_import-generator.c https://raw.githubusercontent.com/systemd/systemd/v262/src/import/import-generator.c
+200 132679 21555b5df4bf21b85e1326c7df321563456cea48c7a67e92377e7fd8326eb8bc systemd-v262_src_sysext_sysext.c https://raw.githubusercontent.com/systemd/systemd/v262/src/sysext/sysext.c
+200 14204 993bb8c65357db6fb44822d4d00fd4a8c432977743c7d220b04ab266ab472f1e systemd-v262_man_systemd-import-generator.xml https://raw.githubusercontent.com/systemd/systemd/v262/man/systemd-import-generator.xml
+200 45823 eedf5d2ab6053de955367ef410221e95e935e8d2efb818bb21c27762f9243ff2 systemd-v262_man_kernel-command-line.xml https://raw.githubusercontent.com/systemd/systemd/v262/man/kernel-command-line.xml
+200 35109 b3c219d6e0de2add6c8e6ef12f734082b60e313cb533fe10973a93bc5933a49f systemd-v262_man_systemd-sysext.xml https://raw.githubusercontent.com/systemd/systemd/v262/man/systemd-sysext.xml
+200 1093 50e0b69a2ac3ca4c25de95cb5cd2af62a7e489d63f9b8953a551c8cfb0259700 systemd-v262_units_systemd-sysext.service https://raw.githubusercontent.com/systemd/systemd/v262/units/systemd-sysext.service
+200 1080 3bb3cf10b183402ed012e38d2ac9bab92bf20e2a7718fdea9d1dee774aed5c3e systemd-v262_units_systemd-confext.service https://raw.githubusercontent.com/systemd/systemd/v262/units/systemd-confext.service
+fetched 2026-12-08T04:50:56Z
+200 18968 28c4fc83cf821b0af8ecf8443f9c576c7cb3abd1a920a3febf745b287da932d0 linux-commit-50cef76d5cb0.patch https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/patch/?id=50cef76d5cb0e199cda19f026842560f6eedc4f7

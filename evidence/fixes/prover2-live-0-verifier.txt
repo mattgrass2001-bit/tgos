@@ -1,0 +1,30 @@
+# Independent prover re-run (2026-12-03): live attacks against the current TGOS verifier code.
+# Driver: live.sh phase0 (scratchpad prove/live). VIRTUAL hardware only: OVMF + swtpm vTPM under KVM in WSL2.
+
+=================== [2026-12-03T22:17:34Z] code under test (sha256 of the verifier/policy/agent sources at this moment)
+acbab3e4391c7d65a2d9ac01e705bc83ac98718d8a3e9c8591727e76bc5c2b51  src/tgos/verifier/service.py
+1dc7fe58eaf984ed703ed9986613832b8f2ba979b191a422ff0e9a8f1679f8fe  src/tgos/eventlog/ima.py
+c326571ab67e5550e7799be303f78ae24e1d53d937f8e8b50747d0a3db6ceae1  src/tgos/eventlog/tcg.py
+05c8d1cb35378f9aa21a4117905a59a3414b32a35d7a9586e4296f35568d886b  src/tgos/policy/measured.py
+4baeae4408aed941ac05f13c2b2350e0ad9f3d5c36abac6aceefee5e1bba6c96  src/tgos/policy/checks.py
+f9865d18b6ba61ab01f6ad4e160019e3101f842c097d45268067ca572f732a3f  src/tgos/policy/cmdline.py
+8718cd8dab0c87613488b198f4eb50293137557a2e1229daa48dfcffbcf2da44  src/tgos/policy/wellknown.py
+b04f89cd364a63f3fe330d1dcc2197e95f9829db2e2dc0a61cce1d7ac301c68c  src/tgos/evidence.py
+dab48bc4d51b2eaf7b628cc526cc08b4fd2bcb78aee65dd223c807f8c0df1ca7  src/tgos/agent/agent.py
+1e608bc8216d592be68117acc04079562a4458cd124ab93cfad5a11a8586c055  src/tgos/cli.py
+a188f0beca4af2508c82e1132c75a49faf0686621c85d043f8b2a10c0ca7727d  data/reference/shim-allowlist.json
+44fdad30ec5fd16d51fc50fd0276b49ac03852067a777657120d657870be0a48  lab/guest/append-attack.py
+2d4c11d993529fdd9f894dfb1cc1e049ae30f1a29ec936e7eec8abf3fc11ac5c  lab/guest/append-attack-uki.py
+
+=================== [2026-12-03T22:17:34Z] restart the lab verifier on the current code (lab/verifier-start.sh)
+Running as unit: tgos-verifier.service; invocation ID: f33dab3323c643858b74fd7c7769e376
+{"name": "tgos-dev-verifier", "version": "0.1.0", "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.", "public_key": "tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo=", "require_physical_tpm": false}
+● tgos-verifier.service - [systemd-run] /usr/sbin/python3 -m tgos verifier --host 127.0.0.1 --port 8080 --state /srv/tgos-lab/verifier --trust-virtual /srv/tgos-lab/swtpm-ca/state/swtpm-localca-rootca-cert.pem --trust-virtual-intermediate /srv/tgos-lab/swtpm-ca/state/issuercert.pem
+     Loaded: loaded (/run/systemd/transient/tgos-verifier.service; transient)
+  Transient: yes
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Thu 2026-12-03 16:17:35 CST; 6s ago
+
+=================== [2026-12-03T22:39:40Z] stop the lab verifier again (it was not running before this prover run)
+inactive

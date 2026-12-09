@@ -1,0 +1,11 @@
+unmutated scratch copy fails (no evidence/ there): tests/test_round4c.py::test_cover_early_words_fixture_matches_the_kernel
+measured.py command unquoted => NO TEST FAILS
+checks.py command unquoted => test_trace_buffer_at_a_memory_address_counts[trace_instance=boot_map^traceoff@0x284500000:12M] 
+verifier shim list => test_the_verifier_reads_the_log_with_its_own_shim_list 
+nolapic => test_every_word_that_lost_a_protection_is_rejected_or_explained test_nolapic_keeps_the_iommu_from_starting[nolapic] test_nolapic_keeps_the_iommu_from_starting[nolapic=1] 
+pciserial always counts => test_words_without_a_memory_address_do_not_count[earlyprintk=pciserial,0:3.0,115200] 
+pciserial never counts => test_earlyprintk_at_a_memory_address_counts[earlyprintk=pciserial,force,0:1f.3,115200] test_earlyprintk_at_a_memory_address_counts[earlyprintk=vga,pciserialforce,0:2.0] 
+video only first element => test_efifb_at_a_memory_address_counts[video=efifb:nowc,base:0x10000000,width:800] 
+video any efifb => test_words_without_a_memory_address_do_not_count[video=efifb:off] test_words_without_a_memory_address_do_not_count[video=efifb:nobgrt] 
+trace only first instance => NO TEST FAILS
+_utc without except => test_signed_lifetime_is_written_for_people 

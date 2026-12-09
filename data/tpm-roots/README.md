@@ -1,0 +1,32 @@
+# TPM manufacturer trust store (physical TPMs)
+
+Used by the verifier to decide whether an Endorsement Key certificate proves a **physical** TPM:
+
+```
+tgos verifier --trust-physical-dir data/tpm-roots/physical \
+              --physical-intermediates-dir data/tpm-roots/intermediates ...
+```
+
+- `physical/<vendor>/` — trust anchors (52 files: AMD fTPM, Atmel, Infineon, Intel PTT incl. On-Die CA, Microsoft,
+  NationZ, Nuvoton, Qualcomm, STMicro). Everything here is a PHYSICAL anchor; lab/virtual CAs never belong here.
+- `intermediates/<vendor>/` — vendor intermediate CAs (341 files) used only to build paths to an anchor.
+- `index.json` — per-file SHA-256, subject, encoding notes, and the source package provenance.
+
+**Source:** Microsoft TrustedTpm package (https://go.microsoft.com/fwlink/?linkid=2097925), SHA-256
+`df1693d826ba89967f3cbf96d6b3fdcf6ff25c2f802032355b636bb93fa4a96b`, Authenticode signature verified Valid on
+2026-12-02 (signer Microsoft Corporation / Microsoft Code Signing PCA 2024), package updated 17-Nov-2026.
+Intel On-Die CA certificates were cross-checked byte-for-byte against Intel's PKI (tsci.intel.com) via a real
+Intel PTT chain — see `evidence/physical/intel-ptt-ek-chain.md`.
+
+**Refresh:** download the CAB, verify its Authenticode signature on a trusted system, then
+`python3 tools/tpm_roots.py import-trustedtpm TrustedTpm.cab --sha256 <hash> --signature-note "<what you checked>"`.
+
+**Encoding note:** some anchors are not strict DER (e.g. Intel's OnDie root, many Nuvoton roots). They are
+loaded leniently as anchors (subject + key + validity only); certificates issued under them are verified
+cryptographically as usual. A non-strict *intermediate* is used only if `index.json` pins exactly that file (path and
+SHA-256) as a lenient intermediate AND its signature verifies over its original to-be-signed bytes with a configured
+anchor that is byte-for-byte its issuer (same algorithm inside and outside the TBS, BasicConstraints cA=TRUE; validity
+checked per chain). Today that covers Intel's `OnDie_CA_CSME_Intermediate.cer` (the only issuer of the Tiger Lake,
+Emmitsburg and Mule Creek Canyon On-Die issuing CAs) and six STMicro intermediates that also have strict twins
+(review FF3-2, `tgos.tpm.ekcert.TrustStore.verify_lenient`). Any other non-strict intermediate, and every non-strict
+certificate a TPM supplies in its EK chain, is ignored and never trusted; chains that need it fail closed.

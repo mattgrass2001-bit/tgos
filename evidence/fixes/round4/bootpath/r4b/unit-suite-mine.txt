@@ -1,0 +1,5 @@
+# 2026-12-04T14:37:05Z unit suite on tree-mine = pre-round-4 snapshot + ONLY the bootpath files (src/tgos/policy/{measured,wellknown}.py, src/tgos/eventlog/{tcg,uefi}.py, tools/refvalues.py, data/reference/*, tests/vectors/fc45-mokmanager, tests/fixtures/shim/*.mmx64.efi.gz, tests/test_bootpath_r4.py, the FF3-3 edit of tests/test_bootpath_anchor.py)
+....................                                                     [100%]
+667 passed, 1 skipped in 11.54s
+# counterfactual: the same tree with the PRE-ROUND-4 src (code + its data via parents[3]) - new tests only
+40 failed, 8 passed in 0.69s

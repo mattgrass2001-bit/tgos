@@ -1,0 +1,45 @@
+# phase rogue-mok: Protected entry with a self-made certificate enrolled in MokList
+# declared: {"boot_mode": "protected", "secure_boot": "on", "vtpm": "on", "viommu": "on", "uefi_variable_store": "rogue-mok"}
+# boot selection: {"mechanism": "grub2-reboot 'Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode'  (BLS id 76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected)", "entry": "76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected", "entry_title": "Fedora Linux (7.2.11-300.fc45.x86_64) \u2014 Protected Gaming Mode", "reboot_cmd": "systemctl reboot"}
+# target boot state after selection:
+env_block=512+1
+saved_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64
+boot_success=1
+boot_success=0
+next_entry=Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+# cleanup: env_block=512+1
+saved_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64
+boot_success=1
+boot_success=0
+# uefi vars: virt-fw-vars --input /srv/tgos-lab/vms/fc45-generic/vars-sb.qcow2.m6-orig --output /srv/tgos-lab/vms/fc45-generic/vars-sb-rogue.qcow2 --add-mok 4d4f4b5f-5447-4f53-8000-524f47554521 /srv/tgos-lab/keys/suite-rogue-mok.cert.pem
+INFO: reading qcow2 edk2 varstore from /srv/tgos-lab/vms/fc45-generic/vars-sb.qcow2.m6-orig
+INFO: var store range: 0x64 -> 0x40000
+INFO: create variable MokList
+INFO: add MokList cert file /srv/tgos-lab/keys/suite-rogue-mok.cert.pem
+INFO: writing qcow2 edk2 varstore to /srv/tgos-lab/vms/fc45-generic/vars-sb-rogue.qcow2
+
+--- resulting store (MokList excerpt) ---
+MokList             : blob: 970 bytes
+# transition: power cycle (VM configuration {'sb': 'on', 'tpm': 'on', 'iommu': 'off', 'vars': ''} -> {'sb': 'on', 'tpm': 'on', 'iommu': 'on', 'vars': 'rogue-mok'})
+# vm-stop: [lab 19:00:26] fc45-generic stopped
+# vm-start: [lab 19:00:28] started fc45-generic (pid 700236; sb=on tpm=on iommu=on; ssh 127.0.0.1:2222)
+[lab 19:00:45] ssh is up after ~6s
+# boot_id before: 80736cc2-ae46-43ab-a036-2c3ee8cad25a
+
+kernel=7.2.11-300.fc45.x86_64
+cmdline=BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+sb_state=SecureBoot enabled 
+secureboot_efivar=1
+setupmode_efivar=0
+tpm_dev=yes
+dmar_table=yes
+iommu_groups=6
+iommu_types=DMAx6,
+lockdown=none [integrity] confidentiality
+kexec_load_disabled=1
+boot_id=e5df9752-94ff-4e8e-a8b5-2147782df058
+mok_enrolled=C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;CN=TGOS suite rogue MOK (self-made test CA, NOT well-known), O=TGOS lab negative tests;
+dmesg_security=Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;
+virt=kvm
+
+# precondition problems: none

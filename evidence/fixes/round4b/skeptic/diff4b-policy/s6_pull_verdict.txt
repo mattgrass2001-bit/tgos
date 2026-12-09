@@ -1,0 +1,9 @@
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+genuine protected line (an extension in /var/lib/extensions needs no word)     met_on_virtual_tpm   failing=[] K-6=pass PM-2=pass
++ enforcing=0                                                                  met_on_virtual_tpm   failing=[] K-6=warn PM-2=pass
+     K-6: None of the known weakening or boot-control parameters that count in the verdict are present. Reported, not counted: enforcing=0: puts SELinux in permissive mode - not counted: SELinux is not one of Epic's requirements and does not take part in lockdown, modul
++ systemd.pull=...file://                                                      met_on_virtual_tpm   failing=[] K-6=pass PM-2=pass
++ enforcing=0 systemd.pull=...file://                                          met_on_virtual_tpm   failing=[] K-6=warn PM-2=pass
+     K-6: None of the known weakening or boot-control parameters that count in the verdict are present. Reported, not counted: enforcing=0: puts SELinux in permissive mode - not counted: SELinux is not one of Epic's requirements and does not take part in lockdown, modul
++ systemd.set_credential=import.pull:...                                       not_met              failing=['K-6'] K-6=fail PM-2=pass
++ rd.systemd.pull=...                                                          met_on_virtual_tpm   failing=[] K-6=pass PM-2=pass

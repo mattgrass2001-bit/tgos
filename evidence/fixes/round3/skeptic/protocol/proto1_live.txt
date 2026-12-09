@@ -1,0 +1,56 @@
+# 2026-12-04T04:37:09Z tgos 0.1.1, service.py sha256 31a781e1ebf00d04, python 3.15.2 GIL
+# host before: MemTotal 19999 MiB, available 10692 MiB
+# verifier r3skeptic-proto1-verifier pid 14259 up (MemoryMax=4294967296, MemorySwapMax=0, default --max-connections 16)
+
+## P1: one 4 MiB body (per-body cost at 4 MiB)
+# body 4194194 bytes (4.0 MiB), nested empty lists depth 32; 1 concurrent x 2
+  rep 1: baseline VmRSS 35 MiB | peak VmHWM 231 MiB | max sampled VmRSS 231 MiB | peak increase 197 MiB | wall 0.6s (first done 0.6s)
+         responses: {'HTTP/1.0 400 Bad Request': 1}
+         VmRSS MiB timeline: 0s:35
+  rep 2: baseline VmRSS 37 MiB | peak VmHWM 231 MiB | max sampled VmRSS 231 MiB | peak increase 194 MiB | wall 0.5s (first done 0.5s)
+         responses: {'HTTP/1.0 400 Bad Request': 1}
+         VmRSS MiB timeline: 0s:37
+# after: /healthz -> 200 OK 0.0s
+#   cgroup: memory.peak 216 MiB; low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0 ; unit ActiveState=active Result=success 
+
+## P2: 16 concurrent 4 MiB bodies (does the peak scale x16?)
+# body 4194194 bytes (4.0 MiB), nested empty lists depth 32; 16 concurrent x 3
+  rep 1: baseline VmRSS 38 MiB | peak VmHWM 829 MiB | max sampled VmRSS 829 MiB | peak increase 792 MiB | wall 8.2s (first done 0.5s)
+         responses: {'HTTP/1.0 400 Bad Request': 16}
+         /healthz during the burst: t=1s TimeoutError 3.0s; t=5s 200 OK 0.5s; t=7s 200 OK 1.1s; t=9s 200 OK 0.0s
+         VmRSS MiB timeline: 0s:38 2s:566 4s:636 6s:431 8s:234
+  rep 2: baseline VmRSS 54 MiB | peak VmHWM 1218 MiB | max sampled VmRSS 1219 MiB | peak increase 1164 MiB | wall 11.3s (first done 0.5s)
+         responses: {'HTTP/1.0 400 Bad Request': 16}
+         /healthz during the burst: t=1s TimeoutError 3.0s; t=5s TimeoutError 3.0s; t=9s 200 OK 0.2s; t=10s 200 OK 0.3s; t=12s 200 OK 0.0s
+         VmRSS MiB timeline: 0s:54 2s:448 4s:1076 6s:1020 8s:978 10s:439 12s:69
+  rep 3: baseline VmRSS 69 MiB | peak VmHWM 1222 MiB | max sampled VmRSS 1224 MiB | peak increase 1153 MiB | wall 10.3s (first done 0.5s)
+         responses: {'HTTP/1.0 400 Bad Request': 16}
+         /healthz during the burst: t=1s TimeoutError 3.0s; t=5s TimeoutError 3.0s; t=9s 200 OK 0.6s; t=11s 200 OK 0.0s
+         VmRSS MiB timeline: 0s:69 2s:800 4s:835 6s:1026 8s:441 10s:628
+# after: /healthz -> 200 OK 0.0s
+#   cgroup: memory.peak 1216 MiB; low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0 ; unit ActiveState=active Result=success 
+
+## P3: one 32 MiB body
+# body 33554304 bytes (32.0 MiB), nested empty lists depth 32; 1 concurrent x 1
+  rep 1: baseline VmRSS 80 MiB | peak VmHWM 1609 MiB | max sampled VmRSS 1610 MiB | peak increase 1529 MiB | wall 4.2s (first done 4.2s)
+         responses: {'HTTP/1.0 400 Bad Request': 1}
+         VmRSS MiB timeline: 0s:80 2s:1610 4s:901
+# after: /healthz -> 200 OK 0.0s
+#   cgroup: memory.peak 1598 MiB; low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0 ; unit ActiveState=active Result=success 
+
+## P4: 16 concurrent 32 MiB bodies (reviewer's scenario; cap 4 GiB)
+# body 33554304 bytes (32.0 MiB), nested empty lists depth 32; 16 concurrent x 1
+  rep 1: baseline VmRSS 84 MiB | peak process gone | max sampled VmRSS 4079 MiB | peak increase 3995 MiB | wall 25.3s (first done 9.9s)
+         responses: {'HTTP/1.0 400 Bad Request': 2, 'ConnectionResetError: [Errno 104] Connection reset by peer': 11, '': 3}
+         /healthz during the burst: t=1s TimeoutError 3.0s; t=5s TimeoutError 3.0s; t=9s TimeoutError 3.0s; t=13s TimeoutError 3.0s; t=17s TimeoutError 3.0s; t=21s TimeoutError 3.0s; t=25s ConnectionResetError 0.3s; t=26s ConnectionRefusedError 0.0s
+         VmRSS MiB timeline: 0s:84 2s:1736 4s:1736 6s:850 8s:1865 10s:1919 12s:2068 14s:2309 16s:3279 18s:3450 20s:3685 22s:3851 24s:3999
+  verifier process is gone
+# after: /healthz -> ConnectionRefusedError 0.0s
+/mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/evidence/fixes/round3/skeptic/protocol/proto1_live.sh: line 31: /sys/fs/cgroup/system.slice/r3skeptic-proto1-verifier.service/memory.events: No such file or directory
+#   cgroup: memory.peak 0 MiB; ; unit ActiveState=failed Result=oom-kill 
+
+# kernel OOM messages for this unit (last 3 min):
+oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=system.slice,mems_allowed=0,oom_memcg=/wsl-user/distro-1225/system.slice/r3skeptic-proto1-verifier.service,task_memcg=/wsl-user/distro-1225/system.slice/r3skeptic-proto1-verifier.service,task=python3,pid=15637,uid=0
+Memory cgroup out of memory: Killed process 15637 (python3) total-vm:5122492kB, anon-rss:4157740kB, file-rss:17256kB, shmem-rss:0kB, UID:0 pgtables:8412kB oom_score_adj:0
+# verifier audit (refusals) count: 53
+# host after: available 9611 MiB; cleaned up: unit stopped/reset, state dir removed

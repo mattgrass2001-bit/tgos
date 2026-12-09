@@ -1,0 +1,706 @@
+################ image localhost/tgos:dev2 (3976bb8e01d5)
+--- versions
+systemd-262.1-1.fc45.x86_64
+dracut-111-5.fc45.x86_64
+kernel-7.3.5-ogc3.1.fc45.x86_64
+ostree-2026.4-1.fc45.x86_64
+--- kernel-command-line(7): systemd PID 1, debug-generator, run-generator and SysV compatibility words
+systemd.unit=, rd.systemd.unit=, systemd.dump_core, systemd.crash_chvt, systemd.crash_shell, systemd.crash_action=, systemd.confirm_spawn, systemd.service_watchdogs, systemd.show_status, systemd.status_unit_format=, systemd.log_target=, systemd.log_level=, systemd.log_location=, systemd.log_color, systemd.log_ratelimit_kmsg, systemd.default_standard_output=, systemd.default_standard_error=, systemd.setenv=, systemd.machine_id=, systemd.set_credential=, systemd.set_credential_binary=, systemd.import_credentials=, systemd.credentials_boot_policy=, systemd.reload_limit_interval_sec=, systemd.reload_limit_burst=, systemd.minimum_uptime_sec=
+systemd.restrict_filesystem_access=
+systemd.mask=, systemd.wants=, systemd.debug_shell, systemd.default_debug_tty=
+systemd.break=, rd.systemd.break=
+systemd.run=, systemd.run_success_action=, systemd.run_failure_action=
+-b, rd.emergency, emergency, rd.rescue, rescue, single, s, S, 1, 2, 3, 4, 5
+modules_load=, rd.modules_load=
+systemd.sysext=, systemd.confext=, rd.systemd.sysext=, rd.systemd.confext=
+--- systemd(1): what the SysV words and the rd. prefix do
+515:rescue.target
+516-unit. This is mostly equivalent to
+517-systemctl isolate rescue.target.
+518-.RE
+--
+523:emergency.service
+524-unit. This is mostly equivalent to
+525-systemctl isolate emergency.service.
+526-.RE
+--
+1032:systemd.unit=, rd.systemd.unit=
+1033-.RS 4
+1034-Overrides the unit to activate on boot. Defaults to
+1035-default.target. This may be used to temporarily boot into a different boot unit, for example
+1036:rescue.target
+1037-or
+1038:emergency.service. See
+1039-systemd.special(7)
+1040-for details about these units. The option prefixed with
+1041-"rd."
+--
+1322:emergency, rd.emergency
+1323-.RS 4
+1324-Boot into emergency mode. Those options are equivalent to
+1325:systemd.unit=emergency.target
+1326-or
+1327:rd.systemd.unit=emergency.target, respectively. They were initially provided for compatibility with SysV, but are retained as convenient shortcuts.
+1328-.sp
+1329-Added in version 186.
+1330-.RE
+--
+1332:rescue, rd.rescue, single, 1
+1333-.RS 4
+1334-Boot into rescue mode. Those options are equivalent to either
+1335:systemd.unit=rescue.target
+1336-or
+1337:rd.systemd.unit=rescue.target. They were initially provided for compatibility with SysV, but are retained as convenient shortcuts.
+1338-.sp
+1339-Added in version 186.
+1340-.RE
+--- systemd(1): confirm_spawn / setenv / set_credential / crash_* / service_watchdogs / credentials_boot_policy
+1059:systemd.crash_shell
+1060-.RS 4
+1061-Takes a boolean argument or enables the option if specified without an argument. If enabled, the system manager (PID 1) spawns a shell when it crashes. Otherwise, no shell is spawned. Defaults to disabled, for security reasons, as the shell is not protected by password authentication.
+1062-.sp
+1063-Added in version 233.
+--
+1066:systemd.crash_action=
+1067-.RS 4
+1068-Takes one of
+1069-"freeze",
+1070-"reboot"
+--
+1077:systemd.crash_shell, the configured crash action is executed after the shell exits.
+1078-.sp
+1079-Added in version 256.
+1080-.RE
+1081-.PP
+1082:systemd.confirm_spawn
+1083-.RS 4
+1084-Takes a boolean argument or a path to the virtual console where the confirmation messages should be emitted. Can be also specified without an argument, with the same effect as a positive boolean. If enabled, the system manager (PID 1) asks for confirmation when spawning processes using
+1085-/dev/console. If a path or a console name (such as
+1086-"ttyS0") is provided, the virtual console pointed to by this path or described by the give name will be used instead. Defaults to disabled.
+--
+1091:systemd.service_watchdogs=
+1092-.RS 4
+1093-Takes a boolean argument. If disabled, all service runtime watchdogs (WatchdogSec=) and emergency actions (e.g.
+1094-OnFailure=
+1095-or
+--
+1184:systemd.setenv=
+1185-.RS 4
+1186-Takes a string argument in the form VARIABLE=VALUE. May be used to set default environment variables to add to forked child processes. May be used more than once to set multiple variables.
+1187-.RE
+1188-.PP
+--
+1196:systemd.set_credential=, systemd.set_credential_binary=
+1197-.RS 4
+1198-Sets a system credential, which can then be propagated to system services using the
+1199-ImportCredential=
+1200-or
+--
+1205:systemd.set_credential=
+1206-parameter expects the credential value in literal text form, the
+1207-systemd.set_credential_binary=
+1208-parameter takes binary data encoded in Base64. Note that the kernel command line is typically accessible by unprivileged programs in
+1209-/proc/cmdline. Thus, this mechanism is not suitable for transferring sensitive data. Use it only for data that is not sensitive (e.g. public keys/certificates, rather than private keys), or in testing/debugging environments.
+--
+1218:systemd.import_credentials=
+1219-.RS 4
+1220-Takes a boolean argument. If false disables importing credentials from the kernel command line, the DMI/SMBIOS OEM string table, the qemu_fw_cfg subsystem or the EFI kernel stub.
+1221-.sp
+1222-Added in version 251.
+--
+1225:systemd.credentials_boot_policy=
+1226-.RS 4
+1227-Controls under which conditions a credential encrypted with a
+1228-"null"
+1229-key (i.e. a credential wrapped in a
+--
+1741:systemd.crash_shell=
+1742-above.
+1743-.RE
+1744-.PP
+1745---crash-action=
+--
+1750:systemd.crash_action=
+1751-above.
+1752-.sp
+1753-Added in version 256.
+1754-.RE
+--
+1759:systemd.confirm_spawn
+1760-above.
+1761-.RE
+1762-.PP
+1763---show-status
+--
+1825:systemd.service_watchdogs
+1826-above.
+1827-.sp
+--- systemd-debug-generator(8)
+'\" t
+systemd-debug-generator - Generator for enabling a runtime debug shell and masking specific units at boot
+/usr/lib/systemd/system-generators/systemd-debug-generator
+systemd-debug-generator
+is a generator that provides some debugging functionality.
+systemd-debug-generator
+implements
+systemd.generator(7).
+systemd-debug-generator
+understands the following kernel command line parameters:
+systemd.mask=, rd.systemd.mask=
+These options take a unit name as argument. The unit specified is masked for the runtime (i.e. for this session \(em from boot to shutdown), similarly to the effect of
+systemctl(1)\*(Aqs
+mask
+command. This is useful to boot with certain units removed from the initial boot transaction for debugging system startup. May be specified more than once. The option prefixed with
+"rd."
+is honored only in the initrd, while the one without prefix is only honored on the host.
+Added in version 215.
+systemd.wants=, rd.systemd.wants=
+These options take a unit name as argument. A start job for this unit is added to the initial transaction. This is useful to start one or more additional units at boot. May be specified more than once. The option prefixed with
+"rd."
+is honored only in the initrd, while the one that is not prefixed only on the host.
+Added in version 215.
+systemd.debug_shell, rd.systemd.debug_shell, systemd.default_debug_tty=, rd.systemd.default_debug_tty=
+If the
+systemd.debug_shell
+or
+rd.systemd.debug_shell
+option is specified, the debug shell service
+"debug-shell.service"
+is pulled into the boot transaction and a debug shell will be spawned during early boot. By default,
+/dev/tty9
+is used, but a specific tty can also be specified, either with or without the
+/dev/
+prefix. To set the tty to use without enabling the debug shell, the
+systemd.default_debug_tty=
+option can be used which also takes a tty with or without the
+/dev/
+prefix. Note that the shell may also be turned on persistently by enabling it with
+systemctl(1)\*(Aqs
+enable
+command. The options prefixed with
+"rd."
+are honored only in the initrd, while the ones without prefix are only honored on the host.
+Added in version 215.
+systemd.break=, rd.systemd.break=
+Takes one of
+pre-udev,
+pre-basic,
+pre-mount, or
+pre-switch-root
+(the default for the
+"rd."
+option). It also accepts multiple values separated by comma (","). These options allow one to pause the boot process at a certain point and spawn a debug shell. After exiting this shell, the system will resume booting. The option prefixed with
+"rd."
+is honored only in the initrd, while the one without prefix is only honored on the host.
+allbox tab(:);
+lB lB lB lB.
+T{
+Breakpoints
+--- systemd-fstab-generator(8): mount-extra / swap-extra / mount.usr
+110:mount.usr=
+111-(see below) in order to combine a volatile root file system with a separate, immutable
+112-/usr/
+113-file system. Also see
+--
+166:mount.usr=
+167-.RS 4
+168-Takes the
+169-/usr/
+--
+175:mount.usr=
+176-will default to the same value set in
+177-root=.
+178-.sp
+--
+192:mount.usr=
+193-is honored by the initrd.
+194-.sp
+195-Added in version 217.
+--
+203:mount.usr=
+204-or
+205-mount.usrflags=
+206-is set, then
+--
+228:mount.usr=
+229-or
+230-mount.usrfstype=
+231-is set, then
+--
+--- systemd-system.conf(5): RestrictFileSystemAccess=
+522:RestrictFileSystemAccess=
+523-.RS 4
+524-Takes a boolean argument or the special value
+525-"exec". Defaults to
+526-"no". When enabled, PID 1 loads a BPF LSM program that enforces a deny-default execution policy: only binaries residing on signed dm-verity block devices (and the initramfs during early boot) are permitted to execute. Execution from tmpfs, procfs, sysfs, unsigned dm-verity devices, and anonymous executable memory mappings is denied.
+527-.sp
+528-This setting is intended as one component of an image-based, fully verified system, where the whole boot chain (firmware, kernel image, kernel command line, initramfs) is measured and attested. On a general-purpose system without such guarantees it does not provide a meaningful security boundary on its own: an attacker with sufficient privilege to edit
+529-system.conf, modify the kernel command line, or kexec into an unsigned initrd can disable or bypass the policy.
+530-.sp
+--- systemd.system-credentials(7): credentials that create units/drop-ins or sysctls
+264:sysctl.extra
+265-.RS 4
+266-Additional
+--
+273:tmpfiles.extra
+274-.RS 4
+275-Additional
+--
+429:systemd.extra-unit.*, systemd.unit-dropin.*
+430-.RS 4
+431-These credentials specify extra units and drop-ins to add to the system. For details see
+--- binary strings (option names compiled into the shipped binaries; count of exact lines)
+systemd.unit                           systemd=0 core=0
+systemd.setenv                         systemd=1 core=0
+systemd.confirm_spawn                  systemd=1 core=0
+systemd.service_watchdogs              systemd=1 core=0
+systemd.crash_shell                    systemd=1 core=0
+systemd.crash_chvt                     systemd=1 core=0
+systemd.crash_reboot                   systemd=1 core=0
+systemd.crash_action                   systemd=1 core=0
+systemd.set_credential                 systemd=1 core=0
+systemd.set_credential_binary          systemd=1 core=0
+systemd.import_credentials             systemd=1 core=0
+systemd.credentials_boot_policy        systemd=0 core=0
+systemd.dump_core                      systemd=1 core=0
+systemd.restrict_filesystem_access     systemd=1 core=0
+systemd.mask                           debug-generator=1
+systemd.wants                          debug-generator=1
+systemd.debug_shell                    debug-generator=1
+systemd.default_debug_tty              debug-generator=1
+systemd.break                          debug-generator=1
+systemd.extra-unit.                    debug-generator=1
+systemd.unit-dropin.                   debug-generator=1
+systemd.run                            run-generator=1
+systemd.run_success_action             run-generator=1
+systemd.run_failure_action             run-generator=1
+systemd.mount-extra                    fstab-generator=2
+systemd.swap-extra                     fstab-generator=2
+mount.usr                              fstab-generator=5
+mount.usrfstype                        fstab-generator=1
+mount.usrflags                         fstab-generator=1
+SysV words table in the shared library (runlevel_to_target):
+49150:-b
+49168:-s
+50720:emergency
+50868:rescue
+50870:single
+375149:-b
+649358:-b
+666576:-b
+880368:-s
+999689:-b
+SystemdOptions EFI variable strings:
+--- coreos-sulogin-force-generator (which words give a password-less root shell on a locked root account)
+62:if have_some_karg 'systemd.unit=rescue.target' rescue single s S 1; then
+64:elif have_some_karg 'systemd.unit=emergency.target' emergency '-b' ; then
+--- dracut.cmdline(7): debug / shell / interactive words
+54:init=\fP<path to real init>\fP
+55-.RS 4
+56-specify the path to the init program to be started after the initramfs has
+57-finished
+--
+138:rd.cmdline=ask\fP
+139-.RS 4
+140-prompts the user for additional kernel command line parameters
+141-.RE
+--
+200:rd.emergency=\fP[reboot|poweroff|halt]\fP
+201-.RS 4
+202-specify, what action to execute in case of a critical failure. rd.shell=0 must also
+203-be specified.
+--
+281:rd.shell\fP
+282-.RS 4
+283-allow dropping to a shell, if root mounting fails
+284-.RE
+--
+286:rd.debug\fP
+287-.RS 4
+288-set -x for the dracut shell.
+289-If systemd is active in the initramfs, all output is logged to the systemd
+--
+328:rd.break\fP
+329-.RS 4
+330-drop to a shell at the end
+331-.RE
+--
+333:rd.break=\fP{cmdline|pre-udev|pre-trigger|initqueue|pre-mount|mount|pre-pivot|cleanup}\fP
+334-.RS 4
+335-drop to a shell before the defined breakpoint starts.
+336-This parameter can be specified multiple times.
+--- dracut getargbool (which values are false)
+/usr/lib/dracut/modules.d/80base/dracut-lib.sh
+getargbool() {
+    local _b
+    unset _b
+    local _default
+    _default="$1"
+    shift
+    _b=$(getarg "$@") || _b=${_b:-"$_default"}
+    if [ -n "$_b" ]; then
+        [ "$_b" = "0" ] && return 1
+        [ "$_b" = "no" ] && return 1
+        [ "$_b" = "off" ] && return 1
+    fi
+    return 0
+}
+--- dracut: units/scripts that honour rd.cmdline=ask and rd.shell
+/usr/lib/dracut/modules.d/77dracut-systemd/dracut-cmdline-ask.service
+/usr/lib/dracut/modules.d/77dracut-systemd/dracut-cmdline-ask.sh
+/usr/lib/dracut/modules.d/80base/init.sh
+/usr/lib/dracut/modules.d/77dracut-systemd/dracut-emergency.sh:16:if getargbool 1 rd.shell || getarg rd.break; then
+/usr/lib/dracut/modules.d/80base/dracut-lib.sh:927:    if getargbool 1 rd.shell || getarg rd.break; then
+################ image localhost/tgos-nvidia:dev (a5d6f2d18d83)
+--- versions
+systemd-262.1-1.fc45.x86_64
+dracut-111-5.fc45.x86_64
+kernel-7.3.5-ogc3.1.fc45.x86_64
+ostree-2026.4-1.fc45.x86_64
+--- kernel-command-line(7): systemd PID 1, debug-generator, run-generator and SysV compatibility words
+systemd.unit=, rd.systemd.unit=, systemd.dump_core, systemd.crash_chvt, systemd.crash_shell, systemd.crash_action=, systemd.confirm_spawn, systemd.service_watchdogs, systemd.show_status, systemd.status_unit_format=, systemd.log_target=, systemd.log_level=, systemd.log_location=, systemd.log_color, systemd.log_ratelimit_kmsg, systemd.default_standard_output=, systemd.default_standard_error=, systemd.setenv=, systemd.machine_id=, systemd.set_credential=, systemd.set_credential_binary=, systemd.import_credentials=, systemd.credentials_boot_policy=, systemd.reload_limit_interval_sec=, systemd.reload_limit_burst=, systemd.minimum_uptime_sec=
+systemd.restrict_filesystem_access=
+systemd.mask=, systemd.wants=, systemd.debug_shell, systemd.default_debug_tty=
+systemd.break=, rd.systemd.break=
+systemd.run=, systemd.run_success_action=, systemd.run_failure_action=
+-b, rd.emergency, emergency, rd.rescue, rescue, single, s, S, 1, 2, 3, 4, 5
+modules_load=, rd.modules_load=
+systemd.sysext=, systemd.confext=, rd.systemd.sysext=, rd.systemd.confext=
+--- systemd(1): what the SysV words and the rd. prefix do
+515:rescue.target
+516-unit. This is mostly equivalent to
+517-systemctl isolate rescue.target.
+518-.RE
+--
+523:emergency.service
+524-unit. This is mostly equivalent to
+525-systemctl isolate emergency.service.
+526-.RE
+--
+1032:systemd.unit=, rd.systemd.unit=
+1033-.RS 4
+1034-Overrides the unit to activate on boot. Defaults to
+1035-default.target. This may be used to temporarily boot into a different boot unit, for example
+1036:rescue.target
+1037-or
+1038:emergency.service. See
+1039-systemd.special(7)
+1040-for details about these units. The option prefixed with
+1041-"rd."
+--
+1322:emergency, rd.emergency
+1323-.RS 4
+1324-Boot into emergency mode. Those options are equivalent to
+1325:systemd.unit=emergency.target
+1326-or
+1327:rd.systemd.unit=emergency.target, respectively. They were initially provided for compatibility with SysV, but are retained as convenient shortcuts.
+1328-.sp
+1329-Added in version 186.
+1330-.RE
+--
+1332:rescue, rd.rescue, single, 1
+1333-.RS 4
+1334-Boot into rescue mode. Those options are equivalent to either
+1335:systemd.unit=rescue.target
+1336-or
+1337:rd.systemd.unit=rescue.target. They were initially provided for compatibility with SysV, but are retained as convenient shortcuts.
+1338-.sp
+1339-Added in version 186.
+1340-.RE
+--- systemd(1): confirm_spawn / setenv / set_credential / crash_* / service_watchdogs / credentials_boot_policy
+1059:systemd.crash_shell
+1060-.RS 4
+1061-Takes a boolean argument or enables the option if specified without an argument. If enabled, the system manager (PID 1) spawns a shell when it crashes. Otherwise, no shell is spawned. Defaults to disabled, for security reasons, as the shell is not protected by password authentication.
+1062-.sp
+1063-Added in version 233.
+--
+1066:systemd.crash_action=
+1067-.RS 4
+1068-Takes one of
+1069-"freeze",
+1070-"reboot"
+--
+1077:systemd.crash_shell, the configured crash action is executed after the shell exits.
+1078-.sp
+1079-Added in version 256.
+1080-.RE
+1081-.PP
+1082:systemd.confirm_spawn
+1083-.RS 4
+1084-Takes a boolean argument or a path to the virtual console where the confirmation messages should be emitted. Can be also specified without an argument, with the same effect as a positive boolean. If enabled, the system manager (PID 1) asks for confirmation when spawning processes using
+1085-/dev/console. If a path or a console name (such as
+1086-"ttyS0") is provided, the virtual console pointed to by this path or described by the give name will be used instead. Defaults to disabled.
+--
+1091:systemd.service_watchdogs=
+1092-.RS 4
+1093-Takes a boolean argument. If disabled, all service runtime watchdogs (WatchdogSec=) and emergency actions (e.g.
+1094-OnFailure=
+1095-or
+--
+1184:systemd.setenv=
+1185-.RS 4
+1186-Takes a string argument in the form VARIABLE=VALUE. May be used to set default environment variables to add to forked child processes. May be used more than once to set multiple variables.
+1187-.RE
+1188-.PP
+--
+1196:systemd.set_credential=, systemd.set_credential_binary=
+1197-.RS 4
+1198-Sets a system credential, which can then be propagated to system services using the
+1199-ImportCredential=
+1200-or
+--
+1205:systemd.set_credential=
+1206-parameter expects the credential value in literal text form, the
+1207-systemd.set_credential_binary=
+1208-parameter takes binary data encoded in Base64. Note that the kernel command line is typically accessible by unprivileged programs in
+1209-/proc/cmdline. Thus, this mechanism is not suitable for transferring sensitive data. Use it only for data that is not sensitive (e.g. public keys/certificates, rather than private keys), or in testing/debugging environments.
+--
+1218:systemd.import_credentials=
+1219-.RS 4
+1220-Takes a boolean argument. If false disables importing credentials from the kernel command line, the DMI/SMBIOS OEM string table, the qemu_fw_cfg subsystem or the EFI kernel stub.
+1221-.sp
+1222-Added in version 251.
+--
+1225:systemd.credentials_boot_policy=
+1226-.RS 4
+1227-Controls under which conditions a credential encrypted with a
+1228-"null"
+1229-key (i.e. a credential wrapped in a
+--
+1741:systemd.crash_shell=
+1742-above.
+1743-.RE
+1744-.PP
+1745---crash-action=
+--
+1750:systemd.crash_action=
+1751-above.
+1752-.sp
+1753-Added in version 256.
+1754-.RE
+--
+1759:systemd.confirm_spawn
+1760-above.
+1761-.RE
+1762-.PP
+1763---show-status
+--
+1825:systemd.service_watchdogs
+1826-above.
+1827-.sp
+--- systemd-debug-generator(8)
+'\" t
+systemd-debug-generator - Generator for enabling a runtime debug shell and masking specific units at boot
+/usr/lib/systemd/system-generators/systemd-debug-generator
+systemd-debug-generator
+is a generator that provides some debugging functionality.
+systemd-debug-generator
+implements
+systemd.generator(7).
+systemd-debug-generator
+understands the following kernel command line parameters:
+systemd.mask=, rd.systemd.mask=
+These options take a unit name as argument. The unit specified is masked for the runtime (i.e. for this session \(em from boot to shutdown), similarly to the effect of
+systemctl(1)\*(Aqs
+mask
+command. This is useful to boot with certain units removed from the initial boot transaction for debugging system startup. May be specified more than once. The option prefixed with
+"rd."
+is honored only in the initrd, while the one without prefix is only honored on the host.
+Added in version 215.
+systemd.wants=, rd.systemd.wants=
+These options take a unit name as argument. A start job for this unit is added to the initial transaction. This is useful to start one or more additional units at boot. May be specified more than once. The option prefixed with
+"rd."
+is honored only in the initrd, while the one that is not prefixed only on the host.
+Added in version 215.
+systemd.debug_shell, rd.systemd.debug_shell, systemd.default_debug_tty=, rd.systemd.default_debug_tty=
+If the
+systemd.debug_shell
+or
+rd.systemd.debug_shell
+option is specified, the debug shell service
+"debug-shell.service"
+is pulled into the boot transaction and a debug shell will be spawned during early boot. By default,
+/dev/tty9
+is used, but a specific tty can also be specified, either with or without the
+/dev/
+prefix. To set the tty to use without enabling the debug shell, the
+systemd.default_debug_tty=
+option can be used which also takes a tty with or without the
+/dev/
+prefix. Note that the shell may also be turned on persistently by enabling it with
+systemctl(1)\*(Aqs
+enable
+command. The options prefixed with
+"rd."
+are honored only in the initrd, while the ones without prefix are only honored on the host.
+Added in version 215.
+systemd.break=, rd.systemd.break=
+Takes one of
+pre-udev,
+pre-basic,
+pre-mount, or
+pre-switch-root
+(the default for the
+"rd."
+option). It also accepts multiple values separated by comma (","). These options allow one to pause the boot process at a certain point and spawn a debug shell. After exiting this shell, the system will resume booting. The option prefixed with
+"rd."
+is honored only in the initrd, while the one without prefix is only honored on the host.
+allbox tab(:);
+lB lB lB lB.
+T{
+Breakpoints
+--- systemd-fstab-generator(8): mount-extra / swap-extra / mount.usr
+110:mount.usr=
+111-(see below) in order to combine a volatile root file system with a separate, immutable
+112-/usr/
+113-file system. Also see
+--
+166:mount.usr=
+167-.RS 4
+168-Takes the
+169-/usr/
+--
+175:mount.usr=
+176-will default to the same value set in
+177-root=.
+178-.sp
+--
+192:mount.usr=
+193-is honored by the initrd.
+194-.sp
+195-Added in version 217.
+--
+203:mount.usr=
+204-or
+205-mount.usrflags=
+206-is set, then
+--
+228:mount.usr=
+229-or
+230-mount.usrfstype=
+231-is set, then
+--
+--- systemd-system.conf(5): RestrictFileSystemAccess=
+522:RestrictFileSystemAccess=
+523-.RS 4
+524-Takes a boolean argument or the special value
+525-"exec". Defaults to
+526-"no". When enabled, PID 1 loads a BPF LSM program that enforces a deny-default execution policy: only binaries residing on signed dm-verity block devices (and the initramfs during early boot) are permitted to execute. Execution from tmpfs, procfs, sysfs, unsigned dm-verity devices, and anonymous executable memory mappings is denied.
+527-.sp
+528-This setting is intended as one component of an image-based, fully verified system, where the whole boot chain (firmware, kernel image, kernel command line, initramfs) is measured and attested. On a general-purpose system without such guarantees it does not provide a meaningful security boundary on its own: an attacker with sufficient privilege to edit
+529-system.conf, modify the kernel command line, or kexec into an unsigned initrd can disable or bypass the policy.
+530-.sp
+--- systemd.system-credentials(7): credentials that create units/drop-ins or sysctls
+264:sysctl.extra
+265-.RS 4
+266-Additional
+--
+273:tmpfiles.extra
+274-.RS 4
+275-Additional
+--
+429:systemd.extra-unit.*, systemd.unit-dropin.*
+430-.RS 4
+431-These credentials specify extra units and drop-ins to add to the system. For details see
+--- binary strings (option names compiled into the shipped binaries; count of exact lines)
+systemd.unit                           systemd=0 core=0
+systemd.setenv                         systemd=1 core=0
+systemd.confirm_spawn                  systemd=1 core=0
+systemd.service_watchdogs              systemd=1 core=0
+systemd.crash_shell                    systemd=1 core=0
+systemd.crash_chvt                     systemd=1 core=0
+systemd.crash_reboot                   systemd=1 core=0
+systemd.crash_action                   systemd=1 core=0
+systemd.set_credential                 systemd=1 core=0
+systemd.set_credential_binary          systemd=1 core=0
+systemd.import_credentials             systemd=1 core=0
+systemd.credentials_boot_policy        systemd=0 core=0
+systemd.dump_core                      systemd=1 core=0
+systemd.restrict_filesystem_access     systemd=1 core=0
+systemd.mask                           debug-generator=1
+systemd.wants                          debug-generator=1
+systemd.debug_shell                    debug-generator=1
+systemd.default_debug_tty              debug-generator=1
+systemd.break                          debug-generator=1
+systemd.extra-unit.                    debug-generator=1
+systemd.unit-dropin.                   debug-generator=1
+systemd.run                            run-generator=1
+systemd.run_success_action             run-generator=1
+systemd.run_failure_action             run-generator=1
+systemd.mount-extra                    fstab-generator=2
+systemd.swap-extra                     fstab-generator=2
+mount.usr                              fstab-generator=5
+mount.usrfstype                        fstab-generator=1
+mount.usrflags                         fstab-generator=1
+SysV words table in the shared library (runlevel_to_target):
+49150:-b
+49168:-s
+50720:emergency
+50868:rescue
+50870:single
+375149:-b
+649358:-b
+666576:-b
+880368:-s
+999689:-b
+SystemdOptions EFI variable strings:
+--- coreos-sulogin-force-generator (which words give a password-less root shell on a locked root account)
+62:if have_some_karg 'systemd.unit=rescue.target' rescue single s S 1; then
+64:elif have_some_karg 'systemd.unit=emergency.target' emergency '-b' ; then
+--- dracut.cmdline(7): debug / shell / interactive words
+54:init=\fP<path to real init>\fP
+55-.RS 4
+56-specify the path to the init program to be started after the initramfs has
+57-finished
+--
+138:rd.cmdline=ask\fP
+139-.RS 4
+140-prompts the user for additional kernel command line parameters
+141-.RE
+--
+200:rd.emergency=\fP[reboot|poweroff|halt]\fP
+201-.RS 4
+202-specify, what action to execute in case of a critical failure. rd.shell=0 must also
+203-be specified.
+--
+281:rd.shell\fP
+282-.RS 4
+283-allow dropping to a shell, if root mounting fails
+284-.RE
+--
+286:rd.debug\fP
+287-.RS 4
+288-set -x for the dracut shell.
+289-If systemd is active in the initramfs, all output is logged to the systemd
+--
+328:rd.break\fP
+329-.RS 4
+330-drop to a shell at the end
+331-.RE
+--
+333:rd.break=\fP{cmdline|pre-udev|pre-trigger|initqueue|pre-mount|mount|pre-pivot|cleanup}\fP
+334-.RS 4
+335-drop to a shell before the defined breakpoint starts.
+336-This parameter can be specified multiple times.
+--- dracut getargbool (which values are false)
+/usr/lib/dracut/modules.d/80base/dracut-lib.sh
+getargbool() {
+    local _b
+    unset _b
+    local _default
+    _default="$1"
+    shift
+    _b=$(getarg "$@") || _b=${_b:-"$_default"}
+    if [ -n "$_b" ]; then
+        [ "$_b" = "0" ] && return 1
+        [ "$_b" = "no" ] && return 1
+        [ "$_b" = "off" ] && return 1
+    fi
+    return 0
+}
+--- dracut: units/scripts that honour rd.cmdline=ask and rd.shell
+/usr/lib/dracut/modules.d/77dracut-systemd/dracut-cmdline-ask.service
+/usr/lib/dracut/modules.d/77dracut-systemd/dracut-cmdline-ask.sh
+/usr/lib/dracut/modules.d/80base/init.sh
+/usr/lib/dracut/modules.d/77dracut-systemd/dracut-emergency.sh:16:if getargbool 1 rd.shell || getarg rd.break; then
+/usr/lib/dracut/modules.d/80base/dracut-lib.sh:927:    if getargbool 1 rd.shell || getarg rd.break; then

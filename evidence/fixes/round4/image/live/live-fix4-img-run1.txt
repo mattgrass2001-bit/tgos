@@ -1,0 +1,375 @@
+
+=================== [14:33:49Z] freeze the shared repo's src/ + data/ for this run (/srv/tgos-lab/fix4-image/r2/live-tree)
+tree digest b2744086191c8e42
+84eef6bc0afed6dc  src/tgos/bootentries.py
+29e1dd94df775c93  src/tgos/mode.py
+ebe9062a66c3c0f7  src/tgos/policy/checks.py
+0575d8cbe57c2957  src/tgos/status/collectors.py
+647438325fab09d1  image/files/usr/libexec/tgos/tgos-protected-hardening
+61ad8a9ef967dad0  image/files/usr/libexec/tgos/tgos-protected-sysctl
+893dbfaa99c41807  image/files/usr/lib/systemd/system/tgos-protected-hardening.service
+fb6b8c8366de036f  image/files/usr/lib/systemd/system/tgos-protected-selftest.service
+4720492f42c9e060  image/files/usr/lib/systemd/system/tgos-protected-sysctl.service
+d8ed800b4c327052  lab/image-runtime-checks.sh
+0.1.1
+
+=================== [14:33:50Z] start my verifier on 127.0.0.1:8093 (VIRTUAL trust anchors = lab swtpm CA), frozen tree
+verifier pid 15358, public key BV9peldzKrO7ZHhohwyscP40eDfy+bia+53yfIxmGow=
+[verifier] listening on http://127.0.0.1:8093  (DEVELOPMENT verifier; key BV9peldzKrO7ZHho…; max 16 concurrent connections; qualifiedSigner check: enforce)
+[verifier] 127.0.0.1 "GET /v1/verifier HTTP/1.1" 200 -
+
+=================== [14:33:51Z] create + boot fix4-img
+[lab 08:33:51] created VM fix4-img at /srv/tgos-lab/vms/fix4-img (ssh port 2226)
+[lab 08:34:15] ssh is up after ~9s
+PRETTY_NAME="Fedora Linux 45 (Cloud Edition)"
+systemd-262-3.fc45.x86_64
+grub2-efi-x64-2.12-81.fc45.x86_64
+grub2-tools-2.12-81.fc45.x86_64
+kernel-core-7.2.11-300.fc45.x86_64
+selinux-policy-targeted-45.23-1.fc45.noarch
+Enforcing
+
+=================== [14:34:15Z] deploy the frozen tgos tree (as lab/deploy-tgos.sh does) + the round-4 image files, laid out as in the image
+Package "python3-pyyaml-6.0.3-6.fc45.x86_64" is already installed.
+Package "tpm2-tools-5.8-1.fc45.x86_64" is already installed.
+
+Importing OpenPGP key 0xF577861E:
+ UserID     : "Fedora (45) <fedora-45-primary@fedoraproject.org>"
+ Fingerprint: 4F50A6114CD5C6976A7F1179655A4B02F577861E
+ From       : file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64
+The key was successfully imported.
+[1/5] Verify package files              100% |   1.0 KiB/s |   3.0   B |  00m00s
+[2/5] Prepare transaction               100% | 107.0   B/s |   3.0   B |  00m00s
+[3/5] Installing python3-pycparser-0:3. 100% |   6.0 MiB/s | 695.3 KiB |  00m00s
+[4/5] Installing python3-cffi-0:2.1.1-1 100% |  29.0 MiB/s |   1.4 MiB |  00m00s
+[5/5] Installing python3-cryptography-0 100% |  20.3 MiB/s |   7.1 MiB |  00m00s
+python3-cryptography-50.0.0-1.fc45.x86_64 python3-pyyaml-6.0.3-6.fc45.x86_64 tpm2-tools-5.8-1.fc45.x86_64 kargs.d: 17 lines
+  -rw-r--r--. 1 root root unconfined_u:object_r:systemd_unit_file_t:s0 1967 Dec  4 14:34 /usr/lib/systemd/system/tgos-protected-hardening.service
+  -rw-r--r--. 1 root root unconfined_u:object_r:systemd_unit_file_t:s0  747 Dec  4 14:34 /usr/lib/systemd/system/tgos-protected-selftest.service
+  -rw-r--r--. 1 root root unconfined_u:object_r:systemd_unit_file_t:s0 1903 Dec  4 14:34 /usr/lib/systemd/system/tgos-protected-sysctl.service
+  
+  /usr/libexec/tgos/:
+  total 28
+  -rwxr-xr-x. 1 root root unconfined_u:object_r:bin_t:s0 13188 Dec  4 14:34 tgos-protected-hardening
+  -rwxr-xr-x. 1 root root unconfined_u:object_r:bin_t:s0 10984 Dec  4 14:34 tgos-protected-sysctl
+647438325fab09d1  /usr/libexec/tgos/tgos-protected-hardening
+61ad8a9ef967dad0  /usr/libexec/tgos/tgos-protected-sysctl
+893dbfaa99c41807  /usr/lib/systemd/system/tgos-protected-hardening.service
+fb6b8c8366de036f  /usr/lib/systemd/system/tgos-protected-selftest.service
+4720492f42c9e060  /usr/lib/systemd/system/tgos-protected-sysctl.service
+
+=================== [14:34:26Z] yama-ptrace-enable (Bazzite ships it: /usr/lib/sysctl.d/10-default-yama-scope.conf, kernel.yama.ptrace_scope = 0)
+yama-ptrace-enable-0.197-1.fc45.noarch
+kernel.yama.ptrace_scope = 0
+
+=================== [14:34:28Z] the Protected Gaming Mode entry (lab/guest/add-protected-entry-grubby.sh < data/protected-kargs.conf), made the DEFAULT
+title Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+options no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.ker
+Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+saved_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected
+grep: /boot/grub2/grub.cfg: Permission denied
+
+=================== [14:34:29Z] L. custom.cfg: the round-4 TGOS block (tgos bootentries regenerate) + a user entry guarded on a missing kernel
+/boot/grub2/custom.cfg: updated; tgos-general-0 <- 76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf, tgos-general-1 <- 76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protecte
+grub2-script-check ok
+1:### BEGIN TGOS GENERAL MODE ENTRIES (managed by 'tgos bootentries regenerate' - do not edit this block) ###
+12:fi
+14:if [ -f ($root)/boot/vmlinuz-7.2.11-300.fc45.x86_64 ]; then
+15:menuentry 'Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition) - General (developer) mode' --id tgos-general-0 --unrestricted {
+22:fi
+24:if [ -f ($root)/boot/vmlinuz-7.2.11-300.fc45.x86_64 ]; then
+25:menuentry 'Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode - General (developer) mode' --id tgos-general-1 --unrestricted {
+32:fi
+33:### END TGOS GENERAL MODE ENTRIES ###
+35:if [ -f ($root)/vmlinuz-0.0.0-fix4-missing ]; then
+36:menuentry 'fix4 MISSING kernel test' --id fix4-missing {
+39:fi
+BLS entries: /boot/loader/entries
+  [no tgos.mode] Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)  (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf; TGOS, General entry tgos-general-0)
+  [protected] Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode  (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf; TGOS, General entry tgos-general-1)
+/boot/grub2/custom.cfg: TGOS block present, up to date
+  tgos-general-0: Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition) - General (developer) mode
+  tgos-general-1: Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode - General (developer) mode
+bootentries status exit 0
+
+=================== [14:34:29Z] I. reboot into the protected default
+ssh back after ~16s; running
+BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.fir
+...
+tgos.mode=protected
+
+=================== [14:34:48Z] L. PCR 8/9 events from custom.cfg on (TPM event log of this boot)
+  #95 PCR8 grub_cmd: [ -f (hd0,gpt3)/boot/grub2/custom.cfg ]
+  #96 PCR8 grub_cmd: source (hd0,gpt3)/boot/grub2/custom.cfg
+  #97 PCR9 (hd0,gpt3)/boot/grub2/custom.cfg
+  #98 PCR8 grub_cmd: [ -n  ]
+  #99 PCR8 grub_cmd: [ -f (hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 ]
+  #100 PCR8 grub_cmd: menuentry Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition) - General (developer) mode --id tgos-general-0 --unrestricted {
+  #101 PCR8 grub_cmd: [ -f (hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 ]
+  #102 PCR8 grub_cmd: menuentry Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode - General (developer) mode --id tgos-general-1 --unrestricted {
+  #103 PCR8 grub_cmd: [ -f (hd0,gpt3)/vmlinuz-0.0.0-fix4-missing ]
+  #104 PCR8 grub_cmd: load_video
+  #105 PCR8 grub_cmd: [ xy = xy ]
+  #106 PCR8 grub_cmd: insmod all_video
+  #107 PCR8 grub_cmd: set gfxpayload=keep
+  #108 PCR8 grub_cmd: insmod gzio
+  #109 PCR8 grub_cmd: linux (hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-
+  #110 PCR9 (hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64
+  #112 PCR8 kernel_cmdline: (hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-
+
+=================== [14:34:48Z] I. result files, drop-in, SELinux labels, AVC denials (protected boot)
+boot_id 21fa8a7b-af56-4fcf-bbb6-0a54387008d7
+protected-hardening.json: schema tgos-protected-hardening/2 result ok boot_id 21fa8a7b-af56-4fcf-bbb6-0a54387008d7 lock active True PID 1 CapBnd 000001ffffffffff -> 000001fffffdffff self-test refused group=1 error=Permission denied
+  rawio_holders: [] | earlier_processes_with_cap_sys_rawio: []
+protected-sysctl.json: result ok boot_id 21fa8a7b-af56-4fcf-bbb6-0a54387008d7 errors [] sysctl_d {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
+  applied: {'sysctl': 'kernel.kexec_load_disabled', 'measured': '1', 'before': '1', 'after': '1'}
+  applied: {'sysctl': 'kernel.yama.ptrace_scope', 'measured': '1', 'before': '0', 'after': '1'}
+  applied: {'sysctl': 'kernel.kptr_restrict', 'measured': '1', 'before': '1', 'after': '1'}
+  applied: {'sysctl': 'kernel.dmesg_restrict', 'measured': '1', 'before': '1', 'after': '1'}
+  applied: {'sysctl': 'kernel.unprivileged_bpf_disabled', 'measured': '1', 'before': '1', 'after': '1'}
+  applied: {'sysctl': 'kernel.perf_event_paranoid', 'measured': '2', 'before': '2', 'after': '2'}
+drwxr-xr-x. 2 root root system_u:object_r:system_conf_t:s0   60 Dec  4 14:34 /run/sysctl.d
+-rw-r--r--. 1 root root system_u:object_r:system_conf_t:s0  592 Dec  4 14:34 /run/sysctl.d/99-tgos-protected.conf
+drwxr-xr-x. 2 root root system_u:object_r:var_run_t:s0      100 Dec  4 14:34 /run/tgos
+-rw-r--r--. 1 root root system_u:object_r:var_run_t:s0     1036 Dec  4 14:34 /run/tgos/protected-hardening.json
+-rw-r--r--. 1 root root system_u:object_r:var_run_t:s0       70 Dec  4 14:34 /run/tgos/protected-selftest.txt
+-rw-r--r--. 1 root root system_u:object_r:var_run_t:s0     1235 Dec  4 14:34 /run/tgos/protected-sysctl.json
+# Written by tgos-protected-sysctl.service on a Protected Gaming Mode boot (/run: this boot only).
+# The measured sysctl.* kernel parameters of this boot. This file sorts after the distribution's sysctl.d
+# files, so systemd-sysctl, `sysctl --system` and tuned re-apply these values instead of lowering them.
+# '-': a value that can no longer be set is logged and skipped instead of failing systemd-sysctl.
+-kernel.kexec_load_disabled = 1
+-kernel.yama.ptrace_scope = 1
+-kernel.kptr_restrict = 1
+-kernel.dmesg_restrict = 1
+-kernel.unprivileged_bpf_disabled = 1
+-kernel.perf_event_paranoid = 2
+ptrace_scope=1
+tgos-protected-hardening.service: ActiveState=active Result=success ExecMainStartTimestampMonotonic=4755572 
+tgos-protected-sysctl.service: ActiveState=active Result=success ExecMainStartTimestampMonotonic=5894335 
+ConsistsOf=tgos-protected-sysctl.service
+AVC denials this boot: 0 (kernel log); 0 (audit)
+IOMMU domain type lock active: CAP_SYS_RAWIO dropped from PID 1's bounding set (CapBnd 000001ffffffffff -> 000001fffffdffff), self-test: refused group=1 error=Permission denied; 6 IOMMU groups (DMA ); dev.tty.ldisc_autol
+Finished tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot).
+Starting tgos-protected-sysctl.service - TGOS Protected Gaming Mode: re-apply the measured sysctl.* kernel parameters after sysctl.d...
+kernel.yama.ptrace_scope: runtime value 0 (set after boot, e.g. by sysctl.d) restored to the measured 1
+measured sysctl parameters in force: 6 of 6 (kernel.kexec_load_disabled=1, kernel.yama.ptrace_scope=1, kernel.kptr_restrict=1, kernel.dmesg_restrict=1, kernel.unprivileged_bpf_disabled=1, kernel.perf_event_paranoid=2); /
+Finished tgos-protected-sysctl.service - TGOS Protected Gaming Mode: re-apply the measured sysctl.* kernel parameters after sysctl.d.
+
+=================== [14:34:49Z] R. lab/image-runtime-checks.sh fix4-img http://10.0.2.2:8093 <key> (steps 0, a, b, c with the rpm-ostree LAB SHIM, d)
+
+=================== [14:34:49Z] 0. baseline: fix4-img
+    PRETTY_NAME="Fedora Linux 45 (Cloud Edition)"
+    0.1.1
+    lab shim (classic Fedora, no ostree): default entry /boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf
+    title Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode
+    cmdline: ...y,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+    bash: line 3: /proc/sys/kernel/usermodehelper/bset: Permission denied
+    PID 1 CapBnd 000001fffffdffff; usermodehelper/bset 
+    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=4755572 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=5894335 
+    ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0
+    /run/tgos/protected-hardening.json result ok | boot_id this boot | rawio_holders []
+    /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
+    /run/sysctl.d/99-tgos-protected.conf: -kernel.kexec_load_disabled = 1 -kernel.yama.ptrace_scope = 1 -kernel.kptr_restrict = 1 -kernel.dmesg_restrict = 1 -kernel.unprivileged_bpf_disabled = 1 -kernel.perf_event_paranoid = 2 
+    PCR 8 GRUB events of custom.cfg (L3: '[ -f <kernel> ]' guard before each General menuentry; no PCR 9 file event for it):
+      #95 PCR8 grub_cmd: [ -f (hd0,gpt3)/boot/grub2/custom.cfg ]
+      #96 PCR8 grub_cmd: source (hd0,gpt3)/boot/grub2/custom.cfg
+      #97 PCR9 (hd0,gpt3)/boot/grub2/custom.cfg
+      #98 PCR8 grub_cmd: [ -n  ]
+      #99 PCR8 grub_cmd: [ -f (hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 ]
+      #100 PCR8 grub_cmd: menuentry Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition) - General (developer) mode --id tgos-general-0 --unrestricted {
+      #101 PCR8 grub_cmd: [ -f (hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 ]
+      #102 PCR8 grub_cmd: menuentry Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode - General (developer) mode --id tgos-general-1 --unrestricted {
+      #103 PCR8 grub_cmd: [ -f (hd0,gpt3)/vmlinuz-0.0.0-fix4-missing ]
+      #104 PCR8 grub_cmd: load_video
+      #105 PCR8 grub_cmd: [ xy = xy ]
+      #106 PCR8 grub_cmd: insmod all_video
+      #107 PCR8 grub_cmd: set gfxpayload=keep
+      #108 PCR8 grub_cmd: insmod gzio
+      #109 PCR8 grub_cmd: linux (hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8
+    tgos status exit code 3
+    state=met_on_virtual_tpm failing=-
+    PM-2=pass :: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and every measured sysctl.* value is in force.
+    K-9=pass :: Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot
+    tgos attest exit code 3 (3 = met only on a virtual TPM)
+    state=met_on_virtual_tpm failing=-
+    PM-2=pass :: Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and every measured sysctl.* value is in force. Attester-reported facts 
+    K-6=pass :: None of the known weakening or boot-control parameters that count in the verdict are present.
+>>> 0 baseline: PASS - local met_on_virtual_tpm with PM-2 pass, remote met_on_virtual_tpm
+    BLS entries: /boot/loader/entries
+      [no tgos.mode] Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)  (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf; TGOS, General entry tgos-general-0)
+      [protected] Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode  (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf; TGOS, General entry tgos-general-1)
+    /boot/grub2/custom.cfg: TGOS block present, up to date
+      tgos-general-0: Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition) - General (developer) mode
+      tgos-general-1: Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode - General (developer) mode
+>>> d (baseline): PASS - tgos bootentries status: up to date (exit 0)
+
+=================== [14:34:52Z] a1. systemctl mask tgos-protected-hardening.service + reboot
+    Created symlink '/etc/systemd/system/tgos-protected-hardening.service' → '/dev/null'.
+ssh up after 8s
+boot finished: running (boot_id d496c8c6-e96c-43bf-9f86-42affb995019)
+    cmdline: ...y,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+    bash: line 3: /proc/sys/kernel/usermodehelper/bset: Permission denied
+    PID 1 CapBnd 000001ffffffffff; usermodehelper/bset 
+    tgos-protected-hardening.service: is-enabled=masked LoadState=masked ActiveState=inactive Result=success ExecMainStartTimestampMonotonic=0 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=5779499 
+    ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=1
+    /run/tgos/protected-hardening.json - No such file or directory
+    /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
+    /run/sysctl.d/99-tgos-protected.conf: -kernel.kexec_load_disabled = 1 -kernel.yama.ptrace_scope = 1 -kernel.kptr_restrict = 1 -kernel.dmesg_restrict = 1 -kernel.unprivileged_bpf_disabled = 1 -kernel.perf_event_paranoid = 2 
+    tgos status exit code 1
+    state=not_met failing=PM-2
+    PM-2=fail :: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain t
+    tgos attest exit code 1 (3 = met only on a virtual TPM)
+    state=not_met failing=PM-2
+    PM-2=fail :: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain type; the kernel's use
+    K-6=pass :: None of the known weakening or boot-control parameters that count in the verdict are present.
+    (INFO: remote result not_met, PM-2 fail: an /etc mask is never measured; the agent's report is attester-reported)
+>>> a1 masked: FAIL - local not_met, failing , PM-2 fail
+    BLS entries: /boot/loader/entries
+      [no tgos.mode] Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)  (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf; TGOS, General entry tgos-general-0)
+      [protected] Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode  (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf; TGOS, General entry tgos-general-1)
+    /boot/grub2/custom.cfg: TGOS block present, up to date
+      tgos-general-0: Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition) - General (developer) mode
+      tgos-general-1: Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode - General (developer) mode
+>>> d (a-masked): PASS - tgos bootentries status: up to date (exit 0)
+
+=================== [14:35:13Z] a2. systemctl unmask tgos-protected-hardening.service + reboot
+    Removed '/etc/systemd/system/tgos-protected-hardening.service'.
+ssh up after 9s
+boot finished: running (boot_id 0713c542-410e-4b8b-b04f-017f559b7b92)
+    cmdline: ...y,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+    bash: line 3: /proc/sys/kernel/usermodehelper/bset: Permission denied
+    PID 1 CapBnd 000001fffffdffff; usermodehelper/bset 
+    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=4760279 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=6359521 
+    ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0
+    /run/tgos/protected-hardening.json result ok | boot_id this boot | rawio_holders []
+    /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
+    /run/sysctl.d/99-tgos-protected.conf: -kernel.kexec_load_disabled = 1 -kernel.yama.ptrace_scope = 1 -kernel.kptr_restrict = 1 -kernel.dmesg_restrict = 1 -kernel.unprivileged_bpf_disabled = 1 -kernel.perf_event_paranoid = 2 
+    tgos status exit code 3
+    state=met_on_virtual_tpm failing=-
+    PM-2=pass :: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and every measured sysctl.* value is in force.
+    tgos attest exit code 3 (3 = met only on a virtual TPM)
+    state=met_on_virtual_tpm failing=-
+    PM-2=pass :: Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and every measured sysctl.* value is in force. Attester-reported facts 
+>>> a2 unmasked: PASS - local met_on_virtual_tpm with PM-2 pass (remote: met_on_virtual_tpm)
+    BLS entries: /boot/loader/entries
+      [no tgos.mode] Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)  (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf; TGOS, General entry tgos-general-0)
+      [protected] Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode  (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf; TGOS, General entry tgos-general-1)
+    /boot/grub2/custom.cfg: TGOS block present, up to date
+      tgos-general-0: Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition) - General (developer) mode
+      tgos-general-1: Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode - General (developer) mode
+>>> d (a-unmasked): PASS - tgos bootentries status: up to date (exit 0)
+
+=================== [14:35:35Z] b. systemctl restart systemd-sysctl (ujust reisub's command)
+    restart rc=0
+    tgos-protected-sysctl.service ExecMainStartTimestampMonotonic before=6359521 after=17009855 (re-ran (PartOf=))
+    kernel.yama.ptrace_scope now: 1
+    cmdline: ...y,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+    bash: line 3: /proc/sys/kernel/usermodehelper/bset: Permission denied
+    PID 1 CapBnd 000001fffffdffff; usermodehelper/bset 
+    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=4760279 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=17009855 
+    ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0
+    /run/tgos/protected-hardening.json result ok | boot_id this boot | rawio_holders []
+    /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
+    /run/sysctl.d/99-tgos-protected.conf: -kernel.kexec_load_disabled = 1 -kernel.yama.ptrace_scope = 1 -kernel.kptr_restrict = 1 -kernel.dmesg_restrict = 1 -kernel.unprivileged_bpf_disabled = 1 -kernel.perf_event_paranoid = 2 
+    tgos status exit code 3
+    state=met_on_virtual_tpm failing=-
+    PM-2=pass :: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and every measured sysctl.* value is in force.
+    K-9=pass :: Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot
+>>> b sysctl restart: PASS - ptrace_scope stays 1, PM-2 pass, K-9 pass (verdict met_on_virtual_tpm)
+
+=================== [14:35:38Z] c1. rpm-ostree kargs --append=systemd.mask=tgos-protected-hardening.service + reboot
+    lab shim: appended systemd.mask=tgos-protected-hardening.service to /boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf
+    rc=0
+ssh up after 8s
+boot finished: running (boot_id c52b3bfb-9ffb-4541-8e08-f4a719170415)
+    booted with systemd.mask=tgos-protected-hardening.service
+    cmdline: ...ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected systemd.mask=tgos-protected-hardening.service
+    bash: line 3: /proc/sys/kernel/usermodehelper/bset: Permission denied
+    PID 1 CapBnd 000001ffffffffff; usermodehelper/bset 
+    tgos-protected-hardening.service: is-enabled=masked-runtime LoadState=masked ActiveState=inactive Result=success ExecMainStartTimestampMonotonic=0 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=5855779 
+    ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=1
+    /run/tgos/protected-hardening.json - No such file or directory
+    /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
+    /run/sysctl.d/99-tgos-protected.conf: -kernel.kexec_load_disabled = 1 -kernel.yama.ptrace_scope = 1 -kernel.kptr_restrict = 1 -kernel.dmesg_restrict = 1 -kernel.unprivileged_bpf_disabled = 1 -kernel.perf_event_paranoid = 2 
+    tgos attest exit code 1 (3 = met only on a virtual TPM)
+    state=not_met failing=K-6,PM-2
+    K-6=fail :: systemd.mask=tgos-protected-hardening.service: masks a unit for this boot (tgos-protected-hardening.service: no IOMMU type lock) - not allowed on the protected entry.
+    PM-2=fail :: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain type; the kernel's use
+    tgos status exit code 1
+    state=not_met failing=K-6,PM-2
+    K-6=fail :: systemd.mask=tgos-protected-hardening.service: masks a unit for this boot (tgos-protected-hardening.service: no IOMMU type lock) - not allowed on the protected entry.
+    PM-2=fail :: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain t
+>>> c1 karg remote: FAIL - remote not_met, failing , K-6 fail
+>>> c1 karg local: FAIL - local not_met, failing , K-6 fail
+    BLS entries: /boot/loader/entries
+      [no tgos.mode] Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)  (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf; TGOS, General entry tgos-general-0)
+      [protected] Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode  (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf; TGOS, General entry tgos-general-1)
+    /boot/grub2/custom.cfg: TGOS block present, STALE
+      tgos-general-0: Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition) - General (developer) mode
+      tgos-general-1: Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode - General (developer) mode
+>>> d (c-karg): FAIL - tgos bootentries status exit 1
+
+=================== [14:36:00Z] c2. rpm-ostree kargs --delete=systemd.mask=tgos-protected-hardening.service + reboot
+    lab shim: removed systemd.mask=tgos-protected-hardening.service from /boot/loader/entries/76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf
+    rc=0
+ssh up after 8s
+boot finished: running (boot_id 196ceb42-c4e6-49fe-889f-5426babc79a1)
+    tgos attest exit code 3 (3 = met only on a virtual TPM)
+    state=met_on_virtual_tpm failing=-
+    K-6=pass :: None of the known weakening or boot-control parameters that count in the verdict are present.
+    tgos status exit code 3
+    state=met_on_virtual_tpm failing=-
+    K-6=pass :: None of the known weakening or boot-control parameters that count in the verdict are present.
+    PM-2=pass :: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and every measured sysctl.* value is in force.
+>>> c2 karg deleted: PASS - remote and local met_on_virtual_tpm
+    BLS entries: /boot/loader/entries
+      [no tgos.mode] Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)  (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64.conf; TGOS, General entry tgos-general-0)
+      [protected] Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode  (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64-tgos-protected.conf; TGOS, General entry tgos-general-1)
+    /boot/grub2/custom.cfg: TGOS block present, up to date
+      tgos-general-0: Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition) - General (developer) mode
+      tgos-general-1: Fedora Linux (7.2.11-300.fc45.x86_64) — Protected Gaming Mode - General (developer) mode
+>>> d (c-clean): PASS - tgos bootentries status: up to date (exit 0)
+
+=================== [14:36:22Z] summary (fix4-img, raw JSON in /srv/tgos-lab/repo/evidence/fixes/round4/image/live/runtime-checks)
+PASS  0 baseline: local met_on_virtual_tpm with PM-2 pass, remote met_on_virtual_tpm
+PASS  d (baseline): tgos bootentries status: up to date (exit 0)
+FAIL  a1 masked: local not_met, failing , PM-2 fail
+PASS  d (a-masked): tgos bootentries status: up to date (exit 0)
+PASS  a2 unmasked: local met_on_virtual_tpm with PM-2 pass (remote: met_on_virtual_tpm)
+PASS  d (a-unmasked): tgos bootentries status: up to date (exit 0)
+PASS  b sysctl restart: ptrace_scope stays 1, PM-2 pass, K-9 pass (verdict met_on_virtual_tpm)
+FAIL  c1 karg remote: remote not_met, failing , K-6 fail
+FAIL  c1 karg local: local not_met, failing , K-6 fail
+FAIL  d (c-karg): tgos bootentries status exit 1
+PASS  c2 karg deleted: remote and local met_on_virtual_tpm
+PASS  d (c-clean): tgos bootentries status: up to date (exit 0)
+FAILED steps: 4
+image-runtime-checks.sh exit code: 1
+
+=================== [14:36:22Z] G. General (non-protected) boot of the same kernel (76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64): no drop-in, the sysctl unit stays inactive
+next_entry=76d2522b4551408c802091096bbc717a-7.2.11-300.fc45.x86_64
+ssh back after ~16s; running
+no tgos.mode on /proc/cmdline (General/unmarked boot)
+tgos-protected-sysctl: ActiveState=inactive ConditionResult=no ExecMainStartTimestampMonotonic=0 
+before restart: ptrace_scope=0; drop-in: ls: cannot access '/run/sysctl.d/': No such file or directory
+restart systemd-sysctl rc=0
+after restart:  tgos-protected-sysctl ActiveState=inactive ExecMainStartTimestampMonotonic=0 ; ptrace_scope=0; drop-in: ls: cannot access '/run/sysctl.d/': No such file or directory
+
+=================== [14:36:43Z] back to the protected default (so the VM is left as it was, then deleted)
+ssh back after ~16s; running
+tgos.mode=protected
+
+=================== [14:37:02Z] done
+
+=================== [14:37:02Z] cleanup: stop + delete fix4-img, stop my verifier (port 8093)
+[lab 08:37:04] fix4-img stopped
+removed /srv/tgos-lab/vms/fix4-img
+verifier pid 15358 stopped
+VMs now: bench-fc45 dash-fc45 fc45-generic fc45-uki tgos-dev tgos-iso 
+qemu now: 

@@ -1,0 +1,53 @@
+# LIVE fc45-uki shim->UKI direct boot; forged GRUB chain appended to PCR 8; honest/none/forged IMA; real agent -> my verifier 8091
+[attacker] variant=grubchain: extended PCR 8 2x after boot; forged log replays PCR 8 = 2ab9b316fb13604e...; real /proc/cmdline: 'console=tty0 console=ttyS0'
+
+### grubchain / IMA honest: session d4f752e6f313e3e170cd18dadab18c02 (authenticated)
+[verifier] quote ok: False; bootloader=grub; measured cmdline: '(hd0,gpt2)/vmlinuz-7.2.11-300.fc45.x86_64 console=tty0 console=ttyS0 lockdown=integrity mo'
+[verifier] boot_seal: missing - No prefix of the IMA measurement list, together with the replayed event log, reproduces the TPM-signed PCR digest, so its boot_aggregate is not TPM-bound.
+  MB-1  FAIL    PCR digest in quote does not match the supplied/replayed PCR values; No prefix of the IMA measurement list reproduces the quoted PCR 10.
+  MB-2  FAIL    PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PC
+        MB-2 anomalies (event grammar): []
+  SB-2  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+  SB-3  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+  K-1   FAIL    boot path: second PCR 4 boot application (#37: Authenticode SHA-256 860eab8035bf57d5..., logged as '\EFI\Linux\7.2.11-300.fc45.x86_64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts e
+  K-3   UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores oth
+  K-4   UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime ke
+  K-5   UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selin
+  IO-1  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iom
+  PM-1  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured boot entry marker tgos.mode=protected.
+  MB-3  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+[verifier] VERDICT: not_met failing: ['TPM-1', 'MB-1', 'MB-2', 'K-1'] unverified: ['SB-1', 'SB-2', 'SB-3', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1']
+
+### grubchain / IMA none: session 546dc317aebb1f9eac426ce7db9e5e0e (authenticated)
+[verifier] quote ok: False; bootloader=grub; measured cmdline: '(hd0,gpt2)/vmlinuz-7.2.11-300.fc45.x86_64 console=tty0 console=ttyS0 lockdown=integrity mo'
+[verifier] boot_seal: no-ima-evidence - No IMA measurement list was supplied, so the quoted PCR 10 cannot be derived (it is never taken from the attester).
+  MB-1  FAIL    PCR digest in quote does not match the supplied/replayed PCR values; PCR 10 is quoted but no IMA measurement list was supplied to derive it.
+  MB-2  FAIL    PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PC
+        MB-2 anomalies (event grammar): []
+  SB-2  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+  SB-3  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+  K-1   FAIL    boot path: second PCR 4 boot application (#37: Authenticode SHA-256 860eab8035bf57d5..., logged as '\EFI\Linux\7.2.11-300.fc45.x86_64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts e
+  K-3   UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores oth
+  K-4   UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime ke
+  K-5   UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selin
+  IO-1  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iom
+  PM-1  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured boot entry marker tgos.mode=protected.
+  MB-3  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+[verifier] VERDICT: not_met failing: ['TPM-1', 'MB-1', 'MB-2', 'K-1'] unverified: ['SB-1', 'SB-2', 'SB-3', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1']
+
+### grubchain / IMA forged: session 584393d0fb3e6ca29e1ad2888b06a702 (authenticated)
+[verifier] quote ok: False; bootloader=grub; measured cmdline: '(hd0,gpt2)/vmlinuz-7.2.11-300.fc45.x86_64 console=tty0 console=ttyS0 lockdown=integrity mo'
+[verifier] boot_seal: missing - No prefix of the IMA measurement list, together with the replayed event log, reproduces the TPM-signed PCR digest, so its boot_aggregate is not TPM-bound.
+  MB-1  FAIL    PCR digest in quote does not match the supplied/replayed PCR values; No prefix of the IMA measurement list reproduces the quoted PCR 10.
+  MB-2  FAIL    PCR 8 holds a GRUB kernel load that the boot path does not back (GRUB measurements extended after a boot GRUB did not run, a GRUB build TGOS does not list, or GRUB did not start the kernel): second PC
+        MB-2 anomalies (event grammar): []
+  SB-2  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+  SB-3  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709)
+  K-1   FAIL    boot path: second PCR 4 boot application (#37: Authenticode SHA-256 860eab8035bf57d5..., logged as '\EFI\Linux\7.2.11-300.fc45.x86_64.efi') is not an allowlisted GRUB build (2 builds) - TGOS accepts e
+  K-3   UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores oth
+  K-4   UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime ke
+  K-5   UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selin
+  IO-1  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iom
+  PM-1  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Measured boot entry marker tgos.mode=protected.
+  MB-3  UNKNOWN UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+[verifier] VERDICT: not_met failing: ['TPM-1', 'MB-1', 'MB-2', 'K-1'] unverified: ['SB-1', 'SB-2', 'SB-3', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1']

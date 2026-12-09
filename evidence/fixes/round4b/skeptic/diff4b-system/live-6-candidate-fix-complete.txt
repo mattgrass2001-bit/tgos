@@ -1,0 +1,28 @@
+################ 2026-12-08T04:50:32Z candidate fix-complete, PROTECTED line: cmdline.py b6f0ad3499a0, checks.py ac2981a8edec, service.py a92adc3fb6a1; TPM emulator version 0.10.2
+[    1.1 s] honest attester alone: HTTP 200 in 0.00 s, body 122,474 bytes; EK chain ok=True, trust=virtual (VIRTUAL TPM), quote ok=True, verdict not_met
+[    1.1 s] attacker (NO TPM: software keys; both bodies prepared in 0.0 s): 40,000 x 'intel_iommu=off' on the measured line of tgos-dev-protected; event log 1.27 MiB, evidence body 1.70 MiB; EK chain ok=False (['no trusted issuer found for CN=tgos test EK CA (virtual)'])
+[    1.1 s] attacker, session 1496297a: sent, socket closed after 0.00 s
+[    1.1 s] attacker, session 8012be2c: sent, socket closed after 0.00 s
+[    3.2 s] honest attempt 1: HTTP 200 after 0.0 s
+[    3.2 s] honest attester served again 2.1 s after the attacker sent its two bodies
+[    3.2 s] /healthz meanwhile: 1 requests, all 200: True, slowest 0.00 s
+[    3.2 s] attacker's bodies in the audit log: session 1496297a: appraised -0 s after it was sent, trust untrusted, verdict not_met; session 8012be2c: appraised -0 s after it was sent, trust untrusted, verdict not_met
+[    3.2 s] its signed result: quote ok=False, 0.8 MiB on disk
+# client exit 0; verifier CPU used: 0.2 s, peak RSS 57 MiB
+[verifier] listening on http://198.18.0.1:8094  (DEVELOPMENT verifier; key 71R7KvK3a5ZPNzVI…; max 16 concurrent connections, 8 per client address; max 1024 open sessions, 64 per client address; qualifiedSigner check: enforce)
+[verifier] 198.18.0.2 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 198.18.0.2 "POST /v1/sessions/f13b6c5baa1e4f404f42be7eb4bbce05/evidence HTTP/1.1" 200 -
+################ 2026-12-08T04:50:36Z candidate fix-complete, NON-protected line: cmdline.py b6f0ad3499a0, checks.py ac2981a8edec, service.py a92adc3fb6a1; TPM emulator version 0.10.2
+[    1.1 s] honest attester alone: HTTP 200 in 0.00 s, body 120,462 bytes; EK chain ok=True, trust=virtual (VIRTUAL TPM), quote ok=True, verdict not_met
+[    1.1 s] attacker (NO TPM: software keys; both bodies prepared in 0.0 s): 55,000 x 'iommu' on the measured line of fc45-generic; event log 0.68 MiB, evidence body 0.91 MiB; EK chain ok=False (['no trusted issuer found for CN=tgos test EK CA (virtual)'])
+[    1.1 s] attacker, session 8a0096f2: sent, socket closed after 0.00 s
+[    1.1 s] attacker, session 21c5c024: sent, socket closed after 0.00 s
+[    3.2 s] honest attempt 1: HTTP 200 after 0.0 s
+[    3.2 s] honest attester served again 2.1 s after the attacker sent its two bodies
+[    3.2 s] /healthz meanwhile: 1 requests, all 200: True, slowest 0.00 s
+[    3.2 s] attacker's bodies in the audit log: session 8a0096f2: appraised -0 s after it was sent, trust untrusted, verdict not_met; session 21c5c024: appraised -0 s after it was sent, trust untrusted, verdict not_met
+[    3.2 s] its signed result: quote ok=False, 0.4 MiB on disk
+# client exit 0; verifier CPU used: 0.2 s, peak RSS 51 MiB
+[verifier] listening on http://198.18.0.1:8094  (DEVELOPMENT verifier; key /jtfmLSidG6Ypw/x…; max 16 concurrent connections, 8 per client address; max 1024 open sessions, 64 per client address; qualifiedSigner check: enforce)
+[verifier] 198.18.0.2 "POST /v1/sessions HTTP/1.1" 200 -
+[verifier] 198.18.0.2 "POST /v1/sessions/ef669684a0169155d5b230dde9e83ed2/evidence HTTP/1.1" 200 -

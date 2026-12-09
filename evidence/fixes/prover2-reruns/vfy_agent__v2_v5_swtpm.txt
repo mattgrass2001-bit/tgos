@@ -1,0 +1,26 @@
+# re-run of review/vfy_agent/v2_v5_swtpm.py  against the current tree (2026-12-03T22:29:25Z)
+=== agent-2: EK certificate DER ending in 0xFF
+  9/3999 freshly minted EK certs end in 0xFF (expected ~1/256 = 15.6)
+  [exact-size NV index] nvdefine rc=0 nvwrite rc=0 nvread rc=0: NV holds 551 bytes, tail=1abee7ff
+    cert DER: 551 bytes ending ...1abee7ff; agent.prepare_keys returned 551 bytes ending ...1abee7ff
+    validate(exact DER)  : ok=True trust=physical problems=[]
+    validate(agent bytes): ok=True trust=physical problems=[]
+    Verifier.create_session(agent bytes): ek_certificate.ok=True trust=physical
+    split_der_sequence(raw NV)[0] == DER: True
+  [NV index 64 bytes larger than the cert] nvdefine rc=0 nvwrite rc=0 nvread rc=0: NV holds 615 bytes, tail=ffffffff
+    cert DER: 551 bytes ending ...1abee7ff; agent.prepare_keys returned 551 bytes ending ...1abee7ff
+    validate(exact DER)  : ok=True trust=physical problems=[]
+    validate(agent bytes): ok=True trust=physical problems=[]
+    Verifier.create_session(agent bytes): ek_certificate.ok=True trust=physical
+    split_der_sequence(raw NV)[0] == DER: True
+  0x00-padded NV blob after agent rstrip: ok=False problems=['EK certificate is not valid DER X.509: error parsing asn1 value: ParseError { kind: ExtraD']
+
+=== agent-5: stored AK when the endorsement seed changes / ak.priv truncated
+  run 1: created AK, stored: ['ak.priv', 'ak.pub'] ak.priv mode 0o600
+  run 2 (same TPM): reloaded stored AK: True
+  tpm2_changeeps rc=0 
+  run 3: OK
+  run 4: OK
+  after manual rm /var/lib/tgos/ak.*: new AK created: True
+  truncated ak.priv: OK
+# exit code: 0

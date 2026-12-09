@@ -1,0 +1,51 @@
+# Round 3, policy-honesty engineer: what the firmware / kernel behaviour relied on was checked against (2026-12-03)
+# (paraphrased; identifiers and event strings are quoted because the code matches them literally)
+
+## Firmware DMA events in PCR 7 (verifier-1 D)
+- TCG PC Client Platform Firmware Profile 1.06 r52 (2023-12-04), PDF from medias.cdn.trustedcomputinggroup.org,
+  sha256 9a308786842d39c33efe0023ba8111715ecbb4766d405b00de6226778e1b7296, text via pdftotext -layout (7083 lines):
+  * case-insensitive grep "dma": one hit, inside a contributor's surname. The PFP defines NO DMA / IOMMU event.
+  * Table 30 "EV_EFI_ACTION Strings" (stated to list every string usable on a UEFI platform): "Calling EFI Application
+    from Boot Option" (PCR 4), "Returning from EFI Application from Boot Option" (4), "Exit Boot Services Invocation" (5),
+    "Exit Boot Services Returned with Failure" (5), "Exit Boot Services Returned with Success" (5), "UEFI Debug Mode" (7),
+    "Booting to <Boot####> Option" (4). No DMA string.
+  * Other PCR 7 content: Secure Boot variables (EV_EFI_VARIABLE_DRIVER_CONFIG), authorities (EV_EFI_VARIABLE_AUTHORITY),
+    EV_SEPARATOR, "UEFI Debug Mode", and SPDM device authentication: EV_EFI_SPDM_DEVICE_POLICY 0x800000E3 and
+    EV_EFI_SPDM_DEVICE_AUTHORITY 0x800000E4 (device identity, not DMA-protection state). measured.py treats unknown
+    PCR 7 event types as anomalies (fail closed; threat-model R13 lists the SPDM case).
+- Microsoft Learn "Kernel DMA Protection (Memory Access Protection) for OEMs" (TPM 2.0 row): on every boot where the
+  IOMMU (VT-d / AMD-Vi) or Kernel DMA Protection is disabled, will be disabled or configured to a lower security state,
+  the platform MUST extend an EV_EFI_ACTION into PCR[7] before enabling DMA; the event string SHALL be
+  "DMA Protection Disabled" and is also the logged event data. -> This (an OEM requirement, not TCG) is the only
+  firmware DMA event; IO-1 now fails on it. Firmware that does not implement it never logs it, so its absence proves
+  nothing (stated in the IO-1 PASS detail).
+- EDK2 "TCG Trusted Boot Chain in EDKII": a platform policy driver measures "DMA Protection Disabled" with
+  EV_EFI_ACTION into PCR 7 when DMA protection is disabled or lowered (same requirement).
+- Genuine OVMF (edk2-20261117, tests/vectors/fc45-*): PCR 4 holds only "Calling EFI Application from Boot Option";
+  PCR 5 the Exit Boot Services strings; no DMA event (vIOMMU-less general boot).
+
+## Kernel (mainline torvalds/linux master, read 2026-12-03)
+- lib/kstrtox.c kstrtobool(): first char e E y Y t T 1 -> true, d D n N f F 0 -> false, o/O + n/N -> true,
+  o/O + f/F -> false, else -EINVAL and *res untouched. History (GitHub branch_commits = first tag):
+  a81a5a17d44b "add on/off" -> v4.6-rc1; 0d6ea3ac94ca "add false/true" -> v5.19-rc1;
+  ae5b3500856f "add enabled/disabled" -> v6.16-rc1.
+- drivers/iommu/iommu.c: iommu_set_def_domain_type() = early_param("iommu.passthrough"), kstrtobool(), true ->
+  iommu_set_default_passthrough(true), false -> iommu_set_default_translated(true); iommu_dma_setup() =
+  early_param("iommu.strict"), kstrtobool() into iommu_dma_strict; without a command-line choice the default comes
+  from CONFIG_IOMMU_DEFAULT_PASSTHROUGH. iommu.passthrough appeared in fccb4e3b8ab0 (first tag v4.12-rc1), parsed with
+  strtobool() (a kstrtobool() wrapper since v4.6).
+- init/main.c do_early_param(): a handler returning non-zero only prints "Malformed early option"; the value is
+  ignored and boot continues. do_sysctl_args() runs in kernel_init().
+- security/lsm_init.c: lsm_choose_lsm() (__setup "lsm=") stores the string; lsm_order_parse() strsep()s it and
+  appends only names matching a registered (built-in) LSM: unknown names are skipped silently, no message.
+  => a measured lsm=...,bpf proves the request, not CONFIG_BPF_LSM.
+- security/yama/yama_lsm.c yama_ptrace_access_check(): scope 1 (RELATIONAL) allows descendants,
+  ptracer_exception_found() (PR_SET_PTRACER) or CAP_SYS_PTRACE; scope 2 (CAPABILITY) only CAP_SYS_PTRACE;
+  scope 3 none. yama_dointvec_minmax(): writes need CAP_SYS_PTRACE; only the max value (3) locks.
+
+## Side findings for measured.py (boot-path owner), from the same PFP 1.06 r52 text - false-FAIL risks, not bypasses
+- PCR 4 must also carry EV_EFI_ACTION "Booting to <Boot####> Option" (Boot#### = the boot option variable name) and
+  EV_ACTION "Returned Ready to Boot" / "Calling Ready to Boot" (Table 29). measured._PCR4_ACTIONS does not list them,
+  so PFP-1.06 firmware would get a non-shim "first boot application" -> K-1 FAIL.
+- PFP 1.06 §3.3.4.5 item 2: the PCR 0-7 separator digest is of 00000000h OR FFFFFFFFh; measured.py records any
+  separator data other than 00000000 as a separator error (MB-2 FAIL).

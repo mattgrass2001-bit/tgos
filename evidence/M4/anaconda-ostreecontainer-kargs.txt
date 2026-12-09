@@ -1,0 +1,65 @@
+# 2026-12-03T01:42:10Z: static inspection of Anaconda's ostree payload code (the installer runtime of the TGOS ISOs)
+package: anaconda-core-45.30-1.fc45.x86_64 signed: RSA/SHA256, Fri 16 Oct 2026 07:50:30 AM CDT, Key ID 655a4b02f577861e  (from the osbuild source cache = what the ISO contains)
+
+## 1. kickstart command -> source type: 'ostreecontainer' (what bootc-image-builder writes) selects RPM_OSTREE_CONTAINER;
+##    only the separate 'bootc' kickstart command selects the bootc path (DeployBootcTask = bootc install to-filesystem)
+138-        :return: SourceType value
+139-        """
+140:        if ks_data.ostreecontainer.seen:
+141-            return SourceType.RPM_OSTREE_CONTAINER
+142-        if ks_data.ostreesetup.seen:
+143-            return SourceType.RPM_OSTREE
+--
+152-        :return: SourceType value
+153-        """
+154:        if ks_data.bootc.seen:
+155-            return SourceType.BOOTC
+156-
+157-        return None
+
+## 2. ostreecontainer deployment = 'ostree container image deploy' (no kargs.d handling)
+945:        if self._data.is_container():
+946-            log.info("ostree image deploy starting")
+947-
+948-            args = ["container", "image", "deploy",
+949-                    "--sysroot=" + self._physroot,
+950-                    "--image=" + ref]
+951-
+952-            if self._data.transport:
+953-                args.append("--transport=" + self._data.transport)
+954-            if self._data.stateroot:
+955-                args.append("--stateroot=" + self._data.stateroot)
+956-            if not self._data.signature_verification_enabled:
+957-                args.append("--no-signature-verification")
+
+## 3. kernel arguments on that path = 'ostree admin instutil set-kargs --merge' + Anaconda's own storage/boot arguments
+647:    def _set_kargs(self):
+648-        """Set kernel arguments via OSTree-specific utils.
+650-        OSTree owns the bootloader configuration, so here we give it an argument list computed
+651-        from storage, architecture and such.
+652-        """
+654-        # Skip kernel args setup for dirinstall, there is no bootloader or rootDevice setup.
+655-        if conf.target.is_directory:
+656-            return
+658-        bootloader = STORAGE.get_proxy(BOOTLOADER)
+659-        device_tree = STORAGE.get_proxy(DEVICE_TREE)
+660-        localization = LOCALIZATION.get_proxy()
+662-        root_id = device_tree.GetRootDevice()
+663-        root_data = DeviceData.from_structure(
+664-            device_tree.GetDeviceData(root_id)
+665-        )
+667-        set_kargs_args = ["admin", "instutil", "set-kargs", "--merge"]
+668-        set_kargs_args.extend(bootloader.GetArguments())
+669-        set_kargs_args.append("root=" + device_tree.GetFstabSpec(root_id))
+670-        set_kargs_args.append("vconsole.keymap=" + localization.VirtualConsoleKeymap)
+672-        if root_data.type == "btrfs subvolume":
+673-            set_kargs_args.append("rootflags=subvol=" + root_data.name)
+675-        set_kargs_args.append("rw")
+677-        safe_exec_program("ostree", set_kargs_args, root=self._sysroot)
+
+## 4. occurrences of 'kargs.d' anywhere in Anaconda's payload modules (bootc reads /usr/lib/bootc/kargs.d; Anaconda does not):
+  none
+
+## 5. %post environment: the deployment root gets /usr, API file systems, /var, every mount point (/boot ...) and
+##    a bind of the physical root at /sysroot, i.e. the same chroot Anaconda runs 'ostree admin instutil set-kargs' in
+16:259-        /home (really /var/home) and %post scripts might want to write to e.g. `/srv`, `/root`,

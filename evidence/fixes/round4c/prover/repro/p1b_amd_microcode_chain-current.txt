@@ -1,0 +1,8 @@
+# current 2026-12-08T06:24:05Z
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+control: genuine initrd, genuine line                      met_on_virtual_tpm   failing=[] K-1=pass K-2=pass K-3=pass K-6=pass MB-2=pass
+changed initrd, genuine line                               met_on_virtual_tpm   failing=[] K-1=pass K-2=pass K-3=pass K-6=pass MB-2=pass
+changed initrd + microcode.amd_sha_check=off               not_met              failing=['K-6'] K-1=pass K-2=pass K-3=pass K-6=fail MB-2=pass
+the same without tgos.mode=protected                       not_met              failing=['K-6'] K-1=pass K-2=pass K-3=pass K-6=fail MB-2=pass
+changed initrd + microcode.amd_sha_check=offline (prefix)  not_met              failing=['K-6'] K-1=pass K-2=pass K-3=pass K-6=fail MB-2=pass
+changed initrd + clearcpuid=smep (counted: the same kernel taint) not_met              failing=['K-6'] K-1=pass K-2=pass K-3=pass K-6=fail MB-2=pass

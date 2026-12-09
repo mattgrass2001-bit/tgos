@@ -1,0 +1,108 @@
+# Sources checked for the round-3 boot-path anchor (fetched 2026-12-03)
+# Linux: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/<path>?h=v7.3.5 (TGOS kernel is 7.3.5-ogc3.1.fc45)
+# shim:  https://raw.githubusercontent.com/rhboot/shim/16.1/<file> (TGOS/Fedora 45 ship shim-x64 16.1-7)
+
+## (b) EFI stub: LoadOptions are measured only on the PE entry path; the handover entry (GRUB) skips it
+efi-stub-helper.c:333:char *efi_convert_cmdline(efi_loaded_image_t *image)
+efi-stub-helper.c:345:		efi_measure_tagged_event((unsigned long)options, options_size,
+efi-stub-helper.c:346:					 EFISTUB_EVT_LOAD_OPTIONS);
+x86-stub.c:538:	cmdline_ptr = efi_convert_cmdline(image);
+x86-stub.c:928:	if (!IS_ENABLED(CONFIG_EFI_HANDOVER_PROTOCOL) || !boot_params) {
+x86-stub.c:929:		status = efi_allocate_bootparams(handle, &boot_params);
+x86-stub.c:1047:efi_status_t __efiapi efi_pe_entry(efi_handle_t handle,
+x86-stub.c:1050:	efi_stub_entry(handle, sys_table_arg, NULL);
+x86-stub.c:1054:void efi_handover_entry(efi_handle_t handle, efi_system_table_t *sys_table_arg,
+x86-stub.c:1058:	efi_stub_entry(handle, sys_table_arg, boot_params);
+efi-stub-helper.c:595:	if (image == NULL)
+efi-stub-helper.c:641:				     EFISTUB_EVT_INITRD) == EFI_SUCCESS)
+efistub.h:862:#define INITRD_EVENT_TAG_ID 0x8F3B22ECU
+efistub.h:863:#define LOAD_OPTIONS_EVENT_TAG_ID 0x8F3B22EDU
+
+## (c) IMA initialisation and the parameters that stop or weaken it
+ima_main.c:50:	if (!is_kdump_kernel()) {
+ima_main.c:64:__setup("ima=", ima_setup);
+ima_main.c:71:	if (hash_setup_done)
+ima_main.c:98:__setup("ima_hash=", hash_setup);
+ima_main.c:1321:	if (ima_disabled && is_kdump_kernel()) {
+ima_main.c:1398:	.order = LSM_ORDER_LAST,
+ima_main.c:1402:	.initcall_late = init_ima,
+ima_main.c:1404:	.initcall_late_sync = init_ima,
+lsm_init.c:52:			_r = _l->initcall_##level();			\
+lsm_init.c:248:	/* LSM_ORDER_LAST */
+lsm_init.c:250:		if (lsm->order == LSM_ORDER_LAST)
+lsm_init.c:562:late_initcall(security_initcall_late);
+lsm_init.c:577:late_initcall_sync(security_initcall_late_sync);
+kernel/elfcorehdr.c:34:	elfcorehdr_addr = memparse(arg, &end);
+kernel/elfcorehdr.c:37:		elfcorehdr_addr = memparse(end + 1, &end);
+kernel/elfcorehdr.c:41:early_param("elfcorehdr", setup_elfcorehdr);
+crash_dump.h:70:	return elfcorehdr_addr != ELFCORE_ADDR_MAX;
+ima_init.c:25:const char boot_aggregate_late_name[] = "boot_aggregate_late";
+ima_init.c:64:		filename = boot_aggregate_late_name;
+ima_init.c:131:		pr_info("No TPM chip found, activating TPM-bypass!\n");
+ima_crypto.c:466:	 * in a typical PCR allocation. Registers 8-9 are only included in
+ima_crypto.c:469:	if (alg_id != TPM_ALG_SHA1) {
+ima_template.c:109:	if (template_setup_done)
+ima_template.c:131:	    ima_hash_algo != HASH_ALGO_SHA1 && ima_hash_algo != HASH_ALGO_MD5) {
+ima_template.c:140:__setup("ima_template=", ima_template_setup);
+ima_template.c:146:	if (template_setup_done)
+ima_template.c:161:__setup("ima_template_fmt=", ima_template_fmt_setup);
+ima_appraise.c:51:			pr_info("Secure boot enabled: ignoring ima_appraise=%s option",
+kernel-parameters.txt:1360:	driver_async_probe=  [KNL]
+kernel-parameters.txt:1361-			List of driver names to be probed asynchronously. *
+kernel-parameters.txt:1362-			matches with all driver names. If * is specified, the
+kernel-parameters.txt:1363-			rest of the listed driver names are those that will NOT
+kernel-parameters.txt:1364-			match the *.
+kernel-parameters.txt:2414:	ima=		[IMA] Enable or disable IMA
+kernel-parameters.txt:2415-			Format: { "off" | "on" }
+kernel-parameters.txt:2416-			Default: "on"
+kernel-parameters.txt:2417-			Note that disabling IMA is limited to kdump kernel.
+ima/Kconfig:354:config IMA_INIT_LATE_SYNC
+
+## shim 16.1: what it measures, where, and in which order
+verify.c:756:shim_verify(void *buffer, UINT32 size)
+verify.c:781:	tpm_log_pe((EFI_PHYSICAL_ADDRESS)(UINTN)buffer, size, 0, NULL,
+verify.c:793:	efi_status = verify_buffer(buffer, size,
+pe.c:592:		   li->FilePath, sha1hash, 4);
+pe.c:679:			   li->FilePath, sha1hash, 4);
+shim.c:1019:			hook_system_services(systab);
+shim.c:1175:	shim_lock_interface.Verify = shim_verify;
+shim.c:1252:	efi_status = import_mok_state(image_handle);
+shim.c:1304:	efi_status = init_grub(image_handle);
+mok.c:305:	{.name = L"MokList",
+mok.c:327:	{.name = L"MokListX",
+mok.c:367:	{.name = SBAT_VAR_NAME,
+mok.c:384:		  MOK_VARIABLE_MEASURE,
+mok.c:385:	 .pcr = 7,
+mok.c:387:	{.name = L"MokListTrusted",
+mok.c:1158:			 * Measure this into PCR 7 in the Microsoft format
+loader-proto.c:317:	efi_status = handle_image(SourceBuffer, SourceSize, &image->li,
+loader-proto.c:486:	systab->BootServices->LoadImage = shim_load_image;
+
+## TGOS kernel 7.3.5-ogc3.1.fc45 config (read-only from localhost/tgos:dev)
+CONFIG_KALLSYMS=y
+CONFIG_CRASH_DUMP=y
+CONFIG_EFI_HANDOVER_PROTOCOL=y
+# CONFIG_CMDLINE_BOOL is not set
+CONFIG_TCG_TIS=y
+CONFIG_TCG_TIS_SPI=m
+CONFIG_TCG_TIS_I2C=m
+CONFIG_TCG_CRB=y
+CONFIG_PROC_VMCORE=y
+CONFIG_IMA=y
+CONFIG_IMA_DEFAULT_TEMPLATE="ima-ng"
+CONFIG_IMA_DEFAULT_HASH="sha256"
+# CONFIG_IMA_INIT_LATE_SYNC is not set
+CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe"
+# Kernel 7.3.5-ogc3.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+
+## (c, cont.) init/main.c initcall_blacklist= (exact kallsyms names; only initcalls run through do_one_initcall)
+init-main.c:1231:	/* str argument is a comma-separated list of functions */
+init-main.c:1267:		if (!strcmp(fn_name, entry->buf)) {
+init-main.c:1278:	pr_warn("initcall_blacklist requires CONFIG_KALLSYMS\n");
+init-main.c:1287:__setup("initcall_blacklist=", initcall_blacklist);
+init-main.c:1358:	if (initcall_blacklisted(fn))
+
+## genuine-data cross-checks (tests/vectors, PCR 4 / PCR 9 / PCR 7 order)
+fc45-generic: PCR 4 apps #31 shim 9d5c8223, #37 GRUB a1f4e105 (2.12-81), #103 kernel a6c6f882 (empty device path = shim_verify); PCR 9: no EV_EVENT_TAG; PCR 7: db #29 < SbatLevel #34 < MokListRT #36
+fc45-uki:     PCR 4 apps #31 shim, #37 UKI 860eab80; PCR 9: #51 LoadOptions tag 0x8f3b22ed, #52 initrd tag 0x8f3b22ec
+tgos-dev-protected / -general: PCR 4 apps #31 shim, #37 GRUB f29ae657 (2.12-83), kernel ddc846e0 (empty path); PCR 9: no EV_EVENT_TAG; PCR 7: db #29 < SbatLevel #34 < MokListRT #36 < MokListRT #90 (Universal Blue kernel key)

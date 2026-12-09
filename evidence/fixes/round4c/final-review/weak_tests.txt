@@ -1,0 +1,15 @@
+== 1. kargs_delete_command() and measured.py without any quoting: test_the_remediation_command_can_be_pasted
+379:    return "sudo rpm-ostree kargs --delete=" + token
+.....                                                                    [100%]
+5 passed, 42 deselected in 0.20s
+unquoted command in a real bash: sudo rpm-ostree kargs --delete=mem=4G$(echo${IFS}INJECTED>&2) -> INJECTED
+== 2. the trace_instance rule removed: test_trace_instance_hidden_behind_a_tab_counts
+1
+.                                                                        [100%]
+1 passed, 46 deselected in 0.18s
+== 3. measured.py's command (MB-2) unquoted: every test file that mentions kargs or remediation
+1
+tests/test_bootentries.py tests/test_boot_path.py tests/test_bootpath_r4b.py tests/test_bootpath_r4.py tests/test_cmdline_semantics.py tests/test_dashboard_model.py tests/test_ima_seal.py tests/test_param_effects.py tests/test_round4c.py tests/test_round4_protocol.py tests/test_verdict_r4b.py tests/test_verdict_r4.py
+mutated: 2 failed, 929 passed in 13.79s
+original (same scratch copy): 2 failed, 929 passed in 13.25s
+only with the mutation:

@@ -1,0 +1,37 @@
+[20:13:34Z] distro=debian-ubuntu-keyring suite=trixie package=ubuntu-keyring keyring=/srv/tgos-lab/keys-src/trust/debian-archive.gpg
+[20:13:34Z] fresh directory: /srv/tgos-lab/keys-src/debian-ubuntu-keyring/trixie-ubuntu-keyring-20261202T201334Z-639635
+[20:13:35Z] GET https://deb.debian.org/debian/dists/trixie/InRelease
+[20:13:35Z]     -> InRelease sha256=bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870 size=140420
+    gpgv: gpgv: Signature made Sat 21 Nov 2026 03:16:20 AM CST
+    gpgv: gpgv:                using RSA key 4CB50190207B4758A3F73A796ED0E7B82643E131
+    gpgv: gpgv: Good signature from "Debian Archive Automatic Signing Key (12/bookworm) <ftpmaster@debian.org>"
+    gpgv: gpgv: Signature made Sat 21 Nov 2026 03:16:21 AM CST
+    gpgv: gpgv:                using RSA key B8E5F13176D2A7A75220028078DBA3BC47EF2265
+    gpgv: gpgv: Good signature from "Debian Archive Automatic Signing Key (13/trixie) <ftpmaster@debian.org>"
+    gpgv: gpgv: Signature made Sat 21 Nov 2026 03:18:10 AM CST
+    gpgv: gpgv:                using EDDSA key 41587F7DB8C774BCCF131416762F67A0B2C39DE4
+    gpgv: gpgv: Good signature from "Debian Stable Release Key (13/trixie) <debian-release@lists.debian.org>"
+    InRelease: Origin: Debian
+    InRelease: Label: Debian
+    InRelease: Suite: stable
+    InRelease: Version: 13.8
+    InRelease: Codename: trixie
+    InRelease: Date: Sat, 21 Nov 2026 09:15:44 UTC
+[20:13:35Z] GET https://deb.debian.org/debian/dists/trixie/main/binary-amd64/Packages.xz
+[20:13:35Z]     -> Packages.xz sha256=be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412 size=9679304
+[20:13:35Z]     sha256 OK for Packages.xz (be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412)
+    index: 2023.11.28.1-0.2 all pool/main/u/ubuntu-keyring/ubuntu-keyring_2023.11.28.1-0.2_all.deb b2e7ed48431bf9e7978ae810bbdaf253093570d6e3f864e575b7c13554b81174 14132
+[20:13:36Z] GET https://deb.debian.org/debian/pool/main/u/ubuntu-keyring/ubuntu-keyring_2023.11.28.1-0.2_all.deb
+[20:13:36Z]     -> ubuntu-keyring_2023.11.28.1-0.2_all.deb sha256=b2e7ed48431bf9e7978ae810bbdaf253093570d6e3f864e575b7c13554b81174 size=14132
+[20:13:36Z]     sha256 OK for ubuntu-keyring_2023.11.28.1-0.2_all.deb (b2e7ed48431bf9e7978ae810bbdaf253093570d6e3f864e575b7c13554b81174)
+[20:13:36Z] package: ubuntu-keyring 2023.11.28.1-0.2 (all) from https://deb.debian.org/debian/pool/main/u/ubuntu-keyring/ubuntu-keyring_2023.11.28.1-0.2_all.deb
+[20:13:36Z] unpacked into /srv/tgos-lab/keys-src/debian-ubuntu-keyring/trixie-ubuntu-keyring-20261202T201334Z-639635/root:
+    ./usr/share/doc/ubuntu-keyring/changelog.Debian.gz 1023
+    ./usr/share/doc/ubuntu-keyring/copyright 1390
+    ./usr/share/keyrings/ubuntu-archive-keyring.gpg 3607
+    ./usr/share/keyrings/ubuntu-cloudimage-keyring.gpg 2444
+    ./usr/share/keyrings/ubuntu-cloud-keyring.gpg 1201
+    ./usr/share/keyrings/ubuntu-dbgsym-keyring.gpg 1191
+    ./usr/share/keyrings/ubuntu-master-keyring.gpg 1191
+    ./usr/share/keyrings/ubuntu-oem-keyring.gpg 1846
+RESULT_DIR=/srv/tgos-lab/keys-src/debian-ubuntu-keyring/trixie-ubuntu-keyring-20261202T201334Z-639635

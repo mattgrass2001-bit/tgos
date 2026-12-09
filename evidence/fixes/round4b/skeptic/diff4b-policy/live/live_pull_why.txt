@@ -1,0 +1,112 @@
+== 2026-12-07T22:46:53-06:00 other VMs running: 
+[lab 22:46:53] created VM fix4b-sk4bp at /srv/tgos-lab/vms/fix4b-sk4bp (ssh port 2226)
+[lab 22:47:18] ssh is up after ~9s
+systemd-262.2-1.fc45.x86_64 systemd-container-262.2-1.fc45.x86_64 selinux-policy-targeted-45.23-1.fc45.noarch 
+Enforcing
+[lab 22:47:51] ssh is up after ~6s
+
+== 22:47:51 file-enforcing: systemd.pull=tar,sysext,verify=no,runtime=yes:x:file:///var/tmp/x.tar
+  SELinux: Enforcing
+  cycles: 0
+Id=systemd-import@run-extensions-x.service ActiveState=failed Result=exit-code 
+  --- journal of the import units
+[    6.646842] systemd[1]: Failed to start systemd-importd.service - Disk Image Download Service.
+[    6.649729] systemd[1]: Starting systemd-importd.service - Disk Image Download Service...
+[    6.661268] systemd-importd[640]: Failed to get system bus connection: Permission denied
+[    6.661523] systemd[1]: systemd-importd.service: Main process exited, code=exited, status=1/FAILURE
+[    6.661578] systemd[1]: systemd-importd.service: Failed with result 'exit-code'.
+[    6.661713] systemd[1]: Failed to start systemd-importd.service - Disk Image Download Service.
+[    6.663792] systemd[1]: systemd-importd.service: Start request repeated too quickly.
+[    6.663796] systemd[1]: systemd-importd.service: Failed with result 'start-limit-hit'.
+[    6.663804] systemd[1]: Failed to start systemd-importd.service - Disk Image Download Service.
+[    6.665491] systemd[1]: systemd-importd.socket: Failed with result 'service-start-limit-hit'.
+[    6.665683] varlinkctl[596]: Method call failed: Connection reset by peer
+[    6.666282] systemd[1]: systemd-import@run-extensions-x.service: Main process exited, code=exited, status=1/FAILURE
+[    6.666337] systemd[1]: systemd-import@run-extensions-x.service: Failed with result 'exit-code'.
+[    6.666442] systemd[1]: Failed to start systemd-import@run-extensions-x.service - Download of file:///var/tmp/x.tar.
+  --- SELinux denials that name importd or a pull helper
+      2 denied  { watch } for  pid=601 comm="systemd-importd" path="/" dev="vda3" ino=256 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:root_t:s0 tclass=dir permissive=0
+      1 denied  { watch } for  pid=640 comm="systemd-importd" path="/" dev="vda3" ino=256 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:root_t:s0 tclass=dir permissive=0
+      1 denied  { watch } for  pid=638 comm="systemd-importd" path="/" dev="vda3" ino=256 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:root_t:s0 tclass=dir permissive=0
+      1 denied  { watch } for  pid=635 comm="systemd-importd" path="/" dev="vda3" ino=256 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:root_t:s0 tclass=dir permissive=0
+      1 denied  { watch } for  pid=631 comm="systemd-importd" path="/" dev="vda3" ino=256 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:root_t:s0 tclass=dir permissive=0
+  --- result
+  /run/extensions: | /var/lib/extensions: 
+  sysext status: /usr - -
+  enforcement script: ORIGINAL enforcement script of the image
+
+== 22:48:16 file-permissive: systemd.pull=tar,sysext,verify=no,runtime=yes:x:file:///var/tmp/x.tar enforcing=0
+  SELinux: Permissive
+  cycles: 0
+
+  --- journal of the import units
+[    5.552523] systemd[1]: Listening on systemd-importd.socket - Disk Image Download Service Socket.
+[    5.557801] systemd[1]: Starting systemd-import@run-extensions-x.service - Download of file:///var/tmp/x.tar...
+[    5.574954] systemd[1]: Starting systemd-importd.service - Disk Image Download Service...
+[    5.595126] systemd[1]: Started systemd-importd.service - Disk Image Download Service.
+[    5.599201] systemd-importd[602]: (transfer1) Pulling 'file:///var/tmp/x.tar', saving as 'x'.
+[    5.599224] systemd-importd[602]: (transfer1) Operating on image directory '/run/extensions'.
+[    5.746797] systemd-importd[602]: (transfer1) Acquired 10K for file:///var/tmp/x.tar.
+[    5.746847] systemd-importd[602]: (transfer1) Download of file:///var/tmp/x.tar complete.
+[    5.748556] systemd-importd[602]: (transfer1) Created new local image 'x'.
+[    5.748572] systemd-importd[602]: (transfer1) Operation completed successfully.
+[    5.748582] systemd-importd[602]: (transfer1) Exiting.
+[    5.749556] systemd[1]: systemd-import@run-extensions-x.service: Deactivated successfully.
+[    5.749726] systemd[1]: Finished systemd-import@run-extensions-x.service - Download of file:///var/tmp/x.tar.
+  --- SELinux denials that name importd or a pull helper
+      5 denied  { write } for  pid=604 comm="systemd-pull" name="extensions" dev="tmpfs" ino=1739 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=1
+      4 denied  { watch } for  pid=602 comm="systemd-importd" path="/" dev="vda3" ino=256 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:root_t:s0 tclass=dir permissive=1
+      3 denied  { watch } for  pid=602 comm="systemd-importd" path="/run" dev="tmpfs" ino=1 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=1
+      2 denied  { write } for  pid=609 comm="tar-x" name="usr" dev="tmpfs" ino=1742 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=1
+      2 denied  { write } for  pid=609 comm="tar-x" name="tgos" dev="tmpfs" ino=1747 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=1
+      2 denied  { write } for  pid=609 comm="tar-x" name="extension-release.d" dev="tmpfs" ino=1744 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=1
+      2 denied  { read } for  pid=602 comm="systemd-importd" name="dbus" dev="tmpfs" ino=1836 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:system_dbusd_var_run_t:s0 tclass=dir permissive=1
+      2 denied  { open } for  pid=604 comm="systemd-pull" path="/var/tmp/x.tar" dev="vda3" ino=2470 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=unconfined_u:object_r:user_tmp_t:s0 tclass=file permissive=1
+  --- result
+  /run/extensions: x | /var/lib/extensions: 
+  sysext status: /usr x Tue 2026-12-08 04:48:26 UTC
+  enforcement script: REPLACED by the system extension
+
+== 22:48:41 http-permissive: systemd.pull=tar,sysext,verify=no,runtime=yes:x:http://10.0.2.2:8092/x.tar enforcing=0
+  SELinux: Permissive
+  cycles: 3
+
+  --- journal of the import units
+[    5.574605] systemd[1]: Listening on systemd-importd.socket - Disk Image Download Service Socket.
+[    7.063861] systemd[1]: Starting systemd-import@run-extensions-x.service - Download of http://10.0.2.2:8092/x.tar...
+[    7.078156] systemd[1]: Starting systemd-importd.service - Disk Image Download Service...
+[    7.098038] systemd-importd[799]: (transfer1) Pulling 'http://10.0.2.2:8092/x.tar', saving as 'x'.
+[    7.098081] systemd-importd[799]: (transfer1) Operating on image directory '/run/extensions'.
+[    7.104441] systemd-importd[799]: (transfer1) Downloading 10K for http://10.0.2.2:8092/x.tar.
+[    7.111033] systemd-importd[799]: (transfer1) Acquired 10K for http://10.0.2.2:8092/x.tar.
+[    7.111281] systemd-importd[799]: (transfer1) Download of http://10.0.2.2:8092/x.tar complete.
+[    7.111904] systemd-importd[799]: (transfer1) Created new local image 'x'.
+[    7.111951] systemd-importd[799]: (transfer1) Operation completed successfully.
+[    7.111990] systemd-importd[799]: (transfer1) Exiting.
+[    7.131465] systemd[1]: Started systemd-importd.service - Disk Image Download Service.
+[    7.134454] systemd[1]: systemd-import@run-extensions-x.service: Deactivated successfully.
+[    7.134603] systemd[1]: Finished systemd-import@run-extensions-x.service - Download of http://10.0.2.2:8092/x.tar.
+  --- SELinux denials that name importd or a pull helper
+      5 denied  { write } for  pid=802 comm="systemd-pull" name="extensions" dev="tmpfs" ino=1951 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=1
+      2 denied  { write } for  pid=803 comm="tar-x" name="usr" dev="tmpfs" ino=1953 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=1
+      2 denied  { write } for  pid=803 comm="tar-x" name="tgos" dev="tmpfs" ino=1958 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=1
+      2 denied  { write } for  pid=803 comm="tar-x" name="extension-release.d" dev="tmpfs" ino=1955 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=1
+      1 denied  { write open } for  pid=803 comm="tar-x" path=2F72756E2F657874656E73696F6E732F2E23746172336639393937646236653131343933652F7573722F6C69622F657874656E73696F6E2D72656C656173652E642F2331393536202864656C6574656429 dev="tmpfs" ino
+      1 denied  { write } for  pid=803 comm="tar-x" name=".#tar3f9997db6e11493e" dev="tmpfs" ino=1952 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=1
+      1 denied  { write } for  pid=803 comm="tar-x" name="libexec" dev="tmpfs" ino=1957 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=1
+      1 denied  { write } for  pid=803 comm="tar-x" name="lib" dev="tmpfs" ino=1954 scontext=system_u:system_r:systemd_importd_t:s0 tcontext=system_u:object_r:var_run_t:s0 tclass=dir permissive=1
+  --- result
+  /run/extensions: x | /var/lib/extensions: 
+  sysext status: /usr - -
+  enforcement script: ORIGINAL enforcement script of the image
+  requests the HTTP server saw: 1
+
+== 22:49:05 control, no word: the same file imported by hand after boot (importctl), as root
+Enqueued transfer job 2. Press C-c to continue download in background.
+Image 'x' already exists.
+ls: cannot access '/var/lib/extensions/x': No such file or directory
+Using extensions 'x'.
+Merged extensions into '/usr'.
+REPLACED by the system extension
+== 2026-12-07T22:49:05-06:00 done
+== 2026-12-07T22:49:06-06:00 cleaned up; VM directories left: bench-fc45 dash-fc45 fc45-generic fc45-uki tgos-dev tgos-iso ; qemu of fix4b-sk4bp left: 0

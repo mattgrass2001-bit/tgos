@@ -1,0 +1,20 @@
+== (1) pkcheck with --detail as unprivileged user
+Error checking for authorization org.freedesktop.systemd1.manage-units: GDBus.Error:org.freedesktop.PolicyKit1.Error.NotAuthorized: Only trusted callers (e.g. uid 0 or an action owner) can use CheckAuthorization() and pass details
+exit=127
+== (1b) same query as root on behalf of the unprivileged process (root may pass details)
+verb=start
+polkit\56result=auth_admin
+unit=tgos\55status\56service
+Authorization requires authentication and -u wasn't passed.
+exit=2 (remote SSH session: rule requires local+active)
+== (2) polkit journal: rule files loaded, no script errors
+Operator of unix-process:2921:120874 FAILED to authenticate to gain authorization for action org.tgos.dashboard.run-tgos for unix-process:2921:120874 [python3 -] (owned by unix-user:tgos)
+== (3) dashboard mode-switch command, no controlling terminal, no authentication agent (like a desktop without agent)
+argv: pkexec /usr/local/bin/tgos mode protected --reboot | exit: 127 | stderr: Error creating textual authentication agent: Error opening current controlling terminal for the process (`/dev/tty'): No such device or address
+dashboard message: Not authorized by polkit, or the tgos command was not found. Nothing was changed. (Error creating textual authentication agent: Error opening current controlling terminal for the process (`/dev/tty'): No such device or address)
+== (4) tgos mode CLI present in the deployed tree (image agent): read-only status
+error: no protected parameter set found (missing /usr/lib/bootc/kargs.d/10-tgos-protected.toml and no canonical data/protected-kargs.conf)
+Current boot: protected
+Next boot:    unmarked (default) - the default boot entry does not carry tgos.mode=protected (protected parameters missing?)
+  General mode entries are missing or stale (run: tgos bootentries regenerate)
+exit=0

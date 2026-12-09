@@ -1,0 +1,124 @@
+# 2026-12-07T23:58:58Z image localhost/tgos:dev2 (3976bb8e01d5)
+# unit under test (/srv/tgos-lab/r4b-protocol/tree, sha256 b3b75b48ce03d98b): After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
+# shipped in the image / pre-r4b: After=local-fs.target tpm2.target
+
+## 1. units in the image (comments dropped)
+systemd-262.1-1.fc45.x86_64
+plymouth-26.134.222-6.fc45.x86_64
+plasma-login-manager-6.8.3-1.fc45.x86_64
+== plymouth-start.service
+   DefaultDependencies=no
+   Wants=systemd-ask-password-plymouth.path systemd-vconsole-setup.service
+   After=systemd-vconsole-setup.service systemd-udev-trigger.service systemd-udevd.service
+   Before=systemd-ask-password-plymouth.service
+   ConditionKernelCommandLine=!plymouth.enable=0
+   ConditionVirtualization=!container
+   ExecStart=/usr/bin/plymouthd --mode=boot --pid-file=/run/plymouth/pid --attach-to-session
+   Type=forking
+   RemainAfterExit=yes
+== plymouth-quit.service
+   After=rc-local.service plymouth-start.service systemd-user-sessions.service
+   ExecStart=-/usr/bin/plymouth quit
+   Type=oneshot
+   RemainAfterExit=yes
+   TimeoutSec=20
+== plymouth-quit-wait.service
+   After=rc-local.service plymouth-start.service systemd-user-sessions.service
+   ExecStart=-/usr/bin/plymouth --wait
+   Type=oneshot
+   RemainAfterExit=yes
+   TimeoutSec=0
+== systemd-user-sessions.service
+   After=remote-fs.target nss-user-lookup.target network.target home.mount
+   Type=oneshot
+   RemainAfterExit=yes
+   ExecStart=/usr/lib/systemd/systemd-user-sessions start
+== plasmalogin.service
+   Conflicts=getty@tty1.service kmsconvt@tty1.service
+   After=systemd-user-sessions.service getty@tty1.service kmsconvt@tty1.service plymouth-quit.service systemd-logind.service
+   ExecStart=/usr/bin/plasmalogin
+== multi-user.target
+   Requires=basic.target
+   Conflicts=rescue.service rescue.target
+   After=basic.target rescue.service rescue.target
+== graphical.target
+   Requires=multi-user.target
+   Wants=display-manager.service
+   Conflicts=rescue.service rescue.target
+   After=multi-user.target rescue.service rescue.target display-manager.service
+== display-manager.service -> /usr/lib/systemd/system/plasmalogin.service
+== static wants of multi-user.target (plymouth/tgos): plymouth-quit-wait.service plymouth-quit.service tgos-bootentries-finalize.service tgos-bootentries.service tgos-mok-check.service tgos-status.service 
+== unit files naming tgos-status (other than itself and its preset): (end)
+== other units ordered after a plymouth quit unit:
+   /usr/lib/systemd/system/plasmalogin.service
+   /usr/lib/systemd/system/kmscon.service
+   /usr/lib/systemd/system/kmsconvt@.service
+   /usr/lib/systemd/system/ublue-os-media-automount.service
+   /usr/lib/systemd/system/getty@.service
+   /usr/lib/systemd/system/container-getty@.service
+   /usr/lib/systemd/system/serial-getty@.service
+   /usr/lib/systemd/system/console-getty.service
+== units ordered after multi-user.target or graphical.target (they start after the snapshot):
+   /usr/lib/systemd/system/fw-fanctrl.service:After=multi-user.target
+   /usr/lib/systemd/system/graphical.target:After=multi-user.target rescue.service rescue.target display-manager.service
+   /usr/lib/systemd/system/systemd-boot-check-no-failures.service:After=default.target graphical.target multi-user.target
+
+## 2. systemd's resolved dependencies (systemd-analyze verify with debug dump) and the boot transaction
+   tgos-status.service Requires: system.slice (origin-file)
+   tgos-status.service Requires: sysinit.target (origin-default)
+   tgos-status.service Wants: tmp.mount (origin-path)
+   tgos-status.service WantedBy: multi-user.target (destination-file)
+   tgos-status.service Before: multi-user.target (destination-default)
+   tgos-status.service Before: shutdown.target (origin-default)
+   tgos-status.service After: systemd-journald.socket (origin-file)
+   tgos-status.service After: -.mount (origin-path)
+   tgos-status.service After: plymouth-quit.service (origin-file)
+   tgos-status.service After: tmp.mount (origin-path)
+   tgos-status.service After: systemd-tmpfiles-setup.service (origin-file)
+   tgos-status.service After: sysinit.target (origin-default)
+   tgos-status.service After: basic.target (origin-default)
+   tgos-status.service After: tpm2.target (origin-file)
+   tgos-status.service After: plymouth-quit-wait.service (origin-file)
+   tgos-status.service After: system.slice (origin-file)
+   tgos-status.service After: local-fs.target (origin-file)
+   plymouth-quit-wait.service Requires: system.slice (origin-file)
+   plymouth-quit-wait.service Requires: sysinit.target (origin-default)
+   plymouth-quit-wait.service WantedBy: ublue-os-media-automount.service (destination-file)
+   plymouth-quit-wait.service WantedBy: multi-user.target (destination-file)
+   plymouth-quit-wait.service Before: shutdown.target (origin-default)
+   plymouth-quit-wait.service Before: kmsconvt@tty1.service (destination-file)
+   plymouth-quit-wait.service Before: ublue-os-media-automount.service (destination-file)
+   plymouth-quit-wait.service Before: tgos-status.service (destination-file)
+   plymouth-quit-wait.service Before: multi-user.target (destination-default)
+   plymouth-quit-wait.service Before: getty@tty1.service (destination-file)
+   plymouth-quit-wait.service After: systemd-user-sessions.service (origin-file)
+   plymouth-quit-wait.service After: rc-local.service (origin-file)
+   plymouth-quit-wait.service After: system.slice (origin-file)
+   plymouth-quit-wait.service After: plymouth-start.service (origin-file)
+   plymouth-quit-wait.service After: sysinit.target (origin-default)
+   plymouth-quit-wait.service After: basic.target (origin-default)
+   plymouth-quit-wait.service After: systemd-journald.socket (origin-file)
+   -- jobs of the boot transaction (graphical.target) that involve tgos-status, plymouth and the targets:
+   Installed new job plymouth-quit.service/start
+   Installed new job plasmalogin.service/start
+   Installed new job tgos-status.service/start
+   Installed new job multi-user.target/start
+   Installed new job graphical.target/start
+   Installed new job plymouth-quit-wait.service/start
+
+## 3. can the boot deadlock? ordering cycles in the boot transaction (graphical.target, multi-user.target, tgos-status.service)
+   [unit under test] 0 ordering cycle(s); systemd-analyze verify exit=0
+   [unit under test + runtime dependency (plymouth --wait ends after plymouth-quit/display manager)] 0 ordering cycle(s); systemd-analyze verify exit=0
+   [shipped unit] 0 ordering cycle(s); systemd-analyze verify exit=0
+   [shipped unit + runtime dependency] 0 ordering cycle(s); systemd-analyze verify exit=0
+   [control: Before=systemd-user-sessions.service, a plain cycle] 3 ordering cycle(s); systemd-analyze verify exit=1
+      systemd-user-sessions.service: Found ordering cycle: tgos-status.service/start after plymouth-quit.service/start after systemd-user-sessions.service/start - after tgos-status.service
+   [control: After=plymouth-quit-wait Before=plymouth-quit, would hang at runtime] 0 ordering cycle(s); systemd-analyze verify exit=0
+   [control: After=plymouth-quit-wait Before=plymouth-quit + runtime dependency] 2 ordering cycle(s); systemd-analyze verify exit=0
+      plasmalogin.service: Found ordering cycle: plymouth-quit.service/start after tgos-status.service/start after plymouth-quit-wait.service/start after plasmalogin.service/start - after plymouth-quit.service
+      plymouth-quit-wait.service: Found ordering cycle: plymouth-quit.service/start after tgos-status.service/start after plymouth-quit-wait.service/start - after plymouth-quit.service
+
+## 4. plymouth --wait with no plymouthd (what plymouth-quit-wait.service runs when plymouth is disabled)
+   /usr/sbin/plymouth (plymouth-26.134.222-6.fc45.x86_64)
+   plymouth --ping exit 1 (non-zero: no daemon)
+   plymouth --wait exit 0 after 819 us

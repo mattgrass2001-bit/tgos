@@ -1,0 +1,30 @@
+INFO: umu-launcher version 1.4.4 (3.15.2 (3.15.2-1.fc45.x86_64, Oct 26 2026, 00:00:00) [GCC 16.2.1 20260819 (Red Hat 16.2.1-2)])
+INFO: GE-Proton is up to date
+INFO: steamrt4 is up to date
+INFO: Running 'GE-Proton11-17-x86_64' using runtime 'steamrt4'
+INFO: Running 'steamrt4' using runtime 'host'
+pressure-vessel-wrap[3941]: N: Can't find a11y bus: GDBus.Error:org.freedesktop.DBus.Error.Spawn.ExecFailed: Failed to execute program org.a11y.Bus: Permission denied
+ProtonFixes[4035] INFO: Running protonfixes on "GE-Proton11-17", build at 2026-12-06 07:55:59+00:00.
+ProtonFixes[4035] INFO: Running checks
+ProtonFixes[4035] INFO: All checks successful
+ProtonFixes[4035] WARN: Game title not found in CSV
+ProtonFixes[4035] INFO: Non-steam game UNKNOWN (umu-default)
+ProtonFixes[4035] INFO: No store specified, using UMU database
+ProtonFixes[4035] INFO: Using early stage global defaults for UNKNOWN (umu-default)
+ProtonFixes[4035] INFO: Non-steam game UNKNOWN (umu-default)
+ProtonFixes[4035] INFO: No store specified, using UMU database
+ProtonFixes[4035] INFO: No early stage global protonfix found for UNKNOWN (umu-default)
+Proton: Error: unable to use parent for game drive, path 
+ProtonFixes[4035] INFO: Cleaning streamline files.
+ProtonFixes[4035] WARN: Error while reading version file "/var/home/tgos/tgos-proton-prefix/upscaler_files"
+ProtonFixes[4035] INFO: Running protonfixes on "GE-Proton11-17", build at 2026-12-06 07:55:59+00:00.
+ProtonFixes[4035] INFO: Running checks
+ProtonFixes[4035] INFO: All checks successful
+ProtonFixes[4035] INFO: Non-steam game UNKNOWN (umu-default)
+ProtonFixes[4035] INFO: No store specified, using UMU database
+ProtonFixes[4035] INFO: Using main stage global defaults for UNKNOWN (umu-default)
+ProtonFixes[4035] INFO: Non-steam game UNKNOWN (umu-default)
+ProtonFixes[4035] INFO: No store specified, using UMU database
+ProtonFixes[4035] INFO: No main stage global protonfix found for UNKNOWN (umu-default)
+Proton: /home/tgos/proton-dx/exes/xproc_mem.exe
+Proton: Executable is a unix path, launching with 'umu.exe'.

@@ -1,0 +1,216 @@
+
+=================== [23:39:24Z] switch to General (developer) mode: tgos mode general --reboot
+ssh up after 8s
+
+=================== [23:39:43Z] probe (general)
+--- /proc/cmdline
+BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 tgos.mode=general
+--- lockdown: [none] integrity confidentiality
+--- lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm
+--- kexec_load_disabled=0 kexec_loaded=0
+--- module.sig_enforce=Y
+--- yama.ptrace_scope=0 unprivileged_bpf_disabled=2 kptr_restrict=0
+--- iommu groups: 0; types: 
+--- dmesg (iommu/lockdown/DMAR/Secure boot)
+[    0.010045] Secure boot enabled
+[    0.333103] iommu: Default domain type: Translated
+--- mokutil --sb-state: SecureBoot enabled 
+--- MOKs enrolled:
+Issuer: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca
+Subject: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca
+Issuer: O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org
+Subject: O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org
+--- virtualization (disclosed, never hidden): kvm
+--- PID 1 CapBnd:	000001ffffffffff | root shell CapBnd:	000001ffffffffff
+--- tgos units
+UNIT                              LOAD   ACTIVE   SUB    DESCRIPTION
+tgos-bootentries-finalize.service loaded active   exited TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization
+tgos-bootentries.service          loaded inactive dead   TGOS: generate the General (developer) mode GRUB entries for the current deployments
+tgos-mok-check.service            loaded inactive dead   TGOS: check that every enrolled Machine Owner Key is well-known (read-only)
+tgos-protected-hardening.service  loaded inactive dead   TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot)
+tgos-status.service               loaded inactive dead   TGOS platform status snapshot (policy engine, for the security dashboard)
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+5 loaded units listed.
+Starting tgos-bootentries.service - TGOS: generate the General (developer) mode GRUB entries for the current deployments...
+Starting tgos-mok-check.service - TGOS: check that every enrolled Machine Owner Key is well-known (read-only)...
+MOK check: 0 enrolled, 0 not well-known (source /sys/firmware/efi/mok-variables/MokListRT)
+tgos-mok-check.service: Deactivated successfully.
+Finished tgos-mok-check.service - TGOS: check that every enrolled Machine Owner Key is well-known (read-only).
+tgos-bootentries.service: Deactivated successfully.
+Finished tgos-bootentries.service - TGOS: generate the General (developer) mode GRUB entries for the current deployments.
+--- /run/tgos/mok-check.json
+{
+  "schema": "tgos-mok-check/1",
+  "time": 1796341181,
+  "source": "/sys/firmware/efi/mok-variables/MokListRT",
+  "moks": [],
+  "not_well_known": [],
+  "result": "ok"
+}
+--- tgos mode status
+Current boot: general
+Next boot:    protected (default)
+  available: tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  available: tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+--- bootc status
+apiVersion: org.containers.bootc/v1
+kind: BootcHost
+metadata:
+  name: host
+spec:
+  image:
+    image: localhost/tgos:dev
+    transport: registry
+    signature: containerPolicy
+  bootOrder: default
+status:
+  staged: null
+  booted:
+    image:
+      image:
+        image: localhost/tgos:dev
+        transport: registry
+        signature: containerPolicy
+      version: 45.20261125-tgos.0.1.0
+      timestamp: 2026-11-25T15:40:35Z
+      imageDigest: sha256:e609d1e38ddd41b4f9ef5d06f383a16ec9154aaffeef23b88eaec502fd6522e3
+      architecture: amd64
+    cachedUpdate: null
+    incompatible: false
+    pinned: false
+    softRebootCapable: true
+    downloadOnly: false
+    store: ostreeContainer
+    ostree:
+      stateroot: default
+--- os-release
+NAME="TGOS"
+VERSION="45.20261125-tgos.0.1.0 (Bazzite 45.20261125, Kinoite)"
+RELEASE_TYPE="development"
+ID="tgos"
+VARIANT_ID="bazzite"
+BUILD_ID="TGOS 0.1.0 dev-20261203 on Bazzite Stable (F45.20261125)"
+IMAGE_VERSION="45.20261125-tgos.0.1.0"
+--- uname: 7.3.5-ogc3.1.fc45.x86_64
+
+=================== [23:39:44Z] status + remote attestation (general: expect not_met)
+tgos status --json rc=1 (0 met, 1 not met, 3 met on a virtual TPM) -> evidence/M5/tgos-dev-general-status.json
+           SbatLevel sbat,1,2024040900 (minimum 2024040900).
+  [PASS] K-1    Kernel signed with a well-known key  (measured)
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011; kernel loaded by grub; every boot-path verifying authority is well-known.
+  [PASS] K-2    Kernel module signatures enforced  (measured+runtime)
+           Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).
+  [FAIL] K-3    Kernel lockdown (integrity) explicitly enabled at boot  (measured)
+           Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[none].
+           -> Boot the 'Protected Gaming Mode' entry (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.
+  [FAIL] K-4    kexec explicitly disabled at boot  (measured)
+           Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=0.
+           -> Boot the 'Protected Gaming Mode' entry (adds sysctl.kernel.kexec_load_disabled=1).
+  [PASS] K-5    BPF LSM loaded and active  (runtime)
+           active LSMs: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (kernel default CONFIG_LSM)
+  [FAIL] IO-1   IOMMU enabled with passthrough disabled  (measured)
+           intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups: DMA remapping inactive
+           -> Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).
+  [WARN] IO-2   Strict IOTLB invalidation  (measured)
+           iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+           -> Add iommu.strict=1 (Protected Gaming Mode sets it).
+  [PASS] K-6    No integrity-weakening kernel parameters  (measured)
+           None of the known weakening parameters are present.
+  [PASS] K-7    SELinux enforcing  (runtime)
+           SELinux mode: enforcing.
+  [PASS] K-8    Kernel and user address space randomisation  (measured)
+           nokaslr on measured command line: False; randomize_va_space=2.
+  [WARN] K-9    Process memory access restricted  (runtime)
+           ptrace_scope=0 (0 lets any same-user process attach to any other); kernel pointers not restricted (kptr_restrict=0)
+           -> Protected Gaming Mode sets these as measured sysctl.* boot parameters (see data/protected-kargs.conf).
+  [PASS] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+  [WARN] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=general.
+           -> Select 'Protected Gaming Mode' in the boot menu to play protected games.
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+           Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+EAC Linux v2 platform requirements: NOT_MET  failing: K-3, K-4, IO-1
+  Local/development verification of Epic's published EAC Linux v2 platform requirements. Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+Last remote attestation (saved; may be from an earlier boot): met_on_virtual_tpm (TPM trust: virtual, verifier tgos-dev-verifier DEVELOPMENT, issued_at 1796341162, signature authenticated)
+tgos attest rc=1 -> evidence/M5/tgos-dev-general-attest.json
+EAC v2 platform requirements: not_met | hardware_trust: virtual | result authenticated: authenticated | measured mode: general | boot seal: ok
+  TPM-1   warn     EK certificate chains to a virtual trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+  MB-1    pass     Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 103 of 103 IMA
+  MB-2    pass     3 boot applications measured; boot loader: grub. IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  SB-1    pass     SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+  SB-2    pass     Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods
+  SB-3    pass     2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+  SB-4    pass     SbatLevel sbat,1,2024040900 (minimum 2024040900).
+  K-1     pass     Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' autho
+  K-2     fail     Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime si
+  K-3     fail     Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/
+  K-4     fail     Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabl
+  K-5     unknown  no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound). Protected Gamin
+  IO-1    fail     intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; no IOMMU groups
+  IO-2    warn     iommu.strict values []: lazy or kernel default invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+  K-6     pass     None of the known weakening parameters are present.
+  K-7     unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+  K-8     pass     nokaslr on measured command line: False; randomize_va_space=2.
+  K-9     warn     ptrace_scope=0 (0 lets any same-user process attach to any other); kernel pointers not restricted (kptr_restrict=0)
+  CPU-1   unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+  PM-1    warn     Measured boot entry marker tgos.mode=general.
+  VIRT-1  warn     Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+  MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+
+=================== [23:39:46Z] Bazzite's own EAC v2 readiness check (general)
+Easy Anti-Cheat Linux v2 readiness check
+Requirements: https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2
+
+[PASS] Secure Boot enabled
+[PASS] Only well-known Machine Owner Keys
+[PASS] TPM 2.0
+[PASS] Measured boot
+       The boot manager recorded its measurements
+[PASS] Signed kernel
+       Kernel 7.3.5-ogc3.1.fc45.x86_64 is signed by 'ublue kernel'
+[PASS] Signed kernel modules
+       All 96 loaded modules are signed
+[FAIL] IOMMU enabled, passthrough disabled
+       Enable VT-d in your BIOS, then run 'rpm-ostree kargs --append-if-missing=intel_iommu=on'
+[FAIL] Kernel lockdown integrity mode
+       Lockdown mode is 'none'. Run 'rpm-ostree kargs --append-if-missing=lockdown=integrity'
+[FAIL] Kexec disabled
+       Run 'rpm-ostree kargs --append-if-missing=sysctl.kernel.kexec_load_disabled=1'
+[PASS] BPF LSM active
+
+3 of 10 checks failed. Fix the items above, then reboot and run this again.
+Kernel argument changes take effect after a reboot.
+
+=================== [23:39:46Z] capture genuine vectors (general)
+vectors (general): 23 files -> tests/vectors/tgos-dev-general (checkquote: ok)
+
+=================== [23:39:47Z] runtime IOMMU downgrade attempt (general: expected to succeed - not protected)
+cat: /sys/kernel/iommu_groups//type: No such file or directory
+device=0000:00:03.0 (virtio-rng) group= driver=virtio-pci type_before=
+unbind rc=0
+write identity (root shell) rc=1
+bash: line 8: /sys/kernel/iommu_groups//type: Permission denied
+type_after=
+cat: /sys/kernel/iommu_groups//type: No such file or directory
+write identity (new systemd unit) rc=1
+/usr/sbin/sh: line 1: /sys/kernel/iommu_groups//type: Permission denied
+cat: /sys/kernel/iommu_groups//type: No such file or directory
+type_after_systemd_run=
+bash: line 12: /sys/kernel/iommu_groups//type: Permission denied
+cat: /sys/kernel/iommu_groups//type: No such file or directory
+restored: type= driver=virtio-pci
+
+=================== [23:39:48Z] back to Protected Gaming Mode: tgos mode protected --reboot
+ssh up after 17s
+BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+Current boot: protected
+Next boot:    protected (default)
+  available: tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  available: tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode

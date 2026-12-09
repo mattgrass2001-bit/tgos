@@ -1,0 +1,193 @@
+[lab 16:25:28] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+[lab 16:25:28] created VM fc45-uki at /srv/tgos-lab/vms/fc45-uki (ssh port 2223)
+[lab 16:25:28] started fc45-uki (pid 632; sb=on tpm=on iommu=on; ssh 127.0.0.1:2223)
+[lab 16:26:01] ssh is up after ~12s
+
+== os ==
+NAME="Fedora Linux"
+VERSION="45 (Cloud Edition)"
+7.2.11-300.fc45.x86_64
+
+== virt ==
+kvm
+
+== cmdline ==
+console=tty0 console=ttyS0
+
+== secureboot ==
+SecureBoot enabled
+SecureBoot=1
+SetupMode=0
+
+== lockdown ==
+none [integrity] confidentiality
+
+== lsm ==
+lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm
+
+== modsig ==
+sig_enforce param: Y
+
+== keyrings ==
+-- .builtin_trusted_keys
+-- .secondary_trusted_keys
+-- .platform
+-- .machine
+
+== kexec ==
+kernel.kexec_load_disabled = 0
+kernel.kexec_load_limit_panic = -1
+kernel.kexec_load_limit_reboot = -1
+
+== tpm ==
+crw-rw----. 1 tss  root  10,   224 Dec  1 22:25 /dev/tpm0
+crw-rw----. 1 root tss  252, 65536 Dec  1 22:25 /dev/tpmrm0
+major=2
+total 0
+-r--r-----. 1 root tss 0 Dec  1 22:25 binary_bios_measurements
+
+== iommu ==
+ls: cannot access '/sys/kernel/iommu_groups/*/devices': No such file or directory
+* type= devs=
+[    0.009306] ACPI: DMAR 0x000000007BF66000 000088 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.009314] ACPI: Reserving DMAR table memory at [mem 0x7bf66000-0x7bf66087]
+[    0.193177] DMAR: Host address width 48
+[    0.193748] DMAR: DRHD base: 0x000000fed90000 flags: 0x0
+[    0.194448] DMAR: dmar0: reg_base_addr fed90000 ver 1:0 cap 80d2008c222f0686 ecap f00f5a
+[    0.195664] DMAR-IR: IOAPIC id 0 under DRHD base  0xfed90000 IOMMU 0
+[    0.196468] DMAR-IR: Queued invalidation will be enabled to support x2apic and Intr-remapping.
+[    0.199550] DMAR-IR: Enabled IRQ remapping in x2apic mode
+[    0.355321] iommu: Default domain type: Translated
+[    0.355999] iommu: DMA domain TLB invalidation policy: lazy mode
+
+== hardening ==
+randomize_va_space=2
+kptr_restrict=0
+ptrace_scope=1
+unprivileged_bpf_disabled=2
+perf_event_paranoid=2
+selinux=Enforcing
+      4 smap
+      4 smep
+      4 umip
+
+== pcrs ==
+  sha256:
+    0 : 0xB5484D821FC2027C4095E7F25D652022235EB89DFB129C7313BE48BBD1C77097
+    1 : 0x57E08D797D4135E6C1B81B484D5CC68B254A9C53923FAE954794C2B0C594740C
+    2 : 0x2EF8E58D741C2BB0A4CC3459C2638CC61A7F680D267CB3540C1D70D7FBC21031
+    3 : 0x3D458CFE55CC03EA1F443F1562BEEC8DF51C75E14A9FCF9A7234A13F198E7969
+    4 : 0x88B01BBCBE09BD6CD5B1A1D554F69F3DD5EF23998379816AC13C9F4FA3B74C9C
+    5 : 0xC97368F8F18BB2FB33E47F861548C0CCA9F61BCCE8A34B1944994E349F5754B3
+    6 : 0x3D458CFE55CC03EA1F443F1562BEEC8DF51C75E14A9FCF9A7234A13F198E7969
+    7 : 0x078DED20DCF80290EDCF47E166481AB3A97A147524BD8622AE4EBF2431645C92
+    8 : 0x0000000000000000000000000000000000000000000000000000000000000000
+    9 : 0xAD77F6F819CB15D1973997332D4322A03993904B224A5B050F3725FC7226DA19
+    10: 0x158DA14078BD145F5FD13DF847D05C9E67F08AC08480AFB7A0FDA7FE973F6752
+    11: 0xD0BC4AAF7EEB563C019EABEE4FFFCD45703A4B66A64D0AB53CBFF09400B88573
+    12: 0x0000000000000000000000000000000000000000000000000000000000000000
+    13: 0x0000000000000000000000000000000000000000000000000000000000000000
+    14: 0x17CDEFD9548F4383B67A37A901673BF3C8DED6F619D36C8007562DE1D93C81CC
+    15: 0x0D6977EAE023653D5F2BB63B425F3FAD238621D9F8C32BA74F0F24C1313491D0
+
+== eventlog ==
+events by PCR/type:
+      2   PCR 0 EV_EFI_PLATFORM_FIRMWARE_BLOB
+      1   PCR 0 EV_NO_ACTION
+      1   PCR 0 EV_S_CRTM_VERSION
+      1   PCR 0 EV_SEPARATOR
+     12   PCR 11 EV_IPL
+      3   PCR 14 EV_IPL
+      1   PCR 1 EV_EFI_HANDOFF_TABLES
+      5   PCR 1 EV_EFI_VARIABLE_BOOT
+      1   PCR 1 EV_EVENT_TAG
+      4   PCR 1 EV_PLATFORM_CONFIG_FLAGS
+      1   PCR 1 EV_SEPARATOR
+      1   PCR 2 EV_EFI_BOOT_SERVICES_DRIVER
+      1   PCR 2 EV_SEPARATOR
+      1   PCR 3 EV_SEPARATOR
+      1   PCR 4 EV_EFI_ACTION
+      2   PCR 4 EV_EFI_BOOT_SERVICES_APPLICATION
+      1   PCR 4 EV_SEPARATOR
+      4   PCR 5 EV_EFI_ACTION
+      1   PCR 5 EV_EFI_GPT_EVENT
+      1   PCR 5 EV_SEPARATOR
+      1   PCR 6 EV_SEPARATOR
+      3   PCR 7 EV_EFI_VARIABLE_AUTHORITY
+      5   PCR 7 EV_EFI_VARIABLE_DRIVER_CONFIG
+      1   PCR 7 EV_SEPARATOR
+      2   PCR 9 EV_EVENT_TAG
+PCR 8 strings (GRUB commands / kernel command line):
+
+== ESP layout / boot entries ==
+BootCurrent: 0003
+Timeout: 0 seconds
+BootOrder: 0003,0002,0000,0001
+Boot0000* BootManagerMenuApp	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(eec25bdc-67f2-4d95-b1d5-f81b2039d11d)
+      dp: 04 07 14 00 c9 bd b8 7c eb f8 34 4f aa ea 3e e4 af 65 16 a1 / 04 06 14 00 dc 5b c2 ee f2 67 95 4d b1 d5 f8 1b 20 39 d1 1d / 7f ff 04 00
+Boot0001* EFI Firmware Setup	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)
+      dp: 04 07 14 00 c9 bd b8 7c eb f8 34 4f aa ea 3e e4 af 65 16 a1 / 04 06 14 00 21 aa 2c 46 14 76 03 45 83 6e 8a b6 f4 66 23 31 / 7f ff 04 00
+Boot0002* UEFI Misc Device	PciRoot(0x0)/Pci(0x1,0x0){auto_created_boot_option}
+      dp: 02 01 0c 00 d0 41 03 0a 00 00 00 00 / 01 01 06 00 00 01 / 7f ff 04 00
+    data: 4e ac 08 81 11 9f 59 4d 85 0e e2 1a 52 2c 59 b2
+Boot0003* 7.2.11-300.fc45.x86_64	HD(2,GPT,f6064363-dc2b-416f-92bc-c148a3631fc5,0x1800,0x1f4000)/\EFI\fedora\shimx64.efi5c004500460049005c004c0069006e00750078005c0037002e0032002e00310031002d003300300030002e0066006300340035002e007800380036005f00360034002e0065006600690020000000
+      dp: 04 01 2a 00 02 00 00 00 00 18 00 00 00 00 00 00 00 40 1f 00 00 00 00 00 63 43 06 f6 2b dc 6f 41 92 bc c1 48 a3 63 1f c5 02 02 / 04 04 34 00 5c 00 45 00 46 00 49 00 5c 00 66 00 65 00 64 00 6f 00 72 00 61 00 5c 00 73 00 68 00 69 00 6d 00 78 00 36 00 34 00 2e 00 65 00 66 00 69 00 00 00 / 7f ff 04 00
+    data: 5c 00 45 00 46 00 49 00 5c 00 4c 00 69 00 6e 00 75 00 78 00 5c 00 37 00 2e 00 32 00 2e 00 31 00 31 00 2d 00 33 00 30 00 30 00 2e 00 66 00 63 00 34 00 35 00 2e 00 78 00 38 00 36 00 5f 00 36 00 34 00 2e 00 65 00 66 00 69 00 20 00 00 00
+/boot/efi/EFI/BOOT/BOOTIA32.EFI
+/boot/efi/EFI/BOOT/BOOTX64.EFI
+/boot/efi/EFI/BOOT/fbia32.efi
+/boot/efi/EFI/BOOT/fbx64.efi
+/boot/efi/EFI/Linux/7.2.11-300.fc45.x86_64.efi
+/boot/efi/EFI/fedora/BOOTIA32.CSV
+/boot/efi/EFI/fedora/BOOTX64.CSV
+/boot/efi/EFI/fedora/grubia32.efi
+/boot/efi/EFI/fedora/grubx64.efi
+/boot/efi/EFI/fedora/mmia32.efi
+/boot/efi/EFI/fedora/mmx64.efi
+/boot/efi/EFI/fedora/shim.efi
+/boot/efi/EFI/fedora/shimia32.efi
+/boot/efi/EFI/fedora/shimx64.efi
+/boot/efi/loader/random-seed
+/boot/efi/loader/boot-secret-mixin
+System:
+      Firmware: UEFI 2.70 (EDK II 1.00)
+ Firmware Arch: x64
+   Secure Boot: enabled (user)
+  TPM2 Support: yes
+  Measured UKI: yes
+   Measured OS: yes
+  Boot into FW: supported
+ Platform Lang: n/a
+
+Current Stub:
+        Product: systemd-stub 262-3.fc45
+       Features: ✓ Stub reports loader partition information
+                 ✓ Stub reports stub partition information
+                 ✓ Stub reports network boot URL
+                 ✓ Picks up credentials from boot partition
+                 ✓ Picks up system extension images from boot partition
+                 ✓ Picks up configuration extension images from boot partition
+                 ✓ Measures kernel+command line+sysexts
+                 ✓ Support for passing random seed to OS
+                 ✓ Pick up .cmdline from addons
+                 ✓ Pick up .cmdline from SMBIOS Type 11
+                 ✓ Pick up .dtb from addons
+                 ✓ Stub understands profile selector
+                 ✓ Stub measures SMBIOS information
+      Partition: /dev/disk/by-partuuid/f6064363-dc2b-416f-92bc-c148a3631fc5
+           Stub: └─/EFI/Linux/7.2.11-300.fc45.x86_64.efi
+
+Random Seed:
+ System Token: set
+       Exists: yes
+
+Available Boot Loaders on ESP:
+          ESP: /boot/efi (/dev/disk/by-partuuid/f6064363-dc2b-416f-92bc-c148a3631fc5)
+         File: ├─/boot/efi//EFI/BOOT/BOOTIA32.EFI
+               ├─/boot/efi//EFI/BOOT/BOOTX64.EFI
+               ├─/boot/efi//EFI/BOOT/fbia32.efi
+               └─/boot/efi//EFI/BOOT/fbx64.efi
+
+Boot Loaders Listed in EFI Variables:

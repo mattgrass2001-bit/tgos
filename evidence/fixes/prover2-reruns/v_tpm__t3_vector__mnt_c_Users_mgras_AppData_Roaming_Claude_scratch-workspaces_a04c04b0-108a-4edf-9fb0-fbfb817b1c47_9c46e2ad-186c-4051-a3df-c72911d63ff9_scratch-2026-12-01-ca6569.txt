@@ -1,0 +1,7 @@
+# re-run of review/v_tpm/t3_vector.py /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569 against the current tree (2026-12-03T22:18:09Z)
+quoted selection: [('sha256', (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15))]
+true PCR14: 17cdefd9548f4383 | forged-log PCR14: 0000000000000000 | true PCR15 zero: True
+honest-length attester PCRs       : ok=False pcr_digest_matches=False ['PCR digest in quote does not match the supplied/replayed PCR values']
+smuggled PCR13=13||14, PCR15=''   : ok=False pcr_digest_matches=None ["'PCR 13 (sha256) value has length 64, expected 32'"]
+forged-log SB-3: fail - shim verified part of the boot chain but no PCR 14 MOK measurements are present. | shim in PCR4 boot apps: ['Acpi(0xa0341d0)/Pci(0x1,0x0)/HD(2,GPT,?)/\\EFI\\fedora\\shimx64.efi', '\\EFI\\fedora\\grubx64.efi']
+# exit code: 0

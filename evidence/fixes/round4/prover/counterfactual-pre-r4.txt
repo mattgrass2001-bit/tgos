@@ -1,0 +1,41 @@
+# prover (round 4) counterfactual: CURRENT tests/ against the PRE-ROUND-4 snapshot (src, data, tools, image, lab, packaging from /srv/tgos-lab/snap/pre-r4-20261203); private copy /srv/tgos-lab/prover4/cf
+# NOTE: failures in modified pre-existing test files partly come from new helpers (tests/pm2_support.py adds RuntimeState fields the old code lacks); the four NEW files are the meaningful counterfactual.
+tests/test_verdict_r4.py :: 175 failed, 10 passed in 1.81s
+tests/test_bootpath_r4.py :: 40 failed, 8 passed in 0.67s
+tests/test_round4_protocol.py :: 40 failed, 1 passed in 8.82s
+tests/test_image_runtime.py :: 13 failed, 1 passed in 0.25s
+tests/test_bootentries.py :: 17 failed, 20 passed in 0.42s
+tests/test_mode.py :: 2 failed, 13 passed in 0.04s
+tests/test_dashboard_model.py :: 4 failed, 25 passed in 0.29s
+tests/test_protocol_hardening.py :: 1 failed, 32 passed in 7.09s
+tests/test_policy.py :: 2 failed, 8 passed in 0.05s
+tests/test_policy_honesty.py :: 60 failed, 49 passed in 0.96s
+tests/test_cmdline_semantics.py :: 43 failed, 76 passed in 0.58s
+tests/test_boot_path.py :: 27 failed, 7 passed in 0.39s
+tests/test_bootpath_anchor.py :: 52 passed in 0.39s
+tests/system/test_suite_regressions.py :: 12 passed in 0.07s
+
+# tests of the four NEW round-4 test files that PASS on the pre-round-4 code (must be controls only):
+PASSED tests/test_verdict_r4.py::test_remeasure_method_reproduces_the_genuine_vector
+PASSED tests/test_verdict_r4.py::test_img1_unit_control_words_are_not_judged_off_protected_lines[systemd.unit=multi-user.target]
+PASSED tests/test_verdict_r4.py::test_img1_unit_control_words_are_not_judged_off_protected_lines[systemd.mask=foo.service]
+PASSED tests/test_verdict_r4.py::test_img1_unit_control_words_are_not_judged_off_protected_lines[emergency]
+PASSED tests/test_verdict_r4.py::test_img1_unit_control_words_are_not_judged_off_protected_lines[systemd.wants=sshd.service]
+PASSED tests/test_verdict_r4.py::test_img1_unit_control_words_are_not_judged_off_protected_lines[SYSTEMD_SULOGIN_FORCE=1]
+PASSED tests/test_verdict_r4.py::test_img1_unit_control_words_are_not_judged_off_protected_lines[mount.usr=/dev/sdb1]
+PASSED tests/test_verdict_r4.py::test_img3_sysctl_path_is_relative_and_below_proc_sys[sysctl.kernel.yama.ptrace_scope-kernel/yama/ptrace_scope]
+PASSED tests/test_verdict_r4.py::test_img3_sysctl_path_is_relative_and_below_proc_sys[sysctl/kernel/yama/ptrace_scope-kernel/yama/ptrace_scope]
+PASSED tests/test_verdict_r4.py::test_img3_sysctl_path_is_relative_and_below_proc_sys[sysctlx.y-None]
+PASSED tests/test_bootpath_r4.py::test_ff3_1_the_union_is_for_local_appraisal_on_ostree_only
+PASSED tests/test_bootpath_r4.py::test_ff3_4_mokmanager_is_accepted_only_once_right_after_its_own_shim[mokmanager twice]
+PASSED tests/test_bootpath_r4.py::test_ff3_4_mokmanager_is_accepted_only_once_right_after_its_own_shim[mokmanager, no grub]
+PASSED tests/test_bootpath_r4.py::test_ff3_4_mokmanager_is_accepted_only_once_right_after_its_own_shim[not listed with the shim that ran]
+PASSED tests/test_bootpath_r4.py::test_ff3_6_guards[preloader relabelled as 'Booting to']
+PASSED tests/test_bootpath_r4.py::test_ff3_8_guards[db authority relabelled as an SPDM device authority]
+PASSED tests/test_bootpath_r4.py::test_ff3_8_guards[devdb policy after the separator]
+PASSED tests/test_bootpath_r4.py::test_ff3_8_guards[SPDM event whose data contradicts its digest]
+PASSED tests/test_round4_protocol.py::test_new_runtime_state_fields_flow_from_agent_to_verifier
+PASSED tests/test_image_runtime.py::test_loading_the_script_leaves_no_bytecode_in_image_files
+
+# the same four files on the CURRENT tree (private copy, identical to the shared repo):
+288 passed in 9.64s

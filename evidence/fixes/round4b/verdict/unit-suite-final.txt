@@ -1,0 +1,8 @@
+# 2026-12-08T00:18:35Z full unit suite: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ (tgos-lab, other engineers' round-4b edits included)
+1213 passed, 1 skipped in 91.93s (0:01:31)
+b518486be169fd41bdaf0d74572a55afceb5be9f2d5da391a0d0bf82dca5320c  src/tgos/policy/checks.py
+1bc2448f98700ae35896e54b23d58078130584bd3f26a9a5cad33d28b92b94ea  src/tgos/policy/cmdline.py
+f7911d128d493a06352ac444348cb8a93cb3c680a09902586827e6e01ba5f404  src/tgos/status/collectors.py
+6578fb871350f3732e1581bced54ba461e4688f7400704994e21f638dae539c0  src/tgos/policy/measured.py
+e5311acc1b4d6fcb9e1f8d8a77fb0a9ad4840869928ff8ddfe815e054bb0398b  tests/test_verdict_r4b.py
+d8e6ee9d09ff8122b0ca63d3fc69bd07d0b8ec464c574aac8afa8721fe2384d0  tests/test_cmdline_semantics.py

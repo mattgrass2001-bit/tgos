@@ -1,0 +1,10 @@
+=== demo: any pre-existing bytecode next to the script makes the guard test fail (it never pre-cleans) ===
+pre-created stray pyc (as a prior script load / interrupted run would leave)
+E        +      where PosixPath('/mnt/c/Users/user/Claude Code/Trusted Gaming Linux/image/files/usr/libexec/tgos') = PosixPath('/mnt/c/Users/user/Claude Code/Trusted Gaming Linux/image/files/usr/libexec/tgos/tgos-protected-sysctl').parent
+
+tests/test_image_runtime.py:249: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_image_runtime.py::test_loading_the_script_leaves_no_bytecode_in_image_files
+1 failed in 0.19s
+--- cleanup ---
+removed

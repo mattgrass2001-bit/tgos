@@ -1,0 +1,5 @@
+# 2026-12-04T15:51:45Z Python 3.15.2; repo tests run with the CANDIDATE regex patched in-process only
+........................................................................ [ 97%]
+..                                                                       [100%]
+74 passed in 29.92s
+# after the run: same module object: True; pattern still the candidate: True; pytest rc=0

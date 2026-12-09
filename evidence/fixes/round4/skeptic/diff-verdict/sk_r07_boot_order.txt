@@ -1,0 +1,21 @@
+== evidence/M6/tgos-dev-0.1.0/phases/protected/serial-console.txt (line numbers = console order)
+124:         Starting tgos-protected-hardening.…ock: no CAP_SYS_RAWIO this boot)...
+125:systemd[1]: Starting tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS
+314:         Starting tgos-status.service - TGO…ine, for the security dashboard)...
+341:[  OK  ] Finished tgos-status.service - TGO…ngine, for the security dashboard).
+392:         Starting systemd-user-sessions.service - Permit User Sessions...
+394:         Starting plymouth-quit-wait.servic…d until boot process finishes up...
+395:         Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+400:bazzite login: 
+== evidence/M5/tgos-dev-protected.txt (hardening log)
+55:started before the bounding-set drop and still holding CAP_SYS_RAWIO: 467:plymouthd
+== packaging/dashboard/tgos-status.service ordering
+After=local-fs.target tpm2.target
+WantedBy=multi-user.target
+== dashboard auto-refresh condition (src/tgos/dashboard/app.py) and staleness (model.py)
+src/tgos/dashboard/app.py:739:                and (m.source.kind == "none" or m.source.stale) and act.unit_installed(act.STATUS_UNIT))
+src/tgos/dashboard/model.py:47:STALE_AFTER_SECONDS = 15 * 60
+== PM-2 remediation for this case (src/tgos/policy/checks.py)
+439:    if "plymouthd" in text:
+440-        out.append("plymouthd (the boot splash) started before the capability drop and normally exits when the login "
+441-                   "screen appears: run tgos status again after logging in.")

@@ -1,0 +1,81 @@
+[20:29:54Z] repository https://github.com/rfrohl/shim-review ref=SUSE-Leap16.0-shim-16.1-20250819
+[20:29:54Z] fresh directory: /srv/tgos-lab/keys-src/second-source/rfrohl_shim-review-SUSE-Leap16.0-shim-16.1-20250819-20261202T202954Z-672790
+[20:29:54Z] GET https://api.github.com/repos/rfrohl/shim-review/commits/SUSE-Leap16.0-shim-16.1-20250819
+[20:29:54Z]     -> commit.json sha256=9f38b05be619375e194dd794a02fd193abfbc981b373b96d3aa4e83c833aae0b size=9137
+    resolved commit: b9f8b7cee3e6622b1dd3ecdd70bc5b0744f49696 2025-10-16T13:17:42Z - README.md: correct the list of used grub modules
+[20:29:54Z] GET https://raw.githubusercontent.com/rfrohl/shim-review/b9f8b7cee3e6622b1dd3ecdd70bc5b0744f49696/shim/revoked-openSUSE-UEFI-SIGN-Certificate-2013-01.crt
+[20:29:54Z]     -> shim_revoked-openSUSE-UEFI-SIGN-Certificate-2013-01.crt sha256=5a822016fcc071b0cf2327024c9f2591dbc9b3885f5efa8fc38315157172205e size=1984
+[20:29:54Z]     git blob sha1 of shim/revoked-openSUSE-UEFI-SIGN-Certificate-2013-01.crt: e20d921bebfb64c12b8ce15053fe9e925dc277ac
+    /srv/tgos-lab/keys-src/second-source/rfrohl_shim-review-SUSE-Leap16.0-shim-16.1-20250819-20261202T202954Z-672790/shim_revoked-openSUSE-UEFI-SIGN-Certificate-2013-01.crt
+      subject: 1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot Signkey
+      issuer:  1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot CA
+      serial:  1
+      valid: 2013-01-28 .. 2022-12-07  key: RSA-2048  CA: False  self-signed: False
+      spki-sha256: dc31fda107f252fcada879cc2b599332ef02db60e6be6a98dec2f700b9cadefa
+      cert-sha256: 0ea76047f7df0a92539dbd74643a7084b4eb27a97533a8d9c37a1986fe8824f4
+[20:29:55Z] GET https://raw.githubusercontent.com/rfrohl/shim-review/b9f8b7cee3e6622b1dd3ecdd70bc5b0744f49696/shim/revoked-openSUSE-UEFI-SIGN-Certificate-2013-08.crt
+[20:29:55Z]     -> shim_revoked-openSUSE-UEFI-SIGN-Certificate-2013-08.crt sha256=290d66b55c7add9e38d5ea88ca1274b13532fa8cf2a5d481e6f60ab8ca254b5e size=1639
+[20:29:55Z]     git blob sha1 of shim/revoked-openSUSE-UEFI-SIGN-Certificate-2013-08.crt: cfe5f18d9b23b5b6d924dd8228b17bcf87962631
+    /srv/tgos-lab/keys-src/second-source/rfrohl_shim-review-SUSE-Leap16.0-shim-16.1-20250819-20261202T202954Z-672790/shim_revoked-openSUSE-UEFI-SIGN-Certificate-2013-08.crt
+      subject: 1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot Signkey
+      issuer:  1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot CA
+      serial:  1
+      valid: 2013-08-26 .. 2023-07-05  key: RSA-2048  CA: False  self-signed: False
+      spki-sha256: dc31fda107f252fcada879cc2b599332ef02db60e6be6a98dec2f700b9cadefa
+      cert-sha256: 4a500d3d79d882d5adb1d505af2923de64f3172de5363b9d3340bd9d174f7374
+[20:29:55Z] GET https://raw.githubusercontent.com/rfrohl/shim-review/b9f8b7cee3e6622b1dd3ecdd70bc5b0744f49696/shim/revoked-openSUSE-UEFI-SIGN-Certificate-2020-01.crt
+[20:29:55Z]     -> shim_revoked-openSUSE-UEFI-SIGN-Certificate-2020-01.crt sha256=ab272f88f599b4e75c9563d4d9f92436ef12473a39c796fa83b838fcf2dfa7f8 size=1651
+[20:29:55Z]     git blob sha1 of shim/revoked-openSUSE-UEFI-SIGN-Certificate-2020-01.crt: 9e19933183e67cdcf247d9469b8f229acecf0fcd
+    /srv/tgos-lab/keys-src/second-source/rfrohl_shim-review-SUSE-Leap16.0-shim-16.1-20250819-20261202T202954Z-672790/shim_revoked-openSUSE-UEFI-SIGN-Certificate-2020-01.crt
+      subject: 1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot Signkey
+      issuer:  1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot CA
+      serial:  fabed8bf409a5e60
+      valid: 2020-01-08 .. 2029-11-16  key: RSA-2048  CA: False  self-signed: False
+      spki-sha256: dc31fda107f252fcada879cc2b599332ef02db60e6be6a98dec2f700b9cadefa
+      cert-sha256: 098c2d687db7cb00747a411b798295e8f22938c814e7b1a1b7034c3cc903c172
+[20:29:55Z] GET https://raw.githubusercontent.com/rfrohl/shim-review/b9f8b7cee3e6622b1dd3ecdd70bc5b0744f49696/shim/revoked-openSUSE-UEFI-SIGN-Certificate-2020-07.crt
+[20:29:55Z]     -> shim_revoked-openSUSE-UEFI-SIGN-Certificate-2020-07.crt sha256=4662175cc9aaa336514fdc3880b70d51e57b9818464a753801d362ced8e1273c size=1651
+[20:29:55Z]     git blob sha1 of shim/revoked-openSUSE-UEFI-SIGN-Certificate-2020-07.crt: a3c2eaef09605c627c25b6fbe899a92cbb57806e
+    /srv/tgos-lab/keys-src/second-source/rfrohl_shim-review-SUSE-Leap16.0-shim-16.1-20250819-20261202T202954Z-672790/shim_revoked-openSUSE-UEFI-SIGN-Certificate-2020-07.crt
+      subject: 1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot Signkey
+      issuer:  1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot CA
+      serial:  fabed8bf409a5e63
+      valid: 2020-08-03 .. 2030-06-12  key: RSA-2048  CA: False  self-signed: False
+      spki-sha256: cf33392d84b5445e4fa4c3fe097848a9e92ee87380b981f0929928e867b802ee
+      cert-sha256: 3631fdaa46c651123076c59e5e4224e6d1800466193207497f06971a9eee60b1
+[20:29:56Z] GET https://raw.githubusercontent.com/rfrohl/shim-review/b9f8b7cee3e6622b1dd3ecdd70bc5b0744f49696/shim/revoked-openSUSE-UEFI-SIGN-Certificate-2021-05.crt
+[20:29:56Z]     -> shim_revoked-openSUSE-UEFI-SIGN-Certificate-2021-05.crt sha256=3548c69c145c4faa73cbd0e2880d84efcf86ca689bae3dab009a807ca7b5a8fc size=1651
+[20:29:56Z]     git blob sha1 of shim/revoked-openSUSE-UEFI-SIGN-Certificate-2021-05.crt: a19b5fd9ce54cd99c990c88747bc1ec19b84b0a8
+    /srv/tgos-lab/keys-src/second-source/rfrohl_shim-review-SUSE-Leap16.0-shim-16.1-20250819-20261202T202954Z-672790/shim_revoked-openSUSE-UEFI-SIGN-Certificate-2021-05.crt
+      subject: 1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot Signkey
+      issuer:  1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot CA
+      serial:  fabed8bf409a5e64
+      valid: 2021-03-02 .. 2031-01-09  key: RSA-2048  CA: False  self-signed: False
+      spki-sha256: bd4a68346d654fbf7f84922d2b01a894c90c77d23b20b169f15916506bf4624e
+      cert-sha256: cf156c93bff5ba0ea85a561da9835ee9c0998ebce41c6fa251abdac53f91a4d3
+[20:29:56Z] GET https://raw.githubusercontent.com/rfrohl/shim-review/b9f8b7cee3e6622b1dd3ecdd70bc5b0744f49696/shim/revoked-openSUSE-UEFI-SIGN-Certificate-2022-06.crt
+[20:29:56Z]     -> shim_revoked-openSUSE-UEFI-SIGN-Certificate-2022-06.crt sha256=d92f332c7259165ceed88e289cc6a0cda18f68db607104b0946b7f41bf302d72 size=1651
+[20:29:56Z]     git blob sha1 of shim/revoked-openSUSE-UEFI-SIGN-Certificate-2022-06.crt: f0edf78b3a68bf29a42210aee889f8c7c2368454
+    /srv/tgos-lab/keys-src/second-source/rfrohl_shim-review-SUSE-Leap16.0-shim-16.1-20250819-20261202T202954Z-672790/shim_revoked-openSUSE-UEFI-SIGN-Certificate-2022-06.crt
+      subject: 1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot Signkey
+      issuer:  1.2.840.113549.1.9.1=build@opensuse.org,O=openSUSE Project,L=Nuremberg,C=DE,CN=openSUSE Secure Boot CA
+      serial:  fabed8bf409a5e65
+      valid: 2022-06-13 .. 2032-04-21  key: RSA-2048  CA: False  self-signed: False
+      spki-sha256: 36d8d1c195ce5b4eb55c649fce43a4a0ad6f21c0651cc561aa45567283f4629b
+      cert-sha256: a613f4243bd95759e2b675f5ce8ff2bb59f118894f42a5bb189e671a1171ca3b
+RESULT_DIR=/srv/tgos-lab/keys-src/second-source/rfrohl_shim-review-SUSE-Leap16.0-shim-16.1-20250819-20261202T202954Z-672790
+
+# comparison: cert SHA-256 of the six review-repo revoked-openSUSE-UEFI-SIGN-Certificate-*.crt vs the certificates in the Tumbleweed shim vendor_dbx (tools/wellknown_keys.py from-shim)
+098c2d687db7cb00747a411b798295e8f22938c814e7b1a1b7034c3cc903c172  review:shim_revoked-openSUSE-UEFI-SIGN-Certificate-2020-01.crt
+0ea76047f7df0a92539dbd74643a7084b4eb27a97533a8d9c37a1986fe8824f4  review:shim_revoked-openSUSE-UEFI-SIGN-Certificate-2013-01.crt
+3631fdaa46c651123076c59e5e4224e6d1800466193207497f06971a9eee60b1  review:shim_revoked-openSUSE-UEFI-SIGN-Certificate-2020-07.crt
+4a500d3d79d882d5adb1d505af2923de64f3172de5363b9d3340bd9d174f7374  review:shim_revoked-openSUSE-UEFI-SIGN-Certificate-2013-08.crt
+a613f4243bd95759e2b675f5ce8ff2bb59f118894f42a5bb189e671a1171ca3b  review:shim_revoked-openSUSE-UEFI-SIGN-Certificate-2022-06.crt
+cf156c93bff5ba0ea85a561da9835ee9c0998ebce41c6fa251abdac53f91a4d3  review:shim_revoked-openSUSE-UEFI-SIGN-Certificate-2021-05.crt
+098c2d687db7cb00747a411b798295e8f22938c814e7b1a1b7034c3cc903c172  shim-vendor_dbx:openSUSE_Secure_Boot_Signkey-098c2d68.der
+0ea76047f7df0a92539dbd74643a7084b4eb27a97533a8d9c37a1986fe8824f4  shim-vendor_dbx:openSUSE_Secure_Boot_Signkey-0ea76047.der
+3631fdaa46c651123076c59e5e4224e6d1800466193207497f06971a9eee60b1  shim-vendor_dbx:openSUSE_Secure_Boot_Signkey-3631fdaa.der
+4a500d3d79d882d5adb1d505af2923de64f3172de5363b9d3340bd9d174f7374  shim-vendor_dbx:openSUSE_Secure_Boot_Signkey-4a500d3d.der
+a613f4243bd95759e2b675f5ce8ff2bb59f118894f42a5bb189e671a1171ca3b  shim-vendor_dbx:openSUSE_Secure_Boot_Signkey-a613f424.der
+cf156c93bff5ba0ea85a561da9835ee9c0998ebce41c6fa251abdac53f91a4d3  shim-vendor_dbx:openSUSE_Secure_Boot_Signkey-cf156c93.der
+RESULT: IDENTICAL SETS (6 certificates)

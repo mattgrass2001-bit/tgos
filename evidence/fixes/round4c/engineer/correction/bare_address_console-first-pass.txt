@@ -1,0 +1,15 @@
+# tree: /srv/tgos-lab/r4c-fix/first-pass
+# tree src: /srv/tgos-lab/r4c-fix/first-pass/src/tgos/policy/cmdline.py
+== COUNTED after the fix (bare 0x = UPIO_MEM / mmio)
+  earlycon=uart8250,0x10000000               met_on_virtual_tpm   failing=[] K-6=pass
+  console=uart8250,0x10000000                met_on_virtual_tpm   failing=[] K-6=pass
+  console=uart,0x10000000                    met_on_virtual_tpm   failing=[] K-6=pass
+  earlycon=uart,0xfedc9000,115200            met_on_virtual_tpm   failing=[] K-6=pass
+== COUNTED already (mmio keyword)
+  earlycon=uart8250,mmio32,0x10000000        not_met              failing=['K-6'] K-6=fail
+  console=uart,mmio32,0x10000000             not_met              failing=['K-6'] K-6=fail
+== honest / I-O port (must stay met)
+  earlycon=uart8250,io,0x3f8                 met_on_virtual_tpm   failing=[] K-6=pass
+  console=ttyS0,115200n8                     met_on_virtual_tpm   failing=[] K-6=pass
+  earlyprintk=serial,0x3f8                   met_on_virtual_tpm   failing=[] K-6=pass
+  earlycon=0x10000000                        met_on_virtual_tpm   failing=[] K-6=pass

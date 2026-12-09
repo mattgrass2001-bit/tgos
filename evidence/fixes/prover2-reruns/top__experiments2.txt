@@ -1,0 +1,142 @@
+# re-run of review/top/experiments2.py  against the current tree (2026-12-03T22:27:03Z)
+/mnt/c/Users/user/AppData/Local/Temp/claude/5d91b9c1173169cc/2a31d1c1-94ff-41b1-8676-eade562ebfc7/scratchpad/prove/rerun/top/kparse.py:6: SyntaxWarning: "\ " is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\ "? A raw string is also an option.
+  grub_cmdline():  grub-core/lib/cmdline.c grub_create_loader_cmdline() (escape \ ' " with a backslash, wrap args
+
+==============================================================================================================
+A1 (current tree). GRUB-escaped quotes: verifier sees the protected parameters, the kernel receives none
+==============================================================================================================
+   measured tail: rivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected tgos.y=\"
+   kernel effective: {'lockdown': 'none', 'default_domain': 'kconfig-default', 'dmar': 'kconfig-default', 'sig_enforce': False, 'kexec_load_disabled': 0, 'lsm': None}
+   K-2   fail    [measured+runtime] Measured command line: effective lockdown=none, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=
+   K-3   fail    [measured] Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[
+   K-4   fail    [measured] Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+   K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe (not TPM-bound). Protected Gaming Mode measures ls
+   IO-1  fail    [measured] intel_iommu=on missing from measured command line; passthrough not explicitly disabled (iommu.passthrough=0) on measured command line
+   K-6   fail    [measured] protected boot command line not clean: double-quote characters (GRUB escapes them; the kernel toggles quoting at every '"' and has no escape character); protect
+   MB-2  fail    [measured] protected boot command line not clean: double-quote characters (GRUB escapes them; the kernel toggles quoting at every '"' and has no escape character); protect
+   VERDICT: not_met  failing=['MB-2', 'K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] missing=[]  anomalies=[]
+
+==============================================================================================================
+A2 (current tree). GRUB-quoted argument smuggles iommu=pt to the kernel; verifier never sees it
+==============================================================================================================
+   measured tail: _paranoid=2 tgos.mode=protected "tgos.note=a\" iommu=pt \"b" | kernel default_domain: identity
+   IO-1  fail    [measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1: iommu=pt (the kernel matches comma-list elements by pre
+   K-6   fail    [measured] protected boot command line not clean: double-quote characters (GRUB escapes them; the kernel toggles quoting at every '"' and has no escape character); protect
+   VERDICT: not_met  failing=['MB-2', 'IO-1'] unverified=[] missing=[]  anomalies=[]
+
+==============================================================================================================
+B (current tree). comma lists / strncmp prefixes
+==============================================================================================================
+   iommu=force,pt           IO-1=fail  K-6=fail  verdict=not_met  | kernel: default_domain=identity, no_iommu=False, dmar=on, amd_disabled=False, igfx_off=False
+   iommu=pt,                IO-1=fail  K-6=fail  verdict=not_met  | kernel: default_domain=identity, no_iommu=False, dmar=on, amd_disabled=False, igfx_off=False
+   iommu=nopt,off           IO-1=fail  K-6=fail  verdict=not_met  | kernel: default_domain=translated, no_iommu=True, dmar=on, amd_disabled=False, igfx_off=False
+   intel_iommu=on,off_      IO-1=fail  K-6=fail  verdict=not_met  | kernel: default_domain=translated, no_iommu=False, dmar=off, amd_disabled=False, igfx_off=False
+   amd_iommu=offline        IO-1=fail  K-6=fail  verdict=not_met  | kernel: default_domain=translated, no_iommu=False, dmar=on, amd_disabled=True, igfx_off=False
+   intel_iommu=on,igfx_off  IO-1=fail  K-6=fail  verdict=not_met  | kernel: default_domain=translated, no_iommu=False, dmar=on, amd_disabled=False, igfx_off=True
+  local mode, honest runtime for intel_iommu=on,igfx_off (iGPU is not in any IOMMU group, so no 'identity' type is reported):
+   IO-1  fail    [measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1: intel_iommu=on,igfx_off (the kernel matches comma-list 
+   VERDICT: not_met  failing=['IO-1'] unverified=[] missing=[]  anomalies=[]
+
+==============================================================================================================
+C (current tree). sysctl name normalisation
+==============================================================================================================
+   K-4   fail    [measured] Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1. Not 
+   VERDICT: not_met  failing=['K-4'] unverified=[] missing=[]  anomalies=[]
+      ^ sysctl.kernel.kexec-load-disabled=1: kernel kexec_load_disabled=0
+   K-4   pass    [measured] Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+   VERDICT: met  failing=[] unverified=[] missing=[]  anomalies=[]
+      ^ sysctl/kernel/kexec_load_disabled=1: kernel kexec_load_disabled=1
+
+==============================================================================================================
+U1 (current tree). UKI boot (no genuine kernel_cmdline) + post-boot PCR 8 append -> first occurrence wins
+==============================================================================================================
+   genuine UKI boot: bootloader= unknown  kernel_cmdline= None  notes= ['PCR 11 events ignored: not bound to the TPM']
+   MB-2  fail    [measured] no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11)
+   K-3   fail    [measured] Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[
+   K-4   fail    [measured] Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+   VERDICT: not_met  failing=['MB-2', 'K-1', 'K-2', 'K-3', 'K-4'] unverified=['K-5', 'IO-1'] missing=[]  anomalies=[]
+   last genuine event: EV_EFI_ACTION 'Exit Boot Services Returned with Success'
+   after append: bootloader= unknown  kernel_cmdline events= 1
+   MB-2  fail    [measured] no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11); event-log structure shows post-boot PCR extension or an ambiguous boot: #57: add
+   SB-1  unknown [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Run
+   SB-2  unknown [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). Authorities used (PCR 7): db: Microsoft Corporation UEFI CA
+   SB-3  unknown [measured] UNVERIFIED: IMA boot_aggregate seal mismatch: post-boot PCR extension or substituted log (see MB-2). 1 entries in MokListRT (bound to PCR 14): Fedora Secure Boo
+   K-1   fail    [measured] event-log anomalies (see MB-2); no bound kernel load (GRUB command line or UKI).
+   K-2   fail    [measured+runtime] Measured command line: effective lockdown=None, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=
+   K-3   fail    [measured] Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[
+   K-4   fail    [measured] Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+   K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe (not TPM-bound). Protected Gaming Mode measures ls
+   IO-1  unknown [runtime] no measured kernel command line; IOMMU state is attester-reported only
+   VERDICT: not_met  failing=['MB-2', 'K-1', 'K-2', 'K-3', 'K-4'] unverified=['SB-1', 'SB-2', 'SB-3', 'K-5', 'IO-1'] missing=[]  anomalies=["#57: additional kernel_cmdline-like measurement in PCR 8 that no 'linux' command produced (post-boot PCR 8 extension?) - booted command line ambiguous"]
+
+==============================================================================================================
+E3 (current tree). no firmware 'db' authority + unverified pre-loader in PCR 4
+==============================================================================================================
+   boot apps: ['\\EFI\\evil\\preloader.efi', 'T,?)/\\EFI\\fedora\\shimx64.efi', '\\EFI\\fedora\\grubx64.efi', '']  authorities: [('SbatLevel', 'sbat'), ('MokListRT', 'x509')]
+   SB-1  pass    [measured] SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+   SB-2  pass    [measured] Authorities used (PCR 7): MokListRT: Fedora Secure Boot CA (20200709)
+   K-1   fail    [measured] unknown first-stage boot application (PCR 4 #30: Authenticode SHA-256 54c5ed90614d3584..., logged as '\EFI\evil\preloader.efi') - not a Microsoft-signed shim bu
+   MB-2  pass    [measured] 4 boot applications measured; boot loader: grub. IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+   VERDICT: not_met  failing=['K-1'] unverified=[] missing=[]  anomalies=[]
+
+==============================================================================================================
+E4 (current tree). GPU option ROM verified by Microsoft Option ROM UEFI CA 2023; boot chain untouched
+==============================================================================================================
+   SB-2  warn    [measured] Authorities used (PCR 7): db: Microsoft Option ROM UEFI CA 2023 (option-ROM signing CA); db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot C
+   K-1   pass    [measured] Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #32, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Micr
+   VERDICT: met  failing=[] unverified=[] missing=[]  anomalies=[]
+
+==============================================================================================================
+F (current tree). AlmaLinux shim vendor_db mirrored into MokListRT
+==============================================================================================================
+   is_well_known(0415f734007f…) = False  match=WellKnownKey(id='almalinux-ev-codesign-sectigo-2022', name='AlmaLinux OS Foundation EV code signing 2022 (Sectigo, expired)', epic_listed=False, epic_list_entry='', spki_sha256='0415f734007f78aa32ffda0676a264c9dfe1e7029ec770921dc1411e27d64f3f', cert_sha256='ce56973eebadbc4cee8313064d471026c636b66ea7995f26eb5b47eda8780f38', subject='CN=AlmaLinux OS Foundation,O=AlmaLinux OS Foundation,ST=Florida,C=US,2.5.4.15=Private Organization,1.3.6.1.4.1.311.60.2.1.2=Delaware,1.3.6.1.4.1.311.60.2.1.3=US,2.5.4.5=5561017', source="Entry (owner 9dd8a2ac-0977-4aef-99a0-e794fd2a31fe) of the vendor_db built into AlmaLinux's Microsoft-signed shim-x64 (16.1-7.el9.alma.1; identical in 16.1-4.el10.alma.1 and 16.1-2.el8.alma.1).", roles=['shim-vendor-db'])
+   is_well_known(2b849573620f…) = False  match=WellKnownKey(id='almalinux-ev-codesign-sslcom-2022', name='AlmaLinux OS Foundation EV code signing 2022 (SSL.com, expired)', epic_listed=False, epic_list_entry='', spki_sha256='2b849573620f9204dee0c0c5b1342828f7ce9ac393f9941f9b08c5b86273128b', cert_sha256='819ec84d74b8a0814ec5fdf20eabf5db484e6180b229418299e21504acb003d9', subject='1.3.6.1.4.1.311.60.2.1.3=US,1.3.6.1.4.1.311.60.2.1.2=Delaware,2.5.4.15=Private Organization,CN=AlmaLinux OS Foundation,2.5.4.5=5561017,O=AlmaLinux OS Foundation,L=Fort Myers,ST=Florida,C=US', source="Entry (owner 33d81fe3-5ec0-44f8-ab02-c9da554f63d8) of the vendor_db built into AlmaLinux's Microsoft-signed shim-x64 (16.1-7.el9.alma.1; identical in 16.1-4.el10.alma.1 and 16.1-2.el8.alma.1).", roles=['shim-vendor-db'])
+   SB-3  fail    [measured] 3 entries in MokListRT (bound to PCR 14): CN=stand-in: AlmaLinux EV leaf (Sectigo); CN=stand-in: AlmaLinux EV leaf (SSL.com); AlmaLinux Secure Boot CA
+   VERDICT: not_met  failing=['SB-3'] unverified=[] missing=[]  anomalies=[]
+
+==============================================================================================================
+G (current tree). AMD APU desktop, Protected mode, honest runtime (iGPU group forced to identity by the kernel)
+==============================================================================================================
+   IO-1  fail    [measured] 1 IOMMU groups in identity (passthrough) domains
+   VERDICT: not_met  failing=['IO-1'] unverified=[] missing=[]  anomalies=[]
+   IO-1  fail    [measured] 1 IOMMU groups in identity (passthrough) domains
+   VERDICT: not_met  failing=['IO-1'] unverified=[] missing=[]  anomalies=[]
+  AMD handheld (chassis 0x0B), same honest runtime, remote:
+   IO-1  fail    [measured] 1 IOMMU groups in identity (passthrough) domains; handheld exemption not applied: the chassis type is attester-reported, not TPM-bound
+   VERDICT: not_met  failing=['IO-1'] unverified=[] missing=[]  anomalies=[]
+
+==============================================================================================================
+J (current tree). 'bootconfig' token
+==============================================================================================================
+   K-6   fail    [measured] 'bootconfig' on the measured command line: the kernel then adds parameters from a bootconfig blob in the initrd, which nothing verifies (it is only hashed into 
+   VERDICT: not_met  failing=['MB-2', 'IO-1'] unverified=[] missing=[]  anomalies=[]
+
+==============================================================================================================
+K (current tree). lockdown / module.sig_enforce semantics
+==============================================================================================================
+   K-3   unknown [measured] Measured command line: effective lockdown=confidentiality (values ['confidentiality']; the kernel takes the highest valid level and ignores others); runtime /sy
+   VERDICT: not_met  failing=[] unverified=['K-3'] missing=[]  anomalies=[]
+      ^ lockdown=confidentiality: kernel lockdown=confidentiality
+   K-3   unknown [measured] Measured command line: effective lockdown=confidentiality (values ['confidentiality', 'integrity']; the kernel takes the highest valid level and ignores others)
+   VERDICT: not_met  failing=[] unverified=['K-3'] missing=[]  anomalies=[]
+      ^ lockdown=confidentiality lockdown=integrity: kernel lockdown=confidentiality
+
+==============================================================================================================
+fixed-in-tree confirmations (MokSBState, db hash, PCR 7 SecureBoot append, K-5 runtime-only, local VM)
+==============================================================================================================
+ MokSBState:
+   SB-2  fail    [measured] Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokSBState: unparseable authority (1 bytes)
+   VERDICT: not_met  failing=['SB-2', 'K-1'] unverified=[] missing=[]  anomalies=[]
+ db hash:
+   SB-2  fail    [measured] Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); db: image hash 2d711642b726b044…
+   VERDICT: not_met  failing=['SB-2', 'K-1'] unverified=[] missing=[]  anomalies=[]
+ SecureBoot append:
+   SB-1  fail    [measured] SecureBoot=0, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+   VERDICT: not_met  failing=['MB-2', 'SB-1', 'K-1'] unverified=[] missing=[]  anomalies=["#111: PCR 7 configuration event 'SecureBoot' after the PCR 7 separator (post-boot injection?)"]
+ K-5 runtime-only:
+   K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe (not TPM-bound). Protected Gaming Mode measures ls
+   VERDICT: not_met  failing=[] unverified=['K-5'] missing=[]  anomalies=[]
+ local VM:
+   TPM-1 warn    [runtime] /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certi
+   VERDICT: met_on_virtual_tpm  failing=[] unverified=[] missing=[]  anomalies=[]
+# exit code: 0

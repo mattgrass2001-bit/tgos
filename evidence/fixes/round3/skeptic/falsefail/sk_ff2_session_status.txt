@@ -1,0 +1,11 @@
+== Fri Dec  4 05:37:07 AM UTC 2026
+store: 53 anchors, 334 intermediates, 7 skipped
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+--- control: ek_chain empty
+    HTTP 200 {"ek_certificate.ok": true}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+--- ek_chain = [P_TGL 00002004 issuing CA] (parses strictly)
+    HTTP 200 {"ek_certificate.ok": true}
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+--- ek_chain = [OnDie CA CSME Intermediate CA] (hash-pinned genuine Intel cert)
+    HTTP 400 {"error": "error parsing asn1 value: ParseError { kind: ExtraData, location: [\"Certificate::tbs_cert\", \"TbsCertificate::signature_alg\"] }"}

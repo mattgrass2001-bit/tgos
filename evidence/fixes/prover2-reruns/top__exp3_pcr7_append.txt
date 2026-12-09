@@ -1,0 +1,40 @@
+# re-run of review/top/exp3_pcr7_append.py  against the current tree (2026-12-03T22:21:33Z)
+=== control: Secure Boot off, honest log
+{
+ "verdict": "not_met",
+ "failing": [
+  "SB-1",
+  "SB-2",
+  "K-1"
+ ],
+ "hardware_trust": "physical",
+ "quote_ok": true,
+ "MB-1": "pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 4 of 4 IMA measurements.",
+ "MB-2": "pass [measured] 3 boot applications measured; boot loader: grub. IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.",
+ "SB-1": "fail [measured] SecureBoot=0, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+ "SB-2": "fail [measured] No certificate authorities measured in PCR 7.",
+ "K-1": "fail [measured] Secure Boot off; no well-known boot CA (Microsoft UEFI CA) logged as a firmware 'db' authority in PCR 7 - the firmware did not verify the first-stage loader; no",
+ "K-2": "pass [measured] Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=0; runtime sig_enfo",
+ "seal": "ok"
+}
+
+=== attack: same boot + post-boot PCR 7 extends/appended events: 4
+{
+ "verdict": "not_met",
+ "failing": [
+  "MB-2",
+  "SB-1",
+  "K-1"
+ ],
+ "hardware_trust": "physical",
+ "quote_ok": true,
+ "MB-1": "pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 4 of 4 IMA measurements.",
+ "MB-2": "fail [measured] event-log structure shows post-boot PCR extension or an ambiguous boot: #108: PCR 7 configuration event 'SecureBoot' after the PCR 7 separator (post-boot inject",
+ "SB-1": "fail [measured] SecureBoot=0, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.",
+ "SB-2": "pass [measured] Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)",
+ "K-1": "fail [measured] Secure Boot off; event-log anomalies (see MB-2).",
+ "K-2": "pass [measured] Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=0; runtime sig_enfo",
+ "seal": "ok"
+}
+boot section: {"secure_boot": false, "authorities": ["Microsoft Corporation UEFI CA 2011", "Fedora Secure Boot CA (20200709)"]}
+# exit code: 0

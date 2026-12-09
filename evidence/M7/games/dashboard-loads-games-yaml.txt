@@ -1,0 +1,10 @@
+# 2026-12-02T19:18:27-06:00 dashboard view-model built from data/games/games.yaml + a real 'tgos status --json' (bench-fc45, protected, VIRTUAL)
+dump-model rc=0
+available: True | 43 games from data/games/games.yaml | problems: []
+profiles: {'eac-linux-v2': 12, 'proton-runtime': 0, 'native-linux': 0}
+  ('blocked_proprietary_os_dependency', 'no_profile') 13
+  ('not_tested', 'no_profile') 1
+  ('not_tested', 'satisfied') 1
+  ('pending_publisher_authorization', 'satisfied') 8
+  ('platform_requirements_satisfied', 'satisfied') 20
+fortnite platform: Platform requirements satisfied (locally verified) | virtual_platform: True

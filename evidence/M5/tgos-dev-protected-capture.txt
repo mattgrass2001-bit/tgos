@@ -1,0 +1,31 @@
+cp: cannot lseek '/sys/firmware/efi/efivars/PK-8be4df61-93ca-11d2-aa0d-00e098032b8c': Illegal seek
+cp: cannot lseek '/sys/firmware/efi/efivars/KEK-8be4df61-93ca-11d2-aa0d-00e098032b8c': Illegal seek
+cp: cannot lseek '/sys/firmware/efi/efivars/db-d719b2cb-3d3a-4596-a3bc-dad00e67656f': Illegal seek
+cp: cannot lseek '/sys/firmware/efi/efivars/dbx-d719b2cb-3d3a-4596-a3bc-dad00e67656f': Illegal seek
+cp: cannot lseek '/sys/firmware/efi/efivars/MokListRT-605dab50-e046-4300-abb6-3dd810dd8b23': Illegal seek
+total 268
+drwxr-xr-x.  3 root root    500 Dec  3 23:39 .
+drwxrwxrwt. 15 root root    340 Dec  3 23:39 ..
+-rw-rw----.  1 root root     34 Dec  3 23:39 ak.name
+-rw-rw----.  1 root root    451 Dec  3 23:39 ak.pem
+-rw-rw----.  1 root root    224 Dec  3 23:39 ak.priv
+-rw-rw----.  1 root root    282 Dec  3 23:39 ak.pub
+-rw-r--r--.  1 root root    176 Dec  3 23:39 ak.yaml
+-rw-r--r--.  1 root root      3 Dec  3 23:39 checkquote.result
+-rw-r--r--.  1 root root   1734 Dec  3 23:39 checkquote.yaml
+-rw-r--r--.  1 root root     15 Dec  3 23:39 ek-ecc-cert.missing
+-rw-rw----.  1 root root   1024 Dec  3 23:39 ek-rsa-cert.der
+-rw-rw----.  1 root root    451 Dec  3 23:39 ek.pem
+-rw-rw----.  1 root root    316 Dec  3 23:39 ek.pub
+-r--r-----.  1 root root  53085 Dec  3 23:39 eventlog.bin
+-rw-r--r--.  1 root root 118789 Dec  3 23:39 eventlog.yaml
+-r--r-----.  1 root root  16994 Dec  3 23:39 ima.bin
+drwxr-xr-x.  2 root root    620 Dec  3 23:39 mok
+-rw-r--r--.  1 root root     32 Dec  3 23:39 nonce.bin
+-rw-r--r--.  1 root root     36 Dec  3 23:39 nv-indices.yaml
+-rw-r--r--.  1 root root   3042 Dec  3 23:39 pcrs.yaml
+-rw-rw----.  1 root root    145 Dec  3 23:39 quote.msg
+-rw-rw----.  1 root root   1200 Dec  3 23:39 quote.pcrs
+-rw-rw----.  1 root root    262 Dec  3 23:39 quote.sig
+-rw-r--r--.  1 root root   2137 Dec  3 23:39 quote.yaml
+-rw-r--r--.  1 root root    949 Dec  3 23:39 runtime.txt

@@ -1,0 +1,78 @@
+[suite 18:52:20] target fedora-grubby on VM fc45-generic; verifier key tYANSoGyy+nfYcofO0HEjWgW6IL0/VTg3IPVQWQakJo=
+[suite 18:52:28] === phase protected: Protected Gaming Mode boot (Secure Boot on, vTPM, vIOMMU)
+[suite 18:52:56] --- P-01 Protected Gaming Mode: local status meets every EAC v2 platform requirement
+[suite 18:52:58]     P-01: PASS
+[suite 18:52:58] --- P-02 Protected Gaming Mode: remote attestation MET_ON_VIRTUAL_TPM with a valid, pinned verifier signature
+[suite 18:53:00]     P-02: PASS
+[suite 18:53:00] --- N-09h Forged attestation result (post-hoc edit of a signed verifier result)
+[suite 18:53:01]     N-09h: PASS
+[suite 18:53:01] --- P-03 Credential activation binds the AK to the certified EK (TPM-side check)
+[suite 18:53:07]     P-03: PASS
+[suite 18:53:07] --- P-04 Quote freshness: every attestation uses a new session nonce; stale sessions are refused
+[suite 18:53:20] P-04: waiting 125 s of verifier (lab) time before submitting the prepared evidence
+[suite 18:55:23]     P-04: PASS
+[suite 18:55:23] --- N-08a Runtime enforcement in Protected Gaming Mode
+[suite 18:55:25]     N-08a: PASS
+[suite 18:55:25] --- N-09d AK swap: session opened with an AK from another TPM
+[suite 18:55:26]     N-09d: PASS
+[suite 18:55:26] --- N-09e EK swap: session opened with another TPM's EK and EK certificate
+[suite 18:55:27]     N-09e: PASS
+[suite 18:55:27] --- N-09f Quote over a reduced PCR selection (PCR 8, 9, 14 omitted)
+[suite 18:55:28]     N-09f: PASS
+[suite 18:55:28] --- N-12 Virtual TPM presented to a verifier that requires a physical TPM
+[suite 18:55:29]     N-12: PASS
+[suite 18:55:29] --- S-01 Suite self-check: the tamper agent's untampered path reproduces the honest verdict
+[suite 18:55:31]     S-01: PASS
+[suite 18:55:31] --- N-11 Runtime IOMMU downgrade in the protected boot (identity domain via sysfs)
+[suite 18:55:33]     N-11: PASS
+[suite 18:55:33] === phase general: General boot (target's non-protected entry)
+[suite 18:55:58] --- N-05 General (non-protected) boot entry
+[suite 18:56:00]     N-05: PASS
+[suite 18:56:00] --- N-08b Runtime enforcement in the general boot (contrast)
+[suite 18:56:01]     N-08b: PASS
+[suite 18:56:01] --- N-09a Replay of an old (protected-mode) evidence bundle into a new session
+[suite 18:56:02]     N-09a: PASS
+[suite 18:56:02] --- N-09b Event log tampering: kernel_cmdline event text rewritten, digest kept
+[suite 18:56:04]     N-09b: PASS
+[suite 18:56:04] --- N-09c Event log tampering: kernel_cmdline text AND digests rewritten consistently
+[suite 18:56:05]     N-09c: PASS
+[suite 18:56:05] --- N-09g Forged attester-reported runtime state in the general boot
+[suite 18:56:06]     N-09g: PASS
+[suite 18:56:06] --- N-06 Transition attack: kexec from the general boot into the same kernel with the protected command line
+[suite 18:56:28]     N-06: PASS
+[suite 18:56:28] === phase iommu-pt: Protected entry + iommu=pt
+[suite 18:56:52] --- N-03b iommu=pt appended to the protected command line
+[suite 18:56:54]     N-03b: PASS
+[suite 18:56:54] === phase iommu-passthrough: Protected entry + iommu.passthrough=1
+[suite 18:57:20] --- N-03c iommu.passthrough=1 appended after iommu.passthrough=0
+[suite 18:57:22]     N-03c: PASS
+[suite 18:57:22] --- N-09j Handheld spoofing: the attester claims a handheld chassis to get the IOMMU exemption
+[suite 18:57:23]     N-09j: PASS
+[suite 18:57:23] === phase lockdown-none: Protected entry + lockdown=none
+[suite 18:57:52] --- N-04 lockdown=none appended after lockdown=integrity
+[suite 18:57:54]     N-04: PASS
+[suite 18:57:54] === phase no-intel-iommu: Protected entry without intel_iommu=on
+[suite 18:58:20] --- N-03d intel_iommu=on removed from the protected command line (VT-d left off by the kernel default)
+[suite 18:58:21]     N-03d: PASS
+[suite 18:58:21] --- N-09i CPU-vendor spoofing: the attester claims an AMD CPU (and DMA-translated IOMMU groups) on an Intel platform booted without intel_iommu=on
+[suite 18:58:22]     N-09i: PASS
+[suite 18:58:22] === phase sb-off: Protected entry, Secure Boot disabled (blank variable store)
+[suite 18:58:56] --- N-01 Secure Boot disabled (blank UEFI variable store, Setup Mode)
+[suite 18:58:58]     N-01: PASS
+[suite 18:58:58] === phase no-tpm: Protected entry, no vTPM
+[suite 18:59:29] --- N-02 No TPM attached (VM started without vTPM)
+[suite 18:59:33]     N-02: PASS
+[suite 18:59:33] === phase no-viommu: Protected entry, no emulated IOMMU at the VMM
+[suite 19:00:10] --- N-03a IOMMU absent at the VMM (no emulated VT-d) while booting the protected entry
+[suite 19:00:13]     N-03a: PASS
+[suite 19:00:13] === phase rogue-mok: Protected entry with a self-made certificate enrolled in MokList
+[suite 19:00:47] --- N-07 Rogue MOK: a self-made certificate enrolled in MokList
+[suite 19:00:52]     N-07: PASS
+[suite 19:00:52] --- N-10 MOK list substitution: MokListRT bytes that do not match the PCR 14 measurement
+[suite 19:00:55]     N-10: PASS
+[suite 19:01:00] restored /srv/tgos-lab/vms/fc45-generic/vars-sb.qcow2 from /srv/tgos-lab/vms/fc45-generic/vars-sb.qcow2.m6-orig
+[suite 19:01:00] === restoring the default boot
+[suite 19:01:43] final state: {'mode': 'general', 'ok': True, 'rogue_mok_left_in_vars': False, 'cmdline': 'BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root'}
+[suite 19:01:43] === reverting fc45-generic to snapshot m6-baseline
+[suite 19:02:22] after revert: {'reverted_to_snapshot': 'm6-baseline', 'mode': 'general', 'ok': True, 'cmdline': 'BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root', 'secure_boot': '1', 'tpm': 'yes', 'dmar': 'yes'}
+[suite 19:02:22] report: /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/evidence/M6/security-report.md  summary {'total': 35, 'PASS': 30, 'NOT_EXECUTABLE': 5, 'positive': 5, 'negative': 25, 'not_executable': 5}

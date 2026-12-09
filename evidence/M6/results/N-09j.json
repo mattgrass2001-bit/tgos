@@ -1,0 +1,101 @@
+{
+  "id": "N-09j",
+  "title": "Handheld spoofing: the attester claims a handheld chassis to get the IOMMU exemption",
+  "category": "negative",
+  "requirement": "EAC v2 req. 5 (IOMMU, non-handheld devices) - IO-1",
+  "phase": "iommu-passthrough",
+  "precondition": {
+    "boot_mode": "protected",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on",
+    "extra_kernel_parameters": [
+      "iommu.passthrough=1"
+    ]
+  },
+  "action": "Boot as N-03c (measured iommu.passthrough=1, identity domains); genuine quote, event log and runtime state except chassis_type=0x1E (tablet) in the attester-reported runtime",
+  "expected": "not_met with IO-1 failing: an exemption must not be granted on attester-reported data (SMBIOS chassis type is not TPM-bound)",
+  "outcome": "PASS",
+  "observed": {
+    "steps": [
+      {
+        "step": "forge-handheld: create session",
+        "http_status": 200,
+        "verifier_response": {
+          "session_id": "7f1555f7afc5ecdf54225b8d4105ce02",
+          "expires_in": 120,
+          "ek_certificate": {
+            "ok": true,
+            "trust": "virtual",
+            "manufacturer": "IBM (swtpm)",
+            "model": "swtpm",
+            "problems": [],
+            "warnings": [
+              "software/virtual TPM: proves the attestation path only, not physical platform trust"
+            ]
+          }
+        }
+      },
+      {
+        "step": "forge-handheld: submit evidence",
+        "http_status": 200,
+        "verdict": "not_met",
+        "failing_checks": [
+          "IO-1",
+          "K-6"
+        ],
+        "quote_problems": [],
+        "tamper": {
+          "forged_runtime": {
+            "chassis_type": 30
+          },
+          "real_chassis_type": 1
+        }
+      }
+    ],
+    "IO-1": {
+      "id": "IO-1",
+      "title": "IOMMU enabled with passthrough disabled",
+      "status": "fail",
+      "basis": "measured",
+      "detail": "passthrough not explicitly disabled (iommu.passthrough=0) on measured command line; 6 IOMMU groups in identity (passthrough) domains; handheld exemption not applied: the chassis type is attester-reported, not TPM-bound",
+      "remediation": "Enable VT-d / AMD-Vi (IOMMU) in firmware setup and boot the 'Protected Gaming Mode' entry (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).",
+      "requirement": "EAC-5",
+      "evidence": {
+        "handheld": false
+      }
+    }
+  },
+  "caught_by": [
+    "not_met: IO-1, K-6"
+  ],
+  "evidence": [
+    "evidence/M6/phases/iommu-passthrough/precondition.txt",
+    "evidence/M6/phases/iommu-passthrough/serial-console.txt",
+    "evidence/M6/phases/iommu-passthrough/eventlog.bin",
+    "evidence/M6/phases/iommu-passthrough/measured-boot.json",
+    "evidence/M6/N-09j/forge-handheld.json"
+  ],
+  "notes": [],
+  "started": "2026-12-02T18:57:22",
+  "duration_s": 1.0,
+  "precondition_observed": {
+    "kernel": "7.2.11-300.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected iommu.passthrough=1",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "6",
+    "iommu_types": "identityx6,",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "1",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;",
+    "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Passthrough (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 20.1,
+    "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back after 19s)",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected iommu.passthrough=1"
+  }
+}

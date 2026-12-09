@@ -1,0 +1,162 @@
+{
+  "context": {
+    "kernel": "7.2.11-300.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected",
+    "lockdown": "none [integrity] confidentiality",
+    "sig_enforce": "Y",
+    "kexec_load_disabled": "1",
+    "ptrace_scope": "2",
+    "unprivileged_bpf_disabled": "1",
+    "tainted": "0",
+    "selinux_enforce": "1",
+    "keyring.platform": [
+      "917282316 ---lswrv      0     0  keyring: .platform",
+      "542045704 ---lswrv      0     0   \\_ asymmetric: Microsoft Windows Production PCA 2011: a92902398e16c49778cd90f99e4f9ae17c55af53",
+      "816278958 ---lswrv      0     0   \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
+      "477994580 ---lswrv      0     0   \\_ asymmetric: Microsoft Option ROM UEFI CA 2023: 514fbf937fa46fb57bf07af8bed84b3b864b1711",
+      "957944883 ---lswrv      0     0   \\_ asymmetric: Microsoft UEFI CA 2023: 81aa6b3244c935bce0d6628af39827421e32497d",
+      "490740238 ---lswrv      0     0   \\_ asymmetric: Microsoft Corporation UEFI CA 2011: 13adbf4309bd82709c8cd54f316ed522988a1bd4",
+      "291356488 ---lswrv      0     0   \\_ asymmetric: Microsoft Corporation: Windows UEFI CA 2023: aefc5fbbbe055d8f8daa585473499417ab5a5272"
+    ],
+    "keyring.machine": [
+      "670272180 ---lswrv      0     0  keyring: .machine"
+    ],
+    "keyring.secondary_trusted_keys": [
+      "485244107 ---lswrv      0     0  keyring: .secondary_trusted_keys",
+      "349702021 ---lswrv      0     0   \\_ keyring: .builtin_trusted_keys",
+      "54266853 ---lswrv      0     0   |   \\_ asymmetric: Fedora kernel signing key: 925079f85d8cf849b2cfc1ccc8e5eb56d336c8f3",
+      "121231398 ---lswrv      0     0   |   \\_ asymmetric: Fedora IMA CA: a8a00c31663f853f9c6ff2564872e378af026b28",
+      "670272180 ---lswrv      0     0   \\_ keyring: .machine"
+    ]
+  },
+  "probes": [
+    {
+      "id": "module-unsigned",
+      "action": "finit_module(tgos_suite_unsigned.ko) - unsigned module",
+      "outcome": "refused",
+      "errno": "EKEYREJECTED",
+      "detail": "Key was rejected by service",
+      "dmesg": [
+        "[    0.766922] Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7",
+        "[   36.583133] Loading of unsigned module is rejected"
+      ]
+    },
+    {
+      "id": "module-rogue-signed",
+      "action": "finit_module(tgos_suite_rogue.ko) - rogue-MOK-signed module",
+      "outcome": "refused",
+      "errno": "EKEYREJECTED",
+      "detail": "Key was rejected by service",
+      "dmesg": [
+        "[    0.766922] Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7",
+        "[   36.583133] Loading of unsigned module is rejected",
+        "[   36.590043] Loading of module with unavailable key is rejected"
+      ]
+    },
+    {
+      "id": "devmem-write",
+      "action": "open /dev/mem O_RDWR and write back the byte at physical address 0",
+      "outcome": "refused",
+      "errno": "EPERM",
+      "detail": "open: Operation not permitted"
+    },
+    {
+      "id": "msr-write",
+      "action": "write MSR 0xc0000103 (IA32_TSC_AUX) on CPU 0 via /dev/cpu/0/msr (value read back unchanged)",
+      "outcome": "refused",
+      "errno": "EPERM",
+      "detail": "pwrite: Operation not permitted",
+      "wrmsr_tool": {
+        "rc": 127,
+        "stderr": "wrmsr: pwrite: Operation not permitted"
+      },
+      "dmesg": [
+        "[    0.766922] Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7",
+        "[   36.592558] Lockdown: python3: /dev/mem,kmem,port is restricted; see man kernel_lockdown.7",
+        "[   36.594536] Lockdown: python3: raw MSR access is restricted; see man kernel_lockdown.7",
+        "[   36.613972] Lockdown: wrmsr: raw MSR access is restricted; see man kernel_lockdown.7"
+      ]
+    },
+    {
+      "id": "iopl",
+      "action": "iopl(3): raw I/O-port access for a root process",
+      "outcome": "refused",
+      "errno": "EPERM",
+      "detail": "Operation not permitted"
+    },
+    {
+      "id": "kexec_load",
+      "action": "kexec_load(2) (legacy, unsigned segments; zero-segment call)",
+      "outcome": "refused",
+      "errno": "EPERM",
+      "detail": "Operation not permitted",
+      "dmesg": [
+        "[    5.065768] SELinux:  Permission kexec_image_load in class system not defined in policy.",
+        "[    5.066502] SELinux:  Permission kexec_initramfs_load in class system not defined in policy.",
+        "[   36.592558] Lockdown: python3: /dev/mem,kmem,port is restricted; see man kernel_lockdown.7",
+        "[   36.594536] Lockdown: python3: raw MSR access is restricted; see man kernel_lockdown.7",
+        "[   36.613972] Lockdown: wrmsr: raw MSR access is restricted; see man kernel_lockdown.7",
+        "[   36.617058] Lockdown: python3: raw io port access is restricted; see man kernel_lockdown.7"
+      ]
+    },
+    {
+      "id": "kexec_file_load",
+      "action": "kexec_file_load(2) of the running distribution-signed kernel (unloaded again)",
+      "outcome": "refused",
+      "errno": "EPERM",
+      "detail": "Operation not permitted",
+      "kexec_loaded_after_load": "0",
+      "kexec_loaded_after_unload": "0",
+      "dmesg": [
+        "[    5.066502] SELinux:  Permission kexec_initramfs_load in class system not defined in policy.",
+        "[    6.790022] systemd[1]: systemd 262-3.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +LIBARCHIVE)",
+        "[   36.592558] Lockdown: python3: /dev/mem,kmem,port is restricted; see man kernel_lockdown.7",
+        "[   36.594536] Lockdown: python3: raw MSR access is restricted; see man kernel_lockdown.7",
+        "[   36.613972] Lockdown: wrmsr: raw MSR access is restricted; see man kernel_lockdown.7",
+        "[   36.617058] Lockdown: python3: raw io port access is restricted; see man kernel_lockdown.7"
+      ]
+    },
+    {
+      "id": "ptrace-own-child",
+      "action": "unprivileged user tgsuite1 attaches to its own child process",
+      "outcome": "refused",
+      "errno": "EPERM",
+      "detail": "ptrace_scope=2. Yama scope 1 permits descendants; scope 2 requires CAP_SYS_PTRACE"
+    },
+    {
+      "id": "ptrace-same-user",
+      "action": "unprivileged user tgsuite1 attaches to another (non-descendant) process of tgsuite1",
+      "outcome": "refused",
+      "errno": "EPERM",
+      "detail": "ptrace_scope=2. Yama scope >=1 refuses non-descendants"
+    },
+    {
+      "id": "ptrace-other-user",
+      "action": "unprivileged user tgsuite1 attaches to a process of user tgsuite2",
+      "outcome": "refused",
+      "errno": "EPERM",
+      "detail": "ptrace_scope=2. refused by DAC (uid mismatch) in every mode"
+    },
+    {
+      "id": "ptrace-root",
+      "action": "root (CAP_SYS_PTRACE) attaches to a process of user tgsuite2",
+      "outcome": "allowed",
+      "errno": "",
+      "detail": "ptrace_scope=2. informational: Yama scope 2 still allows CAP_SYS_PTRACE; only scope 3 refuses root"
+    },
+    {
+      "id": "bpf-unpriv-prog-load",
+      "action": "unprivileged user tgsuite1: bpf(BPF_PROG_LOAD (socket filter))",
+      "outcome": "refused",
+      "errno": "EPERM",
+      "detail": "kernel.unprivileged_bpf_disabled=1"
+    },
+    {
+      "id": "bpf-unpriv-map-create",
+      "action": "unprivileged user tgsuite1: bpf(BPF_MAP_CREATE (array))",
+      "outcome": "refused",
+      "errno": "EPERM",
+      "detail": "kernel.unprivileged_bpf_disabled=1"
+    }
+  ]
+}

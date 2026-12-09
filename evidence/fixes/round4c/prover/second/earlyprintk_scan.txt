@@ -1,0 +1,11 @@
+25:   8490effd cmpb   $0x0,(%rbx) 
+28:   8490f007 mov    $0x8343a14d,%rsi   ; "mmio32"
+30:   8490f011 call   0x8285d0a0   ; <strncmp>
+37:   8490f02b cmpb   $0x2c,0x6(%rbx) 
+--- the loop tail (char-by-char scan) ---
+   8490effd cmpb   $0x0,(%rbx) 
+   8490f002 mov    $0x6,%edx 
+   8490f007 mov    $0x8343a14d,%rsi   ; "mmio32"
+   8490f065 call   0x84943b10   ; <early_ioremap>
+   8490f2a5 inc    %rbx 
+   8490f2a8 jmp    0x8490effd 

@@ -1,0 +1,16 @@
+# Third-party consistency check (NOT a source): certificate SHA-256 fingerprints that the community tool EacReadyChecker
+# publishes, as quoted in research/R1-eac-linux-v2.md section 4.8, compared with the certificates obtained from primary sources.
+MATCH    Canonical Ltd. Master Certificate Authority / Canonical Ltd. Master Certificate Authority / ed1fe72cb9ca31c9af5b757afcd733323d675825032e6ced7fe1ae9eb767998c -> index:canonical-master-ca
+MATCH    Fedora Secure Boot CA / fedoraca (OU=Fedora Secure Boot CA 20200709) / a3b384810d48f1666d5df01c0684c5f5325b57ef5dee5223d9bf66aeefef332e -> index:fedora-secure-boot-ca-20200709
+MATCH    Fedora Secure Boot CA / Fedora Secure Boot CA (2012, expired) / 147dd2dcd70f9b12d721404b53d8b07a511d59bcde747d38a4c33eb279c302db -> excluded:CN=Fedora Secure Boot CA
+MATCH    Universal Blue / ublue kernel / 4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 -> index:universal-blue-ksign-20240711
+MATCH    Universal Blue / ublue akmods / c01ef5e7fb9f6108fc58735f7eeb4dec084764a8aac404831e0ce3f9da63757d -> excluded:CN=ublue akmods\ ,C=XX,ST=None,L=None,1.2.840.113549.1.9.1=j
+MATCH    Debian Secure Boot CA / Debian Secure Boot CA / 079646974bce09b1f04da67bd722d1fb0947ae4c4010bccdbba52d5b23cbf1a2 -> index:debian-secure-boot-ca
+MATCH    openSUSE Secure Boot CA / openSUSE Secure Boot CA / 207c5da802269733f7e69bfb38dddc35dc139747dc751dc9bb04c69d5befbb7d -> index:opensuse-secure-boot-ca
+MATCH    SUSE Linux Enterprise Secure Boot CA / SUSE Linux Enterprise Secure Boot CA / c315e37690d6847d6603db8c6f7b4c20aae7c89af3bf5e8e41c48416ea1da5b4 -> index:suse-sle-secure-boot-ca
+MATCH    Rocky Linux Secure Boot Root CA / Rocky Linux Secure Boot Root CA / bbeba8b37ab5d2289ff1e820527c852c5e9ee713ab8d14fc899ee60dd7464227 -> index:rocky-secure-boot-root-ca
+MATCH    Microsoft UEFI CA / Microsoft Corporation UEFI CA 2011 / 48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507 -> index:microsoft-uefi-ca-2011
+MATCH    Microsoft UEFI CA / Microsoft UEFI CA 2023 / f6124e34125bee3fe6d79a574eaa7b91c0e7bd9d929c1a321178efd611dad901 -> index:microsoft-uefi-ca-2023
+MATCH    AlmaLinux Secure Boot CA / AlmaLinux Secure Boot CA (+2 expired EV certs in the same shims) / 3d5c198dc5849ce40d55d6a88fcac398327d84d6aa25e0b91e89757b727e6dea -> index:almalinux-secure-boot-ca
+12/12 third-party fingerprints equal a certificate we obtained independently
+Epic-counted keys not in the third-party list: none

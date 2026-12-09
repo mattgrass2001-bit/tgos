@@ -1,0 +1,12 @@
+# re-run of review/top/s2_noncert_authority.py /mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569 against the current tree (2026-12-03T22:46:41Z)
+--- B1 honest log, kernel authorised only by a db SHA-256 entry: verdict=not_met failing=['SB-2', 'K-1'] unverified=['K-5']
+    TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=fail SB-3=pass K-1=fail K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=pass
+    authorities: [('db', True, 1572), ('SbatLevel', False, 47), ('MokListRT', True, 1135), ('db', False, 48)]
+    SB-2: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); db: image hash 48772e44fa97e851…
+--- B1-control kernel signed by unknown db certificate: verdict=not_met failing=['SB-2', 'K-1'] unverified=['K-5']
+    TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=fail SB-3=pass K-1=fail K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=pass
+--- B2 honest log, shim in insecure mode (MokSBState=1): verdict=not_met failing=['MB-2', 'SB-2', 'K-1'] unverified=['K-5']
+    TPM-1=pass MB-1=pass MB-2=fail SB-1=pass SB-2=fail SB-3=pass K-1=fail K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=pass
+    authorities: [('db', True), ('MokSBState', False), ('SbatLevel', False)] mok digests: ['MokList', 'MokListX']
+B3 bare-DER 'Shim' authority -> is_certificate: True subject: 'CN=Some Distro Secure Boot CA' binding: bound
+# exit code: 0

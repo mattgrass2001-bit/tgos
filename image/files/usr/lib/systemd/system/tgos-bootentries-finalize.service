@@ -1,0 +1,31 @@
+[Unit]
+Description=TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# bootc/rpm-ostree updates are *staged*: the new deployment's BLS entry is only written at shutdown, by the
+# ExecStop= of ostree-finalize-staged.service (ostree backend) or bootc-finalize-staged.service (composefs backend).
+# This unit does nothing at start; its ExecStop= rewrites the General entries so they point at the deployments
+# the NEXT boot will offer (new default first, previous one as rollback).
+#
+# Ordering: systemd stops units in the REVERSE of their start order ("when two units with an ordering dependency
+# between them are shut down, the inverse of the start-up order is applied", systemd.unit(5)). Declaring Before= on
+# the two finalize units therefore makes this unit STOP AFTER them, i.e. our ExecStop= runs once their finalization
+# (new BLS entries + loader symlink swap) is complete - even though they are started later, on demand, by
+# ostree-finalize-staged.path: at shutdown all of them get their stop jobs in the same transaction (all conflict
+# with final.target), so the ordering applies. RequiresMountsFor= keeps /boot and /sysroot mounted until we are
+# done. The remaining dependencies mirror ostree-finalize-staged.service so the unit is active for the whole
+# session and is stopped (not just killed) when final.target is reached.
+# Static unit: pulled in by /usr/lib/systemd/system/multi-user.target.wants/ (part of the immutable image).
+DefaultDependencies=no
+ConditionPathExists=/run/ostree-booted
+RequiresMountsFor=/sysroot /boot
+After=local-fs.target systemd-journal-flush.service
+Before=ostree-finalize-staged.service bootc-finalize-staged.service
+Before=basic.target final.target
+Conflicts=final.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true
+ExecStop=/usr/bin/tgos bootentries regenerate --quiet
+TimeoutStopSec=2min

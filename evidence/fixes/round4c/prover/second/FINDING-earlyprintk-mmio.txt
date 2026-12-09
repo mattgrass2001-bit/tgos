@@ -1,0 +1,38 @@
+PROVER round 4c, second proof - NEW finding (stumbled on while verifying RESIDUAL 1 / COVER log console).
+Severity: MEDIUM false-pass (same primitive and class as the engineer's RESIDUAL 1, which was rated MEDIUM). OPEN.
+
+WHAT: K-6's earlyprintk branch of _log_console_mmio (src/tgos/policy/cmdline.py) is
+    if key == "earlyprintk": return any(e.startswith("mmio") for e in v.split(","))
+i.e. it comma-splits the value and checks the FIRST element startswith "mmio". But the TGOS kernel's
+setup_early_printk() (vmlinux 0x8490efa0; second/kdis.py, second/earlyprintk_scan.txt) scans for the literal
+"mmio32" at EVERY byte offset of the value (loop: 8490effd cmpb $0,(%rbx) / 8490f007 strncmp(rbx,"mmio32",6) /
+... / 8490f065 early_ioremap / 8490f2a5 inc %rbx / 8490f2a8 jmp 8490effd), then skips an optional ',' and needs
+"0x" to follow, then early_ioremap()s the address. So "mmio32" EMBEDDED in the value (not the first comma
+element) still maps a physical address as a writable log console, but K-6 misses it.
+
+EFFECT: met_on_virtual_tpm with K-6 PASS on the genuine protected (sealed) line - the same early_ioremap()+writeb()
+/dev/kmsg -> kernel-memory write primitive, bypassing lockdown=integrity (K-3 still PASS), that the engineer gated
+RESIDUAL 1 for. Verified through the REAL Verifier (second/log_console_forms.txt) AND the kernel machine code
+(second/kdis.py port kernel_maps(); 5 of 26 forms: K-6 and the kernel disagree):
+    earlyprintk=xmmio32,0x10000000            kernel maps 0x10000000   met_on_virtual_tpm  K-6=pass  <-- MISS
+    earlyprintk=.mmio32,0x10000000,nocfg,keep kernel maps 0x10000000   met_on_virtual_tpm  K-6=pass  <-- MISS
+    earlyprintk=keepmmio32,0x10000000         kernel maps 0x10000000   met_on_virtual_tpm  K-6=pass  <-- MISS (keep: persists)
+    earlyprintk=x=mmio320x10000000            kernel maps 0x10000000   met_on_virtual_tpm  K-6=pass  <-- MISS
+    earlyprintk=keep:mmio320x10000000         kernel maps 0x10000000   met_on_virtual_tpm  K-6=pass  <-- MISS
+    (earlyprintk=mmio32,0x... and all earlycon=/console= mmio and bare-0x forms are correctly not_met.)
+
+SCOPE: earlyprintk= only. earlycon=/console= use setup_earlycon()->uart_parse_earlycon(), which require the UART
+name as a prefix from the START (table match) and read the iotype at a fixed field, so there is no sliding gap
+there - the engineer's els[1] approach (RESIDUAL 1) is correct for earlycon/console. pre-r4c had NO log-console
+rule, so this is an INCOMPLETE new round-4c rule, not a regression (nothing that was caught before is now missed).
+
+SUGGESTED FIX (code; I cannot edit src): make the earlyprintk branch mirror setup_early_printk - fail closed if
+"mmio" appears anywhere in the value, e.g.
+    if key == "earlyprintk": return "mmio" in v
+(earlyprintk=...mmio... is a kernel-developer debug form no honest gaming config uses; p2_honest_words = 0 false
+fails, and console=ttyS0,115200n8 / console=uart8250,io,0x3f8 / earlyprintk=serial,0x3f8 do not contain "mmio").
+Add a test for the embedded spelling (earlyprintk=xmmio32,0x<addr>).
+
+STOP RULE: met_on_virtual_tpm obtainable with one measured word that provides a lockdown-integrity-bypass write
+primitive. The engineer rated the identical primitive (RESIDUAL 1) MEDIUM; applied to an OPEN finding the lead's
+stop rule reads this as critical (met_on_virtual_tpm + protection weakened by one word). Flagged for the lead.

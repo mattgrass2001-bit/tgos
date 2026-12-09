@@ -1,0 +1,4 @@
+# full unit suite, 2026-12-04T00:11:17Z; hashes: src/tgos/policy/measured.py=4a9c331d3e5c src/tgos/policy/checks.py=8f19607b1d91 src/tgos/policy/cmdline.py=49814c1e3ac7 src/tgos/eventlog/ima.py=1dc7fe58eaf9 src/tgos/eventlog/__init__.py=0b74258a19a8 src/tgos/eventlog/tcg.py=c326571ab67e src/tgos/eventlog/uefi.py=08bb02870afb tools/refvalues.py=004b55611fba data/reference/grub-allowlist.json=3afee6629a5a tests/test_bootpath_anchor.py=f08d54f09c75 tests/test_ima_seal.py=8832a27e26a4 
+....................................................s................... [ 96%]
+....................                                                     [100%]
+595 passed, 1 skipped in 22.92s

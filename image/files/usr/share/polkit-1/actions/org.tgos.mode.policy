@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- TGOS boot-mode switching (D-003): pkexec /usr/libexec/tgos/tgos-mode ACTION (the helper accepts only status, protected, general and the reboot/json flags). -->
+<policyconfig>
+  <vendor>TGOS</vendor>
+  <action id="org.tgos.mode.switch">
+    <description>Choose the boot mode (Protected Gaming Mode or General developer mode)</description>
+    <message>Authentication is required to change the mode this computer starts in</message>
+    <icon_name>security-high</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/tgos/tgos-mode</annotate>
+  </action>
+</policyconfig>

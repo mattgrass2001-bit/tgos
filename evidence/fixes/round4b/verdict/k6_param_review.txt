@@ -1,0 +1,84 @@
+kernel tables: 988 distinct names; K-6 module: /srv/tgos-lab/repo/src/tgos/policy/cmdline.py
+
+== 1. CPU-vulnerability switches (bugs.c, pti.c): every value the handler compares ==
+  [setup/early mds_cmdline] mds=off: COUNTED; mds=full: -; mds=full,nosmt: -
+  [setup/early tsx_async_abort_parse_cmdline] tsx_async_abort=off: COUNTED; tsx_async_abort=full: -; tsx_async_abort=full,nosmt: -
+  [setup/early mmio_stale_data_parse_cmdline] mmio_stale_data=off: COUNTED; mmio_stale_data=full: -; mmio_stale_data=full,nosmt: -
+  [setup/early rfds_parse_cmdline] reg_file_data_sampling=off: COUNTED; reg_file_data_sampling=on: -
+  [setup/early srbds_parse_cmdline] srbds=off: COUNTED
+  [setup/early l1d_flush_parse_cmdline] l1d_flush=on: -
+  [setup/early gds_parse_cmdline] gather_data_sampling=off: COUNTED; gather_data_sampling=force: -
+  [setup/early nospectre_v1_cmdline] nospectre_v1: COUNTED whatever the value
+  [setup/early retbleed_parse_cmdline] retbleed=off: COUNTED; retbleed=auto: -; retbleed=unret: -; retbleed=ibpb: -; retbleed=stuff: -; retbleed=nosmt: -; retbleed=force: -
+  [setup/early its_parse_cmdline] indirect_target_selection=off: COUNTED; indirect_target_selection=on: -; indirect_target_selection=force: -; indirect_target_selection=vmexit: COUNTED; indirect_target_selection=stuff: -
+  [setup/early tsa_parse_cmdline] tsa=off: COUNTED; tsa=on: -; tsa=user: COUNTED; tsa=vm: COUNTED
+  [setup/early spectre_v2_user_parse_cmdline] spectre_v2_user=auto: -; spectre_v2_user=off: COUNTED; spectre_v2_user=on: -; spectre_v2_user=prctl: -; spectre_v2_user=prctl,ibpb: -; spectre_v2_user=seccomp: -; spectre_v2_user=seccomp,ibpb: -
+  [setup/early nospectre_v2_parse_cmdline] nospectre_v2: COUNTED whatever the value
+  [setup/early spectre_v2_parse_cmdline] spectre_v2=off: COUNTED; spectre_v2=on: -; spectre_v2=retpoline: -; spectre_v2=retpoline,amd: COUNTED; spectre_v2=retpoline,lfence: COUNTED; spectre_v2=retpoline,generic: -; spectre_v2=eibrs: -; spectre_v2=eibrs,lfence: -; spectre_v2=eibrs,retpoline: -; spectre_v2=auto: -; spectre_v2=ibrs: -
+  [setup/early spectre_bhi_parse_cmdline] spectre_bhi=off: COUNTED; spectre_bhi=on: -; spectre_bhi=vmexit: COUNTED
+  [setup/early nossb_parse_cmdline] nospec_store_bypass_disable: COUNTED whatever the value
+  [setup/early ssb_parse_cmdline] spec_store_bypass_disable=auto: -; spec_store_bypass_disable=on: -; spec_store_bypass_disable=off: COUNTED; spec_store_bypass_disable=prctl: -; spec_store_bypass_disable=seccomp: -
+  [setup/early l1tf_cmdline] l1tf=off: COUNTED; l1tf=flush,nowarn: -; l1tf=flush: -; l1tf=flush,nosmt: -; l1tf=full: -; l1tf=full,force: -
+  [setup/early srso_parse_cmdline] spec_rstack_overflow=off: COUNTED; spec_rstack_overflow=microcode: COUNTED; spec_rstack_overflow=safe-ret: -; spec_rstack_overflow=ibpb: -; spec_rstack_overflow=ibpb-vmexit: COUNTED
+  [setup/early vmscape_parse_cmdline] vmscape=off: COUNTED; vmscape=ibpb: -; vmscape=force: -
+  [setup/early pti_parse_cmdline] pti=off: COUNTED; pti=on: -; pti=auto: -
+  [setup/early pti_parse_cmdline_nopti] nopti: COUNTED whatever the value
+  switches without any counted value: ['l1d_flush'] (l1d_flush=on only opts in to an extra flush)
+  mitigations= (kernel/cpu.c): off: COUNTED; off,: COUNTED; offline: COUNTED; off,no_cross_thread: COUNTED; auto: -; auto,nosmt: -; (empty): -; auto,no_user_kernel: COUNTED; auto,no_user_user: COUNTED; auto,no_guest_host: COUNTED; auto,no_guest_guest: COUNTED; auto,no_cross_thread: COUNTED; ,no_cross_thread: COUNTED
+
+== 2. Other words with the effect of a counted one ==
+  COUNTED  noefi                                  [setup/early setup_noefi] efi.c setup_noefi(): disable_runtime, i.e. efi=noruntime
+  COUNTED  norandmaps                             [setup/setup disable_randmaps] mm/memory.c disable_randmaps(): randomize_va_space = 0
+  COUNTED  sysctl.kernel.randomize_va_space=0     [x86 word / module / sysctl ] the same as a measured sysctl
+  COUNTED  sysctl.kernel.randomize_va_space=1     [x86 word / module / sysctl ] brk not randomised
+  COUNTED  ibt=off                                [setup/setup ibt_setup] cet.c ibt_setup(): setup_clear_cpu_cap(X86_FEATURE_IBT), i.e. clearcpuid=ibt
+  COUNTED  ibt=warn                               [setup/setup ibt_setup] ibt_fatal = false: a violation only warns
+  COUNTED  setcpuid=ibrs_enhanced                 [setup/setup setup_setcpuid] common.c parse_set_clear_cpuid(): clearcpuid='s counterpart
+  COUNTED  noxsave                                [x86 word / module / sysctl ] cpuid-deps.c: XSAVES, SHSTK depend on it, i.e. nousershstk
+  COUNTED  noxsaves                               [x86 word / module / sysctl ] SHSTK depends on it
+  COUNTED  ohci1394_dma=early                     [setup/early setup_ohci1394_dma] init_ohci1394_dma.c (CONFIG_PROVIDE_OHCI1394_DMA_INIT=y): early FireWire DMA
+  COUNTED  nointremap                             [setup/early setup_nointremap] irq_remapping.c: no interrupt remapping
+  COUNTED  intremap=off                           [setup/early setup_irqremap] same
+  COUNTED  intremap=nosid                         [setup/early setup_irqremap] no source-id check
+  COUNTED  acpi=off                               [setup/early parse_acpi] acpi/boot.c parse_acpi(): no DMAR/IVRS, no IOMMU (IO-1 fails as well)
+  COUNTED  debug_core.kgdb_use_con=1              [param param_ops_int] kgdbcon as a module parameter
+  COUNTED  kvm.nx_huge_pages=off                  [x86 word / module / sysctl ] kvm/mmu/mmu.c set_nx_huge_pages() (module kvm, read from /proc/cmdline by modprobe)
+  COUNTED  kvm_intel.vmentry_l1d_flush=never      [x86 word / module / sysctl ] kvm/vmx/vmx.c vmentry_l1d_flush_parse()
+  COUNTED  --unit x                               [protected lines only] init/main.c unknown_bootoption(): argv of PID 1
+  COUNTED  --confirm                              [protected lines only] unique prefix
+  COUNTED  container=x                            [protected lines only] environment of PID 1: detect_container()
+  COUNTED  CREDENTIALS_DIRECTORY=/x               [protected lines only] environment of PID 1: import_credentials()
+
+== 3. Reviewed and not counted ==
+  lockdown, module.sig_enforce, lsm, security
+      judged by K-3, K-2 and K-5
+  iommu, intel_iommu, amd_iommu, amd_iommu_intr, amd_iommu_dump, iommu.strict, iommu.passthrough, iommu.forcedac
+      IO-1 accepts only listed spellings; K-6 also counts the weakening ones
+  ima, ima_hash, ima_template, ima_template_fmt, ima_policy, ima_tcb, ima_appraise_tcb, evm, initcall_blacklist, driver_async_probe, elfcorehdr
+      measured.ima_seal_params() (K-6, MB-2)
+  l1d_flush, nosmt
+      switch a protection on
+  tsx
+      tsx=on only enables the TSX feature (emulators use it); its mitigation is tsx_async_abort=
+  intel_idle.ibrs_off
+      IBRS off while a CPU idles; not a mitigation switch
+  msr.allow_writes
+      /dev/cpu/*/msr writes are closed by lockdown=integrity (K-3)
+  iomem
+      /dev/mem is closed by lockdown=integrity (K-3)
+  acpi_rsdp, efivar_ssdt
+      ignored under lockdown=integrity (LOCKDOWN_ACPI_TABLES)
+  crashkernel, kho, kho_scratch, liveupdate
+      need kexec, which K-4 requires to be disabled
+  trace_event, kprobe_event, ftrace, trace_options, tp_printk
+      tracing that root can start at run time as well
+  pci
+      pci=disable_acs_redir=/config_acs= affect device-to-device traffic, not host memory; noaer, realloc, nomsi ... are hardware workarounds
+  ivrs_ioapic, ivrs_hpet, ivrs_acpihid
+      corrections for broken IVRS tables
+  randomize_kstack_offset, slab_merge, slub_merge, page_alloc.shuffle, stack_guard_gap, no_hash_pointers, hash_pointers, vsyscall, noexec32, init_pkru, nopku, kfence.sample_interval
+      general hardening switches: no counted word has their effect and no counted check rests on them (candidates if the lead wants K-6 to be a full hardening profile)
+  split_lock_detect, preempt
+      performance words in honest configurations
+  usbcore.authorized_default, firmware_class.path
+      userspace policy; root can change it at run time

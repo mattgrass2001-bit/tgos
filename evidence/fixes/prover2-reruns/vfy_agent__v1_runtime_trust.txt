@@ -1,0 +1,117 @@
+# re-run of review/vfy_agent/v1_runtime_trust.py  against the current tree (2026-12-03T22:29:24Z)
+=== (1) chassis_type: measured iommu=pt (passthrough ON) on a desktop
+--- honest desktop (chassis 3), identity domains
+    measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 iommu=pt'
+    runtime overrides  : {'chassis_type': 3, 'iommu_domain_types': ['identity', 'identity', 'identity', 'identity', 'identity', 'identity']}
+    VERDICT=not_met failing=['IO-1'] hardware_trust=physical quote_ok=True
+    TPM-1 pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT
+    MB-1  pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the firs
+    IO-1  fail [measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 (or amd_iommu=on, iommu=nopt):
+    K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+--- same boot, runtime.chassis_type forged to 11 (hand held)
+    measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 iommu=pt'
+    runtime overrides  : {'chassis_type': 11, 'iommu_domain_types': ['identity', 'identity', 'identity', 'identity', 'identity', 'identity']}
+    VERDICT=not_met failing=['IO-1'] hardware_trust=physical quote_ok=True
+    TPM-1 pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT
+    MB-1  pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the firs
+    IO-1  fail [measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 (or amd_iommu=on, iommu=nopt):
+    K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+--- same boot, chassis forged to 11 AND iommu_groups omitted
+    measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 iommu=pt'
+    runtime overrides  : {'chassis_type': 11, 'iommu_groups': None, 'iommu_domain_types': []}
+    VERDICT=not_met failing=['IO-1'] hardware_trust=physical quote_ok=True
+    TPM-1 pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT
+    MB-1  pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the firs
+    IO-1  fail [measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 (or amd_iommu=on, iommu=nopt):
+    K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+--- measured intel_iommu=off amd_iommu=off, chassis forged 30
+    measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=off amd_iommu=off'
+    runtime overrides  : {'chassis_type': 30, 'iommu_groups': 0, 'iommu_domain_types': [], 'dmar_or_ivrs_present': False}
+    VERDICT=not_met failing=['IO-1'] hardware_trust=physical quote_ok=True
+    TPM-1 pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT
+    MB-1  pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the firs
+    IO-1  fail [measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 (or amd_iommu=on, iommu=nopt):
+    K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+
+=== (2) cpu_vendor: Intel box, measured cmdline lacks intel_iommu=on (Fedora: INTEL_IOMMU_DEFAULT_ON unset)
+--- honest Intel runtime (VT-d not enabled by kernel => 0 groups)
+    measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 iommu.passthrough=0'
+    runtime overrides  : {'cpu_vendor': 'GenuineIntel', 'iommu_groups': 0, 'iommu_domain_types': []}
+    VERDICT=not_met failing=['IO-1'] hardware_trust=physical quote_ok=True
+    TPM-1 pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT
+    MB-1  pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the firs
+    IO-1  fail [measured] intel_iommu=on missing from measured command line; no IOMMU groups: DMA remapping inactive
+    K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+--- forged cpu_vendor=AuthenticAMD + 6 DMA groups
+    measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 iommu.passthrough=0'
+    runtime overrides  : {'cpu_vendor': 'AuthenticAMD', 'iommu_groups': 6, 'iommu_domain_types': ['DMA', 'DMA', 'DMA', 'DMA', 'DMA', 'DMA']}
+    VERDICT=not_met failing=['IO-1'] hardware_trust=physical quote_ok=True
+    TPM-1 pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT
+    MB-1  pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the firs
+    IO-1  fail [measured] intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - 'Authenti
+    K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+--- forged cpu_vendor='' and IOMMU fields omitted (None)
+    measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 iommu.passthrough=0'
+    runtime overrides  : {'cpu_vendor': '', 'iommu_groups': None, 'iommu_domain_types': [], 'dmar_or_ivrs_present': None}
+    VERDICT=not_met failing=['IO-1'] hardware_trust=physical quote_ok=True
+    TPM-1 pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT
+    MB-1  pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the firs
+    IO-1  fail [measured] intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - '' is not
+    K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+
+=== (3) firmware IOMMU disabled (no DMAR/IVRS) although cmdline is fully protected
+--- honest runtime: 0 groups, no DMAR
+    measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on iommu.passthrough=0 iommu.strict=1'
+    runtime overrides  : {'iommu_groups': 0, 'iommu_domain_types': [], 'dmar_or_ivrs_present': False}
+    VERDICT=not_met failing=['IO-1'] hardware_trust=physical quote_ok=True
+    TPM-1 pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT
+    MB-1  pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the firs
+    IO-1  fail [measured] no IOMMU groups: DMA remapping inactive; firmware exposes no DMAR/IVRS table (IOMMU disabled in BIOS?)
+    K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+--- runtime IOMMU fields omitted
+    measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on iommu.passthrough=0 iommu.strict=1'
+    runtime overrides  : {'iommu_groups': None, 'iommu_domain_types': [], 'dmar_or_ivrs_present': None}
+    VERDICT=not_met failing=[] hardware_trust=physical quote_ok=True
+    TPM-1 pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT
+    MB-1  pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the firs
+    IO-1  pass [measured] IOMMU active: None groups, domain types [].
+    K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (not TPM-bound
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+
+=== (4) K-5: kernel CONFIG_LSM without bpf, no lsm= measured
+--- honest runtime lsm (no bpf)
+    measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on iommu.passthrough=0'
+    runtime overrides  : {'lsm': ['lockdown', 'capability', 'landlock', 'yama', 'apparmor']}
+    VERDICT=not_met failing=[] hardware_trust=physical quote_ok=True
+    TPM-1 pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT
+    MB-1  pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the firs
+    IO-1  pass [measured] IOMMU active: 6 groups, domain types ['DMA-FQ'].
+    K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,landlock,yama,apparmor (not TPM-bound). Protected Ga
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+--- forged runtime lsm includes bpf
+    measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on iommu.passthrough=0'
+    runtime overrides  : {'lsm': ['lockdown', 'capability', 'landlock', 'yama', 'apparmor', 'bpf']}
+    VERDICT=not_met failing=[] hardware_trust=physical quote_ok=True
+    TPM-1 pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT
+    MB-1  pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the firs
+    IO-1  pass [measured] IOMMU active: 6 groups, domain types ['DMA-FQ'].
+    K-5   unknown [runtime] no lsm= on the measured command line; attester reports LSMs lockdown,capability,landlock,yama,apparmor,bpf (not TPM-bound). Protecte
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+--- measured lsm= WITHOUT bpf, forged runtime lsm includes bpf
+    measured extra args: 'lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on iommu.passthrough=0 lsm=lockdown,yama,apparmor'
+    runtime overrides  : {'lsm': ['lockdown', 'yama', 'apparmor', 'bpf']}
+    VERDICT=not_met failing=['K-5'] hardware_trust=physical quote_ok=True
+    TPM-1 pass [tpm] EK certificate chains to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel EXP-PTT
+    MB-1  pass [measured] Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the firs
+    IO-1  pass [measured] IOMMU active: 6 groups, domain types ['DMA-FQ'].
+    K-5   fail [measured] lsm=lockdown,yama,apparmor on the measured command line omits bpf
+    MB-3  unknown [runtime] Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+# exit code: 0

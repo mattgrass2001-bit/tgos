@@ -1,0 +1,24 @@
+== Fri Dec  4 04:45:01 AM UTC 2026
+== localhost/tgos:dev2: bootloader payload, automatic ESP update, downgrade handling, mokutil options
+bootupd-0.3.2-1.fc45.x86_64
+grub2-efi-x64-2.12-83.fc45.x86_64
+shim-x64-16.1-7.x86_64
+mokutil-0.7.2-7.fc45.x86_64
+bootloader-update.service: enabled
+ExecStart=/usr/bin/bootupctl update
+ExecStart=/usr/bin/bootupctl migrate-static-grub-config
+bootupd payload metadata: {"timestamp":"2026-11-25T02:10:04.527285991Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+bootupctl strings about downgrades:
+Ignoring downgrade
+would-downgrade
+mokutil options mentioning policy/ignore-db:
+  --ignore-db				Ignore DB for validation
+  --set-sbat-policy <latest/automatic>	Apply Latest or Automatic SBAT revocations
+  --set-ssp-policy <latest/automatic/delete>
+					Apply Latest, Automatic, or delete SkuSiPolicy
+kargs.d:
+10-tgos-protected.toml
+== localhost/tgos-nvidia:dev: negativo17 nvidia-boot-update (kernel arguments it removes; skipped on ostree)
+nvidia-kmod-common-620.73.04-1.fc45.noarch
+57:CMDLINE_ARGS_ALWAYS_REMOVE="nomodeset gfxpayload=vga=normal nouveau.modeset=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 modprobe.blacklist=nouveau initcall_blacklist=simpledrm_platform_driver_init"
+76:  if [ ! -f /run/ostree-booted ]; then

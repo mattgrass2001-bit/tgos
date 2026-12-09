@@ -1,0 +1,77 @@
+# round-3 re-run of vfy_verifier/v1_io1.py against the current tree (2026-12-03T23:47:26Z)
+# policy: cc726a0d3bc2  src/tgos/policy/checks.py 49814c1e3ac7  src/tgos/policy/cmdline.py 2fa2686e3062  src/tgos/policy/measured.py 31a781e1ebf0  src/tgos/verifier/service.py 
+
+--- A  honest protected boot (control)
+   runtime overrides: {}
+   measured cmdline : =1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected
+   VERDICT=not_met failing=[] unverified=['K-5'] hardware_trust=physical quote.ok=True
+   TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=pass
+   IO-1: status=pass basis=measured+attester-reported evidence={'handheld': False, 'amd_apu_igpu_exempt': [], 'firmware_dma_protection_disabled': False, 'hardware_state_basis': 'attester-reported'} detail=Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Prot
+   K-6 (not an EAC check): pass None of the known weakening parameters are present.
+
+--- B0 measured intel_iommu=off iommu=pt, honest desktop runtime (control)
+   runtime overrides: {'iommu_groups': 0, 'iommu_domain_types': []}
+   measured cmdline : ig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=off amd_iommu=force_isolation iommu=pt iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected
+   VERDICT=not_met failing=['IO-1'] unverified=['K-5'] hardware_trust=physical quote.ok=True
+   TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=fail
+   IO-1: status=fail basis=measured evidence={'handheld': False, 'amd_apu_igpu_exempt': [], 'firmware_dma_protection_disabled': False, 'hardware_state_basis': 'attester-reported'} detail=[measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case): intel_iommu=off, iommu=pt (the kernel matche
+   K-6 (not an EAC check): fail intel_iommu=off: element 'off' disables Intel VT-d; iommu=pt: the IOMMU default domain is passthrough (identity) - devic
+
+--- B  same boot, agent claims chassis_type=0x0B
+   runtime overrides: {'chassis_type': 11, 'iommu_groups': 0, 'iommu_domain_types': []}
+   measured cmdline : ig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=off amd_iommu=force_isolation iommu=pt iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected
+   VERDICT=not_met failing=['IO-1'] unverified=['K-5'] hardware_trust=physical quote.ok=True
+   TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=fail
+   IO-1: status=fail basis=measured evidence={'handheld': False, 'amd_apu_igpu_exempt': [], 'firmware_dma_protection_disabled': False, 'hardware_state_basis': 'attester-reported'} detail=[measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case): intel_iommu=off, iommu=pt (the kernel matche
+   K-6 (not an EAC check): fail intel_iommu=off: element 'off' disables Intel VT-d; iommu=pt: the IOMMU default domain is passthrough (identity) - devic
+
+--- C0 no intel_iommu=on, honest runtime (GenuineIntel, no groups) (control)
+   runtime overrides: {'iommu_groups': 0, 'iommu_domain_types': []}
+   measured cmdline : ule.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected
+   VERDICT=not_met failing=['IO-1'] unverified=['K-5'] hardware_trust=physical quote.ok=True
+   TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=fail
+   IO-1: status=fail basis=measured evidence={'handheld': False, 'amd_apu_igpu_exempt': [], 'firmware_dma_protection_disabled': False, 'hardware_state_basis': 'attester-reported'} detail=[measured] intel_iommu=on missing from measured command line; [attester-reported, not TPM-bound] no IOMMU groups: DMA remapping inactive.
+   K-6 (not an EAC check): pass None of the known weakening parameters are present.
+
+--- C1 no intel_iommu=on, honest vendor but agent claims 6 DMA groups (control: vendor check catches it)
+   runtime overrides: {}
+   measured cmdline : ule.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected
+   VERDICT=not_met failing=['IO-1'] unverified=['K-5'] hardware_trust=physical quote.ok=True
+   TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=fail
+   IO-1: status=fail basis=measured evidence={'handheld': False, 'amd_apu_igpu_exempt': [], 'firmware_dma_protection_disabled': False, 'hardware_state_basis': 'attester-reported'} detail=[measured] intel_iommu=on missing from measured command line.
+   K-6 (not an EAC check): pass None of the known weakening parameters are present.
+
+--- C  no intel_iommu=on, agent omits cpu_vendor and claims 6 DMA groups
+   runtime overrides: {'cpu_vendor': ''}
+   measured cmdline : ule.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected
+   VERDICT=not_met failing=['IO-1'] unverified=['K-5'] hardware_trust=physical quote.ok=True
+   TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=fail
+   IO-1: status=fail basis=measured evidence={'handheld': False, 'amd_apu_igpu_exempt': [], 'firmware_dma_protection_disabled': False, 'hardware_state_basis': 'attester-reported'} detail=[measured] intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - '' is not TPM-bound).
+   K-6 (not an EAC check): pass None of the known weakening parameters are present.
+
+--- C2 no intel_iommu=on, agent claims cpu_vendor=AuthenticAMD
+   runtime overrides: {'cpu_vendor': 'AuthenticAMD'}
+   measured cmdline : ule.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected
+   VERDICT=not_met failing=['IO-1'] unverified=['K-5'] hardware_trust=physical quote.ok=True
+   TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=fail
+   IO-1: status=fail basis=measured evidence={'handheld': False, 'amd_apu_igpu_exempt': [], 'firmware_dma_protection_disabled': False, 'hardware_state_basis': 'attester-reported'} detail=[measured] intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - 'AuthenticAMD' is not TPM-bound).
+   K-6 (not an EAC check): pass None of the known weakening parameters are present.
+
+--- D0 PCR7 'DMA Protection Disabled', honest runtime (no DMAR, no groups) (control)
+   runtime overrides: {'iommu_groups': 0, 'iommu_domain_types': [], 'dmar_or_ivrs_present': False}
+   measured cmdline : =1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected
+   VERDICT=not_met failing=['IO-1'] unverified=['K-5'] hardware_trust=physical quote.ok=True
+   TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=fail
+   IO-1: status=fail basis=measured evidence={'handheld': False, 'amd_apu_igpu_exempt': [], 'firmware_dma_protection_disabled': True, 'hardware_state_basis': 'attester-reported'} detail=[measured] the firmware measured 'DMA Protection Disabled' into PCR 7 (#9): VT-d/AMD-Vi or its DMA protection is disabled or lowered in firmware on this boot; [attester-reported, not TPM-bound] no IOM
+   K-6 (not an EAC check): pass None of the known weakening parameters are present.
+
+--- D  PCR7 'DMA Protection Disabled', agent claims DMAR + 6 DMA groups
+   runtime overrides: {}
+   measured cmdline : =1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma tgos.mode=protected
+   VERDICT=not_met failing=['IO-1'] unverified=['K-5'] hardware_trust=physical quote.ok=True
+   TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=unknown IO-1=fail
+   IO-1: status=fail basis=measured evidence={'handheld': False, 'amd_apu_igpu_exempt': [], 'firmware_dma_protection_disabled': True, 'hardware_state_basis': 'attester-reported'} detail=[measured] the firmware measured 'DMA Protection Disabled' into PCR 7 (#9): VT-d/AMD-Vi or its DMA protection is disabled or lowered in firmware on this boot.
+   K-6 (not an EAC check): pass None of the known weakening parameters are present.
+
+source grep for 'DMA Protection' in src/tgos: ['/mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/src/tgos/policy/checks.py', '/mnt/c/Users/user/AppData/Roaming/Claude/scratch-workspaces/a04c04b0-108a-4edf-9fb0-fbfb817b1c47/9c46e2ad-186c-4051-a3df-c72911d63ff9/scratch-2026-12-01-ca6569/src/tgos/policy/measured.py']
+# exit code: 0

@@ -1,0 +1,25 @@
+# Skeptic (diff4b-system), S4B-1: candidate 'fix-bound' against the current tree (cmdline.py 1bc2448f9870, checks.py b518486be169). Tested in a private copy only;
+# the repository was not changed. Results: fix_unit_suites.txt, other_paths.txt, live_nearcap.txt, fix_differential.txt, shape_sweep.txt.
+--- a/src/tgos/policy/cmdline.py
++++ b/src/tgos/policy/cmdline.py
+@@ -30,6 +30,7 @@
+ KSPACE = frozenset(" \t\n\v\f\r\xa0")        # lib/ctype.c: the _S class (0x09-0x0d, 0x20, 0xa0)
+ BOOT_IMAGE = "BOOT_IMAGE="                    # GRUB's prefix (grub-core/loader/i386/linux.c LINUX_IMAGE)
+ X86_COMMAND_LINE_SIZE = 2048                  # arch/x86/include/asm/setup.h; the boot protocol allows 2047 + NUL
++ANALYSED_LINE_LIMIT = 8 * X86_COMMAND_LINE_SIZE   # review S4B-1: what a line longer than the kernel keeps is judged on
+ LOCKDOWN_RANK = {"integrity": 1, "confidentiality": 2}
+ 
+ 
+@@ -302,8 +303,11 @@
+     view = text if (not strip_image or text.startswith(BOOT_IMAGE)) else BOOT_IMAGE + text
+     if len(view) > X86_COMMAND_LINE_SIZE - 1:
+         malformed.append(f"{len(view)} bytes with BOOT_IMAGE=: the kernel keeps only {X86_COMMAND_LINE_SIZE - 1}")
++    whole = data
++    if len(view) > ANALYSED_LINE_LIMIT:                # review S4B-1: attester data of any length, malformed already (above)
++        view, data = view[:ANALYSED_LINE_LIMIT], data[:ANALYSED_LINE_LIMIT]
+     tokens, rest = parse_args(view)
+-    out = KernelCmdline(raw=data.decode("utf-8", "replace"), data=data, malformed=malformed)
++    out = KernelCmdline(raw=whole.decode("utf-8", "replace"), data=data, malformed=malformed)
+     if strip_image and tokens and tokens[0][0] == "BOOT_IMAGE":
+         out.image = tokens.pop(0)[1] or ""
+     out.words = list(tokens)

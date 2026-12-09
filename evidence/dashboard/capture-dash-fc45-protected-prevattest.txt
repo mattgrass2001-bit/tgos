@@ -1,0 +1,14 @@
+# tgos status --json capture: vm=dash-fc45 label=dash-fc45-protected-prevattest host_time=2026-12-02T14:19:32-06:00
+guest_time: 2026-12-02T14:19:33+00:00
+uptime:  14:19:33 up 0 min,  1 user,  load average: 0.49, 0.11, 0.04
+btime: 1796221158
+boot_id: 1144456e-4b58-4ede-bd4f-1ef0315a7ec8
+cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a rootflags=subvol=root lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+lockdown: none [integrity] confidentiality
+tgos: /usr/local/bin/tgos
+tgos status --json exit code: 0 (1 = EAC v2 verdict not met, by design)
+stderr: 
+sha256: 2f9ae55070ecd2dc2ef742f32e8fa10379cb52c2cbf19d416e98fcef8629e63b
+verdict: met failing: []
+checks: TPM-1=pass/runtime MB-1=pass/measured MB-2=pass/measured SB-1=pass/measured SB-2=pass/measured SB-3=pass/measured SB-4=pass/measured K-1=pass/measured K-2=pass/measured K-3=pass/measured K-4=pass/measured K-5=pass/measured IO-1=pass/measured IO-2=pass/measured K-6=pass/measured K-7=pass/runtime K-8=pass/measured K-9=pass/runtime CPU-1=pass/runtime PM-1=pass/measured VIRT-1=warn/runtime
+last_attestation: not_met issued_at 1796241939 mode unknown tpm_trust virtual

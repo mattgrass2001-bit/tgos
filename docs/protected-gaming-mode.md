@@ -1,0 +1,321 @@
+# Protected Gaming Mode
+
+Protected Gaming Mode is the **default** way TGOS starts (decision D-003). It turns on every kernel protection that
+Epic's Easy Anti-Cheat (EAC) Linux v2 asks for, and the TPM measures the parameters that request them. A second boot
+entry, **General (developer) mode**, starts the same signed system without those parameters. Use it for undervolting and
+other hardware-control tools, kexec or kernel debugging. It never meets Epic's requirements.
+
+Players: read §3 (what stops working, and which kernel parameters of your own make the check fail), §4 (switching) and
+§6 (recovery). §1, §2 and §7 explain every parameter and restriction for maintainers. The restrictions were checked
+against the kernel sources in [research/R6](../research/R6-kernel-security.md).
+
+> **Everything was validated on virtual hardware only.** TGOS 0.1.5 in Protected Gaming Mode gets `met_on_virtual_tpm`,
+> the best possible result on a virtual TPM, from its local check and from remote attestation (DEVELOPMENT.md E-052, also
+> for a system installed from the unattended lab ISO). A system installed by hand from the delivered ISO gets it from its local check. No physical PC has run TGOS. The check is TGOS's own; Epic decides for
+> itself.
+
+---
+
+## 1. The parameters
+
+The canonical list is [`data/protected-kargs.conf`](../data/protected-kargs.conf); the image ships it as
+`/usr/lib/bootc/kargs.d/10-tgos-protected.toml`. Every parameter is on the kernel command line, so GRUB measures it into
+**PCR 8** (`EV_IPL` `kernel_cmdline:`). A verifier reads it from the TPM-quoted event log, *not* from the running system
+([research/R4 §F5.7](../research/R4-tpm-measured-boot.md)). `@LSM@` is replaced at image-build time with the kernel's
+own `CONFIG_LSM` list, with `lockdown` and `bpf` added if they are missing.
+
+| Parameter | EAC req / TGOS check | What it does | Measured where |
+|---|---|---|---|
+| `lockdown=integrity` | EAC-6 / **K-3** | Raises the lockdown LSM to *integrity*: blocks the kernel-tampering paths in §2. One-way (can only rise). | PCR 8 |
+| `module.sig_enforce=1` | EAC-1 / **K-2** | Rejects unsigned modules and modules signed with an unknown key. Can only be switched on. With Secure Boot on, this kernel does it anyway; the parameter makes it part of the measurement. | PCR 8 |
+| `sysctl.kernel.kexec_load_disabled=1` | EAC-7 / **K-4** | Disables `kexec_load` **and** `kexec_file_load` (and kdump) from before init runs; one-way. Stops booting a different kernel while the PCRs still describe this one. | PCR 8 |
+| `intel_iommu=on` | EAC-5 / **IO-1** | Turns on Intel VT-d (Fedora-config kernels leave it **off** by default, [R6 §F9](../research/R6-kernel-security.md)). No effect on AMD. | PCR 8 |
+| `amd_iommu=force_isolation` | EAC-5 / **IO-1** | Forces per-device isolation on AMD even for devices that report they don't need it. No effect on Intel. | PCR 8 |
+| `iommu.passthrough=0` | EAC-5 / **IO-1** | Makes a **translated** (DMA) domain the default, never identity/passthrough: every device reaches only the memory its driver mapped. | PCR 8 |
+| `iommu.strict=1` | TGOS **IO-2** | Strict IOTLB invalidation; removes the lazy-flush window where a stale DMA mapping lingers. | PCR 8 |
+| `efi=disable_early_pci_dma` | EAC-5 (hardening) | Clears PCI-bridge bus-master bits in the EFI stub, closing the early-boot DMA window before the IOMMU is up. | PCR 8 |
+| `lsm=@LSM@` | EAC-8 / **K-5** | Makes the requested LSM set, including `bpf`, part of the measurement. | PCR 8 |
+| `sysctl.kernel.yama.ptrace_scope=1` | TGOS **K-9** | Restricts `ptrace`/`process_vm_*`/`/proc/pid/mem` attach to descendants, and to processes that named the tracer with `PR_SET_PTRACER`. Scope 2 was tested and breaks Wine (§3.1). | PCR 8 |
+| `sysctl.kernel.kptr_restrict=1` | TGOS **K-9** | Hides kernel pointers in `/proc` (anti-KASLR-leak). | PCR 8 |
+| `sysctl.kernel.dmesg_restrict=1` | TGOS **K-9** | Restricts the kernel log to `CAP_SYSLOG`. | PCR 8 |
+| `sysctl.kernel.unprivileged_bpf_disabled=1` | TGOS **K-9** | Disables unprivileged `bpf()` irrevocably (hardening; no effect on root). | PCR 8 |
+| `sysctl.kernel.perf_event_paranoid=2` | TGOS **K-9** | Restricts unprivileged users to user-space measurements of their own tasks. | PCR 8 |
+| `tgos.mode=protected` | TGOS **PM-1** | Marks the boot entry so verifiers and the dashboard can identify a protected boot. It also starts the enforcement services of §2. | PCR 8 |
+
+The measured command line of an installed 0.1.5 system and the enforcement it produced (lockdown `[integrity]`,
+`kexec_load_disabled=1`, 6 IOMMU groups, all of type `DMA`) are in
+[evidence/M5/0.1.5/iso/tgos-iso-install.txt](../evidence/M5/0.1.5/iso/tgos-iso-install.txt) **[VERIFIED, virtual]**.
+
+### 1.1 Why *integrity*, not *confidentiality*
+
+Lockdown has a stronger *confidentiality* level. TGOS uses **integrity** deliberately: confidentiality withdraws
+`bpf_probe_read_kernel`, which libbpf's `BPF_CORE_READ` depends on, and therefore most eBPF programs, very likely EAC's
+own ([research/R6 §F1.3](../research/R6-kernel-security.md), [research/R1 §2.7](../research/R1-eac-linux-v2.md)). Epic
+specifies integrity; the community tool EacReadyChecker fails confidentiality.
+
+### 1.2 What the verdict counts
+
+`tgos status` ends with one line, "EAC Linux v2 platform requirements", and `MET`, `MET_ON_VIRTUAL_TPM` or `NOT_MET`. It
+counts (decision D-009):
+
+- the 12 checks for Epic's published list: TPM-1, MB-1, MB-2, SB-1 to SB-3, K-1 to K-5, IO-1;
+- **K-6**: no parameter on the measured command line that weakens the system or takes control of the boot (§3.3);
+- **PM-2**, on protected boots only: the runtime enforcement of §2 is in force.
+
+One counted check that fails, or that cannot be decided, makes the verdict `NOT_MET`. The other rows (for example K-7,
+K-9, IO-2) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
+
+---
+
+## 2. What is restricted in protected mode
+
+Checked against the lockdown-integrity reason list ([research/R6 §F1.2](../research/R6-kernel-security.md),
+`enum lockdown_reason`) and the sysctls above.
+
+**Blocked by `lockdown=integrity`:**
+- loading **unsigned / unknown-key kernel modules** (`MODULE_SIGNATURE`; a key you enrolled as a MOK counts as known);
+- `/dev/mem`, `/dev/port` (`DEV_MEM`) and `/dev/efi_test` (`EFI_TEST`);
+- all of **`kexec_load`**, and `kexec_file_load` of unsigned images (`KEXEC`);
+- **hibernation / suspend-to-disk** (`HIBERNATION`); suspend-to-RAM still works;
+- **direct PCI config access** (`PCI_ACCESS`), **`ioperm`/`iopl`** (`IOPORT`);
+- **MSR writes** via `/dev/cpu/*/msr` (`MSR`);
+- ACPI table/RSDP override, device-tree edits, serial reconfig, mmiotrace, unsafe module parameters;
+- `debugfs` attribute changes / ioctl / mmap (`DEBUGFS`);
+- `bpf_probe_write_user` (`BPF_WRITE_USER`); kgdb/kdb writes.
+
+**Blocked by the sysctls:**
+- **`kexec_load_disabled=1`**: `kexec_load` *and* `kexec_file_load`, and the kdump crash kernel (so **no kdump**);
+- **`ptrace_scope=1`**: same-user `ptrace`/`process_vm_readv`/`/proc/pid/mem` attach to anything but a descendant
+  (or a process that allowed it with `PR_SET_PTRACER`);
+- `perf_event_paranoid=2`, `dmesg_restrict=1`, `kptr_restrict=1`, `unprivileged_bpf_disabled=1`.
+
+`tgos-protected-hardening` also sets `dev.tty.ldisc_autoload=0` at boot, so normal users cannot make the kernel load TTY
+line-discipline modules. This value is not on the kernel command line and not measured.
+
+The measured values stay in force after boot. `tgos-protected-sysctl` applies them again after the system's own sysctl files
+(Bazzite would otherwise lower `ptrace_scope` to 0) and writes them to `/run/sysctl.d/99-tgos-protected.conf`. A later
+`systemctl restart systemd-sysctl`, which `ujust reisub` runs, therefore keeps them **[VERIFIED, virtual]**
+([evidence](../evidence/M5/0.1.5/runtime-checks.txt), step b). Your own file in `/etc/sysctl.d` does not win over a measured
+value at boot or at such a restart. Root can still change most of the values later, for example with `sysctl -w`. PM-2 then
+fails and names the value; `sudo systemctl restart tgos-protected-sysctl.service` or a reboot restores it.
+
+**Blocked by the IOMMU domain-type lock** (`tgos-protected-hardening`, [threat-model.md R2](threat-model.md)):
+CAP_SYS_RAWIO is removed from the capability bounding set early in every protected boot, so no process started
+afterwards, root included, can switch an IOMMU group to passthrough (`/sys/kernel/iommu_groups/*/type`). Under lockdown
+most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
+- raw ATA/SCSI commands, so SMART data of SATA disks and `hdparm` settings, and MSR *reads* (`turbostat`). This comes
+  from the kernel source and was not tested;
+- programs installed with a **forced** `cap_sys_rawio` file capability (`getcap` shows `cap_sys_rawio=ep`). They do not
+  start at all, even for root (DEVELOPMENT.md E-040; Fedora's `cyclictest` is one). No program in the TGOS images has
+  it.
+
+**How you see that the enforcement runs.** Check PM-2 of `tgos status` looks at the running system: the lock of this boot
+is active, neither `tgos-protected-hardening` nor `tgos-protected-sysctl` is masked or failed, no process from before the
+lock still holds the capability, and the measured sysctl values are unchanged. The boot splash holds the capability until
+the login screen appears, so run `tgos status` after logging in. A masked unit gives `NOT_MET` **[VERIFIED, virtual]**
+([evidence](../evidence/M5/0.1.5/runtime-checks.txt), step a1). In remote attestation these facts are only what the
+machine reports about itself: they can add a failure, but they never prove that the enforcement is in force.
+
+**Deliberately *not* blocked by integrity:** kprobes, tracefs/uprobes and `bpf_probe_read_kernel` (blocking them needs
+*confidentiality*, which TGOS avoids, §1.1), and most of perf. These kernel-introspection paths stay open to root.
+Closing them while a game runs is the job of the anti-cheat's own eBPF LSM program; a TGOS baseline policy is
+**[PLANNED]** ([research/R6 "Engineering implications" §4](../research/R6-kernel-security.md)). See [threat-model.md
+R5](threat-model.md). Integrity does not block `/proc/kcore` either, but opening it needs CAP_SYS_RAWIO, which the lock
+above takes away. On 0.1.5 root cannot open it in protected mode and can in General mode **[VERIFIED, virtual]**
+([protected](../evidence/M7/proton-tgos-0.1.5/protected.txt), [General](../evidence/M7/proton-tgos-0.1.5/general.txt), E-052).
+
+---
+
+## 3. Practical impact on gamers
+
+| You want to… | In protected mode | Do this instead |
+|---|---|---|
+| **Undervolt / set TDP** (ryzenadj, zenstates, MSR tools) | **Blocked**: lockdown forbids MSR writes and direct hardware access. This is why Bazzite "holds off" lockdown on handhelds ([research/R6 §F1.4](../research/R6-kernel-security.md)). | Use **General mode** for tuning; play in protected mode. |
+| **Install a DKMS / akmods module** | **The same in both modes.** With Secure Boot on, the kernel refuses unsigned modules and modules signed with a key that is not enrolled, in General mode too ([suite report](../evidence/M6/tgos-dev-0.1.5/security-report.md), N-08b). If you enroll your own key as a Machine Owner Key (MOK), the module loads, but SB-3 fails and the verdict is `NOT_MET` until the key is removed (N-07). | Prefer the modules that TGOS and Universal Blue already ship signed. Otherwise decide: your module, or a met verdict. Remove the key before you play (`mokutil --delete`, confirmed in MokManager). |
+| **VirtualBox** | Same as above: its `vboxdrv`/`vboxnetflt` modules are built and signed locally. | KVM/virt-manager, which uses modules of the kernel itself. |
+| **GPU passthrough to a VM** (VFIO) | **[UNTESTED]**. `iommu=pt`, which many guides add, makes the verdict fail (IO-1, K-6). `vfio-pci.ids=` alone gives a warning that does not count. | Leave out `iommu=pt`, or use **General mode**. |
+| **kdump crash dumps / kexec fast-reboot** | **Unavailable** (kexec disabled). | General mode. |
+| **Hibernate (suspend-to-disk)** | **Unavailable** (lockdown). Suspend-to-RAM is not blocked. | Suspend. **Do not hibernate in General mode either:** General is used for one start only, so the PC comes back in protected mode, which refuses the saved session, and unsaved work is lost. It needs a swap partition, which a normal installation does not have. |
+| **Read SMART data of a SATA disk, use `hdparm`** | Expected not to work (§2); not tested. | General mode. |
+| **Attach a debugger to a program that already runs** | Refused for a normal user (`ptrace_scope=1`). | Start the program from the debugger, or attach as root. |
+| Run a tool installed with a forced `cap_sys_rawio` file capability (e.g. `cyclictest` from `realtime-tests`) | **Does not start**: "Operation not permitted", even as root (§2). | General mode; or, as root, run a copy without the capability (`cp /usr/bin/cyclictest /var/tmp/`, without `-a`, then run the copy). |
+| Let **cardwire** (Bazzite's GPU manager) block a GPU, e.g. keep a laptop's discrete GPU off | **[UNTESTED]**. The daemon runs, but lockdown denies its eBPF programs the `bpf_probe_write_user` helper: 10 kernel-log lines "use of bpf to write user RAM is restricted" per protected boot (DEVELOPMENT.md E-041). Whether GPU blocking still works needs a hybrid-GPU machine. | If GPU blocking matters on your laptop, compare both modes and report the result. |
+| **Kernel debugging / flashing / `/dev/mem` tools** | **Blocked**. | General mode. |
+
+### 3.1 `ptrace_scope` and Proton/Wine · **[RESOLVED: scope 1, by test]** (D-006)
+
+`wineserver` performs cross-process memory access for Windows processes (`ReadProcessMemory`/`WriteProcessMemory`)
+and relies on `prctl(PR_SET_PTRACER)` exceptions. Those exceptions exist only up to Yama **scope 1**. The lab tested
+both values in one Protected Gaming Mode boot of the Fedora 45 prototype
+([evidence](../evidence/M7/compat/ptrace-scope-wine-xproc-ab.txt), [performance.md](performance.md) finding F1):
+- at scope 2, `WriteProcessMemory` on a child failed with `ERROR_ACCESS_DENIED`;
+- after `sysctl kernel.yama.ptrace_scope=1` the same test passed;
+- a non-descendant without the exception stayed blocked.
+
+TGOS therefore measures `ptrace_scope=1`. Scope 2 would also break launchers, overlays and anti-cheat bootstrappers
+that use those APIs. Tighter control of memory access during play is the job of the anti-cheat's eBPF LSM program
+([threat-model.md R4/R5](threat-model.md)).
+
+### 3.2 What does *not* change
+
+Steam, Proton, Vulkan and controllers should need nothing that §2 blocks. The out-of-tree drivers in the images, including
+NVIDIA's open modules in the NVIDIA image, are **already signed with a well-known key** (Universal Blue), so they load
+without a key of your own. That is why TGOS is based on Bazzite (D-002).
+
+How far this was tested, on virtual hardware: Direct3D 9 to 12 test programs through Wine and VKD3D-Proton run in both
+modes (E-040, TGOS 0.1.1, software rendering). On 0.1.5 they also run in both modes under real Proton in the Steam Linux
+Runtime container (E-052, software rendering, [performance.md §5](performance.md)). The kernel accepts the NVIDIA
+driver's signature in protected mode (E-052, no GPU in the VM). The Steam client starts in protected mode and shows its sign-in window
+(E-051, TGOS 0.1.4); nobody signed in. No game and no real GPU has been tested; see the [game compatibility matrix](game-compatibility-matrix.md).
+
+### 3.3 Your own kernel parameters that make the verdict fail
+
+Parameters you add with `rpm-ostree kargs` land on the protected entry too. Some that tuning guides recommend switch a
+protection off, and `tgos status` then says `NOT_MET` **on purpose**. TGOS does not stop you from
+using them. Examples:
+
+| Group | Examples that fail the verdict |
+|---|---|
+| CPU security mitigations | `mitigations=off`, `nopti`, `spectre_v2=off`, `retbleed=off`, `ibt=off` |
+| Memory protections | `nokaslr`, `norandmaps`, `init_on_alloc=0`, `hardened_usercopy=off`, `nosmap` |
+| Hiding memory, also as a workaround for bad RAM | `memmap=…`, `mem=…` |
+| IOMMU and interrupts | `intel_iommu=off`, `amd_iommu=off`, `iommu=pt`, `iommu=soft`, `iommu.strict=0`, `nointremap`, `noapic`, `nolapic`, `acpi=off` |
+| Firmware and CPU microcode | `efi=noruntime`, `dis_ucode_ldr`, `microcode.amd_sha_check=off`, `clearcpuid=…` |
+| Debugging and rescue shells | `init=…`, `rd.break`, `systemd.debug_shell`, `kgdboc=…`, `debugfs=on` |
+| Skipping kernel start-up steps | `initcall_blacklist=…`, except for a short list of harmless names such as `simpledrm_platform_driver_init` |
+| Controlling systemd (protected entry only) | `systemd.unit=…`, `systemd.mask=…`, `emergency`, `rescue`, `single` |
+
+Ordinary options pass, for example `quiet`, `preempt=full`, `split_lock_detect=off`, `amdgpu.ppfeaturemask=…`,
+`bluetooth.disable_ertm=1`. `selinux=0`, `enforcing=0` and `vfio-pci.ids=…` give a warning that does not count.
+
+**How to remove one.** `sudo tgos status` names the parameter under K-6 or IO-1 and prints the command:
+
+```sh
+rpm-ostree kargs                                  # show the parameters, spelled as they must be deleted
+sudo rpm-ostree kargs --delete='mitigations=off'  # remove one; the quotes matter if it contains a $ (memmap=)
+systemctl reboot
+```
+
+Removing a parameter this way was tested on virtual hardware ([evidence](../evidence/M5/0.1.5/runtime-checks.txt), step c2).
+The change creates a new deployment. The current one stays in the boot menu as the rollback entry, and an older one kept
+for rollback may go. Do not delete the parameters of §1: neither a restart nor an update puts back one you removed. `ujust tgos-restore-parameters` does; it adds every parameter from
+`/usr/lib/bootc/kargs.d/10-tgos-protected.toml` that is missing. It was tried by hand on an encrypted system that had lost `intel_iommu=on` **[VERIFIED, virtual]** (E-052).
+
+If you need such a parameter, keep it, but the machine then does not meet the requirements as TGOS judges them.
+General mode does not help here: it never meets them.
+
+Three more things that ordinary guides lead to:
+
+- **A parameter that needs quotes**, such as the laptop workaround `acpi_osi="Windows 2020"`, fails MB-2 and K-6: a protected command line must not contain quotes, because the kernel, systemd and dracut read them
+  differently. `tgos status` names it and prints the command that removes it, with the right quotes.
+- **Network settings** (`sysctl.net.…`) belong in a file in `/etc/sysctl.d`, not on the kernel command line. There they make PM-2 fail, because TGOS's service that repeats the measured sysctls runs without access to the network.
+- **`iommu=on`, `iommu=1` and `iommu=nopt`** from passthrough guides are accepted: they do nothing, or the same as TGOS's own `iommu.passthrough=0`. `iommu=pt` is not.
+
+**What the rule is not.** K-6 is a reject list, not a list of allowed words: a parameter TGOS has not reviewed passes. The
+complete rules are in [`src/tgos/policy/cmdline.py`](../src/tgos/policy/cmdline.py). To find gaps, the TGOS kernel was
+booted once with each parameter it knows, on an emulated Intel and an emulated AMD IOMMU (DEVELOPMENT.md E-044). That test
+used one parameter per boot, on virtual hardware, without EFI and without a TPM. K-6 also does not judge the parameters that
+select the installed system (`ostree=` and similar; [threat-model.md R10](threat-model.md)).
+
+---
+
+## 4. Switching modes
+
+Protected is the default; you only act to leave it.
+
+- **In a terminal** **[VERIFIED, virtual]** (E-028):
+  ```sh
+  sudo tgos mode status              # which mode this boot is in, and what the next boot will be
+  sudo tgos mode general --reboot    # restart into General (developer) mode, once
+  sudo tgos mode protected --reboot  # restart into protected mode (any normal restart does the same)
+  ```
+  Without `--reboot` the choice applies to the next restart. `ujust tgos-mode general` and `ujust tgos-mode protected` run
+  the commands with `--reboot`.
+- **In the TGOS Security Dashboard** **[VERIFIED, virtual]** (E-051): the restart buttons run the same commands after asking for an administrator
+  password ([pictures](../evidence/M5/0.1.4/by-hand/README.md)).
+- **In the boot menu** **[VERIFIED, virtual]** (E-051): select the entry that ends in "General (developer) mode". The entry without that ending is
+  Protected Gaming Mode. The menu stays for five seconds; press an arrow key to stop the countdown. (Bazzite's own setting is one second. TGOS replaces
+  only exactly that value, so a menu time or a hidden menu that you set yourself stays.)
+
+General mode is always for one boot: the next start is protected again.
+
+**There is one General entry per installed TGOS version** (deployment): `tgos-general-0` belongs to the default one,
+`tgos-general-1` to the previous one. They are in `/boot/grub2/custom.cfg`, which TGOS updates at every boot and shutdown.
+An entry is shown only while its kernel exists. If the default system is not TGOS, for example after you switched to stock
+Bazzite, there are no General entries, and `tgos mode general` refuses. `sudo tgos bootentries status` shows the entries.
+`sudo tgos bootentries remove` deletes the TGOS block and leaves the rest of the file alone; a running TGOS writes it again
+at the next shutdown or boot.
+
+**No in-place switch.** Changing modes is always a reboot. PCR 8 must measure the new command line, and kexec is
+disabled, so there is no way into a protected measurement without a fresh boot (see
+[architecture.md §4.1](architecture.md)).
+
+---
+
+## 5. First-boot setup: enrolling the Universal Blue MOK
+
+TGOS keeps Bazzite's kernel and modules, which Universal Blue signed (D-002). Secure Boot accepts them only after the
+**Universal Blue key is enrolled as a Machine Owner Key (MOK), once**. The installer queues the key
+([`image/installer/interactive.ks`](../image/installer/interactive.ks), password `universalblue`, the same as Bazzite's),
+and you confirm it in MokManager at the first boot ([install-and-recovery.md §2](install-and-recovery.md)).
+
+The MOK list is measured into PCR 14. Every key in it must be well-known (SB-3); on a fresh TGOS installation these are
+Fedora's and Universal Blue's. Any other key, for example a leftover local DKMS key, fails the verdict.
+
+---
+
+## 6. Recovery if a protected boot fails
+
+1. **Pick General mode in the boot menu** (§4). It carries none of the protected parameters, so a problem they cause (a
+   buggy IOMMU firmware, for example) is absent there. Parameters you added yourself are still present. The installer writes the entry,
+   so it is there from the very first start on (E-050, E-051).
+2. **Go back to the previous version.** Select the previous deployment (`ostree:1`) in the boot menu for one boot, or run
+   `sudo bootc rollback` and restart to make it the default. Both were tested on virtual
+   hardware (E-051, E-052). This also helps if a parameter you just added is the cause.
+3. **If Secure Boot refuses the kernel** (after a firmware reset, for example), enroll the Universal Blue key again. General
+   mode does not help, because it uses the same kernel. The steps are in
+   [install-and-recovery.md §7](install-and-recovery.md).
+
+**If a new version fails its start-up health check at four starts, the previous version returns by itself** **[VERIFIED, virtual]** (E-052). This is greenboot, which Bazzite ships and
+enables; TGOS adds no health check of its own. The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). In the lab a new version failed a health check on purpose at every start. It started four times, and then the
+previous version came back without anybody doing anything: in Protected Gaming Mode, and attested. A version that hangs before the check cannot restart by itself,
+so there it needs a restart by hand each time; that case was not tested.
+
+**Lab/maintainer note:** the lab scripts answer the GRUB and MokManager menus through the serial console socket, e.g.
+`printf '\033[A\r' | socat - UNIX-CONNECT:/srv/tgos-lab/vms/<vm>/run/serial.sock` (DEVELOPMENT.md E-012). Key presses for the virtual screen
+(`lab/vm-display.py`) work as well; E-012 had found them ignored (E-051).
+
+---
+
+## 7. Maintainer checklist (per release)
+
+`lab/release-build.sh` and `lab/release-test.sh` cover the first three points and the check that the shipped shim and GRUB
+are listed, on virtual hardware. The Wine test, the parameter review and the revocation level are separate work.
+
+- Confirm that `@LSM@` expanded to the kernel's real `CONFIG_LSM` with `bpf` present (K-5). On the Bazzite (OGC) kernel
+  `CONFIG_LSM` lacks `lockdown`, but `SECURITY_LOCKDOWN_LSM_EARLY=y` keeps the lockdown LSM registered regardless
+  ([research/R6 §F1.1](../research/R6-kernel-security.md)), so `lockdown=integrity` still takes effect.
+- Verify that the protected entry passes every counted check (§1.2) via `tgos status` **and** remote
+  `tgos attest --verifier-key <key>`. Expect `MET_ON_VIRTUAL_TPM` in the lab and `MET` on physical hardware.
+- Confirm that General mode is marked `tgos.mode=general` and fails K-3, K-4 and IO-1 locally. Remotely K-2 fails as well
+  and K-5 is unknown, because nothing measured proves there that module signatures are enforced or that the
+  BPF LSM is requested ([suite report](../evidence/M6/tgos-dev-0.1.5/security-report.md), N-05).
+- Re-run the Wine cross-process memory test (bench `security` area) when Proton or the kernel's Yama changes (§3.1).
+- A new kernel needs a new review of its parameters (K-6; DEVELOPMENT.md E-044).
+- Keep SbatLevel/dbx current (SB-4) so revoked shim/GRUB generations are rejected. List a new GRUB or shim build in
+  [`data/reference/`](../data/reference) before a release ships it; an unlisted build fails MB-2 and K-1.
+
+### Exit codes
+
+| Code | `tgos status` | `tgos attest` | `tgos verify-result` |
+|---|---|---|---|
+| 0 | met | met | signature valid for the pinned key, result within its lifetime, every `--challenge`/`--expect-ak-name`/`--expect-ek-pseudonym` matches |
+| 1 | not met | not met | signature invalid, result expired or without a valid expiry time, or a mismatch |
+| 2 | wrong command line | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer, wrong pinned key | file or `--challenge` unreadable |
+| 3 | met, but only on a virtual TPM | met, but only on a virtual TPM | - |
+| 4 | not run as root | - | - |
+| 5 | - | result **not authenticated** (no verifier key pinned), whatever verdict it carries | no verifier key pinned |
+
+`tgos mode` and `tgos bootentries`: 0 done; 1 failed or refused, and for `tgos bootentries status` also "not up to date";
+2 not run as root, or wrong command line. The two `status` actions do not need root, but may then be unable to read the boot
+files (`tgos bootentries status` then returns 1).

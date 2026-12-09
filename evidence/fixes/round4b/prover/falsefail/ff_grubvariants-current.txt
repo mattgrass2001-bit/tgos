@@ -1,0 +1,12 @@
+# 2026-12-08T01:08:11Z PYTHONPATH=src:tests python3 -B falsefail/ff_grubvariants.py 
+tgos imported from /mnt/c/Users/user/Claude Code/Trusted Gaming Linux/src/tgos (checks.py b518486be169, measured.py 0d8d242eab1b)
+greenboot test #68, menu_show_once test #74
+--- V0 control: genuine vector
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+--- V1 greenboot counting, first boot after an update (boot_counter=3, boot_success=0)
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+--- V2 greenboot fallback: counter exhausted, GRUB boots the rollback entry (default=1)
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+--- V3 menu shown once (menu_show_once_timeout=60 in grubenv)
+    VERDICT met_on_virtual_tpm  failing=[] unverified=[]  seal=ok quote_ok=True
+# rc=0

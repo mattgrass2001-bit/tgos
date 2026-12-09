@@ -1,0 +1,18 @@
+Fri Dec  4 04:14:41 AM UTC 2026
+8f19607b1d91062ab  src/tgos/policy/checks.py
+49814c1e3ac74887f  src/tgos/policy/cmdline.py
+9c7590e1fae6e2dfb  src/tgos/policy/__init__.py
+4a9c331d3e5cfd486  src/tgos/policy/measured.py
+8718cd8dab0c87614  src/tgos/policy/wellknown.py
+1dc7fe58eaf984ede  src/tgos/eventlog/ima.py
+0b74258a19a827dca  src/tgos/eventlog/__init__.py
+c326571ab67e55501  src/tgos/eventlog/tcg.py
+08bb02870afbedd3b  src/tgos/eventlog/uefi.py
+31a781e1ebf00d046  src/tgos/verifier/service.py
+4f4e2551e70b3d169  src/tgos/evidence.py
+3afee6629a5a82076  data/reference/grub-allowlist.json
+........................................................................ [ 72%]
+........................................................................ [ 84%]
+....................................................s................... [ 96%]
+....................                                                     [100%]
+595 passed, 1 skipped in 23.78s

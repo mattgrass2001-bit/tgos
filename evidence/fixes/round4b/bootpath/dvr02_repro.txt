@@ -1,0 +1,37 @@
+tree /srv/tgos-lab/snap/pre-r4b-20261204 {'checks.py': '82b6fc4085bc', 'cmdline.py': '00153efcf24a', 'measured.py': '5db956c2bb67'}
+initcall_blacklist=        verdict              failing          MB-2 / K-4 / K-6   MB-2 says the seal is
+-                          met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         (nothing added: control)
+kexec_core_sysctl_init     met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         registers kernel.kexec_load_disabled
+printk_late_init           met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         registers kernel.kptr_restrict, dmesg_restrict
+pci_iommu_init             met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         starts the IOMMU driver
+ir_dev_scope_init          met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         interrupt remapping scopes
+btf_vmlinux_init           met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         kernel BTF for BPF LSM programs
+crypto_sha256_mod_init     met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         IMA's hash
+crypto_sha1_mod_init       met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         IMA's second hash
+ecdh_init                  met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         TPM2_PCR_Extend sessions
+cryptomgr_init             met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         crypto API self-tests
+acpi_init                  met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         TPM enumeration
+foo_driver_init            met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         name TGOS does not know
+acpi_cpufreq_init          met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         known harmless (FF3-3)
+algif_aead_init            met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         CVE-2026-31431 mitigation (RHSB-2026-002)
+af_alg_init                met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         CVE-2026-31431 mitigation
+crypto_authenc_esn_module_init met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         CVE-2026-31431 mitigation
+
+tree /srv/tgos-lab/repo {'checks.py': 'b518486be169', 'cmdline.py': '1bc2448f9870', 'measured.py': '0d8d242eab1b'}
+initcall_blacklist=        verdict              failing          MB-2 / K-4 / K-6   MB-2 says the seal is
+-                          met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         (nothing added: control)
+kexec_core_sysctl_init     not_met              K-4,K-6          pass / fail / fail    'verified'                                         registers kernel.kexec_load_disabled
+printk_late_init           not_met              K-6              pass / pass / fail    'verified'                                         registers kernel.kptr_restrict, dmesg_restrict
+pci_iommu_init             not_met              IO-1,K-6         pass / pass / fail    'verified'                                         starts the IOMMU driver
+ir_dev_scope_init          not_met              K-6              pass / pass / fail    'verified'                                         interrupt remapping scopes
+btf_vmlinux_init           not_met              K-6              pass / pass / fail    'verified'                                         kernel BTF for BPF LSM programs
+crypto_sha256_mod_init     not_met              MB-2,K-6         fail / pass / fail    fabricable: 'keeps IMA from extending PCR 10'      IMA's hash
+crypto_sha1_mod_init       not_met              MB-2,K-6         fail / pass / fail    fabricable: 'keeps IMA from extending PCR 10'      IMA's second hash
+ecdh_init                  not_met              MB-2,K-6         fail / pass / fail    fabricable: 'keeps IMA from extending PCR 10'      TPM2_PCR_Extend sessions
+cryptomgr_init             not_met              MB-2,K-6         fail / pass / fail    fabricable: 'keeps IMA from extending PCR 10'      crypto API self-tests
+acpi_init                  not_met              MB-2,K-6         fail / pass / fail    fabricable: 'keeps IMA from extending PCR 10'      TPM enumeration
+foo_driver_init            not_met              K-6              pass / pass / fail    'verified'                                         name TGOS does not know
+acpi_cpufreq_init          met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         known harmless (FF3-3)
+algif_aead_init            met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         CVE-2026-31431 mitigation (RHSB-2026-002)
+af_alg_init                met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         CVE-2026-31431 mitigation
+crypto_authenc_esn_module_init met_on_virtual_tpm   -                pass / pass / pass    'verified'                                         CVE-2026-31431 mitigation

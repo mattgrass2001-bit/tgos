@@ -1,0 +1,27 @@
+# 2026-12-08T00:47:49Z Python 3.15.2, 20 CPUs
+################ pre-r4b: /srv/tgos-lab/snap/pre-r4b-20261204/src/tgos/verifier/service.py sha256 905b9d375047bdef
+   N=  8 E evidence (77 KiB):   8 served,   0 refused {}; slowest 0.02 s
+   N=  8 S session requests:   8 served,   0 refused {}; slowest 0.00 s
+   N= 12 E evidence (77 KiB):  12 served,   0 refused {}; slowest 0.03 s
+   N= 12 S session requests:  12 served,   0 refused {}; slowest 0.01 s
+   N= 16 E evidence (77 KiB):  16 served,   0 refused {}; slowest 0.04 s
+   N= 16 S session requests:  16 served,   0 refused {}; slowest 0.01 s
+   N= 24 E evidence (77 KiB):  22 served,   2 refused {503: 2}; slowest 0.06 s  ['verifier busy: too many concurrent connections; retry later']
+   N= 24 S session requests:  24 served,   0 refused {}; slowest 0.01 s
+   N= 32 E evidence (77 KiB):  23 served,   9 refused {503: 9}; slowest 0.06 s  ['verifier busy: too many concurrent connections; retry later']
+   N= 32 S session requests:  32 served,   0 refused {}; slowest 0.02 s
+   N= 64 E evidence (77 KiB):  32 served,  32 refused {503: 32}; slowest 0.09 s  ['verifier busy: too many concurrent connections; retry later']
+   N= 64 S session requests:  37 served,  27 refused {503: 27}; slowest 0.03 s  ['verifier busy: too many concurrent connections; retry later']
+################ round-4b: /srv/tgos-lab/r4b-protocol/tree/src/tgos/verifier/service.py sha256 72b306ea5af2f0fd
+   N=  8 E evidence (77 KiB):   8 served,   0 refused {}; slowest 0.02 s
+   N=  8 S session requests:   8 served,   0 refused {}; slowest 0.00 s
+   N= 12 E evidence (77 KiB):  12 served,   0 refused {}; slowest 0.03 s
+   N= 12 S session requests:  12 served,   0 refused {}; slowest 0.01 s
+   N= 16 E evidence (77 KiB):  16 served,   0 refused {}; slowest 0.04 s
+   N= 16 S session requests:  16 served,   0 refused {}; slowest 0.01 s
+   N= 24 E evidence (77 KiB):  24 served,   0 refused {}; slowest 0.06 s
+   N= 24 S session requests:  24 served,   0 refused {}; slowest 0.01 s
+   N= 32 E evidence (77 KiB):  32 served,   0 refused {}; slowest 0.08 s
+   N= 32 S session requests:  32 served,   0 refused {}; slowest 0.02 s
+   N= 64 E evidence (77 KiB):  50 served,  14 refused {429: 14}; slowest 0.14 s  ['too many concurrent connections from this client address; retry later']
+   N= 64 S session requests:  50 served,  14 refused {429: 14}; slowest 0.03 s  ['too many open sessions from this client address (198.18.0.4): 64 (max 64 per address); retry later']

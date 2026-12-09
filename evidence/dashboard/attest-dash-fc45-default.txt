@@ -1,0 +1,5 @@
+# attestation: vm=dash-fc45 label=dash-fc45-default host_time=2026-12-02T14:05:37-06:00
+tgos attest exit code: 1 (1 = verdict not met)
+verdict: not_met ['K-3', 'K-4', 'IO-1']
+tpm_trust: virtual mode: unknown issued_at: 1796241939
+signature valid

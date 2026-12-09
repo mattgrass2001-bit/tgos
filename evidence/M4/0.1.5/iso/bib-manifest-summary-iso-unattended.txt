@@ -1,0 +1,171 @@
+# osbuild manifest /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.5-x86_64-LAB-unattended.iso.osbuild-manifest.json (version 2)
+pipeline build: rpm selinux
+pipeline anaconda-tree: rpm buildstamp locale users anaconda lorax-script dracut lorax-script selinux.config
+pipeline efiboot-tree: grub2.iso
+pipeline bootiso-tree: mkdir copy chmod squashfs grub2.iso.legacy grub2.inst truncate mkfs.fat copy copy mkdir skopeo kickstart copy discinfo
+pipeline bootiso: xorrisofs implantisomd5
+[anaconda-tree] org.osbuild.anaconda: {"activatable-modules": ["org.fedoraproject.Anaconda.Modules.Localization", "org.fedoraproject.Anaconda.Modules.Network", "org.fedoraproject.Anaconda.Modules.Payloads", "org.fedoraproject.Anaconda.Modules.Runtime", "org.fedoraproject.Anaconda.Modules.Security", "org.fedoraproject.Anaconda.Modules.Services", "org.fedoraproject.Anaconda.Modules.Storage", "org.fedoraproject.Anaconda.Modules.Timezone", "org.fedoraproject.Anaconda.Modules.Users"]}
+[anaconda-tree] org.osbuild.dracut: {"kernel": ["7.3.8-300.fc45.x86_64"], "add_modules": ["pollcdrom", "qemu", "qemu-net", "biosdevname", "fips", "anaconda", "prefixdevname-tools"], "install": ["./buildstamp"], "extra": ["--xz", "--nomdadmconf", "--nolvmconf"]}
+[efiboot-tree] org.osbuild.grub2.iso: {"product": {"name": "TGOS", "version": "45"}, "kernel": {"dir": "/images/pxeboot", "opts": ["inst.stage2=hd:LABEL=Container-Installer-x86_64", "inst.ks=hd:LABEL=Container-Installer-x86_64:/osbuild.ks"]}, "isolabel": "Container-Installer-x86_64", "architectures": ["X64"], "vendor": "fedora", "troubleshooting": true, "test": true, "install": true}
+[bootiso-tree] org.osbuild.skopeo: {"destination": {"type": "oci", "path": "/container"}, "remove-signatures": true}
+[bootiso-tree] org.osbuild.kickstart: {"path": "/osbuild-base.ks", "ostreecontainer": {"stateroot": "", "url": "/run/install/repo/container", "transport": "oci", "remote": "", "signatureverification": false}, "%post": [{"erroronfail": true, "commands": ["set -e", "bootc switch --mutate-in-place --transport registry localhost/tgos:0.1.5", "# used during automatic image testing as finished marker", "if [ -c /dev/ttyS0 ]; then", "  # continue on errors here, because we used to omit --erroronfail", "  echo \"Install finished\" > /dev/ttyS0 || true", "fi"]}]}
+[bootiso] org.osbuild.xorrisofs: {"filename": "install.iso", "volid": "Container-Installer-x86_64", "sysid": "LINUX", "boot": {"image": "images/eltorito.img", "catalog": "boot.cat"}, "efi": "images/efiboot.img", "isolevel": 3, "grub2mbr": "/usr/lib/grub/i386-pc/boot_hybrid.img"}
+source org.osbuild.containers-storage: 1 items
+source org.osbuild.inline: 1 items
+--- inline file (kickstart written to the ISO as /osbuild.ks):
+%include /run/install/repo/osbuild-base.ks
+# TGOS UNATTENDED LAB INSTALLATION - wipes the virtio disk "vda" without asking. For lab VMs only
+# (lab/vm-start.sh attaches the VM disk as virtio-blk = vda and the ISO as an IDE CD-ROM).
+# bootc-image-builder adds the payload command itself (ostreecontainer --url=/run/install/repo/container
+# --transport=oci, i.e. the TGOS container embedded in the ISO, no network needed) plus a %post that points the
+# installed system's origin at the image reference; there is therefore no ostreecontainer line here.
+# Placeholders filled by lab/image-iso.sh: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOA0gmFdPCS9wq6kQdp1FVWCAwG4nK05lwdsqEl/hahf tgos-lab (public key only), <redacted hash> (SHA-512
+# crypt; the clear text stays in /srv/tgos-lab/images/tgos/unattended-console-password, mode 0600).
+# Secure Boot: lab/image-iso.sh appends interactive.ks, so this ISO queues the Universal Blue kernel key exactly like
+# the deliverable ISO; the lab install test confirms it in MokManager over the serial console (password universalblue).
+text --non-interactive
+# Not English on purpose: services get the system's language, and a program that reads a translated message fails only there (DEVELOPMENT.md
+# E-051). The other VM of the release test, tgos-dev, is English.
+lang de_DE.UTF-8
+keyboard --vckeymap=de-nodeadkeys --xlayouts='de (nodeadkeys)'
+timezone Europe/Berlin
+ignoredisk --only-use=vda
+zerombr
+clearpart --all --initlabel --disklabel=gpt
+# btrfs like Bazzite's own default (/usr/lib/bootc/install/20-bazzite.toml: root-fs-type = "btrfs")
+autopart --noswap --type=btrfs
+network --bootproto=dhcp --device=link --activate --onboot=on
+# Serial console for the lab's serial.log. Added as a machine-local karg, so both the protected default entry and
+# the General entries carry it; it is not a protected parameter.
+bootloader --append="console=tty0 console=ttyS0,115200n8"
+rootpw --lock
+# Lab login: user 'tgos' (wheel), SSH key authentication; a console password for the serial/VGA console.
+user --name=tgos --groups=wheel --gecos="TGOS lab user" --iscrypted --password=<redacted>
+services --enabled=sshd
+poweroff
+
+%post --erroronfail --log=/root/tgos-ks-post.log
+set -eux
+# The key also goes to /etc/ssh/authorized_keys.d so SSH works even if the home directory is created late.
+install -d -m 0755 /etc/ssh/authorized_keys.d /etc/ssh/sshd_config.d
+echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOA0gmFdPCS9wq6kQdp1FVWCAwG4nK05lwdsqEl/hahf tgos-lab' > /etc/ssh/authorized_keys.d/tgos
+chmod 0644 /etc/ssh/authorized_keys.d/tgos
+printf 'AuthorizedKeysFile .ssh/authorized_keys /etc/ssh/authorized_keys.d/%%u\nPasswordAuthentication no\n' \
+  > /etc/ssh/sshd_config.d/40-tgos-lab.conf
+echo 'tgos ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-tgos-lab
+chmod 0440 /etc/sudoers.d/90-tgos-lab
+systemctl enable sshd.service
+# Record what the installer produced (read by the validation agent; no changes made here).
+{
+  echo "== installed BLS entries"; cat /boot/loader/entries/*.conf 2>/dev/null || true
+  echo "== kargs.d in the deployed image"; cat /usr/lib/bootc/kargs.d/*.toml 2>/dev/null || true
+  echo "== /proc/cmdline of the installer"; cat /proc/cmdline
+} > /root/tgos-install-report.txt 2>&1
+%end
+# TGOS installer fragment (both ISO variants): make the FIRST boot of the installed system Protected Gaming Mode.
+#
+# bootc-image-builder's anaconda-iso installs the payload with the kickstart command `ostreecontainer`, which
+# Anaconda (45.30) implements with `ostree container image deploy` + `ostree admin instutil set-kargs --merge
+# <its own arguments>`. That path does NOT read bootc's /usr/lib/bootc/kargs.d (only `bootc install`,
+# `bootc switch` and `bootc upgrade` do), and bootc later applies only kargs.d *changes* between images - so
+# without this step an ISO-installed TGOS would never carry the protected parameters on its default entry.
+# This %post applies the deployed image's kargs.d parameters the same way Anaconda applies its own (same command,
+# same chroot), then re-reads the boot entry and fails the installation if any parameter is missing.
+%post --erroronfail --log=/root/tgos-ks-protected-kargs.log
+set -eu
+python3 -I - <<'PY'
+import glob, platform, subprocess, sys, tomllib
+
+want = []
+for f in sorted(glob.glob("/usr/lib/bootc/kargs.d/*.toml")):
+    with open(f, "rb") as fh:
+        data = tomllib.load(fh)
+    arches = data.get("match-architectures")
+    if arches is not None and platform.machine() not in arches:
+        continue
+    for k in data.get("kargs", []):
+        want.extend(k.split())
+if "tgos.mode=protected" not in want:
+    sys.exit("TGOS: /usr/lib/bootc/kargs.d has no Protected Gaming Mode parameters - refusing to continue")
+
+def entry_options():
+    opts = []
+    for f in sorted(glob.glob("/boot/loader/entries/*.conf")):
+        for line in open(f):
+            if line.startswith("options "):
+                opts.append(line.split(None, 1)[1].split())
+    if len(opts) != 1:
+        sys.exit(f"TGOS: expected exactly one boot entry after installation, found {len(opts)}")
+    return opts[0]
+
+# Bazzite's hardware setup adds this parameter on every PC at the first start and restarts for it before anybody can log in. Adding it here spares an ordinary
+# PC that restart, and whoever had to choose General mode for the first start is not thrown back into the protected entry that did not work (honest-machines
+# review TLO-1). It is not a protected parameter: nothing is checked or fails because of it.
+BAZZITE_FIRST_START = ["bluetooth.disable_ertm=1"]
+
+have = entry_options()
+missing = [k for k in want if k not in have]
+extra = [k for k in BAZZITE_FIRST_START if k not in have]
+print("kargs.d parameters:", " ".join(want))
+print("already on the entry:", " ".join(k for k in want if k in have) or "(none)")
+if missing or extra:
+    print("applying:", " ".join(missing + extra))
+    subprocess.run(["ostree", "admin", "instutil", "set-kargs", "--merge", *missing, *extra], check=True)
+after = entry_options()
+still = [k for k in want if k not in after]
+if still:
+    sys.exit("TGOS: protected parameters still missing from the boot entry: " + " ".join(still))
+print("default boot entry now carries every Protected Gaming Mode parameter:", " ".join(after))
+PY
+%end
+
+# General (developer) mode from the FIRST start on. TGOS's own service writes the General entry during every boot, so without this step a fresh
+# installation would offer only the protected entry on its first start - just when an incompatibility of a PC with the protected parameters
+# would show. Same command as the service, after the parameters above are on the entry. Not fatal: the first successful start writes it anyway.
+%post --log=/root/tgos-ks-bootentries.log
+set -u
+if /usr/bin/tgos bootentries regenerate && grep -q -e "--id tgos-general-0 " /boot/grub2/custom.cfg; then
+  echo "TGOS: the General (developer) mode entry is in the boot menu from the first start on"
+else
+  echo "TGOS: WARNING: no General mode entry yet; TGOS writes it during the first start"
+fi
+%end
+# TGOS installer fragment: INTERACTIVE installer ISO (the deliverable).
+#
+# With user kickstart contents, bootc-image-builder puts only the payload command (ostreecontainer
+# --url=/run/install/repo/container --transport=oci) and its `bootc switch` %post into osbuild-base.ks and appends
+# these fragments. Because nothing here selects a disk, a language or a user, Anaconda asks for all of that
+# interactively; nothing is erased without the person installing choosing it. The screens for language, keyboard and
+# time zone exist only because lab/image-iso.sh enables two more Anaconda modules. (Without user contents
+# bootc-image-builder would generate an UNATTENDED kickstart instead: clearpart --all + autopart + reboot.)
+#
+# Secure Boot: the TGOS kernel and kernel modules are Bazzite's, signed by the Universal Blue kernel key
+# (/etc/pki/akmods/certs/akmods-ublue.der, DEVELOPMENT.md D-002), which shim trusts only once it is enrolled as a
+# Machine Owner Key. Like Bazzite's own installer, this %post QUEUES that enrollment when Secure Boot is on; it only
+# takes effect after the person at the machine confirms it in MokManager on the next boot ("Enroll MOK", password
+# universalblue). Nothing is enrolled silently and no other key is ever queued.
+%post --erroronfail --log=/root/tgos-ks-mok.log
+set -u
+KEY=/etc/pki/akmods/certs/akmods-ublue.der
+# mokutil needs efivarfs; Anaconda normally mounts it into the target, mount it here if it did not.
+if [ -d /sys/firmware/efi ] && [ -z "$(ls -A /sys/firmware/efi/efivars 2>/dev/null)" ]; then
+  mount -t efivarfs efivarfs /sys/firmware/efi/efivars 2>/dev/null || true
+fi
+if [ ! -d /sys/firmware/efi ]; then
+  echo "TGOS: legacy BIOS boot - no Secure Boot, no MOK enrollment queued"
+elif [ ! -f "$KEY" ]; then
+  echo "TGOS: $KEY missing from the installed image - cannot queue MOK enrollment"
+elif ! mokutil --sb-state 2>/dev/null | grep -q "SecureBoot enabled"; then
+  echo "TGOS: Secure Boot is off - no MOK enrollment queued (later: ujust enroll-secure-boot-key)"
+elif mokutil --test-key "$KEY" 2>&1 | grep -qi "already enrolled"; then
+  echo "TGOS: Universal Blue kernel key already enrolled as a MOK"
+else
+  mokutil --timeout -1 || true
+  if printf 'universalblue\nuniversalblue\n' | mokutil --import "$KEY"; then
+    echo "TGOS: MOK enrollment of the Universal Blue kernel key queued - confirm it in MokManager at the next boot (password: universalblue)"
+  else
+    echo "TGOS: WARNING: could not queue the MOK enrollment; run 'ujust enroll-secure-boot-key' after installation"
+  fi
+fi
+%end
+source org.osbuild.librepo: 967 items

@@ -1,0 +1,16 @@
+[20:19:00Z] repository https://github.com/rocky-linux/shim-review ref=rockylinux-10-shim-16.1-x86_64-aarch64-NX-20260529
+[20:19:00Z] fresh directory: /srv/tgos-lab/keys-src/second-source/rocky-linux_shim-review-rockylinux-10-shim-16.1-x86_64-aarch64-N-20261202T201900Z-668341
+[20:19:01Z] GET https://api.github.com/repos/rocky-linux/shim-review/commits/rockylinux-10-shim-16.1-x86_64-aarch64-NX-20260529
+[20:19:01Z]     -> commit.json sha256=8ee10c76222e594676f66a9df7ca98f67d3f714b68f3ff60f078910604812d50 size=18353
+    resolved commit: 042eb38d860e1a39523e9a39b1b5c9d48e594b96 2026-05-29T16:03:00Z - Adding NX shim
+[20:19:01Z] GET https://raw.githubusercontent.com/rocky-linux/shim-review/042eb38d860e1a39523e9a39b1b5c9d48e594b96/rocky-root-ca.der
+[20:19:01Z]     -> rocky-root-ca.der sha256=bbeba8b37ab5d2289ff1e820527c852c5e9ee713ab8d14fc899ee60dd7464227 size=1177
+[20:19:01Z]     git blob sha1 of rocky-root-ca.der: 9d3a8079a91f3b1cd33d3fab888088905ba2f812
+    /srv/tgos-lab/keys-src/second-source/rocky-linux_shim-review-rockylinux-10-shim-16.1-x86_64-aarch64-N-20261202T201900Z-668341/rocky-root-ca.der
+      subject: 1.2.840.113549.1.9.1=security@rockylinux.org,CN=Rocky Linux Secure Boot Root CA,OU=Release engineering team,O=Rocky Enterprise Software Foundation,L=Dover,ST=Delaware,C=US
+      issuer:  1.2.840.113549.1.9.1=security@rockylinux.org,CN=Rocky Linux Secure Boot Root CA,OU=Release engineering team,O=Rocky Enterprise Software Foundation,L=Dover,ST=Delaware,C=US
+      serial:  106c571ceeaf2924c0aa85e5aab485429ab1d886
+      valid: 2021-06-20 .. 2031-06-18  key: RSA-2048  CA: True  self-signed: True
+      spki-sha256: e82cbfa3e0c9174e2dcc5c12ad82b85ff60d6a1693c61cbe17f7b6fc4ad2a421
+      cert-sha256: bbeba8b37ab5d2289ff1e820527c852c5e9ee713ab8d14fc899ee60dd7464227
+RESULT_DIR=/srv/tgos-lab/keys-src/second-source/rocky-linux_shim-review-rockylinux-10-shim-16.1-x86_64-aarch64-N-20261202T201900Z-668341

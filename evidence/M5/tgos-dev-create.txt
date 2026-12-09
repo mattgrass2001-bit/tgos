@@ -1,0 +1,17 @@
+
+=================== [23:27:18Z] create tgos-dev
+base disk image: /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.0-x86_64-LAB.qcow2 (5.3G), sha256 16a96d4ee649aeb442da034d535f8d69cf30b234b4be2acb198b3dced78d51df
+Universal Blue kernel key from the image: subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1 
+SPKI sha256: d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9 | well-known entry: ('universal-blue-ksign-20240711', 'Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)', ['mok', 'kernel-signer', 'module-signer'], 'epic_listed')
+[lab 17:27:19] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 17:27:19] created VM tgos-dev at /srv/tgos-lab/vms/tgos-dev (ssh port 2227)
+INFO: reading qcow2 edk2 varstore from /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2.orig
+INFO: var store range: 0x64 -> 0x40000
+INFO: create variable MokList
+INFO: add MokList cert file /srv/tgos-lab/keys/akmods-ublue.der
+INFO: writing qcow2 edk2 varstore to /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2
+--- MokList in /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2 after enrollment (lab shortcut for the MokManager confirmation):
+MokList             : blob: 1510 bytes
+PK                  : blob: 976 bytes
+SecureBootEnable    : bool: ON
+db                  : blob: 7636 bytes

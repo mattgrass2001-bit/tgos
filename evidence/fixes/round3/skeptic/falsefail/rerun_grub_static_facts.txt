@@ -1,0 +1,39 @@
+== skeptic re-run of evidence/fixes/round3/review/falsefail/grub_static_facts.sh
+== Fri Dec  4 05:27:32 AM UTC 2026
+greenboot-0.16.4-0.fc45.x86_64
+greenboot-default-health-checks-0.16.4-0.fc45.x86_64
+01_users.cfg
+08_greenboot.cfg
+10_blscfg.cfg
+14_menu_show_once.cfg
+30_uefi-firmware.cfg
+41_custom.cfg
+## 08_greenboot.cfg
+insmod increment
+if [ -n "${boot_counter}" -a "${boot_success}" = "0" ]; then
+  if  [ "${boot_counter}" = "0" -o "${boot_counter}" = "-1" ]; then
+    set default=1
+    set boot_counter=-1
+  else
+    decrement boot_counter
+  fi
+  save_env boot_counter
+fi
+
+set boot_success=0
+save_env boot_success
+## 14_menu_show_once.cfg
+if [ "${menu_show_once_timeout}" ]; then
+  set timeout_style=menu
+  set timeout="${menu_show_once_timeout}"
+  unset menu_show_once_timeout
+  save_env menu_show_once_timeout
+fi
+## GRUB allowlist the image (and so each deployment) carries:
+-rw-r--r-- 1 root root 4080 Nov 25 15:40 /usr/lib/tgos/data/reference/grub-allowlist.json
+  2.12-81.fc45 a1f4e105059c2816
+  2.12-83.fc45 f29ae65741d350a1
+## local appraiser (tgos status) loads the default WellKnownKeys -> sibling/default grub-allowlist.json:
+89:    checks = evaluate(local.measured, rt, WellKnownKeys.load(), local.context)
+162:    v = Verifier(store, WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load(),
+478:DEFAULT_GRUB_ALLOWLIST = Path(__file__).resolve().parents[3] / "data" / "reference" / "grub-allowlist.json"

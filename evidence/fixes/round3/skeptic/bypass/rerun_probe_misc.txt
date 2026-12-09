@@ -1,0 +1,20 @@
+2026-12-03T22:59:25-06:00
+skeptic re-run of review/bypass/probe_misc.py
+=== (A) BYOVK: arbitrary (unpinned) kernel Authenticode digest in PCR4 #3
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=met_on_virtual_tpm failing=[] unverified=[] missing=[]
+    K-1 detail: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #2
+=== (B) weak GENERAL boot + attester claims everything perfect
+    seal=ok bootloader=grub mode=general cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:fail  K-3:fail  K-4:fail  K-5:unknown  IO-1:fail
+    VERDICT=not_met failing=['K-2', 'K-3', 'K-4', 'IO-1'] unverified=['K-5'] missing=[]
+=== (C) protected + attester claims lsm bpf active
+    seal=ok bootloader=grub mode=protected cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=met_on_virtual_tpm failing=[] unverified=[] missing=[]
+    K-5: pass measured+attester-reported | Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs bpf (attester-reported, not TPM-bound) 
+=== (D) all protections present, tgos.mode removed
+    seal=ok bootloader=grub mode=unknown cmdline='(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba'
+    MB-1:pass  MB-2:pass  SB-1:pass  SB-2:pass  SB-3:pass  K-1:pass  K-2:pass  K-3:pass  K-4:pass  K-5:pass  IO-1:pass
+    VERDICT=met_on_virtual_tpm failing=[] unverified=[] missing=[]

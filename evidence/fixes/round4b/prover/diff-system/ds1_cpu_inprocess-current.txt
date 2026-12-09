@@ -1,0 +1,40 @@
+# 2026-12-08T01:05:41Z env PYTHONPATH=/srv/tgos-lab/repo/src python3 ds1_cpu_inprocess.py
+# /mnt/c/Users/user/Claude Code/Trusted Gaming Linux/src/tgos/verifier/service.py sha256 a92adc3fb6a1e8d3; python 3.15.2
+# _JSON_TOKEN = b'"[^"\\\\]*(?:\\\\.[^"\\\\]*)*(?:"|\\\\?\\Z)|[\\[\\]{}]'
+# SESSION_LIMITS  = JsonLimits(name='session request', max_bytes=1048576, max_depth=8, max_containers=64, max_items=4096, max_quotes=8192, max_escapes=1024)
+# EVIDENCE_LIMITS = JsonLimits(name='evidence', max_bytes=33554432, max_depth=32, max_containers=20000, max_items=250000, max_quotes=500000, max_escapes=65536)
+
+## A. POST /v1/sessions (unauthenticated): crafted 1 MiB body, 1024 escaped quotes, 9 '[]' pairs
+   byte gates: len 1048576<=1048576: True; ascii: True; containers 9<=64: True; separators 0<=4096: True; quotes 1025<=8192: True; backslashes 1024<=1024: True; opening 9>8 (token scan runs): True
+   CURRENT json_body_problem: 0.00 s -> None; GIL probe: longest stall 0.01 s, 1 ticks ran
+   pre-r4 path (do_POST: json.loads(raw) directly): 0.0008 s (ValueError: Unterminated string starting at: line 1 column 1 (char 0))
+   same, '[]' pairs placed BEFORE the string: 0.00 s -> None (GIL stall 0.01 s)
+
+## B. scaling: cost ~ escaped quotes x bytes after them (SESSION_LIMITS)
+     256 escaped quotes,  1024 KiB:   0.00 s (GIL stall 0.01 s) -> None
+    1024 escaped quotes,   256 KiB:   0.00 s (GIL stall 0.01 s) -> None
+    1024 escaped quotes,   512 KiB:   0.00 s (GIL stall 0.01 s) -> None
+       0 escaped quotes,  1024 KiB:   0.00 s (GIL stall 0.01 s) -> None
+
+## C. POST /v1/sessions/<sid>/evidence limits (needs an open session): 65,536 escaped quotes
+   byte gates: len 131328<=33554432: True; ascii: True; containers 33<=20000: True; separators 0<=250000: True; quotes 65537<=500000: True; backslashes 65536<=65536: True; opening 33>32 (token scan runs): True
+   131328 B body: CURRENT 0.00 s (GIL stall 0.01 s) -> None; pre-r4 json.loads 0.0001 s (ValueError: Unterminated string starting at: line 1 column 1 (char 0))
+   extrapolation for a 33554432 B body with the same 65,536 escaped quotes: ~2.19e+12 scanned positions at the rate just measured (>= 1.33e+12/s) -> ~0.0 h of one CPU with the GIL held (NOT measured; an estimate)
+
+## D. honest traffic through the CURRENT pre-scan
+   genuine fc45-generic            79728 B:    0.10 ms -> None
+   genuine fc45-uki                71159 B:    0.09 ms -> None
+   genuine tgos-dev-protected     101719 B:    0.12 ms -> None
+   genuine tgos-dev-general       100736 B:    0.12 ms -> None
+   synthetic physical machine, 2048 IOMMU groups, 954625 B: 14.51 ms -> None
+
+## E. candidate fix: _JSON_TOKEN = b'"[^"\\\\]*(?:\\\\.[^"\\\\]*)*(?:"|\\\\?\\Z)|[\\[\\]{}]'
+   A 1 MiB session crafted: 0.002 s (GIL stall 0.007 s) -> None
+   C evidence crafted: 0.003 s (GIL stall 0.007 s) -> None
+   full 32 MiB evidence, 65,536 escaped quotes: 0.087 s (GIL stall 0.042 s) -> None
+
+## F. differential: candidate vs current regex (results must match whenever every string is terminated; when
+##    they differ, json.loads must reject the body; a None from the candidate must never let json.loads build
+##    a structure deeper than max_depth)
+   16012 bodies x 3 limit sets: identical 48036; different 0 on bodies json.loads rejects anyway, 0 on valid JSON; unsafe 0
+# rc=0

@@ -1,0 +1,2 @@
+[unhashable pid in the hardening file's rawio_holders] appraised: verdict=not_met PM-2=fail
+[unhashable pid in the live holder list] appraised: verdict=not_met PM-2=fail

@@ -1,0 +1,9 @@
+# 2026-12-08T01:03:08Z TGOS_SRC=/srv/tgos-lab/repo/src python3 -B r04b_k6_more.py
+verdict              K-5    K-6   K-8      PM-2     word
+not_met              pass   fail  fail     pass     nokaslr
+not_met              pass   fail  fail     pass     norandmaps
+not_met              pass   fail  fail     pass     sysctl.kernel.randomize_va_space=0
+not_met              pass   pass  pass     unknown  lsm=lockdown,integrity,selinux,bpf,landlock,ipe
+    PM-2 detail: Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): not reported: the running value of sysctl.kernel.yama.ptrace_scope.
+    attester reports the usual values: verdict=met_on_virtual_tpm K-6=pass PM-2=pass
+# rc=0

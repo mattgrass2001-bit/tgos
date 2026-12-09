@@ -1,0 +1,343 @@
+# TGOS: technical submission to anti-cheat vendors (distribution maintainer)
+
+**To:** Epic Games, Easy Anti-Cheat Linux v2 team (linux-gaming@epicgames.com). Sections 8 and 9 address
+BattlEye, Valve, Activision (RICOCHET), Riot, FACEIT and EA.
+**From:** the TGOS project, a development-stage distribution derived from Bazzite (Universal Blue).
+**Date:** 2026-12-08, for TGOS 0.1.5. **Status of this document:** a draft for the project lead to review and send.
+Nothing has been sent to any vendor, and no vendor has accepted or reviewed TGOS.
+**Links** point to files in the TGOS repository, and "E-0xx" is a row in its [DEVELOPMENT.md](../DEVELOPMENT.md). The
+repository is not public and has no licence yet, so a reader needs a copy of it from the project lead.
+
+> **What this submission claims, and what it does not.** TGOS has met every published EAC Linux v2 platform
+> requirement **in a lab on virtual hardware only** (QEMU/KVM, OVMF Secure Boot, swtpm vTPM, emulated IOMMU), as
+> judged by TGOS's own development verifier. On a virtual TPM that verifier never says more than
+> `met_on_virtual_tpm`. Nothing here is an Epic decision. No physical PC has run TGOS. TGOS does not circumvent,
+> patch, wrap or imitate any anti-cheat component, and it never conceals virtualization.
+
+## 1. Summary
+
+**What TGOS is.** TGOS is Bazzite (bootc/ostree image) with one structural change: **Protected Gaming Mode is the
+default boot.**
+- The default entry carries every kernel parameter EAC v2 asks for, on the GRUB-measured command line (PCR 8).
+  The set is a strict superset of the four parameters Epic's player guide gives for Bazzite.
+- A separate **General (developer) mode** entry boots the same signed system without them. It is identifiable in
+  the measurements by its command line and the `tgos.mode=` marker.
+
+**No new signing keys.** The boot chain is byte-for-byte Bazzite's:
+- Microsoft UEFI CA → Fedora shim 16.1 → Fedora-signed GRUB;
+- kernel `7.3.5-ogc3.1.fc45` and its out-of-tree modules signed by Universal Blue (SPKI SHA-256
+  `d4a2d02f646009ad…`), which is the only MOK the user enrolls. The in-tree modules are signed with the kernel's own
+  build key, whose certificate is inside the signed kernel.
+
+**What we ask** (detail in §7):
+1. confirm that a Bazzite-derived image that reuses Universal Blue's signed kernel is covered by the Universal Blue
+   entry on the well-known list;
+2. publish enough of the v2 evidence format, or a conformance test, for a distribution to self-test;
+3. state what the anti-cheat system service needs from the OS;
+4. define how handhelds are identified for the IOMMU exemption, and how extra kernel parameters and vulnerable signed
+   kernels are treated;
+5. review the verifier-design findings in §6, which may matter to any attestation verifier.
+
+## 2. Distribution and signing identity
+
+| Stage | Artefact | Signed by | Well-known? |
+|---|---|---|---|
+| Firmware → first stage | `shimx64.efi` 16.1-7 (Fedora 45), Authenticode SHA-256 `9d5c8223…357821f` | Microsoft UEFI CA 2011 and 2023 | yes (Epic list: Microsoft UEFI CA) |
+| shim → GRUB | `grubx64.efi` (Fedora grub2 2.12) | Fedora Secure Boot CA (shim vendor certificate) | yes |
+| GRUB → kernel | `vmlinuz-7.3.5-ogc3.1.fc45.x86_64` (Bazzite) | Universal Blue (MOK) | yes (Epic list: Universal Blue) |
+| kernel → modules | in-tree modules + Universal Blue akmods (e.g. NVIDIA in Bazzite's NVIDIA variant) | out-of-tree: Universal Blue; in-tree: the kernel's build key | Universal Blue: yes. The build key is not on a list; it is trusted because the signed kernel contains it |
+| MOK list | Universal Blue key only, queued by the installer and confirmed by the user in MokManager. shim also lists its own Fedora certificate in `MokListRT` | n/a | yes |
+
+The base is pinned by digest:
+`ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d` (Bazzite
+45.20261125). The image build hashes every file of the boot payload (kernel, initramfs, modules, EFI binaries) before
+and after TGOS's changes and fails if anything differs ([0.1.5 build
+log](../evidence/M4/0.1.5/desktop/image-build.txt): `boot path digest before=c04e053a… after=c04e053a…`). It also
+refuses a shim or GRUB build that is not in TGOS's reference lists
+([check](../evidence/M4/0.1.5/desktop/boot-path-refcheck.txt)).
+
+There is no public registry yet. The 0.1.5 images are signed with a lab-only key. In the lab, an unsigned image and
+an image signed with another key were refused as updates, after the test had installed a signature rule for the lab
+registry. The image itself ships neither a TGOS key nor such a rule yet.
+
+## 3. How TGOS meets each EAC Linux v2 requirement
+
+The check IDs are TGOS's ([src/tgos/policy/checks.py](../src/tgos/policy/checks.py)). In remote attestation every row
+below is decided from **TPM-bound evidence**: the EK certificate and credential activation, the quote, and the event
+log that replays to it. What the attesting machine reports about its running state can add a failure and is never
+enough for a pass. Rows 5 and 8 prove the measured *request* only: the state of the IOMMU hardware and the kernel
+option `CONFIG_BPF_LSM` are not measured, and both checks say so in their result (basis
+`measured+attester-reported`; threat-model R14).
+
+| # | Requirement | TGOS mechanism | Where it is measured | Check | Lab result (virtual) |
+|---|---|---|---|---|---|
+| 1 | Kernel and modules signed with well-known keys | Unchanged Bazzite kernel and modules; `module.sig_enforce=1` + `lockdown=integrity` | PCR 7 authority events (`db`, `MokListRT`); PCR 4 Authenticode digests and order (listed shim, listed GRUB build, one kernel); PCR 8 parameters | K-1, K-2 (the keys: SB-2, SB-3) | PASS |
+| 2 | TPM 2.0 | EK certificate chain classified physical / virtual / untrusted; AK residency by MakeCredential / ActivateCredential | EK cert NV index, credential activation | TPM-1 | WARN = virtual (by design) |
+| 3 | Secure Boot, only well-known keys | Factory keys; installer queues only the Universal Blue MOK | PCR 7 (`SecureBoot`, PK/KEK/db/dbx, authorities), PCR 14 (`MokList*`) | SB-1, SB-2, SB-3 | PASS |
+| 4 | Measured boot | Firmware TCG log + shim + GRUB `tpm` module; IMA boot_aggregate seals PCR 0-9 | PCR 0-9, 14; PCR 10 (IMA) | MB-1, MB-2 | PASS |
+| 5 | IOMMU on, no passthrough (non-handheld) | `intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma` | PCR 8 (parameters); PCR 7 (a firmware `DMA Protection Disabled` event fails IO-1) | IO-1 (IO-2 strict) | PASS |
+| 6 | `lockdown=integrity` explicit at boot | on the measured command line (Bazzite's kernel has no automatic lockdown under Secure Boot) | PCR 8 | K-3 | PASS |
+| 7 | kexec explicitly disabled at boot | `sysctl.kernel.kexec_load_disabled=1` | PCR 8 | K-4 | PASS |
+| 8 | BPF LSM active | `lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe` (the kernel's own `CONFIG_LSM` plus lockdown, generated at build time) | PCR 8 (the request; `CONFIG_BPF_LSM` is not measured) | K-5 | PASS |
+| FAQ | Every MOK well-known; custom keys in db | MOK hygiene check at every boot (`tgos-mok-check`); SB-3 binds the uploaded `MokListRT` to PCR 14 | PCR 14 | SB-3 | PASS |
+
+The verdict `eac_linux_v2_platform_requirements` is stricter than this table. It counts the twelve checks above (IO-2
+is informational) and two more:
+- **K-6:** the measured command line carries no parameter known to weaken the platform or to take over the boot, such
+  as `init=`, a kernel debugger, `mitigations=off` or `microcode.amd_sha_check=off`. K-6 is a reject list: a word TGOS
+  has not reviewed passes (§6, finding 9).
+- **PM-2**, on TGOS protected boots only: Protected Gaming Mode's runtime enforcement is in force. A remote verifier has
+  only the attester's word for it. PM-2 can add a failure; it never proves enforcement. An attester that reports
+  nothing about it gets `n/a`, which does not fail.
+
+Any other missing or unknown result in a counted check means `not_met`.
+
+Lab evidence for the 0.1.5 image (all virtual, E-052):
+- Protected entry: `met_on_virtual_tpm` locally and remotely, also after an unattended installation from the lab ISO,
+  including the MokManager confirmation ([log](../evidence/M5/0.1.5/iso/tgos-iso-install.txt)). Remote attestation gave
+  the same result after the signed update from 0.1.4, after a rollback to 0.1.4 and after the roll-forward
+  ([summary](../evidence/M5/0.1.5/summary.txt), [signed result](../evidence/M5/0.1.5/update-after-0.1.5-attest.json)).
+- Security suite: 35 tests. The 30 that can run in the lab pass, and each attestation attack is caught by a named check
+  or refused ([report](../evidence/M6/tgos-dev-0.1.5/security-report.md)). Five cannot run there: a real DMA device, an
+  attack on a TPM's bus, a physical TPM's certificate, non-conforming vendor firmware, and a live relay to another
+  machine. A relay is a known limit of TPM attestation, not only a missing test (§5.1).
+- The General entry of the same image fails the requirements it drops (K-2, K-3, K-4 and IO-1 remotely).
+- The delivered installer ISO, used with mouse and keyboard by the project's AI assistant, on an encrypted disk:
+  `met_on_virtual_tpm` locally ([record](../evidence/M5/0.1.5/by-hand/README.md)).
+- An update that failed its health check at four starts was replaced by the old version without a person
+  ([log](../evidence/M5/0.1.5/fallback.txt)).
+- Bazzite's own EAC Linux v2 check, `ujust check-anticheat`, which this project did not write, passed 10 of 10 on the
+  0.1.4 image (E-051, [picture](../evidence/M5/0.1.4/by-hand/23-bazzite-check-anticheat-10-of-10.png)). It does not say
+  that the TPM is virtual, and it is not a decision of Epic.
+
+## 4. Boot modes and transitions
+
+- **Separate entries, measured difference.** Protected and General entries share the kernel, initramfs and
+  signatures; only the command line differs. PCR 8 therefore tells them apart without any key, which is the
+  separation Epic's FAQ allows.
+- **No in-place transition.** `kexec_load_disabled=1` is one-way and on the measured line. A kexec'd kernel would
+  still show the original boot's PCR 8 (security suite, test N-06). Switching modes is always a reboot (`tgos mode
+  protected|general --reboot`, polkit-authorised).
+- **Updates keep the configuration.** The parameters ship inside the image (`/usr/lib/bootc/kargs.d`), so every
+  update and every rollback deployment carries them. General entries are regenerated for each TGOS deployment.
+
+## 5. Evidence TGOS can provide to a verifier
+
+TGOS includes an attester and a development verifier, both with source in this repository
+([attestation-protocol.md](attestation-protocol.md)). The attester sends:
+- the RSA EK's public key and certificate (NV `0x01C00002`, or the TPM vendor's web service if the TPM stores none), plus
+  manufacturer chains stored in NV `0x01C00100+`, e.g. Intel PTT's on-die CA chain;
+- a restricted RSA-2048 AK;
+- a SHA-256 quote over PCR 0-15 (the policy reads PCR 0-10 and 14). The nonce is derived from a MakeCredential secret
+  and an optional relying-party challenge, so a game server can bind a result to its own nonce;
+- the full TCG event log and IMA's runtime measurement list;
+- the raw `MokListRT`, `MokListXRT`, `MokListTrustedRT` and `SbatLevelRT` variables;
+- facts about the running system, which the result labels as attester-reported.
+
+Results are Ed25519-signed, carry `expires_at`, and are authenticated against a pinned verifier key. The verifier is a
+development tool, not a production service: it keeps every appraised evidence body on disk, has no CPU limit per
+client address, and two client addresses together can occupy all its connections (threat-model §4.5).
+
+Two results are physical, both from one PC. The first is EK provenance. On the development host, which runs Windows, the RSA and ECC EK certificates
+of an Intel PTT were read and chain through Intel's on-die CA to the Intel ODCA roots in Microsoft's signed
+`TrustedTpm.cab` package ([evidence](../evidence/physical/intel-ptt-ek-chain.md)). The second is the firmware's log: TGOS's replay of the log of a
+Windows start equals the TPM's values in PCR 0 to 14 ([evidence](../evidence/physical/windows-precheck.md), E-053). Measured boot of TGOS on a physical
+PC is untested. TGOS will align its evidence format with Epic's if Epic publishes it.
+
+### 5.1 What this evidence does not prove
+
+- **Which kernel and initrd ran.** Their digests are in the log but are compared with no reference value. An older
+  kernel that a well-known key signed is accepted, with its known vulnerabilities, and so is a changed initrd
+  (threat-model R10).
+- **Which operating system image ran.** `ostree=` and the verity parameters that select a deployment are not judged, and
+  `/usr` and `/etc` are not measured.
+- **The IOMMU's actual state, and kernel build options** (§6, findings 10 and 11).
+- **Runtime enforcement.** A root user who masks a TGOS unit in `/etc` and then changes the attester can report that all
+  is well.
+- **Which machine is playing.** A quote relayed from another genuine, compliant machine verifies. Binding the machine to
+  the game session is the vendor's protocol.
+
+## 6. Findings that may matter to any Linux attestation verifier
+
+These come from repeated internal reviews of TGOS's own verifier, which tried to get a `met` verdict for a boot that
+did not deserve it. Where an item describes an attack, we reproduced it unless the item says otherwise. Some attacks
+ran on a lab VM. The others gave the real verifier code a genuine lab boot that we re-measured with the change. What
+TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPMENT.md) (E-018 to E-044). They are about
+**verifier design**. We do not know how Epic's verifier works, and we do not suggest that it has these flaws.
+
+### 6.1 Event log and boot path
+
+1. **Post-boot PCR extension.** Root can extend PCR 8 or 14 after boot and append a matching event. The log still
+   replays to the quote. Reading the *last* `kernel_cmdline:` event therefore accepts a forged protected command line
+   on an unprotected boot ([live demonstration](../evidence/fixes/append-attack-live.txt)). Fixes: take the first
+   occurrence, treat duplicates as failures, and seal PCR 0-9 with IMA's `boot_aggregate`.
+2. **Empty PCR 8, and a seal that can be missing.** UKI and systemd-boot paths measure no GRUB command line, so root can
+   append a complete, self-consistent GRUB `linux` + `kernel_cmdline` pair. The IMA seal rejects it, but only if IMA
+   extended PCR 10 at boot. `initcall_blacklist=security_initcall_late` (Linux 7.3) or `=init_ima` (older kernels)
+   prevents that, and root can then fabricate a matching IMA list. The boot path therefore needs an anchor that does not
+   depend on IMA. TGOS uses the order of the digests in PCR 4: a listed shim, optionally a listed MokManager, a listed
+   GRUB build, then exactly one kernel.
+3. **A GRUB's signer does not say what it measures.** Fedora 45 also signs `grubx64-cc.efi` (package
+   `grub2-efi-x64-cc`), which measures no commands and no command line into PCR 8. The GRUB must be identified by its
+   Authenticode digest, not by its signer. The price is upkeep: a genuine new GRUB build fails until it is listed.
+4. **Labels are not measured.** GRUB's `grub_cmd:` / `kernel_cmdline:` prefixes, event types and PCR 14 variable names
+   are outside the digests. A verifier must derive facts from digest-bound bodies and their position.
+5. **Non-enforcing firmware.** Some firmware measures `SecureBoot=1` while executing unsigned images ("Always Execute"
+   policies). TGOS requires that the first PCR 4 application is a listed shim (Authenticode SHA-256) and that a
+   well-known `db` authority is logged in PCR 7 before shim's own `SbatLevel` event. This closes the unsigned
+   pre-loader case. Tested with constructed logs, not with such firmware.
+6. **Authorities with other roles.** The Microsoft Option ROM UEFI CA 2023 can appear in PCR 7 on untouched systems.
+   AlmaLinux's shim mirrors its built-in `vendor_db` into `MokListRT`. Neither should fail a genuine boot, and neither
+   should count as a boot authority.
+7. **User MOKs.** A user-enrolled MOK can load modules even under `lockdown=integrity` (`.machine` keyring). Only an
+   attested MOK list (PCR 14 + raw `MokListRT`) detects it. TGOS detects this; it does not prevent it.
+
+### 6.2 The kernel command line
+
+8. **Read each parameter with its own parser.** Finding the required tokens is not enough. A line can contain every
+   one of them and still switch the protection off:
+   - **Quoting and the end of the line.** The kernel's `next_arg()` has no escape character, so a shell tokenizer
+     reads a different line. A bare `--` ends the kernel's normal parsing, but not the x86 early parser's.
+   - **Prefixes.** `iommu=`, `intel_iommu=` and `amd_iommu=` elements are matched by prefix: `iommu=pt,` is
+     passthrough and `intel_iommu=offline` is off.
+   - **Repetition.** Neither "first wins" nor "last wins" is right. `lockdown=` can only be raised. In
+     `rodata=off rodata=x` the kernel rejects the second value and keeps the first. Inside one value,
+     `efi=no_disable_early_pci_dma,disable_early_pci_dma` leaves early DMA open. TGOS judges every occurrence.
+   - **Names.** `-` equals `_` in parameter names, but not in `sysctl.` names.
+   - **Kernel version.** `true`/`false` are booleans only since Linux 5.19 and `enabled`/`disabled` since 6.16. Older
+     kernels ignore them and keep the build default.
+   - **Parameters from elsewhere.** A measured `bootconfig` imports parameters from the unverified initrd.
+   - **Effects on other parameters.** `initcall_blacklist=kexec_core_sysctl_init` leaves a measured
+     `sysctl.kernel.kexec_load_disabled=1` without effect, because the sysctl never exists.
+   - **Words for PID 1.** The kernel hands words it does not know to init. On a Fedora 45 lab VM, `container=x` on the
+     protected entry ended in a root shell without a password.
+9. **The parameter tables are not the whole list, and reading is not enough.**
+   - **Early words.** The x86 early code, the decompressor and the EFI stub look words up outside the `__setup` and
+     `kernel_param` tables. We had reviewed the tables and missed `microcode.amd_sha_check=off`. It switches off the
+     kernel's SHA-256 list for AMD microcode, which the kernel takes from the unverified initrd. On Zen 1 to Zen 5
+     CPUs without the firmware fix, the CPU's own signature check is broken too (EntrySign: CVE-2024-56161 and
+     CVE-2024-36347). `dis_ucode_ldr`, which stops microcode updates, is another such word. We now read these words
+     from the kernel's machine code
+     ([list](../tests/fixtures/kernel/early-words-7.3.5-ogc3.1.fc45.x86_64.tsv)). We confirmed the verdict, not the
+     microcode load: the lab has no AMD CPU.
+   - **Values that name a physical memory address.** `earlyprintk=mmio32,<address>`, `earlycon=uart8250,<address>` and
+     its `console=` form, `trace_instance=<name>@<address>:<size>` and `video=efifb:base:<address>` tell the kernel to
+     map that address and write to it. `lockdown=integrity` does not check the address, so root can aim log or trace
+     output at kernel memory. We booted the `earlyprintk=` and `trace_instance=` forms: the kernel accepted the
+     address with lockdown on ([log](../evidence/fixes/round4c/lead/words_boot.txt)). We wrote no exploit, and the
+     other forms are known from the source. The spelling matters here too. After a UART name in `earlycon=`, a bare
+     `0x…` is a memory address, not an I/O port, and `earlyprintk=` finds `mmio32` at any byte of its value
+     (`xmmio32,0x…` works).
+   - **Booting every parameter.** We booted the TGOS kernel once per word, with several values for every name in its
+     parameter tables: 4,471 words, on an emulated VT-d and again on an emulated AMD-Vi
+     ([Intel](../evidence/fixes/round4c/lead/param_sweep-intel.txt),
+     [AMD](../evidence/fixes/round4c/lead/param_sweep-amd.txt)). 101 words changed a state we watch. TGOS rejects 73
+     of them; 28 are accepted, each for a stated reason
+     ([list](../tests/fixtures/kernel/param-effects-7.3.5-ogc3.1.fc45.x86_64.tsv)). 44 more kept the kernel from
+     starting, so the sweep says nothing about them. It found one loss that the source reviews had missed:
+     `nolapic`. Without the local APIC the IOMMU driver gets no interrupt and gives up, although the line still says
+     `intel_iommu=on`.
+   - **Limits.** The sweep tests one word at a time, without EFI and without a TPM, on virtual hardware. It covers
+     only the values we tried and the protections the test could observe, and not the parameters of loadable modules.
+     K-6 therefore remains a reject list for one reviewed kernel and one user space. It has to be rebuilt when either
+     changes.
+
+### 6.3 What measurements cannot show
+
+10. **IOMMU evidence is a request.**
+    - No TPM measurement records that DMA remapping is active. The command line proves what the kernel was asked to
+      do. IOMMU groups, domain types and the presence of a DMAR or IVRS table are reported by the attester.
+    - Firmware that follows Microsoft's Kernel DMA Protection requirement logs `DMA Protection Disabled` in PCR 7, and
+      TGOS fails IO-1 on it. The TCG profile (PFP 1.06) defines no such event, so its absence proves nothing.
+    - The same line can cancel the request: `acpi=off`, `nolapic` or `initcall_blacklist=pci_iommu_init`.
+    - Interrupt remapping is a separate protection. `nointremap` disables it, and so do `noapic`, `nosmp` and
+      `maxcpus=0` on VT-d, while DMA is still translated.
+    - Root can switch an unbound device's IOMMU group to `identity` at runtime through
+      `/sys/kernel/iommu_groups/*/type`; no lockdown check applies. TGOS blocks this in a running protected boot by
+      dropping `CAP_SYS_RAWIO` from PID 1's bounding set. That step is not measured, so an anti-cheat BPF LSM should
+      watch the write, or upstream should gate it.
+    - An identity domain is not always tampering. Up to Linux 7.3 the AMD driver identity-maps an APU's integrated GPU
+      unless `amd_iommu=force_isolation` is set; from 7.4 on it does so whatever that option says. Active memory
+      encryption prevents both. We know this from the source (7.3.5 and 7.4-rc6), not from AMD hardware.
+11. **Kernel build options are not measured.** `lsm=…,bpf` proves that the BPF LSM was requested. A kernel built without
+    `CONFIG_BPF_LSM` skips the name silently. Only reference digests per kernel build would prove it.
+12. **Handheld identity and CPU vendor are attester-reported.** The SMBIOS chassis type is not TPM-bound, so it cannot
+    safely grant the IOMMU exemption on its own. For the same reason TGOS requires `intel_iommu=on` remotely whatever
+    CPU vendor is reported.
+
+### 6.4 Operation and compatibility
+
+13. **The evidence is attacker-controlled input.** The kernel keeps 2,047 bytes of command line, but an uploaded log can
+    claim megabytes. Before we bounded what is read, a crafted line kept one appraisal busy for 112 s, and another
+    exhausted a 2 GiB memory limit. A client needs no genuine TPM to send one.
+14. **Two compatibility constraints:**
+    - `ptrace_scope=2` breaks Wine's cross-process memory APIs, so TGOS uses 1 (tested:
+      [performance.md](performance.md) F1).
+    - `lockdown=confidentiality` removes `bpf_probe_read_kernel`, which libbpf CO-RE programs use, so integrity is the
+      right level (from the kernel source).
+
+## 7. Requests to Epic
+
+1. **Key recognition for derived images.** TGOS reuses Universal Blue's signed kernel and modules unchanged.
+   Does the Universal Blue entry cover Bazzite-derived images, or does Epic identify distributions by more than
+   keys?
+2. **Self-test.** A published evidence profile, or a conformance test, would let maintainers catch regressions
+   before players do. Useful contents: PCR selection, banks, accepted event types, how the protected command line
+   is located, EK roots and AK policy, and SBAT/dbx minimums.
+3. **System service requirements.** In our lab the EAC service (0.1.7) installed on TGOS 0.1.0 through its
+   systemd-sysext path. Started by hand in Protected Gaming Mode, it ran as root (`unconfined_service_t`) without
+   `CAP_SYS_RAWIO`, which TGOS removes in protected mode (E-031; not repeated on 0.1.5). We could not test a protected
+   game session. Does the service need `CAP_SYS_RAWIO`, or any other capability, path or policy, while a game runs?
+   TGOS will not weaken protected mode silently. If the service needs something, we want to know and say so.
+4. **IOMMU and handhelds.** How does EAC v2 decide that a device is a handheld, and is that decision bound to
+   measurements? Does it accept an identity-mapped integrated GPU on an AMD APU, as the Linux 7.4 driver sets it up?
+5. **Command line and revocation.** Beyond the required parameters, which additional ones make EAC v2 refuse a boot?
+   How would Epic react to a compromised well-known key, or to a vulnerable signed kernel? Is there a minimum SBAT
+   level or a kernel deny-list?
+6. **Virtual machines.** TGOS labels virtual TPMs and VMs honestly (`met_on_virtual_tpm`, VIRT-1). We assume EAC
+   v2 rejects them and do not ask otherwise.
+
+## 8. Other vendors
+
+| Vendor | Linux situation ([requirements-matrix.md](requirements-matrix.md) §B) | What TGOS offers | What only the vendor can do |
+|---|---|---|---|
+| BattlEye | Runs under Proton for titles whose developer requested the per-title configuration; no platform requirements published | Proton works in protected mode on the 0.1.5 image: Direct3D 9-12 test programs pass under GE-Proton in Valve's Steam Linux Runtime container, with software rendering in a VM ([performance.md](performance.md) §5). The Steam client was started only up to its sign-in window (0.1.4, E-051). BattlEye's runtime and games were not run | per-title opt-in; any attestation requirement |
+| Valve (Steam Deck / Steam Machine) | Epic excludes the Deck (no Secure Boot keys enrolled) | nothing on Valve hardware; TGOS's handheld variants are not a protected target (D-006) | firmware Secure Boot support and a signed SteamOS |
+| Activision RICOCHET, Riot Vanguard, FACEIT, EA Javelin | Windows kernel drivers; Windows-specific attestation (TPM, Secure Boot, VBS/HVCI) | the same measured-boot and TPM evidence as above | a Linux client and a Linux-aware verifier. TGOS cannot supply hypervisor-enforced kernel integrity (no VBS/HVCI equivalent on bare-metal Linux) and will not pretend to |
+
+## 9. Validation status and limits
+
+- **Virtual only.** Every boot result above comes from QEMU/KVM, and every attestation from OVMF + swtpm (the parameter
+  sweep and the single-word boots of finding 9 ran without EFI and without a TPM). Physical measured boot, real-firmware
+  quirks (threat-model R13) and physical TPM attestation are untested.
+  [physical-validation.md](physical-validation.md) is the protocol.
+- **No NVIDIA or AMD hardware.** The NVIDIA-open image boots protected and the kernel accepts the driver's Universal
+  Blue signature, but the lab has no GPU ([log](../evidence/M5/0.1.5/nvidia-open.txt)).
+- **No end-to-end game run.** The lab has no game accounts. Fortnite on TGOS is `platform_requirements_satisfied`, not
+  `fully_verified` ([game-compatibility-matrix.md](game-compatibility-matrix.md)). Epic's verdict on a TGOS machine has
+  never been observed.
+- **Honest boots can fail.** A GRUB build that is not listed yet fails MB-2 and K-1. So can one boot after the firmware
+  lost its boot entries, when shim's fallback program recreates them (from the source, not tested). Troubleshooting or
+  performance parameters such as `mitigations=off`, `memmap=` or `iommu=pt` fail on purpose, and `tgos status` names
+  the word to remove.
+- **Open risks** are listed in [threat-model.md](threat-model.md) §5.
+
+## 10. Reproducing our results
+
+- Source, build scripts and tests: this repository (README.md).
+- The lab needs Fedora 45 with `/dev/kvm`; packages and first steps are in [README.md](../README.md#quick-start-lab). The
+  scripts replace older evidence files, so work on a copy.
+- Image build: `lab/image-build.sh`. The base is pinned by digest and downloaded first if it is missing; the build itself
+  has no network. A second build of the 0.1.5 desktop image
+  gave the same image ID ([evidence](../evidence/M4/0.1.5/desktop/reproducibility.txt)). The ID contains the build date: on
+  another day, pass `--build-id dev-20261208`. Nobody has repeated the build on another machine.
+- Whole release: `lab/release-all.sh` (build, release test, ISOs, installation, Proton; lab VMs, lab registry, lab signing
+  key). It starts from a VM with the previous version; [README.md](../README.md#build-a-release-lab) says how to make one.
+- Installer and disk images: `lab/image-iso.sh`. The ISOs are not bit-reproducible.
+- Verifier and test vectors: `tests/` (`PYTHONPATH=src python3 -m pytest tests/ bench/tests/`; 1,546 pass and 1 is skipped on 0.1.5).
+  They include real vTPM quotes and event logs.
+- Security suite: `lab/suite/run-suite.sh --target tgos-bootc --vm <vm> --out <folder> --revert-to <snapshot>`, as root in the
+  lab, with the verifier running (`lab/verifier-start.sh`). It restarts and changes the VM, so take the snapshot first
+  (`lab/vm-snapshot.sh`, VM stopped). Without `--out` it overwrites the results in `evidence/M6`.
+- Parameter sweep: [param_sweep.py](../evidence/fixes/round4c/lead/param_sweep.py). It needs the unpacked TGOS kernel
+  at the path named in the script.

@@ -1,0 +1,13 @@
+# 2026-12-08T00:12:32Z the reviewer's DV-R07 repro (evidence/fixes/round4/review/diff-verdict/r07_plymouth_boot_snapshot.py), unchanged, on the shared tree: packaging/dashboard/tgos-status.service b3b75b48ce03d98b
+tgos-status.service ordering: ['After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service', 'WantedBy=multi-user.target']
+dashboard STALE_AFTER_SECONDS = 900 (a same-boot snapshot younger than this is shown as current and not auto-refreshed)
+
+plymouthd STILL RUNNING (boot snapshot before plymouth-quit): verdict=not_met failing=['PM-2']
+  PM-2: fail Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): 1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 467:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability).
+  remediation: plymouthd (the boot splash) started before the capability drop and normally exits when the login screen appears: run tgos status again after logging in.
+  IO-1: pass; K-6: pass
+
+plymouthd exited (after login): verdict=met_on_virtual_tpm failing=[]
+  PM-2: pass Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; 
+  remediation: 
+  IO-1: pass; K-6: pass

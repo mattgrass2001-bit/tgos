@@ -1,0 +1,10 @@
+# tree: /mnt/c/Users/user/Claude Code/Trusted Gaming Linux
+TGOS protected boot: genuine PCR 14 ['MokList', 'MokListX', 'MokListTrusted']; 9000 variants, accepted 3:
+    ('MokList', 'MokListX', 'MokListTrusted') + [] -> mok_policy None
+    ('MokList', 'MokListX', 'MokListTrusted') + [('MokPolicy', '00')] -> mok_policy 0
+    ('MokList', 'MokListX', 'MokListTrusted') + [('MokPolicy', '01')] -> mok_policy 1
+fc45-moksbstate-mokpolicy01: genuine PCR 14 ['MokList', 'MokListX', 'MokSBState', 'MokListTrusted', 'MokPolicy']; 244800 variants, accepted 0:
+fc45-untrustmok-mokpolicy01: genuine PCR 14 ['MokList', 'MokListX', 'MokPolicy']; 9000 variants, accepted 3:
+    ('MokList', 'MokListX', 'MokListTrusted') + [] -> mok_policy None
+    ('MokList', 'MokListX', 'MokListTrusted') + [('MokPolicy', '00')] -> mok_policy 0
+    ('MokList', 'MokListX', 'MokListTrusted') + [('MokPolicy', '01')] -> mok_policy 1

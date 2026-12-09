@@ -1,0 +1,8 @@
+
+nolapic                                       not_met              ['IO-1', 'K-6']
+disableapic                                   met_on_virtual_tpm   []
+video=efifb:base:0x80000000                   not_met              ['K-6']
+video=efifb:macbook                           met_on_virtual_tpm   []
+video=macbook                                 met_on_virtual_tpm   []
+video=efifb:stride:65536,height:16384         met_on_virtual_tpm   [].
+1 passed in 0.90s
