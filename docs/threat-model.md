@@ -168,7 +168,7 @@ S=Spoofing, T=Tampering, R=Repudiation, I=Info disclosure, D=Denial of service, 
 |---|---|---|---|
 | E: compromise of a well-known signing key | Universal Blue / Fedora / verifier key theft | SPKI-pinned well-known store ([wellknown.py](../src/tgos/policy/wellknown.py)); re-issued cert for same key still matches, a look-alike never does; verifier key is 0600 | **[PARTIAL]** — key compromise is catastrophic by nature; SBAT/dbx revocation is the upstream remedy |
 | T: old, vulnerable *signed* kernel ("BYOVK", F2) | boot a known-bad kernel that is still validly signed | none that counts. "Signed by a well-known key" admits it, and no check compares the kernel's digest with a reference. SB-4 shows the SbatLevel minimum but is informational, and SBAT cannot revoke kernels without SBAT metadata. Reference values or a deny-list for kernels are **[PLANNED]** ([R3 §2.12](../research/R3-windows-platform-security-and-maa.md), [R4 §F10.5](../research/R4-tpm-measured-boot.md)) | **[OPEN]** (R10) |
-| T: a changed TGOS is published (since 0.1.6) | the GitHub account or the update key is taken over | installed systems accept only images signed with one of TGOS's two keys (`/etc/containers/policy.json`, put back at every start by `tgos-update-rule.service`); the workflow signs only the digest that passed the release test in the lab (`release/tested-images.json`) and keeps the key in one job that runs nothing from the image. Whoever has both the account and the key is not stopped | **[OPEN by nature]** (R8) |
+| T: a changed TGOS is published (since 0.1.6) | the GitHub account or the update key is taken over | installed systems accept every image under the project's namespace (`ghcr.io/mattgrass2001-bit`, also names that Bazzite's recipes derive, such as `tgos-nvidia-open`) only with a signature of one of TGOS's two keys (`/etc/containers/policy.json`, put back at every start by `tgos-update-rule.service`, which also removes narrower rules that would win); the workflow signs only the digest that passed the release test in the lab (`release/tested-images.json`) and keeps the key in one job that runs nothing from the image. Whoever has both the account and the key is not stopped | **[OPEN by nature]** (R8) |
 | T: an OLD signed TGOS is given to PCs as `stable` (rollback attack) | somebody who can write to the package, or who forges the TLS connection to ghcr.io | none: bootc compares only digests, the signature names the repository but neither the tag nor a date, and an older version is accepted. The same holds for Bazzite. It is also the emergency brake: "give a version to all PCs" can move back on purpose | **[OPEN]** |
 | D: updates are held back | the address is blocked, the package is made private or deleted, or the account is renamed (its name is in the origin of every installed system, and a stranger could take the old name) | Bazzite's updater shows "Some System Updates Failed", and after a month without a new image "There hasn't been an update in over a month". Never rename or delete the account (`image/README.md`) | **[PARTIAL]** |
 | T: the rule for updates is switched off on one PC | root, or an old changed `policy.json` that survives an update | `tgos-update-rule.service` puts the rule of the running version back at every start; root can still change it between two starts | **[MITIGATED]** for the old file; root is out of scope |
@@ -302,10 +302,17 @@ vendor's decision; TGOS makes the VM *visible* so that decision is informed.
 ### R8 — Compromised signing key · **[OPEN by nature]**
 
 Theft of the Universal Blue, Fedora, or verifier key is catastrophic and not OS-fixable; SBAT/dbx revocation and
-key rotation are the upstream remedies (§4.6). TGOS's own update key (since 0.1.6) has an offline spare
-that every installed system already accepts: if the main key is lost, the spare signs the next version; if it is stolen, that
-version also replaces the stolen key by a new one, and PCs trust the stolen key until they have that version
-(`.github/workflows/image.yml`).
+key rotation are the upstream remedies (§4.6). TGOS's own update key (since 0.1.6) has a spare
+that every installed system already accepts. If the main key is **lost**, the spare signs the next version, which ships a new spare.
+If it is **stolen**, the thief most likely came through the GitHub account or the build PC, and the secret `TGOS_SIGNING_KEY` can be
+read by any workflow that someone with push rights adds. So the order matters: first cut the thief off (revoke every token, session
+and key of the account, check collaborators, branches, tags and workflow runs, and treat the PCs that held the key as compromised);
+only then sign the next version with the spare, preferably outside GitHub with the sign job's skopeo command on the tested digest.
+That version names the former spare as main key and a new key as spare. PCs trust the stolen key until they have that version, and
+PCs on `ujust tgos-updates hold` only after their owners end the hold (`.github/workflows/image.yml`). The spare and its passphrase
+belong offline (a USB stick in a drawer), never on the build PC or in the lab: a copy there would be stolen together with the main
+key. **State on 9 December 2026:** both private keys are still on the development PC (the lab and the project lead's folder); moving
+the spare offline is the project lead's step.
 
 ### R9 — A user-enrolled MOK loads modules in protected mode · **[PARTIAL]** (detected, not prevented)
 

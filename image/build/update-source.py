@@ -1,12 +1,13 @@
 #!/usr/bin/python3
 """Build the source of updates (data/update-source.json) into the image.
 
-  * /etc/containers/policy.json: an image from the project's address is accepted only with a signature of one of the project's two keys, whoever asks for it (bootc, podman, skopeo).
-    Bazzite's own rules stay as they are.
-  * /usr/share/tgos/update-rules.json: the same rules again, for tgos-update-rule.service. It puts them back if an older, changed policy.json has survived an update.
+  * /etc/containers/policy.json: every image under the project's namespace is accepted only with a signature of one of the project's two keys, whoever asks for it (bootc,
+    podman, skopeo), also images whose names Bazzite's recipes derive (ujust toggle-nvk asks for tgos-nvidia-open). Bazzite's own rules stay as they are.
+  * /usr/share/tgos/update-rules.json: the same rule again, for tgos-update-rule.service. It puts it back if an older, changed policy.json has survived an update.
   * /etc/containers/registries.d/tgos.yaml: the signatures are stored next to the images.
   * "update_source" in /usr/share/tgos/image-info.json: the address of this variant. The installer writes it into the installed system (image/installer/update-source.ks).
-  * The "Rebase Helper" of Bazzite's graphical updater is switched off. It takes TGOS for Bazzite, and choosing "an older version" there would replace TGOS by stock Bazzite.
+  * Two pages of Bazzite's graphical updater are switched off. The "Rebase Helper" takes TGOS for Bazzite: "an older version" there would replace TGOS by stock Bazzite.
+    "Rollback Last Update" only swaps two versions, and the updater installs the newer one again the next day; the guide says to use `ujust tgos-updates hold`.
 """
 import argparse
 import json
@@ -18,41 +19,45 @@ REPOSITORY = re.compile(r"[a-z0-9.-]+\.[a-z]{2,}(/[a-z0-9._-]+)+")
 
 def load_source(path: Path) -> dict:
     src = json.loads(path.read_text())
+    if not REPOSITORY.fullmatch(src["namespace"]):
+        raise SystemExit(f"update-source: {src['namespace']!r} is not a namespace of a registry")
     for v in ("desktop", "nvidia-open"):
-        if not REPOSITORY.fullmatch(src[v]):
-            raise SystemExit(f"update-source: {src[v]!r} is not a repository address")
+        if not REPOSITORY.fullmatch(src[v]) or not src[v].startswith(src["namespace"] + "/"):
+            raise SystemExit(f"update-source: {src[v]!r} is not a repository address under {src['namespace']!r}")
     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", src["tag"]) or len(src["keys"]) != 2 or not all(k.startswith("/etc/pki/containers/") for k in src["keys"]):
         raise SystemExit("update-source: wrong tag or key paths")
     return src
 
 
 def rules_for(src: dict) -> dict:
-    return {src[v]: [{"type": "sigstoreSigned", "keyPaths": src["keys"], "signedIdentity": {"type": "matchRepository"}}] for v in ("desktop", "nvidia-open")}
+    return {src["namespace"]: [{"type": "sigstoreSigned", "keyPaths": src["keys"], "signedIdentity": {"type": "matchRepository"}}]}
 
 
 def without_rebase(config: str) -> str:
+    """Bazzite's updater: no rebase page, and no "Rollback Last Update" (an empty command hides it)."""
     out, n = re.subn(r"(?m)^(\[Rebase\]\n)enabled=true$", r"\1enabled=false", config)
-    if n != 1:
-        raise SystemExit("update-source: no [Rebase] enabled=true in the configuration of Bazzite's updater")
+    out, m = re.subn(r"(?m)^systemRollbackCommand=.+$", "systemRollbackCommand=", out)
+    if n != 1 or m != 1:
+        raise SystemExit("update-source: the configuration of Bazzite's updater does not look as expected ([Rebase] enabled=true, systemRollbackCommand=...)")
     return out
 
 
 def with_rules(policy: dict, src: dict) -> dict:
-    """POLICY plus one rule for each repository of SRC. Every other rule stays as it is."""
+    """POLICY plus the rule for the namespace of SRC. Every other rule stays as it is."""
     if policy.get("default") != [{"type": "reject"}]:
         raise SystemExit(f"update-source: unexpected default rule in policy.json: {policy.get('default')}")
     docker = policy["transports"]["docker"]
-    for v in ("desktop", "nvidia-open"):
-        clash = [s for s in docker if s and (src[v] == s or src[v].startswith(s + "/") or s.startswith(src[v] + "/") or s.startswith(src[v] + ":"))]
-        if clash:
-            raise SystemExit(f"update-source: policy.json already has a rule for {clash}")
+    ns = src["namespace"]
+    clash = [s for s in docker if s and (ns == s or ns.startswith(s + "/") or s.startswith(ns + "/") or s.startswith(ns + ":"))]
+    if clash:
+        raise SystemExit(f"update-source: policy.json already has a rule for {clash}")
     out = json.loads(json.dumps(policy))
     out["transports"]["docker"] = rules_for(src) | docker
     return out
 
 
 def registries(src: dict) -> str:
-    return "docker:\n" + "".join(f"  {src[v]}:\n    use-sigstore-attachments: true\n" for v in ("desktop", "nvidia-open"))
+    return f"docker:\n  {src['namespace']}:\n    use-sigstore-attachments: true\n"
 
 
 def main() -> int:
@@ -81,7 +86,7 @@ def main() -> int:
     info = at("/usr/share/tgos/image-info.json")
     doc = json.loads(info.read_text()) | {"variant": a.variant, "update_source": f"{src[a.variant]}:{src['tag']}"}
     info.write_text(json.dumps(doc, indent=2) + "\n")
-    print("updates from", doc["update_source"], "signed with one of", *src["keys"])
+    print("updates from", doc["update_source"], "and every image under", src["namespace"], "signed with one of", *src["keys"])
     return 0
 
 

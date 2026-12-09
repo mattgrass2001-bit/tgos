@@ -78,6 +78,9 @@ SDE=$(date -u -d "$CREATED" +%s)
 
 build() {  # build TAG LOGFILE [extra podman args]
   local tag="$1" logf="$2"; shift 2
+  # The same times everywhere too. --rewrite-timestamp lowers only times later than SDE: a file older than the base would keep its time of this working tree, while a git
+  # checkout is always newer and is lowered to SDE (review of 0.1.6, GH-1).
+  find "$CTX" -exec touch -h -d "@$SDE" {} +
   podman build "$@" --pull=never --network=none -f "$CTX/image/Containerfile" \
     --source-date-epoch "$SDE" --rewrite-timestamp \
     --build-arg BASE_IMAGE="$BASE_IMAGE" --build-arg TGOS_VERSION="$TGOS_VERSION" \
@@ -231,12 +234,13 @@ grep -q '^missing: 0$' "$EVID/boot-path-refcheck.txt" \
   || die "the image's shim/GRUB build is not in data/reference (K-1 would fail on every installation); see $EVID/boot-path-refcheck.txt"
 
 if (( REPRO )); then
-  log "reproducibility check: rebuilding with --no-cache as $TAG-repro"
+  log "reproducibility check: rebuilding with --no-cache as $TAG-repro, from a context with other file times (a month older than the base, like an old working tree)"
+  find "$CTX" -exec touch -h -d "@$((SDE - 30 * 86400))" {} +
   RLOG="$LOGS/image-build-repro-$(date -u +%Y%m%dT%H%M%SZ).log"
   build "$TAG-repro" "$RLOG" --no-cache || die "repro build failed; see $RLOG"
   RID=$(podman image inspect "$TAG-repro" --format '{{.Id}}')
   {
-    echo "# reproducibility check ($(date -u +%Y-%m-%dT%H:%M:%SZ)): same context, --no-cache rebuild"
+    echo "# reproducibility check ($(date -u +%Y-%m-%dT%H:%M:%SZ)): same context with other file times, --no-cache rebuild"
     echo "first build:  id $ID"
     echo "second build: id $RID"
     if [[ "$ID" == "$RID" ]]; then echo "RESULT: identical image id (config + layer digests)"; else

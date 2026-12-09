@@ -5,7 +5,8 @@
 #   lab/github-update-test.sh OLD-UNATTENDED-ISO
 #
 # Uses the VM tgos-iso, which is deleted and installed again. Needs internet access and public packages on ghcr.io.
-# Evidence: evidence/M5/VERSION/github-update/ (the installation of the old version) and evidence/M5/VERSION/github-update.txt.
+# Evidence: evidence/M5/VERSION/github-update/ (the installation of the old version) and evidence/M5/VERSION/github-update.txt, which ends in RESULT: PASS or FAIL.
+# The helper runs as root (sudo ujust): over ssh, pkexec has no agent and no terminal to ask in. As root it asks nobody, and the rest of the recipe is the same.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need python3 curl skopeo
 OLD_ISO="${1:?usage: github-update-test.sh OLD-UNATTENDED-ISO}"
@@ -41,6 +42,10 @@ reboot_wait() {
   gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1
 }
 
+expect() {  # TEXT PATTERN WHAT: one judged line
+  if grep -qE -- "$2" <<<"$1"; then echo "+++ ok: $3"; else echo "+++ FAILED: $3"; fi
+}
+HOLD="${SRC%:*}:$VER"
 mkdir -p "$EV/github-update"
 {
 step "the published images, read without a login as a PC does"
@@ -54,34 +59,51 @@ step "installation of the previous version from its ISO"
 EV="$EV/github-update" "$REPO/lab/image-install-test.sh" "$OLD_ISO" >/dev/null 2>&1 || die "the installation of the old version failed (see $EV/github-update)"
 "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
 for p in $(pgrep -f "process=tgos-$VM"); do echo -900 >"/proc/$p/oom_score_adj"; done
-state
+s=$(state); echo "$s"
+expect "$s" "running: [^ ]*tgos\.[0-9.]+ " "the previous version runs"
 
 step "once: bootc switch to the published address (the old version does not know TGOS's key yet: this download is protected by HTTPS only)"
-gssh "sudo bootc switch --enforce-container-sigpolicy $SRC 2>&1 | tail -4; echo rc=\${PIPESTATUS[0]}"
-state
+o=$(gssh "sudo bootc switch --enforce-container-sigpolicy $SRC 2>&1 | tail -4; echo rc=\${PIPESTATUS[0]}"); echo "$o"
+s=$(state); echo "$s"
+expect "$o" "^rc=0$" "the switch is accepted"
+expect "$s" "staged: [^ ]*tgos\.$VER\$" "version $VER waits for the next start"
 step "restart into the new version"
 reboot_wait
-state
+s=$(state); echo "$s"
+expect "$s" "running: [^ ]*tgos\.$VER .*origin: $SRC containerPolicy" "version $VER runs, and its updates must be signed"
+expect "$s" "update rule: in force" "the rule for TGOS's namespace is in force"
+expect "$s" "tgos status: exit 3" "the verdict: met on a virtual TPM"
 
 step "from now on: the helper sets the address again, an update finds nothing new"
-gssh "yes | ujust tgos-updates 2>&1 | tail -3; sudo bootc upgrade 2>&1 | tail -3; echo rc=\${PIPESTATUS[0]}"
-state
+o=$(gssh "yes | sudo ujust tgos-updates 2>&1 | tail -3; sudo bootc upgrade 2>&1 | tail -3; echo rc=\${PIPESTATUS[0]}"); echo "$o"
+s=$(state); echo "$s"
+expect "$o" "^rc=0$" "bootc upgrade works"
+expect "$s" "origin: $SRC containerPolicy" "the PC follows $SRC"
 
 step "a signature by another key is refused"
-gssh 'set -e; d=$(mktemp -d); cd $d; head -c 32 /dev/urandom | base64 > p; skopeo generate-sigstore-key --output-prefix other --passphrase-file p >/dev/null
+o=$(gssh 'set -e; d=$(mktemp -d); cd $d; head -c 32 /dev/urandom | base64 > p; skopeo generate-sigstore-key --output-prefix other --passphrase-file p >/dev/null
   sudo cp /etc/pki/containers/tgos-updates.pub /etc/pki/containers/tgos-updates-backup.pub $d/
   sudo cp other.pub /etc/pki/containers/tgos-updates.pub; sudo cp other.pub /etc/pki/containers/tgos-updates-backup.pub
-  sudo bootc switch --enforce-container-sigpolicy '"${SRC%:*}:$VER"' 2>&1 | tail -3; echo rc=${PIPESTATUS[0]}
+  sudo bootc switch --enforce-container-sigpolicy '"$HOLD"' 2>&1 | tail -3; echo rc=${PIPESTATUS[0]}
   sudo cp $d/tgos-updates.pub $d/tgos-updates-backup.pub /etc/pki/containers/; rm -rf $d
-  echo "staged after refusal: $(sudo bootc status --format=json | python3 -c "import json, sys; print(json.load(sys.stdin)[\"status\"].get(\"staged\"))")"' 2>&1
+  echo "staged after refusal: $(sudo bootc status --format=json | python3 -c "import json, sys; print(json.load(sys.stdin)[\"status\"].get(\"staged\"))")"' 2>&1); echo "$o"
+expect "$o" "^rc=[1-9]" "the image is refused"
+expect "$o" "staged after refusal: None" "nothing waits for the next start"
 
 step "hold this version: the PC follows :$VER instead of :stable"
-gssh "yes | ujust tgos-updates hold 2>&1 | tail -2"
-state
-gssh "yes | ujust tgos-updates 2>&1 | tail -1"
+o=$(gssh "yes | sudo ujust tgos-updates hold 2>&1 | tail -2; sudo bootc upgrade 2>&1 | tail -2"); echo "$o"
+s=$(state); echo "$s"
+expect "$s" "origin: $HOLD containerPolicy" "held: the PC follows $HOLD"
+gssh "yes | sudo ujust tgos-updates 2>&1 | tail -1"
+s=$(state); echo "$s"
+expect "$s" "origin: $SRC containerPolicy" "the hold is ended: the PC follows $SRC again"
 
 step "Bazzite's updater (uupd), started by hand"
 gssh 'sudo systemctl start uupd-manual.service; sudo journalctl -b -u uupd-manual.service --no-pager -o cat | tail -8' 2>&1
-state
+s=$(state); echo "$s"
+expect "$s" "running: [^ ]*tgos\.$VER .*origin: $SRC containerPolicy" "after the updater: still version $VER from $SRC"
+expect "$s" "update rule: in force" "the rule is still in force"
 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1
 } 2>&1 | tee "$EV/github-update.txt"
+if grep -q "^+++ FAILED" "$EV/github-update.txt"; then echo "RESULT: FAIL" | tee -a "$EV/github-update.txt"; exit 1; fi
+echo "RESULT: PASS ($(grep -c '^+++ ok' "$EV/github-update.txt") checks)" | tee -a "$EV/github-update.txt"

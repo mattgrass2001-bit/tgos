@@ -1,10 +1,11 @@
 #!/usr/bin/python3 -I
-"""Keep TGOS's rule for updates in /etc/containers/policy.json: images from the project's address are accepted only with its signature.
+"""Keep TGOS's rule for updates in /etc/containers/policy.json: images from the project's namespace are accepted only with its signature.
 
 The rule comes with the image. But if somebody has changed that file (a registry of their own, `podman image trust set`), an update keeps the changed file, and the rule of the new version
 never arrives: the PC would accept every image from the address, and a stolen key would stay trusted for ever. bootc's "signed" mark in the system's origin does not help, because it looks
-only at the default rule of the file. So at every start this program compares the rules for TGOS's own repositories with those of the running version (/usr/share/tgos/update-rules.json) and
-puts them back. Every other rule stays as it is. A file that is right is not written. A file that cannot be read is left alone: nothing can be loaded with it.
+only at the default rule of the file. So at every start this program compares the rule for TGOS's namespace with that of the running version (/usr/share/tgos/update-rules.json) and
+puts it back. A rule for a single repository, tag or digest under the namespace would win over it, so such a rule is removed. Every other rule stays as it is. A file that is right is
+not written. A file that cannot be read is left alone: nothing can be loaded with it.
 """
 import json
 import os
@@ -22,14 +23,16 @@ def log(prio: int, msg: str) -> None:
 
 
 def repair(policy: dict, rules: dict) -> list[str]:
-    """Put RULES into POLICY; the names of the repositories whose rule was missing or different."""
+    """Put RULES into POLICY; what was missing, different or in the way. A rule for a single repository or tag under TGOS's namespace would win over TGOS's rule for the
+    namespace (the most specific one counts), so such a rule is removed: it may be an old one, or one that switches the check off."""
     docker = policy.setdefault("transports", {}).setdefault("docker", {})
-    wrong = [repo for repo, rule in rules.items() if docker.get(repo) != rule]
-    docker.update({repo: rules[repo] for repo in wrong})
-    for repo in rules:
-        for scope in docker:
-            if scope.startswith(repo + ":") or scope.startswith(repo + "@"):
-                log(4, f"{POLICY} has a rule of its own for {scope}, which wins over TGOS's rule. It was not put there by TGOS")
+    wrong = [scope for scope, rule in rules.items() if docker.get(scope) != rule]
+    docker.update({scope: rules[scope] for scope in wrong})
+    for ns in rules:
+        for scope in [s for s in docker if s.startswith((ns + "/", ns + ":", ns + "@"))]:
+            del docker[scope]
+            wrong.append(scope)
+            log(4, f"{POLICY}: removed the rule for {scope}, which would have won over TGOS's rule for {ns}")
     return wrong
 
 

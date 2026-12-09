@@ -38,25 +38,36 @@ BAZZITE = {"default": [{"type": "reject"}], "transports": {
                "ghcr.io/ublue-os": [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/ublue-os.pub", "/etc/pki/containers/ublue-os-backup.pub"],
                                      "signedIdentity": {"type": "matchRepository"}}], "": ANY},
     "containers-storage": {"": ANY}, "oci": {"": ANY}}}
-UPDATER = "[Commands]\nsystemUpdateCommand=/usr/libexec/uupd-update\nenabled=true\n\n[Rebase]\nenabled=true\n"
+UPDATER = "[Commands]\nsystemUpdateCommand=/usr/libexec/uupd-update\nsystemRollbackCommand=bazzite-rollback-helper rollback -y\nenabled=true\n\n[Rebase]\nenabled=true\n"
+UPDATER_TGOS = UPDATER.replace("bazzite-rollback-helper rollback -y", "").replace("[Rebase]\nenabled=true", "[Rebase]\nenabled=false")
+RULE = [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]
 linux = pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None or shutil.which("jq") is None, reason="needs bash and jq on Linux")
 
 
 # --- in the image -----------------------------------------------------------------------------------------------------------------------------------------------------------
-def test_both_repositories_need_the_projects_signature_and_nothing_else_changes():
+def test_every_image_of_the_namespace_needs_the_projects_signature_and_nothing_else_changes():
+    """One rule for the whole namespace (second review, GH-4): Bazzite's `ujust toggle-nvk` derives names such as tgos-nvidia-open, which a rule for two exact names left to the
+    rule that accepts anything."""
     out = us.with_rules(BAZZITE, SRC)
-    docker = out["transports"]["docker"]
-    for v in ("desktop", "nvidia-open"):
-        assert docker.pop(SRC[v]) == [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]
-    assert out == BAZZITE
+    assert out["transports"]["docker"].pop(SRC["namespace"]) == RULE and out == BAZZITE
+    assert SRC["namespace"].count("/") == 1 and all(SRC[v].startswith(SRC["namespace"] + "/") for v in ("desktop", "nvidia-open"))
+
+
+@pytest.mark.parametrize("change", [lambda s: s.update(namespace="ghcr.io"), lambda s: s.update(desktop="ghcr.io/someone-else/tgos")])
+def test_both_addresses_are_under_the_namespace(tmp_path, change):
+    src = json.loads((REPO / "data/update-source.json").read_text())
+    change(src)
+    (tmp_path / "s.json").write_text(json.dumps(src))
+    with pytest.raises(SystemExit):
+        us.load_source(tmp_path / "s.json")
 
 
 @pytest.mark.parametrize("change", [
     lambda p: p.update(default=ANY), lambda p: p.pop("default"),
     lambda p: p["transports"]["docker"].update({SRC["desktop"]: ANY}), lambda p: p["transports"]["docker"].update({SRC["desktop"].rsplit("/", 1)[0]: ANY}),
-    lambda p: p["transports"]["docker"].update({SRC["desktop"] + ":stable": ANY})])
+    lambda p: p["transports"]["docker"].update({SRC["desktop"] + ":stable": ANY}), lambda p: p["transports"]["docker"].update({"ghcr.io": ANY})])
 def test_a_base_with_other_rules_stops_the_build(change):
-    """A rule for "…/tgos:stable" in the base would win over ours for "…/tgos": the most specific scope counts."""
+    """A rule for "…/tgos:stable" in the base would win over ours for the namespace: the most specific scope counts."""
     policy = json.loads(json.dumps(BAZZITE))
     change(policy)
     with pytest.raises(SystemExit):
@@ -76,15 +87,18 @@ def test_what_the_build_writes(tmp_path, variant, monkeypatch, capsys):
     assert us.main() == 0
     read = lambda f: json.loads((tmp_path / f).read_text())
     assert read("usr/share/tgos/image-info.json") == {"name": "TGOS", "variant": variant, "update_source": f"{SRC[variant]}:stable"}
-    assert yaml.safe_load((tmp_path / "etc/containers/registries.d/tgos.yaml").read_text()) == {"docker": {SRC[v]: {"use-sigstore-attachments": True} for v in ("desktop", "nvidia-open")}}
+    assert yaml.safe_load((tmp_path / "etc/containers/registries.d/tgos.yaml").read_text()) == {"docker": {SRC["namespace"]: {"use-sigstore-attachments": True}}}
     assert read("etc/containers/policy.json") == us.with_rules(BAZZITE, SRC) and read("usr/share/tgos/update-rules.json") == us.rules_for(SRC)
-    assert (tmp_path / "etc/bazzite-updater/config.ini").read_text() == UPDATER.replace("[Rebase]\nenabled=true", "[Rebase]\nenabled=false")
+    assert (tmp_path / "etc/bazzite-updater/config.ini").read_text() == UPDATER_TGOS
 
 
-def test_the_rebase_helper_takes_tgos_for_bazzite_and_is_off():
-    """Review PC-5: its "older version" is one of Bazzite. A base whose updater looks different stops the build."""
+@pytest.mark.parametrize("change", [lambda c: c.replace("[Rebase]", "[Other]"), lambda c: c.replace("systemRollbackCommand=bazzite-rollback-helper rollback -y\n", "")])
+def test_two_pages_of_bazzites_updater_are_off(change):
+    """Review PC-5: the rebase page's "older version" is one of Bazzite. Second review: "Rollback Last Update" only swaps two versions, and the updater installs the bad one again
+    the next day; an empty command hides the card. A base whose updater looks different stops the build."""
+    assert us.without_rebase(UPDATER) == UPDATER_TGOS and "systemRollbackCommand=\n" in UPDATER_TGOS and "[Rebase]\nenabled=false" in UPDATER_TGOS
     with pytest.raises(SystemExit):
-        us.without_rebase(UPDATER.replace("[Rebase]", "[Other]"))
+        us.without_rebase(change(UPDATER))
 
 
 def test_both_public_keys_are_there_and_no_private_one():
@@ -131,15 +145,17 @@ OWN = {"registry.example.org": ANY}                                             
 OLD_KEY = [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/old.pub", "signedIdentity": {"type": "matchRepository"}}]
 
 
-@pytest.mark.parametrize("rules", [{}, {SRC["desktop"]: OLD_KEY}, {SRC["desktop"]: ANY, SRC["nvidia-open"]: ANY}])
-def test_a_changed_file_gets_the_rules_of_this_version_back(tmp_path, monkeypatch, capsys, rules):
-    """An update keeps a changed /etc/containers/policy.json, so the rule of a new version, or its new keys, would never arrive."""
+@pytest.mark.parametrize("rules", [{}, {SRC["namespace"]: OLD_KEY}, {SRC["namespace"]: ANY}, {SRC["desktop"]: OLD_KEY}, {SRC["desktop"]: ANY, SRC["nvidia-open"]: ANY},
+                                   {SRC["namespace"]: RULE, SRC["nvidia-open"] + "-open:stable": ANY}, {SRC["namespace"]: RULE, SRC["desktop"] + "@" + "sha256:" + "a" * 64: ANY}])
+def test_a_changed_file_gets_the_rule_of_this_version_back(tmp_path, monkeypatch, capsys, rules):
+    """An update keeps a changed /etc/containers/policy.json, so the rule of a new version, or its new keys, would never arrive. A rule for one repository, tag or digest under the
+    namespace would win over TGOS's rule for the namespace, so it is removed as well."""
     policy = json.loads(json.dumps(BAZZITE))
     policy["transports"]["docker"] |= OWN | rules
     rc, text, written = rule(tmp_path, policy, monkeypatch)
     docker = json.loads(text)["transports"]["docker"]
     assert rc == 0 and written and "put back" in capsys.readouterr().out
-    assert {v: docker.pop(v) for v in us.rules_for(SRC)} == us.rules_for(SRC) and docker == BAZZITE["transports"]["docker"] | OWN      # and the owner's rule is still there
+    assert docker.pop(SRC["namespace"]) == RULE and docker == BAZZITE["transports"]["docker"] | OWN                    # and the owner's own rule is still there
 
 
 def test_a_missing_file_comes_back_and_a_broken_one_is_left_alone(tmp_path, monkeypatch, capsys):
@@ -150,10 +166,10 @@ def test_a_missing_file_comes_back_and_a_broken_one_is_left_alone(tmp_path, monk
     assert rc == 1 and text == "{ not json" and not written and "cannot be read" in capsys.readouterr().out          # containers/image cannot read it either and loads nothing
 
 
-def test_a_more_specific_rule_is_reported(tmp_path, monkeypatch, capsys):
+def test_a_rule_that_would_win_is_named_in_the_journal(tmp_path, monkeypatch, capsys):
     policy = us.with_rules(BAZZITE, SRC)
     policy["transports"]["docker"][SRC["desktop"] + ":stable"] = ANY
-    assert rule(tmp_path, policy, monkeypatch)[0] == 0 and "wins over TGOS's rule" in capsys.readouterr().out
+    assert rule(tmp_path, policy, monkeypatch)[0] == 0 and f"removed the rule for {SRC['desktop']}:stable" in capsys.readouterr().out
 
 
 def test_the_service_runs_at_every_start_before_the_updater():
@@ -174,16 +190,22 @@ def test_the_installed_system_follows_the_signed_address():
 
 # --- for the user -----------------------------------------------------------------------------------------------------------------------------------------------------------
 @linux
-@pytest.mark.parametrize("argument, variant, added, answer, want", [
-    ("", "desktop", [], "", "tgos:stable"), ("", "nvidia-open", [], "", "tgos-nvidia:stable"), ("nvidia", "desktop", [], "", "tgos-nvidia:stable"), ("desktop", "nvidia-open", [], "", "tgos:stable"),
-    ("hold", "desktop", [], "", "tgos:0.1.6"), ("hold", "nvidia-open", [], "", "tgos-nvidia:0.1.6"),
-    ("", "desktop", ["cowsay"], "y\n", "tgos:stable"), ("", "desktop", ["cowsay"], "n\n", None), ("other", "desktop", [], "", None)])
-def test_the_helper_for_updates(tmp_path, argument, variant, added, answer, want):
+@pytest.mark.parametrize("argument, variant, local, queued, answer, want", [
+    ("", "desktop", {}, False, "", "tgos:stable"), ("", "nvidia-open", {}, False, "", "tgos-nvidia:stable"), ("nvidia", "desktop", {}, False, "", "tgos-nvidia:stable"),
+    ("desktop", "nvidia-open", {}, False, "", "tgos:stable"), ("hold", "desktop", {}, False, "", "tgos:0.1.6"), ("hold", "nvidia-open", {}, False, "", "tgos-nvidia:0.1.6"),
+    ("hold", "desktop", {}, True, "", None), ("", "desktop", {}, True, "", "tgos:stable"),
+    ("", "desktop", {"requested-packages": ["cowsay"]}, False, "y\n", "tgos:stable"), ("", "desktop", {"requested-packages": ["cowsay"]}, False, "n\n", None),
+    ("hold", "desktop", {"requested-base-removals": ["firefox"]}, False, "n\n", None), ("", "desktop", {"requested-base-remote-replacements": ["mesa-26.1"]}, False, "n\n", None),
+    ("", "desktop", {"requested-modules": ["nodejs:24"]}, False, "n\n", None), ("", "desktop", {"regenerate-initramfs": True}, False, "n\n", None),
+    ("", "desktop", {"regenerate-initramfs": False, "requested-packages": []}, False, "", "tgos:stable"), ("other", "desktop", {}, False, "", None)])
+def test_the_helper_for_updates(tmp_path, argument, variant, local, queued, answer, want):
     """`ujust tgos-updates`: "hold" is the way to stay on an older version. After a plain `bootc rollback` the updater installs the bad version again the next day (review PC-2, UY-1).
-    `bootc switch` drops packages that were added with rpm-ostree, so the helper names them and asks (PC-4, UY-8)."""
+    "hold" while another version is queued for the next start would keep the wrong one, and that start deletes the good one (second review). `bootc switch` drops every local
+    rpm-ostree change, so the helper names them and asks (PC-4, UY-8)."""
     body = (FILES / "usr/share/ublue-os/just/60-custom.just").read_text().split('\ntgos-updates WHAT="":\n', 1)[1].split("\n\n", 1)[0]
     (tmp_path / "info.json").write_text(json.dumps({"variant": variant, "tgos_version": "0.1.6"}))
-    (tmp_path / "status.json").write_text(json.dumps({"deployments": [{"booted": False, "requested-packages": ["earlier"]}, {"booted": True, "requested-packages": added}]}))
+    booted, other = {"booted": True} | local, {"booted": False, "requested-packages": ["earlier"], "regenerate-initramfs": True}
+    (tmp_path / "status.json").write_text(json.dumps({"deployments": [other, booted] if queued else [booted, other]}))
     for a, b in (("{{ WHAT }}", argument), ("/usr/share/tgos/image-info.json", f"'{tmp_path}/info.json'"), ("/usr/lib/tgos/data/update-source.json", f"'{REPO}/data/update-source.json'")):
         assert body.count(a) == 1
         body = body.replace(a, b)
@@ -193,9 +215,12 @@ def test_the_helper_for_updates(tmp_path, argument, variant, added, answer, want
         (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{text}\n")
         (tmp_path / "bin" / name).chmod(0o755)
     r = subprocess.run(["bash", str(tmp_path / "recipe")], input=answer, capture_output=True, text=True, env=dict(os.environ, PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"))
-    assert ("cowsay" in r.stdout) is bool(added) and "earlier" not in r.stdout
+    changed = [v for v in local.values() if v]
+    assert ("local changes" in r.stdout) is bool(changed) and "earlier" not in r.stdout and ("initramfs" in r.stdout) is ("regenerate-initramfs" in local and bool(changed))
+    assert all(v is True or v[0].split(":")[0] in r.stdout for v in changed)
+    assert ("boot menu" in r.stdout) is (queued and argument == "hold")
     if want is None:
-        assert "AS ROOT" not in r.stdout and r.returncode == (2 if argument == "other" else 0)
+        assert "AS ROOT" not in r.stdout and r.returncode == (2 if argument == "other" else 1 if queued else 0), r.stdout + r.stderr
     else:
         assert r.returncode == 0 and f"AS ROOT: bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/{want}\n" in r.stdout, r.stdout + r.stderr
         assert ("stays on version 0.1.6" in r.stdout) is (argument == "hold")
@@ -370,3 +395,31 @@ def test_the_scripts_are_valid_and_use_unix_line_ends():
     for f in (GITHUB / "scripts").glob("*.sh"):
         assert "docker run" not in f.read_text(), "docker refuses images with more than 127 layers"
         assert b"\r" not in f.read_bytes() and subprocess.run(["bash", "-n", str(f)]).returncode == 0, f
+
+
+# --- the release run (second review of 0.1.6) ---------------------------------------------------------------------------------------------------------------------------------
+def test_every_build_gives_the_context_the_same_times_and_the_lab_checks_other_times():
+    """GH-1: --rewrite-timestamp lowers only times later than the base's date. A context file older than that kept its time in the lab, while GitHub's checkout is always newer and
+    was lowered: the first release on a newer Bazzite base would have stopped on GitHub. The lab's reproducibility check starts from other times, so it would see such a difference."""
+    build = (REPO / "lab/image-build.sh").read_text()
+    fn = build[build.index("\nbuild() {"):build.index("\n}\n", build.index("\nbuild() {"))]
+    assert fn.index('find "$CTX" -exec touch -h -d "@$SDE" {} +') < fn.index("podman build")
+    repro = build[build.index("if (( REPRO )); then"):]
+    assert repro.index('touch -h -d "@$((SDE - 30 * 86400))"') < repro.index('build "$TAG-repro"')
+
+
+def test_steps_3_to_6_run_only_on_the_images_that_passed_step_2():
+    """GH-2: step 2 tests the copies in the lab registry, steps 3 to 6 use the storage, and running step 1's script again rewrites the registry and release.txt as well. So step 2
+    leaves a record of what passed, and GitHub may sign only that."""
+    rel = (REPO / "lab/release-all.sh").read_text()
+    assert rel.index('rm -f "$TESTED"') < rel.index('"$L/release-build.sh"') < rel.index('"$L/release-test.sh"') < rel.index('ids > "$TESTED"') < rel.index("3. ISOs")
+    assert re.search(r'^case "\$START" in 1\) ;; 2\) same_as_built ;; \*\) same_as_tested ;; esac$', rel, re.M)
+    six = rel[rel.index("6. the digests for GitHub"):]
+    assert six.index("same_as_tested") < six.index('tested-images.py" add')
+
+
+def test_the_test_of_the_real_way_judges_what_it_sees():
+    """LAB-PKEXEC: over ssh, pkexec has no agent and no terminal, so the helper runs as root; and every step is judged."""
+    t = (REPO / "lab/github-update-test.sh").read_text()
+    assert "| ujust" not in t and t.count("| sudo ujust tgos-updates") == 3 and t.count("\nexpect ") >= 14
+    assert t.rstrip().endswith('| tee -a "$EV/github-update.txt"') and "RESULT: FAIL" in t

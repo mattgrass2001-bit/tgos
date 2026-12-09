@@ -1,7 +1,11 @@
 {
-  "_comment": "Where installed systems get their updates from. image/build/update-source.py builds this into the image, .github/workflows/image.yml publishes there. Only images signed with one of the keys are accepted. The private half of the first one is a secret of the GitHub repository; the second one is a spare that is kept offline, for the day when the first is lost or stolen.",
+  "_comment": "Where installed systems get their updates from. image/build/update-source.py builds this into the image, .github/workflows/image.yml publishes there. Every image under the namespace is accepted only with a signature of one of the keys, also names that Bazzite's own recipes derive (tgos-nvidia-open). The private half of the first key is a secret of the GitHub repository; the second one is a spare that is kept offline. NEVER rename or delete this GitHub account: its name is in the origin of every installed system, and a stranger could take it. To move, keep the old address alive and publish there a version that contains the new address.",
+  "namespace": "ghcr.io/mattgrass2001-bit",
   "desktop": "ghcr.io/mattgrass2001-bit/tgos",
   "nvidia-open": "ghcr.io/mattgrass2001-bit/tgos-nvidia",
   "tag": "stable",
-  "keys": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"]
+  "keys": [
+    "/etc/pki/containers/tgos-updates.pub",
+    "/etc/pki/containers/tgos-updates-backup.pub"
+  ]
 }

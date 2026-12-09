@@ -6,11 +6,18 @@ name: TGOS image
 #   "Run workflow" by hand with a version        give this published version to all PCs (the tag "stable"), forwards or, if a version turned out to be bad, back
 #   "Run workflow" by hand without a version     only build and compare; nothing is uploaded
 #
+# Back to an older version reaches every PC the next day, with one exception: a PC with local rpm-ostree changes (added packages, overrides, initramfs settings) is updated by
+# rpm-ostree, which refuses a base that is older than its own. Within the same Bazzite base that never happens. Across a base change those PCs stay on the bad version until a newer
+# one comes; their owners can go back with "sudo rpm-ostree upgrade --allow-downgrade", or start the previous version from the boot menu and run "ujust tgos-updates hold".
+#
 # How the comparison works: the lab writes the digest of every image that passed the whole release test into release/tested-images.json. The build is reproducible, so GitHub's own build has
 # to arrive at the same digest. The job "sign" has the signing key. It never runs anything from the image; it signs exactly the digest in that file and nothing else.
 #
-# If the key is lost: put the spare key into the secret TGOS_SIGNING_KEY and publish as usual (PCs accept both), then ship a new spare. If it is stolen: the same at once, and in that version
-# tgos-updates.pub is the former spare and tgos-updates-backup.pub a new key. Never sign with a key that the version before did not ship: no PC would accept it.
+# If the key is LOST: put the spare key into the secret TGOS_SIGNING_KEY and publish as usual (PCs accept both), then ship a new spare in that version.
+# If it is STOLEN: first cut the thief off (the secret can be read by any workflow that somebody with push rights adds): revoke every token, session and key of the account,
+# check collaborators, branches, tags and workflow runs, and treat the PCs that held the key as compromised. Only then sign the next version with the spare, preferably outside
+# GitHub with the sign job's skopeo command; in that version tgos-updates.pub is the former spare and tgos-updates-backup.pub a new key. Tell users of "ujust tgos-updates hold" to
+# end it. Never sign with a key that the version before did not ship: no PC would accept it. Keep the spare offline, never on the build PC.
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]

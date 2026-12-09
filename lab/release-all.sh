@@ -4,7 +4,8 @@
 #   lab/release-all.sh --from SNAPSHOT [--start-at STEP]
 #
 #   --from SNAPSHOT    snapshot of tgos-dev with the previous version, e.g. m6-protected-0.1.2 (needed for steps 1 and 2)
-#   --start-at STEP    continue an interrupted release of the same version at step 2, 3, 4 or 5
+#   --start-at STEP    continue an interrupted release of the same version at step 2, 3, 4 or 5. Only without a new build: after a change under image/, src/, data/ or
+#                      packaging/, start again at step 1. Steps 3 to 6 run only on the images that passed step 2 (evidence/M5/VERSION/release-test-passed.txt).
 #
 # The version comes from src/tgos/__init__.py. Steps, with their evidence:
 #   1. lab/release-build.sh        unit tests, both images, bit-identical rebuild, signed publication   evidence/M4/VERSION
@@ -33,15 +34,37 @@ done
 VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
 export PYTHONDONTWRITEBYTECODE=1
 L="$REPO/lab"; VM=tgos-iso
+# What GitHub may sign is what step 2 tested (second review of 0.1.6, GH-2). Step 2 tests the copies in the lab registry, step 3 builds the ISOs from the storage, and step 6
+# records the storage's digests. So both must be the image of step 1's record, and step 2 writes down which images passed it: running step 1's script again by hand rewrites the
+# registry and release.txt as well, and a continuation at step 3 would then test only the desktop image's installation.
+TESTED="$REPO/evidence/M5/$VER/release-test-passed.txt"
+ids() { local n; for n in tgos tgos-nvidia; do echo "$n $(podman image inspect "localhost/$n:$VER" --format '{{.Id}}')"; done; }
+same_as_built() {
+  local n id reg
+  for n in tgos tgos-nvidia; do
+    id=$(podman image inspect "localhost/$n:$VER" --format '{{.Id}}') || die "no localhost/$n:$VER"
+    reg=$(skopeo inspect --raw --tls-verify=false "docker://registry.tgos.lab:5000/$n:$VER" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["config"]["digest"].split(":")[1])')
+    [[ "$id" == "$reg" ]] && grep -q "localhost/$n:$VER id $id " "$REPO/evidence/M4/$VER/release.txt" \
+      || die "localhost/$n:$VER is not the image of step 1 (built again, or the lab registry has another one): start again at step 1"
+  done
+}
+same_as_tested() {
+  same_as_built
+  [[ -f "$TESTED" && "$(ids)" == "$(cat "$TESTED")" ]] || die "these images have not passed step 2 (the release test): start again at step 1 or 2"
+}
+case "$START" in 1) ;; 2) same_as_built ;; *) same_as_tested ;; esac
 
 if (( START <= 1 )); then
   log "=== TGOS $VER: 1. build"
+  rm -f "$TESTED"
   "$L/image-update-test.sh" registry
   "$L/release-build.sh"
 fi
 if (( START <= 2 )); then
   log "=== TGOS $VER: 2. release test"
   "$L/release-test.sh" "$VER" --from "$FROM"
+  same_as_built
+  mkdir -p "$(dirname "$TESTED")" && ids > "$TESTED"
 fi
 if (( START <= 3 )); then
   log "=== TGOS $VER: 3. ISOs"
@@ -63,7 +86,7 @@ log = (d / "tgos-iso-install.txt").read_text(errors="replace")
 german = 'LANG="de_DE.UTF-8"' in log                      # the unattended ISO installs in German on purpose (unattended-lab.ks.in)
 src = json.loads((d.parents[3] / "data" / "update-source.json").read_text())
 want = f"update source: {src['desktop']}:{src['tag']} | transport: registry | signature: containerPolicy |"
-signed = want in log and f'"{src["desktop"]}": [{{"type": "sigstoreSigned", "keyPaths": {json.dumps(src["keys"])}' in log
+signed = want in log and f'"{src["namespace"]}": [{{"type": "sigstoreSigned", "keyPaths": {json.dumps(src["keys"])}' in log
 ok = local == remote == "met_on_virtual_tpm" and at.get("agent_check") == "authenticated" and r["boot"]["mode"] == "protected" and german and signed
 print(f"installed system: local {local}, remote {remote} ({at.get('agent_check')}), measured mode {r['boot']['mode']}, "
       f"system language {'German' if german else 'NOT German: the test must run in another language than English'}, "
@@ -97,6 +120,7 @@ for m in protected general; do
 done
 
 log "=== TGOS $VER: 6. the digests for GitHub"
+same_as_tested
 OCI="$LAB_ROOT/build/oci-release"; rm -rf "$OCI"; mkdir -p "$OCI"; args=()
 for n in tgos tgos-nvidia; do
   skopeo copy --quiet "containers-storage:localhost/$n:$VER" "oci:$OCI/$n:$VER"

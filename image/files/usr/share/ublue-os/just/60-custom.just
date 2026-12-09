@@ -54,10 +54,19 @@ tgos-updates WHAT="":
         *) echo "usage: ujust tgos-updates [hold|nvidia|desktop]"; exit 2 ;;
     esac
     src=$(jq -er --arg v "$image" --arg t "$tag" '.[$v] + ":" + (if $t == "" then .tag else $t end)' /usr/lib/tgos/data/update-source.json)
-    added=$(rpm-ostree status --json | jq -r '[.deployments[] | select(.booted) | (."requested-packages" // [])[], (."requested-local-packages" // [])[]] | join(" ")')
+    status=$(rpm-ostree status --json)
+    if [[ -n $tag && $(jq -r '[.deployments[] | select(.staged != true)][0].booted' <<<"$status") != true ]]; then
+        echo "The next start would run another version than this one (you have already gone back or forward)."
+        echo "Start the version that you want to keep from the boot menu, then run: ujust tgos-updates hold"
+        exit 1
+    fi
+    added=$(jq -r '[.deployments[] | select(.booted) | (."requested-packages" // [])[], (."requested-local-packages" // [])[], (."requested-local-fileoverride-packages" // [])[],
+        ((."requested-base-removals" // [])[] | "removed: \(.)"), ((."requested-base-local-replacements" // [])[] | "replaced: \(.)"),
+        ((."requested-base-remote-replacements" // [])[] | "replaced: \(.)"), (."requested-modules" // [])[],
+        (if ."regenerate-initramfs" then "initramfs settings" else empty end), (if (."initramfs-etc" // []) != [] then "initramfs files" else empty end)] | map(tostring) | join(", ")' <<<"$status")
     if [[ -n $added ]]; then
-        echo "You have added these packages with rpm-ostree: $added"
-        echo "They are not taken along. Install them again after the restart."
+        echo "This PC has local changes made with rpm-ostree: $added"
+        echo "They are not taken along. Make them again after the restart."
         read -rp "Continue? [y/N] " answer
         [[ ${answer,,} == y* ]] || exit 0
     fi
