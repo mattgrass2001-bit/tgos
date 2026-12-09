@@ -269,9 +269,10 @@ Fedora's and Universal Blue's. Any other key, for example a leftover local DKMS 
 1. **Pick General mode in the boot menu** (§4). It carries none of the protected parameters, so a problem they cause (a
    buggy IOMMU firmware, for example) is absent there. Parameters you added yourself are still present. The installer writes the entry,
    so it is there from the very first start on (E-050, E-051).
-2. **Go back to the previous version.** Select the previous deployment (`ostree:1`) in the boot menu for one boot, or run
-   `sudo bootc rollback` and restart to make it the default. Both were tested on virtual
-   hardware (E-051, E-052). This also helps if a parameter you just added is the cause.
+2. **Go back to the previous version.** Select the previous deployment (`ostree:1`) in the boot menu for one boot. To stay on
+   it, run `ujust tgos-updates hold` in that version and restart: since 0.1.6 Bazzite's daily updater would otherwise install the
+   newer version again, so `sudo bootc rollback` alone does not last (install-and-recovery.md §6). Going back was tested on
+   virtual hardware (E-051, E-052). This also helps if a parameter you just added is the cause.
 3. **If Secure Boot refuses the kernel** (after a firmware reset, for example), enroll the Universal Blue key again. General
    mode does not help, because it uses the same kernel. The steps are in
    [install-and-recovery.md §7](install-and-recovery.md).

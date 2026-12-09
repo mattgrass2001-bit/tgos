@@ -74,6 +74,15 @@ expect "$s" "running: [^ ]*tgos\.$VER .*origin: $SRC containerPolicy" "version $
 expect "$s" "update rule: in force" "the rule for TGOS's namespace is in force"
 expect "$s" "tgos status: exit 3" "the verdict: met on a virtual TPM"
 
+step "hold asks when the next start would run another version (bootc rollback queues the previous one); the answer is no"
+o=$(gssh "sudo bootc rollback 2>&1 | tail -1; printf 'n\n' | sudo ujust tgos-updates hold 2>&1 | tail -3; echo rc=\${PIPESTATUS[1]}
+  sudo bootc rollback 2>&1 | tail -1; echo \"first entry booted: \$(rpm-ostree status --json | jq -r '.deployments[0].booted')\""); echo "$o"
+s=$(state); echo "$s"
+expect "$o" "Without hold, the next start would run version" "hold names both versions and asks"
+expect "$o" "^Nothing changed" "after the answer no, nothing changes"
+expect "$o" "^first entry booted: true" "a second bootc rollback restores the order"
+expect "$s" "origin: $SRC containerPolicy \| staged: None" "the PC still follows $SRC, and nothing waits for the next start"
+
 step "from now on: the helper sets the address again, an update finds nothing new"
 o=$(gssh "yes | sudo ujust tgos-updates 2>&1 | tail -3; sudo bootc upgrade 2>&1 | tail -3; echo rc=\${PIPESTATUS[0]}"); echo "$o"
 s=$(state); echo "$s"

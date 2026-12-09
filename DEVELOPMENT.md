@@ -254,20 +254,20 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
 - [x] **M8** Documentation: threat model, install/recovery, vendor submission (draft, **not sent**: the project lead's
   decision), [final report](docs/final-report.md), moved to 0.1.5.
 
-## 5a. Status (2026-12-08 22:15 CST)
+## 5a. Status (2026-12-09 01:15 CST)
 
 - **0.1.5 is finished** (E-052); its ISO and checksum are in `release/`. The project is on GitHub (`mattgrass2001-bit/tgos`, private).
-- **In work: 0.1.6, updates from GitHub.** The project lead agreed to a public, signed image and to signing keys. NOTHING IS PUBLISHED YET. Done: address, two public keys and rule in the image, installer part, the workflow
-  `.github/workflows/image.yml`, the secret `TGOS_SIGNING_KEY`. Private keys: lab `/srv/tgos-lab/keys/updates` and a folder of the project lead outside the project. GitHub's tool is `C:/tgos-lab/tools/gh/bin/gh.exe` (signed in).
-- **Trial builds on GitHub work** (9 and 14 minutes). Every layer is identical to the lab's, but the image id differs (GitHub `da2e3514...`, lab `321dc537...`). Run 48225959588 prints what goes into the digest (`tools/describe-image.py`): compare it with
-  the same text for the lab's image of commit `db6d839`.
-- **Review of the update path:** two of three reviewers are done (`/srv/tgos-lab/lead/review-0.1.6-two-of-three.txt`); workflow run `wf_7cc9510b-981` was stopped with the reviewer "github" and all skeptics unfinished. Their points PC-1 to PC-6, UY-1 to UY-5, UY-8 and UY-10 are
-  worked into the code and have tests, but **the changed image has not been built or started yet**, and the changed workflow has not run.
+- **In work: 0.1.6, updates from GitHub.** The project lead agreed to a public, signed image and to signing keys. NOTHING IS PUBLISHED YET. Done: address, two public keys and the rule in the image, installer part, the workflow
+  `.github/workflows/image.yml`, the secret `TGOS_SIGNING_KEY`. Private keys: lab `/srv/tgos-lab/keys/updates` and a folder of the project lead outside the project (the spare must go offline: the project lead's step). GitHub's tool is `C:/tgos-lab/tools/gh/bin/gh.exe` (signed in).
+- **GitHub's build is bit-identical to the lab's** (tgos `sha256:fe101be7...`, nvidia `sha256:a6a6b341...` for commit c9b1382): the base is named by digest only, and the build context gets the same modes and, since adcc0e1, the same file times.
+- **Two reviews of the update path, all findings worked in** (commit adcc0e1, record [evidence/fixes/updates/review-0.1.6.md](evidence/fixes/updates/review-0.1.6.md)). 1,590 unit tests and 32 benchmark tests pass.
+- **Release run of 0.1.6 running since 01:03** (`/srv/tgos-lab/release-0.1.6.log`; an earlier run was stopped at 00:51 because the second review changed the image; its evidence is in `/srv/tgos-lab/old-evidence/`).
+  Until `v0.1.6` is tagged, nothing under `image/`, `src/`, `data/` or `packaging/` may change: GitHub must rebuild exactly what the lab tested. `image/README.md` changed before the build started and is part of it: commit it with the run's evidence.
 - **Next, in order:**
-  1. find the difference in the image id; build 0.1.6 in the lab again (`tgos-update-rule.service`, `ujust tgos-updates hold`, release date, rebase helper off); all unit tests; finish the review (reviewer "github", then a look at the changed code);
-  2. let the release test check that the rule comes back in `tgos-dev`, whose `policy.json` was changed by the lab; then `bash lab/release-all.sh --from m6-protected-0.1.5` (90 minutes, nothing else in the lab); commit `release/tested-images.json`;
-  3. `git tag v0.1.6`, push it; the project lead makes BOTH packages public (`tgos` and `tgos-nvidia`); run the workflow by hand with version 0.1.6; then a real update 0.1.5 -> 0.1.6 from GitHub in a VM, a wrong key refused, `hold`, and the daily updater;
-  4. the new ISO into `release/`, a short installation by hand; documents: the sentences in UY-11, the threat model (UY-6: old signed versions, stolen key, renamed account), UY-7 (what triggers the automatic way back), E-054, review record `evidence/fixes/updates/review-0.1.6.md`.
+  1. when the run passes: commit `release/tested-images.json`, the evidence and the documents; check that `evidence/M5/0.1.6/release-test-passed.txt` names the ids in `evidence/M4/0.1.6/release.txt`;
+  2. `git tag v0.1.6`, push it; GitHub builds, compares and signs `:0.1.6`; the project lead makes BOTH packages public (`tgos` and `tgos-nvidia`); run the workflow by hand with version 0.1.6;
+  3. `lab/github-update-test.sh` with the 0.1.5 unattended ISO: a real update 0.1.5 -> 0.1.6 from GitHub, a wrong key refused, `hold`, the daily updater (RESULT line at the end);
+  4. the new ISO into `release/` (0.1.5 out), a short installation by hand; E-054; README, final report, brief coverage, requirements matrix (UPD-1), vendor submission and physical validation moved to 0.1.6.
 - **After that:** the first start on a real PC ([physical-validation.md](docs/physical-validation.md)). `tools/check-windows-pc.py` finds nothing against it on the development PC.
 - **Lab memory limit (2026-12-07, the user's request: the PC is also used for gaming).** WSL is capped at 8 GB in `%USERPROFILE%\.wslconfig` (was 20 GB; the earlier file is kept next to it). `lab/vm-start.sh` keeps all running VMs within about 6.2 GB.
 

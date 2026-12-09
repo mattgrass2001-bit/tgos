@@ -193,18 +193,21 @@ def test_the_installed_system_follows_the_signed_address():
 @pytest.mark.parametrize("argument, variant, local, queued, answer, want", [
     ("", "desktop", {}, False, "", "tgos:stable"), ("", "nvidia-open", {}, False, "", "tgos-nvidia:stable"), ("nvidia", "desktop", {}, False, "", "tgos-nvidia:stable"),
     ("desktop", "nvidia-open", {}, False, "", "tgos:stable"), ("hold", "desktop", {}, False, "", "tgos:0.1.6"), ("hold", "nvidia-open", {}, False, "", "tgos-nvidia:0.1.6"),
-    ("hold", "desktop", {}, True, "", None), ("", "desktop", {}, True, "", "tgos:stable"),
+    ("hold", "desktop", {}, True, "", None), ("hold", "desktop", {}, True, "n\n", None), ("hold", "desktop", {}, True, "y\n", "tgos:0.1.6"),
+    ("hold", "nvidia-open", {"requested-packages": ["cowsay"]}, True, "y\ny\n", "tgos-nvidia:0.1.6"), ("", "desktop", {}, True, "", "tgos:stable"),
     ("", "desktop", {"requested-packages": ["cowsay"]}, False, "y\n", "tgos:stable"), ("", "desktop", {"requested-packages": ["cowsay"]}, False, "n\n", None),
     ("hold", "desktop", {"requested-base-removals": ["firefox"]}, False, "n\n", None), ("", "desktop", {"requested-base-remote-replacements": ["mesa-26.1"]}, False, "n\n", None),
     ("", "desktop", {"requested-modules": ["nodejs:24"]}, False, "n\n", None), ("", "desktop", {"regenerate-initramfs": True}, False, "n\n", None),
     ("", "desktop", {"regenerate-initramfs": False, "requested-packages": []}, False, "", "tgos:stable"), ("other", "desktop", {}, False, "", None)])
 def test_the_helper_for_updates(tmp_path, argument, variant, local, queued, answer, want):
     """`ujust tgos-updates`: "hold" is the way to stay on an older version. After a plain `bootc rollback` the updater installs the bad version again the next day (review PC-2, UY-1).
-    "hold" while another version is queued for the next start would keep the wrong one, and that start deletes the good one (second review). `bootc switch` drops every local
-    rpm-ostree change, so the helper names them and asks (PC-4, UY-8)."""
+    "hold" keeps the running version. When the next start would run another one, that one is removed at the restart: right when the good version was started once from the boot
+    menu, wrong when the bad one runs after a rollback (second review). So the helper shows both versions and asks. `bootc switch` drops every local rpm-ostree change, so the
+    helper names them and asks (PC-4, UY-8)."""
     body = (FILES / "usr/share/ublue-os/just/60-custom.just").read_text().split('\ntgos-updates WHAT="":\n', 1)[1].split("\n\n", 1)[0]
     (tmp_path / "info.json").write_text(json.dumps({"variant": variant, "tgos_version": "0.1.6"}))
-    booted, other = {"booted": True} | local, {"booted": False, "requested-packages": ["earlier"], "regenerate-initramfs": True}
+    booted = {"booted": True, "version": "45.20261125-tgos.0.1.6"} | local
+    other = {"booted": False, "version": "45.20261207-tgos.0.1.7", "requested-packages": ["earlier"], "regenerate-initramfs": True}
     (tmp_path / "status.json").write_text(json.dumps({"deployments": [other, booted] if queued else [booted, other]}))
     for a, b in (("{{ WHAT }}", argument), ("/usr/share/tgos/image-info.json", f"'{tmp_path}/info.json'"), ("/usr/lib/tgos/data/update-source.json", f"'{REPO}/data/update-source.json'")):
         assert body.count(a) == 1
@@ -218,7 +221,9 @@ def test_the_helper_for_updates(tmp_path, argument, variant, local, queued, answ
     changed = [v for v in local.values() if v]
     assert ("local changes" in r.stdout) is bool(changed) and "earlier" not in r.stdout and ("initramfs" in r.stdout) is ("regenerate-initramfs" in local and bool(changed))
     assert all(v is True or v[0].split(":")[0] in r.stdout for v in changed)
-    assert ("boot menu" in r.stdout) is (queued and argument == "hold")
+    asked = queued and argument == "hold"
+    assert ("You run version 45.20261125-tgos.0.1.6. Without hold, the next start would run version 45.20261207-tgos.0.1.7." in r.stdout) is asked
+    assert ("Nothing changed" in r.stdout) is (asked and answer == "n\n")
     if want is None:
         assert "AS ROOT" not in r.stdout and r.returncode == (2 if argument == "other" else 1 if queued else 0), r.stdout + r.stderr
     else:
@@ -421,5 +426,5 @@ def test_steps_3_to_6_run_only_on_the_images_that_passed_step_2():
 def test_the_test_of_the_real_way_judges_what_it_sees():
     """LAB-PKEXEC: over ssh, pkexec has no agent and no terminal, so the helper runs as root; and every step is judged."""
     t = (REPO / "lab/github-update-test.sh").read_text()
-    assert "| ujust" not in t and t.count("| sudo ujust tgos-updates") == 3 and t.count("\nexpect ") >= 14
+    assert "| ujust" not in t and t.count("| sudo ujust tgos-updates") == 4 and t.count("\nexpect ") >= 18
     assert t.rstrip().endswith('| tee -a "$EV/github-update.txt"') and "RESULT: FAIL" in t

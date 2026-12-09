@@ -330,14 +330,22 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
 
 - **bootc / ostree** — the OS is a container image. `bootc upgrade` or `bootc switch` stages it as a new deployment, and
   the next boot uses it. The previous deployment stays bootable for **rollback** (`bootc rollback`, or its entry in the
-  boot menu).
+  boot menu). Since 0.1.6 Bazzite's updater (`uupd`, daily) runs `bootc upgrade`, which stages the newest signed image again
+  after a rollback; `ujust tgos-updates hold` pins the running version instead (when the next start would run another
+  version, it names both and asks, because that one is removed at the restart), and Bazzite's "Rollback Last Update" card is
+  hidden.
 - **Protected parameters survive updates** because they ship in `/usr/lib/bootc/kargs.d/` inside the image
   (decision D-003), not in a host-side GRUB edit that an update could drop. `rpm-ostree rebase` does not read that
   directory, so switch images with `bootc switch`.
-- **Image signatures** — with a `sigstoreSigned` rule for the TGOS repository in `/etc/containers/policy.json`,
-  `bootc switch --enforce-container-sigpolicy` refuses an unsigned image and one signed with another key. The lab tested
-  this with its own key and registry. There is no public TGOS registry and no release key yet: an installed system's
-  update source is the lab name `localhost/tgos:0.1.5`. Publishing signed images is **[PLANNED]**.
+- **Image signatures** — since 0.1.6 the image carries one `sigstoreSigned` rule for the project's namespace
+  `ghcr.io/mattgrass2001-bit` in `/etc/containers/policy.json`, with two keys (main and spare). Every image under it, also
+  names that Bazzite's recipes derive, needs one of those signatures; `tgos-update-rule.service` puts the rule back at every
+  start, because an older changed `policy.json` survives updates and bootc's "signed" origin checks only the default rule.
+  The installer writes `ghcr.io/mattgrass2001-bit/tgos:stable` as update source (`image/installer/update-source.ks`).
+  `.github/workflows/image.yml` rebuilds the image on GitHub, must reach exactly the digest that passed the lab's release test
+  (`release/tested-images.json`), and only then signs it; moving `stable` is a separate, manual step. The refusal of unsigned
+  and foreign images is tested in the lab with the lab's own key and registry (`lab/release-test.sh`), and against GitHub's
+  real registry with `lab/github-update-test.sh` once a version is published.
 - **Installer** — the delivered ISO is made by bootc-image-builder and finished by
   [lab/iso-interactive-finish.sh](../lab/iso-interactive-finish.sh). Without that step Anaconda takes itself for an automatic
   installation, because it is started with a kickstart file, and selects every disk of the PC. Installed by hand on a VM with

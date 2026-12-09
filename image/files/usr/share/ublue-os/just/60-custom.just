@@ -55,10 +55,15 @@ tgos-updates WHAT="":
     esac
     src=$(jq -er --arg v "$image" --arg t "$tag" '.[$v] + ":" + (if $t == "" then .tag else $t end)' /usr/lib/tgos/data/update-source.json)
     status=$(rpm-ostree status --json)
-    if [[ -n $tag && $(jq -r '[.deployments[] | select(.staged != true)][0].booted' <<<"$status") != true ]]; then
-        echo "The next start would run another version than this one (you have already gone back or forward)."
-        echo "Start the version that you want to keep from the boot menu, then run: ujust tgos-updates hold"
-        exit 1
+    # "hold" keeps the running version. If the next start would run another one (this one was started once from the boot menu, or
+    # `bootc rollback` already queued the other one), that other one is removed at the next restart: say so, and ask.
+    next=$(jq -r '[.deployments[] | select(.staged != true)][0] | if .booted then "" else (.version // "unknown") end' <<<"$status")
+    if [[ -n $tag && -n $next ]]; then
+        now=$(jq -r '.deployments[] | select(.booted) | .version // "unknown"' <<<"$status")
+        echo "You run version $now. Without hold, the next start would run version $next."
+        echo "hold keeps the version you run now, and $next is removed at the next restart."
+        read -rp "Keep version $now? [y/N] " answer
+        [[ ${answer,,} == y* ]] || { echo "Nothing changed. Start the version that you want to keep, then run: ujust tgos-updates hold"; exit 1; }
     fi
     added=$(jq -r '[.deployments[] | select(.booted) | (."requested-packages" // [])[], (."requested-local-packages" // [])[], (."requested-local-fileoverride-packages" // [])[],
         ((."requested-base-removals" // [])[] | "removed: \(.)"), ((."requested-base-local-replacements" // [])[] | "replaced: \(.)"),

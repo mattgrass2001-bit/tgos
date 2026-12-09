@@ -13,7 +13,7 @@ without explicit permission).
 | Intel desktop, PTT (On-Die CA) | Core Ultra 200S / Z890 | ODCA chain stored in TPM NV; Intel VT-d |
 | AMD desktop, fTPM | Ryzen 9000 / X870 | AMD fTPM roots (Microsoft TrustedTpm), AMD-Vi, `amd_iommu=force_isolation`; with integrated graphics also the GPU's IOMMU group |
 | Discrete TPM | Infineon SLB or Nuvoton NPCT module | dTPM bus-interposer class threat (threat model), NV-stored EK cert |
-| NVIDIA dGPU | RTX 40/50 series, with the NVIDIA-open image (`tgos-nvidia`). It has no ISO: install the desktop image, then `bootc switch` to it from a registry of your own ([install-and-recovery.md §6](install-and-recovery.md#6-updates)) | Universal-Blue-signed NVIDIA modules under protected mode |
+| NVIDIA dGPU | RTX 40/50 series, with the NVIDIA-open image (`tgos-nvidia`). It has no ISO: install the desktop image, then run `ujust tgos-updates nvidia` and restart; it changes to the signed NVIDIA image on GitHub (not Bazzite's `ujust toggle-nvk`; [install-and-recovery.md §6](install-and-recovery.md#6-updates)) | Universal-Blue-signed NVIDIA modules under protected mode |
 | Handheld (optional) | AMD handheld (non-Steam Deck) | IOMMU exemption. Handhelds are not a target yet (D-006); remote attestation never grants the exemption |
 
 ## Procedure per machine
@@ -22,7 +22,9 @@ without explicit permission).
 1. **Firmware.** Load defaults; enable TPM 2.0, VT-d/AMD-Vi (and "Kernel DMA protection"/pre-boot DMA protection if
    offered); Secure Boot **enabled with the standard (Microsoft) keys**; record firmware version and Secure Boot db/dbx
    update state.
-2. **Install** TGOS 0.1.5 from the ISO ([install-and-recovery.md §2](install-and-recovery.md#2-install-from-the-iso)).
+2. **Install** TGOS 0.1.6 or later from the ISO ([install-and-recovery.md §2](install-and-recovery.md#2-install-from-the-iso)).
+   The installed PC updates itself from GitHub once a day. To test one version from start to end, run
+   `ujust tgos-updates hold` after the first login and record `sudo bootc status`; `ujust tgos-updates` ends the hold.
    **This erases the disk you choose.** If the machine has several disks, the installer selects none by itself: mark only
    the one for TGOS, and check its name and size. In the lab the disk that was not chosen stayed bit-identical
    ([VIRTUAL](../evidence/M5/0.1.5/by-hand/README.md)). On a real machine, unplug disks that must not be touched. With Secure Boot on, the installer queues the Universal Blue key. Confirm it in

@@ -174,15 +174,18 @@ Details that matter:
   not GPG-check those, `lab/image-iso.sh` verifies **every** RPM in the osbuild source cache against the Fedora 45
   key alone after each ISO build and fails otherwise (`evidence/M4/installer-rpm-signatures.txt`).
 * **Updates.** Since 0.1.6 an installed system follows the project's own address (`data/update-source.json`:
-  `ghcr.io/mattgrass2001-bit/tgos:stable`, NVIDIA image `tgos-nvidia`). `build/update-source.py` puts a rule into
-  `/etc/containers/policy.json`: images from there are accepted only with a signature of one of the two keys in
-  `/etc/pki/containers/tgos-updates*.pub` (the second one is an offline spare). `installer/update-source.ks` replaces the name that
+  `ghcr.io/mattgrass2001-bit/tgos:stable`, NVIDIA image `tgos-nvidia`). `build/update-source.py` puts one rule into
+  `/etc/containers/policy.json`: every image under `ghcr.io/mattgrass2001-bit` (also names that Bazzite's recipes derive, such as
+  `tgos-nvidia-open`) is accepted only with a signature of one of the two keys in `/etc/pki/containers/tgos-updates*.pub` (the second
+  one is a spare that belongs offline). It also hides two pages of Bazzite's updater app: the Rebase Helper, which takes TGOS for
+  Bazzite, and "Rollback Last Update", which the daily updater would undo. `installer/update-source.ks` replaces the name that
   bootc-image-builder writes (`localhost/tgos:<version>`, known only to the build PC) by that address. `.github/workflows/image.yml`
   builds the images on GitHub, and signs and publishes them only if their digest is the one that passed the release test in the lab
   (`release/tested-images.json`). The ISO contains the same image, with the same digest. `tgos-update-rule.service` puts the rule back at
   every start if an older, changed `policy.json` has survived an update (bootc's "signed" mark in the origin does not check it).
   `ujust tgos-updates hold` keeps a PC on its version: without that the updater installs a version that was taken back again the next
-  day. `ujust tgos-updates nvidia` changes to the NVIDIA image. An installed 0.1.5 has neither the helper nor the keys: there, run
+  day. When the next start would run another version, it names both and asks, because that one is removed at the restart; and like every
+  change of the address it names local rpm-ostree changes first, because `bootc switch` drops them. `ujust tgos-updates nvidia` changes to the NVIDIA image. An installed 0.1.5 has neither the helper nor the keys: there, run
   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable` once (this first download is protected by
   HTTPS only). Never rename or delete the GitHub account: its name is in the origin of every installed system. The lab tests update, rollback and the refusal of unsigned images with its own registry and key (`lab/release-test.sh`).
   Bazzite's `/usr/lib/bootc/install/20-bazzite.toml` (`enforce-container-sigpolicy = true`) is unchanged.
@@ -200,12 +203,15 @@ Details that matter:
 * `SOURCE_DATE_EPOCH` = the base image's `org.opencontainers.image.created`, plus `--rewrite-timestamp`, so file
   and history timestamps do not depend on the build time; Python bytecode uses `checked-hash` (no mtimes);
   `kargs.d` and os-release are pure functions of the repo content and the base image. `TGOS_BUILD_ID` defaults to
-  the build date (pass `--build-id` to pin it; releases use `release`). `lab/image-build.sh --repro-check` rebuilds without cache and
-  compares image ids (`evidence/M4/reproducibility.txt`).
+  the build date (pass `--build-id` to pin it; releases use `release`). The build context is normalized before every build: modes
+  0755/0644 and every file time = `SOURCE_DATE_EPOCH`, because a git checkout and a working tree differ in both.
+  `lab/image-build.sh --repro-check` rebuilds without cache, from a context whose file times were first set a month earlier, and
+  compares image ids (`evidence/M4/reproducibility.txt`). GitHub's build must reach the lab's digest exactly (`.github/workflows/image.yml`).
 * Not reproducible: the installer ISOs' Anaconda runtime comes from Fedora 45's *current* updates repository at
   build time (the embedded TGOS payload is the pinned image); osbuild also embeds random file-system UUIDs and
   build-time metadata in the disk image and the ISOs.
-* Published images are signed only with the lab key; nothing in the image or the installer weakens Bazzite's signature policy.
+* Images on GitHub are signed with TGOS's update key, and only if their digest passed the release test; images in the lab registry
+  carry the lab key. Nothing in the image or the installer weakens Bazzite's signature policy.
 
 ## Files
 

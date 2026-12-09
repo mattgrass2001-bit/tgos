@@ -16,9 +16,11 @@ the protections that Epic's Easy Anti-Cheat (EAC) v2 for Linux asks for. A secon
 signed boot chain and kernel: Microsoft-signed shim, Fedora-signed GRUB, and a kernel and modules signed by Universal Blue.
 It adds no signing keys of its own.
 
-**TGOS is not published.** There is no download page and no public image registry, so an installed TGOS gets no updates and
-no security fixes (§6). Use it for tests, not as your everyday PC. The ISO, the file you install from, is in the folder
-`release/` of the project. If your copy does not have it, build it ([README.md](../README.md#build-a-release-lab)).
+**The updates are public, the installer is not.** Since 0.1.6 an installed TGOS looks once a day for a new version and
+accepts it only with the project's signature (§6). But security fixes arrive only when this small project publishes a new
+version: a fix of Bazzite can take weeks. Use TGOS for tests, not as your everyday PC. The ISO, the file you install from, is
+in the folder `release/` of the original project folder; it is too big for GitHub. If your copy does not have it, build it
+([README.md](../README.md#build-a-release-lab)).
 
 ## 1. What the PC needs
 
@@ -60,10 +62,10 @@ which is what TGOS's most important check depends on. On the PC this project is 
 | AMD or Intel graphics | The ISO is made for them. No real graphics card has run TGOS yet **[UNTESTED]** | - |
 
 - **NVIDIA graphics: take another PC for a first try.** There is an NVIDIA-open image (`tgos-nvidia`, for Turing or newer:
-  GTX 16, RTX 20 and later), but no installer ISO of it has been built. You would have to install the desktop image (`tgos`)
-  and switch with `bootc switch` (§6), which needs a registry. The NVIDIA modules are signed with the Universal Blue key that
-  the installer enrolls anyway, so no extra key is needed (E-027). Version 0.1.5 booted in a VM in Protected Gaming Mode, and
-  the kernel accepted the driver's signature (E-052). **[UNTESTED]** on any real GPU.
+  GTX 16, RTX 20 and later), but no installer ISO of it. Install the desktop image, run `ujust tgos-updates nvidia` in a
+  terminal (§3; about 2 GB, signed like every update) and restart. The NVIDIA modules are signed with the Universal Blue key
+  that the installer enrolls anyway, so no extra key is needed (E-027). It booted in a VM in Protected Gaming Mode, and the
+  kernel accepted the driver's signature (E-052). **[UNTESTED]** on any real GPU.
 - **Not targets today:** Steam Deck and other handhelds (D-006), virtual machines for real play (TGOS always reports them as
   virtual), ARM.
 
@@ -182,7 +184,7 @@ them. The disk that was not chosen stayed as it was, bit by bit. Writing the ISO
      once by itself; that is expected. If this first start hangs, see the first row of [§7](#7-recovery).
    - Log in with your password ([picture](../evidence/M5/0.1.4/by-hand/11-login-screen.png)). Two small messages may come up at
      the lower right ([picture](../evidence/M5/0.1.5/by-hand/18-desktop-and-its-messages.png)): "Announcements" is news of the
-     Bazzite project, and "Some System Updates Failed" is normal, because this version has no update source (§6). Close both.
+     Bazzite project. If "Some System Updates Failed" comes up, see §6. Close both.
      Bazzite's welcome window opens,
      and Steam downloads its client (about 480 MB) and then asks you to sign in. For Wi-Fi, click the network icon at the
      right end of the bar at the bottom.
@@ -194,8 +196,8 @@ tick "Reformat" for it or for `/boot/efi`.
 
 **What the installer adds to a normal Fedora installation:** the protected kernel parameters on the default boot entry and
 the General entry next to it ([protected-kargs.ks](../image/installer/protected-kargs.ks); without the parameters the
-installation fails), and, if Secure Boot is on, the request to enroll the Universal Blue kernel key as a Machine Owner Key
-([interactive.ks](../image/installer/interactive.ks)).
+installation fails), the address of the signed updates ([update-source.ks](../image/installer/update-source.ks)), and, if Secure Boot
+is on, the request to enroll the Universal Blue kernel key as a Machine Owner Key ([interactive.ks](../image/installer/interactive.ks)).
 
 ## 3. Check what you got
 
@@ -309,38 +311,57 @@ There is no switch without a reboot: the TPM must measure the new kernel paramet
 
 ## 6. Updates
 
-**0.1.5 has no public update source.** A system installed from the ISO points at the lab name `localhost/tgos:0.1.5`, so
-`bootc upgrade` and Bazzite's automatic updater (`uupd.timer`, active on TGOS too) have nothing to fetch. The system then
-gets no security fixes, so use it for tests and not as your everyday PC. To update, you need the new image in a registry (a
-server for system images) of your own and `sudo bootc switch <registry>/tgos:<version>` once.
+**Since 0.1.6 TGOS updates itself.** Once a day, at 4 in the morning or within about 15 minutes after the next start if the
+PC was off then, Bazzite's updater (`uupd`) looks at `ghcr.io/mattgrass2001-bit/tgos:stable` (the NVIDIA image: `tgos-nvidia`)
+and loads a new version in the background. It is used from the next restart on. There is no message when it worked, and
+nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1 to 2 MB, one with a newer Bazzite a few GB.
 
-The rest of this section is for people who have such a registry. TGOS updates as a whole image, like Bazzite:
+- **Only signed versions.** TGOS accepts an image from that address, and from any other name under
+  `ghcr.io/mattgrass2001-bit`, only with a signature of the project's key or of its spare. Anything else is refused, and the
+  PC stays as it is.
+- **There is no fixed schedule.** Security fixes of Bazzite reach TGOS only when the project publishes a version with them.
+- **Messages of the updater.** "Some System Updates Failed" means that the address could not be reached or that a signature
+  was wrong: the PC stays as it is and tries again the next day (`journalctl -b -u uupd.service` says why). "There hasn't been
+  an update in over a month" means that nothing new was published: the PC works, but it misses security fixes.
 
 ```sh
-sudo bootc upgrade             # download and stage the next image; it is used from the next boot
-sudo bootc status              # booted, staged and rollback deployments
-sudo bootc rollback            # make the previous version the default again, then restart
+sudo bootc status              # the running, the staged and the previous version, and where updates come from
+sudo bootc upgrade             # look for a new version now; it is used from the next restart
+ujust tgos-updates hold        # stay on the running version, for example after going back from a bad one
+ujust tgos-updates             # follow all new versions again
+ujust tgos-updates nvidia      # change to the image for NVIDIA graphics; "desktop" changes back (not Bazzite's toggle-nvk)
 ```
 
+- **A new version causes trouble:** in this order: start the previous version from the boot menu (the entries with
+  `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version
+  again the next day; `sudo bootc rollback` alone does not last for the same reason, and Bazzite's updater app has no
+  "Rollback Last Update" in TGOS. `hold` keeps the version you run. If the next start would run another one, it names both
+  and asks first, because the other one is removed at the restart: answer no if you are in the bad version.
+- **When the project gives an older version back to all PCs**, because a new one was bad, it arrives the next day like an
+  update. A PC with local rpm-ostree changes (see below) gets it only if both versions have the same Bazzite base; otherwise it
+  stays on the bad version until a newer one is published. Go back by hand there: `sudo rpm-ostree upgrade --allow-downgrade`
+  and restart, or start the previous version from the boot menu and use `hold`.
+- **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
+  trigger that check: a black screen or a hang is not counted. Choose the previous version in the boot menu then (§7,
+  [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `hold` as above.
+- **A PC with 0.1.5** does not know the address or the key yet. Run once
+  `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable` and restart. This one download is
+  protected by HTTPS only; every later one must be signed. Packages from `rpm-ostree install` are not taken along: note them
+  first (`rpm-ostree status`).
+- **Packages from `rpm-ostree install`.** Updates still arrive, signed, but through rpm-ostree, which does not apply a new
+  protected kernel parameter of a later version: `tgos status` then names it, and `ujust tgos-restore-parameters` puts it back.
+  `ujust tgos-updates` names such packages and every other local change (overrides, removed packages, initramfs settings)
+  and asks first, because a change of the address drops them. `sudo bootc upgrade`
+  by hand refuses with "Deployment contains local rpm-ostree modifications" (an initramfs that `ujust setup-luks-tpm-unlock`
+  rebuilt counts too): note the packages, run `sudo rpm-ostree reset`, restart, update, and install them again.
 - Use `bootc switch`, **not** `rpm-ostree rebase`: a rebase does not apply the image's protected kernel parameters.
-- The protected parameters travel **inside the image**, so `bootc` updates carry them, and TGOS writes matching General
-  entries for the new version. Parameters you added yourself stay.
-- **`bootc upgrade` refuses: "Deployment contains local rpm-ostree modifications".** Packages you installed with
-  `rpm-ostree install`, and an initramfs that a Bazzite recipe had rebuilt (`ujust setup-luks-tpm-unlock` can do that), are
-  local changes to the image. `rpm-ostree status` shows them. Note the packages, run `sudo rpm-ostree reset`, restart, update
-  with `bootc`, and install them again (tried by hand up to the update, E-051). After a rebuilt initramfs for TPM unlocking,
-  have your disk passphrase ready.
-- **A new version that fails its start-up health check** at four starts is taken back by itself. A black screen does not
-  count as a failure: choose the previous version in the boot menu then (§7,
-  [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)).
-- **Rollback** returns to the previous image with its own protected parameters and General entries. A second `bootc rollback`
-  goes forward again. Your files in `/home` are shared. Each version has its own `/etc`, so system settings you changed after
-  the update are not in the older one.
-- **Signatures.** A published TGOS image must be signed, and the system must be told to require that signature. 0.1.5 ships
-  neither a public key nor such a rule. The lab tested the path with a lab-only key: with a `sigstoreSigned` rule for the
-  TGOS repository in `/etc/containers/policy.json`,
-  `sudo bootc switch --enforce-container-sigpolicy <registry>/tgos:<version>` accepts a correctly signed image. An unsigned
-  image, or one signed with another key, is refused and nothing is staged.
+- The protected parameters travel **inside the image**, so updates carry them, and TGOS writes matching General entries for the
+  new version. Parameters you added yourself stay.
+- **Rollback** returns to the previous image with its own protected parameters and General entries. Your files in `/home` are
+  shared. Each version has its own `/etc`, so system settings you changed after the update are not in the older one.
+- If you changed `/etc/containers/policy.json` yourself, TGOS puts its own rule for updates back at every start
+  (`tgos-update-rule.service`) and leaves your rules alone, except rules for single images under `ghcr.io/mattgrass2001-bit`:
+  they would win over TGOS's rule, so they are removed, and the journal names them.
 
 Tested on virtual hardware: the signed update 0.1.4 → 0.1.5, the two refusals, rollback and roll-forward, with
 `met_on_virtual_tpm` after every boot ([log](../evidence/M5/0.1.5/update-0.1.4-to-0.1.5.txt)), and a new version that fails its
@@ -357,7 +378,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
 | *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
 | A blue screen about "MOK management" | **This is not a crash: do not switch the PC off.** After an installation, do §2 step 5; after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
-| An update broke something, or a kernel parameter you added | **Choose the previous version** (the previous deployment, `ostree:1`) in the boot menu. That is for one start. To keep it, run `sudo bootc rollback` and restart. |
+| An update broke something, or a kernel parameter you added | **Choose the previous version** (the previous deployment, `ostree:1`) in the boot menu. That is for one start. To stay on it, run `ujust tgos-updates hold` and restart; `ujust tgos-updates` later follows new versions again (§6). |
 | The installer's screen stays black | **In the menu of the stick, choose "Troubleshooting" and then "Install TGOS 45 in basic graphics mode"** **[UNTESTED]**. |
 | Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. |
 | Nothing boots | **Boot the installer USB and reinstall.** This erases the disk you choose, with your files. Custom partitioning can keep `/home` if `/` and `/boot` are formatted (end of §2) **[UNTESTED]**. |
