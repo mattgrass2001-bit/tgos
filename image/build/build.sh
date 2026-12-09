@@ -10,6 +10,7 @@ TGOS_VERSION=${TGOS_VERSION:?}
 TGOS_IMAGE_VERSION=${TGOS_IMAGE_VERSION:?}
 TGOS_BUILD_ID=${TGOS_BUILD_ID:-dev}
 BASE_IMAGE=${BASE_IMAGE:?}
+TGOS_VARIANT=${TGOS_VARIANT:?}
 REPORT_DIR=/usr/share/tgos/build
 install -d -m 0755 "$REPORT_DIR"
 
@@ -80,6 +81,9 @@ done
 # --- 6. branding (os-release) ---------------------------------------------------------------------------------
 python3 "$CTX/image/build/branding.py" --tgos-version "$TGOS_VERSION" --image-version "$TGOS_IMAGE_VERSION" \
   --base-image "$BASE_IMAGE" --build-id "$TGOS_BUILD_ID"
+
+# --- 6b. where updates come from, and the rule that they must be signed --------------------------------------
+python3 "$CTX/image/build/update-source.py" --source /usr/lib/tgos/data/update-source.json --variant "$TGOS_VARIANT"
 
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob

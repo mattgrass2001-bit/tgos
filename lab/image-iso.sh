@@ -58,9 +58,9 @@ VERSION=$(podman image inspect "$IMAGE" --format '{{ index .Labels "org.opencont
 [[ -n "$VERSION" ]] || die "$IMAGE has no org.opencontainers.image.version label"
 
 # --- bootc-image-builder configs, assembled from the kickstart fragments in image/installer/ ----------------------
-#   interactive (deliverable): protected-kargs.ks + interactive.ks
+#   interactive (deliverable): protected-kargs.ks + update-source.ks + interactive.ks
 #   unattended (lab only):     unattended-lab.ks.in (lab SSH key + console password hash filled in) + protected-kargs.ks
-#                              + interactive.ks (the same MOK queue as the deliverable)
+#                              + update-source.ks + interactive.ks (the same MOK queue as the deliverable)
 KS="$REPO/image/installer"
 INTERACTIVE_CFG="$BUILD/bib-config/config-interactive.toml"
 UNATTENDED_CFG="$BUILD/bib-config/config-unattended.toml"     # contains the lab public key + a password hash
@@ -90,7 +90,7 @@ lab_password_hash() {  # SHA-512 crypt hash of the lab console password (clear t
   openssl passwd -6 -stdin <"$pwfile"
 }
 make_interactive_cfg() {
-  write_cfg "$INTERACTIVE_CFG" "interactive installer (deliverable)" "$(cat "$KS/protected-kargs.ks" "$KS/interactive.ks")"
+  write_cfg "$INTERACTIVE_CFG" "interactive installer (deliverable)" "$(cat "$KS/protected-kargs.ks" "$KS/update-source.ks" "$KS/interactive.ks")"
   enable_locale_screens "$INTERACTIVE_CFG"
   cp "$INTERACTIVE_CFG" "$EVID/bib-config-interactive.toml"
 }
@@ -104,7 +104,7 @@ make_unattended_cfg() {
   # Same MOK step as the interactive ISO (interactive.ks: queue the Universal Blue key, confirmed in MokManager at
   # the first boot), so the lab install test exercises the real enrollment flow.
   write_cfg "$UNATTENDED_CFG" "LAB ONLY unattended installer (wipes vda)" "$ks
-$(cat "$KS/protected-kargs.ks" "$KS/interactive.ks")"
+$(cat "$KS/protected-kargs.ks" "$KS/update-source.ks" "$KS/interactive.ks")"
   enable_locale_screens "$UNATTENDED_CFG"
   sed -E 's/(--password=)[^ ]+/\1<redacted>/; s/\$6\$[^ ]+/<redacted hash>/g' "$UNATTENDED_CFG" >"$EVID/bib-config-unattended-LAB.toml"
 }

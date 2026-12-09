@@ -26,7 +26,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-NVIDIA_BASE="${NVIDIA_BASE:-ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89}"
+source "$REPO/lab/bases.sh"
 REG=registry.tgos.lab:5000
 KEYS="$LAB_KEYS/image-signing"
 VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
@@ -56,12 +56,12 @@ bash "$SNAPDIR/lab/verifier-start.sh" 8080 >"$EV/verifier.json" 2>/dev/null
 grep -q "\"version\": *\"$VER\"" "$EV/verifier.json" || die "the verifier on 8080 does not report version $VER ($EV/verifier.json)"
 
 log "building the desktop image (with a bit-identical rebuild check)"
-"$REPO/lab/image-build.sh" --tag "localhost/tgos:$VER" --evidence "$EV/desktop" --repro-check 2>&1 | quiet | tail -4
+"$REPO/lab/image-build.sh" --tag "localhost/tgos:$VER" --build-id release --evidence "$EV/desktop" --repro-check 2>&1 | quiet | tail -4
 python3 -I "$REPO/lab/release_judge.py" build "$EV/desktop" --repro | tee "$EV/desktop/judged.txt"
 grep -q '^RESULT: PASS' "$EV/desktop/judged.txt" || die "the desktop image did not pass its build checks"
 if (( NVIDIA )); then
   log "building the NVIDIA-open image"
-  "$REPO/lab/image-build.sh" --tag "localhost/tgos-nvidia:$VER" --base "$NVIDIA_BASE" --variant nvidia-open \
+  "$REPO/lab/image-build.sh" --tag "localhost/tgos-nvidia:$VER" --build-id release --base "$NVIDIA_BASE" --variant nvidia-open \
     --evidence "$EV/nvidia-open" 2>&1 | quiet | tail -3
   python3 -I "$REPO/lab/release_judge.py" build "$EV/nvidia-open" | tee "$EV/nvidia-open/judged.txt"
   grep -q '^RESULT: PASS' "$EV/nvidia-open/judged.txt" || die "the NVIDIA image did not pass its build checks"

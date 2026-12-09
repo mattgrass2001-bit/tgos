@@ -40,6 +40,8 @@ printf 'AuthorizedKeysFile .ssh/authorized_keys /etc/ssh/authorized_keys.d/%%u\n
 echo 'tgos ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-tgos-lab
 chmod 0440 /etc/sudoers.d/90-tgos-lab
 systemctl enable sshd.service
+# The lab tests this version. Bazzite's updater would replace it by the published one during the test (it runs at the first start); the test of updates starts bootc itself.
+systemctl disable uupd.timer
 # Record what the installer produced (read by the validation agent; no changes made here).
 {
   echo "== installed BLS entries"; cat /boot/loader/entries/*.conf 2>/dev/null || true

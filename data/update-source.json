@@ -1,0 +1,7 @@
+{
+  "_comment": "Where installed systems get their updates from. image/build/update-source.py builds this into the image, .github/workflows/image.yml publishes there. Only images signed with the key are accepted; its private half is a secret of the GitHub repository.",
+  "desktop": "ghcr.io/mattgrass2001-bit/tgos",
+  "nvidia-open": "ghcr.io/mattgrass2001-bit/tgos-nvidia",
+  "tag": "stable",
+  "key": "/etc/pki/containers/tgos-updates.pub"
+}

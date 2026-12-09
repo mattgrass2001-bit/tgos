@@ -66,6 +66,18 @@ gssh 'set +e
   echo "--- tgos mode status"; tgos mode status
   echo "--- bootc status"; sudo bootc status 2>&1 | head -20' 2>&1
 
+step "where the installed system gets its updates from"
+gssh 'sudo tail -2 /root/tgos-ks-update-source.log; sudo bootc status --format=json' >"$EV/tgos-iso-bootc-status.txt" 2>&1
+python3 -I - "$EV/tgos-iso-bootc-status.txt" <<'EOF'
+import json, sys
+raw = open(sys.argv[1]).read()
+print(raw[:raw.index("{")].strip())
+d = json.loads(raw[raw.index("{"):])
+i, b = d["spec"]["image"], d["status"]["booted"]["image"]
+print(f"update source: {i['image']} | transport: {i['transport']} | signature: {i.get('signature')} | installed image: {b['imageDigest']}")
+EOF
+gssh "sudo python3 -I -c 'import json; print(json.dumps({k: v for k, v in json.load(open(\"/etc/containers/policy.json\"))[\"transports\"][\"docker\"].items() if \"tgos\" in k}))'"
+
 step "status + remote attestation of the installed system"
 key=$(curl -fs http://127.0.0.1:8080/v1/verifier | python3 -c 'import json,sys; print(json.load(sys.stdin)["public_key"])')
 rc=0; gssh "sudo tgos status --json" > "$EV/tgos-iso-status.json" 2>&1 || rc=$?; echo "tgos status rc=$rc"

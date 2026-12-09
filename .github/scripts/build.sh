@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Build one image like the lab does (lab/image-build.sh, no network during the build) and compare its digest with the tested one. Environment: NAME, VARIANT, BUILD_ID, MUST_MATCH.
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+sudo docker run --rm --privileged -v "$WORK/storage:/var/lib/containers" -v "$WORK/work:/work" -v "$REPO:/repo:ro" -e NAME -e VARIANT -e VER="$VER" -e BUILD_ID \
+  "$PODMAN_IMAGE" bash /repo/.github/scripts/build-in-container.sh
+echo "exporting the image"
+sudo rm -rf "$WORK/oci/$NAME"
+skopeo_box --privileged -v "$WORK/storage:/var/lib/containers" -v "$REPO/.github/scripts/storage.conf:/etc/containers/storage.conf:ro" --entrypoint skopeo "$SKOPEO_IMAGE" \
+  copy --quiet "containers-storage:localhost/$NAME:$VER" "oci:/oci/$NAME:$VER"
+digest=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["manifests"][0]["digest"])' "$WORK/oci/$NAME/index.json")
+want=$(tested "$NAME")
+{ echo "### $NAME $VER"; echo "- built on GitHub: \`$digest\`"; echo "- tested in the lab: \`${want:-not recorded}\`"; } | tee -a "$GITHUB_STEP_SUMMARY"
+if [[ "$digest" == "$want" ]]; then
+  echo "- **identical**" | tee -a "$GITHUB_STEP_SUMMARY"
+else
+  echo "- **not the tested image**" | tee -a "$GITHUB_STEP_SUMMARY"
+  [[ "$MUST_MATCH" == 1 ]] && { echo "GitHub's build is not the image that passed the release test: nothing is published" >&2; exit 1; }
+fi
+exit 0

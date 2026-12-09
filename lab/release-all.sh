@@ -15,7 +15,9 @@
 #                                  (VM tgos-iso is deleted and installed again)                          evidence/M5/VERSION/iso
 #   5. on that installation, in Protected Gaming Mode and in General mode: lab/proton-test.sh and
 #      lab/dashboard-shots.sh                                                                            evidence/M7, evidence/dashboard
-# Takes about 80 minutes and stays within the lab's 8 GB.
+#   6. release/tested-images.json: the digests of both images, now that everything has passed. GitHub publishes exactly these
+#      (.github/workflows/image.yml). The installer ISO contains the same image.
+# Takes about 90 minutes and stays within the lab's 8 GB. Nothing else may need much memory in the lab at the same time.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need python3
 FROM=""; START=1
@@ -23,7 +25,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --from) FROM="${2:?}"; shift 2 ;;
     --start-at) START="${2:?}"; shift 2 ;;
-    *) sed -n '2,18p' "$0"; exit 2 ;;
+    *) sed -n '2,20p' "$0"; exit 2 ;;
   esac
 done
 [[ "$START" =~ ^[1-5]$ ]] || die "--start-at takes a step from 1 to 5"
@@ -59,9 +61,13 @@ local, r = st["verdict"]["state"], at["result"]
 remote = r["verdicts"]["eac_linux_v2_platform_requirements"]["state"]
 log = (d / "tgos-iso-install.txt").read_text(errors="replace")
 german = 'LANG="de_DE.UTF-8"' in log                      # the unattended ISO installs in German on purpose (unattended-lab.ks.in)
-ok = local == remote == "met_on_virtual_tpm" and at.get("agent_check") == "authenticated" and r["boot"]["mode"] == "protected" and german
+src = json.loads((d.parents[3] / "data" / "update-source.json").read_text())
+want = f"update source: {src['desktop']}:{src['tag']} | transport: registry | signature: containerPolicy |"
+signed = want in log and f'"{src["desktop"]}": [{{"type": "sigstoreSigned", "keyPath": "{src["key"]}"' in log
+ok = local == remote == "met_on_virtual_tpm" and at.get("agent_check") == "authenticated" and r["boot"]["mode"] == "protected" and german and signed
 print(f"installed system: local {local}, remote {remote} ({at.get('agent_check')}), measured mode {r['boot']['mode']}, "
-      f"system language {'German' if german else 'NOT German: the test must run in another language than English'}")
+      f"system language {'German' if german else 'NOT German: the test must run in another language than English'}, "
+      f"updates {'signed, from ' + src['desktop'] if signed else 'NOT from the signed source'}")
 print("RESULT: PASS" if ok else "RESULT: FAIL")
 sys.exit(0 if ok else 1)
 EOF
@@ -89,4 +95,15 @@ for m in protected general; do
   python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["ok"] and d["mode"]==sys.argv[2], (d["mode"], d["ok"])' \
     "$REPO/evidence/M7/proton-tgos-$VER/$m.json" "$m" || die "the Proton test did not pass in $m mode"
 done
+
+log "=== TGOS $VER: 6. the digests for GitHub"
+OCI="$LAB_ROOT/build/oci-release"; rm -rf "$OCI"; args=()
+for n in tgos tgos-nvidia; do
+  skopeo copy --quiet "containers-storage:localhost/$n:$VER" "oci:$OCI/$n:$VER" 2>/dev/null
+  args+=("$n=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["manifests"][0]["digest"])' "$OCI/$n/index.json")")
+done
+rm -rf "$OCI"
+grep -q "installed image: ${args[0]#tgos=}\$" "$REPO/evidence/M5/$VER/iso/tgos-iso-install.txt" || die "the image in the installer is not the one that would be published (${args[0]})"
+python3 -I "$REPO/tools/tested-images.py" add "$VER" "${args[@]}" || die "release/tested-images.json was not written"
+printf '%s\n' "${args[@]}"
 log "=== TGOS $VER: every step passed"
