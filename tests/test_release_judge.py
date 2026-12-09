@@ -183,3 +183,12 @@ def test_missing_evidence_never_passes(tmp_path, capsys):
     assert not rj.judge_build(tmp_path, repro=False).ok
     for judge in (rj.judge_negative, rj.judge_leave, lambda t: rj.judge_update(t, "0.1.1", "0.1.2")):
         assert not judge("").ok
+
+
+@pytest.mark.parametrize("line, version, ok", [("in force", "0.1.6", True), ("MISSING", "0.1.6", False), (None, "0.1.6", False), (None, "0.1.5", True), ("none in this version", "0.1.5", True)])
+def test_from_0_1_6_the_update_needs_the_signature_rule(line, version, ok):
+    """tgos-update-rule.service: the lab changes policy.json of its VM before every update, so the rule of the new version arrives only through the service."""
+    j = rj.Judge()
+    j.check("an earlier fact", True)
+    rj._rule(j, "after update", f"--- bootc status\n--- update rule: {line}\n" if line else "--- bootc status\n", version)
+    assert j.ok is ok

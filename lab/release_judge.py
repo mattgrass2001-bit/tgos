@@ -89,6 +89,13 @@ def _booted(j: Judge, label: str, body: str | None, version: str) -> None:
     j.check(f"{label}: booted tgos {version}", got.endswith(f"-tgos.{version}"), got)
 
 
+def _rule(j: Judge, label: str, body: str | None, version: str) -> None:
+    """From 0.1.6 on: the rule that updates must be signed is in force, also on a VM whose policy.json the lab had changed before the update (tgos-update-rule.service)."""
+    if tuple(int(x) for x in version.split(".")) >= (0, 1, 6):
+        m = re.search(r"^--- update rule: (.*)$", body or "", re.M)
+        j.check(f"{label}: updates accepted only with TGOS's signature", m is not None and m.group(1).strip() == "in force", m.group(1) if m else "no 'update rule' line")
+
+
 def judge_update(text: str, old: str, new: str) -> Judge:
     j, secs = Judge(), sections(text)
     before, switch = find(secs, "before the update"), find(secs, "bootc switch --enforce-container-sigpolicy")
@@ -101,6 +108,7 @@ def judge_update(text: str, old: str, new: str) -> Judge:
     for label, body, ver in (("after update", after, new), ("rolled back", back, old), ("rolled forward", forward, new)):
         _booted(j, label, body, ver)
         _attested(j, label, body)
+        _rule(j, label, body, ver)
     return j
 
 
