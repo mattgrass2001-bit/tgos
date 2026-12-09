@@ -14,6 +14,7 @@ if [[ "$digest" == "$want" ]]; then
   echo "- **identical**" | tee -a "$GITHUB_STEP_SUMMARY"
 else
   echo "- **not the tested image**" | tee -a "$GITHUB_STEP_SUMMARY"
+  python3 -I "$REPO/tools/describe-image.py" "$WORK/oci/$NAME"           # for the comparison with the same text from the lab
   [[ "$MUST_MATCH" == 1 ]] && { echo "GitHub's build is not the image that passed the release test: nothing is published" >&2; exit 1; }
 fi
 exit 0

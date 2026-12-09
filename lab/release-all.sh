@@ -97,9 +97,9 @@ for m in protected general; do
 done
 
 log "=== TGOS $VER: 6. the digests for GitHub"
-OCI="$LAB_ROOT/build/oci-release"; rm -rf "$OCI"; args=()
+OCI="$LAB_ROOT/build/oci-release"; rm -rf "$OCI"; mkdir -p "$OCI"; args=()
 for n in tgos tgos-nvidia; do
-  skopeo copy --quiet "containers-storage:localhost/$n:$VER" "oci:$OCI/$n:$VER" 2>/dev/null
+  skopeo copy --quiet "containers-storage:localhost/$n:$VER" "oci:$OCI/$n:$VER"
   args+=("$n=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["manifests"][0]["digest"])' "$OCI/$n/index.json")")
 done
 rm -rf "$OCI"
