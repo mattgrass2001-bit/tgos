@@ -162,6 +162,18 @@ def test_the_workflow_publishes_where_the_image_looks():
     assert f"DESKTOP_BASE={re.search(r'^ARG BASE_IMAGE=(.*)$', (REPO / 'image/Containerfile').read_text(), re.M)[1]}\n" in (REPO / "lab/bases.sh").read_text()
 
 
+def test_every_variable_reaches_the_container_and_no_secret_is_on_a_command_line():
+    """sudo drops the environment: a variable that is passed on with "-e NAME" has to be in the list of common.sh."""
+    kept = re.search(r"--preserve-env=(\S+)", (GITHUB / "scripts/common.sh").read_text())[1].split(",")
+    for name in ("build.sh", "upload.sh", "sign.sh"):
+        text = (GITHUB / "scripts" / name).read_text()
+        passed = re.findall(r" -e ([A-Z_]+)(?= |$)", text, re.M)
+        assert passed and set(passed) <= set(kept), name
+        assert not re.search(r"-e (TOKEN|SIGNING_KEY)=", text)
+    steps = [s for job in WORKFLOW["jobs"].values() for s in job["steps"] if "env" in s]
+    assert {k for s in steps for k in s["env"]} - {"MUST_MATCH", "TAG"} <= set(kept)
+
+
 SKOPEO = """#!/usr/bin/env bash
 # stand-in: writes down what it was asked to do, and answers like a registry that holds $UPLOADED for every build
 echo "$*" >>"$LOG"
@@ -217,5 +229,5 @@ def test_the_signing_step_stops_before_it_moves_stable(tmp_path, env):
 @bash
 def test_the_scripts_are_valid_and_use_unix_line_ends():
     for f in (GITHUB / "scripts").glob("*.sh"):
-        assert "sudo docker run" not in f.read_text(), "sudo drops the environment, so -e NAME would pass on nothing"
+        assert "docker run" not in f.read_text(), "docker refuses images with more than 127 layers"
         assert b"\r" not in f.read_bytes() and subprocess.run(["bash", "-n", str(f)]).returncode == 0, f

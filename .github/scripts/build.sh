@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Build one image like the lab does (lab/image-build.sh, no network during the build) and compare its digest with the tested one. Environment: NAME, VARIANT, BUILD_ID, MUST_MATCH.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
-docker run --rm --privileged -v "$WORK/storage:/var/lib/containers" -v "$WORK/work:/work" -v "$WORK/tmp:/var/tmp" -v "$REPO:/repo:ro" -e NAME -e VARIANT -e VER="$VER" -e BUILD_ID \
+box --privileged -v "$WORK/storage:/var/lib/containers" -v "$WORK/work:/work" -v "$WORK/tmp:/var/tmp" -v "$REPO:/repo:ro" -e NAME -e VARIANT -e VER="$VER" -e BUILD_ID \
   --entrypoint bash "$TOOLS" /repo/.github/scripts/build-in-container.sh
 echo "exporting the image"
 sudo rm -rf "$WORK/oci/$NAME"
-tool_box --privileged -v "$WORK/storage:/var/lib/containers" -v "$REPO/.github/scripts/storage.conf:/etc/containers/storage.conf:ro" --entrypoint skopeo "$TOOLS" \
+box --privileged -v "$WORK/storage:/var/lib/containers" -v "$REPO/.github/scripts/storage.conf:/etc/containers/storage.conf:ro" --entrypoint skopeo "$TOOLS" \
   copy --quiet "containers-storage:localhost/$NAME:$VER" "oci:/oci/$NAME:$VER"
 digest=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["manifests"][0]["digest"])' "$WORK/oci/$NAME/index.json")
 want=$(tested "$NAME")
