@@ -79,7 +79,8 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           RUN: ${{ github.run_id }}
           TOKEN: ${{ github.token }}
-          SUFFIX: ${{ github.ref_type == 'tag' && '' || '-dev' }}
+          # never "x && '' || y": an empty string counts as false in GitHub's expressions, so that form gives y for a tag too (run 48595610499)
+          SUFFIX: ${{ github.ref_type != 'tag' && '-dev' || '' }}
         run: bash .github/scripts/upload.sh
 
   sign:

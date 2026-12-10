@@ -726,7 +726,7 @@ def test_developer_builds_come_only_from_the_dev_branch_and_tested_versions_only
     is_dev = "github.event_name == 'push' && github.ref == 'refs/heads/dev'"
     assert JOBS["dev"]["if"] == is_dev and JOBS["dev"]["needs"] == "build" and "refs/heads" not in JOBS["sign"]["if"] + JOBS["stable"]["if"]
     env = {k: v for s in JOBS["build"]["steps"] for k, v in s.get("env", {}).items()}
-    assert env["MUST_MATCH"] == "${{ github.ref_type == 'tag' && '1' || '0' }}" and env["SUFFIX"] == "${{ github.ref_type == 'tag' && '' || '-dev' }}"
+    assert env["MUST_MATCH"] == "${{ github.ref_type == 'tag' && '1' || '0' }}" and env["SUFFIX"] == "${{ github.ref_type != 'tag' && '-dev' || '' }}"
     assert env["DEV"] == "${{ " + is_dev + " && '1' || '0' }}"
     assert WORKFLOW["concurrency"] == {"group": "${{ " + is_dev + " && 'tgos-image-dev' || 'tgos-image' }}", "cancel-in-progress": "${{ " + is_dev + " }}"}
     script = (GITHUB / "scripts/dev-in-container.sh").read_text()
@@ -737,6 +737,125 @@ def test_developer_builds_come_only_from_the_dev_branch_and_tested_versions_only
     assert 'BUILD_ID=release; [[ "${DEV:-0}" == 1 ]] && BUILD_ID="dev-g${SHA:0:7}"' in build and '--build-id "${BUILD_ID:?}"' in (GITHUB / "scripts/build-in-container.sh").read_text()
     upload = (GITHUB / "scripts/upload.sh").read_text()
     assert '[[ -z "$SUFFIX" || "$SUFFIX" == -dev ]] ||' in upload and '"docker://$1/$OWNER/$2$5:build-$4"' in upload
+
+
+# --- what the workflow's expressions MEAN, evaluated the way GitHub does ----------------------------------------------------------------------------------------------------------
+# Run 48595610499 (tag v0.1.7): SUFFIX was "${{ github.ref_type == 'tag' && '' || '-dev' }}". An empty string counts as false, so "&& ''" fell through to '-dev', the
+# release went to tgos-dev:build-RUN, and the sign job found nothing to sign. The test above had pinned that text. These tests evaluate every expression instead.
+_GH_TOKEN = re.compile(r"\s*(?:(?P<str>'(?:[^']|'')*')|(?P<op>==|!=|&&|\|\||!|\(|\))|(?P<name>[A-Za-z_][A-Za-z0-9_.\-]*))")
+
+
+def gh_eval(expr: str, ctx: dict):
+    """The subset of GitHub's expression language that the workflow uses: names, 'strings', true, false, ==, !=, !, && and || with parentheses.
+    As in GitHub (and JavaScript), && and || give one of their operands, and false, '', 0 and null count as false; == between strings ignores case."""
+    s = expr.strip()
+    if s.startswith("${{") and s.endswith("}}"):
+        s = s[3:-2]
+    toks, pos = [], 0
+    while s[pos:].strip():
+        m = _GH_TOKEN.match(s, pos)
+        assert m and m.end() > pos, f"cannot read {s[pos:]!r} in {expr!r}"
+        toks.append(m)
+        pos = m.end()
+    i = 0
+
+    def peek(*ops):
+        return i < len(toks) and toks[i].group("op") in ops
+
+    def take():
+        nonlocal i
+        i += 1
+        return toks[i - 1]
+
+    def truthy(v):
+        return v not in (False, None, "", 0)
+
+    def primary():
+        t = take()
+        if t.group("str") is not None:
+            return t.group("str")[1:-1].replace("''", "'")
+        if t.group("op") == "(":
+            v = either()
+            assert take().group("op") == ")", expr
+            return v
+        if t.group("op") == "!":
+            return not truthy(primary())
+        name = t.group("name")
+        if name in ("true", "false"):
+            return name == "true"
+        assert name in ctx, f"{name} is not known in {expr!r}"
+        return ctx[name]
+
+    def compare():
+        v = primary()
+        while peek("==", "!="):
+            op, w = take().group("op"), primary()
+            same = v.lower() == w.lower() if isinstance(v, str) and isinstance(w, str) else v == w
+            v = same if op == "==" else not same
+        return v
+
+    def both():
+        v = compare()
+        while peek("&&"):
+            take()
+            w = compare()
+            v = w if truthy(v) else v
+        return v
+
+    def either():
+        v = both()
+        while peek("||"):
+            take()
+            w = both()
+            v = v if truthy(v) else w
+        return v
+
+    v = either()
+    assert i == len(toks), f"left over in {expr!r}"
+    return v
+
+
+def test_the_expression_reader_knows_the_trap():
+    ctx = {"github.ref_type": "tag"}
+    assert gh_eval("${{ github.ref_type == 'tag' && '' || '-dev' }}", ctx) == "-dev"                   # the form that broke run 48595610499
+    assert gh_eval("${{ github.ref_type != 'tag' && '-dev' || '' }}", ctx) == ""
+    assert gh_eval("${{ github.ref_type == 'TAG' }}", ctx) is True and gh_eval("!(github.ref_type == 'tag')", ctx) is False
+
+
+_GH_RUNS = {   # what GitHub knows in each kind of run; every other name the workflow uses gets a placeholder
+    "tag":    {"github.event_name": "push", "github.ref": "refs/tags/v0.1.7", "github.ref_type": "tag", "github.ref_name": "v0.1.7", "inputs.version": ""},
+    "dev":    {"github.event_name": "push", "github.ref": "refs/heads/dev", "github.ref_type": "branch", "github.ref_name": "dev", "inputs.version": ""},
+    "trial":  {"github.event_name": "workflow_dispatch", "github.ref": "refs/heads/main", "github.ref_type": "branch", "github.ref_name": "main", "inputs.version": ""},
+    "stable": {"github.event_name": "workflow_dispatch", "github.ref": "refs/heads/main", "github.ref_type": "branch", "github.ref_name": "main", "inputs.version": "0.1.7"},
+}
+_GH_OTHER = {n: "x" for n in ("matrix.name", "matrix.variant", "github.repository_owner", "github.run_id", "github.token", "github.sha", "secrets.TGOS_SIGNING_KEY")}
+
+
+def _gh(run: str, expr: str):
+    return gh_eval(expr, {**_GH_OTHER, **_GH_RUNS[run]})
+
+
+@pytest.mark.parametrize("run", sorted(_GH_RUNS))
+def test_each_kind_of_run_does_what_it_should(run):
+    """Which jobs and steps run, and with which values, for a release tag, a push to dev, a trial build and the run that moves stable."""
+    jobs = {name: bool(_gh(run, job.get("if", "true"))) for name, job in JOBS.items()}
+    assert jobs == {"build": run in ("tag", "dev", "trial"), "sign": run == "tag", "dev": run == "dev", "stable": run == "stable"}, jobs
+    build_steps = {s.get("name", ""): s for s in JOBS["build"]["steps"]}
+    upload = build_steps["Upload it, not signed yet"]
+    assert bool(_gh(run, upload["if"])) is (run in ("tag", "dev"))
+    env = {k: v for s in JOBS["build"]["steps"] for k, v in s.get("env", {}).items()}
+    want = {"tag": ("1", "0", ""), "dev": ("0", "1", "-dev"), "trial": ("0", "0", "-dev"), "stable": ("0", "0", "-dev")}[run]
+    assert (_gh(run, env["MUST_MATCH"]), _gh(run, env["DEV"]), _gh(run, env["SUFFIX"])) == want
+    assert _gh(run, WORKFLOW["concurrency"]["group"]) == ("tgos-image-dev" if run == "dev" else "tgos-image")
+    assert bool(_gh(run, WORKFLOW["concurrency"]["cancel-in-progress"])) is (run == "dev")
+
+
+def test_every_expression_of_the_workflow_can_be_read():
+    found = re.findall(r"\$\{\{.*?\}\}", (GITHUB / "workflows/image.yml").read_text())
+    assert len(found) > 20
+    for run in _GH_RUNS:
+        for e in found:
+            _gh(run, e)
 
 
 @linux
