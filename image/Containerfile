@@ -33,10 +33,10 @@ ARG BASE_VERSION=45.20261125
 ARG BASE_REVISION=b42cdec64f91b8218ff710724099cce6245805e0
 # desktop = Bazzite desktop (AMD/Intel graphics); nvidia-open = Bazzite's NVIDIA (open kernel modules) variant.
 ARG TGOS_VARIANT=desktop
-ARG TGOS_VERSION=0.1.6
-ARG TGOS_IMAGE_VERSION=45.20261125-tgos.0.1.6
+ARG TGOS_VERSION=0.1.7
+ARG TGOS_IMAGE_VERSION=45.20261125-tgos.0.1.7
 # The date of this TGOS version. Bazzite's updater warns every day once the running image is older than a month; without a date of its own every TGOS would be as old as its Bazzite.
-ARG TGOS_RELEASED=2026-12-09T00:00:00Z
+ARG TGOS_RELEASED=2026-12-10T00:00:00Z
 ARG TGOS_BUILD_ID=dev
 # sha256 over the build context's file list (lab/image-build.sh): part of the RUN cache key, so any change in the
 # bind-mounted context invalidates the cached layer.
