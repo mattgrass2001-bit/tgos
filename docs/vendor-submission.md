@@ -6,7 +6,7 @@ BattlEye, Valve, Activision (RICOCHET), Riot, FACEIT and EA.
 **Date:** 2026-12-10, for TGOS 0.1.6. **Status of this document:** a draft for the project lead to review and send.
 Nothing has been sent to any vendor, and no vendor has accepted or reviewed TGOS.
 **Links** point to files in the TGOS repository, and "E-0xx" is a row in its [DEVELOPMENT.md](../DEVELOPMENT.md). The
-repository is not public and has no licence yet, so a reader needs a copy of it from the project lead.
+repository has been public since 2026-12-10 ([github.com/mattgrass2001-bit/tgos](https://github.com/mattgrass2001-bit/tgos)), but it has no licence yet.
 
 > **What this submission claims, and what it does not.** TGOS has met every published EAC Linux v2 platform
 > requirement **in a lab on virtual hardware only** (QEMU/KVM, OVMF Secure Boot, swtpm vTPM, emulated IOMMU), as

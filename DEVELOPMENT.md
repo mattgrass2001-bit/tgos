@@ -268,7 +268,7 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
 - **TGOS 0.1.6 is tested, signed on GitHub, and installed by hand in a VM** (E-054, E-055). Release run: [summary](evidence/M5/0.1.6/summary.txt). GitHub's run 48484054212 signed exactly the
   two tested images, `tgos:0.1.6` = `sha256:6f0df29a...` and `tgos-nvidia:0.1.6` = `sha256:c688e5b2...` ([record](evidence/M4/0.1.6/github-publish.txt)). By hand:
   [record](evidence/M5/0.1.6/by-hand/README.md). The installer ISO is in `release/`, and one real USB stick was written from it and read back ([log](evidence/physical/usb-stick-0.1.6.txt)); no PC has been started from it.
-- **NOT DONE YET, and the next step is the project lead's:** the four packages `tgos`, `tgos-nvidia`, `tgos-dev` and `tgos-nvidia-dev` are private (the repository is private too). Each is made public on GitHub: the package,
+- **NOT DONE YET, and the next step is the project lead's:** the four packages `tgos`, `tgos-nvidia`, `tgos-dev` and `tgos-nvidia-dev` are private. (The repository itself has been public since the morning of 2026-12-10; that does not change the packages, which have a visibility of their own.) Each is made public on GitHub: the package,
   "Package settings", "Change visibility", "Public". Until then no PC can read them, the tag `stable` does not exist, and an installed 0.1.6 finds no update source that answers. After that:
   1. `gh workflow run image.yml -f version=0.1.6` moves `stable` (it checks first that a PC without a login can read both packages);
   2. `lab/github-update-test.sh /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.5-x86_64-LAB-unattended.iso`: the first real update from GitHub's registry, with the fifth review's three corrections to that script;
@@ -278,7 +278,7 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
 - **Developer branch `dev`** (local branch `next`, worktree in the session scratchpad `lead/tgos-next`): every push builds both images and publishes them signed and untested as `tgos-dev:latest` and `tgos-nvidia-dev:latest`
   (first good run: 48484399802 for 6a2dccd). A developer build copied with its signature to the address of the tested versions is refused there: tried on 9 December with the real skopeo in
   the developer branch's `lab/github-scripts-test.sh`, which a release build of 0.1.7 runs and records. It is 0.1.7 in the making. Rule: every change of the image lands on `dev` first; `main` gets what passed a release run, and a tag. Documents and evidence about a released
-  version go to `main` directly. **The repository is private, so GitHub's build minutes are limited** (a developer build takes about 45 of them): pushes to `dev` are collected, not made one by one.
+  version go to `main` directly. Pushes to `dev` are collected, not made one by one: each one builds both images (about 45 minutes of GitHub's machines; free since the repository is public).
 - **On the developer branch, committed locally, not pushed yet** (62c1fab, 2026-12-10): the helper's fault R5M-01 repaired; developer builds named by the start of their digest; a plain
   sentence and the command's own status when a switch fails; the helper's questions shown in logs; the terminal greeting names TGOS's version and the helper, and the build check stops a
   greeting that names Bazzite's image again; the comment in `data/update-source.json` no longer calls the spare key "kept offline" (it is not yet). Unit cases for each; 8 of them fail on the
@@ -301,7 +301,7 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
   following [physical-validation.md](docs/physical-validation.md). Not possible in this lab: no spare machine, and the
   host's firmware and bootloader must not be modified. Every result so far is VIRTUAL, except two read-only ones from one Windows PC (E-015, E-053) and one USB stick written and read back (E-054).
 - **Vendor submission:** [vendor-submission.md](docs/vendor-submission.md) is a draft for the project lead to review and send. Before that, two decisions are
-  the lead's: a licence for this repository (it has none yet), and how a vendor gets the evidence files the submission links to.
+  the lead's: a licence for this repository (it has none yet), and the decision to send. The evidence files it links to are reachable in the repository, which has been public since 2026-12-10.
 - **PCs with an incomplete firmware log** (review HW-1, R13): decide with logs of real PCs whether MB-1 may replay only PCR 4, 7, 8, 9 and 14 and compare `boot_aggregate` with the TPM's own PCR 0-9. `tools/check-windows-pc.py`
   finds such PCs on Windows. Until then they are `not_met`, and the advice names the firmware.
 - **Names, logos and support links** of Fedora (installer) and Bazzite (start screen, desktop, welcome window) are still visible (E-051). To be settled before TGOS is given to other people.
