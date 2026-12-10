@@ -1,0 +1,36 @@
+# The public repository: what its history holds, and GitHub's settings for it (2026-12-10, 14:37Z)
+# The repository https://github.com/mattgrass2001-bit/tgos became public on the morning of 2026-12-10, its four packages shortly after.
+# Everything that was ever committed is readable by anyone now, including files that a later commit deleted. So the WHOLE history was searched,
+# not only the current files. Done in the development PC's clone, all branches: 34 commits, 5,175 objects (git rev-list --all).
+
+## 1. Private keys, passwords and access tokens: none
+
+Every commit was searched (git grep over each of the 34 commits, text files) for:
+  BEGIN ... PRIVATE KEY (RSA, EC, DSA, OpenSSH, encrypted, PGP, TSS2), "ENCRYPTED SIGSTORE PRIVATE KEY" (the format of TGOS's update keys),
+  GitHub tokens (ghp_, gho_, ghu_, ghs_, ghr_, github_pat_), AWS access keys (AKIA...), Slack tokens (xox.-), Anthropic API keys (sk-ant-).
+Result: the only hits are five lines of tests/test_update_source.py, which ASSERT that no file of the image contains "PRIVATE KEY-----".
+The signing keys of the updates are not in the history: the private key is a GitHub secret (TGOS_SIGNING_KEY), the spare is outside the repository.
+The lab console password is not in the history either (lab/image-iso.sh puts only its SHA-512 crypt hash into build configurations; evidence copies are redacted).
+
+## 2. Files that look like keys, and what they are
+
+Searched by name (.key .pem .crt .cer .der .pub .bin, "private", "secret", "signing", "password", ...), outside data/tpm-roots and data/wellknown-keys:
+- image/files/etc/pki/containers/tgos-updates.pub and tgos-updates-backup.pub: the PUBLIC update keys, meant to be in every image.
+- tests/vectors/*/ (ek.pem, ak.pem, ek-rsa-cert.der, ima.bin, nonce.bin, ...): test vectors from lab VMs with a software TPM (swtpm), whose EK certificates
+  come from the lab's own test CA (tests/vectors/lab-swtpm-ca-*.pem). No physical TPM.
+- evidence/M6/**/eventlog.bin: firmware event logs of lab VMs (OVMF), VIRTUAL.
+- data/tpm-roots/ and data/wellknown-keys/: public certificates of TPM makers and of Secure Boot authorities, which the verifier trusts.
+Physical evidence (evidence/physical/): the check of the development PC's firmware log was run there and only its results are stored; the Intel PTT
+EK chain record (intel-ptt-ek-chain-run.txt) names the issuing authorities and the TPM model, not the PC's EK certificate, its serial number or its key.
+The stick record keeps only the last four characters of the stick's serial number.
+
+## 3. GitHub's settings for the repository, as GitHub's API reports them
+
+- Actions: GITHUB_TOKEN read-only unless a job asks for more (default_workflow_permissions "read"); Actions may not approve pull requests.
+  The workflow runs on a tag push, on pushes to the branch dev and by hand. No pull request from a fork starts it, so nobody without push rights can run it.
+  Its one outside action (actions/checkout) is pinned to a commit. GitHub does not enforce such pinning for this repository (sha_pinning_required: false,
+  allowed_actions: all).
+- Secrets: one, TGOS_SIGNING_KEY (set 2026-12-09T03:47Z). No environments: any workflow that someone with push rights adds can read it.
+- Not switched on: secret scanning and its push protection, Dependabot security updates, private vulnerability reporting; no branch or tag rules
+  (main can be force-pushed, and a tag v... can be moved or deleted by anyone with push rights).
+These are the project lead's settings. Each would add protection at no cost for a public repository (DEVELOPMENT.md section 6).

@@ -2,6 +2,8 @@
 # Lines taken from the job logs of the two runs (gh run view RUN --log), with their times (UTC). Nothing was typed in by hand.
 # The packages were still private when this was written: no PC can read them before the project lead makes them public,
 # and the tag 'stable' does not exist before the manual run with the version (it first checks that a PC can read the packages).
+# Added later the same morning: the project lead made all four packages public (tgos, tgos-nvidia, tgos-dev, tgos-nvidia-dev; GitHub's
+# API said "public" for each at 14:26Z), and run 48566458043 (at the end of this file) then set 'stable' to 0.1.6.
 
 ## Run 48484054212: tag v0.1.6 at commit fc33963 (https://github.com/mattgrass2001-bit/tgos/actions/runs/48484054212), conclusion: success
 
@@ -42,3 +44,17 @@ job 'publish the developer build':
 ## Before these: the trial build 48471839540 (commit 5e17e86, started 2026-12-10T04:25:29Z, success) uploaded nothing and gave the same two digests;
 ## run 48478738243 (dev at 516ff97, started 2026-12-10T05:20:07Z) FAILED in the check after signing (skopeo cannot store signatures in an OCI folder);
 ## run 48482233984 (v0.1.6 at 07ced61, started 2026-12-10T05:47:33Z) was cancelled before it signed anything. See evidence/M4/0.1.6/github-scripts.txt and DEVELOPMENT.md E-054.
+
+## Run 48566458043: manual run "give 0.1.6 to all PCs" on main at 51d45ad (https://github.com/mattgrass2001-bit/tgos/actions/runs/48566458043), conclusion: success
+## Started 2026-12-10T14:19:53Z, after the packages were made public. Script .github/scripts/stable.sh with stable-in-container.sh. A line "... nothing -> 0.1.6 is possible"
+## is printed only when, for that image, a PC WITHOUT a login could read :0.1.6, it is the digest of release/tested-images.json, and its signature is accepted with the
+## keys of 0.1.6 ("nothing": there was no 'stable' yet, so there was no older version whose PCs had to accept it). 'stable' is moved only after both images passed.
+
+job 'give 0.1.6 to all PCs':
+  2026-12-10T14:24:59Z  ghcr.io/mattgrass2001-bit/tgos: nothing -> 0.1.6 is possible
+  2026-12-10T14:25:17Z  ghcr.io/mattgrass2001-bit/tgos-nvidia: nothing -> 0.1.6 is possible
+  2026-12-10T14:25:25Z  ghcr.io/mattgrass2001-bit/tgos:stable is now 0.1.6
+  2026-12-10T14:25:33Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:stable is now 0.1.6
+## Read back without a login right after, by the first step of lab/github-update-test.sh (evidence/M5/0.1.6/github-update.txt): tgos:stable is
+## sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e and tgos-nvidia:stable is sha256:c688e5b281e9a2061b1992f59b6fd6c2001cb604639d03184ae04c4e76a9a074,
+## the digests that passed the release test.

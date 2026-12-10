@@ -1,0 +1,129 @@
+
+=================== [14:25:57Z] the published images, read without a login as a PC does
+ghcr.io/mattgrass2001-bit/tgos:stable sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e, tested sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e
++++ ok: ghcr.io/mattgrass2001-bit/tgos:stable is the image that passed the release test
+ghcr.io/mattgrass2001-bit/tgos-nvidia:stable sha256:c688e5b281e9a2061b1992f59b6fd6c2001cb604639d03184ae04c4e76a9a074, tested sha256:c688e5b281e9a2061b1992f59b6fd6c2001cb604639d03184ae04c4e76a9a074
++++ ok: ghcr.io/mattgrass2001-bit/tgos-nvidia:stable is the image that passed the release test
+
+=================== [14:25:59Z] installation of the previous version from its ISO
+[lab 08:41:08] ssh is up after ~9s
+--- running: 45.20261125-tgos.0.1.5 sha256:a9890f9d1d11 | origin: localhost/tgos:0.1.5 None | staged: None
+--- update rule: none in this version
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the previous version runs
+
+=================== [14:41:09Z] once: bootc switch to the published address (the old version does not know TGOS's key yet: this download is protected by HTTPS only)
+Pruned images: 1 (layers: 0, objsize: 0 bytes)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+  Version: 45.20261125-tgos.0.1.6
+  Digest: sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e
+rc=0
+--- running: 45.20261125-tgos.0.1.5 sha256:a9890f9d1d11 | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: 45.20261125-tgos.0.1.6
+--- update rule: none in this version
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the switch is accepted
++++ ok: version 0.1.6 waits for the next start
+
+=================== [14:42:12Z] restart into the new version
+running
+--- running: 45.20261125-tgos.0.1.6 sha256:6f0df29a0995 | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: None
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: version 0.1.6 runs, and its updates must be signed
++++ ok: the rule for TGOS's namespace is in force
++++ ok: the verdict: met on a virtual TPM
+
+=================== [14:42:45Z] hold asks when the next start would run another version (bootc rollback queues the previous one); the answer is no
+Next boot: rollback deployment
+You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run version 45.20261125-tgos.0.1.5 (localhost/tgos:0.1.5).
+hold keeps the version you run now. The next restart removes: 45.20261125-tgos.0.1.5 (localhost/tgos:0.1.5).
+Nothing changed.
+error: recipe `tgos-updates` failed with exit code 1
+rc=1
+--- running: 45.20261125-tgos.0.1.6 sha256:6f0df29a0995 | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: None
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: hold names both versions and asks
++++ ok: after the answer no, nothing changes
++++ ok: hold ends with an error status
++++ ok: the PC still follows ghcr.io/mattgrass2001-bit/tgos:stable, and nothing waits for the next start
+Next boot: current deployment
+first entry booted: true
++++ ok: a second bootc rollback restores the order
+
+=================== [14:42:52Z] from now on: the helper sets the address again, an update finds nothing new
+Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+Image specification is unchanged.
+Restart the computer now.
+helper=0
+No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable => sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e
+No update available.
+rc=0
+--- running: 45.20261125-tgos.0.1.6 sha256:6f0df29a0995 | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: None
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the helper succeeds on a PC that already follows ghcr.io/mattgrass2001-bit/tgos:stable
++++ ok: bootc upgrade works
++++ ok: the PC follows ghcr.io/mattgrass2001-bit/tgos:stable
+
+=================== [14:42:55Z] a signature by another key is refused
+error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+rc=1
+staged after refusal: None
++++ ok: the image is refused
++++ ok: refused because of its signature, not for another reason
++++ ok: nothing waits for the next start
+
+=================== [14:42:56Z] hold this version: the PC follows :0.1.6 instead of :stable
+This PC stays on version 0.1.6 until you run: ujust tgos-updates
+Restart the computer now.
+No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.6 => sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e
+Staged update present, not changed
+--- running: 45.20261125-tgos.0.1.6 sha256:6f0df29a0995 | origin: ghcr.io/mattgrass2001-bit/tgos:0.1.6 containerPolicy | staged: 45.20261125-tgos.0.1.6
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: held: the PC follows ghcr.io/mattgrass2001-bit/tgos:0.1.6
+
+=================== [14:43:55Z] restart into the held version, queue the other entry with bootc rollback, and hold again in the held version: bootc switch would change nothing, so the helper makes the running version the next start (third review, HOLD-NOOP)
+running
+Next boot: rollback deployment
+You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6), which already follows ghcr.io/mattgrass2001-bit/tgos:0.1.6. The next start would run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable).
+notice: Reverting queued rollback state
+Next boot: current deployment
+45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) starts next; 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable) stays as the previous version.
+This PC stays on version 0.1.6 until you run: ujust tgos-updates
+Restart the computer now.
+rc=0
+first entry booted: true
+--- running: 45.20261125-tgos.0.1.6 sha256:6f0df29a0995 | origin: ghcr.io/mattgrass2001-bit/tgos:0.1.6 containerPolicy | staged: None
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: hold sees that the running version already follows ghcr.io/mattgrass2001-bit/tgos:0.1.6
++++ ok: the other version stays as the previous one
++++ ok: hold succeeds
++++ ok: the running, held version starts next
++++ ok: held version 0.1.6 runs and follows ghcr.io/mattgrass2001-bit/tgos:0.1.6
+Restart the computer now.
+--- running: 45.20261125-tgos.0.1.6 sha256:6f0df29a0995 | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: 45.20261125-tgos.0.1.6
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the hold is ended: the PC follows ghcr.io/mattgrass2001-bit/tgos:stable again
+
+=================== [14:45:06Z] Bazzite's updater (uupd), started by hand
+uupd-manual.service: exit 0
+{"level":"DEBUG","msg":"Executed update check","module":"system","output":"No changes in: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable\n","update":false}
+{"level":"DEBUG","msg":"System update check reported no updates, running the system update to verify","module":"system"}
+{"level":"DEBUG","msg":"System module","module":"system","module_configuration":{"Title":"System","Description":"Bootc","Enabled":true,"MultiUser":false,"DryRun":false,"UserDescription":null}}
+{"level":"INFO","msg":"Updating","module":"system","status":"starting","output":"System module is starting.","title":"System","description":"Bootc","progress":0,"total":4,"step_progress":0,"overall":0}
+{"level":"DEBUG","msg":"Executing update","module":"system","cli":["/usr/bin/bootc","upgrade","--quiet","--progress-fd","3"]}
+{"level":"INFO","msg":"System module has completed.","module":"system","status":"finished","exit_code":0,"output":"System module has completed."}
+{"level":"INFO","msg":"Updates Completed Successfully"}
+--- running: 45.20261125-tgos.0.1.6 sha256:6f0df29a0995 | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: 45.20261125-tgos.0.1.6
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the updater's own check asked ghcr.io/mattgrass2001-bit/tgos:stable and found nothing new
++++ ok: the updater's own bootc upgrade accepted the image under the rule
++++ ok: after the updater: still version 0.1.6, following ghcr.io/mattgrass2001-bit/tgos:stable
++++ ok: the rule is still in force
+[lab 08:45:39] tgos-iso stopped
+RESULT: PASS (30 checks)
