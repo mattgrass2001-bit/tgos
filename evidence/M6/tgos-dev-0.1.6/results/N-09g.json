@@ -1,0 +1,88 @@
+{
+  "id": "N-09g",
+  "title": "Forged attester-reported runtime state in the general boot",
+  "category": "negative",
+  "requirement": "TGOS MB-3; measured basis of K-3/K-4/IO-1",
+  "phase": "general",
+  "precondition": {
+    "boot_mode": "general",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on"
+  },
+  "action": "General boot; genuine quote + event log, but the runtime section claims lockdown=integrity, kexec disabled, 6 DMA-translated IOMMU groups, ptrace_scope=2 and the protected /proc/cmdline",
+  "expected": "not_met; K-3, K-4, IO-1 fail from the measured command line; MB-3 fails (claimed /proc/cmdline differs from the measured one)",
+  "outcome": "PASS",
+  "observed": {
+    "steps": [
+      {
+        "step": "forge-runtime: create session",
+        "http_status": 200,
+        "verifier_response": {
+          "session_id": "27315376fd0caff479df586c547630a3",
+          "expires_in": 120,
+          "challenge": null,
+          "ek_certificate": {
+            "ok": true,
+            "trust": "virtual",
+            "manufacturer": "IBM (swtpm)",
+            "model": "swtpm",
+            "problems": [],
+            "warnings": [
+              "software/virtual TPM: proves the attestation path only, not physical platform trust"
+            ]
+          }
+        }
+      },
+      {
+        "step": "forge-runtime: submit evidence",
+        "http_status": 200,
+        "verdict": "not_met",
+        "failing_checks": [
+          "IO-1",
+          "K-2",
+          "K-3",
+          "K-4",
+          "MB-3"
+        ],
+        "quote_problems": [],
+        "tamper": {
+          "forged_runtime": true,
+          "claimed_proc_cmdline": "root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1"
+        }
+      }
+    ]
+  },
+  "caught_by": [
+    "not_met: IO-1, K-2, K-3, K-4, MB-3"
+  ],
+  "evidence": [
+    "evidence/M6/tgos-dev-0.1.6/phases/general/precondition.txt",
+    "evidence/M6/tgos-dev-0.1.6/phases/general/serial-console.txt",
+    "evidence/M6/tgos-dev-0.1.6/phases/general/eventlog.bin",
+    "evidence/M6/tgos-dev-0.1.6/phases/general/measured-boot.json",
+    "evidence/M6/tgos-dev-0.1.6/N-09g/forge-runtime.json"
+  ],
+  "notes": [],
+  "started": "2026-12-09T22:56:38",
+  "duration_s": 1.2,
+  "precondition_observed": {
+    "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 tgos.mode=general",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "0",
+    "iommu_types": "",
+    "lockdown": "[none] integrity confidentiality",
+    "kexec_load_disabled": "0",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
+    "dmesg_security": "Unknown kernel command line parameters \"boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 31.9,
+    "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 tgos.mode=general"
+  }
+}

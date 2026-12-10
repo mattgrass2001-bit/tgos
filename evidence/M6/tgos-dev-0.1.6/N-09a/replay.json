@@ -1,0 +1,69 @@
+{
+  "scenario": "replay",
+  "steps": [
+    {
+      "step": "replay A: old evidence to its own (already used) session",
+      "http_status": 400,
+      "response": {
+        "error": "unknown, expired or already used session"
+      },
+      "session_id": "399a1d623019ec1f03171f664f5a88eb"
+    },
+    {
+      "step": "replay B: old evidence (old session_id inside) to a NEW session: create session",
+      "http_status": 200,
+      "response": {
+        "session_id": "fd0be5ffe5d91c91e379ea89326b55bf",
+        "expires_in": 120,
+        "challenge": null,
+        "ek_certificate": {
+          "ok": true,
+          "trust": "virtual",
+          "manufacturer": "IBM (swtpm)",
+          "model": "swtpm",
+          "problems": [],
+          "warnings": [
+            "software/virtual TPM: proves the attestation path only, not physical platform trust"
+          ]
+        }
+      }
+    },
+    {
+      "step": "replay B: old evidence (old session_id inside) to a NEW session",
+      "http_status": 400,
+      "response": {
+        "error": "evidence is for a different session (session left open)"
+      },
+      "session_id": "fd0be5ffe5d91c91e379ea89326b55bf",
+      "replayed_from": "399a1d623019ec1f03171f664f5a88eb"
+    },
+    {
+      "step": "replay C: old evidence with session_id rewritten to a NEW session: create session",
+      "http_status": 200,
+      "response": {
+        "session_id": "36f766f0a8b8983f2693b40a8191c59b",
+        "expires_in": 120,
+        "challenge": null,
+        "ek_certificate": {
+          "ok": true,
+          "trust": "virtual",
+          "manufacturer": "IBM (swtpm)",
+          "model": "swtpm",
+          "problems": [],
+          "warnings": [
+            "software/virtual TPM: proves the attestation path only, not physical platform trust"
+          ]
+        }
+      }
+    },
+    {
+      "step": "replay C: old evidence with session_id rewritten to a NEW session",
+      "http_status": 400,
+      "response": {
+        "error": "the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): nonce (extraData) mismatch: stale or replayed quote (session left open)"
+      },
+      "session_id": "36f766f0a8b8983f2693b40a8191c59b",
+      "replayed_from": "399a1d623019ec1f03171f664f5a88eb"
+    }
+  ]
+}

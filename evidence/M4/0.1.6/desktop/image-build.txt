@@ -1,0 +1,95 @@
+# TGOS image build (2026-12-10T04:22:37Z, lab/image-build.sh)
+tag:               localhost/tgos:0.1.6
+image id:          9f848e6281711ad35fa92006499b6ac1a2c63c0f1a306ca8e504f7a1781f8fa8
+manifest digest:   sha256:974ee0af77f1ae634ed0d556b45b96dd24e681407c01f45c30bad3bd725c0713
+size (bytes):      11012738822
+build seconds:     33
+base image:        ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d (Bazzite 45.20261125, created 2026-11-25T15:40:35Z)
+tgos version:      0.1.6   image version: 45.20261125-tgos.0.1.6   build id: release
+SOURCE_DATE_EPOCH: 1795621235 (--rewrite-timestamp)
+context digest:    062a6496453189a5df1e8c52cf5341e7b881e378edd7e358e48d0a25a5222ae4 (sha256 of the sorted per-file sha256 list, /srv/tgos-lab/build/ctx.sha256)
+podman:            podman version 6.2.1
+
+## layers (newest first)
+9ccda42485e3 0B /bin/sh -c #(nop) LABEL org.opencontainers...
+<missing> 1.02kB |11 BASE_DIGEST=sha256:b0c3d9928a0214c6528...
+eba07768c42b 4.18MB |11 BASE_DIGEST=sha256:b0c3d9928a0214c6528...
+5136946ac9ee 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+<missing> 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+<missing> 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+
+## labels
+containers.bootc=1
+io.artifacthub.package.logo-url=
+io.artifacthub.package.readme-url=
+io.buildah.version=1.42.1
+io.tgos.base.bazzite-revision=b42cdec64f91b8218ff710724099cce6245805e0
+io.tgos.base.bazzite-version=45.20261125
+io.tgos.base.image=ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+io.tgos.protected-kargs=/usr/lib/bootc/kargs.d/10-tgos-protected.toml
+io.tgos.variant=desktop
+io.tgos.version=0.1.6
+org.opencontainers.image.base.digest=sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+org.opencontainers.image.base.name=ghcr.io/ublue-os/bazzite
+org.opencontainers.image.created=2026-12-09T00:00:00Z
+org.opencontainers.image.description=TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware.
+org.opencontainers.image.documentation=/usr/share/doc/tgos/image-README.md
+org.opencontainers.image.licenses=Apache-2.0
+org.opencontainers.image.revision=release
+org.opencontainers.image.source=https://github.com/mattgrass2001-bit/tgos
+org.opencontainers.image.title=TGOS
+org.opencontainers.image.url=
+org.opencontainers.image.vendor=TGOS project (based on Bazzite by Universal Blue)
+org.opencontainers.image.version=45.20261125-tgos.0.1.6
+ostree.bootable=true
+ostree.linux=7.3.5-ogc3.1.fc45.x86_64
+quay.expires-after=
+rpmostree.inputhash=
+version=45.20261125-tgos.0.1.6
+
+## build log (tail, without the per-file install trace)
++ bash /ctx/packaging/dashboard/install.sh /
+tgos-dashboard: installed into / (prefix /usr, helper /usr/libexec/tgos/tgos-dashboard-helper, tgos CLI /usr/bin/tgos)
++ shopt -u nullglob
++ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
++ /usr/bin/tgos --version
+0.1.6
++ /usr/bin/tgos bootentries --help
++ /usr/bin/tgos mode --help
++ bash -n /usr/libexec/tgos/tgos-protected-hardening
++ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/bin/tgos
++ python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-mode
++ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/bin/tgos
++ python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-mok-check
++ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/bin/tgos
++ python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-protected-sysctl
++ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/bin/tgos
++ python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-update-rule
++ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/bin/tgos
++ python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/bin/tgos
++ /usr/libexec/tgos/tgos-mode --bogus
++ python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.policy.wellknown import WellKnownKeys; print(len(WellKnownKeys.load().keys), "well-known keys")'
+13 well-known keys
+++ boot_path_digest
+++ find /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot -xdev -type f
+++ xargs -r sha256sum
+++ sha256sum
+++ cut '-d ' -f1
+++ LC_ALL=C
+++ sort
++ BOOT_AFTER=c04e053a7ef0435e9c8cb3e8a699099f4add81899d94599739a7320dc94ece3c
++ echo 'boot path digest before=c04e053a7ef0435e9c8cb3e8a699099f4add81899d94599739a7320dc94ece3c after=c04e053a7ef0435e9c8cb3e8a699099f4add81899d94599739a7320dc94ece3c'
++ tee /usr/share/tgos/build/boot-path-digest.txt
+boot path digest before=c04e053a7ef0435e9c8cb3e8a699099f4add81899d94599739a7320dc94ece3c after=c04e053a7ef0435e9c8cb3e8a699099f4add81899d94599739a7320dc94ece3c
++ [[ c04e053a7ef0435e9c8cb3e8a699099f4add81899d94599739a7320dc94ece3c == c04e053a7ef0435e9c8cb3e8a699099f4add81899d94599739a7320dc94ece3c ]]
++ rm -rf '/var/tmp/*' /var/cache/dnf '/var/log/dnf*' '/var/lib/dnf/history*'
+--> eba07768c42b
+[2/2] STEP 14/15: RUN bootc container lint
+Checks passed: 14
+Checks skipped: 1
+--> 9ccda42485e3
+[2/2] STEP 15/15: LABEL org.opencontainers.image.title="TGOS"       org.opencontainers.image.description="TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware."       org.opencontainers.image.version="${TGOS_IMAGE_VERSI
+[2/2] COMMIT localhost/tgos:0.1.6
+--> 9f848e628171
+Successfully tagged localhost/tgos:0.1.6
+9f848e6281711ad35fa92006499b6ac1a2c63c0f1a306ca8e504f7a1781f8fa8

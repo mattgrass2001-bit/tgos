@@ -1,0 +1,5 @@
+PASS  bootc container lint: /srv/tgos-lab/repo/evidence/M4/0.1.6/desktop/bootc-lint.txt
+PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths
+PASS  shim and GRUB builds are in the reference lists: /srv/tgos-lab/repo/evidence/M4/0.1.6/desktop/boot-path-refcheck.txt
+PASS  bit-identical rebuild: RESULT: identical image id (config + layer digests)
+RESULT: PASS (4/4 facts)

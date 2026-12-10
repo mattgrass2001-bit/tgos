@@ -1,0 +1,95 @@
+## /usr/lib/bootc/kargs.d
+total 4
+-rw-r--r-- 1 root root 1061 Nov 25 15:40 10-tgos-protected.toml
+--- /usr/lib/bootc/kargs.d/10-tgos-protected.toml
+# Generated at image build time by image/build/gen-kargs.py from data/protected-kargs.conf - do not edit.
+# TGOS Protected Gaming Mode: bootc applies these to every deployment (default boot entry); the
+# 'General (developer) mode' GRUB entries are generated without them (tgos bootentries).
+# Kernel 7.3.5-ogc3.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+kargs = [
+  "lockdown=integrity",
+  "module.sig_enforce=1",
+  "sysctl.kernel.kexec_load_disabled=1",
+  "intel_iommu=on",
+  "amd_iommu=force_isolation",
+  "iommu.passthrough=0",
+  "iommu.strict=1",
+  "efi=disable_early_pci_dma",
+  "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "sysctl.kernel.yama.ptrace_scope=1",
+  "sysctl.kernel.kptr_restrict=1",
+  "sysctl.kernel.dmesg_restrict=1",
+  "sysctl.kernel.unprivileged_bpf_disabled=1",
+  "sysctl.kernel.perf_event_paranoid=2",
+  "tgos.mode=protected",
+]
+match-architectures = ["x86_64"]
+
+## TOML parse of the kargs.d file (what bootc will read)
+{"kargs": ["lockdown=integrity", "module.sig_enforce=1", "sysctl.kernel.kexec_load_disabled=1", "intel_iommu=on", "amd_iommu=force_isolation", "iommu.passthrough=0", "iommu.strict=1", "efi=disable_early_pci_dma", "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe", "sysctl.kernel.yama.ptrace_scope=1", "sysctl.kernel.kptr_restrict=1", "sysctl.kernel.dmesg_restrict=1", "sysctl.kernel.unprivileged_bpf_disabled=1", "sysctl.kernel.perf_event_paranoid=2", "tgos.mode=protected"], "match-architectures": ["x86_64"]}
+
+## build report (gen-kargs)
+{
+  "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+  "config_lsm": "yama,integrity,selinux,bpf,landlock,ipe",
+  "lsm": "lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "notes": [
+    "lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway)"
+  ],
+  "kargs": [
+    "lockdown=integrity",
+    "module.sig_enforce=1",
+    "sysctl.kernel.kexec_load_disabled=1",
+    "intel_iommu=on",
+    "amd_iommu=force_isolation",
+    "iommu.passthrough=0",
+    "iommu.strict=1",
+    "efi=disable_early_pci_dma",
+    "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+    "sysctl.kernel.yama.ptrace_scope=1",
+    "sysctl.kernel.kptr_restrict=1",
+    "sysctl.kernel.dmesg_restrict=1",
+    "sysctl.kernel.unprivileged_bpf_disabled=1",
+    "sysctl.kernel.perf_event_paranoid=2",
+    "tgos.mode=protected"
+  ],
+  "lockdown_lsm_early": "y",
+  "lock_down_in_efi_secure_boot": null,
+  "module_sig_force": null,
+  "intel_iommu_default_on": null,
+  "out": "/usr/lib/bootc/kargs.d/10-tgos-protected.toml"
+}
+
+## kernel
+7.3.5-ogc3.1.fc45.x86_64
+CONFIG_BPF_LSM=y
+CONFIG_SECURITY_LOCKDOWN_LSM=y
+CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y
+CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe"
+
+## boot payload unchanged by the TGOS build (hash of /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot)
+boot path digest before=c04e053a7ef0435e9c8cb3e8a699099f4add81899d94599739a7320dc94ece3c after=c04e053a7ef0435e9c8cb3e8a699099f4add81899d94599739a7320dc94ece3c
+
+## compiled SELinux policy of the TGOS image (compare with the base below: TGOS adds no policy)
+a61169e3b7ddecf095835601ddb1f27b2efe614e5959a63e3e4c0a2a5506ca4a  /etc/selinux/targeted/policy/policy.35
+
+## rpm -V of the boot packages in the TGOS image: sha256 of the full output (compare with the base below)
+bd44ef20258a94f2e2d93a58eddccfcae0109f107ac9eec8e005195f2d3ec9ae  -
+
+## compiled SELinux policy of the BASE image (TGOS must not change it)
+a61169e3b7ddecf095835601ddb1f27b2efe614e5959a63e3e4c0a2a5506ca4a  /etc/selinux/targeted/policy/policy.35
+## rpm -V of the boot packages in the BASE image: sha256 of the full output
+## (same sha256 as above => TGOS changed nothing rpm can see; 'T' = mtime only and 'missing .hmac' are the same in the base)
+bd44ef20258a94f2e2d93a58eddccfcae0109f107ac9eec8e005195f2d3ec9ae  -
+missing     /boot/.vmlinuz-7.3.5-ogc3.1.fc45.x86_64.hmac
+.......T.    /lib/modules/7.3.5-ogc3.1.fc45.x86_64/.vmlinuz.hmac
+.......T.    /lib/modules/7.3.5-ogc3.1.fc45.x86_64/System.map
+.......T.    /lib/modules/7.3.5-ogc3.1.fc45.x86_64/config
+.......T.    /lib/modules/7.3.5-ogc3.1.fc45.x86_64/symvers.gz
+.......T.    /lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz
+.......T.    /usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+.......T.    /usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+.......T.    /usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV
+.......T.    /usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+.......T.    /usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+.......T.    /usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi

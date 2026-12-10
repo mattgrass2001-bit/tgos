@@ -1,0 +1,42 @@
+
+=================== [05:09:55Z] guest policy: the lab update key is required for registry.tgos.lab:5000/tgos-nvidia
+[{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+
+=================== [05:09:55Z] bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos-nvidia:0.1.6
+Deploying...done (10 seconds)
+Pruned images: 1 (layers: 1, objsize: 1.4 MB)
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos-nvidia:0.1.6
+  Version: 45.20261125-tgos.0.1.6
+  Digest: sha256:adeda451f9deb16d9835b2f4fdaa4d44a3ee0290d6324753d3fc48c0dca3f7f7
+rc=0
+
+=================== [05:15:42Z] reboot into the NVIDIA image
+new boot reached ssh after 56s; system state: degraded
+
+=================== [05:16:39Z] NVIDIA image: state
+--- os-release: NAME="TGOS" VERSION="45.20261125-tgos.0.1.6 (Bazzite 45.20261125, Kinoite)" VARIANT_ID="bazzite-nvidia-open" BUILD_ID="TGOS 0.1.6 release on Bazzite Stable (F45.20261125)" IMAGE_VERSION="45.20261125-tgos.0.1.6" 
+booted    registry.tgos.lab:5000/tgos-nvidia:0.1.6 45.20261125-tgos.0.1.6 sha256:adeda451f9de
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-ce81d600ab9d4e987ee0397a20421e7393dc35a7c0abc9ad0f7d755e26094223/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/ce81d600ab9d4e987ee0397a20421e7393dc35a7c0abc9ad0f7d755e26094223/0 bluetooth.disable_ertm=1
+--- lockdown: none [integrity] confidentiality sig_enforce=Y kexec_load_disabled=1 ptrace_scope=1 iommu types:       6 DMA 
+--- failed units (this VM has no NVIDIA card): nvidia-cdi-refresh.path nvidia-cdi-refresh.service 
+nvidia-cdi-refresh.path: Started nvidia-cdi-refresh.path - Trigger CDI refresh on NVIDIA driver or toolkit install / upgrade events. nvidia-cdi-refresh.path: Failed with result 'unit-start-limit-hit'. 
+nvidia-cdi-refresh.service: nvidia-cdi-refresh.service: Failed with result 'start-limit-hit'. Failed to start nvidia-cdi-refresh.service - Refresh NVIDIA CDI specification file. 
+--- NVIDIA modules and their signers
+module nvidia          620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+module nvidia_modeset  620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+module nvidia_drm      620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+module nvidia_uvm      620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+module nvidia_peermem  620.73.04 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+--- display devices: 00:04.0 VGA compatible controller [0300]: Red Hat, Inc. Virtio 1.0 GPU [1af4:1050] (rev 01);
+--- loading nvidia in Protected Gaming Mode
+modprobe: ERROR: could not insert 'nvidia': No such device
+[    5.363323] NVRM: No NVIDIA GPU found.
+[    5.367764] nvidia-nvlink: Unregistered Nvlink Core, major device number 506
+[    5.652887] nvidia-nvlink: Nvlink Core is being initialized, major device number 506
+[    5.653037] NVRM: No NVIDIA GPU found.
+[    5.659575] nvidia-nvlink: Unregistered Nvlink Core, major device number 506
+[   32.234815] nvidia-nvlink: Nvlink Core is being initialized, major device number 506
+[   32.234825] NVRM: No NVIDIA GPU found.
+[   32.254112] nvidia-nvlink: Unregistered Nvlink Core, major device number 506
+--- local status: met_on_virtual_tpm [] []
+--- attestation: met_on_virtual_tpm | trust: virtual | authenticated: authenticated | measured mode: protected | seal: ok
