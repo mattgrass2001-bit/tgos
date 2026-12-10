@@ -67,8 +67,31 @@ sceptics, two for each important one. A first attempt was cut off at 01:29 by a 
 | LAB3-HOLD-TAIL, LAB3-HOLD-STATE-AFTER-ROLLBACK, LAB3-FOREIGN-REASON, LAB3-GH-TEST-EARLY-STOP | minor | the GitHub update test cut off the line it judged, judged a state it had restored itself, counted any error as a refused signature, and could stop without a result | **fixed**; it also tests HOLD-NOOP in a real VM now |
 | LAB3-TESTED-DURING-STEP2, LAB3-STARTAT-VERIFIER, LAB3-REBUILD-RULE-SCOPE | minor | images rebuilt during step 2 would have been recorded as tested; a continuation could keep a verifier from the working tree; the rebuild rule left out the lab scripts GitHub's build runs | **fixed** |
 
+## Fourth review (9 December 2026, of commit 5e17e86, which is TGOS 0.1.6)
+
+Three reviewers again; the reviewer of the helper ran the real recipe against the real bootc 1.17.1, ostree 2026.4 and the real rpm-ostree 2026.3 daemon in a
+container, with a small registry of test images. Eight findings from two reviewers, each confirmed by a sceptic; the third reviewer (lab scripts) was cut off when
+the session restarted and ran again later (see below). **None of these is in 0.1.6: they are fixed on the developer branch, for 0.1.7.** The decision of the project
+lead's assistant: 0.1.6 is published with them as known issues, because none of them lets an unsigned or untested image in or loses data, and the one rated important
+needs three rare things at once.
+
+| Id | Severity | Finding in 0.1.6 | Fixed for 0.1.7 |
+|---|---|---|---|
+| REV4-R4, the sceptic's part | **important** for the sceptic (minor for the reviewer) | when `hold` finds that the running version already follows the address and `bootc rollback` refuses (the other version has local rpm-ostree changes), the helper advises `sudo rpm-ostree rollback`. With a third version behind the running one (a pinned one), that command puts the third version first, and the updater then loads the bad one again. **In 0.1.6: do not run that advice on a PC with more than two versions; run `sudo ostree admin set-default N`, where N is the place of the running version in `rpm-ostree status` (the first is 0).** | the helper runs `ostree admin set-default` itself and judges by the order |
+| REV4-R2 | minor | `hold` run in the newest version asks nothing, and the restart removes the previous version | it asks whenever another version would be removed, and says what to do if the running one is the bad one |
+| REV4-R1 | minor | `nvidia` and `desktop` end a hold without saying so | they keep the hold of a tested version; for a held developer build they say that it ends |
+| REV4-R3 | minor | the guide said hold "asks nothing" after the automatic way back; it asks if the updater has loaded the failing version again | guide corrected |
+| REV4-R4, the rest | minor | messages: the advice after a cancelled password dialog, "(local packages)" for an entry without a container image, raw JSON for remote replacements, a name twice in the removal list, "Restart" when nothing was loaded | all five |
+| REV4-R5 | minor | two unit-test cases fed rpm-ostree fields in shapes the real daemon never gives; no test ran the helper with the real programs | the cases use the real shapes; a lab test with the real programs is planned for the release build |
+| F3-RPMOSTREE-PATH | minor | a PC with local rpm-ostree changes is updated by rpm-ostree's daemon, which did not get the updater's policy setting, so a policy.json in root's home still counted there | the daemon and bootc's own update service have the setting too; the helper's switch as well |
+| BUILD-CHECK-NARROW | minor | the build check for the Bazzite Portal read one file for direct calls | `image/build/rollback-check.py` reads every script and recipe of the image, with tests for the likely changes of a later Bazzite |
+| MOTD-ROLLBACK-TIP | minor | two of Bazzite's terminal tips send people to Bazzite's rollback guide | replaced by TGOS's tip at build time; the check stops the build if one comes back |
+
+Three more, found by reading the helper after the third review and fixed with the above: `desktop`/`nvidia` rolled back when the other entry was only another version
+of the same image; a kernel parameter loaded for the next start was dropped by a switch without a word; a "no" to the question about local changes ended silently.
+
 ## Where it is tested
 
-- Unit tests: `tests/test_update_source.py` (95 tests), run in every release build.
+- Unit tests: `tests/test_update_source.py` (95 tests in 0.1.6), run in every release build.
 - The release run of 0.1.6 in the lab (update, refusals, rollback, fallback, installation): `evidence/M5/0.1.6/`.
 - The real way from GitHub, once 0.1.6 is published: `lab/github-update-test.sh`, evidence `evidence/M5/0.1.6/github-update.txt`.

@@ -755,6 +755,18 @@ def test_a_continued_release_starts_the_registry_and_the_frozen_verifier():
     assert block.count('grep -q "\\"version\\": *\\"$VER\\""') == 2 and "die" in block.splitlines()[-2]
 
 
+def test_the_release_build_runs_the_helper_against_the_real_programs():
+    """Fourth review, REV4-R5: three reviews read the helper, and the fourth found more by running it against the real bootc, ostree and rpm-ostree daemon. That run is
+    part of every release build now (lab/image-helper-test.sh with lab/helper-harness.sh), before the images go anywhere."""
+    build, test, harness = ((REPO / "lab" / f).read_text() for f in ("release-build.sh", "image-helper-test.sh", "helper-harness.sh"))
+    assert build.index('"$REPO/lab/image-helper-test.sh" "localhost/tgos:$VER" --out "$EV/helper.txt"') < build.index("publishing to $REG")
+    assert "the update helper did not pass with the real programs" in build
+    scenarios = re.search(r"^SCENARIOS=\((.*)\)$", test, re.M)[1].split()
+    assert scenarios == re.findall(r"^([a-z]+)\)  # ", harness, re.M) and len(scenarios) == 8 and "--network=none --memory=300m" in test
+    assert int(re.search(r"^MIN=(\d+)$", test, re.M)[1]) >= 85 and "failed == 0 && ended == ${#SCENARIOS[@]} && ok >= MIN" in test
+    assert harness.count("expect_") >= 55 and 'rpm-ostree start-daemon' in harness and "insecureAcceptAnything" in harness     # the real daemon; signatures are not this test's subject
+
+
 def test_the_test_of_the_real_way_judges_what_it_sees():
     """LAB-PKEXEC: over ssh, pkexec has no agent and no terminal, so the helper runs as root; and every step is judged."""
     t = (REPO / "lab/github-update-test.sh").read_text()

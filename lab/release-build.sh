@@ -9,7 +9,8 @@
 #      so that the verifier used for the release tests is exactly this version's code
 #   3. desktop image localhost/tgos:<version> with a --no-cache rebuild that must be bit-identical, and the NVIDIA-open
 #      image localhost/tgos-nvidia:<version>; lab/release_judge.py checks lint, untouched boot payload and the
-#      shim/GRUB reference lists for both
+#      shim/GRUB reference lists for both; lab/image-helper-test.sh runs the update helper of the desktop image against
+#      the real bootc, ostree and rpm-ostree daemon (the helper is the same file in both images)
 #   4. publish to registry.tgos.lab:5000, signed with the LAB update key: tgos:<version> (plus tgos:unsigned and
 #      tgos:foreign for the negative update test) and tgos-nvidia:<version>
 # Evidence: evidence/M4/<version>/{desktop,nvidia-open}/, unit-tests.txt, release.txt. Next step: lab/release-test.sh.
@@ -59,6 +60,9 @@ log "building the desktop image (with a bit-identical rebuild check)"
 "$REPO/lab/image-build.sh" --tag "localhost/tgos:$VER" --build-id release --no-cache --evidence "$EV/desktop" --repro-check 2>&1 | quiet | tail -4
 python3 -I "$REPO/lab/release_judge.py" build "$EV/desktop" --repro | tee "$EV/desktop/judged.txt"
 grep -q '^RESULT: PASS' "$EV/desktop/judged.txt" || die "the desktop image did not pass its build checks"
+log "the update helper of the image against the real bootc, ostree and rpm-ostree daemon"
+"$REPO/lab/image-helper-test.sh" "localhost/tgos:$VER" --out "$EV/helper.txt" | tail -3
+grep -q '^RESULT: PASS' "$EV/helper.txt" || die "the update helper did not pass with the real programs (see $EV/helper.txt)"
 if (( NVIDIA )); then
   log "building the NVIDIA-open image"
   "$REPO/lab/image-build.sh" --tag "localhost/tgos-nvidia:$VER" --build-id release --no-cache --base "$NVIDIA_BASE" --variant nvidia-open \
@@ -78,6 +82,7 @@ fi
 {
   echo "# TGOS $VER release build, $(date -Is) (lab/release-build.sh; LAB registry and LAB signing key)"
   echo "verifier code: $SNAPDIR"
+  echo "update helper with the real programs: $(tail -1 "$EV/helper.txt")"
   echo "desktop:     localhost/tgos:$VER id $(podman image inspect "localhost/tgos:$VER" --format '{{.Id}}') registry $(digest tgos)"
   (( NVIDIA )) && echo "nvidia-open: localhost/tgos-nvidia:$VER id $(podman image inspect "localhost/tgos-nvidia:$VER" --format '{{.Id}}') registry $(digest tgos-nvidia)"
   (( TESTS )) && echo "unit tests:  $(tail -1 "$EV/unit-tests.txt")"
