@@ -50,3 +50,9 @@
 [14:16:18] RESULT: PASS
 # Afterwards (14:35 CST): START-HERE.md, SHA256SUMS and the memory files on TGOS-DATA were updated (the new machine is this same PC); all 19
 #   files match the new SHA256SUMS on the stick. Partitions 1 and 2, the installer, were not touched (files written to the FAT32 partition only).
+# Afterwards (2026-12-10, 18:50 CST), at the lead's request (E-061): TGOS-DATA refreshed for the lead's PC. New: set-up-this-pc.sh (the same
+#   bytes as tools/set-up-this-pc.sh of b4207c0, SHA-256 c6e42884..., the version that passed lab/handoff-setup-test.sh with 68 checks);
+#   START-HERE.md rewritten after two rounds of review; the memory notes updated; repo/tgos.bundle made from b4207c0 (a bare clone of it has
+#   main at b4207c0, the tags v0.1.6 and v0.1.7, and no file name with the old user name). 20 files; SHA256SUMS (SHA-256 5bae2a84...) lists
+#   them all and all 20 match on the stick. Only files on the FAT32 partition were written; partitions 1 and 2, the installer, were not touched.
+#   The whole-stick SHA-256 21f4517f... above no longer describes the stick, because the data partition changed (14:35 and now).
