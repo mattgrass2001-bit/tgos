@@ -271,8 +271,16 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
   PC found by itself with its daily update: 0.1.6 to 0.1.7, signed on GitHub and given to all PCs as `stable` (E-057, E-059); the NVIDIA image loaded from GitHub with
   `ujust tgos-updates nvidia` (E-059 d). Not shown: the timer at 04:00 itself, an NVIDIA GPU, a physical PC.
 
-## 5a. Status (2026-12-10 12:15 CST)
+## 5a. Status (2026-12-10 14:15 CST)
 
+- **Hand-off: the project moves to a Linux development machine.** The project lead installs TGOS 0.1.7 on real hardware from the USB stick, and the development
+  goes on from that system. Stable point: `main`, `next` and `dev` are the same commit (the one that adds this note), 0.1.7 is released and `stable`, and the
+  documents describe 0.1.7. The stick holds the 0.1.7 installer, unchanged (partitions 1 and 2, `release/` SHA-256 `67f807a8...`), and a third partition
+  `TGOS-DATA` with what the new machine needs and git does not hold: a git bundle of the whole repository, the project's `CLAUDE.md`, the assistant's notes and
+  memory, the plan and the workflow of 0.1.8, and `START-HERE.md`, which says how to go on. **Not on the stick, on purpose:** private keys (the update keys stay
+  where section 6 says; the lab's test keys are made anew), and the lab's VMs, images and build files (about 150 GB in the WSL distro `tgos-lab` on the old PC,
+  all of it rebuildable from `lab/` and from GitHub's signed images). The 0.1.8 work (E-060) was stopped before it changed any file; its plan is in 5a below.
+  Nothing has been started on a physical PC yet: the first start of TGOS on the new machine is also the first physical test ([physical-validation.md](docs/physical-validation.md)).
 - **TGOS 0.1.7 is the current version: tested, signed on GitHub, and `stable` since 11:23 CST** (E-057, E-059). Release run: [summary](evidence/M5/0.1.7/summary.txt);
   GitHub: [record](evidence/M4/0.1.7/github-publish.txt) (the first signing run failed safely on a fault of the workflow, fixed in b6a30b4). **An installed 0.1.6 found
   0.1.7 by itself** with its daily update and runs it ([log](evidence/M5/0.1.7/github-update.txt), 33 checks). The installer ISO of 0.1.7 is in `release/` (SHA-256
