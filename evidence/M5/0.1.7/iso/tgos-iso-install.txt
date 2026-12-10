@@ -1,0 +1,133 @@
+
+=================== [16:17:41Z] installer media: /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.7-x86_64-LAB-unattended.iso (5.8G), sha256 f86ab3b9fc6c98496a20a3a8451e692ce0e2890399c0660d860377e713b2bb2d
+[lab 10:17:42] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 10:17:42] created VM tgos-iso at /srv/tgos-lab/vms/tgos-iso (ssh port 2226)
+
+=================== [16:17:42Z] unattended installation (Secure Boot ON, Microsoft keys only, no MOK pre-enrolled; vTPM; vIOMMU)
+[lab 10:17:42] started tgos-iso (pid 425000; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+installer powered the VM off after 740s
+
+=================== [16:30:02Z] first boot from disk: shim -> MokManager (queued Universal Blue key), confirmed over the serial console
+[lab 10:30:02] started tgos-iso (pid 426524; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+MokManager detected: ────────────────────────────────────────────────────────────────────┘┘┌───────────────────────┐│ Continue boot ││ Enroll MOK ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[any key] screen: ┘┌───────────────────────┐│ Continue boot ││ Enroll MOK ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[down] screen: ┘┌───────────────────────┐│ Continue boot ││ Enroll MOK ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[select Enroll MOK] screen: ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌────────────┐│ View key 0 ││ Continue │└────────────┘
+[down] screen: ┘┌────────────┐│ View key 0 ││ Continue │└────────────┘
+[select Continue] screen: ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌─────┐│ No ││ Yes │└─────┘
+[down] screen: ┘┌─────┐│ No ││ Yes │└─────┘
+[select Yes] screen: ┘┌─────┐│ No ││ Yes │└─────┘┘┌───────────────────────┐│ Password: │└───────────────────────┘
+[password entered] screen: │ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌───────────────────────┐│ Reboot ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[select Reboot] screen: e booting or `c' for a command-line. ESC to return previous menu. *TGOS (Bazzite-based) (ostree:0) UEFI Firmware Settings TGOS (Bazzite-based) (ostree:0) - General (developer) mode The highlighted entry will be executed automatically in 5s. The highlighted entry will be executed automatically in 4s.
+enrollment confirmed; VM rebooting
+
+=================== [16:30:29Z] installed system: wait for SSH (Bazzite's first boot may reboot once for hardware kargs)
+ssh up after 31s
+
+=================== [16:31:00Z] what the installer produced
+--- /proc/cmdline
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=748c4dfd-96f1-4eff-8b32-1498762880f0 vconsole.keymap=de-nodeadkeys rootflags=subvol=root rw bluetooth.disable_ertm=1
+--- lockdown none [integrity] confidentiality | kexec_load_disabled=1 | iommu groups 6:       6 DMA 
+--- mokutil --sb-state: SecureBoot enabled 
+--- enrolled MOKs:
+SHA1 Fingerprint: 2b:b0:10:e2:4d:94:c6:32:24:58:89:ba:aa:9e:d0:f3:d5:ef:1f:68
+Subject: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca
+SHA1 Fingerprint: 2b:e9:91:e3:b1:b5:40:70:f4:3d:80:bb:13:eb:c6:57:e5:a3:78:0d
+Subject: O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org
+--- language: LANG="de_DE.UTF-8"  keyboard: KEYMAP="de-nodeadkeys" FONT="eurlatgr"  time zone: Europe/Berlin
+--- failed services: 
+--- installer logs
+input password: 
+input password again: 
+TGOS: MOK enrollment of the Universal Blue kernel key queued - confirm it in MokManager at the next boot (password: universalblue)
+/boot/grub2/custom.cfg: updated; tgos-general-0 <- ostree-1.conf
+TGOS: the General (developer) mode entry is in the boot menu from the first start on
++ echo '== installed BLS entries'
+== installed BLS entries
++ cat /boot/loader/entries/ostree-1.conf
+title TGOS (Bazzite-based) (ostree:0)
+version 1
+options ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=748c4dfd-96f1-4eff-8b32-1498762880f0 vconsole.keymap=de-nodeadkeys rootflags=subvol=root rw
+linux /boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64
+initrd /boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/initramfs-7.3.5-ogc3.1.fc45.x86_64.img
++ echo '== kargs.d in the deployed image'
+== kargs.d in the deployed image
++ cat /usr/lib/bootc/kargs.d/10-tgos-protected.toml
+# Generated at image build time by image/build/gen-kargs.py from data/protected-kargs.conf - do not edit.
+# TGOS Protected Gaming Mode: bootc applies these to every deployment (default boot entry); the
+# 'General (developer) mode' GRUB entries are generated without them (tgos bootentries).
+# Kernel 7.3.5-ogc3.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+kargs = [
+  "lockdown=integrity",
+  "module.sig_enforce=1",
+  "sysctl.kernel.kexec_load_disabled=1",
+  "intel_iommu=on",
+  "amd_iommu=force_isolation",
+  "iommu.passthrough=0",
+  "iommu.strict=1",
+  "efi=disable_early_pci_dma",
+  "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "sysctl.kernel.yama.ptrace_scope=1",
+  "sysctl.kernel.kptr_restrict=1",
+  "sysctl.kernel.dmesg_restrict=1",
+  "sysctl.kernel.unprivileged_bpf_disabled=1",
+  "sysctl.kernel.perf_event_paranoid=2",
+--- tgos mode status
+Current boot: protected
+Next boot:    the boot menu settings are readable by root only here: run `sudo tgos mode status`
+--- bootc status
+apiVersion: org.containers.bootc/v1
+kind: BootcHost
+metadata:
+  name: host
+spec:
+  image:
+    image: ghcr.io/mattgrass2001-bit/tgos:stable
+    transport: registry
+    signature: containerPolicy
+  bootOrder: default
+status:
+  staged: null
+  booted:
+    image:
+      image:
+        image: ghcr.io/mattgrass2001-bit/tgos:stable
+        transport: registry
+        signature: containerPolicy
+      version: 45.20261125-tgos.0.1.7
+      timestamp: 2026-12-10T00:00:00Z
+
+=================== [16:31:00Z] where the installed system gets its updates from
+TGOS: updates come from ghcr.io/mattgrass2001-bit/tgos:stable, signed
+Updated a7f912b2c8c75eec14c17b1ead9b775cedeff0557b52a2ab203dd2e5df7700df.0 to pull from ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+update source: ghcr.io/mattgrass2001-bit/tgos:stable | transport: registry | signature: containerPolicy | installed image: sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822
+{"ghcr.io/mattgrass2001-bit": [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]}
+
+=================== [16:31:01Z] status + remote attestation of the installed system
+tgos status rc=3
+tgos attest rc=3
+EAC v2 platform requirements: met_on_virtual_tpm | trust: virtual | authenticated: authenticated | measured mode: protected | seal: ok
+    TPM-1   warn     EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+    MB-1    pass     Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 96 of 96 IMA m
+    MB-2    pass     3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#90). IMA boot_a
+    SB-1    pass     SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+    SB-2    pass     Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods
+    SB-3    pass     2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    SB-4    pass     SbatLevel sbat,1,2024040900 (minimum 2024040900).
+    K-1     pass     Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' autho
+    K-2     pass     Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=1; runtim
+    K-3     pass     Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/
+    K-4     pass     Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_dis
+    K-5     pass     Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe
+    IO-1    pass     Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 io
+    IO-2    pass     iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+    K-6     pass     None of the known weakening or boot-control parameters that count in the verdict are present.
+    K-7     unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-8     pass     nokaslr on measured command line: False; randomize_va_space=2 (attester-reported, not TPM-bound).
+    K-9     unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=
+    CPU-1   unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+    PM-1    pass     Measured boot entry marker tgos.mode=protected.
+    PM-2    pass     Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the use
+    VIRT-1  warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (attester-repor
+    MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+[lab 10:31:05] tgos-iso stopped

@@ -1,0 +1,20 @@
+{
+  "boot_id": "bfc712f6-efc3-4dba-bf11-f71a9cd75f0d",
+  "uptime_s": "13.13 27.86",
+  "cmdline": "root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+  "lockdown": "none [integrity] confidentiality",
+  "kexec_load_disabled": "1",
+  "tpm_present": true,
+  "eventlog_present": true,
+  "eventlog_bytes": 53318,
+  "eventlog_sha256": "177a57e263ba453773535ea864961fcc042a99e9b2c8e6252b12a5d69d77730e",
+  "pcr_sha256": {
+    "0": "b5484d821fc2027c4095e7f25d652022235eb89dfb129c7313be48bbd1c77097",
+    "4": "cb30fd50011e18ada535dd7fecdd4430d2a1a118b0f13320b18fcacf173a3a04",
+    "7": "eadc303c7bee3566320dd530ad024021bb1ec2f2e36aa58af97b23253cd853a8",
+    "8": "7998717057ed7ac4fa264ebcb1db8a15929e2f444030e7d608e68c037417d6d3",
+    "9": "a36409f1eca9ec02ca9f84e529cf07f3a691efefbb23c80790867a9b2d44a865",
+    "14": "6efb67fefae23cc6e3ea40ee49f4eff5786fb8b0f97d5aeff0075c814b46577f"
+  },
+  "kexec_loaded": "0"
+}

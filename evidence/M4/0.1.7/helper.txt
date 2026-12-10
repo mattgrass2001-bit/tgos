@@ -1,0 +1,1614 @@
+# The helper ujust tgos-updates of localhost/tgos:0.1.7 (id fee3ac3cc4b3) against the real bootc, ostree and rpm-ostree daemon
+# 2026-12-10T09:17:27-06:00, lab/image-helper-test.sh; VIRTUAL: one container of the image per scenario, test images with a fake kernel
+
+=================== scenario story
+
+##### scenario story; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 71e4478e208b and X9b = build 9390648db0ee (desktop), Y9 = build c005ee4dca64 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:c6f4303800addab8fdf2b83d31a97c8c42349d8a9145ac189b46751996b0a46a 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- uupd: bootc upgrade
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    Total new layers: 1     Size: 5.0 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.0 kB
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
++++ ok: the update to 0.1.7 runs: *0.1.7@tgos:stable | 0.1.6@tgos:stable
+
+##### 0.1.7 is bad: the previous entry from the boot menu, hold, yes
+>>> started ostree:1 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run version 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | hold keeps the version you run now. The next restart removes: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:0.1.6 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    |   Version: 45.20261125-tgos.0.1.6
+    |   Digest: sha256:7e99af5d53fea879e474d36d86a6e3b0c371c2988527b7ea768860ae9a3ba2e3
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Restart the computer now.
+    rc=0
++++ ok: hold names the version that would start
++++ ok: and what the restart removes
++++ ok: the question of hold names the running version; the answer: Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] y
++++ ok: hold (status 0)
++++ ok: it asks for a restart, because a version was loaded
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: after the restart the held 0.1.6 runs, and 0.1.7 is gone: *0.1.6@tgos:0.1.6 | 0.1.6@tgos:stable
+--- uupd: bootc upgrade (status 0)
+    No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.6 => sha256:7e99af5d53fea879e474d36d86a6e3b0c371c2988527b7ea768860ae9a3ba2e3
+    No update available.
++++ ok: the daily updater finds nothing for a held PC
+
+##### 0.1.8 is published; follow again
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+--- $ ujust tgos-updates     (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable
+    | Deploying...done (0 seconds)
+    | Pruned images: 0 (layers: 1, objsize: 2.6 kB)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    |   Version: 45.20261220-tgos.0.1.8
+    |   Digest: sha256:c6f4303800addab8fdf2b83d31a97c8c42349d8a9145ac189b46751996b0a46a
+    | Restart the computer now.
+    rc=0
++++ ok: the plain helper (status 0)
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.8, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.8
++++ ok: 0.1.8 runs, the held 0.1.6 is the previous entry: *0.1.8@tgos:stable | 0.1.6@tgos:0.1.6
+
+##### 0.1.8 is bad too: the held 0.1.6 from the boot menu, hold, yes
+>>> started ostree:1 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6), which already follows ghcr.io/mattgrass2001-bit/tgos:0.1.6. The next start would run version 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Make 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) the next start, and keep it? [y/N] y
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: ostree admin set-default 1
+    | Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+    | 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) starts next; 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable) stays as the previous version.
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: hold sees that the running version is already held
++++ ok: the question of hold in a held version; the answer: Make 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) the next start, and keep it? [y/N] y
++++ ok: the other one stays
++++ ok: nothing had to be loaded
++++ ok: hold (status 0)
++++ ok: the running, held version is the next start: *0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable
+--- uupd: bootc upgrade (status 0)
+    No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.6 => sha256:7e99af5d53fea879e474d36d86a6e3b0c371c2988527b7ea768860ae9a3ba2e3
+    No update available.
++++ ok: the daily updater leaves it alone
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: and after the updater and a restart it still runs: *0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable
+
+##### end of story
+--- rpm-ostreed log (tail):
+
+=================== scenario answers
+
+##### scenario answers; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build bd17bb71dd75 and X9b = build 17929f5e6229 (desktop), Y9 = build e4a28725a0a8 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:a3c85c6b4ca32cc3e1aa46bcab967d465356106817a01f45cb7066b203bbe2f2 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- uupd: bootc upgrade
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    Total new layers: 1     Size: 5.1 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.1 kB
++++ ok: the updater has loaded 0.1.7: +0.1.7@tgos:stable | *0.1.6@tgos:stable
+--- $ ujust tgos-updates hold    (answer: n)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run the loaded update 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | hold keeps the version you run now. The next restart removes: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] n
+    | Nothing changed.
+    | error: recipe `tgos-updates` failed with exit code 1
+    rc=1
++++ ok: hold (n) names the loaded update
++++ ok: hold (n): the question, and what the helper read: Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] n
++++ ok: hold (n) changes nothing: Nothing changed.
++++ ok: hold (n) (status 1)
++++ ok: after the answer n everything is as before: +0.1.7@tgos:stable | *0.1.6@tgos:stable
+--- $ ujust tgos-updates hold    (answer: eof)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run the loaded update 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | hold keeps the version you run now. The next restart removes: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] 
+    | Nothing changed.
+    | error: recipe `tgos-updates` failed with exit code 1
+    rc=1
++++ ok: hold (eof) names the loaded update
++++ ok: hold (eof): the question, and what the helper read: Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] 
++++ ok: hold (eof) changes nothing: Nothing changed.
++++ ok: hold (eof) (status 1)
++++ ok: after the answer eof everything is as before: +0.1.7@tgos:stable | *0.1.6@tgos:stable
+--- $ ujust tgos-updates hold    (answer: enter)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run the loaded update 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | hold keeps the version you run now. The next restart removes: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] 
+    | Nothing changed.
+    | error: recipe `tgos-updates` failed with exit code 1
+    rc=1
++++ ok: hold (enter) names the loaded update
++++ ok: hold (enter): the question, and what the helper read: Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] 
++++ ok: hold (enter) changes nothing: Nothing changed.
++++ ok: hold (enter) (status 1)
++++ ok: after the answer enter everything is as before: +0.1.7@tgos:stable | *0.1.6@tgos:stable
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run the loaded update 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | hold keeps the version you run now. The next restart removes: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:0.1.6 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    |   Version: 45.20261125-tgos.0.1.6
+    |   Digest: sha256:4bd8dea20e8b1903bae282160bcca2bbedb99dc7778647f3039945fbcc4ea4fe
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Restart the computer now.
+    rc=0
++++ ok: hold (y) (status 0)
++++ ok: the loaded update is replaced by the held version: +0.1.6@tgos:0.1.6 | *0.1.6@tgos:stable
+--- $ ujust tgos-updates hold    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:0.1.6 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    | Image specification is unchanged.
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Restart the computer now.
+    rc=0
++++ ok: hold again before the restart asks nothing
++++ ok: hold again (status 0)
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: after the restart the held version runs: *0.1.6@tgos:0.1.6 | 0.1.6@tgos:stable
+
+##### end of answers
+--- rpm-ostreed log (tail):
+
+=================== scenario newest
+
+##### scenario newest; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 75d8cabd9fb4 and X9b = build 4f79e893ade4 (desktop), Y9 = build 200737dfea28 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:3ac1239bc3f0291faf3854ea65fb181b80513af7d4de2565db18453e9f13f257 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- uupd: bootc upgrade
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    Total new layers: 1     Size: 5.1 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.1 kB
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+--- $ ujust tgos-updates hold    (answer: eof)
+    | hold keeps the version you run now. The next restart removes: 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | If 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable) is the version that causes trouble, answer no: start the previous version from the boot menu (ostree:1) and run hold there.
+    | Keep 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] 
+    | Nothing changed.
+    | error: recipe `tgos-updates` failed with exit code 1
+    rc=1
++++ ok: hold in the newest version says that 0.1.6 would go
++++ ok: and what to do if the running one is the bad one
++++ ok: hold without an answer (status 1)
++++ ok: nothing changed: *0.1.7@tgos:stable | 0.1.6@tgos:stable
+--- $ ujust tgos-updates hold    (answer: y)
+    | hold keeps the version you run now. The next restart removes: 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | If 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable) is the version that causes trouble, answer no: start the previous version from the boot menu (ostree:1) and run hold there.
+    | Keep 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:0.1.7 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.7
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.7
+    |   Version: 45.20261207-tgos.0.1.7
+    |   Digest: sha256:14ba9d366298563698787e3bf553b137dad8498f76736a81a9a97c5a2ff40c90
+    | This PC stays on version 0.1.7 until you run: ujust tgos-updates
+    | Restart the computer now.
+    rc=0
++++ ok: hold (y) (status 0)
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
++++ ok: with yes, 0.1.7 is held: *0.1.7@tgos:0.1.7 | 0.1.7@tgos:stable
+
+##### end of newest
+--- rpm-ostreed log (tail):
+
+=================== scenario third
+
+##### scenario third; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 8b35e0878031 and X9b = build b83cf6fbd12c (desktop), Y9 = build a8cf33e7b97b (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:edda8128cd68351fef18a164e6743a6ce54515df45ff67e60e34967fb6c495cc 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> started ostree:1 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: the state: 0.1.8@tgos:stable(+packages) | *0.1.6@tgos:0.1.6 | 0.1.7@tgos:stable(pinned)
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6), which already follows ghcr.io/mattgrass2001-bit/tgos:0.1.6. The next start would run version 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Make 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) the next start, and keep it? [y/N] y
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: ostree admin set-default 1
+    | Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+    | 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) starts next; 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable) stays as the previous version.
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: hold (status 0)
++++ ok: the helper puts the running entry first
++++ ok: it does not advise rpm-ostree rollback, which would start the pinned 0.1.7
++++ ok: the running, held version is first: *0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable(+packages) | 0.1.7@tgos:stable(pinned)
+--- uupd: bootc upgrade
+    No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.6 => sha256:b90eb13a954e2402ede12ebd273f9fa8095d2572ce7eb7ecdea4503528538742
+    No update available.
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: and after the daily updater and a restart it still runs: *0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable(+packages) | 0.1.7@tgos:stable(pinned)
+
+##### end of third
+--- rpm-ostreed log (tail):
+
+=================== scenario pinned
+
+##### scenario pinned; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 49838a722efd and X9b = build 51b8215275bc (desktop), Y9 = build 0fb835a167f3 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:5783029a4d4b96e802ab59fc721d58f9fd23d3a091e20358ff3bdffe84993458 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> started ostree:2 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: the state: 0.1.8@tgos:stable | 0.1.7@tgos:stable(pinned) | *0.1.6@tgos:stable
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run version 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | hold keeps the version you run now. The next restart removes: 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:0.1.6 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    |   Version: 45.20261125-tgos.0.1.6
+    |   Digest: sha256:cdbc2115691ea4bc03c8449ff396c2e71248681b583a6e9604b6dc070cccece8
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Restart the computer now.
+    rc=0
++++ ok: the question names 0.1.8 and not the pinned 0.1.7
++++ ok: hold (status 0)
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: after the restart: the held version, and the pinned one is still there: *0.1.6@tgos:0.1.6 | 0.1.7@tgos:stable(pinned) | 0.1.6@tgos:stable
+
+##### end of pinned
+--- rpm-ostreed log (tail):
+
+=================== scenario images
+
+##### scenario images; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 39f4953b093f and X9b = build e2dd2850767c (desktop), Y9 = build b69c81004b96 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:0a909d33586204a1474c3b2efacc70909016aabd1344241fd09a2964ec66ede7 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- $ ujust tgos-updates nvidia    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.6 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.6
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.6
+    |   Version: 45.20261125-tgos.0.1.6
+    |   Digest: sha256:532e03a06da1c5db469c81b0740f4fdd37f5ab3d985eab28a9c7e8812a55ed81
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Restart the computer now.
+    rc=0
++++ ok: nvidia on a held PC (status 0)
++++ ok: nvidia keeps the hold
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261125-tgos.0.1.6, nvidia-open); image-info.json of the running system: variant=nvidia-open tgos_version=0.1.6
++++ ok: the NVIDIA image of the held version runs: *0.1.6@tgos-nvidia:0.1.6 | 0.1.6@tgos:0.1.6
+
+##### it does not start: the previous entry, desktop
+>>> started ostree:1 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- $ ujust tgos-updates desktop    (answer: y)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6), which already follows ghcr.io/mattgrass2001-bit/tgos:0.1.6. The next start would run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.6).
+    | Make 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) the next start, and keep it? [y/N] y
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: ostree admin set-default 1
+    | Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+    | 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) starts next; 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.6) stays as the previous version.
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: desktop sees that the running entry is the image asked for
++++ ok: desktop (status 0)
++++ ok: the desktop image is the next start again: *0.1.6@tgos:0.1.6 | 0.1.6@tgos-nvidia:0.1.6
+--- uupd: bootc upgrade
+    No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.6 => sha256:5895b0c4b4cf12d713bd4d2b508dc47c480f51c64997baf534ae5b132a80d382
+    No update available.
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: and after the daily updater and a restart it runs, still held: *0.1.6@tgos:0.1.6 | 0.1.6@tgos-nvidia:0.1.6
+
+##### a PC that follows the newest version: nvidia, then desktop from the boot menu
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+--- $ ujust tgos-updates     (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    |   Version: 45.20261220-tgos.0.1.8
+    |   Digest: sha256:0a909d33586204a1474c3b2efacc70909016aabd1344241fd09a2964ec66ede7
+    | Restart the computer now.
+    rc=0
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.8, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.8
++++ ok: follow again: 0.1.8: *0.1.8@tgos:stable | 0.1.6@tgos:0.1.6
+--- $ ujust tgos-updates nvidia    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia:stable and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+    | Deploying...done (0 seconds)
+    | Pruned images: 1 (layers: 1, objsize: 2.5 kB)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+    |   Version: 45.20261220-tgos.0.1.8
+    |   Digest: sha256:4b5d23bf2f52c18fb6951468471fae10365cbb9f48dd1a15d2338931e3708249
+    | Restart the computer now.
+    rc=0
++++ ok: nvidia on a PC without a hold holds nothing
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.8, nvidia-open); image-info.json of the running system: variant=nvidia-open tgos_version=0.1.8
++++ ok: the NVIDIA image runs: *0.1.8@tgos-nvidia:stable | 0.1.8@tgos:stable
+>>> started ostree:1 (45.20261220-tgos.0.1.8, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.8
+--- $ ujust tgos-updates desktop    (answer: eof)
+    | You run version 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable), which already follows ghcr.io/mattgrass2001-bit/tgos:stable. The next start would run version 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos-nvidia:stable).
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: ostree admin set-default 1
+    | Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+    | 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable) starts next; 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos-nvidia:stable) stays as the previous version.
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: desktop from the boot menu puts the desktop image first
++++ ok: the desktop image is the next start: *0.1.8@tgos:stable | 0.1.8@tgos-nvidia:stable
+
+##### end of images
+--- rpm-ostreed log (tail):
+
+=================== scenario local
+
+##### scenario local; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 7f6e98d8b8f3 and X9b = build 621196478bb4 (desktop), Y9 = build f913c816cea9 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:be085761bb17648bf7ecaaee370b7c96f9e1eead708f9f254e8f947195af6da9 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D6, tgos-nvidia:stable = N6, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- $ ujust tgos-updates nvidia    (answer: n)
+    | This PC has local changes made with rpm-ostree: htop, initramfs settings, removed: firefox, replaced from repo=updates-testing: mesa-va-drivers mesa-vulkan-drivers, vlc
+    | They are not taken along. Make them again after the restart.
+    | Continue? [y/N] n
+    | Nothing changed.
+    rc=0
++++ ok: the added packages are named
++++ ok: the removed package
++++ ok: the replacement, readable
++++ ok: the initramfs setting
++++ ok: no raw JSON in the question
++++ ok: the question about local changes; the answer: Continue? [y/N] n
++++ ok: no changes nothing: Nothing changed.
++++ ok: the answer no (status 0)
++++ ok: nothing was loaded: *0.1.6@tgos:stable(+packages)
+
+##### end of local
+--- rpm-ostreed log (tail):
+
+=================== scenario dev
+
+##### scenario dev; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 213315b80d4b and X9b = build 40182ccc739d (desktop), Y9 = build ea1b7242c9de (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:ceffe42392f359bf32debca085bb836510b5bb18c48977a4d128eb00770ae1e2 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+--- $ ujust tgos-updates dev    (answer: n)
+    | Developer builds are made from every change, before any test has run on them. One of them can break this PC.
+    | The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+    | Follow the developer builds? [y/N] n
+    | Nothing changed.
+    | error: recipe `tgos-updates` failed with exit code 1
+    rc=1
++++ ok: dev warns
++++ ok: the question of dev; the answer: Follow the developer builds? [y/N] n
++++ ok: no changes nothing: Nothing changed.
++++ ok: dev, no (status 1)
+--- $ ujust tgos-updates dev    (answer: y)
+    | Developer builds are made from every change, before any test has run on them. One of them can break this PC.
+    | The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+    | Follow the developer builds? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:213315b80d4b9bfc20a85b62d627fa0fad2a33365912f9f23621009ed2f7cc21
+    | Restart the computer now.
+    rc=0
++++ ok: dev, yes (status 0)
++++ ok: the question; the answer: Follow the developer builds? [y/N] y
++++ ok: the address of the developer builds
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
++++ ok: the developer build runs, the tested version is the previous entry: *0.1.9@tgos-dev:latest#213315b80d4b | 0.1.7@tgos:stable
+--- $ ujust tgos-updates dev    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    | Image specification is unchanged.
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: dev on a PC that follows them asks nothing
++++ ok: and loads nothing
+--- $ ujust tgos-updates hold    (answer: y)
+    | hold keeps the version you run now. The next restart removes: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | If 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 213315b80d4b) is the version that causes trouble, answer no: start the previous version from the boot menu (ostree:1) and run hold there.
+    | Keep 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 213315b80d4b)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev@sha256:213315b80d4b9bfc20a85b62d627fa0fad2a33365912f9f23621009ed2f7cc21 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev@sha256:213315b80d4b9bfc20a85b62d627fa0fad2a33365912f9f23621009ed2f7cc21
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev@sha256:213315b80d4b9bfc20a85b62d627fa0fad2a33365912f9f23621009ed2f7cc21
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:213315b80d4b9bfc20a85b62d627fa0fad2a33365912f9f23621009ed2f7cc21
+    | This PC stays on this developer build until you run: ujust tgos-updates dev
+    | Restart the computer now.
+    rc=0
++++ ok: hold on a developer build (status 0)
++++ ok: hold says so
++++ ok: the question names the developer build with the start of its digest: Keep 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 213315b80d4b)? [y/N] y
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
++++ ok: the developer build is held by its digest: *0.1.9@tgos-dev@DIGEST#213315b80d4b | 0.1.9@tgos-dev:latest#213315b80d4b
+
+##### a newer developer build of the same version is published
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9b
+--- uupd: bootc upgrade (status 0)
+    No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev@sha256:213315b80d4b9bfc20a85b62d627fa0fad2a33365912f9f23621009ed2f7cc21 => sha256:213315b80d4b9bfc20a85b62d627fa0fad2a33365912f9f23621009ed2f7cc21
+    No update available.
++++ ok: the daily updater finds nothing for a held developer build
+--- $ ujust tgos-updates     (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable
+    | No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable => sha256:1eb21437c817ad141dba37b535f425f8a2e4e76b4ab1397eb887c8063d9887f8
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    |   Version: 45.20261207-tgos.0.1.7
+    |   Digest: sha256:1eb21437c817ad141dba37b535f425f8a2e4e76b4ab1397eb887c8063d9887f8
+    | Restart the computer now.
+    rc=0
++++ ok: the plain helper (status 0)
++++ ok: no word brings the tested versions back
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
++++ ok: the tested version runs again: *0.1.7@tgos:stable | 0.1.9@tgos-dev@DIGEST#213315b80d4b
+
+##### end of dev
+--- rpm-ostreed log (tail):
+
+=================== scenario story2
+
+##### scenario story2; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 910695481208 and X9b = build 680e74b4e1cd (desktop), Y9 = build 9b6bdf68e769 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:7826fe49c5a51a072061b50aee7966308603636aac935c7bc60ae9d9c65ad0a6 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- uupd: bootc upgrade
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    Total new layers: 1     Size: 5.1 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.1 kB
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+>>> started ostree:1 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run version 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | hold keeps the version you run now. The next restart removes: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:0.1.6 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    |   Version: 45.20261125-tgos.0.1.6
+    |   Digest: sha256:c936483e8e3bb301acb965b2b727e07ae660b241bb4b298712a71e026f6d2294
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Restart the computer now.
+    rc=0
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: the held 0.1.6 runs: *0.1.6@tgos:0.1.6 | 0.1.6@tgos:stable
+--- $ ujust tgos-updates hold    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:0.1.6 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    | Image specification is unchanged.
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: hold on a PC that is held already (status 0)
++++ ok: it asks nothing
++++ ok: and loads nothing
++++ ok: and changes nothing: *0.1.6@tgos:0.1.6 | 0.1.6@tgos:stable
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+--- $ ujust tgos-updates     (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable
+    | Deploying...done (0 seconds)
+    | Pruned images: 0 (layers: 1, objsize: 2.6 kB)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    |   Version: 45.20261220-tgos.0.1.8
+    |   Digest: sha256:7826fe49c5a51a072061b50aee7966308603636aac935c7bc60ae9d9c65ad0a6
+    | Restart the computer now.
+    rc=0
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.8, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.8
+>>> started ostree:1 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: 0.1.8 was bad too: the held 0.1.6 from the boot menu: 0.1.8@tgos:stable | *0.1.6@tgos:0.1.6
+--- $ ujust tgos-updates hold    (answer: eof)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6), which already follows ghcr.io/mattgrass2001-bit/tgos:0.1.6. The next start would run version 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Make 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) the next start, and keep it? [y/N] 
+    | Nothing changed.
+    | error: recipe `tgos-updates` failed with exit code 1
+    rc=1
++++ ok: hold sees that the running version is already held
++++ ok: without an answer nothing changes: Nothing changed.
++++ ok: hold without an answer (status 1)
++++ ok: the order is as before: 0.1.8@tgos:stable | *0.1.6@tgos:0.1.6
+
+##### end of story2
+--- rpm-ostreed log (tail):
+
+=================== scenario words
+
+##### scenario words; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build b8bba8fe7aab and X9b = build 1507eddc3f35 (desktop), Y9 = build fb1373abfff6 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:7185986894d48cd3fe014d1c98ffc5c7b999af96edd6d844975bef793b6b7a9f 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- $ ujust tgos-updates hodl    (answer: eof)
+    | usage: ujust tgos-updates [hold|dev|nvidia|desktop]
+    | error: recipe `tgos-updates` failed with exit code 2
+    rc=2
++++ ok: an unknown word (status 2)
++++ ok: the helper names the words it knows
++++ ok: and changes nothing: the PC is still held: *0.1.6@tgos:0.1.6
+--- $ ujust tgos-updates dev    (answer: Y)
+    | Developer builds are made from every change, before any test has run on them. One of them can break this PC.
+    | The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+    | Follow the developer builds? [y/N] Y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:b8bba8fe7aabe196bb8d46d8ae990d68fa86636bd4cfa93da5f9f061aa9e6480
+    | Restart the computer now.
+    rc=0
++++ ok: dev (Y) (status 0)
++++ ok: the question; the answer in capitals: Follow the developer builds? [y/N] Y
++++ ok: a yes in capitals is a yes: +0.1.9@tgos-dev:latest#b8bba8fe7aab | *0.1.6@tgos:0.1.6
+
+##### end of words
+--- rpm-ostreed log (tail):
+
+=================== scenario nvidia
+
+##### scenario nvidia; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 9a32ce937eca and X9b = build 864cbd39762c (desktop), Y9 = build 4aba414599ac (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:034bc54ce5a5d4e1b7762c297419d898828db033a0ed61bd08ed917302b1626b 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, nvidia-open); image-info.json of the running system: variant=nvidia-open tgos_version=0.1.6
+--- uupd: bootc upgrade
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+    Total new layers: 1     Size: 5.0 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.0 kB
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261207-tgos.0.1.7, nvidia-open); image-info.json of the running system: variant=nvidia-open tgos_version=0.1.7
++++ ok: the update to 0.1.7 of the NVIDIA image runs: *0.1.7@tgos-nvidia:stable | 0.1.6@tgos-nvidia:stable
+--- $ ujust tgos-updates hold    (answer: y)
+    | hold keeps the version you run now. The next restart removes: 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos-nvidia:stable).
+    | If 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos-nvidia:stable) is the version that causes trouble, answer no: start the previous version from the boot menu (ostree:1) and run hold there.
+    | Keep 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos-nvidia:stable)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.7 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.7
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.7
+    |   Version: 45.20261207-tgos.0.1.7
+    |   Digest: sha256:9086a14ef2f275355a048f2a9c72c1b3ec5eb5cb9409c0b2fd43757be9b2e313
+    | This PC stays on version 0.1.7 until you run: ujust tgos-updates
+    | Restart the computer now.
+    rc=0
++++ ok: hold (status 0)
++++ ok: hold keeps the NVIDIA image
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261207-tgos.0.1.7, nvidia-open); image-info.json of the running system: variant=nvidia-open tgos_version=0.1.7
++++ ok: the held NVIDIA version runs: *0.1.7@tgos-nvidia:0.1.7 | 0.1.7@tgos-nvidia:stable
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+--- $ ujust tgos-updates     (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia:stable and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+    | Deploying...done (0 seconds)
+    | Pruned images: 0 (layers: 1, objsize: 2.6 kB)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+    |   Version: 45.20261220-tgos.0.1.8
+    |   Digest: sha256:20edba06902afddfe3d0373a450cd4ad594578541c44244d15e83177b07a7d01
+    | Restart the computer now.
+    rc=0
++++ ok: the plain helper (status 0)
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.8, nvidia-open); image-info.json of the running system: variant=nvidia-open tgos_version=0.1.8
++++ ok: follow again: 0.1.8 of the NVIDIA image: *0.1.8@tgos-nvidia:stable | 0.1.7@tgos-nvidia:0.1.7
+--- $ ujust tgos-updates dev    (answer: y)
+    | Developer builds are made from every change, before any test has run on them. One of them can break this PC.
+    | The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+    | Follow the developer builds? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:4aba414599ac043021b2c2cef2d2b76881572beeade47e350dd6d68f33321726
+    | Restart the computer now.
+    rc=0
++++ ok: dev (status 0)
++++ ok: the developer builds of the NVIDIA image
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.9, nvidia-open); image-info.json of the running system: variant=nvidia-open tgos_version=0.1.9
++++ ok: the developer build of the NVIDIA image runs: *0.1.9@tgos-nvidia-dev:latest#4aba414599ac | 0.1.8@tgos-nvidia:stable
+--- $ ujust tgos-updates dev    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest
+    | Image specification is unchanged.
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: dev again (status 0)
++++ ok: dev on an NVIDIA PC that follows them asks nothing
+--- $ ujust tgos-updates hold    (answer: y)
+    | hold keeps the version you run now. The next restart removes: 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos-nvidia:stable).
+    | If 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest, build 4aba414599ac) is the version that causes trouble, answer no: start the previous version from the boot menu (ostree:1) and run hold there.
+    | Keep 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest, build 4aba414599ac)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia-dev@sha256:4aba414599ac043021b2c2cef2d2b76881572beeade47e350dd6d68f33321726 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia-dev@sha256:4aba414599ac043021b2c2cef2d2b76881572beeade47e350dd6d68f33321726
+    | Deploying...done (0 seconds)
+    | Pruned images: 1 (layers: 1, objsize: 2.6 kB)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia-dev@sha256:4aba414599ac043021b2c2cef2d2b76881572beeade47e350dd6d68f33321726
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:4aba414599ac043021b2c2cef2d2b76881572beeade47e350dd6d68f33321726
+    | This PC stays on this developer build until you run: ujust tgos-updates dev
+    | Restart the computer now.
+    rc=0
++++ ok: hold on the developer build (status 0)
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.9, nvidia-open); image-info.json of the running system: variant=nvidia-open tgos_version=0.1.9
++++ ok: it is held by its digest: *0.1.9@tgos-nvidia-dev@DIGEST#4aba414599ac | 0.1.9@tgos-nvidia-dev:latest#4aba414599ac
+--- $ ujust tgos-updates desktop    (answer: eof)
+    | The developer build you run was held. The other image has no build under the same name, so the hold ends: this PC will follow its newest developer build.
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    | Deploying...done (0 seconds)
+    | Pruned images: 1 (layers: 1, objsize: 2.6 kB)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:9a32ce937eca7d964b94b98d1fdca26941c85268b5142a51f61b083a90b8414e
+    | Restart the computer now.
+    rc=0
++++ ok: desktop on a held developer build (status 0)
++++ ok: the helper says that the hold ends
++++ ok: and it stays on the developer builds
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
++++ ok: the developer build of the desktop image runs: *0.1.9@tgos-dev:latest#9a32ce937eca | 0.1.9@tgos-nvidia-dev@DIGEST#4aba414599ac
+--- $ ujust tgos-updates nvidia    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest
+    | No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest => sha256:4aba414599ac043021b2c2cef2d2b76881572beeade47e350dd6d68f33321726
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:4aba414599ac043021b2c2cef2d2b76881572beeade47e350dd6d68f33321726
+    | Restart the computer now.
+    rc=0
++++ ok: nvidia on a developer build that is not held (status 0)
++++ ok: the helper says nothing about a hold
++++ ok: and it stays on the developer builds
+
+##### end of nvidia
+--- rpm-ostreed log (tail):
+
+=================== scenario devask
+
+##### scenario devask; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 8b1f7d94b71e and X9b = build 25f4e1431763 (desktop), Y9 = build e4ead45a9d85 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:ccb8d1ca931d9d3b6cf2703f2f0d0cc6989dfb45e2011cc85c2198e39153266e 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+--- $ ujust tgos-updates dev    (answer: y)
+    | Developer builds are made from every change, before any test has run on them. One of them can break this PC.
+    | The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+    | Follow the developer builds? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:8b1f7d94b71ecb345be666dd1d725ee9889f9d19726a374cfed171f71d72855a
+    | Restart the computer now.
+    rc=0
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
+--- $ ujust tgos-updates hold    (answer: eof)
+    | hold keeps the version you run now. The next restart removes: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | If 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 8b1f7d94b71e) is the version that causes trouble, answer no: start the previous version from the boot menu (ostree:1) and run hold there.
+    | Keep 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 8b1f7d94b71e)? [y/N] 
+    | Nothing changed.
+    | error: recipe `tgos-updates` failed with exit code 1
+    rc=1
++++ ok: hold on a developer build says that the tested version would go
++++ ok: hold without an answer (status 1)
++++ ok: nothing changed: *0.1.9@tgos-dev:latest#8b1f7d94b71e | 0.1.7@tgos:stable
+--- $ ujust tgos-updates hold    (answer: y)
+    | hold keeps the version you run now. The next restart removes: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | If 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 8b1f7d94b71e) is the version that causes trouble, answer no: start the previous version from the boot menu (ostree:1) and run hold there.
+    | Keep 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 8b1f7d94b71e)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev@sha256:8b1f7d94b71ecb345be666dd1d725ee9889f9d19726a374cfed171f71d72855a and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev@sha256:8b1f7d94b71ecb345be666dd1d725ee9889f9d19726a374cfed171f71d72855a
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev@sha256:8b1f7d94b71ecb345be666dd1d725ee9889f9d19726a374cfed171f71d72855a
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:8b1f7d94b71ecb345be666dd1d725ee9889f9d19726a374cfed171f71d72855a
+    | This PC stays on this developer build until you run: ujust tgos-updates dev
+    | Restart the computer now.
+    rc=0
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
++++ ok: the developer build is held: *0.1.9@tgos-dev@DIGEST#8b1f7d94b71e | 0.1.9@tgos-dev:latest#8b1f7d94b71e
+--- $ ujust tgos-updates dev    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    | No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest => sha256:8b1f7d94b71ecb345be666dd1d725ee9889f9d19726a374cfed171f71d72855a
+    | Deploying...done (0 seconds)
+    | Pruned images: 1 (layers: 1, objsize: 2.6 kB)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:8b1f7d94b71ecb345be666dd1d725ee9889f9d19726a374cfed171f71d72855a
+    | Restart the computer now.
+    rc=0
++++ ok: dev on a held developer build (status 0)
++++ ok: it asks nothing
++++ ok: and loads what the address of the developer builds names
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Transaction complete; bootconfig swap: no; bootversion: boot.1.0, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
++++ ok: the PC follows the developer builds again: *0.1.9@tgos-dev:latest#8b1f7d94b71e | 0.1.9@tgos-dev@DIGEST#8b1f7d94b71e
+
+##### end of devask
+--- rpm-ostreed log (tail):
+
+=================== scenario devplain
+
+##### scenario devplain; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 3766ccd6bed1 and X9b = build 9306916dfa68 (desktop), Y9 = build 68de9daf6548 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:7c0e5946969a8dd6bf9f11ecaa5b32efd44ec98d1d2e1a85729bc521a3dd607b 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+--- $ ujust tgos-updates dev    (answer: y)
+    | Developer builds are made from every change, before any test has run on them. One of them can break this PC.
+    | The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+    | Follow the developer builds? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:3766ccd6bed1e1c0faca81a46dba9744868a9e669c014e256c0e106108f24449
+    | Restart the computer now.
+    rc=0
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
++++ ok: the developer build runs: *0.1.9@tgos-dev:latest#3766ccd6bed1 | 0.1.7@tgos:stable
+
+##### it is bad: the tested version from the boot menu, and the plain helper
+>>> started ostree:1 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+--- $ ujust tgos-updates     (answer: eof)
+    | You run version 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable), which already follows ghcr.io/mattgrass2001-bit/tgos:stable. The next start would run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 3766ccd6bed1).
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: ostree admin set-default 1
+    | Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+    | 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable) starts next; 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 3766ccd6bed1) stays as the previous version.
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: the plain helper (status 0)
++++ ok: it sees that the running version follows the tested versions
++++ ok: it asks nothing
++++ ok: it puts the running version first and names the developer build: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable) starts next; 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 3766ccd6bed1) stays as the previous version.
++++ ok: the tested version is the next start: *0.1.7@tgos:stable | 0.1.9@tgos-dev:latest#3766ccd6bed1
+--- uupd: bootc upgrade (status 0)
+    No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable => sha256:4e114d505033aeae6b3c314194dac3439320b3299827870f15b634edd8509ee9
+    No update available.
++++ ok: the daily updater finds nothing
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
++++ ok: after the updater and a restart the tested version runs: *0.1.7@tgos:stable | 0.1.9@tgos-dev:latest#3766ccd6bed1
+
+##### end of devplain
+--- rpm-ostreed log (tail):
+
+=================== scenario followmenu
+
+##### scenario followmenu; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 46b3c334152b and X9b = build 8c0937691f3e (desktop), Y9 = build c9d47b00054c (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:294269421f222d35b9e5fcd6580df69ea4977c2f00ba122519c00a4ffe3b2cc4 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> started ostree:1 (45.20261220-tgos.0.1.8, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.8
++++ ok: the state: the held 0.1.6 is the next start, 0.1.8 runs from the boot menu: 0.1.6@tgos:0.1.6 | *0.1.8@tgos:stable
+--- $ ujust tgos-updates     (answer: eof)
+    | You run version 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable), which already follows ghcr.io/mattgrass2001-bit/tgos:stable. The next start would run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6).
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: ostree admin set-default 1
+    | Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+    | 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable) starts next; 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) stays as the previous version.
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: the plain helper (status 0)
++++ ok: it sees that the running version follows the tested versions
++++ ok: and loads nothing
++++ ok: 0.1.8 is the next start: *0.1.8@tgos:stable | 0.1.6@tgos:0.1.6
+--- uupd: bootc upgrade (status 0)
+    No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable => sha256:294269421f222d35b9e5fcd6580df69ea4977c2f00ba122519c00a4ffe3b2cc4
+    No update available.
++++ ok: the daily updater finds nothing
+>>> started ostree:0 (45.20261220-tgos.0.1.8, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.8
++++ ok: after the updater and a restart 0.1.8 runs, and the PC follows the tested versions: *0.1.8@tgos:stable | 0.1.6@tgos:0.1.6
+
+##### the NVIDIA image is the next start, the desktop image runs from the boot menu: the plain helper puts it first too (the sceptic of R5M-01)
+--- $ ujust tgos-updates nvidia    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia:stable and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+    |   Version: 45.20261220-tgos.0.1.8
+    |   Digest: sha256:7f52e97c3516f2b89b4af24b062928ef415213656ac988f7851864cbeb6c2692
+    | Restart the computer now.
+    rc=0
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.8, nvidia-open); image-info.json of the running system: variant=nvidia-open tgos_version=0.1.8
+>>> started ostree:1 (45.20261220-tgos.0.1.8, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.8
++++ ok: the state: 0.1.8@tgos-nvidia:stable | *0.1.8@tgos:stable
+--- $ ujust tgos-updates     (answer: eof)
+    | You run version 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable), which already follows ghcr.io/mattgrass2001-bit/tgos:stable. The next start would run version 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos-nvidia:stable).
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: ostree admin set-default 1
+    | Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+    | 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable) starts next; 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos-nvidia:stable) stays as the previous version.
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: the plain helper (status 0)
++++ ok: it puts the running image first
++++ ok: the desktop image is the next start: *0.1.8@tgos:stable | 0.1.8@tgos-nvidia:stable
+
+##### end of followmenu
+--- rpm-ostreed log (tail):
+
+=================== scenario devhold
+
+##### scenario devhold; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build cb0a10ead18c and X9b = build 806fff531ac0 (desktop), Y9 = build 8064eff137a2 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:e105cd9dd5c5b4da319be7ad39f4b4d5a839f795a1395d4e6dfbf854c1051587 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+--- $ ujust tgos-updates dev    (answer: y)
+    | Developer builds are made from every change, before any test has run on them. One of them can break this PC.
+    | The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+    | Follow the developer builds? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:cb0a10ead18c7aa8bd7c302acb7fdd8f1eec53fb2ae6350d0c89ad9cc3dd359d
+    | Restart the computer now.
+    rc=0
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
+
+##### it is bad: the tested version from the boot menu, and hold
+>>> started ostree:1 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build cb0a10ead18c).
+    | hold keeps the version you run now. The next restart removes: 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build cb0a10ead18c).
+    | Keep 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:0.1.7 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.7
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.7
+    |   Version: 45.20261207-tgos.0.1.7
+    |   Digest: sha256:7a46fee2bb1c4827b9773766b6bb61090af00dcc6eb3d816599bc59915dda67f
+    | This PC stays on version 0.1.7 until you run: ujust tgos-updates
+    | Restart the computer now.
+    rc=0
++++ ok: hold (status 0)
++++ ok: hold names the developer build that would start: You run version 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build cb0a10ead18c).
++++ ok: hold in the tested version holds the tested version
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
++++ ok: after the restart the tested version runs, held: *0.1.7@tgos:0.1.7 | 0.1.7@tgos:stable
+
+##### end of devhold
+--- rpm-ostreed log (tail):
+
+=================== scenario dev2
+
+##### scenario dev2; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 28f255556e2c and X9b = build 7d0bcc6af160 (desktop), Y9 = build bfaefa4e0256 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:34648fc41f60d1cfc7a3152cf63925715ca68293c7c87325f532d083f061febf 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+--- $ ujust tgos-updates dev    (answer: y)
+    | Developer builds are made from every change, before any test has run on them. One of them can break this PC.
+    | The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+    | Follow the developer builds? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:28f255556e2c4394a3cf92a3f885a28d218ab3f80ec806bcdd51530b706415e5
+    | Restart the computer now.
+    rc=0
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9b
+--- uupd: bootc upgrade
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    Total new layers: 1     Size: 5.0 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.0 kB
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
++++ ok: the newer developer build runs: *0.1.9@tgos-dev:latest#7d0bcc6af160 | 0.1.9@tgos-dev:latest#28f255556e2c
+
+##### it is bad: the older developer build from the boot menu, hold
+>>> started ostree:1 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 28f255556e2c). Without hold, the next start would run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 7d0bcc6af160).
+    | hold keeps the version you run now. The next restart removes: 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 7d0bcc6af160).
+    | Keep 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 28f255556e2c)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev@sha256:28f255556e2c4394a3cf92a3f885a28d218ab3f80ec806bcdd51530b706415e5 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev@sha256:28f255556e2c4394a3cf92a3f885a28d218ab3f80ec806bcdd51530b706415e5
+    | Deploying...done (0 seconds)
+    | Pruned images: 1 (layers: 1, objsize: 2.6 kB)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev@sha256:28f255556e2c4394a3cf92a3f885a28d218ab3f80ec806bcdd51530b706415e5
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:28f255556e2c4394a3cf92a3f885a28d218ab3f80ec806bcdd51530b706415e5
+    | This PC stays on this developer build until you run: ujust tgos-updates dev
+    | Restart the computer now.
+    rc=0
++++ ok: hold (status 0)
++++ ok: hold names both builds, each with the start of its digest: You run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 28f255556e2c). Without hold, the next start would run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 7d0bcc6af160).
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
++++ ok: the older developer build runs, held by its digest: *0.1.9@tgos-dev@DIGEST#28f255556e2c | 0.1.9@tgos-dev:latest#28f255556e2c
+
+##### follow the developer builds again; the newest one is still bad: the held build from the boot menu, hold
+--- $ ujust tgos-updates dev    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    | No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest => sha256:7d0bcc6af1607151ca4ee36e354cc5a6058930c9f623e9d565c1dc355ccc1350
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:7d0bcc6af1607151ca4ee36e354cc5a6058930c9f623e9d565c1dc355ccc1350
+    | Restart the computer now.
+    rc=0
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
++++ ok: the newest developer build runs again: *0.1.9@tgos-dev:latest#7d0bcc6af160 | 0.1.9@tgos-dev@DIGEST#28f255556e2c
+>>> started ostree:1 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev@sha256:28f255556e2c4394a3cf92a3f885a28d218ab3f80ec806bcdd51530b706415e5), which already follows ghcr.io/mattgrass2001-bit/tgos-dev@sha256:28f255556e2c4394a3cf92a3f885a28d218ab3f80ec806bcdd51530b706415e5. The next start would run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 7d0bcc6af160).
+    | Make 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev@sha256:28f255556e2c4394a3cf92a3f885a28d218ab3f80ec806bcdd51530b706415e5) the next start, and keep it? [y/N] y
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: ostree admin set-default 1
+    | Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+    | 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev@sha256:28f255556e2c4394a3cf92a3f885a28d218ab3f80ec806bcdd51530b706415e5) starts next; 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 7d0bcc6af160) stays as the previous version.
+    | This PC stays on this developer build until you run: ujust tgos-updates dev
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: hold sees that the running build is already held
++++ ok: hold (status 0)
++++ ok: the held developer build is the next start: *0.1.9@tgos-dev@DIGEST#28f255556e2c | 0.1.9@tgos-dev:latest#7d0bcc6af160
+
+##### end of dev2
+--- rpm-ostreed log (tail):
+
+=================== scenario devback
+
+##### scenario devback; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build f3e04add6553 and X9b = build 30391a541d88 (desktop), Y9 = build 2521cca26c98 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:04288ce56b418e4eda89deef4e8092c796b236ff8cafef8e92117ddde900d20b 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+--- $ ujust tgos-updates dev    (answer: y)
+    | Developer builds are made from every change, before any test has run on them. One of them can break this PC.
+    | The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+    | Follow the developer builds? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:f3e04add6553433a85507108263f908713fd9251d243be53e1a4656bafaf1730
+    | Restart the computer now.
+    rc=0
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9b
+--- uupd: bootc upgrade
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+    Total new layers: 1     Size: 5.0 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.0 kB
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
++++ ok: the second developer build runs, the first is the previous entry: *0.1.9@tgos-dev:latest#30391a541d88 | 0.1.9@tgos-dev:latest#f3e04add6553
+--- $ ujust tgos-updates hold    (answer: eof)
+    | hold keeps the version you run now. The next restart removes: 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build f3e04add6553).
+    | If 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 30391a541d88) is the version that causes trouble, answer no: start the previous version from the boot menu (ostree:1) and run hold there.
+    | Keep 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 30391a541d88)? [y/N] 
+    | Nothing changed.
+    | error: recipe `tgos-updates` failed with exit code 1
+    rc=1
++++ ok: hold in the newest build names the build that would go
++++ ok: hold without an answer (status 1)
+
+##### the second build is bad: the first one from the boot menu, hold, yes
+>>> started ostree:1 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build f3e04add6553). Without hold, the next start would run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 30391a541d88).
+    | hold keeps the version you run now. The next restart removes: 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 30391a541d88).
+    | Keep 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build f3e04add6553)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-dev@sha256:f3e04add6553433a85507108263f908713fd9251d243be53e1a4656bafaf1730 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev@sha256:f3e04add6553433a85507108263f908713fd9251d243be53e1a4656bafaf1730
+    | Deploying...done (0 seconds)
+    | Pruned images: 1 (layers: 1, objsize: 2.6 kB)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev@sha256:f3e04add6553433a85507108263f908713fd9251d243be53e1a4656bafaf1730
+    |   Version: 45.20261220-tgos.0.1.9
+    |   Digest: sha256:f3e04add6553433a85507108263f908713fd9251d243be53e1a4656bafaf1730
+    | This PC stays on this developer build until you run: ujust tgos-updates dev
+    | Restart the computer now.
+    rc=0
++++ ok: hold tells the two builds apart
++++ ok: hold (status 0)
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+>>> started ostree:0 (45.20261220-tgos.0.1.9, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.9
++++ ok: the first build is held by its digest, and the second is gone: *0.1.9@tgos-dev@DIGEST#f3e04add6553 | 0.1.9@tgos-dev:latest#f3e04add6553
+--- uupd: bootc upgrade (status 0)
+    No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev@sha256:f3e04add6553433a85507108263f908713fd9251d243be53e1a4656bafaf1730 => sha256:f3e04add6553433a85507108263f908713fd9251d243be53e1a4656bafaf1730
+    No update available.
++++ ok: the daily updater finds nothing, although a newer developer build is published
+
+##### end of devback
+--- rpm-ostreed log (tail):
+
+=================== scenario place2
+
+##### scenario place2; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 56abe8e1c36e and X9b = build 4a8d1f4c127e (desktop), Y9 = build cc8ce69d22dd (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:5b8c9aafdadd456ea0e08436911b7b8fd06c77e9ed949d7a867318e788290897 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> started ostree:2 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: the state: 0.1.8@tgos:stable | 0.1.7@tgos:stable(pinned) | *0.1.6@tgos:0.1.6
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6), which already follows ghcr.io/mattgrass2001-bit/tgos:0.1.6. The next start would run version 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Make 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) the next start, and keep it? [y/N] y
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: ostree admin set-default 2
+    | Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+    | 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) starts next; 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable) stays as the previous version.
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: hold (status 0)
++++ ok: the helper puts the running entry first
++++ ok: the running, held version is first: *0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable | 0.1.7@tgos:stable(pinned)
+
+##### end of place2
+--- rpm-ostreed log (tail):
+
+=================== scenario sameimage
+
+##### scenario sameimage; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build bc942baee0ed and X9b = build 4d8a258a6078 (desktop), Y9 = build 6902159dc8e1 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:c5ff46f273989d036138300753fdf76183f6f188e8e318b2ad7dd07334ccd6d6 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- uupd: bootc upgrade
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    Total new layers: 1     Size: 5.1 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.1 kB
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+>>> started ostree:1 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: the state: 0.1.7@tgos:stable | *0.1.6@tgos:stable
+--- $ ujust tgos-updates desktop    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable
+    | Image specification is unchanged.
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: desktop (status 0)
++++ ok: desktop does not put the older version first
++++ ok: the order is as before: 0.1.7@tgos:stable | *0.1.6@tgos:stable
+--- $ ujust tgos-updates     (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable
+    | Image specification is unchanged.
+    | Nothing had to be loaded, and no restart is needed.
+    rc=0
++++ ok: the plain helper (status 0)
++++ ok: the plain helper does not put it first either
++++ ok: the order is still as before: 0.1.7@tgos:stable | *0.1.6@tgos:stable
+
+##### end of sameimage
+--- rpm-ostreed log (tail):
+
+=================== scenario twice
+
+##### scenario twice; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build aa8f9af73a9d and X9b = build 909a0e9bae6d (desktop), Y9 = build 917eed9fa751 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:09fa0d6cfe3449a96f0fdec8c06a6e5317b87a48768f28edb0d6cd9c9f421298 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- uupd: bootc upgrade
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    Total new layers: 1     Size: 5.1 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.1 kB
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+>>> started ostree:1 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- uupd: bootc upgrade
+    No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable => sha256:178407da3675d2b4ed0aa07fe145a405edc3be03e42a9e102b38739bf7985b2b
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    Total new layers: 1     Size: 5.1 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.1 kB
++++ ok: the state: 0.1.7 is there twice: +0.1.7@tgos:stable | 0.1.7@tgos:stable | *0.1.6@tgos:stable
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run the loaded update 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | hold keeps the version you run now. The next restart removes: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:0.1.6 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    |   Version: 45.20261125-tgos.0.1.6
+    |   Digest: sha256:9a34878be2c353a7c8fa8684f654d54487e8d24cfd9c0824beda46083aafb739
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Restart the computer now.
+    rc=0
++++ ok: the question names 0.1.7 once
++++ ok: hold (status 0)
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: after the restart the held 0.1.6 runs, and both entries of 0.1.7 are gone: *0.1.6@tgos:0.1.6 | 0.1.6@tgos:stable
+
+##### end of twice
+--- rpm-ostreed log (tail):
+
+=================== scenario kargs
+
+##### scenario kargs; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build f82196c3253a and X9b = build 6bbc24eb173d (desktop), Y9 = build 21a5f217cf3c (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:01efbc714134a40cd45ad9ad89532fda229c98214f2cb0cb4b023e166932ebf1 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D6, tgos-nvidia:stable = N6, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- $ rpm-ostree kargs --append=tgos.test=1
+    Staging deployment...done
+    error: Sanity-checking final rootfs: bwrap(/usr/bin/true): Child process exited with code 1
+--- ostree admin status (real):
+      default e0a88f3ec76631a2a1abfdf4bb5866b5b3dc77d828b44c902a1267bd025d8342.1 (staged)
+        origin: <unknown origin type>
+    * default e0a88f3ec76631a2a1abfdf4bb5866b5b3dc77d828b44c902a1267bd025d8342.0
+        origin: <unknown origin type>
+--- the same as rpm-ostree status --json (real daemon) gives it to the recipe:
+    45.20261125-tgos.0.1.6 tgos:stable  booted=false staged=true pinned=false csum=e0a88f3e
+    45.20261125-tgos.0.1.6 tgos:stable  booted=true staged=false pinned=false csum=e0a88f3e
++++ ok: a change of the running version is loaded: +0.1.6@tgos:stable | *0.1.6@tgos:stable
++++ ok: the next start has the parameter
+--- $ ujust tgos-updates hold    (answer: y)
+    | A change of this version is loaded for the next start (a kernel parameter, for example). This command would drop it.
+    | Restart the computer first, then run this again. (To drop that change instead: rpm-ostree cleanup -p)
+    | error: recipe `tgos-updates` failed with exit code 1
+    rc=1
++++ ok: hold sees the loaded change
++++ ok: hold (status 1)
++++ ok: and leaves it alone: +0.1.6@tgos:stable | *0.1.6@tgos:stable
++++ ok: the parameter is still loaded
+--- $ ujust tgos-updates     (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable
+    | Image specification is unchanged.
+    | Restart the computer now.
+    rc=0
++++ ok: the plain helper, which changes no address (status 0)
++++ ok: is not stopped
++++ ok: and loads nothing new: +0.1.6@tgos:stable | *0.1.6@tgos:stable
++++ ok: the parameter is still loaded
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- $ ujust tgos-updates hold    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:0.1.6 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    |   Version: 45.20261125-tgos.0.1.6
+    |   Digest: sha256:0b628a713284e3c516b7564c9799ccd028266d0aa664ae9e2464d80cfe6fe948
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Restart the computer now.
+    rc=0
++++ ok: hold after the restart (status 0)
++++ ok: the held version is loaded: +0.1.6@tgos:0.1.6 | *0.1.6@tgos:stable | 0.1.6@tgos:stable
++++ ok: and it has the parameter
+
+##### end of kargs
+--- rpm-ostreed log (tail):
+    bwrap: loopback: Failed RTM_NEWADDR: No child processes
+
+=================== scenario kargsheld
+
+##### scenario kargsheld; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build ab4dba2f15de and X9b = build 453a076b78cf (desktop), Y9 = build b8fc89d137ba (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:c6b56ba5c11c88cbb827b857c6c01bc1d27ec3fd26fec2fa3cfaaf123db396ea 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- $ rpm-ostree kargs --append=tgos.test=1
+    Staging deployment...done
+    error: Sanity-checking final rootfs: bwrap(/usr/bin/true): Child process exited with code 1
++++ ok: the change is loaded: +0.1.6@tgos:0.1.6 | *0.1.6@tgos:0.1.6
++++ ok: the next start has the parameter
+--- $ ujust tgos-updates hold    (answer: y)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos:0.1.6 and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.6
+    | Image specification is unchanged.
+    | This PC stays on version 0.1.6 until you run: ujust tgos-updates
+    | Restart the computer now.
+    rc=0
++++ ok: hold on a held PC (status 0)
++++ ok: the loaded change is still there: +0.1.6@tgos:0.1.6 | *0.1.6@tgos:0.1.6
++++ ok: and the next start still has the parameter
+
+##### end of kargsheld
+--- rpm-ostreed log (tail):
+    bwrap: loopback: Failed RTM_NEWADDR: No child processes
+
+=================== scenario cancelled
+
+##### scenario cancelled; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build b4bbcf2c6895 and X9b = build 09d6bd073751 (desktop), Y9 = build a9e5e885e9a9 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:0f7aff49f21b5d9d81d0cc13ca4b18c7fe02674d39f7ac0bd05ef9f5751b8702 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> started ostree:1 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
++++ ok: the state: 0.1.8@tgos:stable | *0.1.6@tgos:0.1.6
+--- $ ujust tgos-updates hold    (answer: y)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6), which already follows ghcr.io/mattgrass2001-bit/tgos:0.1.6. The next start would run version 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Make 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) the next start, and keep it? [y/N] y
+    | [pkexec stand-in] Error executing command as another user: Request dismissed
+    | The order did not change (see the message above).
+    | error: recipe `tgos-updates` failed with exit code 1
+    rc=1
++++ ok: hold says that the order did not change
++++ ok: hold (status 1)
++++ ok: and does not say that the version is kept
++++ ok: nothing changed: 0.1.8@tgos:stable | *0.1.6@tgos:0.1.6
+--- $ ujust tgos-updates nvidia    (answer: y)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6). Without hold, the next start would run version 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | hold keeps the version you run now. The next restart removes: 45.20261220-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6)? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.6 and must be signed with TGOS's key.
+    | [pkexec stand-in] Error executing command as another user: Request dismissed
+    | Nothing changed. The message above says why. Usual reasons: no internet connection; "unauthorized" or "manifest unknown"
+    | (this version is not published, or not any more); a signature that TGOS's rule refuses; a password window that was closed.
+    | error: recipe `tgos-updates` failed with exit code 126
+    rc=126
++++ ok: nvidia ends with the status of pkexec (status 126)
++++ ok: and says that nothing changed
++++ ok: a switch that was not allowed is not called done
++++ ok: nothing changed: 0.1.8@tgos:stable | *0.1.6@tgos:0.1.6
+
+##### end of cancelled
+--- rpm-ostreed log (tail):
+
+=================== scenario nodaemon
+
+##### scenario nodaemon; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 592c020b68c7 and X9b = build 6361f2f172a8 (desktop), Y9 = build 6889be6586c7 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:4ea02a2a378421a58da02fec530d6ac6f72d6d3cda49e32a225a522e33cb717e 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+>>> rpm-ostree's daemon can NOT be started
+--- $ ujust tgos-updates nvidia    (answer: eof)
+    | error: Creating OS client proxy: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.projectatomic.rpmostree1 was not provided by any .service files
+    | error: recipe `tgos-updates` failed with exit code 1
+    rc=1
++++ ok: the user's rpm-ostree cannot reach its daemon
++++ ok: the helper stops with its error (status 1)
++++ ok: it does not go on to a switch
+>>> rpm-ostree's daemon can be started
++++ ok: nothing was loaded: *0.1.6@tgos:stable
+
+##### end of nodaemon
+--- rpm-ostreed log (tail):
+
+=================== scenario rootpolicy
+
+##### scenario rootpolicy; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 6560922ad07d and X9b = build 8608a6b00d68 (desktop), Y9 = build f9c7884e5a1a (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:d15a68f37990d1775bed08c0aea5eee971cff0d0c282b89defaedf827ba00452 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+>>> root's own policy: /root/.config/containers/policy.json refuses every image
+--- bootc upgrade, without CONTAINERS_POLICY_JSON (status 1)
+    error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: Running image docker://ghcr.io/mattgrass2001-bit/tgos:stable is rejected by policy.
++++ ok: without the setting, root's own policy counts for bootc (status 1)
+--- $ ujust tgos-updates nvidia    (answer: eof)
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia:stable and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+    |   Version: 45.20261207-tgos.0.1.7
+    |   Digest: sha256:6915b7ca1838e813b497755a025189faabc1d5545d6411a2c0042955c9707d46
+    | Restart the computer now.
+    rc=0
++++ ok: nvidia (status 0)
++++ ok: the switch is loaded although root's own policy refuses every image: +0.1.7@tgos-nvidia:stable | *0.1.6@tgos:stable
+
+##### end of rootpolicy
+--- rpm-ostreed log (tail):
+
+=================== scenario pending
+
+##### scenario pending; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 72ac8f5d57f0 and X9b = build 92988f240416 (desktop), Y9 = build 37b170679a23 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:45c5e3dffffccc613684f2af7efcff205cdb8623d96c33d13ad986c9bc490a58 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- uupd: bootc upgrade
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    Total new layers: 1     Size: 5.1 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.1 kB
++++ ok: the state: the loaded version has a package of its own: +0.1.7@tgos:stable(+packages) | *0.1.6@tgos:stable
+--- $ ujust tgos-updates hold    (answer: yn)
+    | You run version 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run the loaded update 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | hold keeps the version you run now. The next restart removes: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable).
+    | Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] y
+    | This PC has local changes made with rpm-ostree: vlc
+    | They are not taken along. Make them again after the restart.
+    | Continue? [y/N] n
+    | Nothing changed.
+    rc=0
++++ ok: the package of the loaded version is named
++++ ok: no changes nothing: Nothing changed.
++++ ok: the answer no (status 0)
++++ ok: nothing changed: +0.1.7@tgos:stable(+packages) | *0.1.6@tgos:stable
+
+##### end of pending
+--- rpm-ostreed log (tail):
+
+=================== scenario local2
+
+##### scenario local2; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 721e96dff705 and X9b = build fa9a9d74db31 (desktop), Y9 = build 4c3b93fac2e3 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:06a54e7207716614ebc46b72210625e4961e67791cba9ce144122ced1f9ef918 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D6, tgos-nvidia:stable = N6, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261125-tgos.0.1.6, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.6
+--- keys of each deployment in the real rpm-ostree JSON:
+    ["base-commit-meta","base-local-replacements","base-remote-replacements","base-removals","booted","checksum","container-image-reference","container-image-reference-digest","id","initramfs-args","initramfs-etc","osname","packages","pinned","regenerate-initramfs","requested-base-local-replacements","requested-base-removals","requested-local-fileoverride-packages","requested-local-packages","requested-packages","serial","staged","timestamp","unlocked","version"]
+    {"requested-local-packages":["tool-1.0-1.fc45.x86_64"],"regenerate-initramfs":false,"initramfs-etc":["/etc/crypttab"],"requested-local-fileoverride-packages":[],"requested-base-removals":[],"requested-packages":["vlc"],"initramfs-args":[],"requested-base-local-replacements":["mesa-filesystem-25.0-1.fc45.x86_64"]}
+--- $ ujust tgos-updates nvidia    (answer: n)
+    | This PC has local changes made with rpm-ostree: initramfs files, replaced: mesa-filesystem-25.0-1.fc45.x86_64, tool-1.0-1.fc45.x86_64, vlc
+    | They are not taken along. Make them again after the restart.
+    | Continue? [y/N] n
+    | Nothing changed.
+    rc=0
++++ ok: a package from a local file is named
++++ ok: a replacement from a local file is named
++++ ok: files for the initramfs are named
++++ ok: no raw JSON in the question
+--- $ ujust tgos-updates nvidia    (answer: y)
+    | This PC has local changes made with rpm-ostree: initramfs files, replaced: mesa-filesystem-25.0-1.fc45.x86_64, tool-1.0-1.fc45.x86_64, vlc
+    | They are not taken along. Make them again after the restart.
+    | Continue? [y/N] y
+    | Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia:stable and must be signed with TGOS's key.
+    | [pkexec stand-in, called by uid 1000] runs as root with a new environment: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+    | Deploying...done (0 seconds)
+    | Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+    |   Version: 45.20261125-tgos.0.1.6
+    |   Digest: sha256:93ecce3f26bbd09214efc110432d4de933844ecf9f2913756324dc5123bf7a6c
+    | Restart the computer now.
+    rc=0
++++ ok: the answer yes (status 0)
++++ ok: the question about local changes; the answer: Continue? [y/N] y
++++ ok: with yes, the switch is loaded: +0.1.6@tgos-nvidia:stable | *0.1.6@tgos:stable(+packages)
+
+##### end of local2
+--- rpm-ostreed log (tail):
+
+=================== scenario back
+
+##### scenario back; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 550dd1e29ecda061
+>>> the developer builds, all 45.20261220-tgos.0.1.9: X9 = build 082bd73ca028 and X9b = build 92f813df40c3 (desktop), Y9 = build 94183c03cc27 (NVIDIA)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> registry check: sha256:b82d898fc2b357261e35bef83863b9afb57ac3a717f5de70598f848ebc09ba0c 45.20261220-tgos.0.1.8
+>>> the recipe runs as uid=1000(tester) gid=1000(tester) groups=1000(tester); what the stand-in for pkexec starts runs as uid=0(root) gid=0(root) groups=0(root)
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8, tgos-dev:latest = X9
+>>> started ostree:0 (45.20261220-tgos.0.1.8, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.8
++++ ok: the PC runs 0.1.8: *0.1.8@tgos:stable
+
+##### 0.1.8 is bad: the project moves stable back to 0.1.7
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7, tgos-dev:latest = X9
+--- uupd: bootc upgrade
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    Total new layers: 1     Size: 5.1 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.1 kB
++++ ok: the daily updater (bootc upgrade) loads the older 0.1.7: +0.1.7@tgos:stable | *0.1.8@tgos:stable
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
++++ ok: after the restart the PC runs 0.1.7: *0.1.7@tgos:stable | 0.1.8@tgos:stable
+--- uupd: bootc upgrade (status 0)
+    No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable => sha256:a60e0b429bde0a986e832cdd89879cc207bafab2d67af271c95193aaacf6dcbe
+    No update available.
++++ ok: and the updater then finds nothing
+
+##### end of back
+--- rpm-ostreed log (tail):
+facts per scenario (judged/at least): story 18/18 answers 21/21 newest 6/6 third 6/6 pinned 4/4 images 12/12 local 9/9 dev 18/18 story2 10/10 words 6/6 nvidia 20/20 devask 8/8 devplain 8/8 followmenu 11/11 devhold 4/4 dev2 8/8 devback 7/7 place2 4/4 sameimage 7/7 twice 4/4 kargs 13/13 kargsheld 5/5 cancelled 9/9 nodaemon 4/4 rootpolicy 3/3 pending 5/5 local2 7/7 back 4/4
+RESULT: PASS (241 facts in 28 scenarios, each with at least its number)

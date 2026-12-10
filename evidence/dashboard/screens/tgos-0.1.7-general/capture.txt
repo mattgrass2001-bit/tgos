@@ -1,0 +1,20 @@
+# dashboard pictures of tgos-iso, 2026-12-10T10:33:12-06:00 (VIRTUAL lab; lab DEVELOPMENT verifier)
+NAME="TGOS"
+VERSION="45.20261125-tgos.0.1.7 (Bazzite 45.20261125, Kinoite)"
+VARIANT_ID="bazzite"
+IMAGE_VERSION="45.20261125-tgos.0.1.7"
+tgos 0.1.7; mode: tgos.mode=general
+tgos-attest.service: rc=0 result=success
+tgos-status.service: rc=0 result=success
+-rw-r--r--. 1 root root 31698 10. Dez 17:33 /run/tgos/status.json
+
+(tgos-dashboard:4349): Gtk-WARNING **: 17:33:14.936: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.Spawn.ExecFailed: Failed to execute program org.a11y.Bus: Permission denied. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+{"pages": {"overview": {"window": true, "full": true, "full_size": [1280, 2615]}, "checks": {"window": true, "full": true, "full_size": [1280, 2708]}, "games": {"window": true, "full": true, "full_size": [1280, 17866]}, "attestation": {"window": true, "full": true, "full_size": [1280, 2909]}}, "size": [1280, 720], "gtk": "4.24.1", "adw": "1.10.0", "renderer": "CairoRenderer", "display": "GdkWaylandDisplay"}
+Gdk-Message: 17:33:20.979: Lost connection to Wayland compositor.
+A connection to the bus can't be made
+
+(tgos-dashboard:4460): Gtk-WARNING **: 17:33:21.226: Theme parser error: gtk.css:1:1-22: Failed to import: Fehler beim Öffnen der Datei »/home/tgos/.config/gtk-4.0/colors.css«: Datei oder Verzeichnis nicht gefunden
+{"pages": {"overview": {"window": true, "full": true, "full_size": [1280, 2615]}, "checks": {"window": true, "full": true, "full_size": [1280, 2708]}, "games": {"window": true, "full": true, "full_size": [1280, 17866]}, "attestation": {"window": true, "full": true, "full_size": [1280, 2909]}}, "size": [1280, 720], "gtk": "4.24.1", "adw": "1.10.0", "renderer": "CairoRenderer", "display": "GdkWaylandDisplay"}
+Gdk-Message: 17:33:27.253: Lost connection to Wayland compositor.
+A connection to the bus can't be made
+16

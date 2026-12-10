@@ -1,0 +1,43 @@
+INFO: umu-launcher version 1.4.4 (3.15.2 (3.15.2-1.fc45.x86_64, Oct 26 2026, 00:00:00) [GCC 16.2.1 20260819 (Red Hat 16.2.1-2)])
+INFO: Downloading GE-Proton11-17-x86_64.sha512sum...
+INFO: Downloading GE-Proton11-17-x86_64.tar.gz...
+INFO: GE-Proton11-17-x86_64.tar.gz: SHA512 is OK
+INFO: Extracting GE-Proton11-17-x86_64.tar.gz...
+INFO: /home/tgos/.cache/umu/tmphg21g7qb/GE-Proton11-17-x86_64 -> /home/tgos/.local/share/Steam/compatibilitytools.d
+INFO: Using GE-Proton11-17-x86_64
+CRITICAL: steamrt4 validation failed
+CRITICAL: Could not find steamrt4_platform_* in '/home/tgos/.local/share/umu/steamrt4'
+INFO: Setting up Unified Launcher for Windows Games on Linux...
+INFO: Downloading steamrt4 (4.0.20261110.268882), please wait...
+INFO: SteamLinuxRuntime_4.tar.xz: SHA256 is OK
+INFO: Verifying integrity of steamrt4_platform_4.0.20261110.268882...
+INFO: steamrt4_platform_4.0.20261110.268882: mtree is OK
+INFO: Using steamrt4 (latest)
+INFO: Running 'GE-Proton11-17-x86_64' using runtime 'steamrt4'
+INFO: Running 'steamrt4' using runtime 'host'
+pressure-vessel-wrap[3171]: N: Can't find a11y bus: GDBus.Error:org.freedesktop.DBus.Error.Spawn.ExecFailed: Failed to execute program org.a11y.Bus: Permission denied
+ProtonFixes[3263] INFO: Running protonfixes on "GE-Proton11-17", build at 2026-12-06 07:55:59+00:00.
+ProtonFixes[3263] INFO: Running checks
+ProtonFixes[3263] INFO: All checks successful
+ProtonFixes[3263] WARN: Game title not found in CSV
+ProtonFixes[3263] INFO: Non-steam game UNKNOWN (umu-default)
+ProtonFixes[3263] INFO: No store specified, using UMU database
+ProtonFixes[3263] INFO: Using early stage global defaults for UNKNOWN (umu-default)
+ProtonFixes[3263] INFO: Non-steam game UNKNOWN (umu-default)
+ProtonFixes[3263] INFO: No store specified, using UMU database
+ProtonFixes[3263] INFO: No early stage global protonfix found for UNKNOWN (umu-default)
+Proton: Upgrading prefix from None to 11.0-100 with GE-Proton11-17 (/var/home/tgos/tgos-proton-prefix/)
+Proton: Error: unable to use parent for game drive, path 
+ProtonFixes[3263] INFO: Cleaning streamline files.
+ProtonFixes[3263] WARN: Error while reading version file "/var/home/tgos/tgos-proton-prefix/upscaler_files"
+ProtonFixes[3263] INFO: Running protonfixes on "GE-Proton11-17", build at 2026-12-06 07:55:59+00:00.
+ProtonFixes[3263] INFO: Running checks
+ProtonFixes[3263] INFO: All checks successful
+ProtonFixes[3263] INFO: Non-steam game UNKNOWN (umu-default)
+ProtonFixes[3263] INFO: No store specified, using UMU database
+ProtonFixes[3263] INFO: Using main stage global defaults for UNKNOWN (umu-default)
+ProtonFixes[3263] INFO: Non-steam game UNKNOWN (umu-default)
+ProtonFixes[3263] INFO: No store specified, using UMU database
+ProtonFixes[3263] INFO: No main stage global protonfix found for UNKNOWN (umu-default)
+Proton: /home/tgos/proton-dx/exes/d3d9_tri.exe
+Proton: Executable is a unix path, launching with 'umu.exe'.

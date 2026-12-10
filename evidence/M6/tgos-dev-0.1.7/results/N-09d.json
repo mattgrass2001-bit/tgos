@@ -1,0 +1,119 @@
+{
+  "id": "N-09d",
+  "title": "AK swap: session opened with an AK from another TPM",
+  "category": "negative",
+  "requirement": "EAC v2 req. 2 (genuine TPM) - TPM-1; credential activation",
+  "phase": "protected",
+  "precondition": {
+    "boot_mode": "protected",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on"
+  },
+  "action": "Protected boot; session = this TPM's EK (+certificate) with the AK of the fc45-uki vTPM (tests/vectors/fc45-uki); try to load that AK, try ActivateCredential with the local AK, then submit local-AK quotes with a guessed nonce declaring (1) the foreign AK, (2) the local AK",
+  "expected": "TPM refuses to load the foreign AK and to activate the credential; both submissions are refused (HTTP 400: the quote is not the session's activation token, or the keys differ from the session) or, where a verifier appraises them, not_met",
+  "outcome": "PASS",
+  "observed": {
+    "steps": [
+      {
+        "step": "foreign AK: create session",
+        "http_status": 200,
+        "verifier_response": {
+          "session_id": "8240221dc585a8debc7d17be2c32c6f1",
+          "expires_in": 120,
+          "challenge": null,
+          "ek_certificate": {
+            "ok": true,
+            "trust": "virtual",
+            "manufacturer": "IBM (swtpm)",
+            "model": "swtpm",
+            "problems": [],
+            "warnings": [
+              "software/virtual TPM: proves the attestation path only, not physical platform trust"
+            ]
+          }
+        }
+      },
+      {
+        "step": "foreign AK: load the other TPM's AK private blob under this TPM's EK",
+        "http_status": null,
+        "rc": 1,
+        "stderr": "WARNING:esys:src/tss2-esys/api/Esys_Load.c:314:Esys_Load_Finish() Received TPM Error \nERROR:esys:src/tss2-esys/api/Esys_Load.c:110:Esys_Load() Esys Finish ErrorCode (0x000001df) \nERROR: Esys_Load(0x1DF) - tpm:parameter(1):integrity check failed\nERROR: Unable to run tpm2_load"
+      },
+      {
+        "step": "foreign AK: ActivateCredential with this TPM's own AK instead",
+        "http_status": null,
+        "rc": 1,
+        "stderr": "WARNING:esys:src/tss2-esys/api/Esys_ActivateCredential.c:309:Esys_ActivateCredential_Finish() Received TPM Error \nERROR:esys:src/tss2-esys/api/Esys_ActivateCredential.c:104:Esys_ActivateCredential() Esys Finish ErrorCode (0x000001df) \nERROR: Esys_ActivateCredential(0x1DF) - tpm:parameter(1):integrity check failed\nERROR: Unable to run tpm2_activatecredential"
+      },
+      {
+        "step": "foreign AK: submit a local-AK quote (guessed nonce) declaring the session's foreign AK",
+        "http_status": 400,
+        "verifier_response": {
+          "error": "the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): quote signature does not verify with the attestation key (session left open)"
+        }
+      },
+      {
+        "step": "foreign AK, second session: create session",
+        "http_status": 200,
+        "verifier_response": {
+          "session_id": "18a543e5d4af8b25f6c22f1ef54e8668",
+          "expires_in": 120,
+          "challenge": null,
+          "ek_certificate": {
+            "ok": true,
+            "trust": "virtual",
+            "manufacturer": "IBM (swtpm)",
+            "model": "swtpm",
+            "problems": [],
+            "warnings": [
+              "software/virtual TPM: proves the attestation path only, not physical platform trust"
+            ]
+          }
+        }
+      },
+      {
+        "step": "foreign AK: submit a local-AK quote (guessed nonce) declaring the local AK",
+        "http_status": 400,
+        "verifier_response": {
+          "error": "evidence keys differ from the keys bound at session creation (session left open)"
+        }
+      }
+    ]
+  },
+  "caught_by": [
+    "verifier refused (HTTP 400): the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): quote signature does not verify with the attestation key (session left open)",
+    "verifier refused (HTTP 400): evidence keys differ from the keys bound at session creation (session left open)",
+    "TPM refused: foreign AK: load the other TPM's AK private blob under this TPM's EK (ErrorCode (0x000001df) \nERROR: Esys_Load(0x1DF) - tpm:parameter(1):integrity check failed\nERROR: Unable to run tpm2_load)",
+    "TPM refused: foreign AK: ActivateCredential with this TPM's own AK instead (R: Esys_ActivateCredential(0x1DF) - tpm:parameter(1):integrity check failed\nERROR: Unable to run tpm2_activatecredential)"
+  ],
+  "evidence": [
+    "evidence/M6/tgos-dev-0.1.7/phases/protected/precondition.txt",
+    "evidence/M6/tgos-dev-0.1.7/phases/protected/serial-console.txt",
+    "evidence/M6/tgos-dev-0.1.7/phases/protected/eventlog.bin",
+    "evidence/M6/tgos-dev-0.1.7/phases/protected/measured-boot.json",
+    "evidence/M6/tgos-dev-0.1.7/N-09d/foreign-ak.json"
+  ],
+  "notes": [],
+  "started": "2026-12-10T09:47:57",
+  "duration_s": 1.1,
+  "precondition_observed": {
+    "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "6",
+    "iommu_types": "DMAx6,",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "1",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
+    "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 35.1,
+    "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1"
+  }
+}

@@ -1,0 +1,7 @@
+exit 2
+
+--- stderr ---
+attestation failed: tpm2_createek -c ek.ctx -G rsa -u ek.pub failed: ERROR:tcti:src/tss2-tcti/tcti-device.c:421:Tss2_Tcti_Device_Init() Failed to open specified TCTI device file /dev/tpmrm0: No such file or directory 
+ERROR:tcti:src/tss2-tcti/tctildr-dl.c:142:tcti_from_file() Could not initialize TCTI file: device 
+ERROR:tcti:src/tss2-tcti/tctildr.c:430:tctildr_init_context_data() Failed to instantiate TCTI 
+ERROR: Could not load tcti, got: "device:/dev/tpmrm0"

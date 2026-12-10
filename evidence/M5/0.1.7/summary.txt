@@ -1,0 +1,9 @@
+# TGOS 0.1.7 release test on tgos-dev, stages update,fallback,runtime,suite,leave,nvidia, finished 2026-12-10T10:07:47-06:00 (VIRTUAL lab)
+unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+update 0.1.6 -> 0.1.7, rollback, roll-forward: RESULT: PASS (12/12 facts)
+0.1.7 does not come up: back to 0.1.6 by itself: RESULT: PASS (6/6 facts)
+runtime enforcement: RESULT: PASS (every runtime check)
+security suite: RESULT: PASS (3/3 facts)
+leaving TGOS: RESULT: PASS (10/10 facts)
+NVIDIA-open image: RESULT: PASS (6/6 facts)
+RELEASE TEST: PASS

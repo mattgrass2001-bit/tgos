@@ -1,0 +1,20 @@
+{
+  "id": "X-03",
+  "title": "Genuine physical TPM provenance (EK certificate chaining to a TPM manufacturer CA)",
+  "category": "not_executable",
+  "requirement": "EAC v2 req. 2",
+  "phase": "-",
+  "precondition": {},
+  "action": "-",
+  "expected": "-",
+  "outcome": "NOT_EXECUTABLE",
+  "observed": {},
+  "caught_by": [],
+  "evidence": [],
+  "notes": [
+    "Only virtual TPMs exist in this lab and the host's own TPM must not be used; the verifier therefore reports met_on_virtual_tpm and N-12 shows a physical-TPM policy rejects it."
+  ],
+  "started": "",
+  "duration_s": 0.0,
+  "precondition_observed": {}
+}

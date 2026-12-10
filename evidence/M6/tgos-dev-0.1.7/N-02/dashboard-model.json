@@ -1,0 +1,2611 @@
+{
+  "format": "tgos-dashboard-model/1",
+  "generated_at": 1796917963.5256643,
+  "source": {
+    "kind": "file",
+    "label": "Status file given on the command line (not measured on this machine by the dashboard)",
+    "path": "/var/tmp/tgos-suite/out/dashboard-status.json",
+    "generated_at": 1796917963.0,
+    "generated_at_text": "2026-12-10 15:52:43 UTC",
+    "age_seconds": 0.5256643295288086,
+    "stale": false,
+    "stale_reason": "",
+    "error": "",
+    "host": {
+      "kernel_release": "7.3.5-ogc3.1.fc45.x86_64",
+      "os": "TGOS (Bazzite-based)",
+      "virtualization": "kvm",
+      "boot_id": "0f5371de-a392-4ec6-8da7-1e0f99b9734a"
+    }
+  },
+  "platform": {
+    "is_virtual": true,
+    "virtualization": "kvm",
+    "banner": "VIRTUAL MACHINE (kvm): firmware, Secure Boot and TPM results describe VIRTUAL hardware (e.g. OVMF, swtpm). They validate the software path only and do not establish physical platform trust.",
+    "note": ""
+  },
+  "verdict": {
+    "available": true,
+    "state": "not_met",
+    "label": "NOT MET",
+    "status": "fail",
+    "failing": [
+      {
+        "id": "TPM-1",
+        "title": "TPM 2.0 present"
+      },
+      {
+        "id": "MB-1",
+        "title": "Measured boot log bound to TPM"
+      },
+      {
+        "id": "K-2",
+        "title": "Kernel module signatures enforced"
+      },
+      {
+        "id": "K-3",
+        "title": "Kernel lockdown (integrity) explicitly enabled at boot"
+      },
+      {
+        "id": "K-4",
+        "title": "kexec explicitly disabled at boot"
+      }
+    ],
+    "not_evaluated": [
+      "MB-2",
+      "SB-2",
+      "SB-3",
+      "K-1"
+    ],
+    "unknown": [
+      "K-6"
+    ],
+    "note": "Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.",
+    "scope": "Local verification on this machine: the measured boot log is checked against this machine's TPM PCRs and the running kernel is inspected. This is not remote attestation and does not prove the TPM is genuine.",
+    "virtual": true,
+    "gating": [
+      "TPM-1",
+      "MB-1",
+      "MB-2",
+      "SB-1",
+      "SB-2",
+      "SB-3",
+      "K-1",
+      "K-2",
+      "K-3",
+      "K-4",
+      "K-5",
+      "IO-1",
+      "K-6",
+      "PM-2"
+    ],
+    "untrusted_source": false
+  },
+  "mode": {
+    "current": "unknown",
+    "label": "Unknown (no measured kernel command line)",
+    "status": "unknown",
+    "detail": "No PM-1 check in the status data.",
+    "explanation": "No measured kernel command line is available (event log missing or unreadable), so the boot mode cannot be determined from measurements.",
+    "basis_label": "MEASURED",
+    "source_check": "PM-1"
+  },
+  "summary": [
+    {
+      "key": "boot_mode",
+      "title": "Boot mode",
+      "status": "unknown",
+      "status_label": "UNKNOWN",
+      "text": "Unknown (no measured kernel command line)",
+      "detail": "No PM-1 check in the status data.",
+      "check_ids": [
+        "PM-1"
+      ],
+      "bases": [],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "secure_boot",
+      "title": "Secure Boot",
+      "status": "pass",
+      "status_label": "PASS",
+      "text": "Enabled",
+      "detail": "SB-1: efivar SecureBoot=1, SetupMode=0 (not measured).",
+      "check_ids": [
+        "SB-1"
+      ],
+      "bases": [
+        {
+          "kind": "runtime",
+          "label": "RUNTIME",
+          "tooltip": "Reported by the running kernel (sysfs/procfs). Only as trustworthy as the measured boot that established kernel integrity; never sufficient alone for an 'at boot' requirement."
+        }
+      ],
+      "provenance": "local",
+      "virtual": true
+    },
+    {
+      "key": "tpm",
+      "title": "TPM 2.0",
+      "status": "fail",
+      "status_label": "FAIL",
+      "text": "No usable TPM 2.0 found",
+      "detail": "TPM-1: /dev/tpm0 present=False, TPM major version=None; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
+      "check_ids": [
+        "TPM-1"
+      ],
+      "bases": [
+        {
+          "kind": "runtime",
+          "label": "RUNTIME",
+          "tooltip": "Reported by the running kernel (sysfs/procfs). Only as trustworthy as the measured boot that established kernel integrity; never sufficient alone for an 'at boot' requirement."
+        }
+      ],
+      "provenance": "local",
+      "virtual": true
+    },
+    {
+      "key": "measured_boot",
+      "title": "Measured boot",
+      "status": "fail",
+      "status_label": "FAIL",
+      "text": "Event log missing, not bound to the TPM, or inconsistent (not evaluated: MB-2)",
+      "detail": "MB-1: No usable TCG event log: Event log unreadable (run as root) or not provided by firmware.",
+      "check_ids": [
+        "MB-1",
+        "MB-2"
+      ],
+      "bases": [
+        {
+          "kind": "measured",
+          "label": "MEASURED",
+          "tooltip": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+        }
+      ],
+      "provenance": "local",
+      "virtual": true
+    },
+    {
+      "key": "kernel_signature",
+      "title": "Kernel signature",
+      "status": "unknown",
+      "status_label": "NOT EVALUATED",
+      "text": "Not evaluated (no data for K-1)",
+      "detail": "",
+      "check_ids": [
+        "K-1"
+      ],
+      "bases": [],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "module_integrity",
+      "title": "Kernel module integrity",
+      "status": "fail",
+      "status_label": "FAIL",
+      "text": "Unsigned modules can load (or one is loaded)",
+      "detail": "K-2: Measured command line: effective lockdown=None, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=0; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).",
+      "check_ids": [
+        "K-2"
+      ],
+      "bases": [
+        {
+          "kind": "mixed",
+          "label": "MEASURED + RUNTIME",
+          "tooltip": "Combines a measured boot fact with a value reported by the running kernel."
+        }
+      ],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "lockdown",
+      "title": "Kernel lockdown",
+      "status": "fail",
+      "status_label": "FAIL",
+      "text": "Not explicitly enabled at boot",
+      "detail": "K-3: Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= value on the measured command line, e.g. Secure Boot auto-lockdown), which EAC v2 does not accept.",
+      "check_ids": [
+        "K-3"
+      ],
+      "bases": [
+        {
+          "kind": "measured",
+          "label": "MEASURED",
+          "tooltip": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+        }
+      ],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "kexec",
+      "title": "kexec",
+      "status": "fail",
+      "status_label": "FAIL",
+      "text": "Not disabled at boot",
+      "detail": "K-4: Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.",
+      "check_ids": [
+        "K-4"
+      ],
+      "bases": [
+        {
+          "kind": "measured",
+          "label": "MEASURED",
+          "tooltip": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+        }
+      ],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "bpf_lsm",
+      "title": "BPF LSM",
+      "status": "pass",
+      "status_label": "PASS",
+      "text": "BPF LSM active",
+      "detail": "K-5: Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (reported by the running kernel; kernel default CONFIG_LSM, no lsm= measured).",
+      "check_ids": [
+        "K-5"
+      ],
+      "bases": [
+        {
+          "kind": "runtime",
+          "label": "RUNTIME",
+          "tooltip": "Reported by the running kernel (sysfs/procfs). Only as trustworthy as the measured boot that established kernel integrity; never sufficient alone for an 'at boot' requirement."
+        }
+      ],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "iommu",
+      "title": "IOMMU (DMA protection)",
+      "status": "pass",
+      "status_label": "PASS",
+      "text": "DMA remapping on, passthrough off",
+      "detail": "IO-1: No measured kernel command line, so no IOMMU parameters were checked; IOMMU state reported by this machine's running kernel: 6 IOMMU groups, domain types ['DMA'], DMAR/IVRS table present.",
+      "check_ids": [
+        "IO-1"
+      ],
+      "bases": [
+        {
+          "kind": "runtime",
+          "label": "RUNTIME",
+          "tooltip": "Reported by the running kernel (sysfs/procfs). Only as trustworthy as the measured boot that established kernel integrity; never sufficient alone for an 'at boot' requirement."
+        }
+      ],
+      "provenance": "local",
+      "virtual": true
+    },
+    {
+      "key": "cmdline_integrity",
+      "title": "Boot parameters (K-6)",
+      "status": "unknown",
+      "status_label": "UNKNOWN",
+      "text": "Could not be determined",
+      "detail": "K-6: No measured kernel command line (no GRUB kernel_cmdline event in the event log), so whether a weakening or boot-control parameter was passed cannot be shown.",
+      "check_ids": [
+        "K-6"
+      ],
+      "bases": [
+        {
+          "kind": "measured",
+          "label": "MEASURED",
+          "tooltip": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+        }
+      ],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "enforcement",
+      "title": "Protected mode enforcement (PM-2)",
+      "status": "n/a",
+      "status_label": "N/A",
+      "text": "Not a TGOS Protected Gaming Mode boot",
+      "detail": "PM-2: No measured kernel command line, so this is not a measured TGOS Protected Gaming Mode boot: TGOS's runtime enforcement does not apply.",
+      "check_ids": [
+        "PM-2"
+      ],
+      "bases": [
+        {
+          "kind": "measured",
+          "label": "MEASURED",
+          "tooltip": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+        }
+      ],
+      "provenance": "local",
+      "virtual": false
+    },
+    {
+      "key": "attestation",
+      "title": "Remote attestation",
+      "status": "warn",
+      "status_label": "WARNING",
+      "text": "UNAUTHENTICATED - no verifier key pinned (VERIFIER_PUBLIC_KEY), so the attestation result is not used.",
+      "detail": "",
+      "check_ids": [],
+      "bases": [],
+      "provenance": "verifier",
+      "virtual": false
+    }
+  ],
+  "groups": [
+    {
+      "id": "boot",
+      "title": "Secure Boot and boot chain",
+      "status": "pass",
+      "rows": [
+        {
+          "id": "SB-1",
+          "title": "UEFI Secure Boot enabled",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "efivar SecureBoot=1, SetupMode=0 (not measured).",
+          "remediation": "",
+          "requirement": "EAC-3",
+          "eac_v2": true,
+          "evidence": {}
+        }
+      ]
+    },
+    {
+      "id": "tpm",
+      "title": "TPM and measured boot",
+      "status": "fail",
+      "rows": [
+        {
+          "id": "TPM-1",
+          "title": "TPM 2.0 present",
+          "status": "fail",
+          "status_label": "FAIL",
+          "status_raw": "fail",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "/dev/tpm0 present=False, TPM major version=None; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
+          "remediation": "Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.",
+          "requirement": "EAC-2",
+          "eac_v2": true,
+          "evidence": {}
+        },
+        {
+          "id": "MB-1",
+          "title": "Measured boot log bound to TPM",
+          "status": "fail",
+          "status_label": "FAIL",
+          "status_raw": "fail",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "No usable TCG event log: Event log unreadable (run as root) or not provided by firmware.",
+          "remediation": "The firmware hands over no measurement log (without root it cannot be read: run tgos status with sudo). Check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.",
+          "requirement": "EAC-4",
+          "eac_v2": true,
+          "evidence": {}
+        }
+      ]
+    },
+    {
+      "id": "kernel",
+      "title": "Kernel integrity",
+      "status": "fail",
+      "rows": [
+        {
+          "id": "K-2",
+          "title": "Kernel module signatures enforced",
+          "status": "fail",
+          "status_label": "FAIL",
+          "status_raw": "fail",
+          "basis": "measured+runtime",
+          "basis_kind": "mixed",
+          "basis_label": "MEASURED + RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Measured command line: effective lockdown=None, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=0; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).",
+          "remediation": "The measured kernel command line is not available, so this cannot be judged here: solve MB-1 and MB-2 first.",
+          "requirement": "EAC-1",
+          "eac_v2": true,
+          "evidence": {}
+        },
+        {
+          "id": "K-3",
+          "title": "Kernel lockdown (integrity) explicitly enabled at boot",
+          "status": "fail",
+          "status_label": "FAIL",
+          "status_raw": "fail",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= value on the measured command line, e.g. Secure Boot auto-lockdown), which EAC v2 does not accept.",
+          "remediation": "The measured kernel command line is not available, so this cannot be judged here: solve MB-1 and MB-2 first.",
+          "requirement": "EAC-6",
+          "eac_v2": true,
+          "evidence": {
+            "effective": "none",
+            "values": []
+          }
+        },
+        {
+          "id": "K-4",
+          "title": "kexec explicitly disabled at boot",
+          "status": "fail",
+          "status_label": "FAIL",
+          "status_raw": "fail",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.",
+          "remediation": "The measured kernel command line is not available, so this cannot be judged here: solve MB-1 and MB-2 first.",
+          "requirement": "EAC-7",
+          "eac_v2": true,
+          "evidence": {
+            "measured": [],
+            "initcall_blacklisted": []
+          }
+        },
+        {
+          "id": "K-5",
+          "title": "BPF LSM loaded and active",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (reported by the running kernel; kernel default CONFIG_LSM, no lsm= measured).",
+          "remediation": "",
+          "requirement": "EAC-8",
+          "eac_v2": true,
+          "evidence": {}
+        },
+        {
+          "id": "K-6",
+          "title": "No integrity-weakening or boot-control kernel parameters",
+          "status": "unknown",
+          "status_label": "UNKNOWN",
+          "status_raw": "unknown",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "No measured kernel command line (no GRUB kernel_cmdline event in the event log), so whether a weakening or boot-control parameter was passed cannot be shown.",
+          "remediation": "The measured kernel command line is not available, so this cannot be judged here: solve MB-1 and MB-2 first.",
+          "requirement": "TGOS-K-6",
+          "eac_v2": true,
+          "evidence": {
+            "counted": [],
+            "not_counted": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "dma",
+      "title": "DMA protection (IOMMU)",
+      "status": "pass",
+      "rows": [
+        {
+          "id": "IO-1",
+          "title": "IOMMU enabled with passthrough disabled",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "No measured kernel command line, so no IOMMU parameters were checked; IOMMU state reported by this machine's running kernel: 6 IOMMU groups, domain types ['DMA'], DMAR/IVRS table present.",
+          "remediation": "",
+          "requirement": "EAC-5",
+          "eac_v2": true,
+          "evidence": {
+            "handheld": false,
+            "amd_apu_igpu_exempt": [],
+            "firmware_dma_protection_disabled": false,
+            "hardware_state_basis": "runtime"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hardening",
+      "title": "System hardening",
+      "status": "pass",
+      "rows": [
+        {
+          "id": "K-7",
+          "title": "SELinux enforcing",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "SELinux mode: enforcing.",
+          "remediation": "",
+          "requirement": "TGOS-K-7",
+          "eac_v2": false,
+          "evidence": {}
+        },
+        {
+          "id": "K-8",
+          "title": "Kernel and user address space randomisation",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "nokaslr on measured command line: False; randomize_va_space=2 (runtime).",
+          "remediation": "",
+          "requirement": "TGOS-K-8",
+          "eac_v2": false,
+          "evidence": {}
+        },
+        {
+          "id": "K-9",
+          "title": "Process memory access restricted",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).",
+          "remediation": "",
+          "requirement": "TGOS-K-9",
+          "eac_v2": false,
+          "evidence": {
+            "drift": []
+          }
+        },
+        {
+          "id": "CPU-1",
+          "title": "CPU memory protections (SMEP/SMAP/UMIP)",
+          "status": "pass",
+          "status_label": "PASS",
+          "status_raw": "pass",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported",
+          "remediation": "",
+          "requirement": "TGOS-CPU-1",
+          "eac_v2": false,
+          "evidence": {}
+        }
+      ]
+    },
+    {
+      "id": "mode",
+      "title": "Boot mode, Protected Gaming Mode enforcement and disclosure",
+      "status": "warn",
+      "rows": [
+        {
+          "id": "PM-2",
+          "title": "Protected Gaming Mode runtime enforcement",
+          "status": "n/a",
+          "status_label": "N/A",
+          "status_raw": "n/a",
+          "basis": "measured",
+          "basis_kind": "measured",
+          "basis_label": "MEASURED",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "No measured kernel command line, so this is not a measured TGOS Protected Gaming Mode boot: TGOS's runtime enforcement does not apply.",
+          "remediation": "",
+          "requirement": "TGOS-PM-2",
+          "eac_v2": true,
+          "evidence": {
+            "applies": false
+          }
+        },
+        {
+          "id": "VIRT-1",
+          "title": "Virtualization disclosed",
+          "status": "warn",
+          "status_label": "WARNING",
+          "status_raw": "warn",
+          "basis": "runtime",
+          "basis_kind": "runtime",
+          "basis_label": "RUNTIME",
+          "provenance": "local",
+          "provenance_label": "Local verification",
+          "detail": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+          "remediation": "",
+          "requirement": "TGOS-VIRT",
+          "eac_v2": false,
+          "evidence": {}
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "id": "TPM-1",
+      "title": "TPM 2.0 present",
+      "status": "fail",
+      "status_label": "FAIL",
+      "status_raw": "fail",
+      "basis": "runtime",
+      "basis_kind": "runtime",
+      "basis_label": "RUNTIME",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "/dev/tpm0 present=False, TPM major version=None; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
+      "remediation": "Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.",
+      "requirement": "EAC-2",
+      "eac_v2": true,
+      "evidence": {}
+    },
+    {
+      "id": "MB-1",
+      "title": "Measured boot log bound to TPM",
+      "status": "fail",
+      "status_label": "FAIL",
+      "status_raw": "fail",
+      "basis": "measured",
+      "basis_kind": "measured",
+      "basis_label": "MEASURED",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "No usable TCG event log: Event log unreadable (run as root) or not provided by firmware.",
+      "remediation": "The firmware hands over no measurement log (without root it cannot be read: run tgos status with sudo). Check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.",
+      "requirement": "EAC-4",
+      "eac_v2": true,
+      "evidence": {}
+    },
+    {
+      "id": "K-2",
+      "title": "Kernel module signatures enforced",
+      "status": "fail",
+      "status_label": "FAIL",
+      "status_raw": "fail",
+      "basis": "measured+runtime",
+      "basis_kind": "mixed",
+      "basis_label": "MEASURED + RUNTIME",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "Measured command line: effective lockdown=None, module.sig_enforce not enabled (values []; enable-only, kstrtobool); measured SecureBoot=0; runtime sig_enforce=True; unsigned-module taint=clear. Enforcement is implied by Secure Boot (not an explicit boot parameter).",
+      "remediation": "The measured kernel command line is not available, so this cannot be judged here: solve MB-1 and MB-2 first.",
+      "requirement": "EAC-1",
+      "eac_v2": true,
+      "evidence": {}
+    },
+    {
+      "id": "K-3",
+      "title": "Kernel lockdown (integrity) explicitly enabled at boot",
+      "status": "fail",
+      "status_label": "FAIL",
+      "status_raw": "fail",
+      "basis": "measured",
+      "basis_kind": "measured",
+      "basis_label": "MEASURED",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= value on the measured command line, e.g. Secure Boot auto-lockdown), which EAC v2 does not accept.",
+      "remediation": "The measured kernel command line is not available, so this cannot be judged here: solve MB-1 and MB-2 first.",
+      "requirement": "EAC-6",
+      "eac_v2": true,
+      "evidence": {
+        "effective": "none",
+        "values": []
+      }
+    },
+    {
+      "id": "K-4",
+      "title": "kexec explicitly disabled at boot",
+      "status": "fail",
+      "status_label": "FAIL",
+      "status_raw": "fail",
+      "basis": "measured",
+      "basis_kind": "measured",
+      "basis_label": "MEASURED",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.",
+      "remediation": "The measured kernel command line is not available, so this cannot be judged here: solve MB-1 and MB-2 first.",
+      "requirement": "EAC-7",
+      "eac_v2": true,
+      "evidence": {
+        "measured": [],
+        "initcall_blacklisted": []
+      }
+    },
+    {
+      "id": "K-6",
+      "title": "No integrity-weakening or boot-control kernel parameters",
+      "status": "unknown",
+      "status_label": "UNKNOWN",
+      "status_raw": "unknown",
+      "basis": "measured",
+      "basis_kind": "measured",
+      "basis_label": "MEASURED",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "No measured kernel command line (no GRUB kernel_cmdline event in the event log), so whether a weakening or boot-control parameter was passed cannot be shown.",
+      "remediation": "The measured kernel command line is not available, so this cannot be judged here: solve MB-1 and MB-2 first.",
+      "requirement": "TGOS-K-6",
+      "eac_v2": true,
+      "evidence": {
+        "counted": [],
+        "not_counted": []
+      }
+    },
+    {
+      "id": "VIRT-1",
+      "title": "Virtualization disclosed",
+      "status": "warn",
+      "status_label": "WARNING",
+      "status_raw": "warn",
+      "basis": "runtime",
+      "basis_kind": "runtime",
+      "basis_label": "RUNTIME",
+      "provenance": "local",
+      "provenance_label": "Local verification",
+      "detail": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+      "remediation": "",
+      "requirement": "TGOS-VIRT",
+      "eac_v2": false,
+      "evidence": {}
+    }
+  ],
+  "attestation": {
+    "present": true,
+    "usable": false,
+    "status": "warn",
+    "headline": "UNAUTHENTICATED - no verifier key pinned (VERIFIER_PUBLIC_KEY), so the attestation result is not used.",
+    "signature": "unauthenticated",
+    "signature_text": "Ed25519 signature consistent with the key embedded in the result (UNAUTHENTICATED)",
+    "signature_status": "warn",
+    "key_fingerprint": "db1a0d52a982a4b184a72d3c6e99a66c",
+    "key_pinned": null,
+    "key_text": "No verifier key pinned (VERIFIER_PUBLIC_KEY unset in /etc/tgos/attestation.conf): a signature that matches the key embedded in the result shows only that it was not modified after signing, not who signed it - anyone able to answer for the verifier could have produced it.",
+    "verifier_name": "",
+    "verifier_version": "",
+    "verifier_mode": "",
+    "disclaimer": "",
+    "tpm_trust": "",
+    "tpm_label": "",
+    "tpm_virtual": false,
+    "state": "",
+    "state_label": "",
+    "failing": [],
+    "note": "",
+    "issued_at": null,
+    "issued_at_text": "",
+    "expires_at": null,
+    "expires_at_text": "",
+    "lifetime": "",
+    "lifetime_text": "",
+    "lifetime_status": "unknown",
+    "current": false,
+    "boot_mode": "",
+    "same_boot": null,
+    "freshness_text": "",
+    "mode_matches": null,
+    "platform": {},
+    "platform_text": "",
+    "platform_virtual": null,
+    "virtualization_text": "",
+    "checks": [],
+    "path": "embedded in the status snapshot",
+    "notes": [],
+    "last_run": null
+  },
+  "games": {
+    "available": true,
+    "path": "/usr/lib/tgos/data/games/games.yaml",
+    "message": "43 games from /usr/lib/tgos/data/games/games.yaml",
+    "disclaimer": "Platform readiness is not game availability. Whether a game runs on Linux is decided by its publisher and anti-cheat vendor (server-side); TGOS can only show whether this machine meets the published platform requirements.",
+    "profiles": {
+      "eac-linux-v2": {
+        "title": "Easy Anti-Cheat Linux v2",
+        "checks": [
+          "TPM-1",
+          "MB-1",
+          "MB-2",
+          "SB-1",
+          "SB-2",
+          "SB-3",
+          "K-1",
+          "K-2",
+          "K-3",
+          "K-4",
+          "K-5",
+          "IO-1",
+          "K-6",
+          "PM-2"
+        ]
+      },
+      "proton-runtime": {
+        "title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "checks": []
+      },
+      "native-linux": {
+        "title": "Native Linux client (no platform security requirements published)",
+        "checks": []
+      }
+    },
+    "items": [
+      {
+        "id": "fortnite",
+        "title": "Fortnite",
+        "publisher": "Epic Games",
+        "anti_cheat": [
+          "easy-anti-cheat",
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat",
+          "BattlEye"
+        ],
+        "profile": "eac-linux-v2",
+        "profile_title": "Easy Anti-Cheat Linux v2",
+        "platform": {
+          "state": "not_satisfied",
+          "label": "Platform requirements NOT satisfied: TPM-1, MB-1, K-2, K-3, K-4",
+          "status": "fail",
+          "basis": "local",
+          "required": [
+            "TPM-1",
+            "MB-1",
+            "MB-2",
+            "SB-1",
+            "SB-2",
+            "SB-3",
+            "K-1",
+            "K-2",
+            "K-3",
+            "K-4",
+            "K-5",
+            "IO-1",
+            "K-6",
+            "PM-2"
+          ],
+          "failing": [
+            "TPM-1",
+            "MB-1",
+            "K-2",
+            "K-3",
+            "K-4"
+          ],
+          "missing": [
+            "MB-2",
+            "SB-2",
+            "SB-3",
+            "K-1"
+          ],
+          "undetermined": [
+            "K-6"
+          ],
+          "warnings": [],
+          "not_applicable": [
+            "PM-2"
+          ]
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own development verifier finds every counted check met in the lab, on a VIRTUAL TPM only (met_on_virtual_tpm, DEVELOPMENT.md, latest release test). Not run end-to-end: no physical TGOS machine and no game account in the lab; Epic's server-side attestation verdict for a TGOS machine has not been observed; the anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr) and starts in Protected Gaming Mode without CAP_SYS_RAWIO (lab, install-only, E-031), but its behaviour during a protected game session is untested.",
+        "sources": [
+          "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta",
+          "https://www.easy.ac/support/articles#linux-setup",
+          "https://launcher.epicgames.com/#faq-linux",
+          "https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2"
+        ],
+        "last_reviewed": "2026-12-04",
+        "virtual_platform": true
+      },
+      {
+        "id": "rust",
+        "title": "Rust",
+        "publisher": "Facepunch Studios",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "eac-linux-v2",
+        "profile_title": "Easy Anti-Cheat Linux v2",
+        "platform": {
+          "state": "not_satisfied",
+          "label": "Platform requirements NOT satisfied: TPM-1, MB-1, K-2, K-3, K-4",
+          "status": "fail",
+          "basis": "local",
+          "required": [
+            "TPM-1",
+            "MB-1",
+            "MB-2",
+            "SB-1",
+            "SB-2",
+            "SB-3",
+            "K-1",
+            "K-2",
+            "K-3",
+            "K-4",
+            "K-5",
+            "IO-1",
+            "K-6",
+            "PM-2"
+          ],
+          "failing": [
+            "TPM-1",
+            "MB-1",
+            "K-2",
+            "K-3",
+            "K-4"
+          ],
+          "missing": [
+            "MB-2",
+            "SB-2",
+            "SB-3",
+            "K-1"
+          ],
+          "undetermined": [
+            "K-6"
+          ],
+          "warnings": [],
+          "not_applicable": [
+            "PM-2"
+          ]
+        },
+        "attested": null,
+        "publisher_status": "pending_publisher_authorization",
+        "publisher_status_kind": "pending",
+        "publisher_status_label": "Pending publisher authorization: Linux not enabled by the publisher",
+        "blocker": "Facepunch discontinued the native Linux client in 2019 and has not enabled EAC for Proton, citing cheat developers exploiting the Linux platform ('Don't expect to see Proton support in the near future', October 2022). Valve rates Rust Unsupported on SteamOS/Steam Deck with token UnsupportedAntiCheatConfiguration (per-title anti-cheat configuration missing). EAC offers Linux paths (legacy Proton module, or v2, whose platform checks Protected Gaming Mode meets in the lab on a virtual TPM); enabling one is Facepunch's decision.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=252490&l=english",
+          "https://www.gamingonlinux.com/2022/10/facepunch-put-out-a-fresh-statement-on-rust-for-steam-deck-linux/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "dead-by-daylight",
+        "title": "Dead by Daylight",
+        "publisher": "Behaviour Interactive",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS (commercial title with online service; not possible in the lab). Linux path: EAC enabled for Proton by the publisher; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-02).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=381210&l=english"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "elden-ring",
+        "title": "ELDEN RING",
+        "publisher": "Bandai Namco / FromSoftware",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS (commercial title with online service; not possible in the lab). Linux path: EAC enabled for Proton; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-02).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1245620&l=english"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "elden-ring-nightreign",
+        "title": "ELDEN RING NIGHTREIGN",
+        "publisher": "Bandai Namco / FromSoftware",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: EAC enabled for Proton; Valve rates it Playable on Steam Deck and SteamOS, Verified on Steam Machine (2026-12-02).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2622380&l=english"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "halo-infinite",
+        "title": "Halo Infinite",
+        "publisher": "Xbox Game Studios / Halo Studios",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: EAC added and enabled for Linux/Proton in March 2024; Valve rates it Playable on Steam Deck and SteamOS (2026-12-02); the Steam page discloses Easy Anti-Cheat.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1240440&l=english",
+          "https://www.gamingonlinux.com/2024/03/halo-infinite-added-easy-anti-cheat-enabled-for-linux-steam-deck/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "hunt-showdown-1896",
+        "title": "Hunt: Showdown 1896",
+        "publisher": "Crytek",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: EAC enabled for Steam Deck/Linux in February 2023; Valve rates it Playable on Steam Deck and SteamOS (2026-12-02).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=594650&l=english",
+          "https://www.gamingonlinux.com/2023/02/hunt-showdown-added-easy-anti-cheat-for-steam-deck-linux/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "lost-ark",
+        "title": "Lost Ark",
+        "publisher": "Smilegate RPG / Amazon Game Studios",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: Amazon Games appears to have enabled EAC for Linux in July 2025 (secondary report); Valve rates it Playable on Steam Deck and SteamOS (2026-12-02), which is the primary signal used here.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1599340&l=english",
+          "https://www.gamingonlinux.com/2025/07/lost-ark-from-amazon-games-appears-to-have-enabled-the-anti-cheat-for-linux-steamos/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "vrchat",
+        "title": "VRChat",
+        "publisher": "VRChat Inc.",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: EAC with Proton support (VRChat security update); Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-02).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=438100&l=english",
+          "https://hello.vrchat.com/blog/vrchat-security-update"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "smite-2",
+        "title": "SMITE 2",
+        "publisher": "Hi-Rez Studios / Titan Forge Games",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: announced with Steam Deck support; Valve rates it Playable on Steam Deck and SteamOS, Verified on Steam Machine (2026-12-02); the Steam page discloses Easy Anti-Cheat.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2437170&l=english",
+          "https://www.gamingonlinux.com/2024/01/smite-2-announced-with-steam-deck-support-from-titan-forge-and-hi-rez-studios/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "brawlhalla",
+        "title": "Brawlhalla",
+        "publisher": "Ubisoft / Blue Mammoth Games",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: EAC enabled for Proton; Valve rates it Verified on Steam Deck, Steam Machine and Steam Frame, Playable on SteamOS (2026-12-02).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=291550&l=english",
+          "https://www.gamingonlinux.com/2021/10/brawlhalla-to-get-easy-anti-cheat-dev-puts-up-beta-with-eac-working-on-linux-with-proton"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "for-honor",
+        "title": "FOR HONOR",
+        "publisher": "Ubisoft",
+        "anti_cheat": [
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Easy Anti-Cheat"
+        ],
+        "profile": "eac-linux-v2",
+        "profile_title": "Easy Anti-Cheat Linux v2",
+        "platform": {
+          "state": "not_satisfied",
+          "label": "Platform requirements NOT satisfied: TPM-1, MB-1, K-2, K-3, K-4",
+          "status": "fail",
+          "basis": "local",
+          "required": [
+            "TPM-1",
+            "MB-1",
+            "MB-2",
+            "SB-1",
+            "SB-2",
+            "SB-3",
+            "K-1",
+            "K-2",
+            "K-3",
+            "K-4",
+            "K-5",
+            "IO-1",
+            "K-6",
+            "PM-2"
+          ],
+          "failing": [
+            "TPM-1",
+            "MB-1",
+            "K-2",
+            "K-3",
+            "K-4"
+          ],
+          "missing": [
+            "MB-2",
+            "SB-2",
+            "SB-3",
+            "K-1"
+          ],
+          "undetermined": [
+            "K-6"
+          ],
+          "warnings": [],
+          "not_applicable": [
+            "PM-2"
+          ]
+        },
+        "attested": null,
+        "publisher_status": "pending_publisher_authorization",
+        "publisher_status_kind": "pending",
+        "publisher_status_label": "Pending publisher authorization: Linux not enabled by the publisher",
+        "blocker": "The publisher withdrew Linux support: EAC under Proton was enabled from 2023, then Ubisoft blocked SteamOS/Linux from 2026-09-10, saying it 'cannot meaningfully deploy protection on this platform' (statement quoted by GamingOnLinux). Valve now rates it Unsupported (UnsupportedAntiCheat_Other). EAC v2 is the protected Linux path Ubisoft could adopt; that decision is Ubisoft's.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=304390&l=english",
+          "https://gamingonlinux.com/2026/09/ubisofts-for-honor-will-block-steamos-linux-on-september-10"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "apex-legends",
+        "title": "Apex Legends",
+        "publisher": "Electronic Arts / Respawn",
+        "anti_cheat": [
+          "javelin"
+        ],
+        "anti_cheat_names": [
+          "Javelin"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "PC anti-cheat moved from Easy Anti-Cheat to EA Javelin Anticheat on 2026-09-29; the Steam page now discloses 'EA Javelin Anticheat' as kernel-level. Javelin has no Linux version. EA had already blocked Linux and Steam Deck in October 2024, saying it could not tell a genuine Steam Deck from a cheat claiming to be one. Valve: Unsupported (UnsupportedAntiCheat_Other).",
+        "sources": [
+          "https://www.ea.com/games/apex-legends/apex-legends/news/javelin-anticheat-announcement",
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1172470&l=english",
+          "https://www.pcgamer.com/games/battle-royale/apex-legends-ditches-steam-deck-support-ea-says-linux-is-a-path-for-a-variety-of-impactful-exploits-and-cheats/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "battlefield-6",
+        "title": "Battlefield 6",
+        "publisher": "Electronic Arts",
+        "anti_cheat": [
+          "javelin"
+        ],
+        "anti_cheat_names": [
+          "Javelin"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "EA Javelin Anticheat (kernel-level, Windows-only) with mandatory Windows Secure Boot and strict TPM 2.0 enforcement since 2026-08-28; EA lists 'Virtual Machines and Emulation' among the threats it blocks. No Linux path. Valve: Unsupported (SteamOSDoesNotSupport).",
+        "sources": [
+          "https://www.ea.com/games/battlefield/battlefield-6/news/secure-boot-information",
+          "https://www.ea.com/games/battlefield/battlefield-6/news/battlefield-6-anticheat-update-season-4",
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2807960&l=english"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "ea-sports-fc-26",
+        "title": "EA SPORTS FC 26",
+        "publisher": "Electronic Arts",
+        "anti_cheat": [
+          "javelin"
+        ],
+        "anti_cheat_names": [
+          "Javelin"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "The Steam page discloses 'EA Javelin Anticheat' as kernel-level anti-cheat; Javelin has no Linux version. Valve: Unsupported on SteamOS/Steam Deck (SteamOSDoesNotSupport).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=3405690&l=english",
+          "https://store.steampowered.com/app/3405690/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "rainbow-six-siege-x",
+        "title": "Tom Clancy's Rainbow Six Siege X",
+        "publisher": "Ubisoft",
+        "anti_cheat": [
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "BattlEye"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "pending_publisher_authorization",
+        "publisher_status_kind": "pending",
+        "publisher_status_label": "Pending publisher authorization: Linux not enabled by the publisher",
+        "blocker": "BattlEye's Proton runtime exists, but Ubisoft has not requested the per-title configuration: Valve rates it Unsupported with token UnsupportedAntiCheatConfiguration. Ubisoft is also rolling out the 'R6 ShieldGuard Secure Platform', built around Secure Boot, for top-ranked play (2026-01-30), so a protected Linux path would additionally need a Linux-aware attestation that Ubisoft accepts.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=359550&l=english",
+          "https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates/7czNpwEkWYwtxFclCtso1F/player-protection-in-year-11",
+          "https://partner.steamgames.com/doc/steamhardware/proton?l=english"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "destiny-2",
+        "title": "Destiny 2",
+        "publisher": "Bungie",
+        "anti_cheat": [
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "BattlEye"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "pending_publisher_authorization",
+        "publisher_status_kind": "pending",
+        "publisher_status_label": "Pending publisher authorization: Linux not enabled by the publisher",
+        "blocker": "Bungie does not support Steam Deck/Linux and has not enabled BattlEye's Proton runtime: Valve rates it Unsupported (UnsupportedAntiCheatConfiguration). The Steam page discloses BattlEye as kernel-level anti-cheat (the Windows driver).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1085660&l=english",
+          "https://help.bungie.net/hc/en-us/articles/360049024592-Destiny-2-Steam-Guide#steam-deck-and-destiny-2-0-3",
+          "https://www.gamingonlinux.com/2022/03/bungie-say-a-big-fat-no-to-proton-and-steam-deck-for-destiny-2/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "marathon",
+        "title": "Marathon",
+        "publisher": "Bungie",
+        "anti_cheat": [
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "BattlEye"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "pending_publisher_authorization",
+        "publisher_status_kind": "pending",
+        "publisher_status_label": "Pending publisher authorization: Linux not enabled by the publisher",
+        "blocker": "Shipped in 2026 without BattlEye's Proton configuration; Valve rates it Unsupported (UnsupportedAntiCheatConfiguration). Bungie has not answered press questions about Linux.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=3065800&l=english",
+          "https://www.gamingonlinux.com/2026/01/marathon-from-bungie-is-out-march-5th-likely-unplayable-on-steamos-linux"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "gta-online",
+        "title": "Grand Theft Auto V Enhanced (GTA Online)",
+        "publisher": "Rockstar Games",
+        "anti_cheat": [
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "BattlEye"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "pending_publisher_authorization",
+        "publisher_status_kind": "pending",
+        "publisher_status_label": "Pending publisher authorization: Linux not enabled by the publisher",
+        "blocker": "BattlEye was added to GTA Online in 2024 without the Proton configuration, so online play is unavailable on Linux/Steam Deck; Valve rates GTA V Enhanced Unsupported (UnsupportedAntiCheatConfiguration). Story mode is outside this matrix's scope (it is not anti-cheat protected).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=3240220&l=english",
+          "https://www.gamingonlinux.com/2024/09/grand-theft-auto-v-gets-battleye-anti-cheat-breaks-online-play-on-steam-deck-linux"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "escape-from-tarkov",
+        "title": "Escape from Tarkov",
+        "publisher": "Battlestate Games",
+        "anti_cheat": [
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "BattlEye"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "pending_publisher_authorization",
+        "publisher_status_kind": "pending",
+        "publisher_status_label": "Pending publisher authorization: Linux not enabled by the publisher",
+        "blocker": "Battlestate has not enabled BattlEye's Proton runtime; Valve rates the Steam release Unsupported (generic token SteamOSDoesNotSupport) and the Steam page discloses BattlEye as kernel-level anti-cheat. BattlEye has a per-title Linux path, so the remaining step is the publisher's.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=3932890&l=english",
+          "https://partner.steamgames.com/doc/steamhardware/proton?l=english"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "dune-awakening",
+        "title": "Dune: Awakening",
+        "publisher": "Funcom",
+        "anti_cheat": [
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "BattlEye"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: Funcom enabled BattlEye for Linux/SteamOS at launch (2025); Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-02).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1172710&l=english",
+          "https://www.gamingonlinux.com/2025/05/dune-awakening-will-have-battleye-enabled-for-linux-steamos-steam-deck/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "arma-reforger",
+        "title": "Arma Reforger",
+        "publisher": "Bohemia Interactive",
+        "anti_cheat": [
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "BattlEye"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: BattlEye enabled for Proton; Valve rates it Playable on Steam Deck and SteamOS (2026-12-02).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1874880&l=english"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "arma-3",
+        "title": "Arma 3",
+        "publisher": "Bohemia Interactive",
+        "anti_cheat": [
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "BattlEye"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: BattlEye enabled for Proton in December 2021; Valve rates it Playable on Steam Deck and SteamOS (2026-12-02).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=107410&l=english",
+          "https://www.gamingonlinux.com/2021/12/more-battleye-titles-for-proton-on-linux-including-dayz-arma-3-now-supported/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "war-thunder",
+        "title": "War Thunder",
+        "publisher": "Gaijin Entertainment",
+        "anti_cheat": [
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "BattlEye"
+        ],
+        "profile": "native-linux",
+        "profile_title": "Native Linux client (no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: native Linux client; Valve rates it Verified on Steam Deck, Steam Machine and Steam Frame, Playable on SteamOS (2026-12-02). The Steam page's kernel-level BattlEye disclosure describes the Windows client.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=236390&l=english",
+          "https://store.steampowered.com/app/236390/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "dayz",
+        "title": "DayZ",
+        "publisher": "Bohemia Interactive",
+        "anti_cheat": [
+          "battleye"
+        ],
+        "anti_cheat_names": [
+          "BattlEye"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "not_tested",
+        "publisher_status_kind": "untested",
+        "publisher_status_label": "Not tested",
+        "blocker": "Contradictory evidence: BattlEye was enabled for DayZ under Proton in December 2021 (secondary report), but Valve's current rating is Unsupported on Steam Deck, SteamOS and Steam Machine with the generic token SteamOSDoesNotSupport, which names no anti-cheat reason. TGOS makes no claim until an end-to-end test or a publisher statement resolves this.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=221100&l=english",
+          "https://www.gamingonlinux.com/2021/12/more-battleye-titles-for-proton-on-linux-including-dayz-arma-3-now-supported/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "call-of-duty-black-ops-7",
+        "title": "Call of Duty: Black Ops 7",
+        "publisher": "Activision",
+        "anti_cheat": [
+          "ricochet"
+        ],
+        "anti_cheat_names": [
+          "RICOCHET"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "RICOCHET is a Windows kernel driver, and since 2025 Activision gates PC play on TPM 2.0 + Secure Boot verified by remote attestation through Microsoft Azure Attestation, using Windows-only AIK enrollment (enrollaik.exe). Supported OS: Windows 10 22H2+/11 only. Non-compliant PCs are restricted to separate pools. No Linux statement from Activision. Valve: the Call of Duty app is Unsupported (UnsupportedAntiCheat_Other).",
+        "sources": [
+          "https://support.activision.com/articles/trusted-platform-module-and-secure-boot",
+          "https://www.callofduty.com/blog/2026/06/call-of-duty-black-ops-7-warzone-ricochet-anti-cheat-season-04",
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1938090&l=english"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "call-of-duty-modern-warfare-4",
+        "title": "Call of Duty: Modern Warfare 4",
+        "publisher": "Activision",
+        "anti_cheat": [
+          "ricochet"
+        ],
+        "anti_cheat_names": [
+          "RICOCHET"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "No online mode at all without TPM 2.0 + Secure Boot verified through Windows-based remote attestation (Microsoft Azure Attestation); RICOCHET Windows kernel driver; Activision reserves 'other security measures'. Windows 10/11 only. Valve: Call of Duty app Unsupported (UnsupportedAntiCheat_Other).",
+        "sources": [
+          "https://support.activision.com/articles/trusted-platform-module-and-secure-boot",
+          "https://www.callofduty.com/blog/2026/09/call-of-duty-modern-warfare-4-pc-trailer-tech-specs-features",
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1938090&l=english"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "call-of-duty-warzone",
+        "title": "Call of Duty: Warzone",
+        "publisher": "Activision",
+        "anti_cheat": [
+          "ricochet"
+        ],
+        "anti_cheat_names": [
+          "RICOCHET"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "TPM 2.0 + Secure Boot required for Warzone since 2025-12-04, verified through Microsoft Azure Attestation (Windows client components); RICOCHET Windows kernel driver. No Linux path or statement. Valve: Call of Duty app Unsupported (UnsupportedAntiCheat_Other).",
+        "sources": [
+          "https://support.activision.com/articles/trusted-platform-module-and-secure-boot",
+          "https://callofduty.com/blog/2025/12/call-of-duty-ricochet-anti-cheat-update-season-01",
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1938090&l=english"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "valorant",
+        "title": "VALORANT",
+        "publisher": "Riot Games",
+        "anti_cheat": [
+          "vanguard"
+        ],
+        "anti_cheat_names": [
+          "Riot Vanguard"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "Riot Vanguard is a Windows kernel driver loaded at boot; VALORANT requires TPM 2.0 + Secure Boot on Windows 11 and, from 2026-12-11, for Ascendant+ players on any Windows. Riot said in 2024 that Linux 'does not currently afford us sufficient ability to attest boot state or kernel modules'. Not on Steam.",
+        "sources": [
+          "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-11/",
+          "https://www.leagueoflegends.com/en-us/news/dev/dev-vanguard-x-lol/",
+          "https://support.riotgames.com/en-us/riot/performance/vanguard-security-requirements"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "league-of-legends",
+        "title": "League of Legends",
+        "publisher": "Riot Games",
+        "anti_cheat": [
+          "vanguard"
+        ],
+        "anti_cheat_names": [
+          "Riot Vanguard"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "Vanguard (Windows kernel driver) has been mandatory since 2024; Riot explicitly declined Linux, naming missing boot-state and kernel-module attestation as the reason (2024). Riot's 2026 'Vanguard On-Demand' mode additionally needs Windows 11 25H2's Runtime Driver Attestation Report, VBS and HVCI. Not on Steam.",
+        "sources": [
+          "https://www.leagueoflegends.com/en-us/news/dev/dev-vanguard-x-lol/",
+          "https://www.riotgames.com/en/news/vanguard-on-demand"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "counter-strike-2-faceit",
+        "title": "Counter-Strike 2 on FACEIT",
+        "publisher": "FACEIT (ESL FACEIT Group)",
+        "anti_cheat": [
+          "faceit"
+        ],
+        "anti_cheat_names": [
+          "FACEIT"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "FACEIT Anti-Cheat is available only for Windows 10 and 11 (boot-time kernel driver); TPM 2.0 attestation has been mandatory since 2025-11-25, with IOMMU + VBS enforced in waves (all players above 3,000 Elo). No Linux client by design.",
+        "sources": [
+          "https://support.faceit.com/hc/en-us/articles/9394666828188-What-is-FACEIT-Anti-cheat-and-how-does-it-work",
+          "https://support.faceit.com/hc/en-us/articles/22851956652956-Known-issues-with-Anti-Cheat-Requirements",
+          "https://support.faceit.com/hc/en-us/articles/23117181142556"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "counter-strike-2",
+        "title": "Counter-Strike 2 (Valve matchmaking)",
+        "publisher": "Valve",
+        "anti_cheat": [
+          "vac"
+        ],
+        "anti_cheat_names": [
+          "Valve Anti-Cheat"
+        ],
+        "profile": "native-linux",
+        "profile_title": "Native Linux client (no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: native Linux client with Valve Anti-Cheat (VAC, no platform requirements); Valve rates it Playable on Steam Deck and SteamOS (2026-12-02). Third-party platforms (FACEIT, ESEA) are separate entries.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=730&l=english",
+          "https://store.steampowered.com/app/730/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "dota-2",
+        "title": "Dota 2",
+        "publisher": "Valve",
+        "anti_cheat": [
+          "vac"
+        ],
+        "anti_cheat_names": [
+          "Valve Anti-Cheat"
+        ],
+        "profile": "native-linux",
+        "profile_title": "Native Linux client (no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: native Linux client with VAC; Valve rates it Playable on Steam Deck and SteamOS (2026-12-02).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=570&l=english"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "pubg-battlegrounds",
+        "title": "PUBG: BATTLEGROUNDS",
+        "publisher": "Krafton",
+        "anti_cheat": [
+          "kss"
+        ],
+        "anti_cheat_names": [
+          "kss"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "The Steam page discloses kernel-level 'KSS (Krafton Security Services)'; no Linux version exists. Valve: Unsupported (UnsupportedAntiCheat_Other).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=578080&l=english",
+          "https://store.steampowered.com/app/578080/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "delta-force",
+        "title": "Delta Force",
+        "publisher": "Team Jade / TiMi Studio Group",
+        "anti_cheat": [
+          "ace"
+        ],
+        "anti_cheat_names": [
+          "Anti-Cheat Expert"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "Kernel-level 'Anti-Cheat Expert (ACE)' (Steam disclosure) plus in-game prompts to enable Windows Secure Boot and TPM 2.0 (2025-12-23 notice). No Linux path. Valve: Unsupported (SteamOSDoesNotSupport).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2507950&l=english",
+          "https://deltaforce.garena.com/en/news/announcement/CNDZCB"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "maplestory",
+        "title": "MapleStory",
+        "publisher": "Nexon",
+        "anti_cheat": [
+          "nexon-game-security"
+        ],
+        "anti_cheat_names": [
+          "nexon-game-security"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "Kernel-level 'NGS (Nexon Game Security)' per the Steam disclosure; Nexon publishes no Linux or Proton path for NGS. Valve: Unsupported (SteamOSDoesNotSupport).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=216150&l=english",
+          "https://store.steampowered.com/app/216150/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "roblox",
+        "title": "Roblox",
+        "publisher": "Roblox Corporation",
+        "anti_cheat": [
+          "hyperion"
+        ],
+        "anti_cheat_names": [
+          "Hyperion (Byfron)"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "blocked_proprietary_os_dependency",
+        "publisher_status_kind": "blocked",
+        "publisher_status_label": "Blocked: depends on a proprietary OS component",
+        "blocker": "The Hyperion (Byfron) client introduced in 2023 refuses to run under Wine, and Roblox staff said Linux players are too few to justify the cheating risk; no Linux client exists. Not on Steam.",
+        "sources": [
+          "https://devforum.roblox.com/t/the-new-roblox-64-bit-byfron-client-forbids-wine-users-from-using-it-most-likely-unintentional/2305528",
+          "https://gamingonlinux.com/2024/02/we-can-probably-say-a-final-goodbye-to-roblox-on-linux-with-wine-soon"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "helldivers-2",
+        "title": "HELLDIVERS 2",
+        "publisher": "Arrowhead Game Studios / PlayStation Publishing",
+        "anti_cheat": [
+          "gameguard"
+        ],
+        "anti_cheat_names": [
+          "nProtect GameGuard"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: Valve rates it Playable on Steam Deck and SteamOS, Verified on Steam Machine (2026-12-02), i.e. nProtect GameGuard runs under Proton for this title. Anti-cheat identity from a community tracker (the Steam page is age-gated and was not read).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=553850&l=english",
+          "https://areweanticheatyet.com/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "soulworker",
+        "title": "SoulWorker",
+        "publisher": "VALOFE / G.O.P",
+        "anti_cheat": [
+          "gameguard"
+        ],
+        "anti_cheat_names": [
+          "nProtect GameGuard"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: the Steam page discloses nProtect GameGuard (kernel-level on Windows) and Valve rates the title Playable on Steam Deck and SteamOS (2026-12-02).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1377580&l=english",
+          "https://store.steampowered.com/app/1377580/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "eternal-return",
+        "title": "Eternal Return",
+        "publisher": "Nimble Neuron",
+        "anti_cheat": [
+          "xigncode"
+        ],
+        "anti_cheat_names": [
+          "XIGNCODE3"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: Valve rates it Playable on Steam Deck and SteamOS (2026-12-02). XIGNCODE3 identity from a community tracker (no anti-cheat disclosure on the Steam page).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1049590&l=english",
+          "https://areweanticheatyet.com/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "black-desert",
+        "title": "Black Desert",
+        "publisher": "Pearl Abyss",
+        "anti_cheat": [
+          "xigncode"
+        ],
+        "anti_cheat_names": [
+          "XIGNCODE3"
+        ],
+        "profile": null,
+        "profile_title": "",
+        "platform": {
+          "state": "no_profile",
+          "label": "No Linux platform requirement profile (no Linux anti-cheat path is known)",
+          "status": "n/a",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "not_tested",
+        "publisher_status_kind": "untested",
+        "publisher_status_label": "Not tested",
+        "blocker": "Contradictory evidence: a community tracker lists XIGNCODE3 and reports the game 'running' under Proton, while Valve rates it Unsupported (generic SteamOSDoesNotSupport, no anti-cheat token) and the Steam page has no anti-cheat disclosure. No publisher statement found; TGOS makes no claim.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=582660&l=english",
+          "https://areweanticheatyet.com/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "marvel-rivals",
+        "title": "Marvel Rivals",
+        "publisher": "NetEase Games",
+        "anti_cheat": [
+          "netease-game-security"
+        ],
+        "anti_cheat_names": [
+          "netease-game-security"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: Valve rates it Playable on Steam Deck and SteamOS (2026-12-02); the Steam page discloses 'NetEase Game Security' (not labelled kernel-level).",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2767030&l=english",
+          "https://store.steampowered.com/app/2767030/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      },
+      {
+        "id": "the-finals",
+        "title": "THE FINALS",
+        "publisher": "Embark Studios",
+        "anti_cheat": [
+          "denuvo-anti-cheat",
+          "easy-anti-cheat"
+        ],
+        "anti_cheat_names": [
+          "Denuvo Anti-Cheat",
+          "Easy Anti-Cheat"
+        ],
+        "profile": "proton-runtime",
+        "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
+        "platform": {
+          "state": "satisfied",
+          "label": "Platform requirements satisfied (locally verified)",
+          "status": "pass",
+          "basis": "local",
+          "required": [],
+          "failing": [],
+          "missing": [],
+          "undetermined": [],
+          "warnings": [],
+          "not_applicable": []
+        },
+        "attested": null,
+        "publisher_status": "platform_requirements_satisfied",
+        "publisher_status_kind": "platform",
+        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
+        "blocker": "Not run end-to-end by TGOS. Linux path: Valve rates it Playable on Steam Deck and SteamOS (2026-12-02) although the Steam page discloses Denuvo as kernel-level anti-cheat (the Windows component); EAC per a community tracker.",
+        "sources": [
+          "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2073850&l=english",
+          "https://store.steampowered.com/app/2073850/"
+        ],
+        "last_reviewed": "2026-12-02",
+        "virtual_platform": true
+      }
+    ],
+    "problems": []
+  },
+  "actions": [
+    {
+      "id": "refresh",
+      "label": "Reload file",
+      "enabled": true,
+      "reason": "Re-read /var/tmp/tgos-suite/out/dashboard-status.json.",
+      "command": []
+    },
+    {
+      "id": "attest",
+      "label": "Run attestation",
+      "enabled": false,
+      "reason": "Showing a status file, not this machine: privileged actions are disabled (start the dashboard without --status-file or --testing-env-run-dir).",
+      "command": []
+    },
+    {
+      "id": "mode_protected",
+      "label": "Restart into Protected Gaming Mode",
+      "enabled": false,
+      "reason": "Showing a status file, not this machine: privileged actions are disabled (start the dashboard without --status-file or --testing-env-run-dir).",
+      "command": []
+    },
+    {
+      "id": "mode_general",
+      "label": "Restart into General (developer) mode",
+      "enabled": false,
+      "reason": "Showing a status file, not this machine: privileged actions are disabled (start the dashboard without --status-file or --testing-env-run-dir).",
+      "command": []
+    }
+  ],
+  "notices": [],
+  "legend": {
+    "basis": [
+      {
+        "kind": "measured",
+        "label": "MEASURED",
+        "text": "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."
+      },
+      {
+        "kind": "runtime",
+        "label": "RUNTIME",
+        "text": "Reported by the running kernel (sysfs/procfs). Only as trustworthy as the measured boot that established kernel integrity; never sufficient alone for an 'at boot' requirement."
+      },
+      {
+        "kind": "tpm",
+        "label": "TPM",
+        "text": "Derived from TPM credentials: EK certificate chain, AK credential activation and the quote signature. Only remote attestation produces this basis."
+      },
+      {
+        "kind": "mixed",
+        "label": "MEASURED + RUNTIME",
+        "text": "Combines a measured boot fact with a value reported by the running kernel."
+      },
+      {
+        "kind": "attester",
+        "label": "ATTESTER-REPORTED",
+        "text": "Sent by the attesting machine's own software (the TGOS agent), NOT bound to the TPM quote. A verifier uses such a value only to add a failure: it can never make a check pass, and a dishonest attester can hide a problem here."
+      },
+      {
+        "kind": "mixed-attester",
+        "label": "MEASURED + ATTESTER-REPORTED",
+        "text": "A pass rests on a measured, TPM-bound boot parameter (what the boot requested). The running state it requested is only attester-reported: not bound to the TPM quote, and able only to add failures, never to make the check pass."
+      }
+    ],
+    "provenance": [
+      {
+        "kind": "local",
+        "label": "LOCAL",
+        "title": "Local verification",
+        "text": "Evaluated on this machine by the TGOS policy engine running as root: the firmware event log is replayed against this machine's own TPM PCRs and the running kernel is inspected. Nothing is signed by the TPM and no third party checked it; TPM genuineness is not established locally."
+      },
+      {
+        "kind": "verifier",
+        "label": "VERIFIER",
+        "title": "Attested by verifier",
+        "text": "Evaluated by a remote verifier from a TPM-signed quote over a fresh nonce, the event log and the EK certificate chain. The verifier signs its result (Ed25519); the dashboard re-checks that signature before showing anything."
+      }
+    ],
+    "gating": {
+      "label": "COUNTS IN VERDICT",
+      "checks": [
+        "TPM-1",
+        "MB-1",
+        "MB-2",
+        "SB-1",
+        "SB-2",
+        "SB-3",
+        "K-1",
+        "K-2",
+        "K-3",
+        "K-4",
+        "K-5",
+        "IO-1",
+        "K-6",
+        "PM-2"
+      ],
+      "text": "Counts in the 'EAC Linux v2 platform requirements' verdict (D-009): Epic's published list, plus the measured kernel command-line integrity (K-6) and, on TGOS Protected Gaming Mode boots, the runtime enforcement (PM-2). A FAIL, UNKNOWN or missing result in any of them means NOT MET."
+    }
+  }
+}

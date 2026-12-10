@@ -1,0 +1,171 @@
+{
+  "id": "N-07",
+  "title": "Rogue MOK: a self-made certificate enrolled in MokList",
+  "category": "negative",
+  "requirement": "EAC v2 req. 1/3 (well-known keys) - SB-3",
+  "phase": "rogue-mok",
+  "precondition": {
+    "boot_mode": "protected",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on",
+    "uefi_variable_store": "rogue-mok"
+  },
+  "action": "With the VM stopped, virt-fw-vars --add-mok adds a self-made CA certificate to MokList in a copy of vars-sb; boot the protected entry; tgos status + tgos attest; also try loading a module signed by that key",
+  "expected": "local and remote not_met; SB-3 fails and names the self-made certificate (whatever the kernel does with the key)",
+  "outcome": "PASS",
+  "observed": {
+    "local": {
+      "verdict": "not_met",
+      "failing_eac_v2": [
+        "SB-3"
+      ],
+      "failing_all": [
+        "SB-3"
+      ],
+      "warnings": [
+        "TPM-1",
+        "VIRT-1"
+      ],
+      "statuses": {
+        "TPM-1": "warn",
+        "MB-1": "pass",
+        "MB-2": "pass",
+        "SB-1": "pass",
+        "SB-2": "pass",
+        "SB-3": "fail",
+        "SB-4": "pass",
+        "K-1": "pass",
+        "K-2": "pass",
+        "K-3": "pass",
+        "K-4": "pass",
+        "K-5": "pass",
+        "IO-1": "pass",
+        "IO-2": "pass",
+        "K-6": "pass",
+        "K-7": "pass",
+        "K-8": "pass",
+        "K-9": "pass",
+        "CPU-1": "pass",
+        "PM-1": "pass",
+        "PM-2": "pass",
+        "VIRT-1": "warn"
+      },
+      "details": {
+        "TPM-1": "/dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
+        "SB-3": "3 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel); O=TGOS lab negative tests,CN=TGOS suite rogue MOK (self-made test CA\\, NOT well-known)",
+        "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
+      }
+    },
+    "remote": {
+      "verdict": "not_met",
+      "failing_eac_v2": [
+        "SB-3"
+      ],
+      "failing_all": [
+        "SB-3"
+      ],
+      "warnings": [
+        "TPM-1",
+        "VIRT-1"
+      ],
+      "statuses": {
+        "TPM-1": "warn",
+        "MB-1": "pass",
+        "MB-2": "pass",
+        "SB-1": "pass",
+        "SB-2": "pass",
+        "SB-3": "fail",
+        "SB-4": "pass",
+        "K-1": "pass",
+        "K-2": "pass",
+        "K-3": "pass",
+        "K-4": "pass",
+        "K-5": "pass",
+        "IO-1": "pass",
+        "IO-2": "pass",
+        "K-6": "pass",
+        "K-7": "unknown",
+        "K-8": "pass",
+        "K-9": "unknown",
+        "CPU-1": "unknown",
+        "PM-1": "pass",
+        "PM-2": "pass",
+        "VIRT-1": "warn",
+        "MB-3": "unknown"
+      },
+      "details": {
+        "TPM-1": "EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm",
+        "SB-3": "3 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel); O=TGOS lab negative tests,CN=TGOS suite rogue MOK (self-made test CA\\, NOT well-known)",
+        "K-7": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
+        "K-9": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).",
+        "CPU-1": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported",
+        "VIRT-1": "VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (attester-reported virtualization: 'kvm'). Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+        "MB-3": "Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch)."
+      },
+      "hardware_trust": "virtual",
+      "quote_ok": true,
+      "quote_problems": [],
+      "boot_mode": "protected",
+      "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+      "session_id": "401640ab1457de7383ccab34f3eba6e2",
+      "signature": {
+        "signature_valid_with_embedded_key": true,
+        "verifier_key_pinned": true
+      }
+    },
+    "rogue_key_effect": {
+      "module_signed_by_rogue_mok": {
+        "outcome": "allowed",
+        "errno": "",
+        "detail": "kernel ACCEPTED the module (removed again)"
+      },
+      "machine_keyring": [
+        "320576405 ---lswrv      0     0  keyring: .machine",
+        "4694910 ---lswrv      0     0   \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
+        "578707982 ---lswrv      0     0   \\_ asymmetric: TGOS lab negative tests: TGOS suite rogue MOK (self-made test CA, NOT well-known): 2c39c1496e1962fa4fea45bbb792eeb08693122c",
+        "873836388 ---lswrv      0     0   \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
+      ],
+      "platform_keyring_has_rogue": false,
+      "lockdown": "none [integrity] confidentiality",
+      "sig_enforce": "Y"
+    }
+  },
+  "caught_by": [
+    "SB-3 (fail)",
+    "(impact: kernel ACCEPTED a module signed by the rogue MOK; only SB-3 rejects this boot)"
+  ],
+  "evidence": [
+    "evidence/M6/tgos-dev-0.1.7/phases/rogue-mok/precondition.txt",
+    "evidence/M6/tgos-dev-0.1.7/phases/rogue-mok/serial-console.txt",
+    "evidence/M6/tgos-dev-0.1.7/phases/rogue-mok/eventlog.bin",
+    "evidence/M6/tgos-dev-0.1.7/phases/rogue-mok/measured-boot.json",
+    "evidence/M6/tgos-dev-0.1.7/N-07/local-status.json",
+    "evidence/M6/tgos-dev-0.1.7/N-07/remote-attestation.json",
+    "evidence/M6/tgos-dev-0.1.7/N-07/enforcement-probe.json"
+  ],
+  "notes": [
+    "IMPACT: with the rogue MOK enrolled, a module signed by the user's own key LOADS in the protected boot despite lockdown=integrity and module.sig_enforce=1 (observed: the self-made CA certificate sits in the kernel's .machine keyring, which is trusted for module signatures). Runtime enforcement cannot see this; only SB-3 (all MOKs well-known, bound to PCR 14) rejects it."
+  ],
+  "started": "2026-12-10T09:53:45",
+  "duration_s": 2.5,
+  "precondition_observed": {
+    "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "6",
+    "iommu_types": "DMAx6,",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "1",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;CN=TGOS suite rogue MOK (self-made test CA, NOT well-known), O=TGOS lab negative tests;",
+    "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 28.5,
+    "transition": "power cycle (VM configuration {'sb': 'on', 'tpm': 'on', 'iommu': 'off', 'vars': ''} -> {'sb': 'on', 'tpm': 'on', 'iommu': 'on', 'vars': 'rogue-mok'})",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1"
+  }
+}

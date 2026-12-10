@@ -1,0 +1,42 @@
+# vm-snapshot.sh tgos-dev revert m6-protected-0.1.7
+[lab 09:54:48] reverted tgos-dev to m6-protected-0.1.7
+# snapshot list:
+Snapshot list:
+ID      TAG               VM_SIZE                DATE        VM_CLOCK     ICOUNT
+1       m5-protected-0.1.0      0 B 2026-12-03 17:56:00  0000:00:00.000          0
+2       m6-protected-0.1.1      0 B 2026-12-03 22:27:55  0000:00:00.000          0
+3       m6-protected-0.1.2      0 B 2026-12-08 02:21:02  0000:00:00.000          0
+4       m6-protected-0.1.3      0 B 2026-12-08 03:43:19  0000:00:00.000          0
+5       m6-protected-0.1.4      0 B 2026-12-08 07:42:10  0000:00:00.000          0
+6       m6-protected-0.1.5      0 B 2026-12-08 11:16:44  0000:00:00.000          0
+7       m6-protected-0.1.6      0 B 2026-12-09 22:36:15  0000:00:00.000          0
+8       m6-protected-0.1.7      0 B 2026-12-10 09:30:39  0000:00:00.000          0
+firmware/TPM state captured for:
+  m5-protected-0.1.0
+  m6-protected-0.1.1
+  m6-protected-0.1.2
+  m6-protected-0.1.3
+  m6-protected-0.1.4
+  m6-protected-0.1.5
+  m6-protected-0.1.6
+  m6-protected-0.1.7
+# vm-start: [lab 09:54:48] started tgos-dev (pid 362218; 4096 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2227)
+[lab 09:55:31] ssh is up after ~18s
+system state: running
+# default mode expected: protected, observed: protected, ok=True
+
+kernel=7.3.5-ogc3.1.fc45.x86_64
+cmdline=BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+sb_state=SecureBoot enabled 
+secureboot_efivar=1
+setupmode_efivar=0
+tpm_dev=yes
+dmar_table=yes
+iommu_groups=6
+iommu_types=DMAx6,
+lockdown=none [integrity] confidentiality
+kexec_load_disabled=1
+boot_id=3cbc8c5f-9dbc-4600-8982-423049c775eb
+mok_enrolled=C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;
+dmesg_security=Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters "boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;
+virt=kvm

@@ -1,0 +1,69 @@
+{
+  "scenario": "foreign-ak",
+  "steps": [
+    {
+      "step": "foreign AK: create session",
+      "http_status": 200,
+      "response": {
+        "session_id": "8240221dc585a8debc7d17be2c32c6f1",
+        "expires_in": 120,
+        "challenge": null,
+        "ek_certificate": {
+          "ok": true,
+          "trust": "virtual",
+          "manufacturer": "IBM (swtpm)",
+          "model": "swtpm",
+          "problems": [],
+          "warnings": [
+            "software/virtual TPM: proves the attestation path only, not physical platform trust"
+          ]
+        }
+      }
+    },
+    {
+      "step": "foreign AK: load the other TPM's AK private blob under this TPM's EK",
+      "http_status": null,
+      "rc": 1,
+      "stderr": "WARNING:esys:src/tss2-esys/api/Esys_Load.c:314:Esys_Load_Finish() Received TPM Error \nERROR:esys:src/tss2-esys/api/Esys_Load.c:110:Esys_Load() Esys Finish ErrorCode (0x000001df) \nERROR: Esys_Load(0x1DF) - tpm:parameter(1):integrity check failed\nERROR: Unable to run tpm2_load"
+    },
+    {
+      "step": "foreign AK: ActivateCredential with this TPM's own AK instead",
+      "http_status": null,
+      "rc": 1,
+      "stderr": "WARNING:esys:src/tss2-esys/api/Esys_ActivateCredential.c:309:Esys_ActivateCredential_Finish() Received TPM Error \nERROR:esys:src/tss2-esys/api/Esys_ActivateCredential.c:104:Esys_ActivateCredential() Esys Finish ErrorCode (0x000001df) \nERROR: Esys_ActivateCredential(0x1DF) - tpm:parameter(1):integrity check failed\nERROR: Unable to run tpm2_activatecredential"
+    },
+    {
+      "step": "foreign AK: submit a local-AK quote (guessed nonce) declaring the session's foreign AK",
+      "http_status": 400,
+      "response": {
+        "error": "the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): quote signature does not verify with the attestation key (session left open)"
+      }
+    },
+    {
+      "step": "foreign AK, second session: create session",
+      "http_status": 200,
+      "response": {
+        "session_id": "18a543e5d4af8b25f6c22f1ef54e8668",
+        "expires_in": 120,
+        "challenge": null,
+        "ek_certificate": {
+          "ok": true,
+          "trust": "virtual",
+          "manufacturer": "IBM (swtpm)",
+          "model": "swtpm",
+          "problems": [],
+          "warnings": [
+            "software/virtual TPM: proves the attestation path only, not physical platform trust"
+          ]
+        }
+      }
+    },
+    {
+      "step": "foreign AK: submit a local-AK quote (guessed nonce) declaring the local AK",
+      "http_status": 400,
+      "response": {
+        "error": "evidence keys differ from the keys bound at session creation (session left open)"
+      }
+    }
+  ]
+}

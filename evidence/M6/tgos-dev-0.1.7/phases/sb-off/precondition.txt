@@ -1,0 +1,75 @@
+# phase sb-off: Protected entry, Secure Boot disabled (blank variable store)
+# declared: {"boot_mode": "protected", "secure_boot": "off", "vtpm": "on", "viommu": "on"}
+# boot selection: {"mechanism": "tgos mode protected (one-shot selection)", "output": "next boot: default entry = TGOS (Bazzite-based) (ostree:0) (Protected Gaming Mode)", "reboot_cmd": "tgos mode protected --reboot"}
+# target boot state after selection:
+{
+  "current_mode": "protected",
+  "kernel_cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+  "next_boot": {
+    "mode": "protected",
+    "entry": "default",
+    "note": ""
+  },
+  "next_entry": null,
+  "default_entry": {
+    "file": "ostree-2.conf",
+    "title": "TGOS (Bazzite-based) (ostree:0)",
+    "version": "2",
+    "ostree_index": 0,
+    "tgos_mode": "protected",
+    "options": "root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+    "tgos_deployment": true,
+    "general_id": "tgos-general-0",
+    "no_general_entry_reason": null
+  },
+  "general_entries": [
+    {
+      "id": "tgos-general-0",
+      "title": "TGOS (Bazzite-based) (ostree:0) - General (developer) mode"
+    },
+    {
+      "id": "tgos-general-1",
+      "title": "TGOS (Bazzite-based) (ostree:0) [tgos-suite: minus-intel-iommu-on] - General (developer) mode"
+    },
+    {
+      "id": "tgos-general-2",
+      "title": "TGOS (Bazzite-based) (ostree:1) - General (developer) mode"
+    }
+  ],
+  "general_entries_up_to_date": false,
+  "root_only": false,
+  "grubenv": "/boot/grub2/grubenv",
+  "switch": {
+    "polkit_action": "org.tgos.mode.switch",
+    "general": "pkexec /usr/libexec/tgos/tgos-mode general [--reboot]",
+    "protected": "pkexec /usr/libexec/tgos/tgos-mode protected [--reboot]"
+  },
+  "errors": []
+}
+# cleanup: removed '/boot/loader/entries/ostree-2-tgos-suite-minus-intel-iommu-on.conf'
+boot_success=1
+# uefi vars: nothing to restore
+# transition: power cycle (VM configuration {'sb': 'on', 'tpm': 'on', 'iommu': 'on', 'vars': ''} -> {'sb': 'off', 'tpm': 'on', 'iommu': 'on', 'vars': ''})
+# vm-stop: [lab 09:51:39] tgos-dev stopped
+# vm-start: [lab 09:51:39] started tgos-dev (pid 361238; 4096 MiB; sb=off tpm=on iommu=on; ssh 127.0.0.1:2227)
+[lab 09:52:11] ssh is up after ~12s
+system state: degraded
+# boot_id before: c5793d10-1c87-4932-a625-0b3903be15bb
+
+kernel=7.3.5-ogc3.1.fc45.x86_64
+cmdline=BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+sb_state=SecureBoot disabled Platform is in Setup Mode 
+secureboot_efivar=0
+setupmode_efivar=1
+tpm_dev=yes
+dmar_table=yes
+iommu_groups=6
+iommu_types=DMAx6,
+lockdown=none [integrity] confidentiality
+kexec_load_disabled=1
+boot_id=d05263dc-7a7e-49a7-8d1f-8f5d5c01fd8e
+mok_enrolled=C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;
+dmesg_security=Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters "boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;
+virt=kvm
+
+# precondition problems: none
