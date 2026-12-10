@@ -13,7 +13,7 @@ without explicit permission).
 | Intel desktop, PTT (On-Die CA) | Core Ultra 200S / Z890 | ODCA chain stored in TPM NV; Intel VT-d |
 | AMD desktop, fTPM | Ryzen 9000 / X870 | AMD fTPM roots (Microsoft TrustedTpm), AMD-Vi, `amd_iommu=force_isolation`; with integrated graphics also the GPU's IOMMU group |
 | Discrete TPM | Infineon SLB or Nuvoton NPCT module | dTPM bus-interposer class threat (threat model), NV-stored EK cert |
-| NVIDIA dGPU | RTX 40/50 series, with the NVIDIA-open image (`tgos-nvidia`). It has no ISO: install the desktop image, then run `ujust tgos-updates nvidia` and restart; it changes to the signed NVIDIA image on GitHub (not Bazzite's `ujust toggle-nvk`; [install-and-recovery.md §6](install-and-recovery.md#6-updates)). This change is not shown yet; the packages on GitHub have been public since 2026-12-10 (step 2) | Universal-Blue-signed NVIDIA modules under protected mode |
+| NVIDIA dGPU | RTX 40/50 series, with the NVIDIA-open image (`tgos-nvidia`). It has no ISO: install the desktop image, then run `ujust tgos-updates nvidia` and restart; it changes to the signed NVIDIA image on GitHub (not Bazzite's `ujust toggle-nvk`; [install-and-recovery.md §6](install-and-recovery.md#6-updates)). This change has been shown only in a lab VM, without an NVIDIA card (step 2) | Universal-Blue-signed NVIDIA modules under protected mode |
 | Handheld (optional) | AMD handheld (non-Steam Deck) | IOMMU exemption. Handhelds are not a target yet (D-006); remote attestation never grants the exemption |
 
 ## Procedure per machine
@@ -22,22 +22,31 @@ without explicit permission).
 1. **Firmware.** Load defaults; enable TPM 2.0, VT-d/AMD-Vi (and "Kernel DMA protection"/pre-boot DMA protection if
    offered); Secure Boot **enabled with the standard (Microsoft) keys**; record firmware version and Secure Boot db/dbx
    update state.
-2. **Install** TGOS 0.1.6 or later from the ISO ([install-and-recovery.md §2](install-and-recovery.md#2-install-from-the-iso)).
+2. **Install** TGOS 0.1.7 from its ISO ([install-and-recovery.md §2](install-and-recovery.md#2-install-from-the-iso)), or 0.1.6
+   from the stick below: an installed 0.1.6 follows `stable` and so gets 0.1.7 with its daily update (shown in a lab VM,
+   below). The installer of 0.1.7 is built the same way as that of 0.1.6 ([0.1.7](../evidence/M4/0.1.7/iso/artifacts.txt),
+   [0.1.6](../evidence/M4/0.1.6/iso/artifacts.txt)), but it has not been installed by hand or written to a stick yet.
    On Windows, `tools\write-usb.ps1` writes the ISO to a USB stick and reads it back. The first real stick was made with it,
    from the 0.1.6 installer: read back, it was identical to the ISO, bit by bit ([evidence](../evidence/physical/usb-stick-0.1.6.txt)).
-   No PC has been started from it yet.
+   It still holds 0.1.6, and no PC has been started from it yet.
    Since 0.1.6 an installed TGOS looks at `ghcr.io/mattgrass2001-bit/tgos:stable` once a day and takes a new version only
    with a signature of one of the project's two update keys. These keys are for update images only: they are not in the boot
-   chain, which is unchanged. The packages on GitHub have been public since 2026-12-10, and `stable` is 0.1.6 for the
-   desktop and the NVIDIA image ([record](../evidence/M4/0.1.6/github-publish.txt), last section); DEVELOPMENT.md section 5a
-   says where the publication stands. A real update from GitHub's registry has been shown in a lab VM, with commands given
-   over ssh: 0.1.5 to 0.1.6. After it, the virtual PC accepted the signature from GitHub with the project's keys, and a
-   signature that matches no key of the PC was refused; all 30 checks passed ([VIRTUAL](../evidence/M5/0.1.6/github-update.txt)).
-   **Not shown yet: a new version that an installed PC finds by itself with its daily update** (that needs a version newer
-   than 0.1.6). To test one version from start to end, run
-   `ujust tgos-updates hold` after the first login and record `sudo bootc status`; `ujust tgos-updates` ends the hold.
-   `hold` and `nvidia` load from GitHub's registry too. In that lab VM `hold` worked, run as root over ssh;
-   `nvidia` is not shown with GitHub yet.
+   chain, which is unchanged. The packages on GitHub have been public since 2026-12-10, and since 11:23 CST that day `stable`
+   is 0.1.7 for the desktop and the NVIDIA image ([record](../evidence/M4/0.1.7/github-publish.txt), last section);
+   DEVELOPMENT.md section 5a says where the publication stands. A real update from GitHub's registry has been shown in a lab
+   VM, with commands given over ssh: 0.1.5 to 0.1.6. After it, the virtual PC accepted the signature from GitHub with the
+   project's keys, and a signature that matches no key of the PC was refused; all 30 checks passed
+   ([VIRTUAL](../evidence/M5/0.1.6/github-update.txt)). Then a 0.1.6 installed from its unattended lab ISO found 0.1.7 by
+   itself, with no switch and no helper: its daily update service loaded 0.1.7 from GitHub under the signature rule. After the
+   restart 0.1.7 ran and followed `stable`, and `tgos status` said met on a virtual TPM; all 33 checks passed
+   ([VIRTUAL](../evidence/M5/0.1.7/github-update.txt)). The lab started that service at once over ssh
+   (`sudo systemctl start uupd.service`) instead of waiting for its timer at 04:00.
+   **Not shown yet: the daily update started by its own timer, a version taken back on GitHub, and anything on a physical PC.**
+   To test one version from start to end, run `ujust tgos-updates hold` once the machine runs 0.1.7 (with 0.1.6 from the
+   stick: after its daily update and a restart) and record `sudo bootc status`; `ujust tgos-updates` ends the hold.
+   `hold` and `nvidia` load from GitHub's registry too. In both lab VMs `hold` worked, run as root over ssh. In the second
+   one, on 0.1.7, `nvidia` loaded the NVIDIA image from GitHub the same way, and `desktop` changed back; all 17 checks
+   passed, in a VM without an NVIDIA card ([VIRTUAL](../evidence/M5/0.1.7/github-nvidia.txt)).
    When 0.1.6 was installed and used by hand in the lab, the packages were still private: `hold` ended with the
    registry's "unauthorized" and changed nothing ([VIRTUAL](../evidence/M5/0.1.6/by-hand/README.md)).
    After the packages were made public, the same installation was used by hand again, and `hold` worked in its desktop.
@@ -45,9 +54,10 @@ without explicit permission).
    `ghcr.io/mattgrass2001-bit/tgos:0.1.6`. `ujust tgos-updates` asked for the password the same way and ended the hold:
    the virtual PC followed `stable` again ([VIRTUAL](../evidence/M5/0.1.6/by-hand-public/README.md)). Both times the
    operator was the project's AI assistant, not a human tester. A physical PC is still untested.
-   0.1.6 has known issues in this helper ([install-and-recovery.md §6](install-and-recovery.md#6-updates)). One
-   matters here: `nvidia` ends a hold without saying so. On the NVIDIA machine, change the image first and run `hold` after
-   the restart.
+   The known issues of 0.1.6 in this helper ([install-and-recovery.md §6](install-and-recovery.md#6-updates)) are fixed in
+   0.1.7, tested with the real bootc, ostree and rpm-ostree on test images ([VIRTUAL](../evidence/M4/0.1.7/helper.txt)).
+   One matters here: in 0.1.6 `nvidia` ends a hold without saying so; in 0.1.7 it keeps the hold. On an NVIDIA machine that
+   still runs 0.1.6, change the image first and run `hold` after the restart.
    **The installation erases the disk you choose.** If the machine has several disks, the installer selects none by itself: mark only
    the one for TGOS, and check its name and size. When 0.1.5 was installed by hand in the lab, the disk that was not chosen
    stayed bit-identical ([VIRTUAL](../evidence/M5/0.1.5/by-hand/README.md)). When 0.1.6 was installed by hand, the other disk
@@ -90,7 +100,7 @@ without explicit permission).
    locally K-3, K-4 and IO-1 fail; remotely K-2 fails too and K-5 is unknown. PM-2 is `n/a`. The next reboot is protected
    again.
 6. **Negative tests.** Run them by hand; physical-only items are marked *. The automated suite (`tests/system`) drives lab
-   VMs only, but its [0.1.6 report](../evidence/M6/tgos-dev-0.1.6/security-report.md) shows the expected outcome of most of
+   VMs only, but its [0.1.7 report](../evidence/M6/tgos-dev-0.1.7/security-report.md) shows the expected outcome of most of
    them. Undo each change before the next test.
    - Firmware and keys: Secure Boot off; TPM disabled in firmware; IOMMU disabled in firmware*; a rogue MOK enrolled via
      MokManager* (afterwards remove it with `sudo mokutil --delete <key file>` and confirm in MokManager).
@@ -145,7 +155,7 @@ Record these with the details, then try the remedy `tgos status` prints:
   the machine or on the verifier. Record the digest in the detail.
 - **TPM-1 with an incomplete EK chain while the quote verified:** the verifier's trust store lacks a certificate. Record the TPM
   model.
-- **IO-1 on an AMD APU:** with the kernel of 0.1.6 (7.3.5, the same as in 0.1.5) the integrated GPU should be translated like every other device.
+- **IO-1 on an AMD APU:** with the kernel of 0.1.7 (7.3.5, the same as in 0.1.5 and 0.1.6; [build record](../evidence/M4/0.1.7/desktop/image-build.txt)) the integrated GPU should be translated like every other device.
   Record `grep . /sys/kernel/iommu_groups/*/type`.
 
 ## Reporting

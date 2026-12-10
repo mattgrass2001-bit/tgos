@@ -4,40 +4,59 @@ A Linux gaming distribution that aims to **legitimately** meet the platform-inte
 asks for, first of all Epic's Easy Anti-Cheat (EAC) Linux v2 (announced 2026-10-14). It does not circumvent, deceive or
 patch any anti-cheat, does not impersonate Windows, and adds no signing keys of its own to the protected boot path.
 
-## What version 0.1.6 is, and is not
+## What version 0.1.7 is, and is not
 
-- **It is a research prototype that works on virtual hardware.** The installer ISO in `release/`, signed updates,
-  rollback, the way back to stock Bazzite and daily things such as the desktop, the dashboard and the boot menu were tried in VMs
-  with a *virtual* TPM. The result is `met_on_virtual_tpm`:
+- **It is a research prototype that works on virtual hardware.** Its release run tried signed updates, rollback, the way
+  back to stock Bazzite, an unattended installation from its ISO and the dashboard in VMs with a *virtual* TPM, and every
+  step passed. The result is `met_on_virtual_tpm`:
   no check that counts fails, but the TPM is virtual and proves nothing about real hardware
-  ([summary](evidence/M5/0.1.6/summary.txt), DEVELOPMENT.md E-052, E-054 and E-055). The installer ISO, the desktop and the
+  ([summary](evidence/M5/0.1.7/summary.txt), [installation](evidence/M5/0.1.7/iso/judged-install.txt), DEVELOPMENT.md E-057). The installer ISO, the desktop and the
   boot menu were tried by hand with 0.1.4, 0.1.5 and 0.1.6: mouse and keyboard on a VM's screen, by the project's AI
   assistant (records with pictures: [0.1.4](evidence/M5/0.1.4/by-hand/README.md), [0.1.5](evidence/M5/0.1.5/by-hand/README.md),
-  [0.1.6](evidence/M5/0.1.6/by-hand/README.md)).
+  [0.1.6](evidence/M5/0.1.6/by-hand/README.md)). 0.1.7 was not installed by hand and not written to a USB stick; its
+  installer ISO is built the same way as 0.1.6's.
 - **It is made to update itself from GitHub, signed.** Once a day an installed TGOS looks at
   `ghcr.io/mattgrass2001-bit/tgos:stable` and takes a new version only with the project's signature. GitHub signs an image
-  for that address only if its own build is bit-identical to the one that passed the lab's release test. Shown so far: the
+  for that address only if its own build is bit-identical to the one that passed the lab's release test. That is the rule of
+  the project's workflow; GitHub's protections for the public repository are off, and a workflow that someone with push
+  rights adds could read the signing key (DEVELOPMENT.md section 6). Shown so far: the
   update, the refusal of unsigned and foreign-signed images and the way back, with the lab's own registry and key
-  ([log](evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt)); GitHub built both images of 0.1.6 again, bit-identical to the tested
-  ones, signed them and checked them like a PC does: accepted with the keys of 0.1.6, refused with another key
-  ([log](evidence/M4/0.1.6/github-publish.txt)); and
+  ([log](evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt)); GitHub built both images of 0.1.7 again, bit-identical to the tested
+  ones, signed them and checked them like a PC does: accepted by a PC with 0.1.7 and by one with 0.1.6, refused with another
+  key ([log](evidence/M4/0.1.7/github-publish.txt)); and
   the scripts that sign and publish ran with the real tools against a test registry
-  ([log](evidence/M4/0.1.6/github-scripts.txt)). The signed images have been public since 2026-12-10, and `stable` is
-  0.1.6: the run that set it had first checked both images like a PC, without a login
-  ([log](evidence/M4/0.1.6/github-publish.txt), last section). Then a real update from GitHub's registry passed in a lab VM,
-  with commands over ssh as root (`lab/github-update-test.sh`, 30 checks, [log](evidence/M5/0.1.6/github-update.txt)):
-  0.1.5 loaded 0.1.6 from GitHub with one `bootc switch` (0.1.5 does not know TGOS's key yet, so that one download was
-  protected by HTTPS only); after the restart 0.1.6 followed `stable` under the signature rule and refused a signature
-  that matches no key of the PC; `hold` and Bazzite's updater passed their checks too. Afterwards both were also tried
-  in the desktop of the VM where 0.1.6 had been installed by hand: mouse and keyboard on the VM's screen, by the
-  project's AI assistant, not a human tester ([record](evidence/M5/0.1.6/by-hand-public/README.md)). `hold` and its
-  end worked, each with the desktop's password window. The updater app's "Start update" asked GitHub's `stable` and
-  found nothing new, as `stable` is the 0.1.6 that the PC already runs. **Not shown yet: a new version that
-  an installed PC finds by itself with its daily update** (that needs a version newer than 0.1.6, planned with 0.1.7).
-  Also not shown: the NVIDIA image loaded from GitHub and a version taken back on GitHub (DEVELOPMENT.md section 5a says where the
-  publication stands). 0.1.6 has known issues in the helper `ujust tgos-updates` and three wrong or unclear texts on the screen
-  (DEVELOPMENT.md E-054 and E-055): [install-and-recovery.md §6](docs/install-and-recovery.md#6-updates), which also says
-  how to stay on a version or go back.
+  ([log](evidence/M4/0.1.7/github-scripts.txt)). The signed images have been public since 2026-12-10, and since 11:23 CST
+  that day `stable` is 0.1.7: the run that set it had first checked both images like a PC, without a login
+  ([log](evidence/M4/0.1.7/github-publish.txt), last section). **Then an installed 0.1.6 found 0.1.7 by itself**, in a lab
+  VM (virtual hardware, but GitHub's real registry and keys; `lab/github-update-test.sh --by-itself`, 33 checks,
+  [log](evidence/M5/0.1.7/github-update.txt)): 0.1.6, installed from its lab ISO, already followed `stable` under the
+  signature rule. Then only its daily update service ran; no switch, helper or other update command was used. It loaded
+  0.1.7 from GitHub under the rule, and after the restart 0.1.7 ran, followed `stable`, and its verdict was
+  `met_on_virtual_tpm`. The test gave its commands over ssh as root, and it started that service at once instead of
+  waiting for its timer at 04:00. As with 0.1.6, a signature that matches no key of the PC was refused, and `hold` and
+  Bazzite's updater passed their checks. A second test on the same VM, also over ssh as root, ran `ujust tgos-updates nvidia`.
+  It loaded the NVIDIA image of 0.1.7 from GitHub under the rule; after the restart that image ran with the tested digest,
+  its verdict was `met_on_virtual_tpm`, and `ujust tgos-updates desktop` brought the desktop image back (the VM has no
+  NVIDIA card; `lab/github-nvidia-test.sh`, 17 checks, [log](evidence/M5/0.1.7/github-nvidia.txt)).
+  The first real update from GitHub's registry, 0.1.5 to 0.1.6, had needed one
+  `bootc switch`: 0.1.5 does not know TGOS's key, so that one download was protected by HTTPS only (30 checks,
+  [log](evidence/M5/0.1.6/github-update.txt)). With 0.1.6, `hold`, its end and the updater app's "Start update" were also
+  tried in the desktop of the VM where 0.1.6 had been installed by hand: mouse and keyboard on the VM's screen, by the
+  project's AI assistant, not a human tester ([record](evidence/M5/0.1.6/by-hand-public/README.md)). `hold` and its end
+  worked, each with the desktop's password window; "Start update" asked GitHub's `stable` and found nothing new, as
+  `stable` was then the 0.1.6 that the PC ran.
+  Not shown: the timer itself starting the daily update at 04:00, the NVIDIA image on a real NVIDIA card, and a version
+  taken back on GitHub (DEVELOPMENT.md section 5a says where the publication stands). 0.1.6 had known issues in the helper
+  `ujust tgos-updates` and three wrong or unclear texts on the screen (DEVELOPMENT.md E-054 and E-055). 0.1.7 fixes the
+  helper's issues: the plain helper did nothing in a tested version started from the boot menu, `hold` in the newest
+  version asked nothing, `nvidia` and `desktop` ended a hold, one piece of advice in a rare state was wrong, and "Restart
+  the computer now." came also when nothing was loaded. It fixes two of the texts too: the terminal greeting names TGOS,
+  and a switch that fails says in a plain sentence that nothing changed (DEVELOPMENT.md E-057; the helper's test with the
+  real bootc, ostree and rpm-ostree in containers: 241 facts in 28 scenarios, [log](evidence/M4/0.1.7/helper.txt)). The
+  third text is not changed: Bazzite's updater app calls the image "bazzite:stable", which belongs to the open item about
+  Fedora's and Bazzite's names, and gives the date of the Bazzite base as the last update, on purpose (DEVELOPMENT.md
+  sections 5a and 6). For a PC that still runs 0.1.6, [install-and-recovery.md §6](docs/install-and-recovery.md#6-updates)
+  gives the way out, and also says how to stay on a version or go back.
 - **No physical PC has run TGOS.** Two results come from real hardware, both from one Windows PC: the certificate chain of its TPM
   validates ([evidence](evidence/physical/intel-ptt-ek-chain.md)), and TGOS reads the log of its firmware correctly
   ([evidence](evidence/physical/windows-precheck.md)). One USB stick with the 0.1.6 installer was written and read back
@@ -48,8 +67,10 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 - **No game has been tested on it.** Fortnite has not been started on TGOS. Only Direct3D test programs ran, also under
   Proton, in a VM without a graphics card ([docs/performance.md](docs/performance.md) §5).
 - **The installer is not published.** Only the updates are meant to be public, and their images on GitHub have been
-  public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO is in `release/` of the original
-  project folder. If your copy does not have it, [build it](#build-a-release-lab). The project has no licence yet.
+  public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO of 0.1.7,
+  `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (SHA-256 `67f807a8fa13ebdc7b2e9fbe46440724b9bdb14be0df88c06d8fd4807a860aa9`,
+  [build record](evidence/M4/0.1.7/iso/artifacts.txt)), is in `release/` of the original project folder, next to the one of
+  0.1.6; git has only their checksum files. If your copy does not have it, [build it](#build-a-release-lab). The project has no licence yet.
 
 ## What it consists of
 - **Base:** a bootc image derived from Bazzite (Universal Blue), pinned by digest. Microsoft UEFI CA → Fedora shim →
@@ -68,10 +89,10 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 - **Dashboard:** a GTK4/libadwaita app that shows the same checks ([src/tgos/dashboard](src/tgos/dashboard)).
 - **Updates (since 0.1.6):** the installer sets `ghcr.io/mattgrass2001-bit/tgos:stable` as the update source, and the image
   has one signature rule for the project's namespace with two public keys
-  ([unattended installation in a VM](evidence/M5/0.1.6/iso/tgos-iso-install.txt), [image/](image/README.md)). They are
+  ([unattended installation in a VM](evidence/M5/0.1.7/iso/tgos-iso-install.txt), [image/](image/README.md)). They are
   TGOS's own keys for update images only; they are not in the boot chain, which is unchanged. There is no fixed schedule: a
-  security fix of Bazzite reaches TGOS only when the project publishes a version with it. A real update from GitHub's
-  registry, 0.1.5 to 0.1.6, passed in a lab VM; not shown yet: a new version that an installed PC finds by itself
+  security fix of Bazzite reaches TGOS only when the project publishes a version with it. In lab VMs, a real update from
+  GitHub's registry passed, 0.1.5 to 0.1.6, and an installed 0.1.6 found 0.1.7 by itself with its daily update
   (see the first section; DEVELOPMENT.md section 5a says where the publication stands).
 
 ## Where to start
@@ -98,7 +119,7 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 | [image/](image), [packaging/](packaging) | bootc Containerfile, build and installer configuration; dashboard packaging |
 | [lab/](lab) | WSL2 + QEMU/KVM + OVMF Secure Boot + swtpm lab: VM lifecycle, snapshots, verifier, image and ISO builds, release build and test |
 | [.github/](.github) | The workflow and scripts for publishing on GitHub: build both images again, compare their digests with `release/tested-images.json`, sign them, move `stable` (where the publication stands: DEVELOPMENT.md section 5a) |
-| [tests/](tests) | Unit tests and the [security suite](tests/system/securitysuite) (35 system tests; [0.1.6 report](evidence/M6/tgos-dev-0.1.6/security-report.md): 30 pass, 5 cannot be run in a VM lab) |
+| [tests/](tests) | Unit tests and the [security suite](tests/system/securitysuite) (35 system tests; [0.1.7 report](evidence/M6/tgos-dev-0.1.7/security-report.md): 30 pass, 5 cannot be run in a VM lab) |
 | [bench/](bench) | Compatibility and performance test framework |
 | [docs/research-report.md](docs/research-report.md), [research/](research) | Research R1–R9 with sources |
 | [evidence/](evidence) | Raw outputs behind the claims |
@@ -133,7 +154,7 @@ The scripts stop with an `error:` line if a program, image or VM is missing. The
 release date), or the evidence of the last version is overwritten.
 
 - **Image and ISO only:** [image/README.md](image/README.md). The first build downloads the Bazzite base image.
-- **Whole release** (70 to 90 minutes): `bash lab/release-all.sh --from m6-protected-0.1.6`. The name is the snapshot of the VM
+- **Whole release** (70 to 90 minutes): `bash lab/release-all.sh --from m6-protected-0.1.7`. The name is the snapshot of the VM
   `tgos-dev` with the previous version. The script resets `tgos-dev` to it, and deletes and reinstalls the VM `tgos-iso`. It
   stops at the first failed step; after fixing the cause, add `--start-at STEP` (2 to 5) to continue, but only if no image was
   built again: after any change under `image/`, `src/`, `data/` or `packaging/`, or to `lab/image-build.sh`, `lab/lib.sh` or

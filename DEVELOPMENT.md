@@ -270,14 +270,14 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
   PC found by itself with its daily update: 0.1.6 to 0.1.7, signed on GitHub and given to all PCs as `stable` (E-057, E-059); the NVIDIA image loaded from GitHub with
   `ujust tgos-updates nvidia` (E-059 d). Not shown: the timer at 04:00 itself, an NVIDIA GPU, a physical PC.
 
-## 5a. Status (2026-12-10 11:50 CST)
+## 5a. Status (2026-12-10 12:15 CST)
 
 - **TGOS 0.1.7 is the current version: tested, signed on GitHub, and `stable` since 11:23 CST** (E-057, E-059). Release run: [summary](evidence/M5/0.1.7/summary.txt);
   GitHub: [record](evidence/M4/0.1.7/github-publish.txt) (the first signing run failed safely on a fault of the workflow, fixed in b6a30b4). **An installed 0.1.6 found
   0.1.7 by itself** with its daily update and runs it ([log](evidence/M5/0.1.7/github-update.txt), 33 checks). The installer ISO of 0.1.7 is in `release/` (SHA-256
   `67f807a8...`); it was not installed by hand and not written to a stick: the stick has 0.1.6, which follows `stable` and so is offered 0.1.7 after its installation.
   The NVIDIA image of 0.1.7 came from GitHub too, with `ujust tgos-updates nvidia` ([log](evidence/M5/0.1.7/github-nvidia.txt), 17 checks; no NVIDIA card in the VM).
-  The documents are being moved to 0.1.7.
+  The documents describe 0.1.7 (two passes, each edit checked against the evidence).
 - **TGOS 0.1.6 is tested, signed on GitHub, installed by hand in a VM, and published** (E-054 to E-056). Release run: [summary](evidence/M5/0.1.6/summary.txt). GitHub's run 48484054212 signed exactly the
   two tested images, `tgos:0.1.6` = `sha256:6f0df29a...` and `tgos-nvidia:0.1.6` = `sha256:c688e5b2...` ([record](evidence/M4/0.1.6/github-publish.txt)). By hand:
   [record](evidence/M5/0.1.6/by-hand/README.md). The installer ISO is in `release/`, and one real USB stick was written from it and read back ([log](evidence/physical/usb-stick-0.1.6.txt)); no PC has been started from it.
@@ -318,8 +318,9 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
 - **PCs with an incomplete firmware log** (review HW-1, R13): decide with logs of real PCs whether MB-1 may replay only PCR 4, 7, 8, 9 and 14 and compare `boot_aggregate` with the TPM's own PCR 0-9. `tools/check-windows-pc.py`
   finds such PCs on Windows. Until then they are `not_met`, and the advice names the firmware.
 - **Names, logos and support links** of Fedora (installer) and Bazzite (start screen, desktop, welcome window) are still visible (E-051). To be settled before TGOS is given to other people.
-- **Publishing:** since 0.1.6 the image ships its signature rule, GitHub signs the tested images, and since 2026-12-10 they are public with `stable` = 0.1.6; a real update from
-  GitHub's registry passed (E-054 to E-056). Open: a new version found by an installed PC by itself (section 5a), and per-release reference values for the kernel and initrd (R10).
+- **Publishing:** since 0.1.6 the image ships its signature rule and GitHub signs the tested images; since 2026-12-10 they are public, and `stable` = 0.1.7. A real update from
+  GitHub's registry passed (E-056), and an installed 0.1.6 found 0.1.7 by itself (E-059), both VIRTUAL. Open: per-release reference values for the kernel and initrd (R10);
+  a version taken back on GitHub (shown only with a test registry, E-055); the update path on a physical PC.
 - **GitHub's protections for the public repository** (the project lead's settings; [check](evidence/M4/0.1.6/public-repository-check.txt)): secret scanning with push protection, private
   vulnerability reporting, rules that stop force-pushes to `main` and the moving or deleting of release tags, and allowing only the pinned actions are all off. The signing key is a
   repository secret: any workflow that someone with push rights adds can read it. A GitHub environment with a required reviewer would make every use of the key wait for the lead's click.

@@ -9,12 +9,12 @@ Players: read §3 (what stops working, and which kernel parameters of your own m
 §6 (recovery). §1, §2 and §7 explain every parameter and restriction for maintainers. The restrictions were checked
 against the kernel sources in [research/R6](../research/R6-kernel-security.md).
 
-> **Everything was validated on virtual hardware only.** TGOS 0.1.6 in Protected Gaming Mode gets `met_on_virtual_tpm`,
-> the best possible result on a virtual TPM, from its local check and from remote attestation (DEVELOPMENT.md E-054, also
-> for a system installed from the unattended lab ISO). A 0.1.5 system installed by hand from the delivered ISO gets it from
+> **Everything was validated on virtual hardware only.** TGOS 0.1.7 in Protected Gaming Mode gets `met_on_virtual_tpm`,
+> the best possible result on a virtual TPM, from its local check and from remote attestation (DEVELOPMENT.md E-057, also
+> for a system installed from the unattended lab ISO, [judgement](../evidence/M5/0.1.7/iso/judged-install.txt)). A 0.1.5 system installed by hand from the delivered ISO gets it from
 > its local check (E-052). So does a 0.1.6 system installed by hand from the delivered ISO (E-055,
 > [record](../evidence/M5/0.1.6/by-hand/README.md)). Both times the operator was the project's AI assistant, not a human
-> tester. No physical PC has run TGOS. The check is TGOS's own; Epic decides for itself.
+> tester. 0.1.7 was not installed by hand. No physical PC has run TGOS. The check is TGOS's own; Epic decides for itself.
 
 ---
 
@@ -44,9 +44,9 @@ own `CONFIG_LSM` list, with `lockdown` and `bpf` added if they are missing.
 | `sysctl.kernel.perf_event_paranoid=2` | TGOS **K-9** | Restricts unprivileged users to user-space measurements of their own tasks. | PCR 8 |
 | `tgos.mode=protected` | TGOS **PM-1** | Marks the boot entry so verifiers and the dashboard can identify a protected boot. It also starts the enforcement services of §2. | PCR 8 |
 
-The measured command line of an installed 0.1.6 system and the enforcement it produced (lockdown `[integrity]`,
+The measured command line of an installed 0.1.7 system and the enforcement it produced (lockdown `[integrity]`,
 `kexec_load_disabled=1`, 6 IOMMU groups, all of type `DMA`) are in
-[evidence/M5/0.1.6/iso/tgos-iso-install.txt](../evidence/M5/0.1.6/iso/tgos-iso-install.txt) **[VERIFIED, virtual]**.
+[evidence/M5/0.1.7/iso/tgos-iso-install.txt](../evidence/M5/0.1.7/iso/tgos-iso-install.txt) **[VERIFIED, virtual]**.
 
 ### 1.1 Why *integrity*, not *confidentiality*
 
@@ -97,7 +97,7 @@ line-discipline modules. This value is not on the kernel command line and not me
 The measured values stay in force after boot. `tgos-protected-sysctl` applies them again after the system's own sysctl files
 (Bazzite would otherwise lower `ptrace_scope` to 0) and writes them to `/run/sysctl.d/99-tgos-protected.conf`. A later
 `systemctl restart systemd-sysctl`, which `ujust reisub` runs, therefore keeps them **[VERIFIED, virtual]**
-([evidence](../evidence/M5/0.1.6/runtime-checks.txt), step b). Your own file in `/etc/sysctl.d` does not win over a measured
+([evidence](../evidence/M5/0.1.7/runtime-checks.txt), step b). Your own file in `/etc/sysctl.d` does not win over a measured
 value at boot or at such a restart. Root can still change most of the values later, for example with `sysctl -w`. PM-2 then
 fails and names the value; `sudo systemctl restart tgos-protected-sysctl.service` or a reboot restores it.
 
@@ -115,7 +115,7 @@ most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 is active, neither `tgos-protected-hardening` nor `tgos-protected-sysctl` is masked or failed, no process from before the
 lock still holds the capability, and the measured sysctl values are unchanged. The boot splash holds the capability until
 the login screen appears, so run `tgos status` after logging in. A masked unit gives `NOT_MET` **[VERIFIED, virtual]**
-([evidence](../evidence/M5/0.1.6/runtime-checks.txt), step a1). In remote attestation these facts are only what the
+([evidence](../evidence/M5/0.1.7/runtime-checks.txt), step a1). In remote attestation these facts are only what the
 machine reports about itself: they can add a failure, but they never prove that the enforcement is in force.
 
 **Deliberately *not* blocked by integrity:** kprobes, tracefs/uprobes and `bpf_probe_read_kernel` (blocking them needs
@@ -123,8 +123,8 @@ machine reports about itself: they can add a failure, but they never prove that 
 Closing them while a game runs is the job of the anti-cheat's own eBPF LSM program; a TGOS baseline policy is
 **[PLANNED]** ([research/R6 "Engineering implications" §4](../research/R6-kernel-security.md)). See [threat-model.md
 R5](threat-model.md). Integrity does not block `/proc/kcore` either, but opening it needs CAP_SYS_RAWIO, which the lock
-above takes away. On 0.1.6 root cannot open it in protected mode and can in General mode **[VERIFIED, virtual]**
-([protected](../evidence/M7/proton-tgos-0.1.6/protected.txt), [General](../evidence/M7/proton-tgos-0.1.6/general.txt), E-054).
+above takes away. On 0.1.7 root cannot open it in protected mode and can in General mode **[VERIFIED, virtual]**
+([protected](../evidence/M7/proton-tgos-0.1.7/protected.txt), [General](../evidence/M7/proton-tgos-0.1.7/general.txt), E-057).
 
 ---
 
@@ -133,7 +133,7 @@ above takes away. On 0.1.6 root cannot open it in protected mode and can in Gene
 | You want to… | In protected mode | Do this instead |
 |---|---|---|
 | **Undervolt / set TDP** (ryzenadj, zenstates, MSR tools) | **Blocked**: lockdown forbids MSR writes and direct hardware access. This is why Bazzite "holds off" lockdown on handhelds ([research/R6 §F1.4](../research/R6-kernel-security.md)). | Use **General mode** for tuning; play in protected mode. |
-| **Install a DKMS / akmods module** | **The same in both modes.** With Secure Boot on, the kernel refuses unsigned modules and modules signed with a key that is not enrolled, in General mode too ([suite report](../evidence/M6/tgos-dev-0.1.6/security-report.md), N-08b). If you enroll your own key as a Machine Owner Key (MOK), the module loads, but SB-3 fails and the verdict is `NOT_MET` until the key is removed (N-07). | Prefer the modules that TGOS and Universal Blue already ship signed. Otherwise decide: your module, or a met verdict. Remove the key before you play (`mokutil --delete`, confirmed in MokManager). |
+| **Install a DKMS / akmods module** | **The same in both modes.** With Secure Boot on, the kernel refuses unsigned modules and modules signed with a key that is not enrolled, in General mode too ([suite report](../evidence/M6/tgos-dev-0.1.7/security-report.md), N-08b). If you enroll your own key as a Machine Owner Key (MOK), the module loads, but SB-3 fails and the verdict is `NOT_MET` until the key is removed (N-07). | Prefer the modules that TGOS and Universal Blue already ship signed. Otherwise decide: your module, or a met verdict. Remove the key before you play (`mokutil --delete`, confirmed in MokManager). |
 | **VirtualBox** | Same as above: its `vboxdrv`/`vboxnetflt` modules are built and signed locally. | KVM/virt-manager, which uses modules of the kernel itself. |
 | **GPU passthrough to a VM** (VFIO) | **[UNTESTED]**. `iommu=pt`, which many guides add, makes the verdict fail (IO-1, K-6). `vfio-pci.ids=` alone gives a warning that does not count. | Leave out `iommu=pt`, or use **General mode**. |
 | **kdump crash dumps / kexec fast-reboot** | **Unavailable** (kexec disabled). | General mode. |
@@ -165,9 +165,10 @@ NVIDIA's open modules in the NVIDIA image, are **already signed with a well-know
 without a key of your own. That is why TGOS is based on Bazzite (D-002).
 
 How far this was tested, on virtual hardware: Direct3D 9 to 12 test programs through Wine and VKD3D-Proton run in both
-modes (E-040, TGOS 0.1.1, software rendering). On 0.1.6 they also run in both modes under real Proton in the Steam Linux
-Runtime container (E-054, software rendering, [performance.md §5](performance.md)). The kernel accepts the NVIDIA
-driver's signature in protected mode (E-054, no GPU in the VM). The Steam client starts in protected mode and shows its sign-in window
+modes (E-040, TGOS 0.1.1, software rendering). On 0.1.7 they also run in both modes under real Proton in the Steam Linux
+Runtime container (E-057, software rendering, [protected](../evidence/M7/proton-tgos-0.1.7/protected.txt),
+[General](../evidence/M7/proton-tgos-0.1.7/general.txt), [performance.md §5](performance.md)). The kernel accepts the NVIDIA
+driver's signature in protected mode (E-057, no GPU in the VM, [log](../evidence/M5/0.1.7/nvidia-open.txt)). The Steam client starts in protected mode and shows its sign-in window
 (E-051, TGOS 0.1.4); nobody signed in. No game and no real GPU has been tested; see the [game compatibility matrix](game-compatibility-matrix.md).
 
 ### 3.3 Your own kernel parameters that make the verdict fail
@@ -198,7 +199,7 @@ sudo rpm-ostree kargs --delete='mitigations=off'  # remove one; the quotes matte
 systemctl reboot
 ```
 
-Removing a parameter this way was tested on virtual hardware ([evidence](../evidence/M5/0.1.6/runtime-checks.txt), step c2).
+Removing a parameter this way was tested on virtual hardware ([evidence](../evidence/M5/0.1.7/runtime-checks.txt), step c2).
 The change creates a new deployment. The current one stays in the boot menu as the rollback entry, and an older one kept
 for rollback may go. Do not delete the parameters of §1: neither a restart nor an update puts back one you removed. `ujust tgos-restore-parameters` does; it adds every parameter from
 `/usr/lib/bootc/kargs.d/10-tgos-protected.toml` that is missing. It was tried by hand on an encrypted system that had lost `intel_iommu=on` **[VERIFIED, virtual]** (E-052, TGOS 0.1.5).
@@ -264,8 +265,8 @@ and you confirm it in MokManager at the first boot ([install-and-recovery.md §2
 The MOK list is measured into PCR 14. Every key in it must be well-known (SB-3); on a fresh TGOS installation these are
 Fedora's and Universal Blue's. Any other key, for example a leftover local DKMS key, fails the verdict. Since 0.1.6 TGOS
 checks its update images with two keys of its own (install-and-recovery.md §6). They are not Secure Boot keys: they are not
-enrolled as MOKs and are not in the boot chain. A fresh 0.1.6 installation has the two MOKs above and no other
-([log](../evidence/M5/0.1.6/iso/tgos-iso-install.txt)) **[VERIFIED, virtual]**.
+enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has the two MOKs above and no other
+([log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)) **[VERIFIED, virtual]**.
 
 ---
 
@@ -278,9 +279,19 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.6 installation has t
    it, run `ujust tgos-updates hold` in that version and restart: since 0.1.6 Bazzite's daily updater would otherwise install the
    newer version again, so `sudo bootc rollback` alone does not last (install-and-recovery.md §6). The same holds after the
    automatic way back of a version that failed its health check: hold the version that came back. Going back was tested on
-   virtual hardware: with the boot menu (E-051, TGOS 0.1.4), and with `sudo bootc rollback` and the lab's own registry (E-052; from 0.1.6
-   to 0.1.5: E-054, [log](../evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt)). `hold` was not part of these tests, and it has
-   known issues in 0.1.6 (install-and-recovery.md §6). Tried by hand on 0.1.6 in a VM, `hold` asked for the password and then
+   virtual hardware: with the boot menu (E-051, TGOS 0.1.4), and with `sudo bootc rollback` and the lab's own registry (E-052; from 0.1.7
+   to 0.1.6: E-057, [log](../evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt)). `hold` was not part of these tests.
+   Each version brings its own helper: a 0.1.6 started from the boot menu runs the helper of 0.1.6, with the known issues that
+   are fixed in 0.1.7 (install-and-recovery.md §6 lists them and the ways around them on 0.1.6). Since 0.1.7 `hold` asks also in the
+   newest version, because the restart would remove the previous one: answer no there if the newest version is the bad one
+   (0.1.6 asks nothing there, and the restart removes the previous version). Since 0.1.7 the plain `ujust tgos-updates`, run
+   in a version that you started from the boot menu and that already follows the tested versions, makes that version the next
+   start if the next start would run a version from another address, for example after a developer build did not start
+   properly. The plain helper of 0.1.6 does nothing there: run `hold`, answer yes, restart, then run `ujust tgos-updates`. If
+   both versions follow `stable`, the plain helper changes nothing, in 0.1.7 too: use `hold`. The helper test of 0.1.7 shows
+   this (scenarios newest, devplain, followmenu and sameimage), and also `hold` in a previous version started from the boot
+   menu, the case of this step (scenario story): with the real bootc, ostree and rpm-ostree, but in containers with test
+   images, not in a VM (E-057, [log](../evidence/M4/0.1.7/helper.txt)). Tried by hand on 0.1.6 in a VM, `hold` asked for the password and then
    ended with the registry's "unauthorized", because the packages on GitHub were still private; nothing changed (E-055,
    [record](../evidence/M5/0.1.6/by-hand/README.md)). In the same session the Bazzite Portal's "Rollback to the prior Bazzite
    deployment" and "Move to the stable update track" opened a terminal with TGOS's explanation; nothing was rebased, and the PC
@@ -294,14 +305,22 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.6 installation has t
    Each time the desktop's password window named the `bootc switch` command. After the password, `hold` queued
    `ghcr.io/mattgrass2001-bit/tgos:0.1.6` for the next start; `ujust tgos-updates` ended the hold and queued `stable` again
    (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md); the operator was again the project's AI assistant, not a
-   human tester). That VM had only 0.1.6, so this was not the case of this step either. Not shown yet: a new version that an
-   installed PC finds on GitHub by itself with its daily update (that needs a version newer than 0.1.6; DEVELOPMENT.md §5a). If a parameter you just added is the cause, both
+   human tester). That VM had only 0.1.6, so this was not the case of this step either. Since 11:23 CST on 2026-12-10
+   `stable` is 0.1.7. Then, in a VM, a 0.1.6 installed from its lab ISO found 0.1.7 on GitHub by itself: only its daily
+   update service ran, with no `bootc switch` and no helper, and loaded 0.1.7 under the signature rule. After a restart 0.1.7
+   ran, followed `stable`, and `tgos status` said met on a virtual TPM (E-059, 33 checks,
+   [log](../evidence/M5/0.1.7/github-update.txt)). The lab started that service over ssh at once instead of waiting for its
+   timer at 04:00. `hold` and its end worked there as in E-056; that test did not run `hold` in an older version started from
+   the boot menu either. On the same VM the lab then ran `ujust tgos-updates nvidia`: the NVIDIA image of 0.1.7 came from
+   GitHub, and `ujust tgos-updates desktop` brought the desktop image back (E-059, 17 checks,
+   [log](../evidence/M5/0.1.7/github-nvidia.txt); no NVIDIA card in the VM). Not shown yet: the timer starting that service
+   at 04:00, a version taken back on GitHub, an NVIDIA GPU, 0.1.7 used by hand, and anything on a physical PC. If a parameter you just added is the cause, both
    entries are the same version: there `sudo bootc rollback` lasts, and `hold` is not needed.
 3. **If Secure Boot refuses the kernel** (after a firmware reset, for example), enroll the Universal Blue key again. General
    mode does not help, because it uses the same kernel. The steps are in
    [install-and-recovery.md §7](install-and-recovery.md).
 
-**If a new version fails its start-up health check at four starts, the previous version returns by itself** **[VERIFIED, virtual]** (E-052; with 0.1.6 as the new version: E-054, [log](../evidence/M5/0.1.6/fallback.txt)). This is greenboot, which Bazzite ships and
+**If a new version fails its start-up health check at four starts, the previous version returns by itself** **[VERIFIED, virtual]** (E-052; with 0.1.7 as the new version: E-057, [log](../evidence/M5/0.1.7/fallback.txt)). This is greenboot, which Bazzite ships and
 enables; TGOS adds no health check of its own. The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). In the lab a new version failed a health check on purpose at every start. It started four times, and then the
 previous version came back without anybody doing anything: in Protected Gaming Mode, and attested. A version that hangs before the check cannot restart by itself,
 so there it needs a restart by hand each time; that case was not tested.
@@ -324,7 +343,7 @@ are listed, on virtual hardware. The Wine test, the parameter review and the rev
   `tgos attest --verifier-key <key>`. Expect `MET_ON_VIRTUAL_TPM` in the lab and `MET` on physical hardware.
 - Confirm that General mode is marked `tgos.mode=general` and fails K-3, K-4 and IO-1 locally. Remotely K-2 fails as well
   and K-5 is unknown, because nothing measured proves there that module signatures are enforced or that the
-  BPF LSM is requested ([suite report](../evidence/M6/tgos-dev-0.1.6/security-report.md), N-05).
+  BPF LSM is requested ([suite report](../evidence/M6/tgos-dev-0.1.7/security-report.md), N-05).
 - Re-run the Wine cross-process memory test (bench `security` area) when Proton or the kernel's Yama changes (§3.1).
 - A new kernel needs a new review of its parameters (K-6; DEVELOPMENT.md E-044).
 - Keep SbatLevel/dbx current (SB-4) so revoked shim/GRUB generations are rejected. List a new GRUB or shim build in

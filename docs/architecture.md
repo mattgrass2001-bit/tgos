@@ -6,17 +6,19 @@ requirements** of modern anti-cheat — above all Epic's Easy Anti-Cheat (EAC) L
 security mechanisms, never by circumventing, patching, deceiving or disabling any anti-cheat, never by
 impersonating Windows, and never by fabricating attestation.
 
-This document describes TGOS 0.1.6 as built in the code and lab, and distinguishes throughout:
+This document describes TGOS 0.1.7 as built in the code and lab, and distinguishes throughout:
 
 - **[VERIFIED]** implemented and demonstrated with saved lab evidence (path cited);
 - **[IMPLEMENTED]** in the code/tests but not yet demonstrated end-to-end on the target image;
 - **[PLANNED]** designed, not yet built.
 
-It is a design document, not a marketing document. Where a claim is virtual-hardware-only, it says so. 0.1.6 is 0.1.5 plus
-updates from GitHub (§7; its images are signed on GitHub and public, `stable` is 0.1.6, and the first real update from
-GitHub's registry, 0.1.5 to 0.1.6, passed in a lab VM; a newer version that an installed PC finds by itself is not shown
-yet: DEVELOPMENT.md section 5a). The boot chain, the verifier, the policy checks and the dashboard are unchanged
-(DEVELOPMENT.md E-054).
+It is a design document, not a marketing document. Where a claim is virtual-hardware-only, it says so. 0.1.6 added
+updates from GitHub (§7). 0.1.7 is 0.1.6 plus the fixes from the reviews of the update path and from the hands-on sessions,
+and `ujust tgos-updates dev` for the developer builds, on the same Bazzite base (DEVELOPMENT.md E-057). Its images are
+signed on GitHub and public, and `stable` has been 0.1.7 since 2026-12-10. In a lab VM, a 0.1.6 installed from its lab
+ISO found 0.1.7 by itself with its daily update service, which the test started at once instead of at 04:00; it loaded
+0.1.7 and ran it after the restart (§7, E-059). The boot chain, the verifier, the policy checks and the dashboard are
+unchanged (DEVELOPMENT.md E-057).
 
 ---
 
@@ -149,8 +151,8 @@ entry failed exactly K-3 (lockdown), K-4 (kexec) and IO-1 (IOMMU) —
 [evidence/E-005/e2e-protected-mode.txt](../evidence/E-005/e2e-protected-mode.txt) and
 [e2e-stock-fedora.txt](../evidence/E-005/e2e-stock-fedora.txt) **[VERIFIED, virtual]**. The TGOS image shows the same
 locally (E-028). Remotely its General entry also fails K-2 and leaves K-5 unknown, because without measured parameters
-only the attester reports module-signature enforcement and the active LSMs (0.1.6:
-[security suite, N-05](../evidence/M6/tgos-dev-0.1.6/security-report.md)).
+only the attester reports module-signature enforcement and the active LSMs (0.1.7:
+[security suite, N-05](../evidence/M6/tgos-dev-0.1.7/security-report.md)).
 
 On protected boots two services add what a kernel parameter cannot: `tgos-protected-hardening` locks the IOMMU group
 types, and `tgos-protected-sysctl` re-applies the measured sysctls after the distribution's own settings. Check **PM-2**
@@ -236,14 +238,14 @@ flowchart TB
 
 | Component | Path | Status |
 |---|---|---|
-| **Policy engine** — the 23 check IDs; local and remote paths share all but MB-3, which is remote only | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py` | **[VERIFIED]** unit suite: 1,646 passed, 1 skipped ([0.1.6](../evidence/M4/0.1.6/unit-tests.txt)) |
+| **Policy engine** — the 23 check IDs; local and remote paths share all but MB-3, which is remote only | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py` | **[VERIFIED]** unit suite: 1,717 passed, 1 skipped ([0.1.7](../evidence/M4/0.1.7/unit-tests.txt)) |
 | **Collectors** — runtime security state from kernel interfaces, plus the state of TGOS's enforcement units | [status/collectors.py](../src/tgos/status/collectors.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-052, E-054) |
 | **Attestation agent** — gathers TPM-signed evidence (tpm2-tools) | [agent/agent.py](../src/tgos/agent/agent.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **Development verifier** — independent, pure-Python appraiser | [verifier/service.py](../src/tgos/verifier/service.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **TPM core** — quote, MakeCredential, EK-cert, structures | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |
 | **Event-log core** — TCG crypto-agile parse, replay, data↔digest binding; IMA list and seal | [eventlog/*.py](../src/tgos/eventlog/) | **[VERIFIED]** E-006/E-008, E-023 |
 | **CLI** — `tgos status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` | [cli.py](../src/tgos/cli.py) | **[VERIFIED, virtual]** (E-028, E-052, E-054) |
-| **Security dashboard** — GUI + root status helper | `src/tgos/dashboard/**`, `packaging/dashboard/**` | **[VERIFIED, virtual]**: its pages were rendered without a screen on the 0.1.6 image in both modes (E-054, pictures: [protected](../evidence/dashboard/screens/tgos-0.1.6-protected/), [General](../evidence/dashboard/screens/tgos-0.1.6-general/)); its two restart buttons were used by hand on 0.1.4 (E-051, [pictures](../evidence/M5/0.1.4/by-hand/README.md)) |
+| **Security dashboard** — GUI + root status helper | `src/tgos/dashboard/**`, `packaging/dashboard/**` | **[VERIFIED, virtual]**: its pages were rendered without a screen on the 0.1.7 image in both modes (E-057, pictures: [protected](../evidence/dashboard/screens/tgos-0.1.7-protected/), [General](../evidence/dashboard/screens/tgos-0.1.7-general/)); its two restart buttons were used by hand on 0.1.4 (E-051, [pictures](../evidence/M5/0.1.4/by-hand/README.md)) |
 | **`bootentries` / `mode`** — General-entry generator, mode switch | [mode.py](../src/tgos/mode.py), [bootentries.py](../src/tgos/bootentries.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-051, E-052, E-054) |
 | **Protected-mode runtime units** — IOMMU domain-type lock, measured-sysctl re-apply, MOK hygiene check | `image/files/usr/libexec/tgos/*` | **[VERIFIED, virtual]** (E-022, E-028, E-029, E-052, E-054) |
 
@@ -335,18 +337,23 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
 - **bootc / ostree** — the OS is a container image. `bootc upgrade` or `bootc switch` stages it as a new deployment, and
   the next boot uses it. The previous deployment stays bootable for **rollback** (`bootc rollback`, or its entry in the
   boot menu). Since 0.1.6 Bazzite's updater (`uupd`, daily) runs `bootc upgrade`, which stages the newest signed image again
-  after a rollback; `ujust tgos-updates hold` pins the running version instead. When the next start would run another
-  version, a loaded update included, it names both and asks, because the restart removes it (pinned ones stay); when the
-  running version already follows that address, `bootc switch` would change nothing, so it puts the running entry first
-  (0.1.6: `bootc rollback`; since 0.1.7 `ostree admin set-default`, which also works when the other version has local
-  rpm-ostree changes or a third version exists). Bazzite's "Rollback Last Update" card is hidden and the updater's Rebase page
+  after a rollback; `ujust tgos-updates hold` pins the running version instead. It names the versions and asks when the
+  restart would remove another version, a loaded update included (pinned ones stay). 0.1.6 asked only when another version
+  would start next; 0.1.7 asks also in the newest version. When the running version already follows that address,
+  `bootc switch` would change nothing, so it puts the running entry first (0.1.6: `bootc rollback`; since 0.1.7
+  `ostree admin set-default`, which also works when the other version has local rpm-ostree changes or a third version
+  exists). In 0.1.7 the plain `ujust tgos-updates` does the same, for example in a tested version started from the boot
+  menu, and `nvidia` and `desktop` keep a hold of a tested version. Bazzite's "Rollback Last Update" card is hidden and the updater's Rebase page
   is off, and TGOS replaces Bazzite's rollback and rebase helper (`brh`, also used by the Bazzite Portal) by one that explains
   this way and stops. Since the developer branch (2026-12-09) there is a second channel: every change of the branch `dev` is
   built by GitHub and published, untested, as `tgos-dev:latest`; since 0.1.7 `ujust tgos-updates dev` follows it (threat model
-  §4.6 says what keeps it from other PCs). What 0.1.6 adds here is **[IMPLEMENTED]**: unit tests and checks in the image build cover the helper and the changes
-  to Bazzite's tools, but the release run does not try them, or the daily updater, on a running system; it switches images
-  with `bootc switch` itself. What the Bazzite Portal and the updater app do on TGOS has since been seen by hand, on the system
-  installed from the delivered ISO **[VERIFIED, virtual]** (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)): the
+  §4.6 says what keeps it from other PCs). What 0.1.6 added here was **[IMPLEMENTED]** at its release: unit tests and checks in
+  the image build covered the helper and the changes to Bazzite's tools, but the release run did not try them, or the daily
+  updater, on a running system; it switches images with `bootc switch` itself. Since 0.1.7 the release build also runs the
+  helper with the real bootc, ostree and rpm-ostree daemon, in containers with test images, not on a whole PC: 241 facts in
+  28 scenarios, the cases above among them **[VERIFIED, virtual]** (E-057, [log](../evidence/M4/0.1.7/helper.txt)). What the
+  Bazzite Portal and the updater app do on TGOS has since been seen by hand, on the system installed from the delivered ISO
+  of 0.1.6 **[VERIFIED, virtual]** (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)): the
   Portal's rollback and "update track" actions show TGOS's explanation, nothing is rebased and the PC does not restart, and the
   updater app has no rollback card and no Rebase page. Not done then: an update, a `hold` that works (the packages were still
   private: the registry answered "unauthorized", and nothing changed), and the updater app's "Start update". The packages were
@@ -356,16 +363,25 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   the PC follow `tgos:0.1.6`, and, run again in the held version after a `bootc rollback`, it made the running version the
   next start; the plain helper ended the hold; and Bazzite's updater, started by hand (`uupd-manual.service`), asked
   `tgos:stable`, found nothing new, and its own `bootc upgrade` accepted the image under the rule. After that test, a second
-  session by hand on the system installed from the delivered ISO used `hold`, its end and the updater app's "Start update"
+  session by hand on the system installed from the delivered ISO of 0.1.6 used `hold`, its end and the updater app's "Start update"
   in the desktop **[VERIFIED, virtual]** (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md)). `hold` asked for
   the password in the desktop's password window and made the PC follow `tgos:0.1.6`; the plain helper asked the same way and
   made it follow `tgos:stable` again. "Start update" needed no password; the updater's system part asked `tgos:stable` and
   found nothing new, and the run ended with exit code 0. The operator was the project's AI assistant, not a human tester.
-  The helper has known issues in 0.1.6: the fourth review's are fixed on the developer branch for 0.1.7
-  ([install-and-recovery.md §6](install-and-recovery.md#6-updates), [record](../evidence/fixes/updates/review-0.1.6.md)), and the
-  fifth review found that the plain `ujust tgos-updates` does nothing when the running version was started from the boot menu
-  and already follows the tested versions, so the other version stays the next start; that one is on the list for 0.1.7 as
-  well (DEVELOPMENT.md E-055).
+  The test in which 0.1.7 came by itself ("Publication" below) ran the same steps on 0.1.7, as root over ssh
+  **[VERIFIED, virtual]** (E-059, [log](../evidence/M5/0.1.7/github-update.txt)): `hold` named both versions and asked, and
+  the answer no changed nothing; `hold` made the PC follow `tgos:0.1.7`, and in the held version after a `bootc rollback` it
+  made the running version the next start; the plain helper ended the hold; and Bazzite's updater, started by hand, found
+  nothing newer. There the plain helper, on a PC that already follows `stable`, said "Nothing had to be loaded, and no
+  restart is needed." (0.1.6 said "Restart the computer now."). 0.1.7 has not been used by hand.
+  The helper had known issues in 0.1.6, fixed in 0.1.7 (E-057, [record](../evidence/fixes/updates/review-0.1.6.md),
+  [helper test](../evidence/M4/0.1.7/helper.txt)): `hold` in the newest version asked nothing; `nvidia` and `desktop`
+  ended a hold; one piece of advice was wrong in a rare state; the plain `ujust tgos-updates` did nothing when the running
+  version was started from the boot menu and already followed the tested versions, so the other version stayed the next
+  start (fifth review, DEVELOPMENT.md E-055); it said "Restart the computer now." also when nothing was loaded; and a failed
+  switch ended without a plain sentence. A PC that still runs 0.1.6 has them until it loads 0.1.7; the ways out are in
+  [install-and-recovery.md §6](install-and-recovery.md#6-updates) (for the plain helper: `ujust tgos-updates hold` in the
+  version started from the boot menu, a restart, then `ujust tgos-updates`).
 - **Protected parameters survive updates** because they ship in `/usr/lib/bootc/kargs.d/` inside the image
   (decision D-003), not in a host-side GRUB edit that an update could drop. `rpm-ostree rebase` does not read that
   directory, so switch images with `bootc switch`.
@@ -375,29 +391,31 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   the rule back at every start, before the updater, because an older changed `policy.json` survives updates and bootc's
   "signed" origin checks only the default rule. It also removes narrower rules under the namespace, which would win.
   Bazzite's updater runs with `CONTAINERS_POLICY_JSON=/etc/containers/policy.json`, so a `policy.json` in root's home does not
-  count for it. One exception in 0.1.6: a PC with local rpm-ostree changes is updated by rpm-ostree's daemon, which does not
-  have that setting, so the file in root's home still counts there ([record](../evidence/fixes/updates/review-0.1.6.md);
-  fixed on the developer branch for 0.1.7). The two keys are TGOS's own keys for update images only. They are not in the
+  count for it. One exception in 0.1.6, fixed in 0.1.7: a PC with local rpm-ostree changes is updated by rpm-ostree's daemon,
+  which in 0.1.6 does not have that setting, so the file in root's home still counts there. In 0.1.7 the daemon, bootc's own
+  update service and the helper's switch have it too ([record](../evidence/fixes/updates/review-0.1.6.md), E-057). The two
+  keys are TGOS's own keys for update images only. They are not in the
   boot chain (§3), which is unchanged: Microsoft, Fedora and Universal Blue keys. The installer writes
   `ghcr.io/mattgrass2001-bit/tgos:stable` as update source (`image/installer/update-source.ks`; the NVIDIA image has
-  `tgos-nvidia:stable`). **[VERIFIED, virtual]** (E-054): the system installed from the 0.1.6 lab ISO has this source and
-  this rule ([log](../evidence/M5/0.1.6/iso/tgos-iso-install.txt)), and the rule is in force after the update from 0.1.5,
-  on a VM whose `policy.json` the lab had changed ([11 facts](../evidence/M5/0.1.6/judged-update.txt),
-  [log](../evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt)). At the real address the rule has since accepted GitHub's signature
+  `tgos-nvidia:stable`). **[VERIFIED, virtual]** (E-057): the system installed from the 0.1.7 lab ISO has this source and
+  this rule ([log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)), and the rule is in force after the update from 0.1.6,
+  on a VM whose `policy.json` the lab had changed ([12 facts](../evidence/M5/0.1.7/judged-update.txt),
+  [log](../evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt)). At the real address the rule has since accepted GitHub's signature
   on an installed system, and refused a signature that matches no key of the PC (for the try, the PC's two public keys were
-  replaced by another key) **[VERIFIED, virtual]** (E-056, [log](../evidence/M5/0.1.6/github-update.txt)). Not shown at the
-  real address: that an unsigned image is refused. The lab shows that only with a rule of the same kind for its own registry
-  and key (`lab/release-test.sh`, "Tested on 0.1.6" below).
+  replaced by another key) **[VERIFIED, virtual]** (E-056, [log](../evidence/M5/0.1.6/github-update.txt); on 0.1.7 again:
+  E-059, [log](../evidence/M5/0.1.7/github-update.txt)). Not shown at the real address: that an unsigned image is refused.
+  The lab shows that only with a rule of the same kind for its own registry and key (`lab/release-test.sh`, "Tested on
+  0.1.7" below).
 - **Publication** **[IMPLEMENTED]** — `.github/workflows/image.yml` rebuilds the image on GitHub, must reach exactly the
   digest that passed the lab's release test (`release/tested-images.json`), and only then signs it; moving `stable`, forwards
   or back, is a separate, manual step. The build is reproducible: the lab's rebuild with other file times gave the same image
-  id ([check](../evidence/M4/0.1.6/desktop/reproducibility.txt)), and GitHub's trial build of the release commit gave the
-  digests in `release/tested-images.json` (run 48471839540, DEVELOPMENT.md E-054). The ISOs are not reproducible. The scripts
-  that sign and move `stable` ran in the lab with the real skopeo against a throw-away registry
-  ([30 facts](../evidence/M4/0.1.6/github-scripts.txt)). On 2026-12-10 GitHub's run for the tag `v0.1.6` (48484054212) built
+  id ([check](../evidence/M4/0.1.7/desktop/reproducibility.txt)), and GitHub's builds for the tag `v0.1.7` gave the digests
+  in `release/tested-images.json` (below). The ISOs are not reproducible. The scripts that sign and move `stable` ran in the
+  lab with the real skopeo against a throw-away registry ([39 facts](../evidence/M4/0.1.7/github-scripts.txt)). On
+  2026-12-10 GitHub's run for the tag `v0.1.6` (48484054212) built
   both images with the tested digests and signed them as `0.1.6`; by the job's own check the keys that 0.1.6 ships accept the
   signatures and another key does not ([lines from the job logs](../evidence/M4/0.1.6/github-publish.txt)). A developer
-  branch (`dev`, not part of 0.1.6) adds a job that builds every push and publishes it signed but untested, under
+  branch (`dev`, not part of 0.1.6 but of 0.1.7) adds a job that builds every push and publishes it signed but untested, under
   repositories of its own (`tgos-dev`, `tgos-nvidia-dev`). The key is the same; a signature names its repository, and
   `matchRepository` accepts it only there, so a PC that follows the tested versions does not accept a developer build
   (DEVELOPMENT.md section 5a). Later on 2026-12-10 the project lead made the four packages public, and GitHub's manual run
@@ -409,11 +427,30 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   by HTTPS only, because 0.1.5 does not know the keys) and loaded the tested 0.1.6 (`sha256:6f0df29a…`) from GitHub; after
   the restart it runs 0.1.6, follows `stable` with the rule in force, and `tgos status` says `met_on_virtual_tpm`. In the
   VM, the commands of `lab/github-update-test.sh` ran over ssh as root, not in the desktop. In the desktop, `hold`, its end
-  and the updater app's "Start update" were used by hand afterwards, in the VM installed from the delivered ISO
-  ("bootc / ostree" above, [record](../evidence/M5/0.1.6/by-hand-public/README.md)). Not shown yet: a newer version that an
-  installed PC finds by itself with its daily update (that needs a version newer than 0.1.6 on `stable`, planned with
-  0.1.7), the NVIDIA image loaded from GitHub, a version taken back on GitHub, and anything on a physical PC. DEVELOPMENT.md
-  section 5a says where the publication stands.
+  and the updater app's "Start update" were used by hand afterwards, in the VM installed from the delivered ISO of 0.1.6
+  ("bootc / ostree" above, [record](../evidence/M5/0.1.6/by-hand-public/README.md)). 0.1.7 was published the same way, the
+  same day. GitHub's first run for the tag `v0.1.7` (48595610499) built both images identical to the tested digests but
+  uploaded them to the developer address, because of a fault in the workflow's expression for that address; its sign job
+  found nothing at the address of the tested versions and refused, so nothing was signed or published. After the fix
+  (b6a30b4, which changes nothing that goes into the images), run 48599177880 built both images identical again and signed
+  them as `0.1.7`; by the job's own check the keys of 0.1.7 and those of 0.1.6 accept each signature, and another key does
+  not. The manual run 48602246947 then checked both images like a PC (readable without a login, the tested digest, a
+  signature accepted with the keys of 0.1.7 and of 0.1.6) and set `stable` to 0.1.7 at 11:23 CST
+  ([record](../evidence/M4/0.1.7/github-publish.txt)).
+  **An installed PC then found 0.1.7 by itself** **[VERIFIED, virtual]** (E-059,
+  [33 checks](../evidence/M5/0.1.7/github-update.txt)): in a lab VM, a system installed from the 0.1.6 lab ISO
+  ([installation](../evidence/M5/0.1.7/github-update/)) already followed `ghcr.io/mattgrass2001-bit/tgos:stable` under the
+  rule, and nothing switched it. Only its daily update ran: `uupd.service`, which `uupd.timer` starts every day at 04:00, here
+  started at once by the test, over ssh as root, instead of at 04:00. It found 0.1.7, loaded it from GitHub under the rule
+  (about 1.4 MB were new) and ended without an error. After the restart the PC ran 0.1.7 (`sha256:2f3b5121…`), followed
+  `stable` with the rule in force, and `tgos status` gave `met_on_virtual_tpm`. On the same VM, now on 0.1.7,
+  `ujust tgos-updates nvidia` (as root over ssh) then loaded the NVIDIA image of 0.1.7 from GitHub under the rule
+  **[VERIFIED, virtual]** (E-059, [17 checks](../evidence/M5/0.1.7/github-nvidia.txt)). After the restart it ran with the
+  tested digest (`sha256:aa0e9781…`), its five NVIDIA modules are signed by Universal Blue, and the verdict was
+  `met_on_virtual_tpm` locally and remotely; `ujust tgos-updates desktop` brought the desktop image back. The VM has no
+  NVIDIA card, so the driver stopped with "No such device". Not shown yet: the timer itself starting the update at 04:00,
+  an NVIDIA GPU, a version taken back on GitHub, and anything on a physical PC. DEVELOPMENT.md section 5a says where the
+  publication stands.
 - **Installer** — the delivered ISO is made by bootc-image-builder and finished by
   [lab/iso-interactive-finish.sh](../lab/iso-interactive-finish.sh). Without that step Anaconda takes itself for an automatic
   installation, because it is started with a kickstart file, and selects every disk of the PC. Installed by hand on a VM with
@@ -424,22 +461,24 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   disk was ticked, the one not chosen was unchanged bit by bit after the installation and again after the first start,
   `sudo tgos status` said `met_on_virtual_tpm`, the update source is `ghcr.io/mattgrass2001-bit/tgos:stable`, and the installed
   image has the digest that GitHub signed **[VERIFIED, virtual]** (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)).
-  The lab installed its unattended variant without a person, in German and with the real MokManager step: `met_on_virtual_tpm`
-  locally and remotely **[VERIFIED, virtual]** (E-054, [judgement](../evidence/M5/0.1.6/iso/judged-install.txt),
-  [log](../evidence/M5/0.1.6/iso/tgos-iso-install.txt)). Both hands-on sessions (0.1.5 and 0.1.6) were run by the project's AI
-  assistant with mouse and keyboard, not by a human tester.
-- **Tested on 0.1.6** **[VERIFIED, virtual]** (E-054, [summary](../evidence/M5/0.1.6/summary.txt)), with the lab's own
-  registry and key: signed update from 0.1.5, rollback and roll-forward, each boot attested `met_on_virtual_tpm`
-  ([11 facts](../evidence/M5/0.1.6/judged-update.txt)); both bad images refused, by the 0.1.5 system before the update
-  ([6 facts](../evidence/M5/0.1.6/judged-negative.txt)); and leaving TGOS with `bootc switch` to stock Bazzite, which removes
+  The 0.1.7 ISO is built the same way ([artifacts](../evidence/M4/0.1.7/iso/artifacts.txt),
+  [finishing step](../evidence/M4/0.1.7/iso/iso-interactive-finish.txt)); it was not installed by hand and not written to a
+  USB stick. The lab installed the unattended variant of 0.1.7 without a person, in German and with the real MokManager step:
+  `met_on_virtual_tpm` locally and remotely **[VERIFIED, virtual]** (E-057,
+  [judgement](../evidence/M5/0.1.7/iso/judged-install.txt), [log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)). Both
+  hands-on sessions (0.1.5 and 0.1.6) were run by the project's AI assistant with mouse and keyboard, not by a human tester.
+- **Tested on 0.1.7** **[VERIFIED, virtual]** (E-057, [summary](../evidence/M5/0.1.7/summary.txt)), with the lab's own
+  registry and key: signed update from 0.1.6, rollback and roll-forward, each boot attested `met_on_virtual_tpm`
+  ([12 facts](../evidence/M5/0.1.7/judged-update.txt)); both bad images refused, by the 0.1.6 system before the update
+  ([6 facts](../evidence/M5/0.1.7/judged-negative.txt)); and leaving TGOS with `bootc switch` to stock Bazzite, which removes
   the protected parameters, the TGOS software and the General entries, and coming back with `bootc rollback`, which restores
-  them ([10 facts](../evidence/M5/0.1.6/judged-leave.txt)). An update from GitHub's registry is not part of this; it was
+  them ([10 facts](../evidence/M5/0.1.7/judged-leave.txt)). An update from GitHub's registry is not part of this; it was
   tested on its own afterwards ("Publication" above).
-- **Limits that stay in 0.1.6** — the first change of a PC from 0.1.5 to the project's address is protected by HTTPS only,
+- **Limits that stay in 0.1.7** — the first change of a PC from 0.1.5 to the project's address is protected by HTTPS only,
   because 0.1.5 does not know the keys. An older signed version is accepted; that is also the way to take a bad version
   back. A PC with local rpm-ostree changes gets an older version only within the same Bazzite base: it is updated by
-  rpm-ostree, which refuses an image whose date is older unless it is given `--allow-downgrade`, and in 0.1.6 that date is the
-  Bazzite base's, on purpose (DEVELOPMENT.md section 5a). bootc, which updates the other PCs, loads the older version even when
+  rpm-ostree, which refuses an image whose date is older unless it is given `--allow-downgrade`, and in 0.1.7, as in 0.1.6,
+  that date is the Bazzite base's, on purpose (DEVELOPMENT.md section 5a). bootc, which updates the other PCs, loads the older version even when
   its date is older. This was shown with the real bootc, ostree and rpm-ostree of the 0.1.6 image, in a container with test
   images and a test registry, not on a whole PC ([outputs](../evidence/fixes/updates/taken-back/), E-055; the test images have
   no `/usr/bin/true`, so rpm-ostree's last check ends with an error after the version is loaded). A PC that has already
@@ -451,15 +490,16 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   protection, private vulnerability reporting, rules for `main` and the release tags) are off: open items of the project lead
   (DEVELOPMENT.md section 6). There is no
   fixed schedule: Bazzite's security fixes reach a TGOS PC only when the project publishes a version with them. On 2026-12-10
-  Bazzite's stable is already 45.20261207 with kernel 7.3.6 (DEVELOPMENT.md section 5a); 0.1.6 is built on 45.20261125 (§2).
+  Bazzite's stable is already 45.20261207 with kernel 7.3.6 (DEVELOPMENT.md section 5a); 0.1.7, like 0.1.6, is built on
+  45.20261125 (§2).
   The installer ISO is not published, and the project has no licence yet.
 - **GRUB after a rollback** — bootupd updates GRUB on the EFI partition but never downgrades it, so an older deployment may
   run with a newer GRUB than its own reference list knows. Local status therefore also accepts GRUB builds listed by any
   installed TGOS deployment, or in `/etc/tgos/grub-allowlist.d/*.json`. A remote verifier uses only its own list, which its
   operator must keep current.
 - **greenboot** — boot health checks that bring back the previous deployment by themselves after a new one failed four starts. Bazzite ships
-  and enables it, and it works on TGOS **[VERIFIED, virtual]** (E-054, [log](../evidence/M5/0.1.6/fallback.txt): a lab-only check made
-  0.1.6 fail, and 0.1.5 came back without a person). TGOS adds no health check of its own today, so only the checks of greenboot and
+  and enables it, and it works on TGOS **[VERIFIED, virtual]** (E-057, [log](../evidence/M5/0.1.7/fallback.txt): a lab-only check made
+  0.1.7 fail, and 0.1.6 came back without a person). TGOS adds no health check of its own today, so only the checks of greenboot and
   Bazzite decide. Nothing else triggers this way back: a hang or a black screen is not counted.
 - **Revocation** — "signed by a well-known key" also admits *old, vulnerable* signed kernels
   ([research/R3 §2.12](../research/R3-windows-platform-security-and-maa.md), SBAT cannot revoke a kernel without
@@ -540,7 +580,7 @@ All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1) are info
 | — (TGOS, D-009) | K-6 | measured cmdline | **[VERIFIED, virtual]** PASS |
 | — (TGOS, D-009) | PM-2 | local: runtime; remote: attester-reported | **[VERIFIED, virtual]** PASS |
 
-The results are those of TGOS 0.1.6 (E-054, [attestation](../evidence/M5/0.1.6/update-after-0.1.6-attest.json)).
+The results are those of TGOS 0.1.7 (E-057, [attestation](../evidence/M5/0.1.7/update-after-0.1.7-attest.json)).
 
 **What K-6 does and does not do.** K-6 is a reject list, not an allowlist. It knows the parameters that switch off the
 IOMMU, kernel protections or CPU mitigations, replace init, open a debugger, or steer systemd on the protected entry, for

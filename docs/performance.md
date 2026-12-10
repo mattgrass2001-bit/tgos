@@ -6,10 +6,10 @@ performance claim about physical hardware. Milestone M7. Raw results live in `ev
 - Fedora 45 prototype, 2026-12-02 (lab clock 2026-12-03): a smoke round (`run-20261202-r2`, §4) and a storage/network
   attribution round (`run-20261202-io`, §4). An earlier full round (`run-20261202`) is invalid and kept only as evidence
   of the failure (finding F8).
-- TGOS image 0.1.1, 2026-12-03: the full bench (`run-20261203-tgos011`, §4a). It was not repeated on 0.1.6, which has the
-  same kernel and the same protected parameters.
-- TGOS image 0.1.6, 2026-12-09: the Direct3D test programs under real Proton (`proton-tgos-0.1.6`, §5). A functional
-  test, no benchmark.
+- TGOS image 0.1.1, 2026-12-03: the full bench (`run-20261203-tgos011`, §4a). It was not repeated on 0.1.6 or 0.1.7,
+  which have the same kernel and the same protected parameters.
+- TGOS images 0.1.6 (2026-12-09) and 0.1.7 (2026-12-10): the Direct3D test programs under real Proton
+  (`proton-tgos-0.1.6`, `proton-tgos-0.1.7`, §5). A functional test, no benchmark.
 
 ## 1. What the bench measures and why
 
@@ -180,11 +180,11 @@ table, this round showed no measurable cost of Protected Gaming Mode.
 **Not covered by this round:** the TGOS image itself (Bazzite kernel 7.3.5; this round used the Fedora 45
 prototype; see §4a for the TGOS image round), GPU rendering, Proton inside the Steam runtime, input-to-photon
 latency, and update reliability (the prototype is not a bootc system; the update cycle on the TGOS image was tested
-separately, most recently [0.1.5 to 0.1.6](../evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt), with the lab's own
-registry and key). A system installed from a 0.1.6 ISO follows GitHub's registry instead
-(`ghcr.io/mattgrass2001-bit/tgos:stable`; shown for the lab's unattended installation,
-[log](../evidence/M5/0.1.6/iso/tgos-iso-install.txt), and for the delivered ISO installed by hand in a VM,
-[record](../evidence/M5/0.1.6/by-hand/README.md)). 0.1.6 is signed on GitHub
+separately, most recently [0.1.6 to 0.1.7](../evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt), with the lab's own
+registry and key). A system installed from a 0.1.6 or 0.1.7 ISO follows GitHub's registry instead
+(`ghcr.io/mattgrass2001-bit/tgos:stable`; shown for the lab's unattended installation of each,
+[0.1.6](../evidence/M5/0.1.6/iso/tgos-iso-install.txt) and [0.1.7](../evidence/M5/0.1.7/iso/tgos-iso-install.txt), and for
+the delivered 0.1.6 ISO installed by hand in a VM, [record](../evidence/M5/0.1.6/by-hand/README.md)). 0.1.6 is signed on GitHub
 ([record](../evidence/M4/0.1.6/github-publish.txt)). On 2026-12-10 the packages were made public and `stable` was set to
 0.1.6 (the record's last section). The first real update from GitHub's registry passed the same day, in a lab VM
 (VIRTUAL, commands over ssh as root): 0.1.5, installed from its lab ISO, was switched once to `stable` and loaded 0.1.6
@@ -194,11 +194,19 @@ under its signature rule, and a signature that matches no key of the PC was refu
 again, with the packages public (VIRTUAL, mouse and keyboard only; the operator was the project's AI assistant, not
 a human tester; [record](../evidence/M5/0.1.6/by-hand-public/README.md)). In its desktop, `ujust tgos-updates hold`
 and its end (`ujust tgos-updates`) worked, each with the desktop's password window. The updater app's "Start update"
-asked `stable` on GitHub, found nothing new and ended with exit code 0. Not shown yet: a new version that an installed
-PC finds by itself with its daily update (that needs a version newer than 0.1.6), the NVIDIA image loaded from GitHub,
-and a version taken back on GitHub. DEVELOPMENT.md section 5a says where the publication stands;
-[install-and-recovery.md](install-and-recovery.md) §6 describes the update path and the known issues of 0.1.6, and
-[architecture.md](architecture.md) §7 lists the limits that stay.
+asked `stable` on GitHub, found nothing new and ended with exit code 0. Later that day GitHub signed 0.1.7, and since
+11:23 CST `stable` is 0.1.7 ([record](../evidence/M4/0.1.7/github-publish.txt)). Then a 0.1.6, installed from its lab
+ISO, found 0.1.7 by itself, in a lab VM (VIRTUAL, commands over ssh as root, DEVELOPMENT.md E-059). There was no switch,
+no helper and no other command: only its daily update service ran (`uupd.service`, which `uupd.timer` starts every day
+at 04:00; the operator started it at once over ssh instead of waiting). It loaded 0.1.7 from GitHub under the signature rule.
+After the restart 0.1.7 followed `stable` under its rule, and the verdict was met on a virtual TPM (33 checks passed,
+[log](../evidence/M5/0.1.7/github-update.txt)). On that PC, `ujust tgos-updates nvidia` then loaded the NVIDIA image of
+0.1.7 from GitHub under the rule, and `ujust tgos-updates desktop` brought the desktop image back (VIRTUAL, over ssh as
+root, no NVIDIA card in the VM; 17 checks passed, [log](../evidence/M5/0.1.7/github-nvidia.txt)). Not shown yet: the
+timer itself starting the update at 04:00, 0.1.7 installed or used by hand, an NVIDIA GPU, a version taken back on
+GitHub, and anything on a physical PC. DEVELOPMENT.md section 5a says where the publication stands;
+[install-and-recovery.md](install-and-recovery.md) §6 describes the update path, the known issues of 0.1.6 and which of
+them 0.1.7 fixes, and [architecture.md](architecture.md) §7 lists the limits that stay.
 
 ## 4a. TGOS image round (VIRTUAL, 2026-12-03)
 
@@ -224,7 +232,7 @@ in `results.json`, serial logs per boot; DEVELOPMENT.md E-040).
 | CPU, memory bandwidth | stress-ng matrixprod, sysbench prime, 7-Zip, sysbench memory write: every delta within 0.6 % (p >= 0.82) | no measurable cost |
 | Syscalls, scheduler | `getppid` +56 % (faster in protected, p < 0.001); stress-ng `switch` -31 % (p 0.02); pipe, fork and mmap within noise | **not attributed**: see "Limits" |
 | Graphics (software rendering) | Vulkan, GLX and EGL work in both modes; vkmark 1,318 vs 1,628 and glmark2 2,055 vs 2,271 (single runs, rendered on the CPU) | functional check only; not GPU performance |
-| Direct3D under Wine | pass in both modes: D3D12 through Wine's vkd3d 1.19 and VKD3D-Proton 3.1.0, and Wine cross-process memory. D3D9/10/11 also pass, but on WineD3D (OpenGL): the DXVK packages were installed, and Wine did not use them | no difference between the modes. DXVK in Protected Gaming Mode was tested on the prototype (§4) and, as part of Proton, on the 0.1.6 image (§5) |
+| Direct3D under Wine | pass in both modes: D3D12 through Wine's vkd3d 1.19 and VKD3D-Proton 3.1.0, and Wine cross-process memory. D3D9/10/11 also pass, but on WineD3D (OpenGL): the DXVK packages were installed, and Wine did not use them | no difference between the modes. DXVK in Protected Gaming Mode was tested on the prototype (§4) and, as part of Proton, on the 0.1.6 and 0.1.7 images (§5) |
 | Frame pacing | D3D11 present loop and the 60 fps cap: no significant difference (p >= 0.64). The report labels the loop `d3d11_dxvk`, but its log names no DXVK (empty `impl` in `results.json`; the prototype's names 2.7.1), so it ran on WineD3D like the tests above. Uncapped Vulkan mean frame time +13.7 % (p 0.01), with one 100 ms spike in one run | uncapped software rendering is CPU-bound; see "Limits" |
 | Scheduler wake-up latency | general: avg 44.5 us, p99.9 1,399 us. Protected: **not measured**, because cyclictest could not be executed (L5, below) | no comparison for this round; with the fixed bench a short protected-only run gave avg 41.2 us, p99.9 173 us |
 | Stability soak | 600 s stress-ng mix per mode: PASS, no kernel-log findings, no journal errors | stable in both modes |
@@ -286,13 +294,13 @@ The two bench rounds did not run Proton. They tested its translation layers unde
 platform preconditions Proton needs in each boot mode: unprivileged user namespaces (pressure-vessel/bubblewrap),
 `/dev/ntsync` (Wine 11 / Proton 11 synchronisation), and wineserver's cross-process memory access (Yama `ptrace_scope`).
 
-**Real Proton on the TGOS 0.1.6 image** (VIRTUAL, 2026-12-09, DEVELOPMENT.md E-054). `lab/proton-test.sh` runs the same
+**Real Proton on the TGOS 0.1.7 image** (VIRTUAL, 2026-12-10, DEVELOPMENT.md E-057). `lab/proton-test.sh` runs the same
 test programs with umu-launcher, which the image contains: GE-Proton 11-17 inside Valve's Steam Linux Runtime 4
 container, with Proton's own Wine, DXVK 3.2 and VKD3D-Proton 3.2. Nothing was layered, and no Steam account was needed.
 Direct3D 9, 10, 11 and 12 and Wine's cross-process memory access pass in Protected Gaming Mode
-([log](../evidence/M7/proton-tgos-0.1.6/protected.txt)) and in General mode
-([log](../evidence/M7/proton-tgos-0.1.6/general.txt)). The VM renders on the CPU, so this shows that the stack works,
-not how fast it is.
+([log](../evidence/M7/proton-tgos-0.1.7/protected.txt)) and in General mode
+([log](../evidence/M7/proton-tgos-0.1.7/general.txt)), as they did on 0.1.6 the day before (E-054). The VM renders on
+the CPU, so this shows that the stack works, not how fast it is.
 
 **The Steam client** was started by hand on 0.1.4 in Protected Gaming Mode (VIRTUAL, E-051). It downloaded its files and
 showed its sign-in window ([picture](../evidence/M5/0.1.4/by-hand/22-steam-client-sign-in-window.png)). No account was used.
