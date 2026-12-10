@@ -330,9 +330,20 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
 sudo bootc status              # the running, the staged and the previous version, and where updates come from
 sudo bootc upgrade             # look for a new version now; it is used from the next restart
 ujust tgos-updates hold        # stay on the running version, for example after going back from a bad one
-ujust tgos-updates             # follow all new versions again
+ujust tgos-updates             # follow all new tested versions again
 ujust tgos-updates nvidia      # change to the image for NVIDIA graphics; "desktop" changes back (not Bazzite's toggle-nvk)
+ujust tgos-updates dev         # follow the untested builds of the developer branch (since 0.1.7; it asks first)
 ```
+
+- **Developer builds** are for a test PC, not for one you rely on. GitHub builds every change of the project's developer
+  branch and publishes it at once as `ghcr.io/mattgrass2001-bit/tgos-dev:latest` (NVIDIA: `tgos-nvidia-dev`), **before any
+  test has run on it**. `ujust tgos-updates dev` follows them and asks first; the daily updater then loads each new build.
+  `ujust tgos-updates` brings the tested versions back, and `ujust tgos-updates hold` keeps the developer build you run.
+  `grep BUILD_ID /etc/os-release` names the commit a developer build was made from (`dev-g…`; a tested version says
+  `release`). A PC with 0.1.6 has no `dev` word yet: there, run
+  `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest` once and restart. Developer
+  builds are signed with the project's key like the tested versions, but for addresses of their own, and a signature counts
+  only for its address: a PC that follows the tested versions never accepts a developer build.
 
 - **A new version causes trouble:** in this order: start the previous version from the boot menu (the entries with
   `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version
