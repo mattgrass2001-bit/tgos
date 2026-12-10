@@ -55,28 +55,49 @@ tgos-updates WHAT="":
     esac
     src=$(jq -er --arg v "$image" --arg t "$tag" '.[$v] + ":" + (if $t == "" then .tag else $t end)' /usr/lib/tgos/data/update-source.json)
     status=$(rpm-ostree status --json)
-    # "hold" keeps the running version. If the next start would run another one (this one was started once from the boot menu, or
-    # `bootc rollback` already queued the other one), that other one is removed at the next restart: say so, and ask.
-    next=$(jq -r '[.deployments[] | select(.staged != true)][0] | if .booted then "" else (.version // "unknown") end' <<<"$status")
-    if [[ -n $tag && -n $next ]]; then
-        now=$(jq -r '.deployments[] | select(.booted) | .version // "unknown"' <<<"$status")
-        echo "You run version $now. Without hold, the next start would run version $next."
-        echo "hold keeps the version you run now, and $next is removed at the next restart."
-        read -rp "Keep version $now? [y/N] " answer
-        [[ ${answer,,} == y* ]] || { echo "Nothing changed. Start the version that you want to keep, then run: ujust tgos-updates hold"; exit 1; }
+    # The first deployment starts next: a loaded (staged) update, a version that `bootc rollback` queued, or the default entry when the
+    # running one was started once from the boot menu. Versions are named with their image, so desktop and NVIDIA can be told apart.
+    q() { jq -r --arg o "ostree-image-signed:docker://$src" 'def name: (.version // "unknown") + " (" + ((."container-image-reference" // "local packages")
+        | sub("^ostree-[a-z-]+:(docker://)?"; "")) + ")"; first(.deployments[] | select(.booted)) as $b | .deployments[0] as $n | '"$1" <<<"$status"; }
+    ask() { read -rp "$1 [y/N] " answer || answer=""; [[ ${answer,,} == y* ]] || { echo "Nothing changed."; exit 1; }; }
+    now=$(q '$b | name')
+    if [[ -n $what && $(q 'if ($n.booted | not) and $n.staged != true and ($b | ."container-image-reference") == $o then "same" else "" end') == same ]]; then
+        # The running version already follows that address (it was held before, or it is the image asked for), so `bootc switch`
+        # would change nothing, and the other version would start again. Make the running one the next start: that lasts, because
+        # the updater finds the running image at that address. The other version stays as the previous one.
+        other=$(q '$n | name')
+        echo "You run version $now, which already follows $src. The next start would run version $other."
+        [[ -z $tag ]] || ask "Make $now the next start, and keep it?"
+        # bootc can change the order and still report an error (for example when its storage folder /sysroot/ostree/bootc is missing): judge by the order.
+        SHELL=/usr/bin/bash pkexec bootc rollback || true
+        if [[ $(rpm-ostree status --json | jq -r '.deployments[0].booted') != true ]]; then
+            echo "The order did not change. If the other version has changes from rpm-ostree, run: sudo rpm-ostree rollback"
+            exit 1
+        fi
+        echo "$now starts next; $other stays as the previous version."
+    else
+        next=$(q 'if $n.checksum == $b.checksum then "" elif $n.staged == true then "the loaded update " + ($n | name) else "version " + ($n | name) end')
+        if [[ -n $tag && -n $next ]]; then
+            # "hold" keeps the running version; the next start must not throw away another one without a question.
+            echo "You run version $now. Without hold, the next start would run $next."
+            echo "hold keeps the version you run now. The next restart removes: $(q '[.deployments[] | select((.booted or .pinned == true) | not) | name] | join(", ")')."
+            ask "Keep $now?"
+        fi
+        # `bootc switch` writes a new origin with nothing but the image: every local rpm-ostree change, also one loaded for the next start, is dropped.
+        added=$(q '[.deployments[] | select(.booted or .staged == true) | (."requested-packages" // [])[], (."requested-local-packages" // [])[],
+            (."requested-local-fileoverride-packages" // [])[], ((."requested-base-removals" // [])[] | "removed: \(.)"),
+            ((."requested-base-local-replacements" // [])[] | "replaced: \(.)"), ((."requested-base-remote-replacements" // [])[] | "replaced: \(.)"),
+            (."requested-modules" // [])[], (if ."regenerate-initramfs" then "initramfs settings" else empty end),
+            (if (."initramfs-etc" // []) != [] then "initramfs files" else empty end)] | map(tostring) | unique | join(", ")')
+        if [[ -n $added ]]; then
+            echo "This PC has local changes made with rpm-ostree: $added"
+            echo "They are not taken along. Make them again after the restart."
+            read -rp "Continue? [y/N] " answer || answer=""
+            [[ ${answer,,} == y* ]] || exit 0
+        fi
+        echo "Updates come from $src and must be signed with TGOS's key."
+        SHELL=/usr/bin/bash pkexec bootc switch --enforce-container-sigpolicy "$src"
     fi
-    added=$(jq -r '[.deployments[] | select(.booted) | (."requested-packages" // [])[], (."requested-local-packages" // [])[], (."requested-local-fileoverride-packages" // [])[],
-        ((."requested-base-removals" // [])[] | "removed: \(.)"), ((."requested-base-local-replacements" // [])[] | "replaced: \(.)"),
-        ((."requested-base-remote-replacements" // [])[] | "replaced: \(.)"), (."requested-modules" // [])[],
-        (if ."regenerate-initramfs" then "initramfs settings" else empty end), (if (."initramfs-etc" // []) != [] then "initramfs files" else empty end)] | map(tostring) | join(", ")' <<<"$status")
-    if [[ -n $added ]]; then
-        echo "This PC has local changes made with rpm-ostree: $added"
-        echo "They are not taken along. Make them again after the restart."
-        read -rp "Continue? [y/N] " answer
-        [[ ${answer,,} == y* ]] || exit 0
-    fi
-    echo "Updates come from $src and must be signed with TGOS's key."
-    SHELL=/usr/bin/bash pkexec bootc switch --enforce-container-sigpolicy "$src"
     [[ -z $tag ]] || echo "This PC stays on version $tag until you run: ujust tgos-updates"
     echo "Restart the computer now."
 

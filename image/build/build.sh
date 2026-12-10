@@ -84,6 +84,13 @@ python3 "$CTX/image/build/branding.py" --tgos-version "$TGOS_VERSION" --image-ve
 
 # --- 6b. where updates come from, and the rule that they must be signed --------------------------------------
 python3 "$CTX/image/build/update-source.py" --source /usr/lib/tgos/data/update-source.json --variant "$TGOS_VARIANT"
+# The Bazzite Portal's rollback and rebase actions must reach TGOS's replacement of brh (image/files/usr/bin/bazzite-rollback-helper):
+# a base whose Portal calls rpm-ostree or bootc itself stops the build (third review of 0.1.6, F1 and F2).
+if [[ -f /usr/share/yafti/yafti.yml ]] && grep -nE 'rpm-ostree +(rollback|rebase|deploy)|bootc +(rollback|switch)|ostree +admin' /usr/share/yafti/yafti.yml; then
+  echo "the Bazzite Portal rolls back or rebases without brh: see /usr/share/yafti/yafti.yml" >&2; exit 1
+fi
+grep -q "^TGOS does not use Bazzite's rollback and rebase helper" /usr/bin/bazzite-rollback-helper && [[ "$(readlink -f /usr/bin/brh)" == /usr/bin/bazzite-rollback-helper ]] \
+  || { echo "brh is not TGOS's replacement" >&2; exit 1; }
 
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob

@@ -22,18 +22,20 @@ def log(prio: int, msg: str) -> None:
     print(f"<{prio}>{msg}", flush=True)
 
 
-def repair(policy: dict, rules: dict) -> list[str]:
-    """Put RULES into POLICY; what was missing, different or in the way. A rule for a single repository or tag under TGOS's namespace would win over TGOS's rule for the
-    namespace (the most specific one counts), so such a rule is removed: it may be an old one, or one that switches the check off."""
+def repair(policy: dict, rules: dict) -> tuple[list[str], list[str]]:
+    """Put RULES into POLICY. Returns the scopes whose rule was missing or different (put back), and the scopes whose rule was in the way (removed): a rule for a single
+    repository, tag or digest under TGOS's namespace would win over TGOS's rule for the namespace (the most specific one counts). It may be an old one, or one that switches the
+    check off."""
     docker = policy.setdefault("transports", {}).setdefault("docker", {})
     wrong = [scope for scope, rule in rules.items() if docker.get(scope) != rule]
     docker.update({scope: rules[scope] for scope in wrong})
+    removed = []
     for ns in rules:
         for scope in [s for s in docker if s.startswith((ns + "/", ns + ":", ns + "@"))]:
             del docker[scope]
-            wrong.append(scope)
+            removed.append(scope)
             log(4, f"{POLICY}: removed the rule for {scope}, which would have won over TGOS's rule for {ns}")
-    return wrong
+    return wrong, removed
 
 
 def main() -> int:
@@ -44,11 +46,11 @@ def main() -> int:
         text, why = POLICY.read_text(), ""
     try:
         policy = json.loads(text)
-        wrong = repair(policy, rules)
+        wrong, removed = repair(policy, rules)
     except (ValueError, AttributeError) as e:
         log(3, f"{POLICY} cannot be read ({e}): updates cannot be loaded. The original is {FROM_IMAGE}")
         return 1
-    if not wrong and not why:
+    if not wrong and not removed and not why:
         log(6, "updates are accepted only with TGOS's signature")
         return 0
     fd, tmp = tempfile.mkstemp(dir=POLICY.parent, prefix=".policy.json.")
@@ -56,7 +58,10 @@ def main() -> int:
         f.write(json.dumps(policy, indent=4) + "\n")
         os.fchmod(f.fileno(), 0o644)
     os.replace(tmp, POLICY)
-    log(5, f"{POLICY}: put back the rule that updates must be signed ({why or 'missing or different for ' + ', '.join(wrong)})")
+    if wrong or why:
+        log(5, f"{POLICY}: put back the rule that updates must be signed ({why or 'missing or different for ' + ', '.join(wrong)})")
+    if removed:
+        log(5, f"{POLICY}: written without {len(removed)} rule(s) that would have won over TGOS's rule: {', '.join(removed)}")
     return 0
 
 

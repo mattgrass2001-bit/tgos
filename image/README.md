@@ -184,8 +184,12 @@ Details that matter:
   (`release/tested-images.json`). The ISO contains the same image, with the same digest. `tgos-update-rule.service` puts the rule back at
   every start if an older, changed `policy.json` has survived an update (bootc's "signed" mark in the origin does not check it).
   `ujust tgos-updates hold` keeps a PC on its version: without that the updater installs a version that was taken back again the next
-  day. When the next start would run another version, it names both and asks, because that one is removed at the restart; and like every
-  change of the address it names local rpm-ostree changes first, because `bootc switch` drops them. `ujust tgos-updates nvidia` changes to the NVIDIA image. An installed 0.1.5 has neither the helper nor the keys: there, run
+  day. When the next start would run another version, a loaded update included, it names both and asks, because the restart removes it;
+  when the running version already follows that address it makes it the next start with `bootc rollback` (a switch would change
+  nothing). Like every change of the address it names local rpm-ostree changes first, also those loaded for the next start, because
+  `bootc switch` drops them. `/usr/bin/bazzite-rollback-helper` (`brh`, `bruh`, the Bazzite Portal's "Rollback" and "Move to the ...
+  update track") is TGOS's own: it explains this way and stops, because Bazzite's rolls back for one day only and rebases to stock
+  Bazzite. Bazzite's updater runs with `CONTAINERS_POLICY_JSON=/etc/containers/policy.json`, so a policy in root's home is not used. `ujust tgos-updates nvidia` changes to the NVIDIA image. An installed 0.1.5 has neither the helper nor the keys: there, run
   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable` once (this first download is protected by
   HTTPS only). Never rename or delete the GitHub account: its name is in the origin of every installed system. The lab tests update, rollback and the refusal of unsigned images with its own registry and key (`lab/release-test.sh`).
   Bazzite's `/usr/lib/bootc/install/20-bazzite.toml` (`enforce-container-sigpolicy = true`) is unchanged.

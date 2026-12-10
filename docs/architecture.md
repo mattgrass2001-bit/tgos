@@ -331,9 +331,11 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
 - **bootc / ostree** — the OS is a container image. `bootc upgrade` or `bootc switch` stages it as a new deployment, and
   the next boot uses it. The previous deployment stays bootable for **rollback** (`bootc rollback`, or its entry in the
   boot menu). Since 0.1.6 Bazzite's updater (`uupd`, daily) runs `bootc upgrade`, which stages the newest signed image again
-  after a rollback; `ujust tgos-updates hold` pins the running version instead (when the next start would run another
-  version, it names both and asks, because that one is removed at the restart), and Bazzite's "Rollback Last Update" card is
-  hidden.
+  after a rollback; `ujust tgos-updates hold` pins the running version instead. When the next start would run another
+  version, a loaded update included, it names both and asks, because the restart removes it (pinned ones stay); when the
+  running version already follows that address, `bootc switch` would change nothing, so it runs `bootc rollback`, which makes
+  the running version the next start. Bazzite's "Rollback Last Update" card is hidden, and TGOS replaces Bazzite's rollback
+  and rebase helper (`brh`, also used by the Bazzite Portal) by one that explains this way and stops.
 - **Protected parameters survive updates** because they ship in `/usr/lib/bootc/kargs.d/` inside the image
   (decision D-003), not in a host-side GRUB edit that an update could drop. `rpm-ostree rebase` does not read that
   directory, so switch images with `bootc switch`.

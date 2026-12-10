@@ -6,9 +6,10 @@ name: TGOS image
 #   "Run workflow" by hand with a version        give this published version to all PCs (the tag "stable"), forwards or, if a version turned out to be bad, back
 #   "Run workflow" by hand without a version     only build and compare; nothing is uploaded
 #
-# Back to an older version reaches every PC the next day, with one exception: a PC with local rpm-ostree changes (added packages, overrides, initramfs settings) is updated by
-# rpm-ostree, which refuses a base that is older than its own. Within the same Bazzite base that never happens. Across a base change those PCs stay on the bad version until a newer
-# one comes; their owners can go back with "sudo rpm-ostree upgrade --allow-downgrade", or start the previous version from the boot menu and run "ujust tgos-updates hold".
+# Back to an older version reaches every PC the next day, with two exceptions. A PC that has already loaded the bad version but not restarted starts it once ("sudo rpm-ostree
+# cleanup -p" before the restart avoids that). A PC with local rpm-ostree changes (added packages, overrides, initramfs settings) is updated by rpm-ostree, which refuses a base that
+# is older than its own; within the same Bazzite base that never happens. Across a base change those PCs stay on the bad version until a newer one comes; their owners can go back
+# with "sudo rpm-ostree upgrade --allow-downgrade", or start the previous version from the boot menu and run "ujust tgos-updates hold".
 #
 # How the comparison works: the lab writes the digest of every image that passed the whole release test into release/tested-images.json. The build is reproducible, so GitHub's own build has
 # to arrive at the same digest. The job "sign" has the signing key. It never runs anything from the image; it signs exactly the digest in that file and nothing else.

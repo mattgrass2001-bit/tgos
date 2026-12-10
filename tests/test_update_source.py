@@ -154,7 +154,9 @@ def test_a_changed_file_gets_the_rule_of_this_version_back(tmp_path, monkeypatch
     policy["transports"]["docker"] |= OWN | rules
     rc, text, written = rule(tmp_path, policy, monkeypatch)
     docker = json.loads(text)["transports"]["docker"]
-    assert rc == 0 and written and "put back" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    put_back, narrower = rules.get(SRC["namespace"]) != RULE, any(k != SRC["namespace"] for k in rules)
+    assert rc == 0 and written and ("put back the rule" in out) is put_back and ("would have won over TGOS's rule:" in out) is narrower   # the journal says which (F4)
     assert docker.pop(SRC["namespace"]) == RULE and docker == BAZZITE["transports"]["docker"] | OWN                    # and the owner's own rule is still there
 
 
@@ -178,6 +180,56 @@ def test_the_service_runs_at_every_start_before_the_updater():
     assert re.search(r"^for u in .*\btgos-update-rule\.service\b.*; do$", build, re.M)
 
 
+@pytest.mark.parametrize("unit", ["uupd.service", "uupd-manual.service"])
+def test_the_updater_follows_the_systems_rule_and_not_one_in_roots_home(unit):
+    """Third review, F3: containers/image reads ~/.config/containers/policy.json before /etc. For root that file is in /var, survives every update, and tgos-update-rule cannot
+    see it."""
+    conf = (FILES / f"usr/lib/systemd/system/{unit}.d/10-tgos-policy.conf").read_text()
+    assert re.search(r"^\[Service\]\nEnvironment=CONTAINERS_POLICY_JSON=/etc/containers/policy\.json$", conf, re.M)
+
+
+@linux
+@pytest.mark.parametrize("bootc, rc, says", [("works", 0, "stays as the previous version"), ("complains", 0, "stays as the previous version"),
+                                             ("refuses", 1, "The order did not change. If the other version has changes from rpm-ostree, run: sudo rpm-ostree rollback")])
+def test_the_helper_judges_bootc_rollback_by_the_order(tmp_path, bootc, rc, says):
+    """bootc 1.17.1 changes the order and then reports "Updating storage root mtime: ... No such file or directory" when /sysroot/ostree/bootc is missing (found with the
+    real bootc in a container, lead/rollback-dir.out); it refuses when the other version has local rpm-ostree changes. The order decides what the helper says."""
+    test_the_helper_for_updates(tmp_path, "hold", "desktop", HELD_FROM_MENU, "y\n", rc, ROLLBACK if rc == 0 else None, [says], [SWITCH], bootc=bootc)
+
+
+# --- Bazzite's rollback and rebase helper (third review, F1 and F2) ---------------------------------------------------------------------------------------------------------------
+BRH = FILES / "usr/bin/bazzite-rollback-helper"
+
+
+@linux
+@pytest.mark.parametrize("args, rc", [(["rollback", "-y"], 1), (["rebase", "stable", "-y"], 1), (["rebase", "bazzite-gnome:stable"], 1), (["list"], 1), ([], 0), (["help"], 0)])
+def test_bazzites_rollback_and_rebase_helper_explains_the_tgos_way(tmp_path, args, rc):
+    """Bazzite's helper rolls back with rpm-ostree, which the daily updater undoes the next day, and rebases to stock Bazzite. The Portal runs it with "-y && reboot"."""
+    r = subprocess.run(["bash", str(BRH), *args], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert r.returncode == rc and "ujust tgos-updates hold" in r.stdout and "rpm-ostree" not in r.stderr, r.stdout + r.stderr
+
+
+@linux
+@pytest.mark.parametrize("script", ["brh rollback -y && reboot", "brh rebase stable -y && reboot", "brh rebase testing -y && reboot", "bruh moment"])
+def test_the_portals_actions_stop_before_the_restart(tmp_path, script):
+    """The Bazzite Portal's actions, as /usr/share/yafti/yafti.yml of Bazzite 45.20261125 has them: nothing is rolled back or rebased, and the PC is not restarted."""
+    (tmp_path / "bin").mkdir()
+    for name, text in (("brh", f'exec bash "{BRH}" "$@"'), ("bazzite-rollback-helper", f'exec bash "{BRH}" "$@"'),
+                       ("bruh", 'if [ "$1" = moment ]; then exec bazzite-rollback-helper rollback "$@"; fi\nexec bazzite-rollback-helper "$@"'),
+                       ("reboot", f"touch '{tmp_path}/rebooted'"), ("rpm-ostree", f"touch '{tmp_path}/rpm-ostree'"), ("bootc", f"touch '{tmp_path}/bootc'")):
+        (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{text}\n")
+        (tmp_path / "bin" / name).chmod(0o755)
+    r = subprocess.run(["bash", "-c", script], stdin=subprocess.DEVNULL, capture_output=True, text=True, env=dict(os.environ, PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"))
+    assert r.returncode != 0 and "ujust tgos-updates hold" in r.stdout and not any((tmp_path / f).exists() for f in ("rebooted", "rpm-ostree", "bootc"))
+
+
+def test_the_build_stops_if_the_portal_goes_around_the_helper():
+    build = (REPO / "image/build/build.sh").read_text()
+    check = build.index("grep -nE 'rpm-ostree +(rollback|rebase|deploy)|bootc +(rollback|switch)|ostree +admin' /usr/share/yafti/yafti.yml")
+    assert build.index('install -m "$mode" "$CTX/image/files/$f"') < check and "brh is not TGOS's replacement" in build[check:]
+    assert BRH.read_text().startswith("#!/usr/bin/bash\n") and "TGOS does not use Bazzite's rollback and rebase helper" in BRH.read_text()
+
+
 # --- in the installer -------------------------------------------------------------------------------------------------------------------------------------------------------
 def test_the_installed_system_follows_the_signed_address():
     ks = (REPO / "image/installer/update-source.ks").read_text()
@@ -189,46 +241,93 @@ def test_the_installed_system_follows_the_signed_address():
 
 
 # --- for the user -----------------------------------------------------------------------------------------------------------------------------------------------------------
+V5, V6, V7 = "45.20261125-tgos.0.1.5", "45.20261125-tgos.0.1.6", "45.20261207-tgos.0.1.7"
+
+
+def dep(version, ref, booted=False, staged=False, pinned=False, checksum=None, **local):
+    """A deployment as `rpm-ostree status --json` shows it (rpm-ostree 2026.3)."""
+    return {"version": version, "container-image-reference": "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/" + ref, "booted": booted, "staged": staged,
+            "pinned": pinned, "checksum": checksum or version} | {k.replace("_", "-"): v for k, v in local.items()}
+
+
+def named(version, ref):
+    return f"{version} (ghcr.io/mattgrass2001-bit/{ref})"
+
+
+QUEUED = [dep(V7, "tgos:stable"), dep(V6, "tgos:stable", booted=True)]                     # the good version started once from the boot menu, or after `bootc rollback`
+HELD_FROM_MENU = [dep(V7, "tgos:stable"), dep(V6, "tgos:0.1.6", booted=True)]              # the version held before, started again from the boot menu (HOLD-NOOP)
+NORMAL = [dep(V6, "tgos:stable", booted=True), dep(V5, "tgos:stable")]
+SWITCH, ROLLBACK = "AS ROOT: bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/", "AS ROOT: bootc rollback"
+ASKED = "Without hold, the next start would run "
+
+
 @linux
-@pytest.mark.parametrize("argument, variant, local, queued, answer, want", [
-    ("", "desktop", {}, False, "", "tgos:stable"), ("", "nvidia-open", {}, False, "", "tgos-nvidia:stable"), ("nvidia", "desktop", {}, False, "", "tgos-nvidia:stable"),
-    ("desktop", "nvidia-open", {}, False, "", "tgos:stable"), ("hold", "desktop", {}, False, "", "tgos:0.1.6"), ("hold", "nvidia-open", {}, False, "", "tgos-nvidia:0.1.6"),
-    ("hold", "desktop", {}, True, "", None), ("hold", "desktop", {}, True, "n\n", None), ("hold", "desktop", {}, True, "y\n", "tgos:0.1.6"),
-    ("hold", "nvidia-open", {"requested-packages": ["cowsay"]}, True, "y\ny\n", "tgos-nvidia:0.1.6"), ("", "desktop", {}, True, "", "tgos:stable"),
-    ("", "desktop", {"requested-packages": ["cowsay"]}, False, "y\n", "tgos:stable"), ("", "desktop", {"requested-packages": ["cowsay"]}, False, "n\n", None),
-    ("hold", "desktop", {"requested-base-removals": ["firefox"]}, False, "n\n", None), ("", "desktop", {"requested-base-remote-replacements": ["mesa-26.1"]}, False, "n\n", None),
-    ("", "desktop", {"requested-modules": ["nodejs:24"]}, False, "n\n", None), ("", "desktop", {"regenerate-initramfs": True}, False, "n\n", None),
-    ("", "desktop", {"regenerate-initramfs": False, "requested-packages": []}, False, "", "tgos:stable"), ("other", "desktop", {}, False, "", None)])
-def test_the_helper_for_updates(tmp_path, argument, variant, local, queued, answer, want):
+@pytest.mark.parametrize("argument, variant, deployments, answer, rc, want, says, never", [
+    # follow, change the image, hold: nothing to ask
+    ("", "desktop", NORMAL, "", 0, SWITCH + "tgos:stable", [], [ASKED, "local changes"]),
+    ("", "nvidia-open", NORMAL, "", 0, SWITCH + "tgos-nvidia:stable", [], [ASKED]),
+    ("nvidia", "desktop", NORMAL, "", 0, SWITCH + "tgos-nvidia:stable", [], [ASKED, ROLLBACK]),
+    ("desktop", "nvidia-open", NORMAL, "", 0, SWITCH + "tgos:stable", [], [ASKED]),
+    ("hold", "desktop", NORMAL, "", 0, SWITCH + "tgos:0.1.6", ["stays on version 0.1.6"], [ASKED]),
+    ("hold", "nvidia-open", NORMAL, "", 0, SWITCH + "tgos-nvidia:0.1.6", ["stays on version 0.1.6"], [ASKED]),
+    # hold while another version would start next: the guide's way (boot menu), or the trap of the second review (hold in the bad version after a rollback)
+    ("hold", "desktop", QUEUED, "", 1, None, [f"You run version {named(V6, 'tgos:stable')}. {ASKED}version {named(V7, 'tgos:stable')}.",
+                                             f"The next restart removes: {named(V7, 'tgos:stable')}.", "Nothing changed."], []),
+    ("hold", "desktop", QUEUED, "n\n", 1, None, ["Nothing changed."], []),
+    ("hold", "desktop", QUEUED, "y\n", 0, SWITCH + "tgos:0.1.6", [ASKED, "stays on version 0.1.6"], ["Nothing changed", ROLLBACK]),
+    # an update is loaded for the next start (HOLD-STAGED): the question names it, and a pinned version is not removed (HOLD-MESSAGE)
+    ("hold", "desktop", [dep(V7, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True), dep(V5, "tgos:stable", pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6",
+     [f"{ASKED}the loaded update {named(V7, 'tgos:stable')}.", f"The next restart removes: {named(V7, 'tgos:stable')}."], [named(V5, "tgos:stable")]),
+    # the same image loaded again with a new origin (hold twice before the restart): nothing to ask
+    ("hold", "desktop", [dep(V6, "tgos:0.1.6", staged=True), dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:0.1.6", [], [ASKED]),
+    # the running version already follows the address (HOLD-NOOP): bootc switch would change nothing, so the running one becomes the next start
+    ("hold", "desktop", HELD_FROM_MENU, "y\n", 0, ROLLBACK, [f"already follows ghcr.io/mattgrass2001-bit/tgos:0.1.6. The next start would run version {named(V7, 'tgos:stable')}.",
+                                                             "stays as the previous version", "stays on version 0.1.6"], [SWITCH]),
+    ("hold", "desktop", HELD_FROM_MENU, "n\n", 1, None, ["Nothing changed."], [SWITCH]),
+    ("desktop", "desktop", [dep(V6, "tgos-nvidia:stable"), dep(V6, "tgos:stable", booted=True)], "", 0, ROLLBACK,
+     [f"{named(V6, 'tgos-nvidia:stable')} stays as the previous version"], [SWITCH, "Nothing changed"]),
+    # the plain helper never rolls back: following new versions is what the default entry does
+    ("", "desktop", QUEUED, "", 0, SWITCH + "tgos:stable", [], [ASKED, ROLLBACK]),
+    # local rpm-ostree changes, in the running version or loaded for the next start (PC-4, UY-8, PENDING-CHANGES)
+    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_packages=["cowsay"]), dep(V5, "tgos:stable", requested_packages=["earlier"])], "y\n", 0,
+     SWITCH + "tgos:stable", ["local changes made with rpm-ostree: cowsay"], ["earlier"]),
+    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_packages=["cowsay"])], "n\n", 0, None, ["cowsay"], []),
+    ("nvidia", "desktop", [dep(V6, "tgos:stable", staged=True, requested_packages=["vlc"]), dep(V6, "tgos:stable", booted=True)], "n\n", 0, None, ["local changes", "vlc"], []),
+    ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, requested_base_removals=["firefox"])], "n\n", 0, None, ["removed: firefox"], []),
+    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_base_remote_replacements=["mesa-26.1"])], "n\n", 0, None, ["replaced: mesa-26.1"], []),
+    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_modules=["nodejs:24"])], "n\n", 0, None, ["nodejs:24"], []),
+    ("", "desktop", [dep(V6, "tgos:stable", booted=True, regenerate_initramfs=True)], "n\n", 0, None, ["initramfs settings"], []),
+    ("", "desktop", [dep(V6, "tgos:stable", booted=True, regenerate_initramfs=False, requested_packages=[])], "", 0, SWITCH + "tgos:stable", [], ["local changes"]),
+    ("other", "desktop", NORMAL, "", 2, None, ["usage"], []),
+])
+def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer, rc, want, says, never, bootc="works"):
     """`ujust tgos-updates`: "hold" is the way to stay on an older version. After a plain `bootc rollback` the updater installs the bad version again the next day (review PC-2, UY-1).
-    "hold" keeps the running version. When the next start would run another one, that one is removed at the restart: right when the good version was started once from the boot
-    menu, wrong when the bad one runs after a rollback (second review). So the helper shows both versions and asks. `bootc switch` drops every local rpm-ostree change, so the
-    helper names them and asks (PC-4, UY-8)."""
+    "hold" keeps the running version. When the next start would run another one, a loaded update included, the helper names both and asks, because the next restart removes the
+    others that are not pinned (second and third review). When the running version already follows the address, `bootc switch` changes nothing; then `bootc rollback` makes it the
+    next start (third review, HOLD-NOOP). `bootc switch` drops every local rpm-ostree change, so the helper names them and asks (PC-4, UY-8)."""
     body = (FILES / "usr/share/ublue-os/just/60-custom.just").read_text().split('\ntgos-updates WHAT="":\n', 1)[1].split("\n\n", 1)[0]
     (tmp_path / "info.json").write_text(json.dumps({"variant": variant, "tgos_version": "0.1.6"}))
-    booted = {"booted": True, "version": "45.20261125-tgos.0.1.6"} | local
-    other = {"booted": False, "version": "45.20261207-tgos.0.1.7", "requested-packages": ["earlier"], "regenerate-initramfs": True}
-    (tmp_path / "status.json").write_text(json.dumps({"deployments": [other, booted] if queued else [booted, other]}))
+    (tmp_path / "status.json").write_text(json.dumps({"deployments": deployments, "transaction": None}))
+    after = [d for d in deployments if d["booted"]] + [d for d in deployments if not d["booted"]]                   # what `bootc rollback` leaves: the running one first
+    (tmp_path / "after.json").write_text(json.dumps({"deployments": after, "transaction": None}))
     for a, b in (("{{ WHAT }}", argument), ("/usr/share/tgos/image-info.json", f"'{tmp_path}/info.json'"), ("/usr/lib/tgos/data/update-source.json", f"'{REPO}/data/update-source.json'")):
         assert body.count(a) == 1
         body = body.replace(a, b)
     (tmp_path / "recipe").write_text("\n".join(line.removeprefix("    ") for line in body.splitlines()) + "\n")
     (tmp_path / "bin").mkdir()
-    for name, text in (("pkexec", 'echo "AS ROOT: $*"'), ("rpm-ostree", f"cat '{tmp_path}/status.json'")):
+    rollback = {"works": f"touch '{tmp_path}/rolled'; exit 0", "complains": f"touch '{tmp_path}/rolled'; exit 1", "refuses": "exit 1"}[bootc]
+    for name, text in (("pkexec", f'echo "AS ROOT: $*"\nif [ "$2" = rollback ]; then {rollback}; fi'),
+                       ("rpm-ostree", f"if [ -e '{tmp_path}/rolled' ]; then cat '{tmp_path}/after.json'; else cat '{tmp_path}/status.json'; fi")):
         (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{text}\n")
         (tmp_path / "bin" / name).chmod(0o755)
     r = subprocess.run(["bash", str(tmp_path / "recipe")], input=answer, capture_output=True, text=True, env=dict(os.environ, PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"))
-    changed = [v for v in local.values() if v]
-    assert ("local changes" in r.stdout) is bool(changed) and "earlier" not in r.stdout and ("initramfs" in r.stdout) is ("regenerate-initramfs" in local and bool(changed))
-    assert all(v is True or v[0].split(":")[0] in r.stdout for v in changed)
-    asked = queued and argument == "hold"
-    assert ("You run version 45.20261125-tgos.0.1.6. Without hold, the next start would run version 45.20261207-tgos.0.1.7." in r.stdout) is asked
-    assert ("Nothing changed" in r.stdout) is (asked and answer == "n\n")
+    out = r.stdout
+    assert r.returncode == rc, out + r.stderr
+    assert all(t in out for t in says) and not any(t in out for t in never), out
     if want is None:
-        assert "AS ROOT" not in r.stdout and r.returncode == (2 if argument == "other" else 1 if queued else 0), r.stdout + r.stderr
+        assert (ROLLBACK not in out and "AS ROOT: bootc switch" not in out) or bootc == "refuses", out
     else:
-        assert r.returncode == 0 and f"AS ROOT: bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/{want}\n" in r.stdout, r.stdout + r.stderr
-        assert ("stays on version 0.1.6" in r.stdout) is (argument == "hold")
+        assert want + ("\n" if want.startswith(SWITCH) else "") in out and out.count("AS ROOT") == 1, out
 
 
 # --- the tested images ------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -417,14 +516,31 @@ def test_steps_3_to_6_run_only_on_the_images_that_passed_step_2():
     """GH-2: step 2 tests the copies in the lab registry, steps 3 to 6 use the storage, and running step 1's script again rewrites the registry and release.txt as well. So step 2
     leaves a record of what passed, and GitHub may sign only that."""
     rel = (REPO / "lab/release-all.sh").read_text()
-    assert rel.index('rm -f "$TESTED"') < rel.index('"$L/release-build.sh"') < rel.index('"$L/release-test.sh"') < rel.index('ids > "$TESTED"') < rel.index("3. ISOs")
+    assert rel.index('rm -f "$TESTED"') < rel.index('"$L/release-build.sh"') < rel.index("before=$(ids)") < rel.index('"$L/release-test.sh"') \
+        < rel.index('[[ "$(ids)" == "$before" ]] || die') < rel.index('ids > "$TESTED"') < rel.index("3. ISOs")              # nothing rebuilt during step 2 (LAB3-TESTED-DURING-STEP2)
     assert re.search(r'^case "\$START" in 1\) ;; 2\) same_as_built ;; \*\) same_as_tested ;; esac$', rel, re.M)
     six = rel[rel.index("6. the digests for GitHub"):]
     assert six.index("same_as_tested") < six.index('tested-images.py" add')
 
 
+def test_a_continued_release_starts_the_registry_and_the_frozen_verifier():
+    """After a restart of the PC, --start-at found no verifier (2026-12-09 08:24). It always starts the one from the code step 1 froze (LAB3-STARTAT-VERIFIER)."""
+    rel = (REPO / "lab/release-all.sh").read_text()
+    block = rel[rel.index("if (( START > 1 )); then"):rel.index('case "$START" in')]
+    assert '"$L/image-update-test.sh" registry' in block and 'bash "$SNAP/lab/verifier-start.sh" 8080 >/dev/null 2>&1 || true\n' in block
+    assert block.count('grep -q "\\"version\\": *\\"$VER\\""') == 2 and "die" in block.splitlines()[-2]
+
+
 def test_the_test_of_the_real_way_judges_what_it_sees():
     """LAB-PKEXEC: over ssh, pkexec has no agent and no terminal, so the helper runs as root; and every step is judged."""
     t = (REPO / "lab/github-update-test.sh").read_text()
-    assert "| ujust" not in t and t.count("| sudo ujust tgos-updates") == 4 and t.count("\nexpect ") >= 18
+    assert "| ujust" not in t and t.count("| sudo ujust tgos-updates") == 5 and t.count("\nexpect ") >= 24
     assert t.rstrip().endswith('| tee -a "$EV/github-update.txt"') and "RESULT: FAIL" in t
+    # third review: the whole answer of the helper is kept (LAB3-HOLD-TAIL), the state is judged before the order is restored (LAB3-HOLD-STATE-AFTER-ROLLBACK), a foreign key
+    # must fail because of its signature (LAB3-FOREIGN-REASON), an early stop still ends in RESULT: FAIL and stops the VM (LAB3-GH-TEST-EARLY-STOP), 0.1.5 installs (LAB3-INSTALL79)
+    assert t.count("tgos-updates hold 2>&1; echo rc=\\${PIPESTATUS[1]}") == 2 and "first_booted" in t
+    assert "cryptographic signature verification failed|invalid signature" in t and '"$REPO/lab/vm-stop.sh" "$VM" --force' in t
+    assert '} 2>&1 | tee "$EV/github-update.txt" || echo "+++ FAILED: the test stopped early' in t and "curl -fs http://127.0.0.1:8080/v1/verifier" in t
+    assert 'already follows $HOLD' in t                                                                              # HOLD-NOOP in a real VM
+    install = (REPO / "lab/image-install-test.sh").read_text()
+    assert '|| echo "update rules: none in this version"' in install

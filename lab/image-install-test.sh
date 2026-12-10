@@ -76,7 +76,9 @@ d = json.loads(raw[raw.index("{"):])
 i, b = d["spec"]["image"], d["status"]["booted"]["image"]
 print(f"update source: {i['image']} | transport: {i['transport']} | signature: {i.get('signature')} | installed image: {b['imageDigest']}")
 EOF
-gssh "sudo python3 -I -c 'import json; r = json.load(open(\"/usr/share/tgos/update-rules.json\")); print(json.dumps({k: v for k, v in json.load(open(\"/etc/containers/policy.json\"))[\"transports\"][\"docker\"].items() if k in r}))'"
+# A version before 0.1.6 has no update rules (lab/github-update-test.sh installs 0.1.5 first); release-all.sh still requires the rule line for its own version.
+gssh "sudo python3 -I -c 'import json; r = json.load(open(\"/usr/share/tgos/update-rules.json\")); print(json.dumps({k: v for k, v in json.load(open(\"/etc/containers/policy.json\"))[\"transports\"][\"docker\"].items() if k in r}))'" \
+  || echo "update rules: none in this version"
 
 step "status + remote attestation of the installed system"
 key=$(curl -fs http://127.0.0.1:8080/v1/verifier | python3 -c 'import json,sys; print(json.load(sys.stdin)["public_key"])')

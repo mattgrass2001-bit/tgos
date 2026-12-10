@@ -322,7 +322,9 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
 - **There is no fixed schedule.** Security fixes of Bazzite reach TGOS only when the project publishes a version with them.
 - **Messages of the updater.** "Some System Updates Failed" means that the address could not be reached or that a signature
   was wrong: the PC stays as it is and tries again the next day (`journalctl -b -u uupd.service` says why). "There hasn't been
-  an update in over a month" means that nothing new was published: the PC works, but it misses security fixes.
+  an update in over a month" means that this PC has run the same version for a month: nothing new was published, or the PC
+  was not restarted after an update was loaded, or it is on hold (`sudo bootc status` shows a version number instead of
+  `stable`; `ujust tgos-updates` ends the hold). The PC works, but it misses security fixes.
 
 ```sh
 sudo bootc status              # the running, the staged and the previous version, and where updates come from
@@ -334,22 +336,33 @@ ujust tgos-updates nvidia      # change to the image for NVIDIA graphics; "deskt
 
 - **A new version causes trouble:** in this order: start the previous version from the boot menu (the entries with
   `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version
-  again the next day; `sudo bootc rollback` alone does not last for the same reason, and Bazzite's updater app has no
-  "Rollback Last Update" in TGOS. `hold` keeps the version you run. If the next start would run another one, it names both
-  and asks first, because the other one is removed at the restart: answer no if you are in the bad version.
+  again the next day; `sudo bootc rollback` alone does not last for the same reason, and neither Bazzite's updater app nor the
+  Bazzite Portal rolls back in TGOS (both point here). `hold` makes the version you run the next start and keeps it. If the
+  next start would run another version, a loaded update included, it names both and asks first, because the restart removes
+  the other one (pinned versions stay): answer no if you are in the bad version. If the version you run was held before, the
+  other one stays as the previous version.
+- **If the NVIDIA image does not start** after `ujust tgos-updates nvidia`: choose the previous entry in the boot menu, run
+  `ujust tgos-updates desktop`, and restart.
 - **When the project gives an older version back to all PCs**, because a new one was bad, it arrives the next day like an
-  update. A PC with local rpm-ostree changes (see below) gets it only if both versions have the same Bazzite base; otherwise it
-  stays on the bad version until a newer one is published. Go back by hand there: `sudo rpm-ostree upgrade --allow-downgrade`
-  and restart, or start the previous version from the boot menu and use `hold`.
+  update. Two kinds of PC need a hand. One that has already loaded the bad version but not restarted starts it once; run
+  `sudo rpm-ostree cleanup -p` before restarting, which removes the loaded update. One with local rpm-ostree changes (see
+  below) gets the older version only if both have the same Bazzite base; otherwise it stays on the bad version until a newer
+  one is published. Go back by hand there: `sudo rpm-ostree upgrade --allow-downgrade` and restart, or start the previous
+  version from the boot menu and use `hold`.
 - **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
   trigger that check: a black screen or a hang is not counted. Choose the previous version in the boot menu then (§7,
-  [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `hold` as above.
+  [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `hold` as above. After
+  the automatic way back, too, the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
+  version that came back (it asks nothing there) and restart.
 - **A PC with 0.1.5** does not know the address or the key yet. Run once
   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable` and restart. This one download is
   protected by HTTPS only; every later one must be signed. Packages from `rpm-ostree install` are not taken along: note them
-  first (`rpm-ostree status`).
+  first (`rpm-ostree status`). To go back to 0.1.5 afterwards: start it from the boot menu, run `sudo bootc rollback`, and
+  restart. 0.1.5 has no `ujust tgos-updates`, but there the rollback lasts, because 0.1.5 does not know the address; the
+  updater then reports "Some System Updates Failed" every day.
 - **Packages from `rpm-ostree install`.** Updates still arrive, signed, but through rpm-ostree, which does not apply a new
   protected kernel parameter of a later version: `tgos status` then names it, and `ujust tgos-restore-parameters` puts it back.
+  Restart after that before you run `ujust tgos-updates`: a change of the address would drop the restored parameter again.
   `ujust tgos-updates` names such packages and every other local change (overrides, removed packages, initramfs settings)
   and asks first, because a change of the address drops them. `sudo bootc upgrade`
   by hand refuses with "Deployment contains local rpm-ostree modifications" (an initramfs that `ujust setup-luks-tpm-unlock`
@@ -378,7 +391,8 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
 | *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
 | A blue screen about "MOK management" | **This is not a crash: do not switch the PC off.** After an installation, do §2 step 5; after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
-| An update broke something, or a kernel parameter you added | **Choose the previous version** (the previous deployment, `ostree:1`) in the boot menu. That is for one start. To stay on it, run `ujust tgos-updates hold` and restart; `ujust tgos-updates` later follows new versions again (§6). |
+| An update broke something | **Choose the previous version** (the previous deployment, `ostree:1`) in the boot menu. That is for one start. To stay on it, run `ujust tgos-updates hold` and restart; `ujust tgos-updates` later follows new versions again (§6). |
+| A kernel parameter you added | **Choose the previous entry** (`ostree:1`) in the boot menu, then run `sudo bootc rollback` and restart. Here that lasts, because both entries are the same version; `hold` would also stop all updates. Or remove the parameter: `sudo rpm-ostree kargs --delete=NAME=VALUE`. |
 | The installer's screen stays black | **In the menu of the stick, choose "Troubleshooting" and then "Install TGOS 45 in basic graphics mode"** **[UNTESTED]**. |
 | Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. |
 | Nothing boots | **Boot the installer USB and reinstall.** This erases the disk you choose, with your files. Custom partitioning can keep `/home` if `/` and `/boot` are formatted (end of §2) **[UNTESTED]**. |

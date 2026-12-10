@@ -5,7 +5,8 @@
 #
 #   --from SNAPSHOT    snapshot of tgos-dev with the previous version, e.g. m6-protected-0.1.2 (needed for steps 1 and 2)
 #   --start-at STEP    continue an interrupted release of the same version at step 2, 3, 4 or 5. Only without a new build: after a change under image/, src/, data/ or
-#                      packaging/, start again at step 1. Steps 3 to 6 run only on the images that passed step 2 (evidence/M5/VERSION/release-test-passed.txt).
+#                      packaging/, or to lab/image-build.sh, lab/lib.sh or lab/bases.sh (GitHub's build runs them too), start again at step 1. Steps 3 to 6 run only on
+#                      the images that passed step 2 (evidence/M5/VERSION/release-test-passed.txt).
 #
 # The version comes from src/tgos/__init__.py. Steps, with their evidence:
 #   1. lab/release-build.sh        unit tests, both images, bit-identical rebuild, signed publication   evidence/M4/VERSION
@@ -52,6 +53,16 @@ same_as_tested() {
   same_as_built
   [[ -f "$TESTED" && "$(ids)" == "$(cat "$TESTED")" ]] || die "these images have not passed step 2 (the release test): start again at step 1 or 2"
 }
+if (( START > 1 )); then
+  # A continuation, for example after the PC was restarted: the lab registry and the verifier that step 1 started are gone. The verifier comes from the code step 1 froze.
+  SNAP="$LAB_ROOT/snap/release-$VER"
+  [[ -f "$SNAP/lab/verifier-start.sh" ]] || die "no code of step 1 in $SNAP: start again at step 1"
+  "$L/image-update-test.sh" registry >/dev/null
+  # Always from the frozen code, never a verifier that someone started from the working tree in between (third review, LAB3-STARTAT-VERIFIER).
+  bash "$SNAP/lab/verifier-start.sh" 8080 >/dev/null 2>&1 || true
+  for _ in $(seq 30); do curl -fs http://127.0.0.1:8080/v1/verifier | grep -q "\"version\": *\"$VER\"" && break; sleep 1; done
+  curl -fs http://127.0.0.1:8080/v1/verifier | grep -q "\"version\": *\"$VER\"" || die "the verifier on port 8080 (from $SNAP) does not report version $VER"
+fi
 case "$START" in 1) ;; 2) same_as_built ;; *) same_as_tested ;; esac
 
 if (( START <= 1 )); then
@@ -62,8 +73,11 @@ if (( START <= 1 )); then
 fi
 if (( START <= 2 )); then
   log "=== TGOS $VER: 2. release test"
+  before=$(ids)
   "$L/release-test.sh" "$VER" --from "$FROM"
   same_as_built
+  # The record names only images that stayed the same from the beginning to the end of step 2 (third review, LAB3-TESTED-DURING-STEP2).
+  [[ "$(ids)" == "$before" ]] || die "the images changed during step 2: start again at step 1"
   mkdir -p "$(dirname "$TESTED")" && ids > "$TESTED"
 fi
 if (( START <= 3 )); then

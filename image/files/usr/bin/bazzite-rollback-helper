@@ -1,0 +1,25 @@
+#!/usr/bin/bash
+# TGOS replaces Bazzite's rollback and rebase helper. Everything reaches this file: brh (a link), bruh, /usr/sbin (a link to /usr/bin),
+# and the Bazzite Portal's "Rollback to the prior Bazzite deployment" and "Move to the stable/testing update track", which run
+# "brh rollback -y && reboot" and "brh rebase stable -y && reboot". Bazzite's rollback lasts only until the daily updater installs the newer
+# version again, and its rebase replaces TGOS by stock Bazzite (third review of 0.1.6, F1 and F2). TGOS has its own way for both.
+cat <<'EOF'
+TGOS does not use Bazzite's rollback and rebase helper:
+  - its rollback lasts one day at most: the daily updater then installs the newer version again;
+  - its rebase replaces TGOS by stock Bazzite.
+
+Instead:
+  go back to the previous version:  start it from the boot menu (the entries with ostree:1),
+                                    run   ujust tgos-updates hold   in a terminal, and restart
+  follow new versions again:        ujust tgos-updates
+  NVIDIA or desktop image:          ujust tgos-updates nvidia   or   ujust tgos-updates desktop
+  what runs, and what starts next:  rpm-ostree status
+More: /usr/share/doc/tgos/image-README.md ("Updates").
+EOF
+case "${1:-}" in
+  current) exec rpm-ostree status --booted ;;
+  ""|help|-h|--help) exit 0 ;;
+esac
+# A command such as "brh rollback -y && reboot" stops here, before the restart. A terminal window that would close at once waits first.
+if [[ -t 0 && -t 1 ]]; then read -rp "Press Enter to close. " _ || true; fi
+exit 1

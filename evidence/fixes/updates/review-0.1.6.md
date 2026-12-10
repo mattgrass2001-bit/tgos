@@ -47,8 +47,28 @@ registry and the build record as well, so comparing those three would not notice
 way. The sceptic of GH-3 confirmed from the session record, without reading the keys, that both private keys are on the
 development PC (lab and the project lead's folder).
 
+## Third review (9 December 2026, of the commits adcc0e1 and 420a383)
+
+Three reviewers (the image on a PC, the recovery flows of the helper, the lab scripts), 23 findings; the first five of each reviewer were checked again by
+sceptics, two for each important one. A first attempt was cut off at 01:29 by a Windows Update restart of the PC and started again at 08:30.
+
+| Id | Severity | Finding | What was done |
+|---|---|---|---|
+| HOLD-NOOP | important, confirmed twice with the real bootc 1.17.1 and ostree 2026.4 | `hold`, `desktop` and `nvidia` changed nothing when the version started from the boot menu already followed that address (bootc: "Image specification is unchanged"), and the helper still said the PC stays on it | **fixed**: in that case the helper runs `bootc rollback`, which makes the running version the next start, and judges the result by the order (bootc changes the order and still reports an error when `/sysroot/ostree/bootc` is missing). Tested with the real programs on a small sysroot in a container (session scratchpad `lead/hold-real.sh`, `hold-real2.out`, `rollback-dir.out`) and in the lab's GitHub update test |
+| F1-PORTAL-ROLLBACK | important, confirmed twice | the Bazzite Portal's "Rollback to the prior Bazzite deployment" runs `brh rollback -y && reboot`: a rollback the daily updater undoes | **fixed**: TGOS's own `/usr/bin/bazzite-rollback-helper` (reached by `brh`, `bruh`, `/usr/sbin` and the Portal) explains the TGOS way and stops before the restart; the build stops if the Portal rolls back or rebases without it |
+| F2-PORTAL-REBASE | minor | the Portal's "Move to the stable/testing update track" rebases to stock Bazzite | **fixed** by the same file |
+| HOLD-STAGED | minor | `hold` did not ask when a loaded (staged) update would start next | **fixed**: the next start is the first deployment, staged ones included; versions are compared by checksum |
+| PENDING-CHANGES | minor | local changes loaded for the next start were dropped without a question | **fixed**: the helper also names them; guide: restart after `ujust tgos-restore-parameters` before `ujust tgos-updates` |
+| HOLD-MESSAGE | minor | the question said "removed" for pinned versions and named versions without their image | **fixed**: versions are named with their image, and the removal list leaves pinned ones out |
+| F3-ROOT-USER-POLICY | minor | a policy.json in root's home overrides `/etc` for bootc, and tgos-update-rule cannot see it | **fixed for the updater**: `uupd.service` and `uupd-manual.service` run with `CONTAINERS_POLICY_JSON=/etc/containers/policy.json`. **Open:** root's own `sudo bootc ...` still reads root's file, which only root can create |
+| F4-JOURNAL-WORDING | minor | the journal said "put back" for rules that were only removed | **fixed** |
+| FALLBACK-REPEATS, MONTH-WARNING, BACK-STAGED, KARG-HOLD, HOLD-015 | minor | the guide missed: the updater loads a failed version again after the automatic way back; the month warning also means "held" or "not restarted"; a PC that already loaded the bad version starts it once; a kernel parameter needs no hold; the way back to 0.1.5 | **documented** in install-and-recovery.md §6/§7, protected-gaming-mode.md §6 and `.github/workflows/image.yml` |
+| LAB3-INSTALL79 | important for the reviewer, minor for both sceptics | the installation test stopped on 0.1.5, which has no update rules, so the GitHub update test could not start | **fixed** |
+| LAB3-HOLD-TAIL, LAB3-HOLD-STATE-AFTER-ROLLBACK, LAB3-FOREIGN-REASON, LAB3-GH-TEST-EARLY-STOP | minor | the GitHub update test cut off the line it judged, judged a state it had restored itself, counted any error as a refused signature, and could stop without a result | **fixed**; it also tests HOLD-NOOP in a real VM now |
+| LAB3-TESTED-DURING-STEP2, LAB3-STARTAT-VERIFIER, LAB3-REBUILD-RULE-SCOPE | minor | images rebuilt during step 2 would have been recorded as tested; a continuation could keep a verifier from the working tree; the rebuild rule left out the lab scripts GitHub's build runs | **fixed** |
+
 ## Where it is tested
 
-- Unit tests: `tests/test_update_source.py` (70 tests), run in every release build.
+- Unit tests: `tests/test_update_source.py` (95 tests), run in every release build.
 - The release run of 0.1.6 in the lab (update, refusals, rollback, fallback, installation): `evidence/M5/0.1.6/`.
 - The real way from GitHub, once 0.1.6 is published: `lab/github-update-test.sh`, evidence `evidence/M5/0.1.6/github-update.txt`.

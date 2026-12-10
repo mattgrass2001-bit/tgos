@@ -271,8 +271,10 @@ Fedora's and Universal Blue's. Any other key, for example a leftover local DKMS 
    so it is there from the very first start on (E-050, E-051).
 2. **Go back to the previous version.** Select the previous deployment (`ostree:1`) in the boot menu for one boot. To stay on
    it, run `ujust tgos-updates hold` in that version and restart: since 0.1.6 Bazzite's daily updater would otherwise install the
-   newer version again, so `sudo bootc rollback` alone does not last (install-and-recovery.md §6). Going back was tested on
-   virtual hardware (E-051, E-052). This also helps if a parameter you just added is the cause.
+   newer version again, so `sudo bootc rollback` alone does not last (install-and-recovery.md §6). The same holds after the
+   automatic way back of a version that failed its health check: hold the version that came back. Going back was tested on
+   virtual hardware (E-051, E-052). If a parameter you just added is the cause, both entries are the same version: there
+   `sudo bootc rollback` lasts, and `hold` is not needed.
 3. **If Secure Boot refuses the kernel** (after a firmware reset, for example), enroll the Universal Blue key again. General
    mode does not help, because it uses the same kernel. The steps are in
    [install-and-recovery.md §7](install-and-recovery.md).
