@@ -74,7 +74,8 @@ grep '^+++ FAILED' "$OUT.new" | cut -c1-300 || true
 echo "facts per scenario (judged/at least):$counts" >>"$OUT.new"
 label=RESULT
 if (( TREE )) || [[ -n "$ONLY" ]]; then
-  label="RESULT ($( [[ -n "$ONLY" ]] && echo "one scenario, " )$( (( TREE )) && echo "the helper of the working tree, " )not a release result)"
+  # "|| true": under set -e an assignment takes the status of its last command substitution, and a false test there stopped the run (independent check of d1f3d5d)
+  label="RESULT ($( [[ -n "$ONLY" ]] && echo "one scenario, " || true )$( (( TREE )) && echo "the helper of the working tree, " || true )not a release result)"
 fi
 if [[ -z "$short" ]]; then
   echo "$label: PASS ($ok facts in $ended scenarios, each with at least its number)" | tee -a "$OUT.new"; rc=0

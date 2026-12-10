@@ -49,7 +49,10 @@ same_as_built() {
     [[ "$id" == "$reg" ]] && grep -q "localhost/$n:$VER id $id " "$REPO/evidence/M4/$VER/release.txt" \
       || die "localhost/$n:$VER is not the image of step 1 (built again, or the lab registry has another one): start again at step 1"
   done
-  grep -q '^RESULT: PASS' "$REPO/evidence/M4/$VER/helper.txt" || die "the helper's test of step 1 has not passed (evidence/M4/$VER/helper.txt): start again at step 1"   # fifth review, HARN-8
+  # fifth review, HARN-8; independent check of d1f3d5d: the record must be a release run (no --tree, no --only) of THIS desktop image, not of another one
+  local hid; hid=$(podman image inspect "localhost/tgos:$VER" --format '{{.Id}}' | cut -c1-12)
+  head -1 "$REPO/evidence/M4/$VER/helper.txt" | grep -qF "of localhost/tgos:$VER (id $hid) against" && grep -q '^RESULT: PASS' "$REPO/evidence/M4/$VER/helper.txt" \
+    || die "the helper's test of step 1 has not passed for localhost/tgos:$VER (id $hid) (evidence/M4/$VER/helper.txt): start again at step 1"
 }
 same_as_tested() {
   same_as_built

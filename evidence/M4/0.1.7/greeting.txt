@@ -1,0 +1,29 @@
+# The terminal greeting of 0.1.6 and 0.1.7 (2026-12-10, 18:18Z), rendered from the images in the lab
+# Command: for v in 0.1.6 0.1.7; do podman run --rm --network=none -e TERM=dumb -e COLUMNS=120 localhost/tgos:$v bash -c "/usr/libexec/ublue-motd | strip colours | head -12"; done
+# /usr/libexec/ublue-motd is Bazzite's script that prints the greeting in a new terminal (the hands-on session of 0.1.6, picture 14, shows it on the screen).
+# In a container the line after the image line (boot status) stays empty, and the script complains that it cannot write its configuration; both are effects of the container.
+# Hands-on finding 1 of 0.1.6 (E-055): the greeting named Bazzite's image, ghcr.io/ublue-os/bazzite:stable, which is not where TGOS gets its updates. Fixed in 62c1fab:
+# image/build/update-source.py rewrites the image line of the templates, and image/build/rollback-check.py stops a build whose templates name Bazzite's image again.
+# The words "Welcome to Bazzite" stay: they belong to the open item about Fedora's and Bazzite's names (DEVELOPMENT.md section 6).
+
+===== localhost/tgos:0.1.6
+  Welcome to Bazzite
+  󱋩  ghcr.io/ublue-os/bazzite:stable
+  󰟀 ``
+    Command                            │ Description
+    ujust --choose                      │ List all available commands
+    ujust toggle-user-motd              │ Toggle this banner on/off
+    fastfetch                           │ View system information
+
+===== localhost/tgos:0.1.7
+  Welcome to Bazzite
+  󱋩  TGOS 0.1.7  · updates:  ujust tgos-updates
+  󰟀 ``
+    Command                            │ Description
+    ujust --choose                      │ List all available commands
+    ujust toggle-user-motd              │ Toggle this banner on/off
+    fastfetch                           │ View system information
+
+# The template line in the images (/usr/share/ublue-os/motd/template.md, line 2):
+#   0.1.6: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+#   0.1.7: 󱋩 `TGOS 0.1.7` · updates: `ujust tgos-updates`

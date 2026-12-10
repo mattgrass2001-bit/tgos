@@ -118,6 +118,23 @@ The hands-on session of the same night (DEVELOPMENT.md E-055) is in the last row
 | HARN-11 | minor | no evidence file showed one of the helper's four questions | the helper prints them also when the answer comes from a pipe (62c1fab); **fixed** on the developer branch (d1f3d5d): each question is judged with its answer |
 | Hands-on session (E-055) | | three texts on the screen: Bazzite's terminal greeting names `ghcr.io/ublue-os/bazzite:stable` as the image; Bazzite's updater app calls the image "bazzite:stable" and shows the Bazzite base's date as the last update; before the packages were public, `hold` passed on bootc's long "unauthorized" message without a plain word | greeting and message **fixed** (62c1fab; the build check stops a greeting that names Bazzite's image again). The date stays the base's **on purpose**: with it a PC with local rpm-ostree changes can follow a version that is taken back within one base ([experiment](taken-back/)). The name belongs to the open item about Fedora's and Bazzite's names |
 
+## Independent check of the merged helper test (10 December 2026, of d1f3d5d)
+
+After the fifth review's scenarios and fixes were merged (d1f3d5d, which is in 0.1.7), a separate agent checked the merged test without changing it: it ran it unchanged
+(PASS, 241 facts in 28 scenarios), put 39 faults into copies of the current helper one at a time, and looked for checks that say ok when the state is wrong.
+**38 of the 39 faults were caught**: all 31 that had got through the old test (adapted to the current helper), the three that the change 62c1fab could bring in
+(a failed switch that ends with status 0, the ", build" part of a name dropped, the answer not printed), the repaired R5M-01 turned back (g02r), and four more.
+**No false pass** was found; every control that had to fail did. Verdict: good with remarks.
+
+| Remark | What | Status |
+|---|---|---|
+| fault nd | a helper that prints the answer a second time when it is typed on a terminal passes: every scenario answers through a pipe | cosmetic; open (one question answered on a pseudo-terminal would cover it) |
+| `--only` without `--tree` | a try of one scenario against an image's own helper stopped at its last line with status 1 (under `set -e` an assignment takes the status of its last command substitution); no wrong PASS | **fixed** (the label line ends each test with `\|\| true`); one scenario tried: it ends with its RESULT line |
+| a release record of another image | `release-all.sh` continued on any `RESULT: PASS` in `evidence/M4/VERSION/helper.txt`, also one written by a full run with an older image | **fixed**: a continuation also requires that the record's first line names `localhost/tgos:VERSION` with its image id, as a release run writes it (no `--tree`, no `--only`) |
+| HARN-4, three facts | in story, devplain and followmenu the fact after the restart can fail only together with the check before it (whose entries must not change) | the comment is wrong there; the check before it covers the state. Open: reword |
+| single nets | eight faults are caught by exactly one fact, and the unit tests alone miss eleven of them; the sceptics' unit cases are not written yet | open, for the next version |
+| HARN-7 unit test | it checks the text of the evidence-file rule, not what the script does | open |
+
 ## Where it is tested
 
 - Unit tests: `tests/test_update_source.py` (95 tests in 0.1.6), run in every release build.
