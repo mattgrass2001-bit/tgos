@@ -1,0 +1,22 @@
+{
+  "forged-keep-signature": {
+    "tgos verify-result (no key pinned)": "UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only NOT EVEN consistent with the key embedded in the file.",
+    "tgos verify-result --public-key <lab key>": {
+      "rc": 1,
+      "output": "SIGNATURE INVALID for the pinned verifier key"
+    },
+    "embedded_key_check": false,
+    "pinned_key_check (service.verify_result_signature(expected_public_key=lab key))": false,
+    "key_matches_lab_verifier": true
+  },
+  "forged-resigned-attacker-key": {
+    "tgos verify-result (no key pinned)": "UNAUTHENTICATED: no verifier public key pinned (--public-key or VERIFIER_PUBLIC_KEY); the signature is only consistent with the key embedded in the file.",
+    "tgos verify-result --public-key <lab key>": {
+      "rc": 1,
+      "output": "SIGNATURE INVALID for the pinned verifier key"
+    },
+    "embedded_key_check": true,
+    "pinned_key_check (service.verify_result_signature(expected_public_key=lab key))": false,
+    "key_matches_lab_verifier": false
+  }
+}

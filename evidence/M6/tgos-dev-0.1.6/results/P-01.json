@@ -1,0 +1,114 @@
+{
+  "id": "P-01",
+  "title": "Protected Gaming Mode: local status meets every EAC v2 platform requirement",
+  "category": "positive",
+  "requirement": "EAC v2 requirements 1-8 (TPM-1 MB-1 MB-2 SB-1 SB-2 SB-3 K-1..K-5 IO-1), TGOS PM-1",
+  "phase": "protected",
+  "precondition": {
+    "boot_mode": "protected",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on"
+  },
+  "action": "sudo tgos status --json in the protected boot (local evaluation: event log replayed against the local TPM PCRs); the same through the dashboard's root helper + view-model (python3 -m tgos.dashboard.helper status; --dump-model)",
+  "expected": "verdict 'met_on_virtual_tpm' (local mode; a vTPM can never give 'met'), TPM-1 warn (virtual TPM), every other EAC v2 check pass, PM-1 pass; the dashboard shows the same verdict, labelled as a VIRTUAL MACHINE result",
+  "outcome": "PASS",
+  "observed": {
+    "local": {
+      "verdict": "met_on_virtual_tpm",
+      "failing_eac_v2": [],
+      "failing_all": [],
+      "warnings": [
+        "TPM-1",
+        "VIRT-1"
+      ],
+      "statuses": {
+        "TPM-1": "warn",
+        "MB-1": "pass",
+        "MB-2": "pass",
+        "SB-1": "pass",
+        "SB-2": "pass",
+        "SB-3": "pass",
+        "SB-4": "pass",
+        "K-1": "pass",
+        "K-2": "pass",
+        "K-3": "pass",
+        "K-4": "pass",
+        "K-5": "pass",
+        "IO-1": "pass",
+        "IO-2": "pass",
+        "K-6": "pass",
+        "K-7": "pass",
+        "K-8": "pass",
+        "K-9": "pass",
+        "CPU-1": "pass",
+        "PM-1": "pass",
+        "PM-2": "pass",
+        "VIRT-1": "warn"
+      },
+      "details": {
+        "TPM-1": "/dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
+        "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
+      }
+    },
+    "dashboard": {
+      "helper": "wrote /var/tmp/tgos-suite/out/dashboard-status.json: EAC v2 local verdict met_on_virtual_tpm",
+      "verdict": {
+        "state": "met_on_virtual_tpm",
+        "label": "MET ON VIRTUAL TPM (VIRTUAL MACHINE)",
+        "status": "warn",
+        "failing": [],
+        "unknown": []
+      },
+      "mode": "Protected Gaming Mode",
+      "platform_banner": "VIRTUAL MACHINE (kvm): firmware, Secure Boot and TPM results describe VIRTUAL hardware (e.g. OVMF, swtpm). They validate the software path only and do not establish physical platform trust.",
+      "tiles": {
+        "boot_mode": "PASS: Protected Gaming Mode",
+        "secure_boot": "PASS: Enabled",
+        "tpm": "WARNING: Virtual or unverified TPM",
+        "measured_boot": "PASS: Event log bound to TPM PCRs; boot chain measured",
+        "kernel_signature": "PASS: Kernel verified by well-known keys under Secure Boot",
+        "module_integrity": "PASS: Module signatures enforced",
+        "lockdown": "PASS: Integrity lockdown explicitly enabled at boot",
+        "kexec": "PASS: Disabled from boot",
+        "bpf_lsm": "PASS: BPF LSM active",
+        "iommu": "PASS: DMA remapping on, passthrough off",
+        "cmdline_integrity": "PASS: No integrity-weakening or boot-control parameter measured",
+        "enforcement": "PASS: Runtime enforcement of the protected boot in force",
+        "attestation": "WARNING: UNAUTHENTICATED - no verifier key pinned (VERIFIER_PUBLIC_KEY), so the attestation result is not used."
+      },
+      "notices": []
+    }
+  },
+  "caught_by": [],
+  "evidence": [
+    "evidence/M6/tgos-dev-0.1.6/phases/protected/precondition.txt",
+    "evidence/M6/tgos-dev-0.1.6/phases/protected/serial-console.txt",
+    "evidence/M6/tgos-dev-0.1.6/phases/protected/eventlog.bin",
+    "evidence/M6/tgos-dev-0.1.6/phases/protected/measured-boot.json",
+    "evidence/M6/tgos-dev-0.1.6/P-01/local-status.json",
+    "evidence/M6/tgos-dev-0.1.6/P-01/dashboard-model.json"
+  ],
+  "notes": [],
+  "started": "2026-12-09T22:53:25",
+  "duration_s": 1.2,
+  "precondition_observed": {
+    "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "6",
+    "iommu_types": "DMAx6,",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "1",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
+    "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 46.4,
+    "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 45s; system state running)",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1"
+  }
+}

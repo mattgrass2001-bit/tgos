@@ -1,0 +1,2 @@
+installed system: local met_on_virtual_tpm, remote met_on_virtual_tpm (authenticated), measured mode protected, system language German, updates signed, from ghcr.io/mattgrass2001-bit/tgos
+RESULT: PASS

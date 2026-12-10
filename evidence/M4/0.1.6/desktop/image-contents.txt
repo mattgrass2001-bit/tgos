@@ -1,0 +1,185 @@
+## /usr/lib/os-release
+NAME="TGOS"
+VERSION="45.20261125-tgos.0.1.6 (Bazzite 45.20261125, Kinoite)"
+RELEASE_TYPE="development"
+ID="tgos"
+ID_LIKE="bazzite fedora"
+VERSION_ID="45"
+VERSION_CODENAME="Kinoite"
+PRETTY_NAME="TGOS (Bazzite-based)"
+ANSI_COLOR="0;38;2;138;43;226"
+LOGO="bazzite-logo"
+CPE_NAME="cpe:/o:universal-blue:bazzite:45"
+DEFAULT_HOSTNAME="tgos"
+SUPPORT_END="2027-12-08"
+VARIANT="Kinoite"
+VARIANT_ID="bazzite"
+OSTREE_VERSION="45.20261125-tgos.0.1.6"
+BUILD_ID="TGOS 0.1.6 release on Bazzite Stable (F45.20261125)"
+BOOTLOADER_NAME="TGOS 45.20261125-tgos.0.1.6"
+IMAGE_ID="tgos"
+IMAGE_VERSION="45.20261125-tgos.0.1.6"
+TGOS_VERSION="0.1.6"
+TGOS_BASE_NAME="Bazzite"
+TGOS_BASE_VERSION="45.20261125"
+TGOS_BASE_IMAGE="ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d"
+TGOS_BASE_IMAGE_ID="bazzite-45.20261125"
+TGOS_BASE_HOME_URL="https://bazzite.gg"
+TGOS_BASE_DOCUMENTATION_URL="https://docs.bazzite.gg"
+TGOS_BASE_SUPPORT_URL="https://discord.bazzite.gg"
+TGOS_BASE_BUG_REPORT_URL="https://github.com/ublue-os/bazzite/issues/"
+
+## /usr/share/tgos/image-info.json
+{
+  "name": "TGOS",
+  "tgos_version": "0.1.6",
+  "image_version": "45.20261125-tgos.0.1.6",
+  "build_id": "release",
+  "base_image": "ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d",
+  "base_name": "Bazzite",
+  "base_version": "45.20261125",
+  "base_variant": "Kinoite",
+  "fedora_version": "45",
+  "variant": "desktop",
+  "update_source": "ghcr.io/mattgrass2001-bit/tgos:stable"
+}
+
+## /usr/share/ublue-os/image-info.json (Bazzite's, unchanged: Bazzite's hardware/user setup reads it)
+{
+  "image-name": "bazzite",
+  "image-vendor": "ublue-os",
+  "image-ref": "ostree-image-signed:docker://ghcr.io/ublue-os/bazzite",
+  "image-tag": "stable",
+  "image-branch": "stable",
+  "base-image-name": "kinoite",
+  "fedora-version": "45",
+  "version": "45.20261125",
+  "version-pretty": "Stable (F45.20261125)"
+}
+
+
+## runtime dependencies
+# runtime dependencies (missing from the base and installed by this build: none)
+python3-3.15.2-1.fc45.x86_64
+python3-cryptography-50.0.0-1.fc45.x86_64
+python3-pyyaml-6.0.3-6.fc45.x86_64
+tpm2-tools-5.8-1.fc45.x86_64
+mokutil-0.7.2-7.fc45.x86_64
+grub2-tools-2.12-83.fc45.x86_64
+grub2-tools-minimal-2.12-83.fc45.x86_64
+util-linux-2.42.4-1.fc45.x86_64
+systemd-262.1-1.fc45.x86_64
+
+## tgos
+0.1.6
+-rwxr-xr-x 1 root root  343 Nov 25 15:40 /usr/bin/tgos
+
+/usr/libexec/tgos/:
+total 48
+-rwxr-xr-x 1 root root   657 Nov 25 15:40 tgos-dashboard-helper
+-rwxr-xr-x 1 root root  1046 Nov 25 15:40 tgos-mode
+-rwxr-xr-x 1 root root  4407 Nov 25 15:40 tgos-mok-check
+-rwxr-xr-x 1 root root 14033 Nov 25 15:40 tgos-protected-hardening
+-rwxr-xr-x 1 root root 10984 Nov 25 15:40 tgos-protected-sysctl
+-rwxr-xr-x 1 root root  3482 Nov 25 15:40 tgos-update-rule
+
+## units
+lrwxrwxrwx 1 root root   36 Nov 25 15:40 /usr/lib/systemd/system/multi-user.target.wants/tgos-bootentries-finalize.service -> ../tgos-bootentries-finalize.service
+lrwxrwxrwx 1 root root   27 Nov 25 15:40 /usr/lib/systemd/system/multi-user.target.wants/tgos-bootentries.service -> ../tgos-bootentries.service
+lrwxrwxrwx 1 root root   25 Nov 25 15:40 /usr/lib/systemd/system/multi-user.target.wants/tgos-mok-check.service -> ../tgos-mok-check.service
+lrwxrwxrwx 1 root root   22 Nov 25 15:40 /usr/lib/systemd/system/multi-user.target.wants/tgos-status.service -> ../tgos-status.service
+lrwxrwxrwx 1 root root   27 Nov 25 15:40 /usr/lib/systemd/system/multi-user.target.wants/tgos-update-rule.service -> ../tgos-update-rule.service
+lrwxrwxrwx 1 root root   35 Nov 25 15:40 /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service -> ../tgos-protected-hardening.service
+lrwxrwxrwx 1 root root   32 Nov 25 15:40 /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service -> ../tgos-protected-sysctl.service
+-rw-r--r-- 1 root root 1137 Nov 25 15:40 /usr/lib/systemd/system/tgos-attest.service
+-rw-r--r-- 1 root root 1956 Nov 25 15:40 /usr/lib/systemd/system/tgos-bootentries-finalize.service
+-rw-r--r-- 1 root root  784 Nov 25 15:40 /usr/lib/systemd/system/tgos-bootentries.service
+-rw-r--r-- 1 root root 1235 Nov 25 15:40 /usr/lib/systemd/system/tgos-mok-check.service
+-rw-r--r-- 1 root root 1967 Nov 25 15:40 /usr/lib/systemd/system/tgos-protected-hardening.service
+-rw-r--r-- 1 root root  747 Nov 25 15:40 /usr/lib/systemd/system/tgos-protected-selftest.service
+-rw-r--r-- 1 root root 2078 Nov 25 15:40 /usr/lib/systemd/system/tgos-protected-sysctl.service
+-rw-r--r-- 1 root root 2196 Nov 25 15:40 /usr/lib/systemd/system/tgos-status.service
+-rw-r--r-- 1 root root  677 Nov 25 15:40 /usr/lib/systemd/system/tgos-update-rule.service
+static  tgos-attest.service
+static  tgos-bootentries-finalize.service
+static  tgos-bootentries.service
+static  tgos-mok-check.service
+static  tgos-protected-hardening.service
+static  tgos-protected-selftest.service
+static  tgos-protected-sysctl.service
+disabled  tgos-status.service
+static  tgos-update-rule.service
+
+## systemd-analyze verify (build time; empty = no diagnostics)
+
+## shutdown ordering: tgos-bootentries-finalize stops AFTER the finalize units it is ordered Before=
+DefaultDependencies=no
+RequiresMountsFor=/sysroot /boot
+After=local-fs.target systemd-journal-flush.service
+Before=ostree-finalize-staged.service bootc-finalize-staged.service
+Before=basic.target final.target
+Conflicts=final.target
+ExecStop=/usr/bin/tgos bootentries regenerate --quiet
+ostree-finalize-staged.service: Before=basic.target final.target Conflicts=final.target ExecStop=/usr/bin/ostree admin finalize-staged 
+bootc-finalize-staged.service:  Before=basic.target final.target Conflicts=final.target ExecStop=/usr/bin/bootc composefs-finalize-staged 
+
+## GRUB: bootupd static config sources custom.cfg after blscfg (where the General entries live)
+01_users.cfg
+08_greenboot.cfg
+10_blscfg.cfg
+14_menu_show_once.cfg
+30_uefi-firmware.cfg
+41_custom.cfg
+if [ -f $prefix/custom.cfg ]; then
+  source $prefix/custom.cfg
+fi
+
+## polkit
+-rw-r--r-- 1 root root 1281 Nov 25 15:40 /usr/share/polkit-1/actions/org.tgos.dashboard.policy
+-rw-r--r-- 1 root root  972 Nov 25 15:40 /usr/share/polkit-1/actions/org.tgos.mode.policy
+  <action id="org.tgos.mode.switch">
+      <allow_active>auth_admin_keep</allow_active>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/tgos/tgos-mode</annotate>
+
+## SELinux policy store: TGOS adds no module (sha256 of the compiled policy; compare with the base below)
+a61169e3b7ddecf095835601ddb1f27b2efe614e5959a63e3e4c0a2a5506ca4a  /etc/selinux/targeted/policy/policy.35
+modules named tgos: 0
+
+## protected-mode hardening (CAP_SYS_RAWIO bounding-set drop) and its self-test unit
+/usr/lib/systemd/system/tgos-protected-hardening.service:ConditionKernelCommandLine=tgos.mode=protected
+/usr/lib/systemd/system/tgos-protected-hardening.service:DefaultDependencies=no
+/usr/lib/systemd/system/tgos-protected-hardening.service:Before=sysinit.target shutdown.target
+/usr/lib/systemd/system/tgos-protected-hardening.service:Before=systemd-udevd.service auditd.service dm-event.service lvm2-monitor.service multipathd.service
+/usr/lib/systemd/system/tgos-protected-hardening.service:ExecStart=/usr/libexec/tgos/tgos-protected-hardening
+/usr/lib/systemd/system/tgos-protected-selftest.service:ConditionKernelCommandLine=tgos.mode=protected
+/usr/lib/systemd/system/tgos-protected-selftest.service:DefaultDependencies=no
+/usr/lib/systemd/system/tgos-protected-selftest.service:ExecStart=/usr/libexec/tgos/tgos-protected-hardening --selftest
+
+## packaging hooks installed (packaging/*/install.sh)
+-rwxr-xr-x 1 root root  661 Nov 25 15:40 /usr/bin/tgos-dashboard
+-rw-r--r-- 1 root root 2196 Nov 25 15:40 /usr/lib/systemd/system/tgos-status.service
+-rwxr-xr-x 1 root root  657 Nov 25 15:40 /usr/libexec/tgos/tgos-dashboard-helper
+-rw-r--r-- 1 root root  424 Nov 25 15:40 /usr/share/applications/org.tgos.Dashboard.desktop
+
+## well-known keys shipped (SPKI sha256)
+canonical-master-ca ae85a459a6090d55e292890604de2a7e7c9e5e8e08e313e1a726d170aa74b62a epic_listed
+fedora-secure-boot-ca-20200709 a4dd15ca4435f5d222d4e0aa149561b71aaa6ee5b09b810613914900508a176c epic_listed
+universal-blue-ksign-20240711 d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9 epic_listed
+debian-secure-boot-ca 767a4e815968c891a89c8b761e03fd39945c17109a419780cee63572c251a823 epic_listed
+opensuse-secure-boot-ca f1b76bcfe078f730afc8d874dc37fcd8fb58b31dba576a91e2bbd122a8e18368 epic_listed
+suse-sle-secure-boot-ca 5b464a77c657209071742b518ad46b23bcb820666a1fc523b455e8756ac0dcfb epic_listed
+rocky-secure-boot-root-ca e82cbfa3e0c9174e2dcc5c12ad82b85ff60d6a1693c61cbe17f7b6fc4ad2a421 epic_listed
+microsoft-uefi-ca-2011 2c627ccbb690409550ad6e2d46a03eb10aa6d62d272a5dc3c86a8863ae19b2bb epic_listed
+microsoft-uefi-ca-2023 f0f6d23f74457473749a72d5aa55b9efe491dd0bc3068905b019940abe8b5cc3 epic_listed
+microsoft-option-rom-uefi-ca-2023 70b05022adf8de3061983894f3be9140205f84aaa49a860734337a45d9d93d4a not-counted
+almalinux-secure-boot-ca 2063cf7f237f20693651ff2e4f7670f6a124d49f0f7874444b33f235b1494546 epic_listed
+almalinux-ev-codesign-sectigo-2022 0415f734007f78aa32ffda0676a264c9dfe1e7029ec770921dc1411e27d64f3f not-counted
+almalinux-ev-codesign-sslcom-2022 2b849573620f9204dee0c0c5b1342828f7ce9ac393f9941f9b08c5b86273128b not-counted
+
+## tgos bootentries/mode: CLI wiring (help only; /boot is not populated inside a container image)
+usage: tgos bootentries [-h] [--boot BOOT] [--sysroot SYSROOT] [--dry-run]
+                        [--json] [--quiet]
+                        {regenerate,status,remove}
+usage: tgos mode [-h] [--reboot] [--json] [--boot-sync]
+                 [{status,protected,general}]
+

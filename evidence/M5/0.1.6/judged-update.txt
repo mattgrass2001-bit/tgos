@@ -1,0 +1,12 @@
+PASS  before: booted tgos 0.1.5: 45.20261125-tgos.0.1.5
+PASS  before: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  signed switch accepted: rc=0
+PASS  after update: booted tgos 0.1.6: 45.20261125-tgos.0.1.6
+PASS  after update: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  after update: updates accepted only with TGOS's signature: in force
+PASS  rolled back: booted tgos 0.1.5: 45.20261125-tgos.0.1.5
+PASS  rolled back: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  rolled forward: booted tgos 0.1.6: 45.20261125-tgos.0.1.6
+PASS  rolled forward: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  rolled forward: updates accepted only with TGOS's signature: in force
+RESULT: PASS (11/11 facts)
