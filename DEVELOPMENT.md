@@ -274,7 +274,8 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
 ## 5a. Status (2026-12-10 14:15 CST)
 
 - **Hand-off: the project moves to a Linux development machine.** The project lead installs TGOS 0.1.7 on real hardware from the USB stick, and the development
-  goes on from that system. Stable point: `main`, `next` and `dev` are the same commit, 0.1.7 is released and `stable`, and the documents describe 0.1.7
+  goes on from that system. It is the same PC (the one of E-053: Gigabyte Z890, Intel PTT; a 2 TB NVMe with Windows and an empty 1 TB HDD), so the
+  firmware and TPM checks made from Windows can be compared with TGOS's own first physical result. Stable point: `main`, `next` and `dev` are the same commit, 0.1.7 is released and `stable`, and the documents describe 0.1.7
   (the stick's git bundle ends at e78ac13; the commit after it adds only the stick's record). The stick holds the 0.1.7 installer, unchanged (partitions 1 and 2, `release/` SHA-256 `67f807a8...`), and a third partition
   `TGOS-DATA` with what the new machine needs and git does not hold: a git bundle of the whole repository, the project's `CLAUDE.md`, the assistant's notes and
   memory, the plan and the workflow of 0.1.8, and `START-HERE.md`, which says how to go on. Written and read back identical, after a boot test of the image

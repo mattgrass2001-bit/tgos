@@ -47,3 +47,5 @@
 [14:16:17] read back 100%
 [14:16:17] the first 8339259392 bytes of the drive have SHA-256 21f4517fac4f50bd2dacfa8ed06f1626d289a0fcd2c058795d6923bf784868a4, identical to the ISO
 [14:16:18] RESULT: PASS
+# Afterwards (14:35 CST): START-HERE.md, SHA256SUMS and the memory files on TGOS-DATA were updated (the new machine is this same PC); all 19
+#   files match the new SHA256SUMS on the stick. Partitions 1 and 2, the installer, were not touched (files written to the FAT32 partition only).
