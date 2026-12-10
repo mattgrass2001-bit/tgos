@@ -1,0 +1,29 @@
+
+##### scenario backrpm; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 477ad4b989966ea4
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8
+>>> registry check: Error: determining repository tags: getting repository tags: pinging container registry ghcr.io: Get "http://ghcr.io/v2/": dial tcp: lookup ghcr.io: Temporary failure in name resolution
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8
+>>> started ostree:0 (45.20261220-tgos.0.1.8, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.8
+
+##### stable moves back to 0.1.7; rpm-ostree upgrade
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7
+    status 1
+    | Pulling manifest: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    | Importing: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable (digest: sha256:20385b0a1ee862c24e08f0e80aa4d7cff763dfb6b5ef20bb02d02c7e9c47a0a4)
+    | ostree chunk layers needed: 1 (5.1 kB)
+    | [1/1] Fetching ostree chunk 8287e5abdbd4b529f83 (5.1 kB)...done
+    | error: While checking against deployment timestamp: Upgrade target revision '4db2728233ea9703cc51cb54cf2cc968ea3b5769221592bbb88f5e40e7007257' with timestamp 'Thu Dec 10 00:00:00 2026' is chronologically older than current revision '998b4bc74c3ef2cdcbe80501e341b8c5ef414cddb066b94c86d0c31a0b111246' with timestamp 'Sun Dec 20 00:00:00 2026'; use --allow-downgrade to permit
+    entries: *0.1.8@tgos:stable
+
+##### rpm-ostree upgrade --allow-downgrade (the guide's advice)
+    status 1
+    | Pulling manifest: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    | Staging deployment...done
+    | error: Sanity-checking final rootfs: bwrap(/usr/bin/true): Child process exited with code 1
+    entries: +0.1.7@tgos:stable | *0.1.8@tgos:stable
+
+##### end of backrpm
+--- rpm-ostreed log (tail):
+    bwrap: loopback: Failed RTM_NEWADDR: No child processes

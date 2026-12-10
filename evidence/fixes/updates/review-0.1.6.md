@@ -1,10 +1,10 @@
 # Reviews of the update path of 0.1.6 (updates from GitHub)
 
-Two independent reviews read the update path before anything was published: the image's rule for signatures, the helper
-`ujust tgos-updates`, the installer, Bazzite's updater (`uupd`), the GitHub workflow and the lab's release run. Each finding
-had to name evidence (file and line, or an experiment) and a scenario. In the second review, four findings were checked
-again by sceptics who tried to refute them; all four held. The reviewers changed no project file; their experiments ran in
-throw-away containers and in the scratchpad.
+Five reviews by AI agents inside the project read the update path: the first two before anything was published (the image's rule
+for signatures, the helper `ujust tgos-updates`, the installer, Bazzite's updater (`uupd`), the GitHub workflow and the lab's
+release run), the later three with experiments against the real programs. Each finding had to name evidence (file and line, or an
+experiment) and a scenario. From the second review on, sceptics tried to refute findings before anything was changed. The reviewers
+changed no project file; their experiments ran in throw-away containers and in the scratchpad.
 
 Status words: **fixed** (changed and covered by a unit test or a lab check), **documented** (a limit that stays, written
 where the user or maintainer meets it), **open** (accepted, with the reason).
@@ -71,7 +71,7 @@ sceptics, two for each important one. A first attempt was cut off at 01:29 by a 
 
 Three reviewers again; the reviewer of the helper ran the real recipe against the real bootc 1.17.1, ostree 2026.4 and the real rpm-ostree 2026.3 daemon in a
 container, with a small registry of test images. Eight findings from two reviewers, each confirmed by a sceptic; the third reviewer (lab scripts) was cut off when
-the session restarted and ran again later (see below). **None of these is in 0.1.6: they are fixed on the developer branch, for 0.1.7.** The decision of the project
+the session restarted, and the fifth review took its subject over. **None of these is in 0.1.6: they are fixed on the developer branch, for 0.1.7.** The decision of the project
 lead's assistant: 0.1.6 is published with them as known issues, because none of them lets an unsigned or untested image in or loses data, and the one rated important
 needs three rare things at once.
 
@@ -90,8 +90,39 @@ needs three rare things at once.
 Three more, found by reading the helper after the third review and fixed with the above: `desktop`/`nvidia` rolled back when the other entry was only another version
 of the same image; a kernel parameter loaded for the next start was dropped by a switch without a word; a "no" to the question about local changes ended silently.
 
+## Fifth review (10 December 2026, of the developer branch at 6a2dccd, and of `lab/github-update-test.sh` before its first real run)
+
+Three reviewers. The first put 78 faults into the helper, one at a time, and ran the new real-program test (`lab/image-helper-test.sh`, developer branch) against
+each: it caught 46, and 31 got through (one more was not a fault but the repair of a real one: R5M-01). The second read that test for checks that cannot fail. The
+third ran the lines of `lab/github-update-test.sh` against the real programs in a container, among them Bazzite's real updater uupd 1.5.9. 24 findings; 15 went to
+sceptics, and all 15 held (two of them important; three were rated lower by their sceptic). The other nine are minor gaps of the test, taken over as written.
+The hands-on session of the same night (DEVELOPMENT.md E-055) is in the last row.
+
+| Id | Severity | Finding | Status |
+|---|---|---|---|
+| R5M-01 | **important**, confirmed | the plain `ujust tgos-updates` does nothing when the running version was started from the boot menu, already follows the tested versions, and another address would start next: the tested version after a bad developer build, or the newer version on a held PC. The next start runs the other entry again. **0.1.6 has this** (known issue: guide §6) | **fixed** on the developer branch (commit 62c1fab): the helper puts the running entry first; unit cases, and the scenarios devplain and followmenu of the real-program test |
+| GT5-UUPD-NOT-JUDGED | **important**, confirmed | the updater step of `lab/github-update-test.sh` could not fail: it judged the state, which uupd does not change. A policy that refuses every image, or the lock held by the daily run, still gave ok | **fixed** on main: the updater's own answer is judged ("No changes in", "System module has completed"), and its daily timer is switched off after the installation |
+| R5M-02 | important for the reviewer, minor for the sceptic | no test let pkexec or the switch fail: a helper that calls a failed switch done passed the real-program test and every unit case | **fixed** (62c1fab): a failed switch ends with a plain sentence and the command's own status, and says nothing about a restart; unit cases, scenario cancelled |
+| HARN-1 | important for the reviewer, minor for the sceptic | the check "the daily updater finds nothing" said ok when bootc had just loaded another version, and bootc's answer was not in the evidence | being fixed: exact answer, status and unchanged entries |
+| HARN-2 | important for the reviewer, minor for the sceptic | every developer build has the same version number, but the test's developer build had a number of its own; the helper gave two builds one name | the helper names them by the start of their digest (62c1fab); the test is being fixed |
+| GT5-GOES-ON-AFTER-FAILURE | minor | after a failed first step `lab/github-update-test.sh` ran on for half an hour and printed ok lines for things that never happened (the verdict stayed FAIL) | **fixed** on main: it stops when GitHub does not serve the tested images, and when the new version does not run |
+| GT5-PLAIN-HELPER-STATUS | minor | its step "the helper sets the address again" did not judge the helper's status | **fixed** on main |
+| R5M-03 | minor | the stand-in for pkexec kept the environment and took any shell, so what the helper does for the real pkexec was not tested | being fixed (a stricter stand-in; scenario rootpolicy) |
+| R5M-04, R5M-07 | minor | no scenario ran the words on a PC with the NVIDIA image, nor hold's question, hold from the boot menu and `dev` as the end of a hold on the developer builds | being fixed (scenarios nvidia, devask, devhold, dev2) |
+| R5M-05, HARN-5 | minor | the branch "already follows" ran only with the answer yes and with the running entry in place 1; a helper with a fixed `set-default 1` passed | being fixed (scenarios story2, place2, sameimage; unit case with place 2 in 62c1fab) |
+| R5M-06 | minor | no scenario had a kernel parameter loaded for the next start | being fixed (scenarios kargs, kargsheld) |
+| R5M-08, R5M-09 | minor | local changes only with the answer no; no unknown word, no yes in capitals, no version twice in the boot menu | being fixed (scenarios pending, local2, words, twice) |
+| R5M-10, HARN-10 | minor | the line "registry check" printed an error in every scenario of a passing run | being fixed (`--no-tags`) |
+| HARN-3, HARN-4 | minor | the helper ran as root with a pkexec that only printed; three facts "after the restart" could not fail if the fact before them passed | being fixed |
+| HARN-6 to HARN-9 | minor | a hung scenario could hang the release build; a try with `--tree` overwrote the release's evidence file; a failed helper test left an older good record; one total minimum for all scenarios | being fixed |
+| HARN-11 | minor | no evidence file showed one of the helper's four questions | the helper prints them also when the answer comes from a pipe (62c1fab); the test is being fixed to show each |
+| Hands-on session (E-055) | | three texts on the screen: Bazzite's terminal greeting names `ghcr.io/ublue-os/bazzite:stable` as the image; Bazzite's updater app calls the image "bazzite:stable" and shows the Bazzite base's date as the last update; before the packages were public, `hold` passed on bootc's long "unauthorized" message without a plain word | greeting and message **fixed** (62c1fab; the build check stops a greeting that names Bazzite's image again). The date stays the base's **on purpose**: with it a PC with local rpm-ostree changes can follow a version that is taken back within one base ([experiment](taken-back/)). The name belongs to the open item about Fedora's and Bazzite's names |
+
 ## Where it is tested
 
 - Unit tests: `tests/test_update_source.py` (95 tests in 0.1.6), run in every release build.
 - The release run of 0.1.6 in the lab (update, refusals, rollback, fallback, installation): `evidence/M5/0.1.6/`.
 - The real way from GitHub, once 0.1.6 is published: `lab/github-update-test.sh`, evidence `evidence/M5/0.1.6/github-update.txt`.
+- The scripts that sign and publish, with the real skopeo against a test registry: `lab/github-scripts-test.sh` ([0.1.6](../../M4/0.1.6/github-scripts.txt)).
+- The helper with the real bootc, ostree and rpm-ostree: `lab/image-helper-test.sh` on the developer branch, part of every release build from 0.1.7 on.
+- What a PC does when a version is taken back, with the real programs: [taken-back/](taken-back/) (E-055).

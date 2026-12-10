@@ -1,0 +1,23 @@
+
+##### scenario fwdrpm; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 477ad4b989966ea4
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8
+>>> registry check: Error: determining repository tags: getting repository tags: pinging container registry ghcr.io: Get "http://ghcr.io/v2/": dial tcp: lookup ghcr.io: Temporary failure in name resolution
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
+
+##### stable moves forwards to 0.1.8; rpm-ostree upgrade
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8
+    status 1
+    | Pulling manifest: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    | Importing: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable (digest: sha256:1474a4e5b7b5129775c0a89f8f6da877bad80320ff194b13337a78905ad42686)
+    | ostree chunk layers needed: 1 (5.0 kB)
+    | [1/1] Fetching ostree chunk d64047be4f05b523063 (5.0 kB)...done
+    | Staging deployment...done
+    | error: Sanity-checking final rootfs: bwrap(/usr/bin/true): Child process exited with code 1
+    entries: +0.1.8@tgos:stable | *0.1.7@tgos:stable
+
+##### end of fwdrpm
+--- rpm-ostreed log (tail):
+    bwrap: loopback: Failed RTM_NEWADDR: No child processes
