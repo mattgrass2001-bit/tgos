@@ -123,7 +123,8 @@ echo "$st_write / ${#problems[@]} problems"
 
 
 def test_every_shell_script_of_the_image_sets_its_own_language():
-    scripts = [p for p in sorted((FILES / "usr/libexec/tgos").iterdir()) if p.read_bytes().startswith((b"#!/usr/bin/bash", b"#!/bin/bash", b"#!/bin/sh"))]
+    scripts = [p for p in sorted((FILES / "usr/libexec/tgos").iterdir())  # files only: a test run can leave a __pycache__ folder here
+               if p.is_file() and p.read_bytes().startswith((b"#!/usr/bin/bash", b"#!/bin/bash", b"#!/bin/sh"))]
     assert HARDENING in scripts
     for p in scripts:
         code = [line for line in p.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")]

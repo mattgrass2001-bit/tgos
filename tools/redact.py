@@ -1,25 +1,36 @@
-"""Replace the development PC's user name and network name in the project's text files before they are published.
+"""Replace the development PC's user names and network name in the project's text files before they are published.
 
-usage: python -I tools/redact.py ROOT NETWORKNAME [--user NAME] [--write]
+usage: python -I tools/redact.py ROOT NETWORKNAME [--user NAME ...] [--names-file FILE] [--write]
 
-Without --write it only counts what it would change. The user name defaults to $USERNAME (Windows) or $USER (Linux). The user name
-becomes "user" and the network name "lab-pc", ignoring case. Binary files are reported and never changed. Folders .git, release,
-.pytest_cache and __pycache__ are skipped. Used on every new evidence folder before a commit (DEVELOPMENT.md, evidence/README.md).
+Without --write it only counts what it would change. The user names are those given with --user (any number of times), or else
+$USERNAME (Windows) or $USER (Linux), plus every name in the names file: by default ~/.config/tgos/redact-names, one name per line,
+'#' starts a comment. tools/set-up-this-pc.sh writes there the user names of the PC the project came from (on 2026-12-10 the
+project moved from Windows to TGOS, and the old notes carry the old name). The file stays outside the repository, so the names are
+never published. A user name becomes "user" and the network name "lab-pc", ignoring case. Binary files are reported and never
+changed. Folders .git, release, .pytest_cache and __pycache__ are skipped. Used on every new evidence folder before a commit.
 """
 import argparse
 import os
 import pathlib
 import re
+import sys
 
 ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 ap.add_argument("root", type=pathlib.Path)
 ap.add_argument("host", help="the PC's network name (hostname)")
-ap.add_argument("--user", default=os.environ.get("USERNAME") or os.environ.get("USER") or "")
+ap.add_argument("--user", action="append", default=[], help="a user name (again for more)")
+ap.add_argument("--names-file", type=pathlib.Path, default=pathlib.Path.home() / ".config" / "tgos" / "redact-names",
+                help="more user names, one per line (default ~/.config/tgos/redact-names)")
 ap.add_argument("--write", action="store_true")
 a = ap.parse_args()
-if len(a.user) < 3 or len(a.host) < 3:
-    raise SystemExit("need a user name and a network name of at least 3 characters (a shorter one would match ordinary words)")
-rx = [(re.compile(re.escape(a.user.encode()), re.I), b"user"), (re.compile(re.escape(a.host.encode()), re.I), b"lab-pc")]
+users = a.user or [os.environ.get("USERNAME") or os.environ.get("USER") or ""]
+if a.names_file.is_file():
+    users += [ln.split("#", 1)[0].strip() for ln in a.names_file.read_text(encoding="utf-8").splitlines()]
+users = sorted({u for u in users if u}, key=len, reverse=True)  # longer first, so a name inside another name does not cut it
+short = [u for u in users if len(u) < 3]
+if not users or short or len(a.host) < 3:
+    raise SystemExit(f"need user names and a network name of at least 3 characters (a shorter one would match ordinary words): {short or 'no user name'}")
+rx = [(re.compile(re.escape(u.encode()), re.I), b"user") for u in users] + [(re.compile(re.escape(a.host.encode()), re.I), b"lab-pc")]
 SKIP = {".git", "release", ".pytest_cache", "__pycache__"}
 files = changed = hits = 0
 where: dict[str, int] = {}
@@ -44,4 +55,5 @@ for d, sub, names in os.walk(a.root):
         where[top] = where.get(top, 0) + 1
         if a.write:
             p.write_bytes(new)
-print(f"{files} files read, {changed} with {hits} places {'changed' if a.write else 'to change'}: {where}")
+print(f"{files} files read, {changed} with {hits} places {'changed' if a.write else 'to change'}: {where} ({len(users)} user name(s))",
+      file=sys.stdout)

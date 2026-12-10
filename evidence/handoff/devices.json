@@ -1,0 +1,414 @@
+﻿[
+    {
+        "bus":  "pci",
+        "vendor":  "1002",
+        "device":  "1478",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "24",
+        "class":  "060400",
+        "name":  "AMD PCI Express Upstream Switch Port"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "1002",
+        "device":  "1479",
+        "subvendor":  "1002",
+        "subdevice":  "1479",
+        "rev":  "24",
+        "class":  "060400",
+        "name":  "AMD PCI Express Downstream Switch Port"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "1002",
+        "device":  "7550",
+        "subvendor":  "1458",
+        "subdevice":  "2424",
+        "rev":  "C0",
+        "class":  "030000",
+        "name":  "AMD Radeon RX 9070 XT"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "1002",
+        "device":  "AB40",
+        "subvendor":  "1002",
+        "subdevice":  "AB40",
+        "rev":  "00",
+        "class":  "040300",
+        "name":  "High Definition Audio Bus"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "10EC",
+        "device":  "8125",
+        "subvendor":  "1458",
+        "subdevice":  "E000",
+        "rev":  "0C",
+        "class":  "020000",
+        "name":  "Realtek PCIe 2.5GbE Family Controller"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "10EC",
+        "device":  "8922",
+        "subvendor":  "10EC",
+        "subdevice":  "8922",
+        "rev":  "01",
+        "class":  "028000",
+        "name":  "Realtek 8922AE WiFi 7 PCI-E NIC"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "144D",
+        "device":  "A80A",
+        "subvendor":  "144D",
+        "subdevice":  "A801",
+        "rev":  "00",
+        "class":  "010802",
+        "name":  "Standard NVM Express Controller"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7D1A",
+        "subvendor":  "1458",
+        "subdevice":  "5000",
+        "rev":  "01",
+        "class":  "060000",
+        "name":  "PCI standard host CPU bridge"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7D67",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "06",
+        "class":  "030000",
+        "name":  "Intel(R) Graphics"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7EC0",
+        "subvendor":  "1458",
+        "subdevice":  "5007",
+        "rev":  "10",
+        "class":  "0C0330",
+        "name":  "Intel(R) USB 3.20 eXtensible Host Controller - 1.20 (Microsoft)"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7EC2",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "0C0340",
+        "name":  "USB4(TM) Host Router (Microsoft)"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7EC4",
+        "subvendor":  "1458",
+        "subdevice":  "5000",
+        "rev":  "10",
+        "class":  "060400",
+        "name":  "PCI Express Root Port"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7EC5",
+        "subvendor":  "1458",
+        "subdevice":  "5000",
+        "rev":  "10",
+        "class":  "060400",
+        "name":  "PCI Express Root Port"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7ECA",
+        "subvendor":  "1458",
+        "subdevice":  "5000",
+        "rev":  "10",
+        "class":  "060400",
+        "name":  "PCI Express Root Port"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F04",
+        "subvendor":  "1458",
+        "subdevice":  "B0A1",
+        "rev":  "10",
+        "class":  "060100",
+        "name":  " LPC Controller/eSPI Controller - 7F04"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F23",
+        "subvendor":  "1458",
+        "subdevice":  "5001",
+        "rev":  "10",
+        "class":  "0C0500",
+        "name":  "Intel(R) Innovation Platform Framework SMBUS Device"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F24",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "0C8000",
+        "name":  " SPI (flash) Controller - 7F24"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F28",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "078000",
+        "name":  "Intel(R) Serial IO UART Host Controller - 7F28"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F2B",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "0C8000",
+        "name":  "Intel(R) Serial IO SPI Host Controller - 7F2B"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F2F",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "000000",
+        "name":  " Error Aggregation Handler (EAH) - 7F2F"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F38",
+        "subvendor":  "1458",
+        "subdevice":  "5001",
+        "rev":  "10",
+        "class":  "060400",
+        "name":  "PCI Express Root Port"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F3A",
+        "subvendor":  "1458",
+        "subdevice":  "5001",
+        "rev":  "10",
+        "class":  "060400",
+        "name":  "PCI Express Root Port"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F4C",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "0C8000",
+        "name":  "Intel(R) Serial IO I2C Host Controller - 7F4C"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F4D",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "0C8000",
+        "name":  "Intel(R) Serial IO I2C Host Controller - 7F4D"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F4E",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "0C8000",
+        "name":  "Intel(R) Serial IO I2C Host Controller - 7F4E"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F4F",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "0C8000",
+        "name":  "Intel(R) Serial IO I2C Host Controller - 7F4F"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F50",
+        "subvendor":  "1458",
+        "subdevice":  "A194",
+        "rev":  "10",
+        "class":  "040300",
+        "name":  "High Definition Audio Controller"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F62",
+        "subvendor":  "1458",
+        "subdevice":  "B005",
+        "rev":  "10",
+        "class":  "010601",
+        "name":  "Standard SATA AHCI Controller"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F68",
+        "subvendor":  "1458",
+        "subdevice":  "1C3A",
+        "rev":  "10",
+        "class":  "078000",
+        "name":  "Intel(R) Management Engine Interface #1"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F6E",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "0C0330",
+        "name":  "Intel(R) USB 3.20 eXtensible Host Controller - 1.20 (Microsoft)"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F7A",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "0C8000",
+        "name":  "Intel(R) Serial IO I2C Host Controller - 7F7A"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "7F7B",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "0C8000",
+        "name":  "Intel(R) Serial IO I2C Host Controller - 7F7B"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "AD03",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "01",
+        "class":  "118000",
+        "name":  "Intel(R) Innovation Platform Framework Processor Participant"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "AD0D",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "01",
+        "class":  "118000",
+        "name":  "Intel(R) Platform Monitoring Technology (PMT) Driver"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "AD1D",
+        "subvendor":  "1458",
+        "subdevice":  "7270",
+        "rev":  "01",
+        "class":  "120000",
+        "name":  "Intel(R) AI Boost"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "AE0D",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "060100",
+        "name":  "PCI standard ISA bridge"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "AE23",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "0C8000",
+        "name":  "Intel(R) SPI (flash) Controller - AE23"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "AE4C",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "088000",
+        "name":  "Intel(R) GNA Scoring Accelerator module"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "AE4D",
+        "subvendor":  "1458",
+        "subdevice":  "5000",
+        "rev":  "10",
+        "class":  "060400",
+        "name":  "PCI Express Root Port"
+    },
+    {
+        "bus":  "pci",
+        "vendor":  "8086",
+        "device":  "AE7F",
+        "subvendor":  "1458",
+        "subdevice":  "D000",
+        "rev":  "10",
+        "class":  "050000",
+        "name":  "PCI standard RAM Controller"
+    },
+    {
+        "bus":  "usb",
+        "vendor":  "0BDA",
+        "device":  "8922",
+        "class":  "E00101",
+        "name":  "Realtek Bluetooth LEAI Driver"
+    },
+    {
+        "bus":  "acpi",
+        "hid":  "MSFT0101",
+        "name":  "Trusted Platform Module 2.0"
+    }
+]

@@ -1,0 +1,243 @@
+# Does TGOS 0.1.7 have the drivers and firmware for the project lead's PC? (2026-12-10, before TGOS is installed on it)
+#
+# A check of files, not a test on the hardware: nothing was started on the PC.
+# Device list: exported on the PC's own Windows 11 with tools/windows-devices.ps1 (read-only, no administrator rights): every present PCI
+# device with its class code, the Bluetooth part of the Realtek RTL8922AE, and the TPM's ACPI ID; no serial numbers (devices.json here).
+# Not in the list: the other USB devices (hubs, keyboard, mouse, headset) and the sound codecs behind the two HD audio controllers.
+# Image: localhost/tgos:0.1.7 in the lab, image ID fee3ac3cc4b38ef14a29a2cdc96b1f77650a97c5b81f4c4080425829ec176852, version
+# 45.20261125-tgos.0.1.7: the image of the released 0.1.7 ISO (release run, E-057).
+# Check: tools/hw-support.py, run inside the image with no network:
+#   podman run --rm --network none -v DIR:/hw:ro localhost/tgos:0.1.7 python3 /hw/hw-support.py /hw/devices.json
+# It reads the image's files: the kernel's module aliases (the rule by which udev loads drivers), the modprobe.d blacklists, the firmware
+# each matching driver declares for this PC's chips, the firmware files, and the Mesa drivers. Which driver takes a device shows only on the
+# PC: there, python3 tools/hw-support.py --this-system requires a driver bound to every essential device.
+# Notes: Broadcom's wl matches every "other network controller" by class, but Bazzite blacklists it (/etc/modprobe.d/default-disable-
+# broadcom-wl.conf: blacklist wl), so it does not count for the Realtek Wi-Fi card. snd_hda_intel and SOF both match the Intel audio
+# controller; the kernel chooses between them at start. The TPM line shows tpm_tis: tpm_crb declares the same MSFT0101 alias, but the
+# kernel build keeps only the first built-in driver of an alias; tpm_crb, which drives firmware TPMs such as Intel PTT, is built in
+# (CONFIG_TCG_CRB=y), and the tool requires that. The PCIe ports list shpchp, an alias match; the PCI core's port driver (no alias) drives them.
+# The review of 2026-12-10 (review.md here, findings HW-01 to HW-07) led to these notes and to the blacklist, bound-driver and CRB checks.
+#
+kernel 7.3.5-ogc3.1.fc45.x86_64; 33044 module aliases; 33 modules blacklisted; 42 devices
+
+other     pci:v00001002d00001478sv00001458sd0000D000bc06sc04i00
+    AMD PCI Express Upstream Switch Port
+    driver (alias match): shpchp (built in)
+
+other     pci:v00001002d00001479sv00001002sd00001479bc06sc04i00
+    AMD PCI Express Downstream Switch Port
+    driver (alias match): shpchp (built in)
+
+ESSENTIAL pci:v00001002d00007550sv00001458sd00002424bc03sc00i00
+    AMD Radeon RX 9070 XT
+    driver (alias match): amdgpu
+    firmware (amdgpu): amdgpu/psp_14_0_3_ta_kicker.bin: present
+    firmware (amdgpu): amdgpu/psp_14_0_3_ta.bin: present
+    firmware (amdgpu): amdgpu/psp_14_0_3_sos_kicker.bin: present
+    firmware (amdgpu): amdgpu/psp_14_0_3_sos.bin: present
+    firmware (amdgpu): amdgpu/gc_12_0_1_toc.bin: present
+    firmware (amdgpu): amdgpu/gc_12_0_1_rlc_kicker.bin: present
+    firmware (amdgpu): amdgpu/gc_12_0_1_rlc.bin: present
+    firmware (amdgpu): amdgpu/gc_12_0_1_mec.bin: present
+    firmware (amdgpu): amdgpu/gc_12_0_1_me.bin: present
+    firmware (amdgpu): amdgpu/gc_12_0_1_pfp.bin: present
+    firmware (amdgpu): amdgpu/gc_12_0_1_imu_kicker.bin: present
+    firmware (amdgpu): amdgpu/gc_12_0_1_imu.bin: present
+    firmware (amdgpu): amdgpu/sdma_7_0_1.bin: present
+    firmware (amdgpu): amdgpu/gc_12_0_1_uni_mes.bin: present
+    firmware (amdgpu): amdgpu/gc_12_0_1_mes1.bin: present
+    firmware (amdgpu): amdgpu/gc_12_0_1_mes.bin: present
+    firmware (amdgpu): amdgpu/vcn_5_0_0.bin: present
+    firmware (amdgpu): amdgpu/smu_14_0_3_kicker.bin: present
+    firmware (amdgpu): amdgpu/smu_14_0_3.bin: present
+    firmware (amdgpu): amdgpu/dcn_4_0_1_dmcub.bin: present
+
+ESSENTIAL pci:v00001002d0000AB40sv00001002sd0000AB40bc04sc03i00
+    High Definition Audio Bus
+    driver (alias match): snd_hda_intel
+
+ESSENTIAL pci:v000010ECd00008125sv00001458sd0000E000bc02sc00i00
+    Realtek PCIe 2.5GbE Family Controller
+    driver (alias match): r8169
+    firmware (r8169): rtl_nic/rtl8125cp-1.fw: present
+    firmware (r8169): rtl_nic/rtl8125bp-2.fw: present
+    firmware (r8169): rtl_nic/rtl8125k-1.fw: present
+    firmware (r8169): rtl_nic/rtl8125d-2.fw: present
+    firmware (r8169): rtl_nic/rtl8125d-1.fw: present
+    firmware (r8169): rtl_nic/rtl8125b-2.fw: present
+    firmware (r8169): rtl_nic/rtl8125a-3.fw: present
+
+ESSENTIAL pci:v000010ECd00008922sv000010ECsd00008922bc02sc80i00
+    Realtek 8922AE WiFi 7 PCI-E NIC
+    driver (alias match): rtw89_8922ae, wl (blacklisted)
+    firmware (rtw89_8922a): rtw89/rtw8922a_fw-4.bin: present
+
+ESSENTIAL pci:v0000144Dd0000A80Asv0000144Dsd0000A801bc01sc08i02
+    Standard NVM Express Controller
+    driver (alias match): nvme (built in)
+
+other     pci:v00008086d00007D1Asv00001458sd00005000bc06sc00i00
+    PCI standard host CPU bridge
+    driver (alias match): none (nothing to drive, or handled by the PCI core)
+
+ESSENTIAL pci:v00008086d00007D67sv00001458sd0000D000bc03sc00i00
+    Intel(R) Graphics
+    driver (alias match): i915, xe
+    firmware (i915): i915/mtl_gsc_1.bin: present
+    firmware (i915): i915/mtl_huc_gsc.bin: present
+    firmware (i915): i915/mtl_guc_70.bin: present
+    firmware (i915): i915/mtl_dmc.bin: present
+    firmware (xe): i915/mtl_gsc_1.bin: present
+    firmware (xe): i915/mtl_huc_gsc.bin: present
+    firmware (xe): i915/mtl_guc_70.bin: present
+    firmware (xe): i915/mtl_dmc.bin: present
+
+ESSENTIAL pci:v00008086d00007EC0sv00001458sd00005007bc0Csc03i30
+    Intel(R) USB 3.20 eXtensible Host Controller - 1.20 (Microsoft)
+    driver (alias match): xhci_pci (built in)
+
+ESSENTIAL pci:v00008086d00007EC2sv00001458sd0000D000bc0Csc03i40
+    USB4(TM) Host Router (Microsoft)
+    driver (alias match): thunderbolt
+
+other     pci:v00008086d00007EC4sv00001458sd00005000bc06sc04i00
+    PCI Express Root Port
+    driver (alias match): shpchp (built in)
+
+other     pci:v00008086d00007EC5sv00001458sd00005000bc06sc04i00
+    PCI Express Root Port
+    driver (alias match): shpchp (built in)
+
+other     pci:v00008086d00007ECAsv00001458sd00005000bc06sc04i00
+    PCI Express Root Port
+    driver (alias match): shpchp (built in)
+
+other     pci:v00008086d00007F04sv00001458sd0000B0A1bc06sc01i00
+     LPC Controller/eSPI Controller - 7F04
+    driver (alias match): none (nothing to drive, or handled by the PCI core)
+
+other     pci:v00008086d00007F23sv00001458sd00005001bc0Csc05i00
+    Intel(R) Innovation Platform Framework SMBUS Device
+    driver (alias match): i2c_i801
+
+other     pci:v00008086d00007F24sv00001458sd0000D000bc0Csc80i00
+     SPI (flash) Controller - 7F24
+    driver (alias match): spi_intel_pci
+
+other     pci:v00008086d00007F28sv00001458sd0000D000bc07sc80i00
+    Intel(R) Serial IO UART Host Controller - 7F28
+    driver (alias match): intel_lpss_pci (built in)
+
+other     pci:v00008086d00007F2Bsv00001458sd0000D000bc0Csc80i00
+    Intel(R) Serial IO SPI Host Controller - 7F2B
+    driver (alias match): intel_lpss_pci (built in)
+
+other     pci:v00008086d00007F2Fsv00001458sd0000D000bc00sc00i00
+     Error Aggregation Handler (EAH) - 7F2F
+    driver (alias match): none (nothing to drive, or handled by the PCI core)
+
+other     pci:v00008086d00007F38sv00001458sd00005001bc06sc04i00
+    PCI Express Root Port
+    driver (alias match): shpchp (built in)
+
+other     pci:v00008086d00007F3Asv00001458sd00005001bc06sc04i00
+    PCI Express Root Port
+    driver (alias match): shpchp (built in)
+
+other     pci:v00008086d00007F4Csv00001458sd0000D000bc0Csc80i00
+    Intel(R) Serial IO I2C Host Controller - 7F4C
+    driver (alias match): intel_lpss_pci (built in)
+
+other     pci:v00008086d00007F4Dsv00001458sd0000D000bc0Csc80i00
+    Intel(R) Serial IO I2C Host Controller - 7F4D
+    driver (alias match): intel_lpss_pci (built in)
+
+other     pci:v00008086d00007F4Esv00001458sd0000D000bc0Csc80i00
+    Intel(R) Serial IO I2C Host Controller - 7F4E
+    driver (alias match): intel_lpss_pci (built in)
+
+other     pci:v00008086d00007F4Fsv00001458sd0000D000bc0Csc80i00
+    Intel(R) Serial IO I2C Host Controller - 7F4F
+    driver (alias match): intel_lpss_pci (built in)
+
+ESSENTIAL pci:v00008086d00007F50sv00001458sd0000A194bc04sc03i00
+    High Definition Audio Controller
+    driver (alias match): snd_hda_intel, snd_sof_pci_intel_mtl
+
+ESSENTIAL pci:v00008086d00007F62sv00001458sd0000B005bc01sc06i01
+    Standard SATA AHCI Controller
+    driver (alias match): ahci (built in)
+
+other     pci:v00008086d00007F68sv00001458sd00001C3Abc07sc80i00
+    Intel(R) Management Engine Interface #1
+    driver (alias match): mei_me
+
+ESSENTIAL pci:v00008086d00007F6Esv00001458sd0000D000bc0Csc03i30
+    Intel(R) USB 3.20 eXtensible Host Controller - 1.20 (Microsoft)
+    driver (alias match): xhci_pci (built in)
+
+other     pci:v00008086d00007F7Asv00001458sd0000D000bc0Csc80i00
+    Intel(R) Serial IO I2C Host Controller - 7F7A
+    driver (alias match): intel_lpss_pci (built in)
+
+other     pci:v00008086d00007F7Bsv00001458sd0000D000bc0Csc80i00
+    Intel(R) Serial IO I2C Host Controller - 7F7B
+    driver (alias match): intel_lpss_pci (built in)
+
+other     pci:v00008086d0000AD03sv00001458sd0000D000bc11sc80i00
+    Intel(R) Innovation Platform Framework Processor Participant
+    driver (alias match): processor_thermal_device_pci
+
+other     pci:v00008086d0000AD0Dsv00001458sd0000D000bc11sc80i00
+    Intel(R) Platform Monitoring Technology (PMT) Driver
+    driver (alias match): intel_vsec
+
+other     pci:v00008086d0000AD1Dsv00001458sd00007270bc12sc00i00
+    Intel(R) AI Boost
+    driver (alias match): intel_vpu
+    firmware (intel_vpu): intel/vpu/vpu_40xx_v1.bin: present
+    firmware (intel_vpu): intel/vpu/vpu_37xx_v1.bin: present
+
+other     pci:v00008086d0000AE0Dsv00001458sd0000D000bc06sc01i00
+    PCI standard ISA bridge
+    driver (alias match): none (nothing to drive, or handled by the PCI core)
+
+other     pci:v00008086d0000AE23sv00001458sd0000D000bc0Csc80i00
+    Intel(R) SPI (flash) Controller - AE23
+    driver (alias match): none (nothing to drive, or handled by the PCI core)
+
+other     pci:v00008086d0000AE4Csv00001458sd0000D000bc08sc80i00
+    Intel(R) GNA Scoring Accelerator module
+    driver (alias match): none (nothing to drive, or handled by the PCI core)
+
+other     pci:v00008086d0000AE4Dsv00001458sd00005000bc06sc04i00
+    PCI Express Root Port
+    driver (alias match): shpchp (built in)
+
+other     pci:v00008086d0000AE7Fsv00001458sd0000D000bc05sc00i00
+    PCI standard RAM Controller
+    driver (alias match): intel_pmc_ssram_telemetry
+
+ESSENTIAL usb:v0BDAp8922d0000dcE0dsc01dp01icE0isc01ip01in00
+    Realtek Bluetooth LEAI Driver
+    driver (alias match): btusb
+    firmware (btrtl): rtl_bt/rtl8922au_config.bin: present
+    firmware (btrtl): rtl_bt/rtl8922au_fw.bin: present
+
+ESSENTIAL acpi:MSFT0101:
+    Trusted Platform Module 2.0
+    driver (alias match): tpm_tis (built in)
+    kernel: CONFIG_TCG_TPM=y, CONFIG_TCG_TIS=y, CONFIG_TCG_CRB=y
+
+--- graphics userspace
+    package: mesa-vulkan-drivers-26.3.1-2.fc45.x86_64
+    package: mesa-vulkan-drivers-26.3.1-2.fc45.i686
+    package: mesa-dri-drivers-26.3.1-2.fc45.x86_64
+    package: mesa-dri-drivers-26.3.1-2.fc45.i686
+    package: kernel-7.3.5-ogc3.1.fc45.x86_64
+    RADV, 64-bit (Vulkan, AMD): usr/lib64/libvulkan_radeon.so, knows gfx1201 (RX 9070 XT): yes
+    RADV, 32-bit (Vulkan, AMD; older games): usr/lib/libvulkan_radeon.so, knows gfx1201 (RX 9070 XT): yes
+    radeonsi (OpenGL, AMD): usr/lib64/libgallium-26.3.1.so, knows gfx1201 (RX 9070 XT): yes
+    ANV, 64-bit (Vulkan, Intel): usr/lib64/libvulkan_intel.so
+
+RESULT: every essential device has a driver, and the firmware this PC's chips need is present

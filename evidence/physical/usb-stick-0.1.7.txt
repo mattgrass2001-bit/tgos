@@ -13,8 +13,9 @@
 #   media check after: "It is OK to use this media."
 #   boot code (bytes 0-439) unchanged: yes
 #   bytes of the ISO region that differ from the release ISO: 66 in the system area (partition tables, sectors 0-63) and 83 in the
-#     primary volume descriptor (sector 16: the implanted checksum). Nothing else: every file of the installer and both boot partitions
-#     are byte for byte those of the release ISO.
+#     primary volume descriptor (sector 16: the implanted checksum). Nothing else: every file of the installer, the boot code and the EFI
+#     partition (partition 2) are byte for byte those of the release ISO. Partition 1 begins at byte 32768, which is that volume descriptor,
+#     so partition 1 as a whole differs in those 83 bytes (corrected 2026-12-10 after review finding SEC-6, evidence/handoff/review.md).
 # Boot test of the image before writing (VIRTUAL): a throw-away VM with OVMF Secure Boot (Microsoft's keys only) and a vTPM, the image as a USB
 #   stick: the installer's boot menu came up ("Install TGOS 45", "Test this media & install TGOS 45", "Troubleshooting"); with "Test this media"
 #   the installer's journal says "Starting checkisomd5@dev-sda.service - Media check on /dev/sda..." and "Finished ... Media check on /dev/sda."

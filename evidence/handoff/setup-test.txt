@@ -1,0 +1,400 @@
+
+=================== [23:05:17Z] the stick's data partition as a FAT32 image labelled TGOS-DATA (copy of /var/tmp/handoff-data)
+c6e4288452dc3356f0c4c788c103a7001caf35fe2e651643f24ca33bbd6bb857  set-up-this-pc.sh
+34642f2f4ae2d41f79f3c053cdc89b60bc21eb2a8b93ae6b2783ac27b08d7d9e  START-HERE.md
+30313961b25751ac92f3d309fd61f2aefc8905234e9eac3dc9b44c0e08b557f1  repo/tgos.bundle
+20 files in SHA256SUMS
+
+=================== [23:05:17Z] the installed TGOS (see the header: not a fresh 0.1.7 install), with the image attached as a removable USB stick; the user's files of earlier runs removed
+[lab 17:05:42] ssh is up after ~9s
+running
+home folder now: .bash_logout .bash_profile .bashrc .cache .config Desktop Downloads .gitconfig .homebrew .local .ssh .var 
+PRETTY_NAME="TGOS (Bazzite-based)"
+VARIANT_ID="bazzite"
+IMAGE_VERSION="45.20261125-tgos.0.1.7"
+user: tgos (uid 1000), home /home/tgos -> /var/home/tgos
+konsole: /usr/bin/konsole
+desktop-file-validate: /usr/bin/desktop-file-validate
+xdg-user-dir: /usr/bin/xdg-user-dir
+xdg-mime: /usr/bin/xdg-mime
+lspci: /usr/bin/lspci
+git: /usr/bin/git
+curl: /usr/bin/curl
+gpg: /usr/bin/gpg
+flock: /usr/bin/flock
+flatpak: /usr/bin/flatpak
+efibootmgr: /usr/bin/efibootmgr
+script: missing
+homebrew: Homebrew 7.0.20
+web browser before: [] | flatpak apps: []
+Homebrew packages before: 
++++ ok: the test user is the PC's first normal user
++++ ok: the system has no web browser and no Flatpak app (TGOS's installer adds none; review RP-1)
+verdict exit: 3 (3 = met on a virtual TPM)
+files in /etc that differ from the image: 83, names hash f6ef0861afb2ac38, contents hash 0aed3f251c08aa61
+layered packages: []
+booted: 45.20261125-tgos.0.1.7 sha256:2f3b51216dad
+system flatpaks: 0
++++ ok: before: the verdict is met on a virtual TPM
+
+=================== [23:05:48Z] the stick, mounted as the desktop mounts it (udisks; over ssh polkit refuses, so sudo mount with the options udisks uses for FAT)
+lrwxrwxrwx. 1 root root 9 10. Dez 23:05 /dev/disk/by-label/TGOS-DATA -> ../../sda
+Error creating textual authentication agent: Error opening current controlling terminal for the process (`/dev/tty'): Kein passendes Gerät bzw. keine passende Adresse gefunden (polkit-error-quark, 0)
+Error mounting /dev/sda: GDBus.Error:org.freedesktop.UDisks2.Error.NotAuthorizedCanObtain: Not authorized to perform operation
+mounted with sudo
+/run/media/tgos/TGOS-DATA vfat rw,nosuid,nodev,relatime,uid=1000,gid=1000,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,showexec,utf8,flush,errors=remount-ro
+insgesamt 60
+drwxr-xr-x. 3 tgos tgos  4096 10. Dez 17:05 claude
+drwxr-xr-x. 2 tgos tgos  4096 10. Dez 17:05 lab
+drwxr-xr-x. 2 tgos tgos  4096 10. Dez 17:05 plans
+drwxr-xr-x. 2 tgos tgos  4096 10. Dez 17:05 repo
+-rw-r--r--. 1 tgos tgos 22569 10. Dez 17:05 set-up-this-pc.sh
+-rw-r--r--. 1 tgos tgos  1976 10. Dez 17:05 SHA256SUMS
+-rw-r--r--. 1 tgos tgos 15603 10. Dez 17:05 START-HERE.md
++++ ok: the stick is at /run/media/USER/TGOS-DATA, as on the desktop
++++ ok: the script on the stick is not executable (FAT with showexec), so it is started with bash
+
+=================== [23:05:48Z] first run: bash set-up-this-pc.sh --yes, as the normal user, in the stick's folder
+This sets up TGOS development with Claude Code for tgos: ~/tgos-handoff, ~/tgos, Claude Code, a browser, gh and a launcher.
+
+[1m== 1. this system[0m
+   TGOS (Bazzite-based) | image 45.20261125-tgos.0.1.7 | variant bazzite
+   graphics: Red Hat, Inc. Virtio 1.0 GPU [1af4:1050] (rev 01)
+   No NVIDIA card: the desktop image that runs now is the right one for this PC.
+   Secure Boot: SecureBoot enabled
+   TPM 2.0: present
+   internet: yes
+
+[1m== 2. the stick's files -> ~/tgos-handoff[0m
+   20 files copied and checked
+
+[1m== 3. the project -> ~/tgos[0m
+   up to date with GitHub (main)
+   6819546 Hand-off: the new machine is this same PC
+   commits as: mattgrass2001-bit <366790058+mattgrass2001-bit@users.noreply.github.com>
+
+[1m== 4. Claude Code[0m
+   Claude Code 2.1.345: the list of checksums is signed by Anthropic's release key (31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE)
+   downloading Claude Code 2.1.345 (linux-x64) ...
+   the program matches the signed checksum
+
+Checking installation…
+Installing Claude Code native build latest…
+Setting up launcher and shell integration…
+✔ Claude Code successfully installed!
+
+  Version: 2.1.345
+
+  Location: ~/.local/bin/claude
+
+
+  Next: Run claude to get started
+   2.1.345 (Claude Code) (/home/tgos/.local/bin/claude)
+
+[1m== 5. Claude's settings and its notes on this project[0m
+   ~/.claude/settings.json: the settings of the old PC
+   notes: ~/.claude/projects/-var-home-tgos-tgos/memory (10 files); also reached as -home-tgos-tgos
+   user names of the old PC, for tools/redact.py: 1 (in ~/.config/tgos/redact-names)
+
+[1m== 6. a web browser (both sign-ins open one)[0m
+runtime/org.freedesktop.Platform.GL.default/x86_64/25.08 wird installiert
+runtime/org.freedesktop.Platform.GL.default/x86_64/25.08-extra wird installiert
+runtime/org.freedesktop.Platform.Locale/x86_64/25.08 wird installiert
+runtime/org.freedesktop.Platform.codecs-extra/x86_64/25.08-extra wird installiert
+runtime/org.freedesktop.Platform/x86_64/25.08 wird installiert
+runtime/org.mozilla.firefox.Locale/x86_64/stable wird installiert
+app/org.mozilla.firefox/x86_64/stable wird installiert
+   Firefox is installed; web links open in: org.mozilla.firefox.desktop
+
+[1m== 7. GitHub's command-line tool (gh)[0m
+   installing gh with Homebrew (into /home/linuxbrew) ...
+   gh version 2.106.1 (2026-12-03)
+
+[1m== 8. the launcher[0m
+   on the desktop and in the menu (Development): TGOS development (Claude Code)
+
+[1m== 10. TGOS's check of this PC (sudo tgos status)[0m
+TGOS platform status (local measurements; kernel 7.3.5-ogc3.1.fc45.x86_64, virt=kvm)
+  [WARN] TPM-1  TPM 2.0 present  (runtime)
+           /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+           -> Virtual TPM: validates the software path only.
+  [PASS] MB-1   Measured boot log bound to TPM  (measured)
+           Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).
+  [PASS] MB-2   Boot chain measurements present and consistent  (measured)
+           3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#93). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  [PASS] SB-1   UEFI Secure Boot enabled  (measured)
+           SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+  [PASS] SB-2   Boot chain verified only by well-known keys  (measured)
+           Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+  [PASS] SB-3   All enrolled MOKs are well-known  (measured)
+           2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+  [PASS] SB-4   SBAT revocation level current  (measured)
+           SbatLevel sbat,1,2024040900 (minimum 2024040900).
+  [PASS] K-1    Kernel signed with a well-known key  (measured)
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#93), loaded by GRUB (kernel Authenticode ddc846e0eee958ce...); every boot-path verifying authority is well-known.
+  [PASS] K-2    Kernel module signatures enforced  (measured)
+           Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.
+  [PASS] K-3    Kernel lockdown (integrity) explicitly enabled at boot  (measured)
+           Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity].
+  [PASS] K-4    kexec explicitly disabled at boot  (measured)
+           Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+  [PASS] K-5    BPF LSM loaded and active  (measured+runtime)
+           Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (reported by the running kernel) - the running kernel confirms the BPF LSM is active. A measured lsm= proves the request only: the kernel enables bpf only if it was built with CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build options are not measured (threat-model R14).
+  [PASS] IO-1   IOMMU enabled with passthrough disabled  (measured+runtime)
+           Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU state reported by this machine's running kernel: 7 IOMMU groups, domain types ['DMA'], DMAR/IVRS table present.
+  [PASS] IO-2   Strict IOTLB invalidation  (measured)
+           iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+  [PASS] K-6    No integrity-weakening or boot-control kernel parameters  (measured)
+           None of the known weakening or boot-control parameters that count in the verdict are present.
+  [PASS] K-7    SELinux enforcing  (runtime)
+           SELinux mode: enforcing.
+  [PASS] K-8    Kernel and user address space randomisation  (measured+runtime)
+           nokaslr on measured command line: False; randomize_va_space=2 (runtime).
+  [PASS] K-9    Process memory access restricted  (runtime)
+           Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).
+  [PASS] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+  [PASS] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=protected.
+  [PASS] PM-2   Protected Gaming Mode runtime enforcement  (runtime)
+           Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 478:plymouthd.
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+           Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+  Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+Last remote attestation (saved; FROM AN EARLIER BOOT (boot_id b7073b32-1080-414a-98dd-9877007f9b84, this boot b923f411-05aa-48cf-b36c-def2abea9340)): met_on_virtual_tpm - UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative - NOT CURRENT: EXPIRED at 2026-12-10 17:57:57 UTC (18510 s ago by this machine's clock) (TPM trust: virtual, verifier tgos-dev-verifier DEVELOPMENT, issued_at 1796924877)
+   MET ON A VIRTUAL TPM: expected in a virtual machine, not on a real PC; tell Claude.
+   Saved in ~/tgos-handoff/first-status.txt (readable by you only): TGOS's checks and its verdict. Claude reads it, and checks it for
+   anything that identifies this PC before any of it goes into the public repository.
+
+[1m== done[0m
+Start Claude Code with the desktop icon 'TGOS development (Claude Code)' (or in a terminal: tgos-claude).
+The first start asks you to sign in to your Claude account in the browser, then Claude should begin with:
+   Read ~/tgos-handoff/START-HERE.md and continue the project.
+setup exit: 0
++++ ok: the setup ends without an error
++++ ok: it names the right image for a PC without NVIDIA
++++ ok: the stick's files are checked and copied
++++ ok: the project is brought up to date from GitHub
++++ ok: Claude Code's release list is verified against Anthropic's pinned release key (review SEC-5; refusals: tests/test_setup_verify.py)
++++ ok: the downloaded program matches the signed checksum
++++ ok: Claude Code is installed and reports its version
++++ ok: the old PC's user names are kept for tools/redact.py (review SEC-7)
++++ ok: Firefox from Flathub, into the home folder, set as the default for web links (review RP-1)
++++ ok: gh comes from Homebrew
++++ ok: TGOS's check runs and is read from its verdict line (review RP-3)
+
+=================== [23:06:25Z] what the setup left
+claude: /home/tgos/.local/bin/claude -> /var/home/tgos/.local/share/claude/versions/2.1.345
+claude --version: 2.1.345 (Claude Code)
+downloads left: 0 | gpg helpers left: 0 | error report: 0
+project: 6819546 Hand-off: the new machine is this same PC | branch main | origin https://github.com/mattgrass2001-bit/tgos
+same as GitHub main: yes
+tags: v0.1.6 v0.1.7 
+work tree: ?? CLAUDE.md 
+CLAUDE.md: Do not stop working until the OS passes every concievable security check and res
+git identity: mattgrass2001-bit <366790058+mattgrass2001-bit@users.noreply.github.com>
+notes folder (real path): -var-home-tgos-tgos/memory, 10 files, index: - [Silent UAC elevation](uac-silent-elevation.md) 
+notes folder (path as shown): -home-tgos-tgos -> -var-home-tgos-tgos, index there: - [Silent UAC elevation](uac-silent-elevation.md) 
+settings keys: ['agentPushNotifEnabled', 'enableWorkflows', 'modelSettings', 'skipWorkflowUsageWarning', 'switchModelsOnFlag']
+modes: ~/.claude 700, ~/tgos-handoff 700, memory file 600, redact-names 600, first-status 600
+first-status verdict: EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+handoff copy: checksums ok
+https handler (xdg-mime): org.mozilla.firefox.desktop | user flatpaks: org.mozilla.firefox 
+launcher: valid | Exec=konsole --workdir /home/tgos/tgos -e /home/tgos/.local/bin/tgos-claude | desktop copy: /home/tgos/Desktop/tgos-claude.desktop
+wrapper: syntax ok | lines with the first prompt: 2
+gh: gh version 2.106.1 (2026-12-03)
+Homebrew packages after: gh 
++++ ok: claude runs and reports its version
++++ ok: Claude Code is the native install in the home folder
++++ ok: the download, the temporary gpg folder and its helpers are gone, and no error was reported
++++ ok: the project is on main and follows GitHub
++++ ok: the project is at GitHub's main
++++ ok: the release tags are there
++++ ok: the only file outside git is the project's CLAUDE.md
++++ ok: Claude's notes are in the memory folder of the project's real path
++++ ok: the path as the shell shows it leads to the same notes
++++ ok: notes, names and the TGOS result are readable by the user only
++++ ok: the saved result is TGOS's own output
++++ ok: the copy in ~/tgos-handoff is complete
++++ ok: Firefox is a Flatpak of the user and the default for https links (read with xdg-mime over ssh; no link was opened)
++++ ok: the launcher is valid, on the desktop and in the menu
++++ ok: the launcher's script is valid and passes the first prompt
++++ ok: gh is installed
+Homebrew packages added in /home/linuxbrew: gh 
+
+=================== [23:06:26Z] Firefox itself starts on this TGOS (from its Flatpak, headless: it draws a page into a picture in its own data folder)
+firefox: Mozilla Firefox 162.0
+firefox exit: 0
+picture: PNG image data, 1366 x 768, 8-bit/color RGBA, non-interlaced
++++ ok: Firefox runs and draws a page
+
+=================== [23:06:27Z] Konsole with the launcher's options (Qt's offscreen platform: there is no screen over ssh)
+konsole ran the command in: /home/tgos/tgos
++++ ok: Konsole starts the command of -e in the folder of --workdir
+
+=================== [23:06:28Z] the first start through the launcher's script: Claude Code waits for the setup and the sign-in (25 s in a 120x40 terminal)
+the project.
+(If it waits with an empty prompt instead, type that sentence.)
+Welcome to Claude Code v2.1.345
+..........................................................
+
+     *                                       █████▓▓░
+                                 *         ███▓░     ░░
+            ░░░░░░                        ███▓░
+    ░░░   ░░░░░░░░░░                      ███▓░
+   ░░░░░░░░░░░░░░░░░░░    *                ██▓░░      ▓
+                                             ░▓▓███▓▓░
+ *                                 ░░░░
+                                 ░░░░░░░░
+                               ░░░░░░░░░░░░░░░░
+       █████████                                        *
+      ██▄█████▄██                        *
+       █████████      *
+.......█ █   █ █..........................................
+
+ Let's get started.
+
+ Choose the text style that looks best with your terminal
+ To change this later, run /theme
+
+ ❯ ✔ Auto (match terminal)
+     Dark mode
+     Light mode
+     Dark mode (colorblind-friendly)
+     Light mode (colorblind-friendly)
+     Dark mode (ANSI colors only)
+     Light mode (ANSI colors only)
+
+ ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+  1  function greet() {
+  2 -  console.log("Hello, World!");
+  2 +  console.log("Hello, Claude!");
+  3  }
+ ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+  Syntax theme: Monokai Extended (ctrl+t to disable)
+--- the screen after 25 s (3217 bytes of terminal output)
+after the stop: marker absent, session files 0
+the next start passes: called with [Read ~/tgos-handoff/START-HERE.md and continue the project.]
++++ ok: Claude Code shows its welcome (the screen it leaves; the script's hint lines above it are drawn over)
++++ ok: and waits for the first setup question, before the sign-in
++++ ok: a first start that is broken off leaves neither a marker nor a session file (review CL-08)
++++ ok: so the next start passes the hand-off prompt again
+
+=================== [23:06:56Z] the launcher's first-start logic, with the stand-in for claude, in separate home folders (review RP-2, FX-03, FX-05)
+--- no session yet: Claude starts and the first message makes a session
+called with [Read ~/tgos-handoff/START-HERE.md and continue the project.]
+Claude Code has ended. This window stays open; type exit to close it.
+marker: present
+--- the next start
+called with []
+Claude Code has ended. This window stays open; type exit to close it.
+--- Claude tidied the session files away later (the marker stays)
+called with []
+Claude Code has ended. This window stays open; type exit to close it.
+--- a session exists, no marker (window closed)
+called with []
+Claude Code has ended. This window stays open; type exit to close it.
+--- a first start that ended normally without a session (sign-in given up)
+called with [Read ~/tgos-handoff/START-HERE.md and continue the project.]
+Claude Code has ended. This window stays open; type exit to close it.
+marker: absent
+--- the next start
+called with [Read ~/tgos-handoff/START-HERE.md and continue the project.]
+Claude Code has ended. This window stays open; type exit to close it.
+--- a second click while the first start runs
+Claude Code is already starting in another window: use that one (look in the bar at the bottom).
+This window is not needed; type exit to close it.
++++ ok: the first start passes the hand-off prompt
++++ ok: and after a session exists, the marker is written
++++ ok: the next start is plain
++++ ok: still plain when Claude has tidied old session files away
++++ ok: a project with a session starts plainly, even without the marker
++++ ok: a first start without a session writes no marker (review FX-03)
++++ ok: so the next start passes the prompt again
++++ ok: a second click during the first start starts no second first session
++++ ok: and says that its window is not needed
++++ ok: and neither starts claude nor claims that Claude has ended (review FX-05)
+
+=================== [23:07:03Z] second run (the script can be run again: it keeps what is there), then a run from ~/tgos-handoff (review RP-4)
+   20 files copied and checked
+   up to date with GitHub (main)
+   2.1.345 (Claude Code) (/home/tgos/.local/bin/claude)
+   ~/.claude/settings.json exists: left as it is
+   notes: ~/.claude/projects/-var-home-tgos-tgos/memory (10 files); also reached as -home-tgos-tgos
+   web links open in: org.mozilla.firefox.desktop
+   on the desktop and in the menu (Development): TGOS development (Claude Code)
+   Saved in ~/tgos-handoff/status-20261211-000706.txt (readable by you only): TGOS's checks and its verdict. Claude reads it, and checks it for
+Start Claude Code with the desktop icon 'TGOS development (Claude Code)' (or in a terminal: tgos-claude).
+setup exit: 0
+run from ~/tgos-handoff: exit 0 | 1 copy line
++++ ok: the second run ends without an error
++++ ok: it keeps the settings that are there
++++ ok: it finds the browser and does not install it again
++++ ok: the second run installs nothing again
++++ ok: a second check is saved under its own name: the first result stays (review RP-3)
++++ ok: the script also runs from its copy in ~/tgos-handoff
+
+=================== [23:07:06Z] the stick and the system are unchanged by the setup
+stick: checksums ok, 21 files
++++ ok: the setup wrote nothing to the stick
+verdict exit: 3 (3 = met on a virtual TPM)
+files in /etc that differ from the image: 83, names hash f6ef0861afb2ac38, contents hash 0aed3f251c08aa61
+layered packages: []
+booted: 45.20261125-tgos.0.1.7 sha256:2f3b51216dad
+system flatpaks: 0
++++ ok: verdict, /etc (the same files, the same contents), packages, booted image and system Flatpaks are as before the setup
+
+=================== [23:07:08Z] the questions answered through a terminal, with a sudo that asks for a password (as on the lead's PC; review CL-04)
+the lab password-free rule: /etc/sudoers.d/90-tgos-lab
+password-free sudo set aside: 1
+--- answers: Enter, n (GitHub), Enter (the check), the wrong password, n (Claude)
+Start? [Y/n] 
+   up to date with GitHub (main)
+== 7. GitHub's command-line tool (gh)
+   GitHub: signing in lets Claude publish the project. It also lets any program in this Linux account publish to it, and
+9. Sign in to GitHub now? [Y/n] n
+10. Run TGOS's own check of this PC now? It asks for your password; nothing is shown while you type it. [Y/n] 
+[sudo] Passwort für tgos: 
+[sudo] Passwort für tgos: 
+[sudo] Passwort für tgos: 
+   No administrator password was accepted: nothing was checked.
+11. Start Claude Code now, in a new window? [Y/n] n
+Start Claude Code with the desktop icon 'TGOS development (Claude Code)' (or in a terminal: tgos-claude).
+exit: 0
++++ ok: three wrong passwords: nothing is checked and it says so (review RP-3)
++++ ok: and no result is saved
++++ ok: the setup ends normally (wrong password)
++++ ok: the password does not appear in the output
+--- answers: Enter, n (GitHub), Enter (the check), the right password, n (Claude)
+Start? [Y/n] 
+   up to date with GitHub (main)
+== 7. GitHub's command-line tool (gh)
+   GitHub: signing in lets Claude publish the project. It also lets any program in this Linux account publish to it, and
+9. Sign in to GitHub now? [Y/n] n
+10. Run TGOS's own check of this PC now? It asks for your password; nothing is shown while you type it. [Y/n] 
+[sudo] Passwort für tgos: 
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+   MET ON A VIRTUAL TPM: expected in a virtual machine, not on a real PC; tell Claude.
+   Saved in ~/tgos-handoff/status-20261211-000720.txt (readable by you only): TGOS's checks and its verdict. Claude reads it, and checks it for
+11. Start Claude Code now, in a new window? [Y/n] n
+Start Claude Code with the desktop icon 'TGOS development (Claude Code)' (or in a terminal: tgos-claude).
+exit: 0
++++ ok: the GitHub question explains what a sign-in allows (review SEC-2)
++++ ok: answering no to GitHub leaves it for later
++++ ok: with the password, TGOS's check runs (sudo -v, then sudo tgos status)
++++ ok: and is saved next to the first result
++++ ok: the setup ends normally (right password)
++++ ok: the password does not appear in the output
+restored: password-free sudo works
++++ ok: the lab's sudo rule and password are restored
+verdict exit: 3 (3 = met on a virtual TPM)
+files in /etc that differ from the image: 83, names hash f6ef0861afb2ac38, contents hash 0aed3f251c08aa61
+layered packages: []
+booted: 45.20261125-tgos.0.1.7 sha256:2f3b51216dad
+system flatpaks: 0
++++ ok: the system is as before (the lab's sudo rule and /etc/shadow restored)
+[lab 17:07:22] tgos-iso stopped
+RESULT: PASS (68 checks)
