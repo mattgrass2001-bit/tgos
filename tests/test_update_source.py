@@ -791,3 +791,6 @@ def test_the_check_after_signing_runs_with_the_real_tools_in_the_lab():
     test = (REPO / "lab/github-scripts-test.sh").read_text()
     assert "tools sign-in-container.sh" in test and "tools stable-in-container.sh" in test and '--entrypoint bash "$TOOLS" /run.sh' in test
     assert "is refused there" in test and "failed == 0 && okn >= min" in test
+    assert "tools dev-in-container.sh" in test and "nothing changed under the names of the tested versions" in test
+    build = (REPO / "lab/release-build.sh").read_text()
+    assert build.index('"$REPO/lab/github-scripts-test.sh" --out "$EV/github-scripts.txt"') < build.index("publishing to $REG") and "the publishing scripts did not pass" in build

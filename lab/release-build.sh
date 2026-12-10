@@ -10,7 +10,9 @@
 #   3. desktop image localhost/tgos:<version> with a --no-cache rebuild that must be bit-identical, and the NVIDIA-open
 #      image localhost/tgos-nvidia:<version>; lab/release_judge.py checks lint, untouched boot payload and the
 #      shim/GRUB reference lists for both; lab/image-helper-test.sh runs the update helper of the desktop image against
-#      the real bootc, ostree and rpm-ostree daemon (the helper is the same file in both images)
+#      the real bootc, ostree and rpm-ostree daemon (the helper is the same file in both images), and
+#      lab/github-scripts-test.sh runs the scripts that sign and publish on GitHub with the real skopeo against a
+#      throw-away registry
 #   4. publish to registry.tgos.lab:5000, signed with the LAB update key: tgos:<version> (plus tgos:unsigned and
 #      tgos:foreign for the negative update test) and tgos-nvidia:<version>
 # Evidence: evidence/M4/<version>/{desktop,nvidia-open}/, unit-tests.txt, release.txt. Next step: lab/release-test.sh.
@@ -63,6 +65,9 @@ grep -q '^RESULT: PASS' "$EV/desktop/judged.txt" || die "the desktop image did n
 log "the update helper of the image against the real bootc, ostree and rpm-ostree daemon"
 "$REPO/lab/image-helper-test.sh" "localhost/tgos:$VER" --out "$EV/helper.txt" | tail -3
 grep -q '^RESULT: PASS' "$EV/helper.txt" || die "the update helper did not pass with the real programs (see $EV/helper.txt)"
+log "the signing and publishing scripts of GitHub with the real skopeo, against a throw-away registry"
+"$REPO/lab/github-scripts-test.sh" --out "$EV/github-scripts.txt" | tail -2
+grep -q '^RESULT: PASS' "$EV/github-scripts.txt" || die "the publishing scripts did not pass with the real skopeo (see $EV/github-scripts.txt)"
 if (( NVIDIA )); then
   log "building the NVIDIA-open image"
   "$REPO/lab/image-build.sh" --tag "localhost/tgos-nvidia:$VER" --build-id release --no-cache --base "$NVIDIA_BASE" --variant nvidia-open \
