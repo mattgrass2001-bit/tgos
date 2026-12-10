@@ -8,6 +8,7 @@
   * "update_source" in /usr/share/tgos/image-info.json: the address of this variant. The installer writes it into the installed system (image/installer/update-source.ks).
   * Two pages of Bazzite's graphical updater are switched off. The "Rebase Helper" takes TGOS for Bazzite: "an older version" there would replace TGOS by stock Bazzite.
     "Rollback Last Update" only swaps two versions, and the updater installs the newer one again the next day; the guide says to use `ujust tgos-updates hold`.
+  * Bazzite's terminal tips (one is shown in every new terminal) that describe Bazzite's way back get TGOS's tip instead.
 """
 import argparse
 import json
@@ -15,6 +16,9 @@ import re
 from pathlib import Path
 
 REPOSITORY = re.compile(r"[a-z0-9.-]+\.[a-z]{2,}(/[a-z0-9._-]+)+")
+TIP = re.compile(r"roll(?:ing)?[ _-]?back|rebase|\bbrh\b|\bbruh\b", re.I)                # the same words as in rollback-check.py, which stops the build if such a tip is left
+TGOS_TIP = ("*Update break something?* Start the previous version from the boot menu, then run `ujust tgos-updates hold` and restart: "
+            "the PC stays on it until you run `ujust tgos-updates`")
 
 
 def load_source(path: Path) -> dict:
@@ -26,6 +30,13 @@ def load_source(path: Path) -> dict:
             raise SystemExit(f"update-source: {src[v]!r} is not a repository address under {src['namespace']!r}")
     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", src["tag"]) or len(src["keys"]) != 2 or not all(k.startswith("/etc/pki/containers/") for k in src["keys"]):
         raise SystemExit("update-source: wrong tag or key paths")
+    # The developer builds: repositories of their own under the same namespace, so the same rule and the same keys hold for them, and never the addresses of the tested versions
+    dev = src["dev"]
+    for v in ("desktop", "nvidia-open"):
+        if not REPOSITORY.fullmatch(dev[v]) or not dev[v].startswith(src["namespace"] + "/") or dev[v] in (src["desktop"], src["nvidia-open"]):
+            raise SystemExit(f"update-source: {dev[v]!r} is not a repository of its own under {src['namespace']!r}")
+    if dev["desktop"] == dev["nvidia-open"] or not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", dev["tag"]):
+        raise SystemExit("update-source: wrong addresses or tag of the developer builds")
     return src
 
 
@@ -40,6 +51,26 @@ def without_rebase(config: str) -> str:
     if n != 1 or m != 1:
         raise SystemExit("update-source: the configuration of Bazzite's updater does not look as expected ([Rebase] enabled=true, systemRollbackCommand=...)")
     return out
+
+
+def tgos_tips(tips: Path) -> int:
+    """Bazzite's tips that describe its own way back (a rollback that the daily update undoes, a rebase to stock Bazzite): TGOS's tip instead, once, in the English files;
+    in the translations those lines go. Returns the number of lines that changed (fourth review of 0.1.6, MOTD-ROLLBACK-TIP)."""
+    n, said = 0, False
+    for f in sorted(tips.rglob("*.md")):
+        lines = f.read_text().splitlines()
+        out = []
+        for line in lines:
+            if TIP.search(line) and "ujust tgos-updates" not in line:
+                n += 1
+                if f.parent == tips and not said:
+                    out.append(TGOS_TIP)
+                    said = True
+            else:
+                out.append(line)
+        if out != lines:
+            f.write_text("\n".join(out) + "\n")
+    return n
 
 
 def with_rules(policy: dict, src: dict) -> dict:
@@ -83,10 +114,13 @@ def main() -> int:
     reg = at("/etc/containers/registries.d/tgos.yaml")
     reg.write_text(registries(src))
     reg.chmod(0o644)
+    tips = at("/usr/share/ublue-os/motd/tips")
+    changed = tgos_tips(tips) if tips.is_dir() else 0
     info = at("/usr/share/tgos/image-info.json")
     doc = json.loads(info.read_text()) | {"variant": a.variant, "update_source": f"{src[a.variant]}:{src['tag']}"}
     info.write_text(json.dumps(doc, indent=2) + "\n")
     print("updates from", doc["update_source"], "and every image under", src["namespace"], "signed with one of", *src["keys"])
+    print(changed, "of Bazzite's terminal tips about going back replaced or removed")
     return 0
 
 

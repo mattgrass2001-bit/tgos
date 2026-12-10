@@ -5,6 +5,13 @@ name: TGOS image
 #   git tag v0.1.6 && git push origin v0.1.6     build, compare, sign, publish as :0.1.6. Try it on a PC: sudo bootc switch ghcr.io/OWNER/tgos:0.1.6
 #   "Run workflow" by hand with a version        give this published version to all PCs (the tag "stable"), forwards or, if a version turned out to be bad, back
 #   "Run workflow" by hand without a version     only build and compare; nothing is uploaded
+#   git push origin dev                          the developer builds: build both images from the branch "dev" and publish them, signed, as tgos-dev:latest and
+#                                                tgos-nvidia-dev:latest. NO release test has run on them. Only a PC whose owner chose them follows these addresses
+#                                                (ujust tgos-updates dev; on 0.1.6: sudo bootc switch --enforce-container-sigpolicy ghcr.io/OWNER/tgos-dev:latest).
+#
+# What keeps the developer builds away from every other PC: they live in repositories of their own. A signature names the repository it was made for, and the rule in
+# every TGOS (matchRepository) accepts it only there, so a developer build can never be handed out as tgos:stable, although the key is the same. The job "dev" writes only
+# to names that end in -dev; the tested versions are signed only by the job "sign", only from a tag, and only if their digests are in release/tested-images.json.
 #
 # Back to an older version reaches every PC the next day, with two exceptions. A PC that has already loaded the bad version but not restarted starts it once ("sudo rpm-ostree
 # cleanup -p" before the restart avoids that). A PC with local rpm-ostree changes (added packages, overrides, initramfs settings) is updated by rpm-ostree, which refuses a base that
@@ -22,6 +29,7 @@ name: TGOS image
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+    branches: [dev]
   workflow_dispatch:
     inputs:
       version:
@@ -30,9 +38,10 @@ on:
 
 permissions: {}
 
+# One run at a time. Developer builds have a queue of their own, in which a newer push replaces an older build: they must never push a waiting release out of its queue.
 concurrency:
-  group: tgos-image
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && 'tgos-image-dev' || 'tgos-image' }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' }}
 
 jobs:
   build:
@@ -59,7 +68,9 @@ jobs:
         env:
           NAME: ${{ matrix.name }}
           VARIANT: ${{ matrix.variant }}
-          MUST_MATCH: ${{ github.event_name == 'push' && '1' || '0' }}
+          MUST_MATCH: ${{ github.ref_type == 'tag' && '1' || '0' }}
+          DEV: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && '1' || '0' }}
+          SHA: ${{ github.sha }}
         run: bash .github/scripts/build.sh
       - name: Upload it, not signed yet
         if: github.event_name == 'push'
@@ -68,12 +79,13 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           RUN: ${{ github.run_id }}
           TOKEN: ${{ github.token }}
+          SUFFIX: ${{ github.ref_type == 'tag' && '' || '-dev' }}
         run: bash .github/scripts/upload.sh
 
   sign:
     name: sign and publish
     needs: build
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -93,6 +105,30 @@ jobs:
           TOKEN: ${{ github.token }}
           SIGNING_KEY: ${{ secrets.TGOS_SIGNING_KEY }}
         run: bash .github/scripts/sign.sh
+
+  dev:
+    name: publish the developer build
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make room on the disk
+        run: bash .github/scripts/make-room.sh
+      - name: Sign the developer build and publish it as tgos-dev and tgos-nvidia-dev
+        env:
+          OWNER: ${{ github.repository_owner }}
+          RUN: ${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.TGOS_SIGNING_KEY }}
+        run: bash .github/scripts/dev.sh
 
   stable:
     name: give ${{ inputs.version }} to all PCs

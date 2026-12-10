@@ -101,6 +101,20 @@ def test_two_pages_of_bazzites_updater_are_off(change):
         us.without_rebase(change(UPDATER))
 
 
+@pytest.mark.parametrize("change", [lambda d: d.update(desktop="ghcr.io/mattgrass2001-bit/tgos"), lambda d: d.update({"nvidia-open": "ghcr.io/mattgrass2001-bit/tgos-nvidia"}),
+                                    lambda d: d.update(desktop="ghcr.io/someone-else/tgos-dev"), lambda d: d.update({"nvidia-open": d["desktop"]}), lambda d: d.update(tag="")])
+def test_the_developer_builds_have_addresses_of_their_own(tmp_path, change):
+    """The developer builds are signed with the same key as the tested versions. What keeps them apart is the repository: a signature names it, and the rule of every PC
+    (matchRepository) accepts a signature only for the repository it loads from. So their addresses must never be those of the tested versions."""
+    assert SRC["dev"] == {"desktop": SRC["desktop"] + "-dev", "nvidia-open": SRC["nvidia-open"] + "-dev", "tag": "latest"}
+    assert all(r["signedIdentity"] == {"type": "matchRepository"} for rules in us.rules_for(SRC).values() for r in rules)
+    src = json.loads((REPO / "data/update-source.json").read_text())
+    change(src["dev"])
+    (tmp_path / "s.json").write_text(json.dumps(src))
+    with pytest.raises(SystemExit):
+        us.load_source(tmp_path / "s.json")
+
+
 def test_both_public_keys_are_there_and_no_private_one():
     """The second key is the spare: if the first one is lost or stolen, installed systems still accept an update that is signed with the second."""
     keys = [load_pem_public_key((FILES / k.lstrip("/")).read_bytes()) for k in SRC["keys"]]
@@ -192,10 +206,10 @@ def test_the_service_runs_at_every_start_before_the_updater():
     assert re.search(r"^for u in .*\btgos-update-rule\.service\b.*; do$", build, re.M)
 
 
-@pytest.mark.parametrize("unit", ["uupd.service", "uupd-manual.service"])
+@pytest.mark.parametrize("unit", ["uupd.service", "uupd-manual.service", "rpm-ostreed.service", "bootc-fetch-apply-updates.service"])
 def test_the_updater_follows_the_systems_rule_and_not_one_in_roots_home(unit):
     """Third review, F3: containers/image reads ~/.config/containers/policy.json before /etc. For root that file is in /var, survives every update, and tgos-update-rule cannot
-    see it."""
+    see it. Fourth review: a PC with local rpm-ostree changes is updated by rpm-ostreed, which does not get the updater's environment."""
     conf = (FILES / f"usr/lib/systemd/system/{unit}.d/10-tgos-policy.conf").read_text()
     assert re.search(r"^\[Service\]\nEnvironment=CONTAINERS_POLICY_JSON=/etc/containers/policy\.json$", conf, re.M)
 
@@ -235,11 +249,115 @@ def test_the_portals_actions_stop_before_the_restart(tmp_path, script):
     assert r.returncode != 0 and "ujust tgos-updates hold" in r.stdout and not any((tmp_path / f).exists() for f in ("rebooted", "rpm-ostree", "bootc"))
 
 
-def test_the_build_stops_if_the_portal_goes_around_the_helper():
+rc = module("rollback_check", REPO / "image" / "build" / "rollback-check.py")
+PORTAL = """screens:
+  manage:
+    actions:
+      - id: "rebase-bazzite-stable"
+        title: "Move to the stable update track"
+        script: "brh rebase stable -y && reboot"
+  troubleshoot:
+    actions:
+      - id: "rollback-bazzite"
+        title: "Rollback to the prior Bazzite deployment"
+        script: "brh rollback -y && reboot"
+      - id: "verify"
+        script: "ujust verify-image"
+"""
+BRUH = '#!/bin/bash\n\n# Check for special case "bruh moment"\nif [[ "$1" == "moment" ]]; then\n  exec bazzite-rollback-helper rollback "$@"\n  exit\nfi\n\n' \
+       '# Otherwise, pass all arguments to bazzite-rollback-helper\nexec bazzite-rollback-helper "$@"\n'
+NVIDIA_JUST = '# Switch between Nvidia image and NVK\n[group("nvidia")]\ntoggle-nvk:\n    #!/usr/bin/bash\n    rpm-ostree rebase ${CURRENT_URI}${NEW_IMAGE}\n'
+VERIFY_JUST = 'alias verify := verify-image\nset shell := ["bash", "-c"]\n\n# Verify the image\nverify-image:\n    #!/usr/bin/bash\n    if x; then\n            pkexec rpm-ostree rebase "$TARGET"\n    fi\n'
+TIPS = ["Packages installed in Distrobox can be exported~[View documentation](https://distrobox.it/)",
+        "*Update break something?* You can roll back and pin the previous release or rebase by build date~[View our guide](https://docs.bazzite.gg/x/rolling_back_system_updates/)",
+        "**H.264 hardware acceleration is supported out of the box.** No tweaks necessary!"]
+TIPS_2 = ["*Need more control over your Flatpaks?* Check out Warehouse", "The `bazzite-rollback-helper` command can guide you for rolling back or rebasing to older Bazzite builds"]
+TIPS_SV = ["Paket kan exporteras", "*Orsakade en uppdatering problem?* Du kan återgå~[Visa guide](https://docs.bazzite.gg/x/rolling_back_system_updates/)"]
+
+
+def bazzite_root(root: Path, tips_done: bool = True) -> Path:
+    """The parts of the image that rollback-check.py reads, as they are after TGOS's files were installed."""
+    for d in ("usr/bin", "usr/libexec", "usr/share/yafti", "usr/share/applications", "usr/share/ublue-os/just", "usr/share/ublue-os/motd/tips/sv", "usr/share/ublue-os/docs/html",
+              "usr/lib/systemd/system", "etc/profile.d"):
+        (root / d).mkdir(parents=True)
+    shutil.copy(BRH, root / "usr/bin/bazzite-rollback-helper")
+    (root / "usr/bin/brh").symlink_to("bazzite-rollback-helper")
+    (root / "usr/bin/bruh").write_text(BRUH)
+    (root / "usr/bin/some-program").write_bytes(b"\x7fELF\0\0rpm-ostree rollback\0")                                # a binary is not read
+    (root / "usr/share/yafti/yafti.yml").write_text(PORTAL)
+    (root / "usr/share/applications/io.github.ublue_os.yafti_gtk.desktop").write_text("[Desktop Entry]\nName=Bazzite Portal\nExec=yafti_gtk.py /usr/share/yafti/yafti.yml\n")
+    (root / "usr/share/ublue-os/just/40-nvidia.just").write_text(NVIDIA_JUST)
+    (root / "usr/share/ublue-os/just/92-bazzite-verify.just").write_text(VERIFY_JUST)
+    shutil.copy(FILES / "usr/share/ublue-os/just/60-custom.just", root / "usr/share/ublue-os/just/60-custom.just")
+    (root / "usr/share/ublue-os/docs/html/rolling_back.html").write_text("<p>Run rpm-ostree rollback and then reboot</p>")   # Bazzite's handbook is not a program
+    tips = root / "usr/share/ublue-os/motd/tips"
+    (tips / "10-ublue.md").write_text("\n".join(TIPS) + "\n")
+    (tips / "20-bazzite.md").write_text("\n".join(TIPS_2) + "\n")
+    (tips / "sv/10-ublue.md").write_text("\n".join(TIPS_SV) + "\n")
+    if tips_done:
+        us.tgos_tips(tips)
+    return root
+
+
+@linux
+def test_the_image_of_today_passes_the_check_for_other_ways_back(tmp_path):
+    assert rc.check(bazzite_root(tmp_path)) == []
+    assert rc.TIP.pattern == us.TIP.pattern and set(rc.KNOWN) == {("usr/share/ublue-os/just/60-custom.just", "tgos-updates"),
+                                                                 ("usr/share/ublue-os/just/40-nvidia.just", "toggle-nvk"), ("usr/share/ublue-os/just/92-bazzite-verify.just", "verify-image")}
+
+
+def portal(root, a, b):
+    f = root / "usr/share/yafti/yafti.yml"
+    assert a in f.read_text()
+    f.write_text(f.read_text().replace(a, b))
+
+
+@linux
+@pytest.mark.parametrize("change, says", [
+    (lambda r: portal(r, "brh rollback -y && reboot", "pkexec rpm-ostree rollback && reboot"), "usr/share/yafti/yafti.yml runs `rpm-ostree rollback`"),
+    (lambda r: portal(r, "brh rebase stable -y", "run0 rpm-ostree\trebase x"), "runs `rpm-ostree rebase`"),
+    (lambda r: portal(r, 'script: "brh rollback -y && reboot"', "script: |\n          rpm-ostree \\\n            rollback"), "runs `rpm-ostree rollback`"),
+    (lambda r: portal(r, 'script: "brh rollback -y && reboot"', 'script: "rpm-ostree\n          rollback"'), "runs `rpm-ostree rollback`"),
+    (lambda r: portal(r, "brh rebase stable -y", "pkexec bootc switch ghcr.io/ublue-os/bazzite:stable"), "runs `bootc switch`"),
+    (lambda r: portal(r, "brh rollback -y", "sudo ostree admin set-default 1"), "runs `ostree admin set-default`"),
+    (lambda r: (r / "usr/share/ublue-os/just/80-bazzite.just").write_text("# x\n[group('system')]\nrollback-now ARG=\"\":\n    #!/usr/bin/bash\n    rpm-ostree rollback\n"),
+     "usr/share/ublue-os/just/80-bazzite.just (recipe rollback-now) runs `rpm-ostree rollback`"),
+    (lambda r: (r / "usr/share/ublue-os/just/40-nvidia.just").write_text(NVIDIA_JUST + "\nother:\n    rpm-ostree rebase x\n"), "(recipe other) runs `rpm-ostree rebase`"),
+    (lambda r: (r / "usr/libexec/bazzite-rollback").write_text("#!/bin/bash\nrpm-ostree rollback\n"), "usr/libexec/bazzite-rollback runs `rpm-ostree rollback`"),
+    (lambda r: (r / "usr/lib/systemd/system/back.service").write_text("[Service]\nExecStart=/usr/bin/bootc rollback\n"), "usr/lib/systemd/system/back.service runs `bootc rollback`"),
+    (lambda r: (r / "usr/bin/bruh").write_text("#!/bin/bash\nexec rpm-ostree rollback\n"), "usr/bin/bruh runs `rpm-ostree rollback`"),
+    (lambda r: (r / "usr/bin/bruh").write_text('#!/bin/bash\nexec some-other-tool "$@"\n'), "usr/bin/bruh does more than start bazzite-rollback-helper"),
+    (lambda r: (r / "usr/bin/bazzite-rollback-helper").write_text("#!/bin/bash\necho bazzite\n"), "usr/bin/bazzite-rollback-helper is not TGOS's file"),
+    (lambda r: ((r / "usr/bin/brh").unlink(), (r / "usr/bin/brh").write_text("#!/bin/bash\necho other\n")), "usr/bin/brh is not a link to bazzite-rollback-helper"),
+    (lambda r: (r / "usr/share/applications/io.github.ublue_os.yafti_gtk.desktop").write_text("Exec=yafti_gtk.py /usr/share/portal/actions.yml\n"),
+     "names /usr/share/portal/actions.yml, which is not in the image"),
+    (lambda r: ((r / "usr/share/portal").mkdir(), (r / "usr/share/portal/actions.yml").write_text(PORTAL.replace("brh rollback -y", "pkexec rpm-ostree rollback")),
+                (r / "usr/share/applications/io.github.ublue_os.yafti_gtk.desktop").write_text("Exec=yafti_gtk.py /usr/share/portal/actions.yml\n")),
+     "usr/share/portal/actions.yml runs `rpm-ostree rollback`"),
+    (lambda r: (r / "usr/share/ublue-os/motd/tips/30-kde.md").write_text("You can rebase to older builds\n"), "usr/share/ublue-os/motd/tips/30-kde.md:1 sends people to Bazzite's way back"),
+])
+def test_a_later_bazzite_with_another_way_back_stops_the_build(tmp_path, change, says):
+    """Fourth review, BUILD-CHECK-NARROW: the first check looked at one file for direct calls. These are the likely changes of a later Bazzite."""
+    root = bazzite_root(tmp_path)
+    change(root)
+    found = rc.check(root)
+    assert says in found[0] and len(found) == (2 if "bruh runs" in says else 1), found         # a bruh that rolls back is named twice: for the command, and for being more than a starter
+
+
+@linux
+def test_bazzites_tips_about_going_back_become_tgos_tip(tmp_path):
+    """Fourth review, MOTD-ROLLBACK-TIP: one of these lines is shown in every new terminal. Bazzite's sends people to `rpm-ostree rollback`, which the daily update undoes."""
+    root = bazzite_root(tmp_path, tips_done=False)
+    tips = root / "usr/share/ublue-os/motd/tips"
+    assert len(rc.check(root)) == 3 and us.tgos_tips(tips) == 3 and us.tgos_tips(tips) == 0 and rc.check(root) == []
+    assert (tips / "10-ublue.md").read_text().splitlines() == [TIPS[0], us.TGOS_TIP, TIPS[2]] and (tips / "20-bazzite.md").read_text() == TIPS_2[0] + "\n"
+    assert (tips / "sv/10-ublue.md").read_text() == TIPS_SV[0] + "\n" and "ujust tgos-updates hold" in us.TGOS_TIP and "\n" not in us.TGOS_TIP
+
+
+def test_the_build_runs_the_check_after_tgos_files_are_in_place():
     build = (REPO / "image/build/build.sh").read_text()
-    check = build.index("grep -nE 'rpm-ostree +(rollback|rebase|deploy)|bootc +(rollback|switch)|ostree +admin' /usr/share/yafti/yafti.yml")
-    assert build.index('install -m "$mode" "$CTX/image/files/$f"') < check and "brh is not TGOS's replacement" in build[check:]
-    assert BRH.read_text().startswith("#!/usr/bin/bash\n") and "TGOS does not use Bazzite's rollback and rebase helper" in BRH.read_text()
+    assert build.index('install -m "$mode" "$CTX/image/files/$f"') < build.index('python3 "$CTX/image/build/update-source.py"') < build.index('python3 "$CTX/image/build/rollback-check.py"\n')
+    assert BRH.read_text().startswith("#!/usr/bin/bash\n") and rc.MARK in BRH.read_text()
 
 
 # --- in the installer -------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -256,10 +374,10 @@ def test_the_installed_system_follows_the_signed_address():
 V5, V6, V7 = "45.20261125-tgos.0.1.5", "45.20261125-tgos.0.1.6", "45.20261207-tgos.0.1.7"
 
 
-def dep(version, ref, booted=False, staged=False, pinned=False, checksum=None, **local):
+def dep(version, ref, booted=False, staged=False, pinned=False, checksum=None, digest=None, **local):
     """A deployment as `rpm-ostree status --json` shows it (rpm-ostree 2026.3)."""
     return {"version": version, "container-image-reference": "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/" + ref, "booted": booted, "staged": staged,
-            "pinned": pinned, "checksum": checksum or version} | {k.replace("_", "-"): v for k, v in local.items()}
+            "pinned": pinned, "checksum": checksum or version} | ({"container-image-reference-digest": digest} if digest else {}) | {k.replace("_", "-"): v for k, v in local.items()}
 
 
 def named(version, ref):
@@ -269,6 +387,9 @@ def named(version, ref):
 QUEUED = [dep(V7, "tgos:stable"), dep(V6, "tgos:stable", booted=True)]                     # the good version started once from the boot menu, or after `bootc rollback`
 HELD_FROM_MENU = [dep(V7, "tgos:stable"), dep(V6, "tgos:0.1.6", booted=True)]              # the version held before, started again from the boot menu (HOLD-NOOP)
 NORMAL = [dep(V6, "tgos:stable", booted=True), dep(V5, "tgos:stable")]
+DIGEST = "sha256:" + "d" * 64
+ON_DEV = [dep(V7, "tgos-dev:latest", booted=True, digest=DIGEST), dep(V6, "tgos:stable")]                # a PC that follows the developer builds
+DEV_ASKS = "before any test has run on them"
 SWITCH, ROLLBACK = "AS ROOT: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/", "AS ROOT: bootc rollback"
 ASKED = "Without hold, the next start would run "
 
@@ -321,6 +442,20 @@ ASKED = "Without hold, the next start would run "
     ("", "desktop", [dep(V6, "tgos:stable", booted=True, regenerate_initramfs=True)], "n\n", 0, None, ["initramfs settings"], []),
     ("", "desktop", [dep(V6, "tgos:stable", booted=True, regenerate_initramfs=False, requested_packages=[])], "", 0, SWITCH + "tgos:stable", [], ["local changes"]),
     ("other", "desktop", NORMAL, "", 2, None, ["usage"], []),
+    # the developer builds: a question first, then the repositories of their own; a PC stays there for "hold", "nvidia" and "desktop", and no word brings the tested versions back
+    ("dev", "desktop", NORMAL, "y\n", 0, SWITCH + "tgos-dev:latest", [DEV_ASKS, "brings the tested versions back"], [ROLLBACK, "stays on"]),
+    ("dev", "nvidia-open", [dep(V6, "tgos-nvidia:stable", booted=True)], "y\n", 0, SWITCH + "tgos-nvidia-dev:latest", [DEV_ASKS], []),
+    ("dev", "desktop", NORMAL, "n\n", 1, None, [DEV_ASKS, "Nothing changed."], []),
+    ("dev", "desktop", NORMAL, "", 1, None, ["Nothing changed."], []),
+    ("dev", "desktop", ON_DEV, "", 0, SWITCH + "tgos-dev:latest", [], [DEV_ASKS]),
+    ("hold", "desktop", ON_DEV, "", 0, SWITCH + "tgos-dev@" + DIGEST, ["stays on this developer build until you run: ujust tgos-updates dev"], [DEV_ASKS, "stays on version"]),
+    ("hold", "desktop", [dep(V7, "tgos-dev:latest", booted=True), dep(V6, "tgos:stable")], "", 1, None, ["cannot be held"], []),                   # no digest in the status
+    ("hold", "desktop", [dep(V6, "tgos:stable"), dep(V7, "tgos-dev@" + DIGEST, booted=True, digest=DIGEST)], "y\n", 0, ROLLBACK,
+     ["already follows ghcr.io/mattgrass2001-bit/tgos-dev@" + DIGEST, "stays on this developer build"], [SWITCH]),                                  # HOLD-NOOP for a held developer build
+    ("nvidia", "desktop", ON_DEV, "", 0, SWITCH + "tgos-nvidia-dev:latest", [], [DEV_ASKS]),
+    ("desktop", "nvidia-open", [dep(V7, "tgos-nvidia-dev:latest", booted=True, digest=DIGEST)], "", 0, SWITCH + "tgos-dev:latest", [], [DEV_ASKS]),
+    ("", "desktop", ON_DEV, "", 0, SWITCH + "tgos:stable", [], [DEV_ASKS, "stays on"]),
+    ("", "nvidia-open", [dep(V7, "tgos-nvidia-dev@" + DIGEST, booted=True, digest=DIGEST)], "", 0, SWITCH + "tgos-nvidia:stable", [], []),
 ])
 def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer, rc, want, says, never, bootc="works"):
     """`ujust tgos-updates`: "hold" is the way to stay on an older version. After a plain `bootc rollback` the updater installs the bad version again the next day (review PC-2, UY-1).
@@ -364,6 +499,7 @@ def test_the_list_of_tested_images(tmp_path, capsys):
     assert out("show", "0.1.6", "tgos-nvidia") == (0, B) and json.loads(out("keys", "0.1.6")[1]) == ti.shipped_keys()
     assert out("add", "0.1.6", f"tgos={A}", f"tgos-nvidia={B}")[0] == 0                                             # the same again is fine
     assert out("add", "0.1.6", f"tgos={B}", f"tgos-nvidia={B}")[0] == 1                                             # a published version never changes
+    assert json.loads(out("shipped")[1]) == ti.shipped_keys() and len(ti.shipped_keys()) == 2                       # for the developer builds, which are not recorded
     for bad in (["add", "0.1.7", f"tgos={A}"], ["add", "0.1.7", f"tgos={A}", "tgos-nvidia=latest"], ["add", "next", f"tgos={A}", f"tgos-nvidia={B}"], ["add"], []):
         assert ti.main(bad, f) == 2
     for v in ("0.1.10", "0.1.9"):
@@ -384,20 +520,20 @@ JOBS = WORKFLOW["jobs"]
 
 def test_the_workflow_gives_away_as_little_as_possible():
     on = WORKFLOW[True]                                                                                             # YAML 1.1 reads the key "on" as true
-    assert set(on) == {"push", "workflow_dispatch"} and set(on["push"]) == {"tags"} and WORKFLOW["permissions"] == {}
+    assert set(on) == {"push", "workflow_dispatch"} and on["push"] == {"tags": ["v[0-9]+.[0-9]+.[0-9]+"], "branches": ["dev"]} and WORKFLOW["permissions"] == {}
     for job in JOBS.values():
         assert job["permissions"] == {"contents": "read", "packages": "write"}
         for step in job["steps"]:
             if "uses" in step:
                 assert re.fullmatch(r"actions/checkout@[0-9a-f]{40}", step["uses"]) and step["with"] == {"persist-credentials": False}
             assert "${{" not in step.get("run", "")                                                                 # values reach the scripts through the environment only
-    assert [j for j, job in JOBS.items() if "secrets." in json.dumps(job)] == ["sign"]
+    assert [j for j, job in JOBS.items() if "secrets." in json.dumps(job)] == ["sign", "dev"]
 
 
 def test_a_trial_run_uploads_nothing_and_only_a_person_gives_a_version_to_all_pcs():
     """Review UY-2: a run by hand on an old tag published that version and moved "stable" back to it on every PC."""
     push = "github.event_name == 'push'"
-    assert JOBS["sign"]["if"] == push and JOBS["sign"]["needs"] == "build"
+    assert JOBS["sign"]["if"] == push + " && github.ref_type == 'tag'" and JOBS["sign"]["needs"] == "build"
     assert [s.get("if") for s in JOBS["build"]["steps"] if "upload.sh" in s.get("run", "")] == [push]
     assert JOBS["stable"]["if"] == "github.event_name == 'workflow_dispatch' && inputs.version != ''" and "needs" not in JOBS["stable"]
     assert JOBS["build"]["if"] == "github.event_name == 'push' || inputs.version == ''"
@@ -418,13 +554,13 @@ def test_the_workflow_publishes_where_the_image_looks():
 def test_every_variable_reaches_the_container_and_no_secret_is_on_a_command_line():
     """sudo drops the environment: a variable that is passed on with "-e NAME" has to be in the list of common.sh."""
     kept = re.search(r"--preserve-env=(\S+)", (GITHUB / "scripts/common.sh").read_text())[1].split(",")
-    for name in ("build.sh", "upload.sh", "sign.sh", "stable.sh"):
+    for name in ("build.sh", "upload.sh", "sign.sh", "stable.sh", "dev.sh"):
         text = (GITHUB / "scripts" / name).read_text()
         passed = re.findall(r" -e ([A-Z_]+)(?= |$)", text, re.M)
         assert passed and set(passed) <= set(kept), name
         assert not re.search(r"-e (TOKEN|SIGNING_KEY)=", text)
     steps = [s for job in JOBS.values() for s in job["steps"] if "env" in s]
-    assert {k for s in steps for k in s["env"]} - {"MUST_MATCH", "TAG", "VERSION"} <= set(kept)
+    assert {k for s in steps for k in s["env"]} - {"MUST_MATCH", "TAG", "VERSION", "DEV", "SHA", "SUFFIX"} <= set(kept)
 
 
 KEYS = json.dumps(["a key"])
@@ -457,6 +593,10 @@ def in_container(tmp_path: Path, script: str, **env) -> tuple[subprocess.Complet
          "PRIVATE": "0", "NOW_STABLE": "", "REFUSED": "nothing", "D_tgos": A, "D_nvidia": A} | env
     r = subprocess.run(["bash", str(tmp_path / script)], env=e, capture_output=True, text=True)
     return r, (tmp_path / "log").read_text().splitlines() if (tmp_path / "log").exists() else []
+
+
+def dev(tmp_path, **env):
+    return in_container(tmp_path, "dev-in-container.sh", **({"SIGNING_KEY": "the passphrase\nline 1 of the key\n", "RUN": "77", "COMMIT": "g0123abc", "KEYS_NOW": '["now"]'} | env))
 
 
 def sign(tmp_path, **env):
@@ -514,6 +654,43 @@ def test_stable_does_not_move_if_a_pc_could_not_take_the_version(tmp_path, env, 
     """Review PC-6 and UY-4: the check was logged in. A package is private at first, and then no PC can load it, although the workflow says "published"."""
     r, log = stable(tmp_path, **env)
     assert r.returncode != 0 and says in r.stderr and not [c for c in log if c.startswith("copy") and c.endswith(":stable")]
+
+
+# --- the developer builds --------------------------------------------------------------------------------------------------------------------------------------------------------
+def test_developer_builds_come_only_from_the_dev_branch_and_tested_versions_only_from_a_tag():
+    """The developer branch gets every build, before any test (the project lead's wish of 2026-12-09). The key is the same as for the tested versions, so everything rests on
+    the names: the job "dev" writes only to repositories that end in -dev, and a push to the branch can reach neither the job that signs releases nor the one that moves stable."""
+    is_dev = "github.event_name == 'push' && github.ref == 'refs/heads/dev'"
+    assert JOBS["dev"]["if"] == is_dev and JOBS["dev"]["needs"] == "build" and "refs/heads" not in JOBS["sign"]["if"] + JOBS["stable"]["if"]
+    env = {k: v for s in JOBS["build"]["steps"] for k, v in s.get("env", {}).items()}
+    assert env["MUST_MATCH"] == "${{ github.ref_type == 'tag' && '1' || '0' }}" and env["SUFFIX"] == "${{ github.ref_type == 'tag' && '' || '-dev' }}"
+    assert env["DEV"] == "${{ " + is_dev + " && '1' || '0' }}"
+    assert WORKFLOW["concurrency"] == {"group": "${{ " + is_dev + " && 'tgos-image-dev' || 'tgos-image' }}", "cancel-in-progress": "${{ " + is_dev + " }}"}
+    script = (GITHUB / "scripts/dev-in-container.sh").read_text()
+    assert 'local ref="$REGISTRY/$OWNER/$1-dev"' in script and set(re.findall(r'"docker://([^"]+)"', script)) == {"$ref:build-$RUN", "$ref@$digest", "$ref:$tag"}
+    host = (GITHUB / "scripts/dev.sh").read_text()
+    assert "stable" not in script and '-e KEYS_NOW="$(list shipped)"' in host and not re.search(r"\$\((tested|list (show|keys|before)) ", host)   # it asks no list of tested images
+    build = (GITHUB / "scripts/build.sh").read_text()
+    assert 'BUILD_ID=release; [[ "${DEV:-0}" == 1 ]] && BUILD_ID="dev-g${SHA:0:7}"' in build and '--build-id "${BUILD_ID:?}"' in (GITHUB / "scripts/build-in-container.sh").read_text()
+    upload = (GITHUB / "scripts/upload.sh").read_text()
+    assert '[[ -z "$SUFFIX" || "$SUFFIX" == -dev ]] ||' in upload and '"docker://$1/$OWNER/$2$5:build-$4"' in upload
+
+
+@linux
+def test_the_developer_step_signs_only_names_that_end_in_dev(tmp_path):
+    r, log = dev(tmp_path)
+    assert r.returncode == 0, r.stderr
+    signed = [c.split("docker://", 1)[1] for c in log if "--sign-by-sigstore-private-key" in c]
+    assert signed == [f"ghcr.io/somebody/{n}-dev@{A} docker://ghcr.io/somebody/{n}-dev:{t}" for n in ("tgos", "tgos-nvidia") for t in ("g0123abc", "latest")]
+    assert all("-dev" in d for c in log for d in re.findall(r"docker://(\S+)", c)) and not [c for c in log if ":stable" in c]
+    assert [re.search(r'"keyDatas":\["(\w+)', c)[1] for c in log if "--policy" in c] == ["now", "eAo"] * 2          # like a PC with this source, and with a key that did not sign
+
+
+@linux
+@pytest.mark.parametrize("env, signs", [({"UPLOADED": "nothing"}, False), ({"COMMIT": "main"}, False), ({"WRONG_KEY_RC": "0"}, True), ({"REFUSED": '"keyDatas":["now'}, True)])
+def test_the_developer_step_fails_if_anything_is_wrong(tmp_path, env, signs):
+    r, log = dev(tmp_path, **env)
+    assert r.returncode != 0 and bool([c for c in log if "--sign-by-sigstore-private-key" in c]) is signs
 
 
 @linux

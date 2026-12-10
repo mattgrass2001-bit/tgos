@@ -6,6 +6,7 @@ GitHub signs exactly these images, and checks the signature with the keys of thi
   tools/tested-images.py keys VERSION                  print the keys that a PC with this version accepts, as JSON (nothing if the version is not listed)
   tools/tested-images.py before VERSION                print the version before it (nothing if there is none)
   tools/tested-images.py add VERSION NAME=DIGEST ...   record a version, with the keys in image/files (lab/release-all.sh does that after its last step)
+  tools/tested-images.py shipped                       print the keys in image/files of this source, as JSON (for the builds of the developer branch, which are not recorded)
 """
 import base64
 import json
@@ -34,6 +35,9 @@ def main(argv: list[str], file: Path = FILE) -> int:
         return 0
     if len(argv) == 2 and argv[0] == "keys":
         print(json.dumps(doc[argv[1]]["keys"]) if argv[1] in doc else "")
+        return 0
+    if argv == ["shipped"]:
+        print(json.dumps(shipped_keys()))
         return 0
     if len(argv) == 2 and argv[0] == "before":
         print(max((v for v in doc if number(v) < number(argv[1])), key=number, default=""))

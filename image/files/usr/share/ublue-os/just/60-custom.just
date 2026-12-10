@@ -37,30 +37,52 @@ tgos-restore-parameters:
     SHELL=/usr/bin/bash pkexec rpm-ostree kargs "${args[@]}"
     echo "Restart the computer, then check with: ujust tgos-status"
 
-# Updates of TGOS: follow all new versions, "hold" this version (for example after going back from a bad one), or change to the image for "nvidia" graphics or back to "desktop"
+# Updates of TGOS: follow all new tested versions, "hold" this version (for example after going back from a bad one), follow the untested builds of the developer branch ("dev"), or change to the image for "nvidia" graphics or back to "desktop"
 [group("tgos")]
 tgos-updates WHAT="":
     #!/usr/bin/bash
     set -euo pipefail
     what="{{ WHAT }}"
     info=/usr/share/tgos/image-info.json
+    data=/usr/lib/tgos/data/update-source.json
     image=$(jq -er .variant "$info")
-    tag=""
+    status=$(rpm-ostree status --json)
+    ask() { read -rp "$1 [y/N] " answer || answer=""; [[ ${answer,,} == y* ]] || { echo "Nothing changed."; exit 1; }; }
+    # Two channels: the tested versions, and the builds that GitHub makes from every change of the developer branch before any test has run
+    # on them ("dev", in repositories of their own). A PC stays in its channel for "hold", "nvidia" and "desktop"; no word means the tested versions.
+    running=$(jq -r 'first(.deployments[] | select(.booted)) | ."container-image-reference" // ""' <<<"$status")
+    channel=tested
+    for r in $(jq -er '.dev.desktop, .dev."nvidia-open"' "$data"); do
+        case "$running" in *"docker://$r:"*|*"docker://$r@"*) channel=dev ;; esac
+    done
+    was=$channel; tag=""; pin=""
     case "$what" in
-        "") ;;
-        hold) tag=$(jq -er .tgos_version "$info") ;;
+        "") channel=tested ;;
+        dev) channel=dev ;;
+        hold) if [[ $channel == dev ]]; then          # a developer build has no version tag of its own: it is held by its digest
+                  pin=$(jq -er 'first(.deployments[] | select(.booted)) | ."container-image-reference-digest"' <<<"$status") \
+                      || { echo "rpm-ostree does not name the digest of the running build: it cannot be held."; exit 1; }
+              else tag=$(jq -er .tgos_version "$info"); fi ;;
         nvidia) image=nvidia-open ;;
         desktop) image=desktop ;;
-        *) echo "usage: ujust tgos-updates [hold|nvidia|desktop]"; exit 2 ;;
+        *) echo "usage: ujust tgos-updates [hold|dev|nvidia|desktop]"; exit 2 ;;
     esac
-    src=$(jq -er --arg v "$image" --arg t "$tag" '.[$v] + ":" + (if $t == "" then .tag else $t end)' /usr/lib/tgos/data/update-source.json)
-    status=$(rpm-ostree status --json)
+    if [[ $channel == dev ]]; then
+        src=$(jq -er --arg v "$image" --arg p "$pin" '.dev[$v] + (if $p == "" then ":" + .dev.tag else "@" + $p end)' "$data")
+    else
+        src=$(jq -er --arg v "$image" --arg t "$tag" '.[$v] + ":" + (if $t == "" then .tag else $t end)' "$data")
+    fi
+    hold="$tag$pin"
+    if [[ $channel == dev && $was != dev ]]; then
+        echo "Developer builds are made from every change, before any test has run on them. One of them can break this PC."
+        echo "The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back."
+        ask "Follow the developer builds?"
+    fi
     # The first deployment starts next: a loaded (staged) update, a version that `bootc rollback` queued, or the default entry when the
     # running one was started once from the boot menu. Versions are named with their image, so desktop and NVIDIA can be told apart.
-    q() { jq -r --arg o "ostree-image-signed:docker://$src" --argjson hold "$([[ -n $tag ]] && echo true || echo false)" 'def ref: ."container-image-reference" // "";
+    q() { jq -r --arg o "ostree-image-signed:docker://$src" --argjson hold "$([[ -n $hold ]] && echo true || echo false)" 'def ref: ."container-image-reference" // "";
         def name: (.version // "unknown") + " (" + ((."container-image-reference" // "local packages") | sub("^ostree-[a-z-]+:(docker://)?"; "")) + ")";
         first(.deployments[] | select(.booted)) as $b | .deployments[0] as $n | '"$1" <<<"$status"; }
-    ask() { read -rp "$1 [y/N] " answer || answer=""; [[ ${answer,,} == y* ]] || { echo "Nothing changed."; exit 1; }; }
     now=$(q '$b | name')
     if [[ -n $what && $(q 'if ($n.booted | not) and $n.staged != true and ($b | ref) == $o and ($hold or ($n | ref) != $o) then "same" else "" end') == same ]]; then
         # The running version already follows that address (it was held before, or it is the image asked for), so `bootc switch`
@@ -69,7 +91,7 @@ tgos-updates WHAT="":
         # only if the other one is another image: two versions of the same image are the updater's business, and "hold" is the way to keep one.
         other=$(q '$n | name')
         echo "You run version $now, which already follows $src. The next start would run version $other."
-        [[ -z $tag ]] || ask "Make $now the next start, and keep it?"
+        [[ -z $hold ]] || ask "Make $now the next start, and keep it?"
         # bootc can change the order and still report an error (for example when its storage folder /sysroot/ostree/bootc is missing): judge by the order.
         SHELL=/usr/bin/bash pkexec bootc rollback || true
         if [[ $(rpm-ostree status --json | jq -r '.deployments[0].booted') != true ]]; then
@@ -86,7 +108,7 @@ tgos-updates WHAT="":
             exit 1
         fi
         next=$(q 'if $n.checksum == $b.checksum then "" elif $n.staged == true then "the loaded update " + ($n | name) else "version " + ($n | name) end')
-        if [[ -n $tag && -n $next ]]; then
+        if [[ -n $hold && -n $next ]]; then
             # "hold" keeps the running version; the next start must not throw away another one without a question.
             echo "You run version $now. Without hold, the next start would run $next."
             echo "hold keeps the version you run now. The next restart removes: $(q '[.deployments[] | select((.booted or .pinned == true) | not) | name] | join(", ")')."
@@ -109,6 +131,7 @@ tgos-updates WHAT="":
         SHELL=/usr/bin/bash pkexec env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy "$src"
     fi
     [[ -z $tag ]] || echo "This PC stays on version $tag until you run: ujust tgos-updates"
+    [[ -z $pin ]] || echo "This PC stays on this developer build until you run: ujust tgos-updates dev"
     echo "Restart the computer now."
 
 # Download Epic's official Epic Games Launcher AppImage (Fortnite on Linux uses EAC Linux v2) into ~/Applications
