@@ -338,6 +338,15 @@ ujust tgos-updates             # follow all new versions again
 ujust tgos-updates nvidia      # change to the image for NVIDIA graphics; "desktop" changes back (not Bazzite's toggle-nvk)
 ```
 
+- **Developer builds** are for a test PC, not for one you rely on. Since 9 December 2026 GitHub builds every change of the
+  project's developer branch (`dev`) and publishes it at once as `ghcr.io/mattgrass2001-bit/tgos-dev:latest` (NVIDIA:
+  `tgos-nvidia-dev:latest`), **before any test has run on it**. To follow them with 0.1.6, run
+  `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest` once and restart; the daily
+  updater then loads each new build. `ujust tgos-updates` brings the tested versions back. A developer build has a helper
+  word for this, `ujust tgos-updates dev`, and names its commit in `grep BUILD_ID /etc/os-release` (`dev-g…`; a tested
+  version says `release`). Developer builds are signed with the project's key like the tested versions, but for addresses of
+  their own, and a signature counts only for its address: a PC that follows the tested versions never accepts one.
+
 - **A new version causes trouble:** in this order: start the previous version from the boot menu (the entries with
   `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version
   again the next day; `sudo bootc rollback` alone does not last for the same reason, and neither Bazzite's updater app nor the
