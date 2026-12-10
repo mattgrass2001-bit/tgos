@@ -11,7 +11,8 @@ ExecStart=/usr/libexec/tgos/tgos-update-rule
 # It may write one folder, has no network and no capability.
 ProtectSystem=strict
 ReadWritePaths=/etc/containers
-ProtectHome=yes
+# read-only: the program looks whether root has a policy.json of its own, and says so
+ProtectHome=read-only
 PrivateNetwork=yes
 PrivateTmp=yes
 PrivateDevices=yes

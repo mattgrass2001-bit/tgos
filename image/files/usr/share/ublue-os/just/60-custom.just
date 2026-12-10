@@ -57,14 +57,16 @@ tgos-updates WHAT="":
     status=$(rpm-ostree status --json)
     # The first deployment starts next: a loaded (staged) update, a version that `bootc rollback` queued, or the default entry when the
     # running one was started once from the boot menu. Versions are named with their image, so desktop and NVIDIA can be told apart.
-    q() { jq -r --arg o "ostree-image-signed:docker://$src" 'def name: (.version // "unknown") + " (" + ((."container-image-reference" // "local packages")
-        | sub("^ostree-[a-z-]+:(docker://)?"; "")) + ")"; first(.deployments[] | select(.booted)) as $b | .deployments[0] as $n | '"$1" <<<"$status"; }
+    q() { jq -r --arg o "ostree-image-signed:docker://$src" --argjson hold "$([[ -n $tag ]] && echo true || echo false)" 'def ref: ."container-image-reference" // "";
+        def name: (.version // "unknown") + " (" + ((."container-image-reference" // "local packages") | sub("^ostree-[a-z-]+:(docker://)?"; "")) + ")";
+        first(.deployments[] | select(.booted)) as $b | .deployments[0] as $n | '"$1" <<<"$status"; }
     ask() { read -rp "$1 [y/N] " answer || answer=""; [[ ${answer,,} == y* ]] || { echo "Nothing changed."; exit 1; }; }
     now=$(q '$b | name')
-    if [[ -n $what && $(q 'if ($n.booted | not) and $n.staged != true and ($b | ."container-image-reference") == $o then "same" else "" end') == same ]]; then
+    if [[ -n $what && $(q 'if ($n.booted | not) and $n.staged != true and ($b | ref) == $o and ($hold or ($n | ref) != $o) then "same" else "" end') == same ]]; then
         # The running version already follows that address (it was held before, or it is the image asked for), so `bootc switch`
         # would change nothing, and the other version would start again. Make the running one the next start: that lasts, because
-        # the updater finds the running image at that address. The other version stays as the previous one.
+        # the updater finds the running image at that address. The other version stays as the previous one. For "nvidia" and "desktop"
+        # only if the other one is another image: two versions of the same image are the updater's business, and "hold" is the way to keep one.
         other=$(q '$n | name')
         echo "You run version $now, which already follows $src. The next start would run version $other."
         [[ -z $tag ]] || ask "Make $now the next start, and keep it?"
@@ -76,6 +78,13 @@ tgos-updates WHAT="":
         fi
         echo "$now starts next; $other stays as the previous version."
     else
+        # A change of this same version that is loaded for the next start (a kernel parameter from `rpm-ostree kargs` or from
+        # `ujust tgos-restore-parameters`) would be replaced by the switch without a trace: it has to start first.
+        if [[ $(q 'if $n.staged == true and $n.checksum == $b.checksum and ($n | ref) == ($b | ref) and ($b | ref) != $o then "local" else "" end') == local ]]; then
+            echo "A change of this version is loaded for the next start (a kernel parameter, for example). This command would drop it."
+            echo "Restart the computer first, then run this again. (To drop that change instead: rpm-ostree cleanup -p)"
+            exit 1
+        fi
         next=$(q 'if $n.checksum == $b.checksum then "" elif $n.staged == true then "the loaded update " + ($n | name) else "version " + ($n | name) end')
         if [[ -n $tag && -n $next ]]; then
             # "hold" keeps the running version; the next start must not throw away another one without a question.
@@ -93,10 +102,11 @@ tgos-updates WHAT="":
             echo "This PC has local changes made with rpm-ostree: $added"
             echo "They are not taken along. Make them again after the restart."
             read -rp "Continue? [y/N] " answer || answer=""
-            [[ ${answer,,} == y* ]] || exit 0
+            [[ ${answer,,} == y* ]] || { echo "Nothing changed."; exit 0; }
         fi
         echo "Updates come from $src and must be signed with TGOS's key."
-        SHELL=/usr/bin/bash pkexec bootc switch --enforce-container-sigpolicy "$src"
+        # The rule is the one in /etc, which tgos-update-rule.service keeps right, also if root has a policy.json of its own in its home.
+        SHELL=/usr/bin/bash pkexec env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy "$src"
     fi
     [[ -z $tag ]] || echo "This PC stays on version $tag until you run: ujust tgos-updates"
     echo "Restart the computer now."

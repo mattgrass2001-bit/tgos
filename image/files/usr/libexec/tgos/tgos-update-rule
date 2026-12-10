@@ -5,7 +5,7 @@ The rule comes with the image. But if somebody has changed that file (a registry
 never arrives: the PC would accept every image from the address, and a stolen key would stay trusted for ever. bootc's "signed" mark in the system's origin does not help, because it looks
 only at the default rule of the file. So at every start this program compares the rule for TGOS's namespace with that of the running version (/usr/share/tgos/update-rules.json) and
 puts it back. A rule for a single repository, tag or digest under the namespace would win over it, so such a rule is removed. Every other rule stays as it is. A file that is right is
-not written. A file that cannot be read is left alone: nothing can be loaded with it.
+not written. A file that cannot be read is left alone: nothing can be loaded with it. A policy.json in root's home is only named in the journal.
 """
 import json
 import os
@@ -16,6 +16,7 @@ from pathlib import Path
 RULES = Path("/usr/share/tgos/update-rules.json")
 POLICY = Path("/etc/containers/policy.json")
 FROM_IMAGE = Path("/usr/etc/containers/policy.json")
+ROOTS_OWN = Path("/root/.config/containers/policy.json")          # /root is a link to /var/roothome: the file survives every update
 
 
 def log(prio: int, msg: str) -> None:
@@ -38,7 +39,20 @@ def repair(policy: dict, rules: dict) -> tuple[list[str], list[str]]:
     return wrong, removed
 
 
+def roots_own() -> None:
+    """The container tools read a policy.json in the caller's home before the one in /etc. Bazzite's updater and `ujust tgos-updates` are started with
+    CONTAINERS_POLICY_JSON=/etc/containers/policy.json, so they do not; what root runs by hand does. Say so: this program cannot repair that file."""
+    try:
+        there = ROOTS_OWN.exists()
+    except OSError:
+        there = False
+    if there:
+        log(4, f"root has a container policy of its own, {ROOTS_OWN}: bootc, podman and skopeo that root runs by hand use it instead of {POLICY}. "
+               "The daily update and ujust tgos-updates do not. Delete the file if it is not wanted")
+
+
 def main() -> int:
+    roots_own()
     rules = json.loads(RULES.read_text())
     if not POLICY.exists() and FROM_IMAGE.exists():
         text, why = FROM_IMAGE.read_text(), "the file was missing"

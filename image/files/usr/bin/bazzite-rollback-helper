@@ -21,5 +21,5 @@ case "${1:-}" in
   ""|help|-h|--help) exit 0 ;;
 esac
 # A command such as "brh rollback -y && reboot" stops here, before the restart. A terminal window that would close at once waits first.
-if [[ -t 0 && -t 1 ]]; then read -rp "Press Enter to close. " _ || true; fi
+if [[ -t 0 && -t 1 ]]; then read -rp "Press Enter to continue. " _ || true; fi
 exit 1

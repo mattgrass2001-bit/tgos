@@ -128,7 +128,7 @@ def rule(tmp_path: Path, policy, monkeypatch, default=None):
         (tmp_path / "etc/policy.json").write_text(policy if isinstance(policy, str) else json.dumps(policy))
     if default is not None:
         (tmp_path / "default.json").write_text(json.dumps(default))
-    for name, f in (("RULES", "rules.json"), ("POLICY", "etc/policy.json"), ("FROM_IMAGE", "default.json")):
+    for name, f in (("RULES", "rules.json"), ("POLICY", "etc/policy.json"), ("FROM_IMAGE", "default.json"), ("ROOTS_OWN", "roots-own.json")):
         monkeypatch.setattr(m, name, tmp_path / f)
     before = (tmp_path / "etc/policy.json").stat().st_ino if policy is not None else None
     rc = m.main()
@@ -158,6 +158,18 @@ def test_a_changed_file_gets_the_rule_of_this_version_back(tmp_path, monkeypatch
     put_back, narrower = rules.get(SRC["namespace"]) != RULE, any(k != SRC["namespace"] for k in rules)
     assert rc == 0 and written and ("put back the rule" in out) is put_back and ("would have won over TGOS's rule:" in out) is narrower   # the journal says which (F4)
     assert docker.pop(SRC["namespace"]) == RULE and docker == BAZZITE["transports"]["docker"] | OWN                    # and the owner's own rule is still there
+
+
+def test_a_policy_in_roots_home_is_named_in_the_journal(tmp_path, monkeypatch, capsys):
+    """Third review, F3: that file wins for everything root runs by hand, survives updates, and this program cannot repair it. The updater and the helper do not use it."""
+    (tmp_path / "a").mkdir(), (tmp_path / "b").mkdir()
+    assert rule(tmp_path / "a", us.with_rules(BAZZITE, SRC), monkeypatch)[0] == 0 and "of its own" not in capsys.readouterr().out
+    (tmp_path / "b" / "roots-own.json").write_text("{}")
+    rc, _, written = rule(tmp_path / "b", us.with_rules(BAZZITE, SRC), monkeypatch)
+    out = capsys.readouterr().out
+    assert rc == 0 and not written and "<4>root has a container policy of its own" in out and "only with TGOS's signature" in out
+    unit = (FILES / "usr/lib/systemd/system/tgos-update-rule.service").read_text()
+    assert "ProtectHome=read-only" in unit and "ReadWritePaths=/etc/containers" in unit
 
 
 def test_a_missing_file_comes_back_and_a_broken_one_is_left_alone(tmp_path, monkeypatch, capsys):
@@ -257,7 +269,7 @@ def named(version, ref):
 QUEUED = [dep(V7, "tgos:stable"), dep(V6, "tgos:stable", booted=True)]                     # the good version started once from the boot menu, or after `bootc rollback`
 HELD_FROM_MENU = [dep(V7, "tgos:stable"), dep(V6, "tgos:0.1.6", booted=True)]              # the version held before, started again from the boot menu (HOLD-NOOP)
 NORMAL = [dep(V6, "tgos:stable", booted=True), dep(V5, "tgos:stable")]
-SWITCH, ROLLBACK = "AS ROOT: bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/", "AS ROOT: bootc rollback"
+SWITCH, ROLLBACK = "AS ROOT: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/", "AS ROOT: bootc rollback"
 ASKED = "Without hold, the next start would run "
 
 
@@ -286,13 +298,23 @@ ASKED = "Without hold, the next start would run "
     ("hold", "desktop", HELD_FROM_MENU, "n\n", 1, None, ["Nothing changed."], [SWITCH]),
     ("desktop", "desktop", [dep(V6, "tgos-nvidia:stable"), dep(V6, "tgos:stable", booted=True)], "", 0, ROLLBACK,
      [f"{named(V6, 'tgos-nvidia:stable')} stays as the previous version"], [SWITCH, "Nothing changed"]),
+    # "desktop" on a desktop PC whose other entry is another version of the same image: nothing to roll back, that is the updater's business (own reading, 2026-12-09)
+    ("desktop", "desktop", QUEUED, "", 0, SWITCH + "tgos:stable", [], [ROLLBACK, ASKED, "already follows"]),
+    ("nvidia", "nvidia-open", [dep(V7, "tgos-nvidia:stable"), dep(V6, "tgos-nvidia:stable", booted=True)], "", 0, SWITCH + "tgos-nvidia:stable", [], [ROLLBACK]),
+    # a change of the same version is loaded for the next start (a kernel parameter): the switch would drop it without a trace, so it has to start first
+    ("hold", "desktop", [dep(V6, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "y\n", 1, None, ["Restart the computer first", "rpm-ostree cleanup -p"], [ASKED]),
+    ("nvidia", "desktop", [dep(V6, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "", 1, None, ["Restart the computer first"], []),
+    ("", "desktop", [dep(V6, "tgos:0.1.6", staged=True), dep(V6, "tgos:0.1.6", booted=True)], "", 1, None, ["Restart the computer first"], []),            # held PC, "follow again"
+    ("", "desktop", [dep(V6, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:stable", [], ["Restart the computer first"]),  # bootc changes nothing here
     # the plain helper never rolls back: following new versions is what the default entry does
     ("", "desktop", QUEUED, "", 0, SWITCH + "tgos:stable", [], [ASKED, ROLLBACK]),
     # local rpm-ostree changes, in the running version or loaded for the next start (PC-4, UY-8, PENDING-CHANGES)
     ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_packages=["cowsay"]), dep(V5, "tgos:stable", requested_packages=["earlier"])], "y\n", 0,
      SWITCH + "tgos:stable", ["local changes made with rpm-ostree: cowsay"], ["earlier"]),
-    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_packages=["cowsay"])], "n\n", 0, None, ["cowsay"], []),
-    ("nvidia", "desktop", [dep(V6, "tgos:stable", staged=True, requested_packages=["vlc"]), dep(V6, "tgos:stable", booted=True)], "n\n", 0, None, ["local changes", "vlc"], []),
+    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_packages=["cowsay"])], "n\n", 0, None, ["cowsay", "Nothing changed."], []),
+    # (a deployment with a package added has a commit of its own, so its checksum differs from the running one)
+    ("nvidia", "desktop", [dep(V6, "tgos:stable", staged=True, checksum="with-vlc", requested_packages=["vlc"]), dep(V6, "tgos:stable", booted=True)], "n\n", 0, None,
+     ["local changes", "vlc", "Nothing changed."], ["Restart the computer first"]),
     ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, requested_base_removals=["firefox"])], "n\n", 0, None, ["removed: firefox"], []),
     ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_base_remote_replacements=["mesa-26.1"])], "n\n", 0, None, ["replaced: mesa-26.1"], []),
     ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_modules=["nodejs:24"])], "n\n", 0, None, ["nodejs:24"], []),
@@ -325,7 +347,7 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
     assert r.returncode == rc, out + r.stderr
     assert all(t in out for t in says) and not any(t in out for t in never), out
     if want is None:
-        assert (ROLLBACK not in out and "AS ROOT: bootc switch" not in out) or bootc == "refuses", out
+        assert (ROLLBACK not in out and "bootc switch" not in out) or bootc == "refuses", out
     else:
         assert want + ("\n" if want.startswith(SWITCH) else "") in out and out.count("AS ROOT") == 1, out
 
