@@ -2,9 +2,10 @@
 
 > **Development build. No physical PC has run TGOS yet** ([physical-validation.md](physical-validation.md)). Everything below
 > was exercised only on **virtual hardware** in the lab (QEMU/KVM, OVMF Secure Boot, swtpm vTPM). Steps that have not been
-> run anywhere are marked **[UNTESTED]**. The tests of version 0.1.5 are in DEVELOPMENT.md E-052 (numbers such as E-052 and
-> D-006 are entries in that file); the steps that a person does with mouse and keyboard were done that way in E-051 and E-052
-> (records with pictures: [0.1.4](../evidence/M5/0.1.4/by-hand/README.md), [0.1.5](../evidence/M5/0.1.5/by-hand/README.md)).
+> run anywhere are marked **[UNTESTED]**. The tests of version 0.1.6 are in DEVELOPMENT.md E-054 (numbers such as E-054 and
+> D-006 are entries in that file); the steps that a person does with mouse and keyboard were done that way with 0.1.4 and
+> 0.1.5, whose installer is the same (E-051, E-052; records with pictures: [0.1.4](../evidence/M5/0.1.4/by-hand/README.md),
+> [0.1.5](../evidence/M5/0.1.5/by-hand/README.md)).
 
 **To try TGOS on a spare PC, read sections 1 to 3. Section 7 is for problems.** Read section 2 to its end before you begin,
 and keep this guide open on another device, because the PC itself is busy then. The links called "picture" show the real
@@ -86,24 +87,27 @@ which is what TGOS's most important check depends on. On the PC this project is 
 > a spare PC. Back up what you need, and unplug disks that must not be touched. Step 5 enrolls a Secure Boot key in the PC's
 > firmware storage.
 
-This section was done by hand in the lab with the delivered ISO, on a virtual PC with two disks that had Windows partitions on
-them. The disk that was not chosen stayed as it was, bit by bit. Writing the ISO to a real stick and starting a real PC are
-**[UNTESTED]**. Set up the firmware (§1) first.
+This section was done by hand in the lab with the delivered ISO of 0.1.5, on a virtual PC with two disks that had Windows
+partitions on them. The disk that was not chosen stayed as it was, bit by bit. The ISO of 0.1.6 was installed in the lab without
+a person ([judgement](../evidence/M5/0.1.6/iso/judged-install.txt)) and written to one real stick, which was read back and is
+identical (DEVELOPMENT.md E-054). Starting a real PC from a stick is **[UNTESTED]**. Set up the firmware (§1) first.
 
-1. **Check the file.** The 0.1.5 ISO is `tgos-45.20261125-tgos.0.1.5-x86_64-installer.iso` (6.19 GB) in the folder
+1. **Check the file.** The 0.1.6 ISO is `tgos-45.20261125-tgos.0.1.6-x86_64-installer.iso` (6.19 GB) in the folder
    `release/`, with its SHA-256, a checksum, in a file next to it. On Windows, open the folder `release` in File Explorer,
    click into the address bar, type `powershell`, press Enter, and run this line:
 
    ```powershell
-   (Get-FileHash tgos-45.20261125-tgos.0.1.5-x86_64-installer.iso).Hash -eq (Get-Content tgos-45.20261125-tgos.0.1.5-x86_64-installer.iso.sha256).Split()[0]
+   (Get-FileHash tgos-45.20261125-tgos.0.1.6-x86_64-installer.iso).Hash -eq (Get-Content tgos-45.20261125-tgos.0.1.6-x86_64-installer.iso.sha256).Split()[0]
    ```
 
    After a short while it must print `True`. If it prints `False`, copy the ISO again and do not use this one. On Linux, run
-   `sha256sum -c tgos-45.20261125-tgos.0.1.5-x86_64-installer.iso.sha256` in that folder instead. The same SHA-256 is in
-   [evidence/M4/0.1.5/iso/artifacts.txt](../evidence/M4/0.1.5/iso/artifacts.txt).
-2. **Write it to a USB stick** of 8 GB or more. This erases the stick **[UNTESTED]**. Copying the file onto the stick is not
+   `sha256sum -c tgos-45.20261125-tgos.0.1.6-x86_64-installer.iso.sha256` in that folder instead. The same SHA-256 is in
+   [evidence/M4/0.1.6/iso/artifacts.txt](../evidence/M4/0.1.6/iso/artifacts.txt).
+2. **Write it to a USB stick** of 8 GB or more. This erases the stick. Copying the file onto the stick is not
    enough. Use Fedora Media Writer (free, from `fedoraproject.org`, for Windows, macOS and Linux): choose **Select .iso
-   file**, then the ISO and the stick, and press **Write**. On Linux, `dd` works too.
+   file**, then the ISO and the stick, and press **Write** **[UNTESTED]**. On Linux, `dd` works too. On Windows, the
+   project's own `tools\write-usb.ps1` (run as administrator; its first lines say how) checks the stick's serial number and
+   the ISO's checksum before it erases anything, and reads the stick back afterwards: the first real stick was made with it.
    - If Windows then offers to format the stick, press **Cancel**.
    - Do not use a Ventoy stick: with Secure Boot on it needs a key of its own in the PC, and the check SB-3 then fails
      ([§7.3](#73-removing-an-extra-secure-boot-key-sb-3)).
@@ -376,9 +380,19 @@ ujust tgos-updates nvidia      # change to the image for NVIDIA graphics; "deskt
   (`tgos-update-rule.service`) and leaves your rules alone, except rules for single images under `ghcr.io/mattgrass2001-bit`:
   they would win over TGOS's rule, so they are removed, and the journal names them.
 
-Tested on virtual hardware: the signed update 0.1.4 → 0.1.5, the two refusals, rollback and roll-forward, with
-`met_on_virtual_tpm` after every boot ([log](../evidence/M5/0.1.5/update-0.1.4-to-0.1.5.txt)), and a new version that fails its
-health check four times and is taken back by itself ([log](../evidence/M5/0.1.5/fallback.txt)).
+Tested on virtual hardware with a lab registry and a lab key: the signed update 0.1.5 → 0.1.6, the two refusals, rollback and
+roll-forward, with `met_on_virtual_tpm` after every boot and the rule for signed updates in force afterwards
+([log](../evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt)), and a new version that fails its health check four times and is taken
+back by itself ([log](../evidence/M5/0.1.6/fallback.txt)). The scripts that sign and publish on GitHub ran with the real tools
+against a test registry ([log](../evidence/M4/0.1.6/github-scripts.txt)). A real update from GitHub's registry is tested with
+`lab/github-update-test.sh` once 0.1.6 is published.
+
+**Known issues of 0.1.6** (found by the fourth review after its release run began; all are fixed in the next version):
+`hold` run in the newest version asks nothing, and the restart then removes the previous version; `nvidia` and `desktop` end a
+hold without saying so (go back from a failed NVIDIA image with `ujust tgos-updates hold` in the previous entry instead of
+`desktop` if the PC was on hold); and if hold answers "The order did not change ... run: sudo rpm-ostree rollback" on a PC with
+more than two versions, do not run that: run `sudo ostree admin set-default N` instead, where N is the place of the version you
+run in `rpm-ostree status`, counted from 0 ([record](../evidence/fixes/updates/review-0.1.6.md)).
 
 ## 7. Recovery
 
