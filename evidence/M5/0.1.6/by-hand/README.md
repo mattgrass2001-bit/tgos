@@ -39,5 +39,5 @@ exist. So this session shows the installer, the first start and what TGOS does w
 **Not done in this session:** an update, a successful `hold`, the updater's "Start update", General mode, the rescue entry of the stick, another keyboard layout, the dashboard by hand. The
 0.1.5 record has the rescue entry and the German layout; the update and `hold` wait for the publication (DEVELOPMENT.md section 5a).
 
-**The three findings** change nothing about what is installed or what an update must carry. They are wrong or unclear words on the screen, and they are on the list for 0.1.7. The VM was
+**The three findings** change nothing about what is installed or what an update must carry. They are wrong or unclear words on the screen. The greeting and the message are fixed for 0.1.7; the date stays the Bazzite base's on purpose (DEVELOPMENT.md section 5a), and the name "bazzite:stable" belongs to the open item about Fedora's and Bazzite's names. The VM was
 switched off at the end; its disk is kept for the steps that need the published packages.

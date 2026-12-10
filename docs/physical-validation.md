@@ -13,7 +13,7 @@ without explicit permission).
 | Intel desktop, PTT (On-Die CA) | Core Ultra 200S / Z890 | ODCA chain stored in TPM NV; Intel VT-d |
 | AMD desktop, fTPM | Ryzen 9000 / X870 | AMD fTPM roots (Microsoft TrustedTpm), AMD-Vi, `amd_iommu=force_isolation`; with integrated graphics also the GPU's IOMMU group |
 | Discrete TPM | Infineon SLB or Nuvoton NPCT module | dTPM bus-interposer class threat (threat model), NV-stored EK cert |
-| NVIDIA dGPU | RTX 40/50 series, with the NVIDIA-open image (`tgos-nvidia`). It has no ISO: install the desktop image, then run `ujust tgos-updates nvidia` and restart; it changes to the signed NVIDIA image on GitHub (not Bazzite's `ujust toggle-nvk`; [install-and-recovery.md §6](install-and-recovery.md#6-updates)) | Universal-Blue-signed NVIDIA modules under protected mode |
+| NVIDIA dGPU | RTX 40/50 series, with the NVIDIA-open image (`tgos-nvidia`). It has no ISO: install the desktop image, then run `ujust tgos-updates nvidia` and restart; it changes to the signed NVIDIA image on GitHub (not Bazzite's `ujust toggle-nvk`; [install-and-recovery.md §6](install-and-recovery.md#6-updates)). This change is not shown yet; it works only once the packages on GitHub are public (step 2) | Universal-Blue-signed NVIDIA modules under protected mode |
 | Handheld (optional) | AMD handheld (non-Steam Deck) | IOMMU exemption. Handhelds are not a target yet (D-006); remote attestation never grants the exemption |
 
 ## Procedure per machine
@@ -23,13 +23,27 @@ without explicit permission).
    offered); Secure Boot **enabled with the standard (Microsoft) keys**; record firmware version and Secure Boot db/dbx
    update state.
 2. **Install** TGOS 0.1.6 or later from the ISO ([install-and-recovery.md §2](install-and-recovery.md#2-install-from-the-iso)).
-   The installed PC updates itself from GitHub once a day. To test one version from start to end, run
+   On Windows, `tools\write-usb.ps1` writes the ISO to a USB stick and reads it back. The first real stick was made with it,
+   from the 0.1.6 installer: read back, it was identical to the ISO, bit by bit ([evidence](../evidence/physical/usb-stick-0.1.6.txt)).
+   No PC has been started from it yet.
+   Since 0.1.6 an installed TGOS looks at `ghcr.io/mattgrass2001-bit/tgos:stable` once a day and takes a new version only
+   with a signature of one of the project's two update keys. These keys are for update images only: they are not in the boot
+   chain, which is unchanged. **Not shown yet: a real update from GitHub's registry.** On 2026-12-10 the packages are not
+   public yet; DEVELOPMENT.md section 5a says where the publication stands. To test one version from start to end, run
    `ujust tgos-updates hold` after the first login and record `sudo bootc status`; `ujust tgos-updates` ends the hold.
-   **This erases the disk you choose.** If the machine has several disks, the installer selects none by itself: mark only
-   the one for TGOS, and check its name and size. In the lab the disk that was not chosen stayed bit-identical
-   ([VIRTUAL](../evidence/M5/0.1.5/by-hand/README.md)). On a real machine, unplug disks that must not be touched. With Secure Boot on, the installer queues the Universal Blue key. Confirm it in
+   `hold` and `nvidia` load from GitHub's registry too, so they work only once the packages there are public; neither is shown
+   there yet. When 0.1.6 was installed and used by hand in the lab, the packages were still private: `hold` ended with the
+   registry's "unauthorized" and changed nothing ([VIRTUAL](../evidence/M5/0.1.6/by-hand/README.md)).
+   0.1.6 has known issues in this helper ([install-and-recovery.md §6](install-and-recovery.md#6-updates)). One
+   matters here: `nvidia` ends a hold without saying so. On the NVIDIA machine, change the image first and run `hold` after
+   the restart.
+   **The installation erases the disk you choose.** If the machine has several disks, the installer selects none by itself: mark only
+   the one for TGOS, and check its name and size. When 0.1.5 was installed by hand in the lab, the disk that was not chosen
+   stayed bit-identical ([VIRTUAL](../evidence/M5/0.1.5/by-hand/README.md)). When 0.1.6 was installed by hand, the other disk
+   stayed bit-identical too, after the installation and again after the first start ([VIRTUAL](../evidence/M5/0.1.6/by-hand/README.md)).
+   On a real machine, unplug disks that must not be touched. With Secure Boot on, the installer queues the Universal Blue key. Confirm it in
    MokManager at the first reboot (password `universalblue`). If that step was missed, GRUB refuses the kernel ("bad shim signature"): follow
-   that row in the recovery table there. Never enroll any other MOK on a protected test machine, except for the
+   that row in the recovery table of [install-and-recovery.md §7](install-and-recovery.md#7-recovery). Never enroll any other MOK on a protected test machine, except for the
    test in step 6. The first boot may restart once by itself (Bazzite's hardware setup).
 3. **Local status** in the default boot (Protected Gaming Mode), after logging in:
    ```
@@ -65,7 +79,7 @@ without explicit permission).
    locally K-3, K-4 and IO-1 fail; remotely K-2 fails too and K-5 is unknown. PM-2 is `n/a`. The next reboot is protected
    again.
 6. **Negative tests.** Run them by hand; physical-only items are marked *. The automated suite (`tests/system`) drives lab
-   VMs only, but its [0.1.5 report](../evidence/M6/tgos-dev-0.1.5/security-report.md) shows the expected outcome of most of
+   VMs only, but its [0.1.6 report](../evidence/M6/tgos-dev-0.1.6/security-report.md) shows the expected outcome of most of
    them. Undo each change before the next test.
    - Firmware and keys: Secure Boot off; TPM disabled in firmware; IOMMU disabled in firmware*; a rogue MOK enrolled via
      MokManager* (afterwards remove it with `sudo mokutil --delete <key file>` and confirm in MokManager).
@@ -120,7 +134,7 @@ Record these with the details, then try the remedy `tgos status` prints:
   the machine or on the verifier. Record the digest in the detail.
 - **TPM-1 with an incomplete EK chain while the quote verified:** the verifier's trust store lacks a certificate. Record the TPM
   model.
-- **IO-1 on an AMD APU:** with the 0.1.5 kernel (7.3.5) the integrated GPU should be translated like every other device.
+- **IO-1 on an AMD APU:** with the kernel of 0.1.6 (7.3.5, the same as in 0.1.5) the integrated GPU should be translated like every other device.
   Record `grep . /sys/kernel/iommu_groups/*/type`.
 
 ## Reporting

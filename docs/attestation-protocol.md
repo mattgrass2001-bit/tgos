@@ -2,7 +2,8 @@
 
 This document specifies the evidence exchanged between the TGOS attestation **agent** (attester) and the TGOS
 **development verifier**, the cryptographic bindings that make a single quote meaningful, and the exact failure
-semantics. It is written from the code of TGOS 0.1.5: [evidence.py](../src/tgos/evidence.py),
+semantics. It is written from the code of TGOS 0.1.5; TGOS 0.1.6 did not change these files:
+[evidence.py](../src/tgos/evidence.py),
 [verifier/service.py](../src/tgos/verifier/service.py), [agent/agent.py](../src/tgos/agent/agent.py),
 [cli.py](../src/tgos/cli.py), [tpm/quote.py](../src/tgos/tpm/quote.py),
 [tpm/credential.py](../src/tgos/tpm/credential.py), [tpm/ekcert.py](../src/tgos/tpm/ekcert.py),
@@ -10,8 +11,8 @@ semantics. It is written from the code of TGOS 0.1.5: [evidence.py](../src/tgos/
 [policy/measured.py](../src/tgos/policy/measured.py), [policy/checks.py](../src/tgos/policy/checks.py).
 
 **Status:** the protocol is **[VERIFIED against a genuine (virtual) TPM]** end-to-end: credential activation
-cross-checked against a real swtpm (DEVELOPMENT.md E-009), and full remote attestation of the TGOS 0.1.5 image with the
-0.1.5 verifier (E-052). All attestations to date used a **virtual** TPM and are labelled so. On physical
+cross-checked against a real swtpm (DEVELOPMENT.md E-009), and full remote attestation of the TGOS 0.1.6 image with the
+0.1.6 verifier (E-054). All attestations to date used a **virtual** TPM and are labelled so. On physical
 hardware only two parts were checked, on one Windows PC with Intel PTT: the EK certificate chain (E-015), and the replay of
 the firmware's event log, which equals the TPM's PCR values (E-053). Neither is an attestation of TGOS.
 
@@ -219,7 +220,7 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
     "format": "tgos-attestation-result/1",
     "verifier": { "name":"tgos-dev-verifier", "version":"...", "mode":"DEVELOPMENT" },
     "disclaimer": "Result of the TGOS DEVELOPMENT verifier ... NOT an attestation accepted by Epic Games / Easy Anti-Cheat ...",
-    "issued_at": 1796722900, "expires_at": 1796723500, "session_id": "<id>",
+    "issued_at": 1796877263, "expires_at": 1796877863, "session_id": "<id>",
     "subject": { "ek_pseudonym":"<32 hex>", "ak_name":"<hex>", "note":"..." },
     "relying_party_challenge": "<b64|null>",
     "platform": { "tpm_trust":"physical|virtual|untrusted", "tpm_manufacturer":"...", "tpm_model":"...",
@@ -269,9 +270,10 @@ Reported state can add failures; it is never proof. `platform.virtualization`, `
 `unverified` those that are `unknown`, and `not_evaluated` those that are missing. The verdict is `not_met` if any of the
 three lists has an entry.
 
-A real signed example (TGOS 0.1.5, protected boot, virtual TPM), as `tgos attest --json` prints it, with the agent's
+A real signed example (TGOS 0.1.6, protected boot, virtual TPM), as `tgos attest --json` prints it, with the agent's
 annotations of §7b:
-[evidence/M5/0.1.5/update-after-0.1.5-attest.json](../evidence/M5/0.1.5/update-after-0.1.5-attest.json).
+[evidence/M5/0.1.6/update-after-0.1.6-attest.json](../evidence/M5/0.1.6/update-after-0.1.6-attest.json). The
+`issued_at` and `expires_at` in the format above are taken from it.
 
 ---
 
@@ -501,7 +503,7 @@ systemd-detect-virt (threat-model R7).
 | result expired or without a valid `expires_at` | `tgos verify-result` exit 1; `tgos status` shows `NOT CURRENT` |
 
 Failures are explicit and localised. A boot with the hardening unit masked by `systemd.mask=` fails exactly K-6 and PM-2,
-and the details name the word and the unit ([evidence/M5/0.1.5/runtime-checks.txt](../evidence/M5/0.1.5/runtime-checks.txt)).
+and the details name the word and the unit ([evidence/M5/0.1.6/runtime-checks.txt](../evidence/M5/0.1.6/runtime-checks.txt)).
 
 ---
 

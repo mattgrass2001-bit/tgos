@@ -3,7 +3,7 @@
 **To:** Epic Games, Easy Anti-Cheat Linux v2 team (linux-gaming@epicgames.com). Sections 8 and 9 address
 BattlEye, Valve, Activision (RICOCHET), Riot, FACEIT and EA.
 **From:** the TGOS project, a development-stage distribution derived from Bazzite (Universal Blue).
-**Date:** 2026-12-08, for TGOS 0.1.5. **Status of this document:** a draft for the project lead to review and send.
+**Date:** 2026-12-10, for TGOS 0.1.6. **Status of this document:** a draft for the project lead to review and send.
 Nothing has been sent to any vendor, and no vendor has accepted or reviewed TGOS.
 **Links** point to files in the TGOS repository, and "E-0xx" is a row in its [DEVELOPMENT.md](../DEVELOPMENT.md). The
 repository is not public and has no licence yet, so a reader needs a copy of it from the project lead.
@@ -23,11 +23,14 @@ default boot.**
 - A separate **General (developer) mode** entry boots the same signed system without them. It is identifiable in
   the measurements by its command line and the `tgos.mode=` marker.
 
-**No new signing keys.** The boot chain is byte-for-byte Bazzite's:
+**No new signing keys in the boot chain.** The boot chain is byte-for-byte Bazzite's:
 - Microsoft UEFI CA → Fedora shim 16.1 → Fedora-signed GRUB;
 - kernel `7.3.5-ogc3.1.fc45` and its out-of-tree modules signed by Universal Blue (SPKI SHA-256
   `d4a2d02f646009ad…`), which is the only MOK the user enrolls. The in-tree modules are signed with the kernel's own
   build key, whose certificate is inside the signed kernel.
+
+Since 0.1.6 TGOS has two keys of its own, a main key and a spare. They are for update images only and are not in the
+boot chain (§2).
 
 **What we ask** (detail in §7):
 1. confirm that a Bazzite-derived image that reuses Universal Blue's signed kernel is covered by the Universal Blue
@@ -51,14 +54,38 @@ default boot.**
 The base is pinned by digest:
 `ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d` (Bazzite
 45.20261125). The image build hashes every file of the boot payload (kernel, initramfs, modules, EFI binaries) before
-and after TGOS's changes and fails if anything differs ([0.1.5 build
-log](../evidence/M4/0.1.5/desktop/image-build.txt): `boot path digest before=c04e053a… after=c04e053a…`). It also
+and after TGOS's changes and fails if anything differs ([0.1.6 build
+log](../evidence/M4/0.1.6/desktop/image-build.txt): `boot path digest before=c04e053a… after=c04e053a…`). It also
 refuses a shim or GRUB build that is not in TGOS's reference lists
-([check](../evidence/M4/0.1.5/desktop/boot-path-refcheck.txt)).
+([check](../evidence/M4/0.1.6/desktop/boot-path-refcheck.txt)).
 
-There is no public registry yet. The 0.1.5 images are signed with a lab-only key. In the lab, an unsigned image and
-an image signed with another key were refused as updates, after the test had installed a signature rule for the lab
-registry. The image itself ships neither a TGOS key nor such a rule yet.
+A system installed from the 0.1.6 ISO is set to take its updates from GitHub's registry:
+`ghcr.io/mattgrass2001-bit/tgos:stable` (the NVIDIA image is `tgos-nvidia:stable`). The installer writes that address
+([log of the unattended lab installation](../evidence/M5/0.1.6/iso/tgos-iso-install.txt)).
+- **Rule and keys.** The image ships one signature rule in `/etc/containers/policy.json` for the whole namespace
+  `ghcr.io/mattgrass2001-bit`, with two public keys, a main key and a spare
+  ([rule on an installed system](../evidence/M5/0.1.6/iso/tgos-iso-install.txt)). A service puts the rule back at every
+  start. These are TGOS's own keys, for update images only. They are not in the boot chain, which is unchanged.
+- **What gets signed.** The workflow on GitHub builds both images of a version again and signs them only if their
+  digests equal those that the lab recorded after its release run had passed every step
+  ([release/tested-images.json](../release/tested-images.json)). GitHub's builds of the 0.1.6 source had these digests
+  (§10). On 2026-12-10 its run for the tag `v0.1.6` signed both images as `0.1.6`. The job's own check accepted them
+  with the keys that 0.1.6 ships and refused another key
+  ([lines from GitHub's job logs](../evidence/M4/0.1.6/github-publish.txt)). No PC has loaded them yet (below). The
+  builds of the developer branch are the exception: they are signed with the same key before any test, under
+  repositories of their own (`tgos-dev`, `tgos-nvidia-dev`). A signature counts only for the repository it names, so a
+  PC that follows `tgos:stable` does not accept them (no evidence file of 0.1.6 shows it).
+- **Shown so far, in the lab (virtual) and without GitHub.** With the lab's own registry and key: an unsigned image and
+  an image signed with another key were refused as updates by a VM that still ran 0.1.5, after the test had installed a
+  signature rule for the lab registry ([judgement](../evidence/M5/0.1.6/judged-negative.txt),
+  [log](../evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt)). The signed update from 0.1.5 to 0.1.6 was accepted, and the
+  rule that 0.1.6 ships was in place after it (same log). The scripts that sign and publish ran with the real skopeo
+  against a throw-away registry, with test images and test keys ([log](../evidence/M4/0.1.6/github-scripts.txt)).
+- **Not shown yet: a real update from GitHub's registry**, judged by the rule and the keys that the image ships. On
+  2026-12-10 the publication of 0.1.6 was still under way: the signed packages were not public and the tag `stable` did
+  not exist, so no PC could load them. [DEVELOPMENT.md](../DEVELOPMENT.md) section 5a says where it stands.
+- **Not attested.** The PC checks the signature when it loads an update. A verifier does not see that check and still
+  cannot tell which image ran (§5.1). The limits of the update path are in §9.
 
 ## 3. How TGOS meets each EAC Linux v2 requirement
 
@@ -92,20 +119,23 @@ is informational) and two more:
 
 Any other missing or unknown result in a counted check means `not_met`.
 
-Lab evidence for the 0.1.5 image (all virtual, E-052):
+Lab evidence for the 0.1.6 image (all virtual, E-054):
 - Protected entry: `met_on_virtual_tpm` locally and remotely, also after an unattended installation from the lab ISO,
-  including the MokManager confirmation ([log](../evidence/M5/0.1.5/iso/tgos-iso-install.txt)). Remote attestation gave
-  the same result after the signed update from 0.1.4, after a rollback to 0.1.4 and after the roll-forward
-  ([summary](../evidence/M5/0.1.5/summary.txt), [signed result](../evidence/M5/0.1.5/update-after-0.1.5-attest.json)).
+  including the MokManager confirmation ([log](../evidence/M5/0.1.6/iso/tgos-iso-install.txt)). Remote attestation gave
+  the same result after the signed update from 0.1.5, after a rollback to 0.1.5 and after the roll-forward
+  ([summary](../evidence/M5/0.1.6/summary.txt), [judgement](../evidence/M5/0.1.6/judged-update.txt),
+  [signed result](../evidence/M5/0.1.6/update-after-0.1.6-attest.json)). That update came from the lab's registry and
+  was signed with the lab's key (§2).
 - Security suite: 35 tests. The 30 that can run in the lab pass, and each attestation attack is caught by a named check
-  or refused ([report](../evidence/M6/tgos-dev-0.1.5/security-report.md)). Five cannot run there: a real DMA device, an
+  or refused ([report](../evidence/M6/tgos-dev-0.1.6/security-report.md)). Five cannot run there: a real DMA device, an
   attack on a TPM's bus, a physical TPM's certificate, non-conforming vendor firmware, and a live relay to another
   machine. A relay is a known limit of TPM attestation, not only a missing test (§5.1).
 - The General entry of the same image fails the requirements it drops (K-2, K-3, K-4 and IO-1 remotely).
-- The delivered installer ISO, used with mouse and keyboard by the project's AI assistant, on an encrypted disk:
-  `met_on_virtual_tpm` locally ([record](../evidence/M5/0.1.5/by-hand/README.md)).
+- The delivered installer ISO of 0.1.5, used with mouse and keyboard by the project's AI assistant, on an encrypted
+  disk: `met_on_virtual_tpm` locally ([record](../evidence/M5/0.1.5/by-hand/README.md)). The delivered ISO of 0.1.6 was
+  installed and used the same way, with the same result (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)).
 - An update that failed its health check at four starts was replaced by the old version without a person
-  ([log](../evidence/M5/0.1.5/fallback.txt)).
+  ([log](../evidence/M5/0.1.6/fallback.txt)).
 - Bazzite's own EAC Linux v2 check, `ujust check-anticheat`, which this project did not write, passed 10 of 10 on the
   0.1.4 image (E-051, [picture](../evidence/M5/0.1.4/by-hand/23-bazzite-check-anticheat-10-of-10.png)). It does not say
   that the TPM is virtual, and it is not a decision of Epic.
@@ -286,7 +316,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
    is located, EK roots and AK policy, and SBAT/dbx minimums.
 3. **System service requirements.** In our lab the EAC service (0.1.7) installed on TGOS 0.1.0 through its
    systemd-sysext path. Started by hand in Protected Gaming Mode, it ran as root (`unconfined_service_t`) without
-   `CAP_SYS_RAWIO`, which TGOS removes in protected mode (E-031; not repeated on 0.1.5). We could not test a protected
+   `CAP_SYS_RAWIO`, which TGOS removes in protected mode (E-031; not repeated since). We could not test a protected
    game session. Does the service need `CAP_SYS_RAWIO`, or any other capability, path or policy, while a game runs?
    TGOS will not weaken protected mode silently. If the service needs something, we want to know and say so.
 4. **IOMMU and handhelds.** How does EAC v2 decide that a device is a handheld, and is that decision bound to
@@ -301,7 +331,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 
 | Vendor | Linux situation ([requirements-matrix.md](requirements-matrix.md) §B) | What TGOS offers | What only the vendor can do |
 |---|---|---|---|
-| BattlEye | Runs under Proton for titles whose developer requested the per-title configuration; no platform requirements published | Proton works in protected mode on the 0.1.5 image: Direct3D 9-12 test programs pass under GE-Proton in Valve's Steam Linux Runtime container, with software rendering in a VM ([performance.md](performance.md) §5). The Steam client was started only up to its sign-in window (0.1.4, E-051). BattlEye's runtime and games were not run | per-title opt-in; any attestation requirement |
+| BattlEye | Runs under Proton for titles whose developer requested the per-title configuration; no platform requirements published | Proton works in protected mode on the 0.1.6 image: Direct3D 9-12 test programs pass under GE-Proton in Valve's Steam Linux Runtime container, with software rendering in a VM ([log](../evidence/M7/proton-tgos-0.1.6/protected.txt); the method is in [performance.md](performance.md) §5). The Steam client was started only up to its sign-in window (0.1.4, E-051). BattlEye's runtime and games were not run | per-title opt-in; any attestation requirement |
 | Valve (Steam Deck / Steam Machine) | Epic excludes the Deck (no Secure Boot keys enrolled) | nothing on Valve hardware; TGOS's handheld variants are not a protected target (D-006) | firmware Secure Boot support and a signed SteamOS |
 | Activision RICOCHET, Riot Vanguard, FACEIT, EA Javelin | Windows kernel drivers; Windows-specific attestation (TPM, Secure Boot, VBS/HVCI) | the same measured-boot and TPM evidence as above | a Linux client and a Linux-aware verifier. TGOS cannot supply hypervisor-enforced kernel integrity (no VBS/HVCI equivalent on bare-metal Linux) and will not pretend to |
 
@@ -312,7 +342,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   quirks (threat-model R13) and physical TPM attestation are untested.
   [physical-validation.md](physical-validation.md) is the protocol.
 - **No NVIDIA or AMD hardware.** The NVIDIA-open image boots protected and the kernel accepts the driver's Universal
-  Blue signature, but the lab has no GPU ([log](../evidence/M5/0.1.5/nvidia-open.txt)).
+  Blue signature, but the lab has no GPU ([log](../evidence/M5/0.1.6/nvidia-open.txt)).
 - **No end-to-end game run.** The lab has no game accounts. Fortnite on TGOS is `platform_requirements_satisfied`, not
   `fully_verified` ([game-compatibility-matrix.md](game-compatibility-matrix.md)). Epic's verdict on a TGOS machine has
   never been observed.
@@ -320,6 +350,24 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   lost its boot entries, when shim's fallback program recreates them (from the source, not tested). Troubleshooting or
   performance parameters such as `mitigations=off`, `memmap=` or `iommu=pt` fail on purpose, and `tgos status` names
   the word to remove.
+- **Updates.** A real update from GitHub's registry is not shown yet (§2). These limits stay
+  ([threat-model.md](threat-model.md) §4.6 and R8):
+  - An older signed version is accepted. That is also the way to take a bad version back.
+  - Both private keys are still on the development PC, and the main key is also a secret of the GitHub repository, where
+    the signing job uses it. The spare belongs offline; moving it there is the project lead's step.
+  - There is no fixed schedule. Bazzite's security fixes reach TGOS only when the project publishes a version, and
+    Bazzite's stable is already at 45.20261207 with kernel 7.3.6 (DEVELOPMENT.md section 5a).
+  - The first change from 0.1.5 to the published address is protected by HTTPS only, because 0.1.5 does not know the
+    key.
+  - Only a failed start-up health check triggers the automatic way back. A hang or a black screen does not.
+  - When the project gives all PCs an older version back, a PC with local rpm-ostree changes gets it only within the
+    same Bazzite base, and a PC that has already loaded the bad version starts it once.
+  - The helper `ujust tgos-updates` has known issues in 0.1.6. The project's own fourth review of the update path found
+    them after the release run had begun ([install-and-recovery.md](install-and-recovery.md#6-updates) §6,
+    [record](../evidence/fixes/updates/review-0.1.6.md)). They are fixed on the developer branch, for 0.1.7. A fifth
+    review found another fault of the helper, and the installation by hand found three wrong or unclear texts on the
+    screen (E-055, [install-and-recovery.md](install-and-recovery.md#6-updates) §6).
+  - The installer ISO is not published; only the update images go to the registry.
 - **Open risks** are listed in [threat-model.md](threat-model.md) §5.
 
 ## 10. Reproducing our results
@@ -328,14 +376,21 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 - The lab needs Fedora 45 with `/dev/kvm`; packages and first steps are in [README.md](../README.md#quick-start-lab). The
   scripts replace older evidence files, so work on a copy.
 - Image build: `lab/image-build.sh`. The base is pinned by digest and downloaded first if it is missing; the build itself
-  has no network. A second build of the 0.1.5 desktop image
-  gave the same image ID ([evidence](../evidence/M4/0.1.5/desktop/reproducibility.txt)). The ID contains the build date: on
-  another day, pass `--build-id dev-20261208`. Nobody has repeated the build on another machine.
-- Whole release: `lab/release-all.sh` (build, release test, ISOs, installation, Proton; lab VMs, lab registry, lab signing
-  key). It starts from a VM with the previous version; [README.md](../README.md#build-a-release-lab) says how to make one.
+  has no network. A second build of the 0.1.6 desktop image, from the same files with other file times,
+  gave the same image ID ([evidence](../evidence/M4/0.1.6/desktop/reproducibility.txt)). The ID depends on the build
+  id: the release build passes `--build-id release`, and without it the script uses `dev-` and the date. Outside the
+  lab the build has been repeated only on GitHub's machines: its trial build of the commit of the lab's release run
+  (5e17e86, run 48471839540) and its build for the tag `v0.1.6` (run 48484054212) gave both images the digests that the
+  lab recorded ([release/tested-images.json](../release/tested-images.json),
+  [lines from GitHub's job logs](../evidence/M4/0.1.6/github-publish.txt), E-054, E-055). Nobody outside the project
+  has repeated it.
+- Whole release: `lab/release-all.sh` (build, release test, ISOs, installation, Proton, then the digests that GitHub may
+  sign; lab VMs, lab registry, lab signing key). It starts from a VM with the previous version;
+  [README.md](../README.md#build-a-release-lab) says how to make one.
 - Installer and disk images: `lab/image-iso.sh`. The ISOs are not bit-reproducible.
-- Verifier and test vectors: `tests/` (`PYTHONPATH=src python3 -m pytest tests/ bench/tests/`; 1,546 pass and 1 is skipped on 0.1.5).
-  They include real vTPM quotes and event logs.
+- Verifier and test vectors: `tests/` (`PYTHONPATH=src python3 -m pytest tests/ bench/tests/`; 1,646 pass and 1 is skipped
+  at the release build of 0.1.6, [output](../evidence/M4/0.1.6/unit-tests.txt)). They include real vTPM quotes and event
+  logs.
 - Security suite: `lab/suite/run-suite.sh --target tgos-bootc --vm <vm> --out <folder> --revert-to <snapshot>`, as root in the
   lab, with the verifier running (`lab/verifier-start.sh`). It restarts and changes the VM, so take the snapshot first
   (`lab/vm-snapshot.sh`, VM stopped). Without `--out` it overwrites the results in `evidence/M6`.

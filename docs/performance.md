@@ -6,9 +6,9 @@ performance claim about physical hardware. Milestone M7. Raw results live in `ev
 - Fedora 45 prototype, 2026-12-02 (lab clock 2026-12-03): a smoke round (`run-20261202-r2`, §4) and a storage/network
   attribution round (`run-20261202-io`, §4). An earlier full round (`run-20261202`) is invalid and kept only as evidence
   of the failure (finding F8).
-- TGOS image 0.1.1, 2026-12-03: the full bench (`run-20261203-tgos011`, §4a). It was not repeated on 0.1.5, which has the
+- TGOS image 0.1.1, 2026-12-03: the full bench (`run-20261203-tgos011`, §4a). It was not repeated on 0.1.6, which has the
   same kernel and the same protected parameters.
-- TGOS image 0.1.5, 2026-12-08: the Direct3D test programs under real Proton (`proton-tgos-0.1.5`, §5). A functional
+- TGOS image 0.1.6, 2026-12-09: the Direct3D test programs under real Proton (`proton-tgos-0.1.6`, §5). A functional
   test, no benchmark.
 
 ## 1. What the bench measures and why
@@ -77,7 +77,9 @@ rules exist because the first full round silently measured General mode under th
 Run the orchestrator on a second Linux machine; the machine under test only needs SSH and sudo:
 
 1. On the TGOS machine: create a bench user with an SSH key and, **for the duration of the run only**, passwordless
-   sudo (`/etc/sudoers.d/tgos-bench`; delete it afterwards). Disable automatic updates and suspend for the run.
+   sudo (`/etc/sudoers.d/tgos-bench`; delete it afterwards). Disable automatic updates and suspend for the run. Since
+   0.1.6 TGOS is made to update itself: a version that Bazzite's updater has loaded would start at one of the bench's
+   restarts (end of §4; [install-and-recovery.md](install-and-recovery.md) §6 says how a PC stays on one version).
 2. Tools: `bench/guest/provision.sh --check` lists what is missing. On a bootc TGOS image, layer them into a
    dedicated deployment (`rpm-ostree install stress-ng sysbench fio perf realtime-tests 7zip vkmark glmark2
    vulkan-tools mesa-demos mingw64-gcc ...`), reboot, run the bench, then `rpm-ostree rollback`. Do not use a
@@ -178,7 +180,15 @@ table, this round showed no measurable cost of Protected Gaming Mode.
 **Not covered by this round:** the TGOS image itself (Bazzite kernel 7.3.5; this round used the Fedora 45
 prototype; see §4a for the TGOS image round), GPU rendering, Proton inside the Steam runtime, input-to-photon
 latency, and update reliability (the prototype is not a bootc system; the update cycle on the TGOS image was tested
-separately, most recently [0.1.4 to 0.1.5](../evidence/M5/0.1.5/update-0.1.4-to-0.1.5.txt)).
+separately, most recently [0.1.5 to 0.1.6](../evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt), with the lab's own
+registry and key). A system installed from a 0.1.6 ISO follows GitHub's registry instead
+(`ghcr.io/mattgrass2001-bit/tgos:stable`; shown for the lab's unattended installation,
+[log](../evidence/M5/0.1.6/iso/tgos-iso-install.txt), and for the delivered ISO installed by hand in a VM,
+[record](../evidence/M5/0.1.6/by-hand/README.md)). A real update from there is not shown yet (2026-12-10): 0.1.6 is
+signed on GitHub ([record](../evidence/M4/0.1.6/github-publish.txt)), but the packages are not public yet.
+DEVELOPMENT.md section 5a says where the publication stands;
+[install-and-recovery.md](install-and-recovery.md) §6 describes the update path and the known issues of 0.1.6, and
+[architecture.md](architecture.md) §7 lists the limits that stay.
 
 ## 4a. TGOS image round (VIRTUAL, 2026-12-03)
 
@@ -204,7 +214,7 @@ in `results.json`, serial logs per boot; DEVELOPMENT.md E-040).
 | CPU, memory bandwidth | stress-ng matrixprod, sysbench prime, 7-Zip, sysbench memory write: every delta within 0.6 % (p >= 0.82) | no measurable cost |
 | Syscalls, scheduler | `getppid` +56 % (faster in protected, p < 0.001); stress-ng `switch` -31 % (p 0.02); pipe, fork and mmap within noise | **not attributed**: see "Limits" |
 | Graphics (software rendering) | Vulkan, GLX and EGL work in both modes; vkmark 1,318 vs 1,628 and glmark2 2,055 vs 2,271 (single runs, rendered on the CPU) | functional check only; not GPU performance |
-| Direct3D under Wine | pass in both modes: D3D12 through Wine's vkd3d 1.19 and VKD3D-Proton 3.1.0, and Wine cross-process memory. D3D9/10/11 also pass, but on WineD3D (OpenGL): the DXVK packages were installed, and Wine did not use them | no difference between the modes. DXVK in Protected Gaming Mode was tested on the prototype (§4) and, as part of Proton, on the 0.1.5 image (§5) |
+| Direct3D under Wine | pass in both modes: D3D12 through Wine's vkd3d 1.19 and VKD3D-Proton 3.1.0, and Wine cross-process memory. D3D9/10/11 also pass, but on WineD3D (OpenGL): the DXVK packages were installed, and Wine did not use them | no difference between the modes. DXVK in Protected Gaming Mode was tested on the prototype (§4) and, as part of Proton, on the 0.1.6 image (§5) |
 | Frame pacing | D3D11 present loop and the 60 fps cap: no significant difference (p >= 0.64). The report labels the loop `d3d11_dxvk`, but its log names no DXVK (empty `impl` in `results.json`; the prototype's names 2.7.1), so it ran on WineD3D like the tests above. Uncapped Vulkan mean frame time +13.7 % (p 0.01), with one 100 ms spike in one run | uncapped software rendering is CPU-bound; see "Limits" |
 | Scheduler wake-up latency | general: avg 44.5 us, p99.9 1,399 us. Protected: **not measured**, because cyclictest could not be executed (L5, below) | no comparison for this round; with the fixed bench a short protected-only run gave avg 41.2 us, p99.9 173 us |
 | Stability soak | 600 s stress-ng mix per mode: PASS, no kernel-log findings, no journal errors | stable in both modes |
@@ -266,12 +276,12 @@ The two bench rounds did not run Proton. They tested its translation layers unde
 platform preconditions Proton needs in each boot mode: unprivileged user namespaces (pressure-vessel/bubblewrap),
 `/dev/ntsync` (Wine 11 / Proton 11 synchronisation), and wineserver's cross-process memory access (Yama `ptrace_scope`).
 
-**Real Proton on the TGOS 0.1.5 image** (VIRTUAL, 2026-12-08, DEVELOPMENT.md E-052). `lab/proton-test.sh` runs the same
+**Real Proton on the TGOS 0.1.6 image** (VIRTUAL, 2026-12-09, DEVELOPMENT.md E-054). `lab/proton-test.sh` runs the same
 test programs with umu-launcher, which the image contains: GE-Proton 11-17 inside Valve's Steam Linux Runtime 4
 container, with Proton's own Wine, DXVK 3.2 and VKD3D-Proton 3.2. Nothing was layered, and no Steam account was needed.
 Direct3D 9, 10, 11 and 12 and Wine's cross-process memory access pass in Protected Gaming Mode
-([log](../evidence/M7/proton-tgos-0.1.5/protected.txt)) and in General mode
-([log](../evidence/M7/proton-tgos-0.1.5/general.txt)). The VM renders on the CPU, so this shows that the stack works,
+([log](../evidence/M7/proton-tgos-0.1.6/protected.txt)) and in General mode
+([log](../evidence/M7/proton-tgos-0.1.6/general.txt)). The VM renders on the CPU, so this shows that the stack works,
 not how fast it is.
 
 **The Steam client** was started by hand on 0.1.4 in Protected Gaming Mode (VIRTUAL, E-051). It downloaded its files and
