@@ -54,19 +54,23 @@ HOLD="${SRC%:*}:$VER"
 mkdir -p "$EV/github-update"
 {
 step "the published images, read without a login as a PC does"
+published=yes
 for n in tgos tgos-nvidia; do
   r="${SRC%/*}/$n"
   pub=$(skopeo inspect --no-creds --no-tags --format '{{.Digest}}' "docker://$r:stable" 2>&1 | tail -1)
   tested=$(python3 -I "$REPO/tools/tested-images.py" show "$VER" "$n")
   echo "$r:stable $pub, tested $tested"
   expect "$pub" "^${tested:-none}\$" "$r:stable is the image that passed the release test"
+  [[ -n "$tested" && "$pub" == "$tested" ]] || published=no
 done
+[[ $published == yes ]] || die "GitHub does not serve the tested images at :stable: the steps below would test another image, or none"
 
 step "installation of the previous version from its ISO"
 EV="$EV/github-update" "$REPO/lab/image-install-test.sh" "$OLD_ISO" >/dev/null 2>&1 \
   || { "$REPO/lab/vm-stop.sh" "$VM" --force >/dev/null 2>&1; die "the installation of the old version failed (see $EV/github-update)"; }
 "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
 for p in $(pgrep -f "process=tgos-$VM"); do echo -900 >"/proc/$p/oom_score_adj"; done
+gssh 'sudo systemctl disable --now uupd.timer' >/dev/null 2>&1   # the unattended ISO of 0.1.5 leaves Bazzite's daily updater on (0.1.6's turns it off): it would hold uupd's lock when the last step starts the updater
 s=$(state); echo "$s"
 expect "$s" "running: [^ ]*tgos\.[0-9.]+ " "the previous version runs"
 
@@ -81,6 +85,7 @@ s=$(state); echo "$s"
 expect "$s" "running: [^ ]*tgos\.$VER .*origin: $SRC containerPolicy" "version $VER runs, and its updates must be signed"
 expect "$s" "update rule: in force" "the rule for TGOS's namespace is in force"
 expect "$s" "tgos status: exit 3" "the verdict: met on a virtual TPM"
+grep -qE "running: [^ ]*tgos\.$VER .*origin: $SRC containerPolicy" <<<"$s" || { "$REPO/lab/vm-stop.sh" "$VM" --force >/dev/null 2>&1; die "version $VER from $SRC does not run: the steps below would test nothing"; }
 
 step "hold asks when the next start would run another version (bootc rollback queues the previous one); the answer is no"
 o=$(gssh "sudo bootc rollback 2>&1 | tail -2; printf 'n\n' | sudo ujust tgos-updates hold 2>&1; echo rc=\${PIPESTATUS[1]}"); echo "$o"
@@ -93,8 +98,9 @@ o=$(gssh "sudo bootc rollback 2>&1 | tail -1"; first_booted); echo "$o"
 expect "$o" "^first entry booted: true" "a second bootc rollback restores the order"
 
 step "from now on: the helper sets the address again, an update finds nothing new"
-o=$(gssh "yes | sudo ujust tgos-updates 2>&1 | tail -3; sudo bootc upgrade 2>&1 | tail -3; echo rc=\${PIPESTATUS[0]}"); echo "$o"
+o=$(gssh "yes | sudo ujust tgos-updates 2>&1 | tail -3; echo helper=\${PIPESTATUS[1]}; sudo bootc upgrade 2>&1 | tail -3; echo rc=\${PIPESTATUS[0]}"); echo "$o"
 s=$(state); echo "$s"
+expect "$o" "^helper=0$" "the helper succeeds on a PC that already follows $SRC"
 expect "$o" "^rc=0$" "bootc upgrade works"
 expect "$s" "origin: $SRC containerPolicy" "the PC follows $SRC"
 
@@ -127,8 +133,11 @@ s=$(state); echo "$s"
 expect "$s" "origin: $SRC containerPolicy" "the hold is ended: the PC follows $SRC again"
 
 step "Bazzite's updater (uupd), started by hand"
-gssh 'sudo systemctl start uupd-manual.service; sudo journalctl -b -u uupd-manual.service --no-pager -o cat | tail -8' 2>&1
+o=$(gssh 'sudo systemctl start uupd-manual.service; echo "uupd-manual.service: exit $?"
+  sudo journalctl -b -u uupd-manual.service --no-pager -o cat | grep -E "\"module\":\"system\"|Updates (Completed|finished)|already in progress" | cut -c1-600' 2>&1); echo "$o"
 s=$(state); echo "$s"
+expect "$o" "No changes in: [^\"]*$SRC" "the updater's own check asked $SRC and found nothing new"
+expect "$o" "System module has completed" "the updater's own bootc upgrade accepted the image under the rule"
 expect "$s" "running: [^ ]*tgos\.$VER .*origin: $SRC containerPolicy" "after the updater: still version $VER, following $SRC"
 expect "$s" "update rule: in force" "the rule is still in force"
 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1

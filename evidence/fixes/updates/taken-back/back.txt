@@ -1,0 +1,36 @@
+
+##### scenario back; versions
+bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 rpm-ostree-2026.3-2.fc45.x86_64 just-1.59.0-1.fc45.x86_64 skopeo-1.25.1-2.fc45.x86_64 dbus-daemon-1.16.4-2.fc45.x86_64 
+recipe sha256: 477ad4b989966ea4
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8
+>>> registry check: Error: determining repository tags: getting repository tags: pinging container registry ghcr.io: Get "http://ghcr.io/v2/": dial tcp: lookup ghcr.io: Temporary failure in name resolution
+>>> the registry serves tgos:stable = D8, tgos-nvidia:stable = N8
+>>> started ostree:0 (45.20261220-tgos.0.1.8, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.8
+created (image config): D7 2026-12-10T00:00:00Z, D8 2026-12-20T00:00:00Z
+    deployment 45.20261220-tgos.0.1.8 timestamp=1797724800
++++ ok: the PC runs 0.1.8: *0.1.8@tgos:stable
+
+##### 0.1.8 is bad: the project moves stable back to 0.1.7
+>>> the registry serves tgos:stable = D7, tgos-nvidia:stable = N7
+--- bootc upgrade --check
+    Update available for: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    Total new layers: 1     Size: 5.1 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.1 kB
+--- uupd: bootc upgrade
+    Deploying...done (0 seconds)
+    Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+    Total new layers: 1     Size: 5.1 kB
+    Removed layers:   1     Size: 5.0 kB
+    Added layers:     1     Size: 5.1 kB
++++ ok: bootc upgrade loads the older 0.1.7: +0.1.7@tgos:stable | *0.1.8@tgos:stable
+    finalize-staged: Copying /etc changes: 0 modified, 0 removed, 0 added
+    finalize-staged: Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+>>> started ostree:0 (45.20261207-tgos.0.1.7, desktop); image-info.json of the running system: variant=desktop tgos_version=0.1.7
++++ ok: after the restart the PC runs 0.1.7: *0.1.7@tgos:stable | 0.1.8@tgos:stable
+    deployment 45.20261207-tgos.0.1.7 timestamp=1796860800 booted=true
+    deployment 45.20261220-tgos.0.1.8 timestamp=1797724800 booted=false
++++ ok: and the updater then finds nothing
+
+##### end of back
+--- rpm-ostreed log (tail):

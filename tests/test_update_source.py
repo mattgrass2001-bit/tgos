@@ -816,7 +816,7 @@ def test_the_release_build_runs_the_helper_against_the_real_programs():
 def test_the_test_of_the_real_way_judges_what_it_sees():
     """LAB-PKEXEC: over ssh, pkexec has no agent and no terminal, so the helper runs as root; and every step is judged."""
     t = (REPO / "lab/github-update-test.sh").read_text()
-    assert "| ujust" not in t and t.count("| sudo ujust tgos-updates") == 5 and t.count("\nexpect ") >= 24
+    assert "| ujust" not in t and t.count("| sudo ujust tgos-updates") == 5 and t.count("\nexpect ") >= 28
     assert t.rstrip().endswith('| tee -a "$EV/github-update.txt"') and "RESULT: FAIL" in t
     # third review: the whole answer of the helper is kept (LAB3-HOLD-TAIL), the state is judged before the order is restored (LAB3-HOLD-STATE-AFTER-ROLLBACK), a foreign key
     # must fail because of its signature (LAB3-FOREIGN-REASON), an early stop still ends in RESULT: FAIL and stops the VM (LAB3-GH-TEST-EARLY-STOP), 0.1.5 installs (LAB3-INSTALL79)
@@ -824,6 +824,11 @@ def test_the_test_of_the_real_way_judges_what_it_sees():
     assert "cryptographic signature verification failed|invalid signature" in t and '"$REPO/lab/vm-stop.sh" "$VM" --force' in t
     assert '} 2>&1 | tee "$EV/github-update.txt" || echo "+++ FAILED: the test stopped early' in t and "curl -fs http://127.0.0.1:8080/v1/verifier" in t
     assert 'already follows $HOLD' in t                                                                              # HOLD-NOOP in a real VM
+    # fifth review: the updater's own answer is judged, and its timer is off so that the daily run cannot hold the lock (GT5-UUPD-NOT-JUDGED); the test stops when GitHub
+    # does not serve the tested images or the new version does not run (GT5-GOES-ON-AFTER-FAILURE); the plain helper's status is judged (GT5-PLAIN-HELPER-STATUS)
+    assert "sudo systemctl disable --now uupd.timer" in t and 'expect "$o" "System module has completed"' in t and "No changes in: [^" in t
+    assert "published=no" in t and 'die "GitHub does not serve the tested images at :stable' in t and 'die "version $VER from $SRC does not run' in t
+    assert "echo helper=" in t and 'expect "$o" "^helper=0$"' in t
     install = (REPO / "lab/image-install-test.sh").read_text()
     assert '|| echo "update rules: none in this version"' in install
 

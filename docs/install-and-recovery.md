@@ -2,25 +2,30 @@
 
 > **Development build. No physical PC has run TGOS yet** ([physical-validation.md](physical-validation.md)). Everything below
 > was exercised only on **virtual hardware** in the lab (QEMU/KVM, OVMF Secure Boot, swtpm vTPM). Steps that have not been
-> run anywhere are marked **[UNTESTED]**. The tests of version 0.1.5 are in DEVELOPMENT.md E-052 (numbers such as E-052 and
-> D-006 are entries in that file); the steps that a person does with mouse and keyboard were done that way in E-051 and E-052
-> (records with pictures: [0.1.4](../evidence/M5/0.1.4/by-hand/README.md), [0.1.5](../evidence/M5/0.1.5/by-hand/README.md)).
+> run anywhere are marked **[UNTESTED]**. The tests of version 0.1.6 are in DEVELOPMENT.md E-054 to E-056 (numbers such as
+> E-054 and D-006 are entries in that file); the steps that a person does with mouse and keyboard were done that way with
+> 0.1.4 and 0.1.5, whose installer is built the same way, and the installation, the first start, `hold` and the updater app
+> again with 0.1.6 (E-051, E-052, E-055, E-056; records with pictures: [0.1.4](../evidence/M5/0.1.4/by-hand/README.md),
+> [0.1.5](../evidence/M5/0.1.5/by-hand/README.md), [0.1.6](../evidence/M5/0.1.6/by-hand/README.md),
+> [0.1.6 after the publication](../evidence/M5/0.1.6/by-hand-public/README.md)).
 
 **To try TGOS on a spare PC, read sections 1 to 3. Section 7 is for problems.** Read section 2 to its end before you begin,
 and keep this guide open on another device, because the PC itself is busy then. The links called "picture" show the real
-screens of versions 0.1.4 and 0.1.5.
+screens of versions 0.1.4, 0.1.5 and 0.1.6.
 
 TGOS is Bazzite (Universal Blue), a Linux for gaming, as a bootc image. It normally starts in **Protected Gaming Mode**, with
 the protections that Epic's Easy Anti-Cheat (EAC) v2 for Linux asks for. A second entry in the boot menu, **General
 (developer) mode**, is for everything else ([protected-gaming-mode.md](protected-gaming-mode.md)). TGOS keeps Bazzite's
 signed boot chain and kernel: Microsoft-signed shim, Fedora-signed GRUB, and a kernel and modules signed by Universal Blue.
-It adds no signing keys of its own.
+It adds no signing keys of its own to that boot chain. Since 0.1.6 the project has keys of its own, but only for the
+signatures of its update images (§6).
 
-**The updates are public, the installer is not.** Since 0.1.6 an installed TGOS looks once a day for a new version and
-accepts it only with the project's signature (§6). But security fixes arrive only when this small project publishes a new
-version: a fix of Bazzite can take weeks. Use TGOS for tests, not as your everyday PC. The ISO, the file you install from, is
-in the folder `release/` of the original project folder; it is too big for GitHub. If your copy does not have it, build it
-([README.md](../README.md#build-a-release-lab)).
+**Only the updates are meant to be public, not the installer.** Since 0.1.6 an installed TGOS looks once a day for a new
+version and accepts it only with the project's signature (§6; the update images are signed on GitHub and have been public
+since 10 December 2026). But security fixes arrive only when this small project publishes a new
+version: a fix of Bazzite can take weeks. Use TGOS for tests, not as your everyday PC. The ISO, the file you install from,
+is in the folder `release/` of the original project folder; it is too big for GitHub. If your copy does not have it, build
+it ([README.md](../README.md#build-a-release-lab)).
 
 ## 1. What the PC needs
 
@@ -63,9 +68,11 @@ which is what TGOS's most important check depends on. On the PC this project is 
 
 - **NVIDIA graphics: take another PC for a first try.** There is an NVIDIA-open image (`tgos-nvidia`, for Turing or newer:
   GTX 16, RTX 20 and later), but no installer ISO of it. Install the desktop image, run `ujust tgos-updates nvidia` in a
-  terminal (§3; about 2 GB, signed like every update) and restart. The NVIDIA modules are signed with the Universal Blue key
-  that the installer enrolls anyway, so no extra key is needed (E-027). It booted in a VM in Protected Gaming Mode, and the
-  kernel accepted the driver's signature (E-052). **[UNTESTED]** on any real GPU.
+  terminal (§3; a large download, signed like every update) and restart. The NVIDIA modules are signed with the Universal Blue key
+  that the installer enrolls anyway, so no extra key is needed (E-027). The NVIDIA image of 0.1.6 booted in a VM in Protected
+  Gaming Mode, and the kernel accepted the driver's signature ([log](../evidence/M5/0.1.6/nvidia-open.txt), E-054); the lab
+  loaded it from its own registry. The download from GitHub's registry with `ujust tgos-updates nvidia` is not shown yet (§6).
+  **[UNTESTED]** on any real GPU.
 - **Not targets today:** Steam Deck and other handhelds (D-006), virtual machines for real play (TGOS always reports them as
   virtual), ARM.
 
@@ -86,24 +93,31 @@ which is what TGOS's most important check depends on. On the PC this project is 
 > a spare PC. Back up what you need, and unplug disks that must not be touched. Step 5 enrolls a Secure Boot key in the PC's
 > firmware storage.
 
-This section was done by hand in the lab with the delivered ISO, on a virtual PC with two disks that had Windows partitions on
-them. The disk that was not chosen stayed as it was, bit by bit. Writing the ISO to a real stick and starting a real PC are
-**[UNTESTED]**. Set up the firmware (§1) first.
+This section was done by hand in the lab with the delivered ISO of 0.1.5, on a virtual PC with two disks that had Windows
+partitions on them, and again with the delivered ISO of 0.1.6, on an empty disk next to a disk with the partitions that
+Windows 11 makes ([record](../evidence/M5/0.1.6/by-hand/README.md), E-055). Both times the disk that was not chosen stayed
+as it was, bit by bit. The unattended lab variant of the 0.1.6 ISO was also installed, in a VM and without a person
+([judgement](../evidence/M5/0.1.6/iso/judged-install.txt), [log](../evidence/M5/0.1.6/iso/tgos-iso-install.txt)); the
+delivered ISO was written to one real stick, which was read back and is identical
+([log](../evidence/physical/usb-stick-0.1.6.txt), DEVELOPMENT.md E-054). Starting a real PC from a stick is **[UNTESTED]**.
+Set up the firmware (§1) first.
 
-1. **Check the file.** The 0.1.5 ISO is `tgos-45.20261125-tgos.0.1.5-x86_64-installer.iso` (6.19 GB) in the folder
+1. **Check the file.** The 0.1.6 ISO is `tgos-45.20261125-tgos.0.1.6-x86_64-installer.iso` (6.19 GB) in the folder
    `release/`, with its SHA-256, a checksum, in a file next to it. On Windows, open the folder `release` in File Explorer,
    click into the address bar, type `powershell`, press Enter, and run this line:
 
    ```powershell
-   (Get-FileHash tgos-45.20261125-tgos.0.1.5-x86_64-installer.iso).Hash -eq (Get-Content tgos-45.20261125-tgos.0.1.5-x86_64-installer.iso.sha256).Split()[0]
+   (Get-FileHash tgos-45.20261125-tgos.0.1.6-x86_64-installer.iso).Hash -eq (Get-Content tgos-45.20261125-tgos.0.1.6-x86_64-installer.iso.sha256).Split()[0]
    ```
 
    After a short while it must print `True`. If it prints `False`, copy the ISO again and do not use this one. On Linux, run
-   `sha256sum -c tgos-45.20261125-tgos.0.1.5-x86_64-installer.iso.sha256` in that folder instead. The same SHA-256 is in
-   [evidence/M4/0.1.5/iso/artifacts.txt](../evidence/M4/0.1.5/iso/artifacts.txt).
-2. **Write it to a USB stick** of 8 GB or more. This erases the stick **[UNTESTED]**. Copying the file onto the stick is not
+   `sha256sum -c tgos-45.20261125-tgos.0.1.6-x86_64-installer.iso.sha256` in that folder instead. The same SHA-256 is in
+   [evidence/M4/0.1.6/iso/artifacts.txt](../evidence/M4/0.1.6/iso/artifacts.txt).
+2. **Write it to a USB stick** of 8 GB or more. This erases the stick. Copying the file onto the stick is not
    enough. Use Fedora Media Writer (free, from `fedoraproject.org`, for Windows, macOS and Linux): choose **Select .iso
-   file**, then the ISO and the stick, and press **Write**. On Linux, `dd` works too.
+   file**, then the ISO and the stick, and press **Write** **[UNTESTED]**. On Linux, `dd` works too. On Windows, the
+   project's own `tools\write-usb.ps1` (run as administrator; its first lines say how) checks the stick's serial number and
+   the ISO's checksum before it erases anything, and reads the stick back afterwards: the first real stick was made with it.
    - If Windows then offers to format the stick, press **Cancel**.
    - Do not use a Ventoy stick: with Secure Boot on it needs a key of its own in the PC, and the check SB-3 then fails
      ([§7.3](#73-removing-an-extra-secure-boot-key-sb-3)).
@@ -152,7 +166,7 @@ them. The disk that was not chosen stayed as it was, bit by bit. Writing the ISO
    - Leave **Root Account** and **Network & Host Name** alone. A root account is not needed, and its orange sign goes away
      when you have created your user. The TGOS image is inside the ISO, so no network is needed.
    - Press **Begin Installation**. **Nothing is written to a disk before that, and nothing is asked after it:** what you marked
-     with "Delete all" is then gone. The installation took 10 to 13 minutes in the lab. **The progress bar stands still at
+     with "Delete all" is then gone. The installation took 10 to 14 minutes in the lab. **The progress bar stands still at
      about 10 % for nearly all of that time** ([picture](../evidence/M5/0.1.4/by-hand/05-installer-progress-stands-still.png)).
    - If the installer stops with an error, the disk has already been changed: note the message and install again.
    - Wait for "Complete!", press **Reboot System**, and remove the stick when the screen goes dark. **Stay at the PC: the
@@ -177,7 +191,8 @@ them. The disk that was not chosen stayed as it was, bit by bit. Writing the ISO
    - If the menu of the stick appears after this, the stick is still plugged in: remove it and restart.
    - No blue screen? Usually the key is already there then, because Bazzite or TGOS was on this PC before. If Secure Boot was
      off during the installation, do [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing) from step 2 on.
-6. **First start.** The boot menu is on screen for five seconds, then Protected Gaming Mode starts by itself. With "Encrypt
+6. **First start.** The boot menu is on screen for five seconds
+   ([picture](../evidence/M5/0.1.6/by-hand/11-boot-menu.png)), then Protected Gaming Mode starts by itself. With "Encrypt
    my data" the PC now asks for the passphrase
    ([picture](../evidence/M5/0.1.4/by-hand/44-start-asks-for-the-passphrase.png)).
    - Bazzite's hardware setup may add a few hardware-specific kernel parameters (start options of the system) and restart
@@ -335,24 +350,34 @@ ujust tgos-updates nvidia      # change to the image for NVIDIA graphics; "deskt
 ujust tgos-updates dev         # follow the untested builds of the developer branch (since 0.1.7; it asks first)
 ```
 
-- **Developer builds** are for a test PC, not for one you rely on. GitHub builds every change of the project's developer
-  branch and publishes it at once as `ghcr.io/mattgrass2001-bit/tgos-dev:latest` (NVIDIA: `tgos-nvidia-dev`), **before any
-  test has run on it**. `ujust tgos-updates dev` follows them and asks first; the daily updater then loads each new build.
-  `ujust tgos-updates` brings the tested versions back, and `ujust tgos-updates hold` keeps the developer build you run.
-  `grep BUILD_ID /etc/os-release` names the commit a developer build was made from (`dev-g…`; a tested version says
-  `release`). A PC with 0.1.6 has no `dev` word yet: there, run
-  `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest` once and restart. Developer
-  builds are signed with the project's key like the tested versions, but for addresses of their own, and a signature counts
-  only for its address: a PC that follows the tested versions never accepts a developer build.
+- **Developer builds** are for a test PC, not for one you rely on. Since 10 December 2026 GitHub builds the
+  project's developer branch (`dev`) whenever changes are pushed to it, and publishes each build at once as `ghcr.io/mattgrass2001-bit/tgos-dev:latest` (NVIDIA:
+  `tgos-nvidia-dev:latest`), **before any test has run on it**. Since 0.1.7 `ujust tgos-updates dev` follows them and asks
+  first; with 0.1.6, run `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest` once and
+  restart. The daily updater then loads each new build. `ujust tgos-updates` brings the tested versions back, and
+  `ujust tgos-updates hold` keeps the developer build you run. In a tested version that you start from the boot menu, for
+  example because a developer build does not start properly, the plain helper does nothing on 0.1.6 (known issue, below): run
+  `ujust tgos-updates hold` there, answer yes, restart, and then run `ujust tgos-updates`; since 0.1.7 the plain helper makes
+  that version the next start by itself. `grep BUILD_ID /etc/os-release` names the commit a developer build was made from
+  (`dev-g…`; a tested version says `release`). Developer builds are signed with the project's key like the tested versions,
+  but for addresses of their own, and a signature counts only for its address: a PC that follows the tested versions never
+  accepts one.
 
 - **A new version causes trouble:** in this order: start the previous version from the boot menu (the entries with
   `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version
   again the next day; `sudo bootc rollback` alone does not last for the same reason, and neither Bazzite's updater app nor the
-  Bazzite Portal rolls back in TGOS (both point here). `hold` makes the version you run the next start and keeps it. The
-  restart after it removes every other version that is not pinned, so if another version would go, hold names it and asks
-  first: **answer no if the version you run is the bad one**, start the previous version from the boot menu, and run hold
-  there. (Since 0.1.7 it also asks when you run it in the newest version; 0.1.6 asks only if the next start would be another
-  version.) If the version you run was held before, the other one stays as the previous version.
+  Bazzite Portal rolls back in TGOS: the app's rollback card is off
+  ([picture](../evidence/M5/0.1.6/by-hand/24-updater-app-without-a-rollback-card.png)), and the Portal's rollback explains
+  this way and stops without a restart ([picture](../evidence/M5/0.1.6/by-hand/22-portal-rollback-gives-the-tgos-way.png),
+  [picture](../evidence/M5/0.1.6/by-hand/23-no-restart-after-it.png)). The app's Rebase page is off too
+  ([picture](../evidence/M5/0.1.6/by-hand/25-updater-app-menu-without-a-rebase-page.png)), and the Portal's "Move to the
+  stable update track" gives the same explanation and rebases nothing
+  ([picture](../evidence/M5/0.1.6/by-hand/20-portal-update-track-gives-the-tgos-way.png)).
+  `hold` makes the version you run the next start and keeps it. If the
+  next start would run another version, a loaded update included, it names both and asks first, because the restart removes
+  the other one (pinned versions stay): answer no if you are in the bad version. (Since 0.1.7 it also asks when you run it in
+  the newest version; 0.1.6 asks only if the next start would be another version.) If the version you run was held before, the
+  other one stays as the previous version.
 - **If the NVIDIA image does not start** after `ujust tgos-updates nvidia`: choose the previous entry in the boot menu, run
   `ujust tgos-updates desktop`, and restart. Since 0.1.7 `nvidia` and `desktop` keep a hold: a PC that is held on a version
   stays on that version of the other image. In 0.1.6 they end the hold and follow the newest version: go back from a failed
@@ -362,7 +387,9 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   `sudo rpm-ostree cleanup -p` before restarting, which removes the loaded update. One with local rpm-ostree changes (see
   below) gets the older version only if both have the same Bazzite base; otherwise it stays on the bad version until a newer
   one is published. Go back by hand there: `sudo rpm-ostree upgrade --allow-downgrade` and restart, or start the previous
-  version from the boot menu and use `hold`.
+  version from the boot menu and use `hold`. Tried with the real bootc and rpm-ostree of 0.1.6 on small test images, not on a
+  whole PC ([record](../evidence/fixes/updates/taken-back/README.md), E-055): bootc took the older version; rpm-ostree took
+  it only if both had the same image date, or with `--allow-downgrade`. In TGOS the image date is that of the Bazzite base.
 - **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
   trigger that check: a black screen or a hang is not counted. Choose the previous version in the boot menu then (§7,
   [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `hold` as above. After
@@ -391,9 +418,62 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   (`tgos-update-rule.service`) and leaves your rules alone, except rules for single images under `ghcr.io/mattgrass2001-bit`:
   they would win over TGOS's rule, so they are removed, and the journal names them.
 
-Tested on virtual hardware: the signed update 0.1.4 → 0.1.5, the two refusals, rollback and roll-forward, with
-`met_on_virtual_tpm` after every boot ([log](../evidence/M5/0.1.5/update-0.1.4-to-0.1.5.txt)), and a new version that fails its
-health check four times and is taken back by itself ([log](../evidence/M5/0.1.5/fallback.txt)).
+Tested on virtual hardware with a lab registry and a lab key: the signed update 0.1.5 → 0.1.6, the two refusals, rollback and
+roll-forward, with `met_on_virtual_tpm` after every boot and the rule for signed updates in force afterwards
+([log](../evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt)), and a new version that fails its health check four times and is taken
+back by itself ([log](../evidence/M5/0.1.6/fallback.txt)). The scripts that sign and publish on GitHub ran with the real tools
+against a test registry ([log](../evidence/M4/0.1.6/github-scripts.txt)). GitHub then signed both images of 0.1.6, which are
+identical to the tested ones, and checked them like a PC does ([record](../evidence/M4/0.1.6/github-publish.txt)); the virtual
+PC installed by hand from the delivered ISO follows `ghcr.io/mattgrass2001-bit/tgos:stable` and has the digest that GitHub
+signed ([picture](../evidence/M5/0.1.6/by-hand/16-update-helper-source-and-password-window.png)). On 10 December 2026 the
+images under `ghcr.io/mattgrass2001-bit` were made public. A manual run on GitHub then checked both images again like a PC
+(readable without a login, the digest that passed the release test, a signature accepted with the keys of 0.1.6), and only
+then set their tag `stable` to 0.1.6 ([record](../evidence/M4/0.1.6/github-publish.txt), last section). After that,
+`lab/github-update-test.sh` ran the first real update from GitHub's registry in a VM: 30 checks passed
+([log](../evidence/M5/0.1.6/github-update.txt), E-056). 0.1.5 was installed from its unattended lab ISO
+([log](../evidence/M5/0.1.6/github-update/tgos-iso-install.txt)), switched once to `stable` as described above, and loaded
+from GitHub the image that passed the release test. After the restart 0.1.6 ran and followed `stable`, the rule for signed
+updates was in force, and the verdict was `met_on_virtual_tpm`. A signature that matches no key of the PC was refused, and
+nothing waited for the next start (for the try, the two public keys on the PC were replaced by another key and put back
+afterwards). `hold` named both versions and asked; with the answer no it changed nothing. A later `hold` made the PC follow
+`:0.1.6`, and the plain `ujust tgos-updates` ended the hold. Bazzite's updater, started with a command, asked GitHub and
+found nothing new. The test gave its commands over ssh as root, not in the desktop. Afterwards, in the desktop of the
+virtual PC that was installed by hand from the delivered ISO, `hold`, its end and Bazzite's updater app were used with mouse
+and keyboard; the operator was the project's AI assistant, not a human tester
+([record](../evidence/M5/0.1.6/by-hand-public/README.md), E-056). `hold` and the plain `ujust tgos-updates` each showed the
+desktop's password window, which names the command. After the password, `hold` made the PC follow `:0.1.6`, and the plain
+helper made it follow `stable` again. The "Start update" button of the updater app needed no password; it asked GitHub and
+found nothing new, as there was no version newer than 0.1.6. On that PC the daily update was switched on, but it had not run
+yet. Not shown yet: a new version that an installed PC finds by itself with its daily update (that needs a version newer
+than 0.1.6), the NVIDIA image loaded from GitHub, a version taken back on GitHub, and anything on a physical PC.
+
+**Known issues of 0.1.6** (found by the fourth review after its release run began; all are fixed in the next version):
+`hold` run in the newest version asks nothing, and the restart then removes the previous version; `nvidia` and `desktop` end a
+hold without saying so (go back from a failed NVIDIA image with `ujust tgos-updates hold` in the previous entry instead of
+`desktop` if the PC was on hold); and if hold answers "The order did not change ... run: sudo rpm-ostree rollback" on a PC with
+more than two versions, do not run that: run `sudo ostree admin set-default N` instead, where N is the place of the version you
+run in `rpm-ostree status`, counted from 0 ([record](../evidence/fixes/updates/review-0.1.6.md)).
+
+**More known issues of 0.1.6, found later** (DEVELOPMENT.md E-055; [record](../evidence/fixes/updates/review-0.1.6.md),
+fifth review). The plain `ujust tgos-updates` does nothing in a version that was started from the boot menu and already
+follows the tested versions, when the next start would run a version of another address: for example the tested version
+after a developer build did not start properly. It says "Image specification is
+unchanged.", ends without an error, and the next start runs the other entry again. The way out: in that version run
+`ujust tgos-updates hold`, answer yes, restart, then run `ujust tgos-updates`. Some texts on the screen are wrong or
+unclear; they change nothing about what is installed or what an update must carry
+([record](../evidence/M5/0.1.6/by-hand/README.md)). Bazzite's greeting in a new terminal names
+`ghcr.io/ublue-os/bazzite:stable` as the image, but TGOS does not get its updates there: `rpm-ostree status` shows the real
+address ([picture](../evidence/M5/0.1.6/by-hand/14-terminal-banner-names-bazzite.png)). Bazzite's updater app calls the
+image "bazzite:stable" and gives 25 November 2026, the date of the Bazzite base, as the last update
+([picture](../evidence/M5/0.1.6/by-hand/26-updater-app-names-bazzite-and-the-base-date.png)), but its "Start update" looks
+at the real address ([picture](../evidence/M5/0.1.6/by-hand-public/10-updater-system-part-asked-github.png)). That date is a
+limit of the display, kept on purpose: the image's own date stays that of its Bazzite base, because with it a PC with local rpm-ostree
+changes can follow a version that is taken back within one base (above). When the registry refuses, for example for a version
+that is not published or no longer is, nothing is changed, but the helper only passes on bootc's long message. Before the
+images were made public, `hold` ended that way, with a message that ends in "unauthorized"
+([picture](../evidence/M5/0.1.6/by-hand/18-hold-before-the-packages-are-public.png)). And, known since the fourth review, the
+plain helper says "Restart the computer now." also when nothing was loaded
+([picture](../evidence/M5/0.1.6/by-hand/17-update-helper-nothing-to-load.png)).
 
 ## 7. Recovery
 
@@ -447,8 +527,8 @@ systemctl reboot
 If you run the TGOS NVIDIA image, use `ghcr.io/ublue-os/bazzite-nvidia-open:stable` instead.
 
 Since 0.1.2 the protected kernel parameters, the TGOS programs and services and the General boot entries are all gone in the
-Bazzite system. There are no boot entries to clean up by hand. **[VERIFIED, virtual]** with the desktop image and an
-unchanged copy of Bazzite 45.20261125 in the lab registry ([log](../evidence/M5/0.1.5/leave.txt)); the two public addresses
+Bazzite system. There are no boot entries to clean up by hand. **[VERIFIED, virtual]** with the desktop image of 0.1.6 and an
+unchanged copy of Bazzite 45.20261125 in the lab registry ([log](../evidence/M5/0.1.6/leave.txt)); the two public addresses
 above were not used in the test.
 
 What stays, and why:

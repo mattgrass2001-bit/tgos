@@ -1,0 +1,60 @@
+# TGOS 0.1.6 on GitHub: what the workflow .github/workflows/image.yml built, compared, signed and checked
+# Lines taken from the job logs of the two runs (gh run view RUN --log), with their times (UTC). Nothing was typed in by hand.
+# The packages were still private when this was written: no PC can read them before the project lead makes them public,
+# and the tag 'stable' does not exist before the manual run with the version (it first checks that a PC can read the packages).
+# Added later the same morning: the project lead made all four packages public (tgos, tgos-nvidia, tgos-dev, tgos-nvidia-dev; GitHub's
+# API said "public" for each at 14:26Z), and run 48566458043 (at the end of this file) then set 'stable' to 0.1.6.
+
+## Run 48484054212: tag v0.1.6 at commit fc33963 (https://github.com/mattgrass2001-bit/tgos/actions/runs/48484054212), conclusion: success
+
+job 'build tgos':
+  2026-12-10T06:10:50Z  [lab 06:10:50] built localhost/tgos:0.1.6 id=9f848e6281711ad35fa92006499b6ac1a2c63c0f1a306ca8e504f7a1781f8fa8 digest=sha256:974ee0af77f1ae634ed0d556b45b96dd24e681407c01f45c30bad3bd725c0713 in 31s; evidence in /work/evidence
+  2026-12-10T06:12:25Z  - built on GitHub: `sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e`
+  2026-12-10T06:12:25Z  - tested in the lab: `sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e`
+  2026-12-10T06:12:25Z  - **identical**
+
+job 'build tgos-nvidia':
+  2026-12-10T06:14:22Z  [lab 06:14:22] built localhost/tgos-nvidia:0.1.6 id=0dab18598d2c9c0124ffb82672f56621c2932c1ed6ed5ee919a2d4efb2d59c99 digest=sha256:4b380ea7d4c00c53e47d53bd76e0fda1f03630a545e0b459e4c16d6a70ce3232 in 65s; evidence in /work/evidence
+  2026-12-10T06:17:29Z  - built on GitHub: `sha256:c688e5b281e9a2061b1992f59b6fd6c2001cb604639d03184ae04c4e76a9a074`
+  2026-12-10T06:17:29Z  - tested in the lab: `sha256:c688e5b281e9a2061b1992f59b6fd6c2001cb604639d03184ae04c4e76a9a074`
+  2026-12-10T06:17:29Z  - **identical**
+
+job 'sign and publish':
+  2026-12-10T06:28:05Z  HEAD is now at fc33963 The check after signing works with the real skopeo, and a lab test runs the publishing scripts for real
+  2026-12-10T06:32:36Z  ghcr.io/mattgrass2001-bit/tgos:0.1.6 signed (sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e)
+  2026-12-10T06:33:29Z  ghcr.io/mattgrass2001-bit/tgos:0.1.6 is accepted by a PC with 0.1.6
+  2026-12-10T06:33:30Z  ghcr.io/mattgrass2001-bit/tgos:0.1.6 is refused with another key
+  2026-12-10T06:33:48Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.6 signed (sha256:c688e5b281e9a2061b1992f59b6fd6c2001cb604639d03184ae04c4e76a9a074)
+  2026-12-10T06:34:09Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.6 is accepted by a PC with 0.1.6
+  2026-12-10T06:34:10Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.6 is refused with another key
+
+## Run 48484399802: branch dev at commit 6a2dccd (https://github.com/mattgrass2001-bit/tgos/actions/runs/48484399802), conclusion: success
+## Developer builds: signed and published at once, BEFORE any test (repositories tgos-dev and tgos-nvidia-dev only).
+
+job 'build tgos':
+  2026-12-10T06:12:40Z  [lab 06:12:40] built localhost/tgos:0.1.7 id=e52fbd39cdac236d2809fbd8363e9d8ff61b4d5633ce3d2d575819945337f720 digest=sha256:778051fe0ad7363a85ba7016903c105f430fc43e9b5b0c6b9618c956b6812ba8 in 34s; evidence in /work/evidence
+
+job 'build tgos-nvidia':
+  2026-12-10T06:18:13Z  [lab 06:18:13] built localhost/tgos-nvidia:0.1.7 id=570433ffa290ad8c572c7dfbc78ffefad5c5663e556efa6f66f0051e392ddd86 digest=sha256:8056d24ba2eccb274ca7ab17de6398625b2ca0f6011ed777affc8ea44f5c225d in 81s; evidence in /work/evidence
+
+job 'publish the developer build':
+  2026-12-10T06:28:46Z  ghcr.io/mattgrass2001-bit/tgos-dev:latest and ghcr.io/mattgrass2001-bit/tgos-dev:g6a2dccd are sha256:810172c7a2a94247c105d97e9b43959bd5748779a510895dc1c9a63ce291088a, signed, and a PC with this source accepts them
+  2026-12-10T06:29:38Z  ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest and ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:g6a2dccd are sha256:b728ac7cf9d8ad5ae6d491d95d75c56c89ec40e9ccf75c7c306324a39b93dd36, signed, and a PC with this source accepts them
+
+## Before these: the trial build 48471839540 (commit 5e17e86, started 2026-12-10T04:25:29Z, success) uploaded nothing and gave the same two digests;
+## run 48478738243 (dev at 516ff97, started 2026-12-10T05:20:07Z) FAILED in the check after signing (skopeo cannot store signatures in an OCI folder);
+## run 48482233984 (v0.1.6 at 07ced61, started 2026-12-10T05:47:33Z) was cancelled before it signed anything. See evidence/M4/0.1.6/github-scripts.txt and DEVELOPMENT.md E-054.
+
+## Run 48566458043: manual run "give 0.1.6 to all PCs" on main at 51d45ad (https://github.com/mattgrass2001-bit/tgos/actions/runs/48566458043), conclusion: success
+## Started 2026-12-10T14:19:53Z, after the packages were made public. Script .github/scripts/stable.sh with stable-in-container.sh. A line "... nothing -> 0.1.6 is possible"
+## is printed only when, for that image, a PC WITHOUT a login could read :0.1.6, it is the digest of release/tested-images.json, and its signature is accepted with the
+## keys of 0.1.6 ("nothing": there was no 'stable' yet, so there was no older version whose PCs had to accept it). 'stable' is moved only after both images passed.
+
+job 'give 0.1.6 to all PCs':
+  2026-12-10T14:24:59Z  ghcr.io/mattgrass2001-bit/tgos: nothing -> 0.1.6 is possible
+  2026-12-10T14:25:17Z  ghcr.io/mattgrass2001-bit/tgos-nvidia: nothing -> 0.1.6 is possible
+  2026-12-10T14:25:25Z  ghcr.io/mattgrass2001-bit/tgos:stable is now 0.1.6
+  2026-12-10T14:25:33Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:stable is now 0.1.6
+## Read back without a login right after, by the first step of lab/github-update-test.sh (evidence/M5/0.1.6/github-update.txt): tgos:stable is
+## sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e and tgos-nvidia:stable is sha256:c688e5b281e9a2061b1992f59b6fd6c2001cb604639d03184ae04c4e76a9a074,
+## the digests that passed the release test.

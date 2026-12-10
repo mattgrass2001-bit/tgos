@@ -1,0 +1,28 @@
+# The first real USB stick with a TGOS installer (2026-12-09, development PC, Windows): written and read back with tools/write-usb.ps1.
+# PHYSICAL as far as the stick goes: the bytes on the stick are the installer ISO of TGOS 0.1.6. No PC has been started from it.
+# The log is the tool's own, unchanged except that the stick's serial number is cut to its last four characters. Times are local (CST).
+# The file written is a copy of the ISO of the 0.1.6 release run (SHA-256 below; the same file is now release/tgos-45.20261125-tgos.0.1.6-x86_64-installer.iso).
+
+[23:25:05] target: disk 2 'General USB Flash Disk' serial ...097F, 31054725120 bytes, sector 512
+[23:25:05] source: C:\tgos-lab\prerelease\tgos-0.1.6-pre-5e17e86-installer.iso, 6191775744 bytes
+[23:25:11] the ISO file has the expected SHA-256 50fd4453b49b577116db5f3612c9ce3222694be1d8744c7699a020445cccd1af
+[23:25:11] removing the old partitions of disk 2
+[23:25:17] written 0% (5 MiB, 4.0 MiB/s)
+[23:26:05] written 10% (593 MiB, 12.3 MiB/s)
+[23:26:46] written 20% (1,181 MiB, 13.1 MiB/s)
+[23:27:28] written 30% (1,773 MiB, 13.4 MiB/s)
+[23:28:18] written 40% (2,365 MiB, 13.1 MiB/s)
+[23:29:01] written 50% (2,953 MiB, 13.1 MiB/s)
+[23:29:43] written 60% (3,545 MiB, 13.3 MiB/s)
+[23:30:24] written 70% (4,137 MiB, 13.4 MiB/s)
+[23:31:06] written 80% (4,725 MiB, 13.5 MiB/s)
+[23:31:48] written 90% (5,317 MiB, 13.6 MiB/s)
+[23:32:31] written 100% (5,905 MiB, 13.6 MiB/s)
+[23:32:31] all 6,191,775,744 bytes written in 435 s, flushed
+[23:32:31] reading the drive back
+[23:33:33] read back 25%
+[23:34:37] read back 50%
+[23:35:39] read back 75%
+[23:36:42] read back 100%
+[23:36:42] the first 6191775744 bytes of the drive have SHA-256 50fd4453b49b577116db5f3612c9ce3222694be1d8744c7699a020445cccd1af, identical to the ISO
+[23:36:43] RESULT: PASS
