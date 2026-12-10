@@ -2,7 +2,11 @@
 # The real way of updates, after a version was published on GitHub (VIRTUAL lab, but GitHub's real registry and the real key): a system installed from the previous version's ISO
 # changes once to the published address, gets the new version from GitHub, and from then on accepts only images signed with one of TGOS's keys.
 #
-#   lab/github-update-test.sh OLD-UNATTENDED-ISO
+#   lab/github-update-test.sh OLD-UNATTENDED-ISO [--by-itself]
+#
+#   --by-itself   for an old version that already follows the published address (0.1.6 and later): there is no switch. The new version must come from the daily
+#                 update, uupd.service, which uupd.timer starts every day at 04:00; here it is started at once instead of at that time. (The image switches
+#                 the timer on, /etc/systemd/system/timers.target.wants/uupd.timer, and the installer ISO keeps it; only the lab's unattended ISO turns it off.)
 #
 # Uses the VM tgos-iso, which is deleted and installed again. Needs internet access and public packages on ghcr.io, and the lab verifier on port 8080
 # (started here from the code that step 1 of lab/release-all.sh froze, if none runs).
@@ -10,7 +14,9 @@
 # The helper runs as root (sudo ujust): over ssh, pkexec has no agent and no terminal to ask in. As root it asks nobody, and the rest of the recipe is the same.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need python3 curl skopeo
-OLD_ISO="${1:?usage: github-update-test.sh OLD-UNATTENDED-ISO}"
+OLD_ISO="${1:?usage: github-update-test.sh OLD-UNATTENDED-ISO [--by-itself]}"
+BY_ITSELF=0
+case "${2:-}" in --by-itself) BY_ITSELF=1 ;; "") ;; *) die "unknown option $2" ;; esac
 [[ -f "$OLD_ISO" ]] || die "no ISO $OLD_ISO"
 VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
 SRC=$(python3 -I -c 'import json, sys; s = json.load(open(sys.argv[1])); print(s["desktop"] + ":" + s["tag"])' "$REPO/data/update-source.json")
@@ -70,15 +76,27 @@ EV="$EV/github-update" "$REPO/lab/image-install-test.sh" "$OLD_ISO" >/dev/null 2
   || { "$REPO/lab/vm-stop.sh" "$VM" --force >/dev/null 2>&1; die "the installation of the old version failed (see $EV/github-update)"; }
 "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
 for p in $(pgrep -f "process=tgos-$VM"); do echo -900 >"/proc/$p/oom_score_adj"; done
-gssh 'sudo systemctl disable --now uupd.timer' >/dev/null 2>&1   # the unattended ISO of 0.1.5 leaves Bazzite's daily updater on (0.1.6's turns it off): it would hold uupd's lock when the last step starts the updater
+gssh 'sudo systemctl disable --now uupd.timer' >/dev/null 2>&1   # the unattended ISO of 0.1.5 leaves Bazzite's daily updater on (0.1.6's turns it off): it would hold uupd's lock when a later step starts the updater
 s=$(state); echo "$s"
 expect "$s" "running: [^ ]*tgos\.[0-9.]+ " "the previous version runs"
 
-step "once: bootc switch to the published address (the old version does not know TGOS's key yet: this download is protected by HTTPS only)"
-o=$(gssh "sudo bootc switch --enforce-container-sigpolicy $SRC 2>&1 | tail -4; echo rc=\${PIPESTATUS[0]}"); echo "$o"
-s=$(state); echo "$s"
-expect "$o" "^rc=0$" "the switch is accepted"
-expect "$s" "staged: [^ ]*tgos\.$VER\$" "version $VER waits for the next start"
+if (( BY_ITSELF )); then
+  expect "$s" "origin: $SRC containerPolicy" "the previous version already follows $SRC, and its updates must be signed"
+  expect "$s" "update rule: in force" "the previous version's rule for TGOS's namespace is in force"
+  step "the daily update: uupd.service, which uupd.timer starts every day at 04:00, started at once instead of at 04:00 (no switch, no helper)"
+  o=$(gssh 'sudo systemctl start uupd.service; echo "uupd.service: exit $?"
+    sudo journalctl -b -u uupd.service --no-pager -o cat | grep -E "\"module\":\"system\"|Updates (Completed|finished)|already in progress|[Hh]ardware" | cut -c1-600' 2>&1); echo "$o"
+  s=$(state); echo "$s"
+  expect "$o" "uupd.service: exit 0" "the daily update ends without an error"
+  expect "$o" "System module has completed" "the daily update's bootc upgrade loaded the new version under the rule"
+  expect "$s" "staged: [^ ]*tgos\.$VER\$" "version $VER waits for the next start"
+else
+  step "once: bootc switch to the published address (the old version does not know TGOS's key yet: this download is protected by HTTPS only)"
+  o=$(gssh "sudo bootc switch --enforce-container-sigpolicy $SRC 2>&1 | tail -4; echo rc=\${PIPESTATUS[0]}"); echo "$o"
+  s=$(state); echo "$s"
+  expect "$o" "^rc=0$" "the switch is accepted"
+  expect "$s" "staged: [^ ]*tgos\.$VER\$" "version $VER waits for the next start"
+fi
 step "restart into the new version"
 reboot_wait
 s=$(state); echo "$s"

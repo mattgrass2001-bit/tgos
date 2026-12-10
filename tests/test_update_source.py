@@ -816,7 +816,7 @@ def test_the_release_build_runs_the_helper_against_the_real_programs():
 def test_the_test_of_the_real_way_judges_what_it_sees():
     """LAB-PKEXEC: over ssh, pkexec has no agent and no terminal, so the helper runs as root; and every step is judged."""
     t = (REPO / "lab/github-update-test.sh").read_text()
-    assert "| ujust" not in t and t.count("| sudo ujust tgos-updates") == 5 and t.count("\nexpect ") >= 28
+    assert "| ujust" not in t and t.count("| sudo ujust tgos-updates") == 5 and len(re.findall(r"^\s*expect ", t, re.M)) >= 34
     assert t.rstrip().endswith('| tee -a "$EV/github-update.txt"') and "RESULT: FAIL" in t
     # third review: the whole answer of the helper is kept (LAB3-HOLD-TAIL), the state is judged before the order is restored (LAB3-HOLD-STATE-AFTER-ROLLBACK), a foreign key
     # must fail because of its signature (LAB3-FOREIGN-REASON), an early stop still ends in RESULT: FAIL and stops the VM (LAB3-GH-TEST-EARLY-STOP), 0.1.5 installs (LAB3-INSTALL79)
@@ -829,6 +829,10 @@ def test_the_test_of_the_real_way_judges_what_it_sees():
     assert "sudo systemctl disable --now uupd.timer" in t and 'expect "$o" "System module has completed"' in t and "No changes in: [^" in t
     assert "published=no" in t and 'die "GitHub does not serve the tested images at :stable' in t and 'die "version $VER from $SRC does not run' in t
     assert "echo helper=" in t and 'expect "$o" "^helper=0$"' in t
+    # a version that already follows the published address gets the next one with no switch: from the service that the daily timer starts
+    assert "--by-itself) BY_ITSELF=1" in t and "sudo systemctl start uupd.service" in t and 'expect "$o" "uupd.service: exit 0"' in t
+    by_itself = t[t.index("if (( BY_ITSELF )); then"):t.index("\nelse\n", t.index("if (( BY_ITSELF )); then"))]
+    assert "bootc switch" not in by_itself and "ujust" not in by_itself and 'staged: [^ ]*tgos\\.$VER\\$' in by_itself
     install = (REPO / "lab/image-install-test.sh").read_text()
     assert '|| echo "update rules: none in this version"' in install
 
