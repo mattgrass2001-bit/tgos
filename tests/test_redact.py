@@ -23,6 +23,20 @@ def test_names_from_the_option_and_from_the_names_file(tmp_path):
     assert f.read_text() == "C:\\Users\\user\\x /var/home/user/tgos on lab-pc\n"
 
 
+def test_file_and_folder_names_are_renamed_too(tmp_path):
+    """On 2026-12-10 nine evidence files still carried the old user name in their names: the contents pass never looked at names."""
+    d = tmp_path / "ev" / "run__mnt_c_Users_OldName_x"
+    d.mkdir(parents=True)
+    (d / "top__OldName__Lab-Box.txt").write_text("nothing to change", encoding="utf-8")
+    (tmp_path / "ev" / "plain.txt").write_text("plain", encoding="utf-8")
+    r = run(tmp_path / "ev", "lab-box", "--user", "oldname", "--names-file", tmp_path / "missing")
+    assert r.returncode == 0 and "2 file or folder names to rename" in r.stdout and d.exists()
+    r = run(tmp_path / "ev", "lab-box", "--user", "oldname", "--names-file", tmp_path / "missing", "--write")
+    assert "2 file or folder names renamed" in r.stdout
+    assert sorted(p.relative_to(tmp_path / "ev").as_posix() for p in (tmp_path / "ev").rglob("*")) == [
+        "plain.txt", "run__mnt_c_Users_user_x", "run__mnt_c_Users_user_x/top__user__lab-pc.txt"]
+
+
 def test_a_short_name_is_refused(tmp_path):
     names = tmp_path / "redact-names"
     names.write_text("ab\n", encoding="utf-8")

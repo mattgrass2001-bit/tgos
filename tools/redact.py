@@ -57,3 +57,24 @@ for d, sub, names in os.walk(a.root):
             p.write_bytes(new)
 print(f"{files} files read, {changed} with {hits} places {'changed' if a.write else 'to change'}: {where} ({len(users)} user name(s))",
       file=sys.stdout)
+# File and folder names too (the contents pass above never looked at them; on 2026-12-10 nine evidence files still carried the old
+# user name in their names). Deepest first, so a folder is renamed after what is in it.
+rx_names = [(re.compile(re.escape(u), re.I), "user") for u in users] + [(re.compile(re.escape(a.host), re.I), "lab-pc")]
+renamed = 0
+for d, sub, names in os.walk(a.root, topdown=False):
+    if any(part in SKIP for part in pathlib.Path(d).relative_to(a.root).parts):
+        continue
+    for n in names + [s for s in sub if s not in SKIP]:
+        new = n
+        for r, to in rx_names:
+            new = r.sub(to, new)
+        if new == n:
+            continue
+        src, dst = pathlib.Path(d, n), pathlib.Path(d, new)
+        if dst.exists():
+            print("NAME TAKEN, not renamed:", src.relative_to(a.root))
+            continue
+        renamed += 1
+        if a.write:
+            src.rename(dst)
+print(f"{renamed} file or folder names {'renamed' if a.write else 'to rename'}")
