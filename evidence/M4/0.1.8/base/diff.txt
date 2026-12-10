@@ -1,0 +1,424 @@
+TGOS 0.1.8 base move: the old bases (0.1.7) against the new ones (Bazzite 45.20261207), desktop and NVIDIA
+==========================================================================================================
+Plan step 3 "compare old and new base" (plan section 5). VIRTUAL lab (WSL2 distro tgos-lab), 2026-12-10, final run 18:50-18:52 UTC
+(kernel section again at 18:54 UTC, with six more functions asked for).
+
+Tools:   tools/compare/compare.sh runs everything; common.sh holds the settings. Helpers: bootchain.py, kcerts.py, kconfig.py, funcdiff.py,
+         k6_probe.py, rpmdiff.py, bazzite_sim.py; inside.sh runs inside a container of a base.
+Output:  logs/compare/SECTION.txt holds all that a section printed. "kernel.txt:842" means line 842 of logs/compare/kernel.txt.
+         Also in logs/compare: rpm-BASE.txt (package lists), modules-BASE.txt (signer of every module file), kernel-config.diff,
+         kernel-symbols.diff, kernel-functions.diff.
+Run as:  MSYS_NO_PATHCONV=1 wsl.exe -d tgos-lab -u root --exec bash -c 'cd /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare && bash compare.sh'
+         Sections: bootchain keys kernel kargs userspace bazzite buildtools. The whole run took 1 min 27 s.
+Access:  read only. "podman image mount" (a read-only view of an image) and "podman run --rm --pull=never --network=none". No network.
+         The project's Python ran as "python3 -B -I" (no bytecode written into the tree). Scratch: /srv/tgos-lab/base-compare-0.1.8.
+         After the run: "mounted afterwards: []" and the only container is tgos-registry (another agent's).
+Names:   <old-desktop>  ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d  (0.1.7, 45.20261125)
+         <new-desktop>  ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f  (45.20261207)
+         <old-nvidia>   ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+         <new-nvidia>   ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+         In the logs, <name> stands for the root of that image's mount (legend at the top of every log).
+         Where these images come from and who signed them: identity.txt (the step before this one).
+
+
+SUMMARY
+-------
+1. Boot chain: unchanged. shim, MokManager, fallback and GRUB are the same files in all four bases, and data/reference lists their
+   Authenticode digests. The build's reference check prints "missing: 0" for each base. No list needs a new digest.
+2. Keys: unchanged. The same Universal Blue certificate; the new kernel verifies with TGOS's pinned copy of it; all out-of-tree modules,
+   the five NVIDIA ones too, are signed with it. Only the kernel's own build key changed, as with every kernel build.
+3. Kernel 7.3.6-ogc4.1: 3 configuration options changed, none that TGOS reads. CONFIG_LSM is the same. No built-in command line.
+   Linux 7.4's AMD IOMMU change bf5bdfd1f8d4 is not in this kernel: the AMD IOMMU driver's machine code is the same as in 7.3.5-ogc3.1.
+4. NEW kernel parameters: both new bases ship /usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml with "quiet rhgb". TGOS's K-6 rules count
+   neither word. bazzite-hardware-setup is unchanged.
+5. NEW: "ujust check-anticheat --unset-kargs" removes lockdown=integrity, iommu.passthrough=0, intel_iommu=on and
+   sysctl.kernel.kexec_load_disabled=1 from the next boot. All four are TGOS protected parameters. No TGOS build check looks for this.
+6. User space: bootc, ostree, rpm-ostree, dracut, bootupd, buildah and skopeo are unchanged. systemd 262.1 -> 262.2, uupd 1.5.9 -> 1.5.10,
+   greenboot 0.16.4 -> 0.16.6, podman 6.2.0 -> 6.2.1, selinux-policy 45.24 -> 45.28, NVIDIA driver 620.73.04 -> 620.85.02.
+7. TGOS's own build steps pass on the new bases: update-source.py's edits work, rollback-check.py then finds nothing, gen-kargs.py makes
+   the same protected line, branding.py works, the runtime NEED list is complete.
+8. GitHub's digest: GitHub's tools image (the desktop base) now has podman 6.2.1, the version of the lab. The label io.buildah.version is
+   1.42.1 in all four bases, and TGOS images inherit it.
+
+
+1. THE BOOT CHAIN (logs/compare/bootchain.txt)
+----------------------------------------------
+Commands:
+  $ find usr/lib/efi usr/lib/bootupd usr/lib/ostree-boot boot -xdev "(" -type f -o -type l ")"     (in each mount; sha256, size, path)
+  $ diff -r --no-dereference <old>/usr/lib/efi <new>/usr/lib/efi
+  $ python3 -B -I tools/compare/bootchain.py NAME=ROOT ...    (Authenticode with tools/refvalues.py; looks up data/reference)
+  $ python3 -B -I tools/refvalues.py authenticode FILE... ; verify --root ROOT ; verify-grub --root ROOT
+  and the reference check of lab/image-build.sh lines 211-234, run on each base's usr/lib/efi.
+
+usr/lib/efi is the same tree in all four bases:
+  diff -r usr/lib/efi, old -> new desktop: "(exit status 0)"   (bootchain.txt:129-130)
+  diff -r usr/lib/efi, old -> new NVIDIA:  "(exit status 0)"   (bootchain.txt:146-147); desktop -> NVIDIA: exit status 0 (163-170)
+bootupd's record names the same versions; only its timestamp changed (bootchain.txt:110-126):
+  old: {"timestamp":"2026-11-25T02:10:04.527285991Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7",...}
+  new: {"timestamp":"2026-12-07T02:11:10.442881708Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7",...}
+One GRUB static config file changed, only by a newline at its end (bootchain.txt:131-145):
+  usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg: "< save_env boot_success / \ No newline at end of file / > save_env boot_success"
+
+The x86-64 boot applications (the same in all four bases; bootchain.txt:590-615, details of the new desktop at 273-369):
+  file (usr/lib/efi/...)                     file sha256 (16)   Authenticode SHA-256                                               data/reference
+  shim/16.1-7/EFI/fedora/shimx64.efi         351e131d3c4a6367   9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f   shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+    (also shim.efi and EFI/BOOT/BOOTX64.EFI, the same file)
+  shim/16.1-7/EFI/fedora/mmx64.efi           ed4442fa88cccba3   e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c   mokmanager record of that shim build
+  shim/16.1-7/EFI/BOOT/fbx64.efi (fallback)  73c123a0ae3b91d8   0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91   no TGOS list holds the fallback
+  grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi 49ae82fcf7137d84  f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be   grub-allowlist.json: Fedora 45 grub2-efi-x64 2.12-83.fc45
+Signers, as refvalues.py reads them (new desktop, bootchain.txt:273-369):
+  shim:       two signatures, chain_to=microsoft-uefi-ca-2011 and microsoft-uefi-ca-2023, verified=True, signed digest = the image's: True;
+              vendor_cert fedora-secure-boot-ca-20200709; pcr14_log "MokList, MokListX, MokSBState, MokListTrusted, MokPolicy" = the allowlist's.
+  MokManager: signer "CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer", chain_to=fedora-secure-boot-ca-20200709.
+  fallback:   the same Fedora signer, chain_to=fedora-secure-boot-ca-20200709.
+  GRUB:       Fedora signer, vendor_signed fedora-secure-boot-ca-20200709; core image objects {'elf': 116, 'memdisk': 1, 'prefix': 1}, refused objects: none.
+The project's own commands (bootchain.txt:616-680): "refvalues.py verify --root" -> "20 allowlisted shim builds / OK" and "verify-grub --root"
+  -> "2 allowlisted GRUB builds / OK", for each of the four bases.
+The build's reference check (bootchain.txt:682-698), for each base:
+  OK      f29ae657...  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+  OK      9d5c8223...  usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+  missing: 0
+The kernel as shim measures it (refvalues.py authenticode vmlinuz; bootchain.txt:700-712). No TGOS list holds it (threat model R10):
+  7.3.5-ogc3.1: ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330 (file sha256 4da7444c...)
+  7.3.6-ogc4.1: b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2 (file sha256 bdf8e89d...)
+Meaning: data/reference needs no new shim, MokManager or GRUB digest. Optional (plan step 5): a provenance record for the image
+45.20261207, like the "Universal Blue Bazzite 45.20261125" entry. The ia32 files (shimia32, mmia32, fbia32, grubia32) are also
+unchanged (bootchain.txt:564-589); TGOS does not use them.
+
+
+2. KEYS (logs/compare/keys.txt)
+-------------------------------
+Commands:
+  $ openssl x509 -inform DER -in <base>/etc/pki/akmods/certs/akmods-ublue.der -noout -subject -issuer -serial -dates -fingerprint -sha256
+  $ cmp ub-pinned.der <base>/etc/pki/akmods/certs/akmods-ublue.der    (ub-pinned.der = data/wellknown-keys/universal-blue-ksign-20240711.pem as DER)
+  $ sbverify --list VMLINUZ ; sbverify --cert data/wellknown-keys/{universal-blue-ksign-20240711,fedora-secure-boot-ca-20200709,microsoft-uefi-ca-2011}.pem VMLINUZ
+  $ python3 -B -I tools/compare/kcerts.py VMLINUX SYSTEM_MAP    (certificates built into the kernel)
+  $ modinfo -F signer FILE ; modinfo -F sig_key FILE             (every module file of each base)
+The Universal Blue certificate is the same file in all four bases and equals TGOS's pinned copy (keys.txt:8-63):
+  "4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 1466 etc/pki/akmods/certs/akmods-ublue.der" (and the copy under usr/share/ublue-os/etc)
+  subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel; serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7; notAfter=Jun 17 03:07:09 2124 GMT
+  cmp with TGOS's pinned copy: "(exit status 0)", four times.
+  data/wellknown-keys (WellKnownKeys.load().match): "spki d4a2d02f... -> universal-blue-ksign-20240711 roles mok,kernel-signer,module-signer
+  epic_listed True", four times (keys.txt:454-462).
+The kernel is signed by Universal Blue, as before (keys.txt:64-137):
+  new: "--- <new-desktop> kernel 7.3.6-ogc4.1.fc45.x86_64, vmlinuz sha256 bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562"
+       sbverify --list: one signature, "/O=Universal Blue/OU=kernel signing/CN=ublue kernel/..."
+       sbverify --cert universal-blue-ksign-20240711.pem: "Signature verification OK"; fedora-secure-boot-ca and microsoft-uefi-ca-2011: "failed".
+  The NVIDIA base has the same vmlinuz (cmp exit status 0, kernel.txt:58-70).
+Built into the kernel: only the kernel's own build key, a new one per build (keys.txt:138-262):
+  old: "CN=Build time autogenerated kernel key ... serial 55A1298BE75CAAB175828834DD265A2FE567B60D valid 2026-11-25 .. 2126-11-01 key MLDSA87PublicKey"
+  new: "CN=Build time autogenerated kernel key ... serial 7C00F4A4C30A72661CD7B8648061F30F0F9EDCF2 valid 2026-12-04 .. 2126-11-10 key MLDSA87PublicKey"
+  "1 distinct certificate(s); 0 outside system_certificate_list" in each kernel. data/wellknown-keys lists neither build key (it never did).
+  The Universal Blue key is not built into either kernel; as before it comes in as a MOK (data/wellknown-keys/index.json, its notes:
+  "Universal Blue keys are MOKs over Fedora's shim").
+Module signers over every module file (keys.txt:264-429; lists in logs/compare/modules-BASE.txt):
+  <old-desktop>: 5134 files: 5101 "Build time autogenerated kernel key|55A1298B...", 33 "ublue kernel|7DF87AF5..."
+  <new-desktop>: 5135 files: 5101 "Build time autogenerated kernel key|7C00F4A4...", 34 "ublue kernel|7DF87AF5..."
+  <old-nvidia>:  5139 files: 5101 build key, 38 ublue kernel.     <new-nvidia>: 5140 files: 5101 build key, 39 ublue kernel.
+  The one new module file: "only new: extra/logitech-trueforce/hid-logitech-dd" (both variants), signed by "ublue kernel".
+  No module has another signer, and none is unsigned. Checked on the census files:
+  $ grep -cE '^(extra|updates)/' modules-B.txt ; ... | grep -vc '|ublue kernel|' ; grep '|ublue kernel|' ... | grep -vcE '^(extra|updates)/' ; grep -c '^[^|]*||'
+  "new-desktop: extra/ or updates/ files: 34; of them not ublue: 0; ublue outside extra/updates: 0; empty signer: 0"
+  (old-desktop 33/0/0/0, old-nvidia 38/0/0/0, new-nvidia 39/0/0/0). So every out-of-tree module is signed by Universal Blue and every
+  in-tree module by the build key.
+The NVIDIA modules (keys.txt:430-453): the same five names (nvidia, nvidia-drm, nvidia-modeset, nvidia-peermem, nvidia-uvm),
+  version 620.73.04 -> 620.85.02, "signer ublue kernel | sig_key 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7 | sig_hashalgo sha256".
+  lab/release_judge.py wants exactly these five names with signer "ublue kernel" (NVIDIA_MODULES, release_judge.py:183).
+Meaning: no new key. Users keep their enrolled MOK. Optional (plan step 5): an observation of the new image in data/wellknown-keys/index.json
+(vmlinuz sha256 bdf8e89d..., signers 5101 build key 7C00F4A4... / 34 ublue kernel).
+
+
+3. THE KERNEL (logs/compare/kernel.txt, kernel-config.diff, kernel-symbols.diff, kernel-functions.diff)
+------------------------------------------------------------------------------------------------------
+Version: 7.3.5-ogc3.1.fc45.x86_64 -> 7.3.6-ogc4.1.fc45.x86_64 (kernel.txt:8-57):
+  "banner: Linux version 7.3.6-ogc4.1.fc45.x86_64 (root@dfea0beaca9d) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726)"
+  Package: "kernel-core-7.3.6-ogc4.1.fc45.src.rpm 22d7bb342ccc Fri Dec  4 18:25:04 2026 ... The Linux Community and OGC maintainer(s)
+  https://opengamingcollective.org" (kernel.txt:1003). Its changelog has no patch list: "* Sun Feb 08 2026 ... fooling around with Nobara
+  spec file" (kernel.txt:981-1004).
+  The NVIDIA base has the same kernel: vmlinuz, System.map and config "cmp ... (exit status 0)" (kernel.txt:58-70).
+Configuration: 10372 -> 10373 options, 3 changed (kernel.txt:72-80; the plain diff is kernel-config.diff):
+  $ python3 -B -I tools/compare/kconfig.py OLD_CONFIG NEW_CONFIG
+  CONFIG_BUILD_SALT: "7.3.5-ogc3.1.fc45.x86_64" -> "7.3.6-ogc4.1.fc45.x86_64"
+  CONFIG_DRM_AMD_DC_DCE: absent -> y
+  CONFIG_RUSTC_LLVM_VERSION: 230105 -> 230106
+The options that matter for TGOS, all unchanged (kconfig.py prints 373 of them, kernel.txt:82-455; no line carries the "<<" mark):
+  CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe"; SECURITY_LOCKDOWN_LSM=y, SECURITY_LOCKDOWN_LSM_EARLY=y, LOCK_DOWN_KERNEL_FORCE_NONE=y;
+  MODULE_SIG=y, MODULE_SIG_FORCE=n, MODULE_SIG_ALL=y, MODULE_SIG_SHA512=y, MODULE_SIG_KEY_TYPE_MLDSA_87=y; IMA=y, IMA_APPRAISE=y,
+  IMA_ARCH_POLICY=y, IMA_DEFAULT_HASH="sha256", IMA_INIT_LATE_SYNC=n; EVM=y; SECURITY_IPE=y; BPF_LSM=y, BPF_UNPRIV_DEFAULT_OFF=y;
+  KEXEC=y, KEXEC_FILE=y, KEXEC_SIG=y, KEXEC_SIG_FORCE=n, CRASH_DUMP=y; INTEL_IOMMU=y, INTEL_IOMMU_DEFAULT_ON=n, AMD_IOMMU=y,
+  IOMMU_DEFAULT_DMA_LAZY=y, IOMMU_DEFAULT_PASSTHROUGH=n; CMDLINE_BOOL=n; BOOT_CONFIG=y, BOOT_CONFIG_EMBED=n, BOOT_CONFIG_FORCE=n;
+  RANDOMIZE_BASE=y, RANDOMIZE_MEMORY=y; STRICT_KERNEL_RWX=y, STRICT_MODULE_RWX=y, STRICT_DEVMEM=y, IO_STRICT_DEVMEM=y; DEVMEM=y;
+  INIT_ON_ALLOC_DEFAULT_ON=y, INIT_ON_FREE_DEFAULT_ON=n; DEBUG_FS=y, DEBUG_FS_ALLOW_ALL=y; TCG_TPM=y, TCG_TIS=y, TCG_CRB=y; EFI=y,
+  EFI_STUB=y; KGDB=y; KALLSYMS=y; SYSTEM_TRUSTED_KEYS=""; INTEGRITY_PLATFORM_KEYRING=y, INTEGRITY_MACHINE_KEYRING=y, LOAD_UEFI_KEYS=y.
+  So: no built-in command line, and no forced or embedded bootconfig.
+The protected line that the TGOS build would make from this kernel is the same (kargs.txt:1563-1601):
+  $ python3 -B -I image/build/gen-kargs.py --conf data/protected-kargs.conf --modules <base>/usr/lib/modules --out <lab folder> --report <lab folder>
+  "# Kernel 7.3.6-ogc4.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe"
+  The generated file differs from the old one only in this comment line (diff "4c4").
+
+Linux 7.4's AMD IOMMU change bf5bdfd1f8d4 ("Force identity mode for selected GPUs only"): NOT in 7.3.6-ogc4.1. High confidence.
+  (src/tgos/policy/checks.py says it adds quirks_force_identity_mapping(), tests vendor 0x1002 and display class 0x0300/0x0380, and acts in
+  amd_iommu_def_domain_type().) The checks, on the decompressed vmlinux and System.map of each base:
+  a. Symbols (kernel.txt:840-890): "quirks_force_identity_mapping System.map: 0" in all four; no symbol with "identity" in its name is new.
+  b. The function that decides (method of evidence/fixes/round4/skeptic/diff-verdict/sk_r08_*.sh): amd_iommu_def_domain_type has
+     28 instructions in both kernels and "immediates 0x1002 (ATI) / 0x300 / 0x380 / 0x30000 / 0x38000 (display class): 0".
+     Its normalized machine code, old -> new: "identical (28 instructions)"; iommu_init_device: "identical (181 instructions)" (kernel.txt:919-930).
+  c. Every function of both kernels (kernel.txt:1005-1323):
+     $ python3 -B -I tools/compare/funcdiff.py OLD_VMLINUX OLD_MAP NEW_VMLINUX NEW_MAP logs/compare/kernel-functions.diff FUNCTION...
+     "AMD IOMMU driver functions by name prefix (amd_iommu*, amd_ir_*, iommu_v1_*, iommu_v2_*, ivrs*, amd_iommufd*) in both: 103; same 103,
+     only offsets 0, shape changed 0". Also the same machine code: iommu_get_default_domain_type, iommu_setup_default_domain,
+     iommu_set_def_domain_type, device_def_domain_type, intel_iommu_probe_device (kernel.txt:1055-1322).
+  d. The AMD-Vi strings of the kernel: "old: 261 strings, new: 261 strings", no diff line (kernel.txt:931-932).
+  What is left open: a backport could hide in code that these names do not cover. It would then have to give identity domains without
+  touching the functions that choose the default domain, which are all unchanged. IO-1's version gate (>= 7.4) stays right for this kernel.
+
+What did change in the kernel's code (funcdiff.py, kernel.txt:1011-1054; every name in kernel-functions.diff):
+  "functions: old 92471, new 92518, in both 92403: same machine code 87798, only offsets changed 3316, shape changed 1289; only old 68,
+  only new 115". ("shape" = the instructions without addresses and memory offsets; "only offsets" = for example a struct that grew.)
+  The same machine code: security_locked_down, lockdown_is_locked_down, lockdown_lsm_init, module_sig_check, mod_verify_sig,
+  verify_pkcs7_signature, x509_cert_parse, load_uefi_certs, load_moklist_certs, kexec_load_permitted, __do_sys_kexec_file_load,
+  kexec_core_sysctl_init, init_kexec_sysctl, ima_init, ima_add_boot_aggregate, ima_calc_boot_aggregate, bpf_lsm_init, parse_args,
+  next_arg, intel_iommu_init, iommu_set_def_domain_type, iommu_dma_setup, proc_dointvec_minmax_sysadmin, yama_ptrace_access_check
+  (kernel.txt:1055-1322).
+  Changed, among the names that concern TGOS (34 "shape changed", kernel.txt:1012-1046), for example:
+    pkcs7_parse_message (163 -> 173 instructions), x509_get_sig_params (96 -> 101; a new call, then "test %rax,%rax / je"),
+    ima_restore_measurement_list (211 -> 213; a new "cmp %r14,%rax / jb"), ipe_audit_enforce (44 -> 29), efi_call_rts (254 -> 210; new
+    symbol efi_rts_abandoned), intel_iommu_domain_alloc_second_stage (183 -> 183, other shift counts), identity_domain_attach_dev
+    (78 -> 80), selinux_set_mnt_opts, selinux_netlbl_socket_connect_locked, selinux_inode_post_setxattr.cold, efivarfs_check_missing,
+    efivarfs_variable_is_present.
+  Only old: hv_setup_kexec_handler, hv_remove_kexec_handler (Hyper-V). Only new: kexec_is_in_progress (kernel.txt:1047-1054).
+  The kexec_core initcalls keep their names: "__initcall__kmod_kexec_core__665_1112_kexec_core_sysctl_init7" (was ..._664_1105_...) and
+  "..._667_1384_init_kexec_sysctl4" (kernel.txt:934-980; all symbol names in kernel-symbols.diff: 1801 gone, 1881 new).
+Meaning: no change in the kernel's configuration or in the code that TGOS's tables describe (lockdown, module signatures, kexec, the
+command-line parser, the IOMMU default domain). The plan's steps 6 to 9 (new fixtures, initcall table, parameter sweep) are still needed,
+because 1289 functions changed and K-6 is a reject list; this comparison found nothing that they must fix.
+
+
+4. KERNEL PARAMETERS (logs/compare/kargs.txt)
+---------------------------------------------
+/usr/lib/bootc/kargs.d (kargs.txt:8-56):
+  $ ls -la <base>/usr/lib/bootc/kargs.d ; cat <base>/usr/lib/bootc/kargs.d/*
+  old desktop, old NVIDIA: empty ("total 8", only . and ..).
+  new desktop, new NVIDIA: "10-bazzite-plymouth.toml", 174 bytes:
+    | # Suppress console output and enable Plymouth
+    | # This might be able to be upstreamed into Fedora https://forge.fedoraproject.org/atomic-desktops/config
+    | kargs = ["quiet rhgb"]
+  "Only in <new-desktop>/usr/lib/bootc/kargs.d: 10-bazzite-plymouth.toml"; the same for NVIDIA; new desktop -> new NVIDIA: same.
+  The file has no match-architectures.
+Who reads it:
+  image/installer/protected-kargs.ks line 16 reads every kargs.d file ("for f in sorted(glob.glob("/usr/lib/bootc/kargs.d/*.toml")):")
+  and applies the words that the boot entry lacks. Its comment (lines 5-6): "only `bootc install`, `bootc switch` and `bootc upgrade`" read
+  kargs.d, "and bootc later applies only kargs.d *changes* between images". So installs of 0.1.8 and updates from 0.1.7 can be expected to
+  put "quiet rhgb" on the default (protected) entry. That is to be seen in the release run; nothing here booted.
+  src/tgos/bootentries.py takes the protected set only from 10-tgos-protected.toml (line 80: KARGS_FILE_NAME = "10-tgos-protected.toml";
+  protected_set_for_root), so the General entries keep "quiet rhgb"; tests/test_bootentries.py:270 already expects a General entry
+  "root=UUID=1 ro rhgb quiet tgos.mode=general" (grep -n).
+What TGOS's rules say (kargs.txt:1515-1562):
+  $ python3 -B -I tools/compare/k6_probe.py    (the measured line of tests/vectors/tgos-dev-protected, plus or minus words; cmdline.py k6_findings)
+  "B  + 'quiet rhgb' ...: K-6 counted findings: 0 / K-6 advisory findings: 0", IOMMU and lockdown values as on the unchanged line A.
+  src/tgos/policy/cmdline.py:750 already reviews "quiet": "fewer messages"; tests/test_verdict_r4.py:198 lists "quiet", "rhgb" among the
+  words of honest lines (grep -n rhgb).
+bazzite-hardware-setup, the first-start script that adds per-PC parameters (kargs.txt:286-415):
+  the same file in all four bases: "c39d5eb3a0507cd55fb6ce5d39fd807bfe5a1e2650ee03f89c39d13eaf46b6cf usr/libexec/bazzite-hardware-setup";
+  unit "ee52f89348cf6923..."; old -> new "same". Its words are unchanged, so image/installer/protected-kargs.ks
+  BAZZITE_FIRST_START = ["bluetooth.disable_ertm=1"] (line 40) still matches.
+Other places (kargs.txt:58-285): usr/lib/kernel/cmdline, etc/kernel/cmdline, etc/default/grub, etc/ostree/prepare-root.conf: "in neither".
+  usr/lib/ostree/prepare-root.conf, dracut.conf.d, modprobe.d (usr/lib), modules-load.d: "same".
+  Changed: etc/modprobe.d gained hid-logitech-dd.conf (the new module); usr/lib/kernel/install.d/90-loaderentry.install and
+  90-uki-copy.install (systemd 262.2: devicetree and tries files read more carefully); bootupd's 08_greenboot.cfg (a newline, see 1).
+Every text file that changes kernel parameters (grep -rlIE 'rpm-ostree kargs|bootc kargs|kargs --|--append-if-missing|grubby';
+  kargs.txt:417-1484): desktop 7 files, NVIDIA 8, the same names old and new. Changed among them:
+  80-bazzite.just (a connection check before the support upload), 82-bazzite-apps.just ("sudo -A rm" -> "sudo rm"),
+  96-bazzite-anticheat.just (below), and on NVIDIA /usr/bin/nvidia-boot-update (below).
+NEW: "ujust check-anticheat" can change kernel parameters (kargs.txt:494-860):
+  "check-anticheat ACTION="":" with "#!/usr/bin/pkexec /usr/bin/bash" (kargs.txt:504-505).
+  "EAC_KARGS=(lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1)" (kargs.txt:550).
+  "--unset-kargs": for each EAC_KARGS word on the next boot, "KARGS_FIX+=("--delete-if-present=${arg}")"; intel_iommu=on stays when VFIO is
+  set up (kargs.txt:608-617). After the prompt "Remove EAC's kernel arguments? ... [y/N]" it runs 'rpm-ostree kargs "${KARGS_FIX[@]}"'
+  (kargs.txt:666-680).
+  "--set-kargs": deletes CONFLICTING_KARGS (iommu=pt iommu.passthrough=1 amd_iommu=pt lockdown=confidentiality), appends missing EAC_KARGS,
+  and replaces lsm= only when the running LSM list lacks bpf and the next boot has an lsm= word without bpf (kargs.txt:551, 619-637).
+  All four EAC_KARGS words are on TGOS's protected line (gen-kargs output, kargs.txt:1579-1601).
+  k6_probe.py, line without these four words (kargs.txt:1555-1561): "K-6 counted findings: 0", "IOMMU: passthrough_disabled=False",
+  "lockdown values on the line: []", "kexec_load_disabled sysctl words: []". K-6 rejects weakening words; it does not count missing
+  ones. Its notes in cmdline.py leave the lockdown level to K-3 ("K-3 judges the effective level") and kexec to K-4 ("K-4 judges kexec").
+  The Bazzite Portal's new action runs the check only: "script: 'ujust check-anticheat; status=$?; ...'" (bazzite.txt:971-974).
+  image/build/rollback-check.py looks only for rpm-ostree rollback/rebase/deploy, bootc rollback/switch and ostree admin deploy/set-default
+  (COMMAND, rollback-check.py:19), so it does not stop the build for this.
+NVIDIA: /usr/bin/nvidia-boot-update changed its words (kargs.txt:862-1077):
+  old: CMDLINE_ARGS_NVIDIA="rd.driver.blacklist=nouveau rd.driver.blacklist=nova-core"
+       CMDLINE_ARGS_ALWAYS_REMOVE="nomodeset gfxpayload=vga=normal nouveau.modeset=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 modprobe.blacklist=nouveau initcall_blacklist=simpledrm_platform_driver_init"
+  new: CMDLINE_ARGS_NVIDIA="rd.driver.blacklist=nouveau,nova-core"
+       CMDLINE_ARGS_ALWAYS_REMOVE="nomodeset nouveau.modeset=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 modprobe.blacklist=nouveau"
+  Only rpm scriptlets run it: "nvidia-kmod-common: /usr/bin/nvidia-boot-update post" and "... preun" (kargs.txt:1485-1514); no unit or
+  other script names it. The bases have no etc/default/grub and no etc/kernel/cmdline (see above), the places it edits besides BLS entries.
+  k6_probe.py: both forms give "K-6 counted findings: 0" (variants C and D, kargs.txt:1534-1547); with "quiet rhgb" as well (E): 0.
+
+
+5. USER SPACE (logs/compare/userspace.txt, rpm-BASE.txt)
+--------------------------------------------------------
+Commands (inside a container of each base):
+  $ podman run --rm --pull=never --network=none -v tools/compare/inside.sh:/compare/inside.sh:ro --entrypoint /bin/bash BASE /compare/inside.sh versions|rpmqa
+  $ python3 -B -I tools/compare/rpmdiff.py rpm-OLD.txt rpm-NEW.txt
+Versions (rpm -q and the programs' own --version; userspace.txt:18-451):
+  package            old (both variants)        new (both variants)
+  bootc              1.17.1-1.fc45              1.17.1-1.fc45
+  bootupd            0.3.2-1.fc45               0.3.2-1.fc45
+  ostree             2026.4-1.fc45              2026.4-1.fc45
+  rpm-ostree         2026.3-2.fc45              2026.3-2.fc45
+  systemd            262.1-1.fc45               262.2-1.fc45
+  dracut             111-5.fc45                 111-5.fc45
+  uupd               1.5.9-1.fc45               1.5.10-1.fc45
+  greenboot          0.16.4-0.fc45              0.16.6-0.fc45
+  podman             6.2.0-1.fc45               6.2.1-1.fc45
+  buildah            1.46.1-1.fc45              1.46.1-1.fc45
+  skopeo             1.25.1-2.fc45              1.25.1-2.fc45
+  containers-common  0.70.0-1.fc45              0.70.0-1.fc45
+  shim-x64 16.1-7, grub2-efi-x64 2.12-83.fc45, mokutil 0.7.2-7, tpm2-tools 5.8-1, python3 3.15.2-1, python3-cryptography 50.0.0-1,
+  openssl 4.0.3-1, kmod 34.2-6, just 1.59.0: unchanged. selinux-policy-targeted 45.24-1 -> 45.28-1.
+Package lists (userspace.txt:452-1441): rpm lines 2645 -> 2647 (desktop), 2678 -> 2680 (NVIDIA).
+  desktop: "packages: old 2636, new 2638; added 5, removed 3, changed 327, same 2306"   (keys are name.arch)
+  NVIDIA:  "packages: old 2668, new 2670; added 5, removed 3, changed 344, same 2321"
+  added (desktop): kmod-logitech-trueforce, logitech-trueforce 0.43.4, alsa-plugins-a52, systemd-import-keys (now x86_64), vim-common (now noarch);
+  removed: ncurses-term, systemd-import-keys.noarch, vim-common.x86_64.
+  Security-relevant changes (rpmdiff.py SECURITY list; userspace.txt:457-556): kernel 7.3.5-ogc3.1 -> 7.3.6-ogc4.1 (kernel-tools
+  7.3.4-300 -> 7.3.8-300, Fedora's), systemd 262.1 -> 262.2 (all subpackages), selinux-policy 45.24 -> 45.28, audit 4.2.1 -> 4.2.2,
+  cryptsetup 2.8.8 -> 2.8.9, gnutls 3.8.13 -> 3.8.14, nss 3.133.0 -> 3.134.0, krb5 1.22.2 -> 1.22.3, curl/libcurl 8.21.0-9 -> -10/-12,
+  gpgme 2.0.1 -> 2.3.1, rpm-sequoia 1.10.3-1 -> -2, dnf5 5.4.8.0 -> 5.4.9.0, flatpak 1.18.4 -> 1.18.6, ima-evm-utils-libs 1.6.2 -> 1.7,
+  tpm2-tss 4.2.2 -> 4.2.3, sbsigntools 0.9.5-16 -> -17, podman 6.2.0 -> 6.2.1, uupd 1.5.9 -> 1.5.10, greenboot 0.16.4 -> 0.16.6,
+  bazzite-updater 1.2.1 -> 1.3.0, linux-firmware and its parts 20261019 -> 20261124 (amd-ucode-firmware included), kmod-* (hid-fanatecff,
+  hid-hori, hid-tmff2, openrazer, sc0710, wl). NVIDIA also: kmod-nvidia 620.73.04-1 -> 620.85.02-2, nvidia-* 620.73.04 -> 620.85.02.
+Meaning: the programs that install, update and roll back TGOS (bootc, ostree, rpm-ostree, bootupd) are the same builds. systemd moved by a
+patch release: the plan's user-space key check (step 8) should still run for it; dracut did not move.
+
+
+6. BAZZITE'S PARTS THAT TGOS REPLACES, REWRITES OR CHECKS (logs/compare/bazzite.txt)
+-------------------------------------------------------------------------------------
+Commands: diff -ru --no-dereference of each path, old -> new (bazzite.txt:8-2293); units and timers (2294-2343); uupd and the updater
+  (2344-2944); branding.py and the NEED list (2945-2959); update-source.py and rollback-check.py in a container of each base (2960-3108):
+  $ podman run --rm --pull=never --network=none -v REPO:/repo:ro --entrypoint python3 BASE -B -I /repo/evidence/M4/0.1.8/base/tools/compare/bazzite_sim.py /var/tmp/tgos-sim NAME=/
+The same files, old -> new (both variants): etc/bazzite-updater (config.ini included), usr/bin/bazzite-rollback-helper, usr/bin/brh,
+  usr/bin/bruh, usr/share/ublue-os/motd (templates and tips), usr/share/ublue-os/update-services, etc/containers (policy.json, registries.d),
+  etc/pki/containers, usr/share/containers, the units uupd.service, uupd.timer, bootc-fetch-apply-updates.service/.timer,
+  rpm-ostreed.service, rpm-ostreed-automatic.service/.timer, ostree-finalize-staged.service, bootc-finalize-staged.service,
+  bootloader-update.service, etc/rpm-ostreed.conf, usr/lib/greenboot, etc/greenboot, usr/share/applications/...yafti_gtk.desktop
+  (bazzite.txt:960-1138; NVIDIA 2090-2268).
+The ujust recipes that rollback-check.py allows by name (KNOWN) are unchanged (bazzite.txt:2967-2968, the same in all four bases):
+  "40-nvidia.just: file sha256 415ccdabdad24a9c; recipe toggle-nvk: body sha256 7a065db428bbbd9f, 20 lines"
+  "92-bazzite-verify.just: file sha256 b78338b2865cc235; recipe verify-image: body sha256 8dbf644596125d8b, 43 lines"
+  60-custom.just, the file TGOS installs, is in no base ("file absent here").
+Changed just files (bazzite.txt:10-947): 80-bazzite.just, 82-bazzite-apps.just, 82-bazzite-waydroid.just (NVIDIA Waydroid setup),
+  83-bazzite-audio.just (new recipe setup-ac3-surround), 91-bazzite-decky.just, 96-bazzite-anticheat.just (section 4);
+  95-bazzite-deck-session.just is gone and the justfile no longer imports it (948-959). 95-bazzite-nvidia.just is only in the NVIDIA bases
+  (bazzite.txt:2272), and the old -> new NVIDIA diff does not name it.
+The Bazzite Portal (usr/share/yafti/yafti.yml, bazzite.txt:961-996): two new actions, "check-anticheat" ('ujust check-anticheat; ...')
+  and "ac3-surround"; a new folder usr/share/yafti/locale. The rollback, rebase and verify-image actions are unchanged.
+Units behind TGOS's drop-ins (bazzite.txt:2294-2343): uupd.service, uupd-manual.service, rpm-ostreed.service and
+  bootc-fetch-apply-updates.service are present in all four bases; no base has drop-in folders for them. Timers switched on, old and new:
+  "rpm-ostree-countme.timer uupd.timer". uupd.service is the same file ("sha256 d54182f8eb699709", ExecStart=/usr/bin/uupd --log-level=debug --json).
+  uupd-manual.service changed (bazzite.txt:1088-1109): StartLimitBurst=3/StartLimitIntervalSec=600 -> StartLimitIntervalSec=0,
+  Restart=on-failure/RestartSec=60s -> Restart=no. ExecStart is unchanged.
+uupd 1.5.9 -> 1.5.10 (bazzite.txt:2344-2832):
+  etc/uupd is gone ("ONLY IN <old-desktop> (gone in <new-desktop>)", bazzite.txt:1085). usr/lib/uupd/config.json is now the small file
+  that etc/uupd/config.json was ({"modules": {"distrobox": {"disable": true}}}, sha256 c5c384f4159393c1), and the package's full default
+  lies next to it as config.json.rpmnew.
+  "uupd config-dump" gives the same effective configuration, plus two new keys in "system": "notify-staged": false and
+  "notify-staged-interval-hours": 6. The system module stays on ("disable": false, "bootc-binary": "/usr/bin/bootc").
+  The flags are the same (uupd --help). In the binary the same 3 pieces match the rollback/rebase/bootc pattern (bazzite.txt:2837-2841).
+Bazzite's updater 1.2.1 -> 1.3.0 (bazzite.txt:2842-2944): config.ini is unchanged; both versions contain the rebase page
+  ("bootc switch --enforce-container-sigpolicy %1") and "Rollback Last Update". New: a page for layered packages with
+  "Remove all layered packages", "Remove selected packages", "rpmOstreeReset", "rpm-ostree failed to start or was not found.".
+  These remove layered packages; they do not move the PC to another image.
+policy.json and registries.d: the same files (bazzite.txt:1004, 2134; identity.txt section 7 compared their sha256 too).
+TGOS's build steps on the new bases (bazzite_sim.py with the base's own python3, Python 3.15.2):
+  update-source.py (new desktop: bazzite.txt:3015-3021; the same lines for the other three bases):
+    "without_rebase(config.ini): ok, 2 line(s) changed: 'systemRollbackCommand=bazzite-rollback-helper rollback -y' -> 'systemRollbackCommand='; 'enabled=true' -> 'enabled=false'"
+    "with_rules(policy.json): ok, rules for 5 docker scopes before, 6 after; default [{'type': 'reject'}]"
+    "tgos_tips: 4 line(s) replaced or removed"; "tgos_motd: 2 image line(s) of ['template.md', 'template.sv.md'] changed"
+  rollback-check.py: "on the bare base: 9 finding(s)" (Bazzite's own helper, greeting and tips, the same 9 as in the old bases) and
+    "on the copy with TGOS's files and update-source.py's changes (what the build checks): 0 finding(s)" for all four bases
+    (bazzite.txt:2996, 3033, 3070, 3107).
+  branding.py on a copy of os-release: "exit status 0" for all four; new: VERSION="45.x-tgos.0.1.8 (Bazzite 45.20261207, Kinoite)"
+    (bazzite.txt:2945-2953). os-release itself changed only in its version fields (bazzite.txt:1007-1029).
+  build.sh NEED list: every package present; new: systemd=0:262.2-1.fc45, the others as before (bazzite.txt:2954-2959).
+Other: usr/lib/systemd/system-preset/85-display-manager.preset adds "enable mddm.service" (bazzite.txt:1119-1130).
+Meaning: the build's checks will pass on the new bases. tests/test_update_source.py keeps copies of Bazzite 45.20261125's policy.json,
+  updater config and Portal actions: all are the same files now, except that yafti.yml has the two new actions above.
+
+
+7. BUILD TOOLS AND GITHUB'S DIGEST (logs/compare/buildtools.txt)
+-----------------------------------------------------------------
+Labels (podman image inspect; buildtools.txt:8-128): 17 in each base. Old -> new only org.opencontainers.image.created, .revision,
+  .version, ostree.linux and rpmostree.inputhash differ. "io.buildah.version=1.42.1" in all four.
+  image/Containerfile does not set again: "io.buildah.version org.opencontainers.image.licenses ostree.linux" (buildtools.txt:123-127).
+  The TGOS images that the lab built carry the base's value: "localhost/tgos:0.1.7: io.buildah.version 1.42.1",
+  "localhost/tgos-nvidia:0.1.7: ... 1.42.1", "localhost/tgos:0.1.6: ... 1.42.1" (buildtools.txt:129-136).
+Tools (buildtools.txt:138-202):
+  the lab:          podman 6.2.1-1.fc45, skopeo 1.25.1-2.fc45, buildah 1.46.1-1.fc45, containers-common 0.70.0-1.fc45
+  old desktop base: podman 6.2.0-1.fc45, skopeo 1.25.1-2.fc45, buildah 1.46.1-1.fc45, containers-common 0.70.0-1.fc45
+  new desktop base: podman 6.2.1-1.fc45, skopeo 1.25.1-2.fc45, buildah 1.46.1-1.fc45, containers-common 0.70.0-1.fc45
+  "rpm -q --provides podman skopeo[ buildah] | grep ..." shows the same bundled Go libraries in all three: "bundled(golang(github.com/
+  klauspost/compress)) = 1.20.3", "bundled(golang(github.com/opencontainers/image-spec)) = 1.1.1", "bundled(golang(go.podman.io/buildah)) = 1.46.0".
+  usr/share/containers and etc/containers: "same" old -> new; compression_format and compression_level are commented out in all three
+  (buildtools.txt:203-214).
+  For 0.1.7 the tools differed (GitHub podman 6.2.0, lab 6.2.1) and GitHub's digests were still the tested ones:
+  "built on GitHub: sha256:2f3b5121... / tested in the lab: sha256:2f3b5121... / identical" (evidence/M4/0.1.7/github-publish.txt:12-14).
+Meaning: with the new base GitHub's podman is the lab's version. Nothing here points to a digest difference. The plan's GitHub trial build
+before the tag (step 12) remains the proof.
+
+
+8. WHAT IT MEANS FOR THE MOVE
+-----------------------------
+Unchanged, nothing to do: shim, MokManager, fallback, GRUB (data/reference already lists them; the build's check passes); the Universal
+  Blue kernel key and the cosign keys (identity.txt); the protected line and lsm= (gen-kargs.py output); bazzite-hardware-setup;
+  policy.json, registries.d, the updater's config.ini, the rollback helper, brh, bruh, the KNOWN recipes, the greeting and tips; the
+  units behind TGOS's drop-ins; bootc, ostree, rpm-ostree, bootupd, dracut; the five NVIDIA module names and their signer.
+To handle in the plan (each is a fact above; the choice is the plan's):
+  a. "quiet rhgb" (section 4). Expect it on every 0.1.8 boot line: on the protected entry, in the release run's command lines and in new
+     test vectors. K-6 counts neither word. "quiet" also lowers the kernel's console log level, and the lab VMs use console=ttyS0
+     (tests/vectors/tgos-dev-protected line, kargs.txt:1515-1519). Readiness in the lab is checked over ssh (lab/vm-start.sh "ssh did not
+     come up"), and lab/vm-console.py waits for a "login:" prompt. Either keep the file and record the words, or have the build remove
+     /usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml (it is outside build.sh's boot-path digest, which covers usr/lib/modules, usr/lib/efi,
+     usr/lib/bootupd, usr/lib/ostree-boot and boot).
+  b. "ujust check-anticheat --unset-kargs" (section 4) takes four protected parameters off the default entry after one y/N answer.
+     The protected line then lacks lockdown=, iommu.passthrough=0 and the kexec sysctl (k6_probe.py variant F). The checks that need them
+     (K-3, K-4, IO-1) should then fail closed; they were not run here. TGOS's "ujust tgos-restore-parameters" puts the words back
+     (image/files/usr/share/ublue-os/just/60-custom.just). Decide: document it, override the recipe, or extend a build check.
+     "--set-kargs" finds nothing to add on a TGOS protected line: all four words are there, and its lsm= holds bpf.
+  c. uupd: the configuration moved from etc/uupd to usr/lib/uupd; uupd-manual.service no longer restarts. The drop-ins still match their
+     units. Watch the daily update in the release run and in the GitHub update test (plan steps 10 and 13).
+  d. Kernel tables (plan steps 6-9): still to redo for 7.3.6-ogc4.1 (1289 functions changed shape). Nothing seen here that changes lockdown,
+     module signatures, kexec, the parser or the IOMMU default domain. Worth a look in step 7: the new kexec_is_in_progress and the gone
+     Hyper-V kexec handler; efi_call_rts with the new efi_rts_abandoned and the changed efivarfs functions (TGOS reads MOK variables at
+     run time); pkcs7_parse_message and x509_get_sig_params, on the path that checks module signatures.
+  e. Optional records (plan step 5): a provenance entry for Bazzite 45.20261207 in shim-allowlist.json and the GRUB "seen in"; an
+     observation for the new image in data/wellknown-keys/index.json. No digest or key is new.
+  f. tests/test_update_source.py's Portal copy may get the two new yafti actions. Its other copies of Bazzite files are still exact.
+
+
+9. ANSWERS TO THE PLAN'S OPEN QUESTIONS (plan section 6)
+---------------------------------------------------------
+Q1  shim, MokManager, GRUB changed? No. Same files (sha256 and Authenticode) in old and new, desktop and NVIDIA (section 1).
+Q2  Same Universal Blue kernel key and cosign keys? Yes. akmods-ublue.der is byte-identical to TGOS's pin and the new kernel verifies
+    with it (section 2). The cosign keys: identity.txt.
+Q3  What changed from OGC 3.1 to 4.1? Not published in the image: the kernel's changelog has no patch list (section 3). In machine code:
+    1289 functions changed shape, 68 gone, 115 new (list: logs/compare/kernel-functions.diff). The configuration changed in 3 options.
+Q4  Does 7.3.6-ogc4.1 carry v7.4's AMD IOMMU change bf5bdfd1f8d4? No (high confidence; section 3).
+Q5  CONFIG_LSM or another security option changed? No. Built-in command line? No (CMDLINE_BOOL=n, BOOT_CONFIG_EMBED=n, BOOT_CONFIG_FORCE=n).
+Q6  Kernel parameters from the new bases? Yes: kargs.d "quiet rhgb" in both. Hardware setup: unchanged. NVIDIA: nvidia-boot-update has
+    other words, but only rpm scriptlets run it. New: check-anticheat --set-kargs/--unset-kargs (section 4).
+Q7  Versions: systemd 262.2, dracut 111, bootc 1.17.1, ostree 2026.4, rpm-ostree 2026.3, bootupd 0.3.2 (section 5).
+Q8  Is the new base's podman/buildah the lab's? Yes: podman 6.2.1 in both, the same bundled buildah library 1.46.0, skopeo 1.25.1 in
+    both (section 7). Before, GitHub had 6.2.0 and the digests still matched.
+
+
+10. WHAT THIS DOES NOT SHOW
+---------------------------
+- Nothing was booted. Whether bootc really adds "quiet rhgb" on install and update, and what "quiet" does to the lab's console logs,
+  shows in the release run.
+- The kernel comparison reads machine code, not source. The OGC 4.1 patches were not read. A change in a function that keeps its
+  instructions but changes data (a table in .rodata) is not seen by funcdiff.py.
+- The "same machine code" test hides moved addresses on purpose: two functions that call different targets at the same place look
+  the same. The AMD IOMMU result also rests on the symbol, immediate and string checks (section 3, a, b, d).
+- The rpm lists come from each image's own rpm database (rpm -qa in a container of the image).
+- Bazzite's binaries (uupd, bazzite-updater) were compared by their strings only.

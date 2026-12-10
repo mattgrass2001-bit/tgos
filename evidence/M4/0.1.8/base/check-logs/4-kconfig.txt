@@ -1,0 +1,119 @@
+# 2026-12-10T19:17:22Z, lab lab-pc, podman version 6.2.1, skopeo version 1.25.1, OpenSSL 4.0.3
+# <old-desktop> = ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+--- old-desktop: config file vs. the configuration inside the kernel binary
+  CONFIG_IKCONFIG=y
+  CONFIG_IKCONFIG_PROC=y
+  IKCFG_ST at 29768672, 71710 bytes gzip -> 303725 bytes
+  diff config-file ikconfig: exit status 0 (0 lines)
+--- new-desktop: config file vs. the configuration inside the kernel binary
+  CONFIG_IKCONFIG=y
+  CONFIG_IKCONFIG_PROC=y
+  IKCFG_ST at 29768704, 71712 bytes gzip -> 303749 bytes
+  diff config-file ikconfig: exit status 0 (0 lines)
+
+=== config files: cmp desktop/NVIDIA (same kernel), then diff old -> new
+  cmp config <old-desktop> <old-nvidia>: exit status 0
+  cmp config <new-desktop> <new-nvidia>: exit status 0
+  options set (=): old 8247, new 8248
+$ diff \<old-desktop\>/config \<new-desktop\>/config
+  3c3
+  < # Linux/x86 7.3.5-ogc3.1.fc45.x86_64 Kernel Configuration
+  ---
+  > # Linux/x86 7.3.6-ogc4.1.fc45.x86_64 Kernel Configuration
+  16c16
+  < CONFIG_RUSTC_LLVM_VERSION=230105
+  ---
+  > CONFIG_RUSTC_LLVM_VERSION=230106
+  49c49
+  < CONFIG_BUILD_SALT="7.3.5-ogc3.1.fc45.x86_64"
+  ---
+  > CONFIG_BUILD_SALT="7.3.6-ogc4.1.fc45.x86_64"
+  7021a7022
+  > CONFIG_DRM_AMD_DC_DCE=y
+
+=== the options TGOS relies on (old | new); '<<' marks a difference
+  406 options in the table, 1 differ:
+  CONFIG_DRM_AMD_DC_DCE                            (absent)                           y                                  <<
+  selected rows:
+  CONFIG_ACPI_TABLE_UPGRADE                        y                                  y                                  
+  CONFIG_AMD_IOMMU                                 y                                  y                                  
+  CONFIG_BOOT_CONFIG                               y                                  y                                  
+  CONFIG_BOOT_CONFIG_EMBED                         n                                  n                                  
+  CONFIG_BOOT_CONFIG_FORCE                         n                                  n                                  
+  CONFIG_BPF_LSM                                   y                                  y                                  
+  CONFIG_BPF_SYSCALL                               y                                  y                                  
+  CONFIG_BPF_UNPRIV_DEFAULT_OFF                    y                                  y                                  
+  CONFIG_CMDLINE_BOOL                              n                                  n                                  
+  CONFIG_CPU_MITIGATIONS                           y                                  y                                  
+  CONFIG_CRASH_DUMP                                y                                  y                                  
+  CONFIG_DEBUG_FS_ALLOW_ALL                        y                                  y                                  
+  CONFIG_DEVMEM                                    y                                  y                                  
+  CONFIG_EFI_STUB                                  y                                  y                                  
+  CONFIG_EVM                                       y                                  y                                  
+  CONFIG_HIBERNATION                               y                                  y                                  
+  CONFIG_IKCONFIG                                  y                                  y                                  
+  CONFIG_IMA                                       y                                  y                                  
+  CONFIG_IMA_APPRAISE                              y                                  y                                  
+  CONFIG_IMA_ARCH_POLICY                           y                                  y                                  
+  CONFIG_IMA_DEFAULT_HASH                          "sha256"                           "sha256"                           
+  CONFIG_IMA_INIT_LATE_SYNC                        n                                  n                                  
+  CONFIG_IMA_KEXEC                                 y                                  y                                  
+  CONFIG_IMA_SECURE_AND_OR_TRUSTED_BOOT            y                                  y                                  
+  CONFIG_INIT_ON_ALLOC_DEFAULT_ON                  y                                  y                                  
+  CONFIG_INTEGRITY_MACHINE_KEYRING                 y                                  y                                  
+  CONFIG_INTEGRITY_PLATFORM_KEYRING                y                                  y                                  
+  CONFIG_INTEL_IOMMU                               y                                  y                                  
+  CONFIG_INTEL_IOMMU_DEFAULT_ON                    n                                  n                                  
+  CONFIG_INTEL_IOMMU_SCALABLE_MODE_DEFAULT_ON      y                                  y                                  
+  CONFIG_IOMMU_DEFAULT_DMA_LAZY                    y                                  y                                  
+  CONFIG_IOMMU_DEFAULT_DMA_STRICT                  n                                  n                                  
+  CONFIG_IOMMU_DEFAULT_PASSTHROUGH                 n                                  n                                  
+  CONFIG_IO_STRICT_DEVMEM                          y                                  y                                  
+  CONFIG_IPE_BOOT_POLICY                           ""                                 ""                                 
+  CONFIG_IPE_POLICY_SIG_PLATFORM_KEYRING           y                                  y                                  
+  CONFIG_IPE_POLICY_SIG_SECONDARY_KEYRING          y                                  y                                  
+  CONFIG_IPE_PROP_DM_VERITY                        y                                  y                                  
+  CONFIG_IPE_PROP_DM_VERITY_SIGNATURE              y                                  y                                  
+  CONFIG_IPE_PROP_FS_VERITY                        y                                  y                                  
+  CONFIG_IRQ_REMAP                                 y                                  y                                  
+  CONFIG_KEXEC                                     y                                  y                                  
+  CONFIG_KEXEC_BZIMAGE_VERIFY_SIG                  y                                  y                                  
+  CONFIG_KEXEC_FILE                                y                                  y                                  
+  CONFIG_KEXEC_SIG                                 y                                  y                                  
+  CONFIG_KEXEC_SIG_FORCE                           n                                  n                                  
+  CONFIG_KGDB                                      y                                  y                                  
+  CONFIG_LEGACY_VSYSCALL_NONE                      n                                  n                                  
+  CONFIG_LOAD_UEFI_KEYS                            y                                  y                                  
+  CONFIG_LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY    n                                  n                                  
+  CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY          n                                  n                                  
+  CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE               y                                  y                                  
+  CONFIG_LSM                                       "yama,integrity,selinux,bpf,landlock,ipe" "yama,integrity,selinux,bpf,landlock,ipe" 
+  CONFIG_MITIGATION_PAGE_TABLE_ISOLATION           y                                  y                                  
+  CONFIG_MODULE_SIG                                y                                  y                                  
+  CONFIG_MODULE_SIG_ALL                            y                                  y                                  
+  CONFIG_MODULE_SIG_FORCE                          n                                  n                                  
+  CONFIG_MODULE_SIG_KEY_TYPE_ECDSA                 n                                  n                                  
+  CONFIG_MODULE_SIG_KEY_TYPE_MLDSA_44              n                                  n                                  
+  CONFIG_MODULE_SIG_KEY_TYPE_MLDSA_65              n                                  n                                  
+  CONFIG_MODULE_SIG_KEY_TYPE_MLDSA_87              y                                  y                                  
+  CONFIG_MODULE_SIG_KEY_TYPE_RSA                   n                                  n                                  
+  CONFIG_MODULE_SIG_SHA512                         y                                  y                                  
+  CONFIG_PROC_KCORE                                y                                  y                                  
+  CONFIG_RANDOMIZE_BASE                            y                                  y                                  
+  CONFIG_SECONDARY_TRUSTED_KEYRING                 y                                  y                                  
+  CONFIG_SECURITY_IPE                              y                                  y                                  
+  CONFIG_SECURITY_LOCKDOWN_LSM                     y                                  y                                  
+  CONFIG_SECURITY_LOCKDOWN_LSM_EARLY               y                                  y                                  
+  CONFIG_STRICT_DEVMEM                             y                                  y                                  
+  CONFIG_SYSTEM_BLACKLIST_HASH_LIST                ""                                 ""                                 
+  CONFIG_SYSTEM_BLACKLIST_KEYRING                  y                                  y                                  
+  CONFIG_SYSTEM_EXTRA_CERTIFICATE                  y                                  y                                  
+  CONFIG_SYSTEM_REVOCATION_LIST                    n                                  n                                  
+  CONFIG_SYSTEM_TRUSTED_KEYS                       ""                                 ""                                 
+  CONFIG_TCG_CRB                                   y                                  y                                  
+  CONFIG_TCG_TIS                                   y                                  y                                  
+  CONFIG_TCG_TPM                                   y                                  y                                  
+=== done 19:17:22Z

@@ -1,0 +1,712 @@
+# 2026-12-10T18:50:50Z, lab lab-pc, podman version 6.2.1
+# <old-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+# bash tools/compare/compare.sh bootchain
+
+=================== 1a. the files of the boot chain in each base: sha256, size, path (links with their target)
+--- <old-desktop>
+$ find usr/lib/efi usr/lib/bootupd usr/lib/ostree-boot boot -xdev \( -type f -o -type l \)
+  7ddc3ae2fc2c194867d615c5c3f16730b77c43d3cf52708b7966a44d171b4576 277 usr/lib/bootupd/grub2-static/configs.d/01_users.cfg
+  9c729354cb0d6b94d52204e833eff1951f718304d387d09ae613f1279487f5b7 657 usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg
+  144c31cba8db987535e50829d1b9cb172f9c94cdeba59b6b796d475fd7d2b224 7 usr/lib/bootupd/grub2-static/configs.d/10_blscfg.cfg
+  f062a550a9c7e75a528db0c117928df30ecacda319d44f1333335002f22cf2a3 321 usr/lib/bootupd/grub2-static/configs.d/14_menu_show_once.cfg
+  044fc92a02196382e0131ca09fb4a65bedaf326b7548014408f3ba407c576bb3 157 usr/lib/bootupd/grub2-static/configs.d/30_uefi-firmware.cfg
+  dd1db3dd9153efc25f2d25e75694fe61230ba4bbe002613b9c361e61c00aa7d8 66 usr/lib/bootupd/grub2-static/configs.d/41_custom.cfg
+  713311575e97fe8dadac271459455ea1a23df5b11189f7ab3c2d836c37dc01ce 657 usr/lib/bootupd/grub2-static/grub-static-efi.cfg
+  29beb11fa38453b76d092996dff91c64b7cab5158f4bba1d9b50f5752145f580 1995 usr/lib/bootupd/grub2-static/grub-static-pre.cfg
+  4cef2140cb15edaebac80f8ca04110579e2ed56b7d4957ae927c35e75dee3be6 165 usr/lib/bootupd/updates/BIOS.json
+  41e70953ec9e561682f1069183267606418fc0f63385574bb21f1b1546f50bfa 209 usr/lib/bootupd/updates/EFI.json
+  ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce 3088808 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+  49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f 4157864 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9 806195 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 1036008 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695 91584 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+  73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df 119288 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  43f8aba93558f40b14e10d2cace57111014b041b40e3f57344e40681cfde4fd5 112 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTIA32.CSV
+  282a3b2872bebcf3d1ba42fe17c17ebe32a60759a20f058b5e960e542785fe82 110 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV
+  1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c 695024 usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+  ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27 874360 usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9 806195 usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+--- <new-desktop>
+$ find usr/lib/efi usr/lib/bootupd usr/lib/ostree-boot boot -xdev \( -type f -o -type l \)
+  7ddc3ae2fc2c194867d615c5c3f16730b77c43d3cf52708b7966a44d171b4576 277 usr/lib/bootupd/grub2-static/configs.d/01_users.cfg
+  ad9a4f4e3030f517076732547faf804320cc2fcd6824689fcc8f673f7555bee8 658 usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg
+  144c31cba8db987535e50829d1b9cb172f9c94cdeba59b6b796d475fd7d2b224 7 usr/lib/bootupd/grub2-static/configs.d/10_blscfg.cfg
+  f062a550a9c7e75a528db0c117928df30ecacda319d44f1333335002f22cf2a3 321 usr/lib/bootupd/grub2-static/configs.d/14_menu_show_once.cfg
+  044fc92a02196382e0131ca09fb4a65bedaf326b7548014408f3ba407c576bb3 157 usr/lib/bootupd/grub2-static/configs.d/30_uefi-firmware.cfg
+  dd1db3dd9153efc25f2d25e75694fe61230ba4bbe002613b9c361e61c00aa7d8 66 usr/lib/bootupd/grub2-static/configs.d/41_custom.cfg
+  713311575e97fe8dadac271459455ea1a23df5b11189f7ab3c2d836c37dc01ce 657 usr/lib/bootupd/grub2-static/grub-static-efi.cfg
+  29beb11fa38453b76d092996dff91c64b7cab5158f4bba1d9b50f5752145f580 1995 usr/lib/bootupd/grub2-static/grub-static-pre.cfg
+  4cef2140cb15edaebac80f8ca04110579e2ed56b7d4957ae927c35e75dee3be6 165 usr/lib/bootupd/updates/BIOS.json
+  8248aef2306b75274c81036fdd3b5cdd4813c11961837915f165b38da406a9a8 209 usr/lib/bootupd/updates/EFI.json
+  ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce 3088808 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+  49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f 4157864 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9 806195 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 1036008 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695 91584 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+  73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df 119288 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  43f8aba93558f40b14e10d2cace57111014b041b40e3f57344e40681cfde4fd5 112 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTIA32.CSV
+  282a3b2872bebcf3d1ba42fe17c17ebe32a60759a20f058b5e960e542785fe82 110 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV
+  1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c 695024 usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+  ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27 874360 usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9 806195 usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+--- <old-nvidia>
+$ find usr/lib/efi usr/lib/bootupd usr/lib/ostree-boot boot -xdev \( -type f -o -type l \)
+  7ddc3ae2fc2c194867d615c5c3f16730b77c43d3cf52708b7966a44d171b4576 277 usr/lib/bootupd/grub2-static/configs.d/01_users.cfg
+  9c729354cb0d6b94d52204e833eff1951f718304d387d09ae613f1279487f5b7 657 usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg
+  144c31cba8db987535e50829d1b9cb172f9c94cdeba59b6b796d475fd7d2b224 7 usr/lib/bootupd/grub2-static/configs.d/10_blscfg.cfg
+  f062a550a9c7e75a528db0c117928df30ecacda319d44f1333335002f22cf2a3 321 usr/lib/bootupd/grub2-static/configs.d/14_menu_show_once.cfg
+  044fc92a02196382e0131ca09fb4a65bedaf326b7548014408f3ba407c576bb3 157 usr/lib/bootupd/grub2-static/configs.d/30_uefi-firmware.cfg
+  dd1db3dd9153efc25f2d25e75694fe61230ba4bbe002613b9c361e61c00aa7d8 66 usr/lib/bootupd/grub2-static/configs.d/41_custom.cfg
+  713311575e97fe8dadac271459455ea1a23df5b11189f7ab3c2d836c37dc01ce 657 usr/lib/bootupd/grub2-static/grub-static-efi.cfg
+  29beb11fa38453b76d092996dff91c64b7cab5158f4bba1d9b50f5752145f580 1995 usr/lib/bootupd/grub2-static/grub-static-pre.cfg
+  4cef2140cb15edaebac80f8ca04110579e2ed56b7d4957ae927c35e75dee3be6 165 usr/lib/bootupd/updates/BIOS.json
+  41e70953ec9e561682f1069183267606418fc0f63385574bb21f1b1546f50bfa 209 usr/lib/bootupd/updates/EFI.json
+  ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce 3088808 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+  49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f 4157864 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9 806195 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 1036008 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695 91584 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+  73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df 119288 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  43f8aba93558f40b14e10d2cace57111014b041b40e3f57344e40681cfde4fd5 112 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTIA32.CSV
+  282a3b2872bebcf3d1ba42fe17c17ebe32a60759a20f058b5e960e542785fe82 110 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV
+  1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c 695024 usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+  ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27 874360 usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9 806195 usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+--- <new-nvidia>
+$ find usr/lib/efi usr/lib/bootupd usr/lib/ostree-boot boot -xdev \( -type f -o -type l \)
+  7ddc3ae2fc2c194867d615c5c3f16730b77c43d3cf52708b7966a44d171b4576 277 usr/lib/bootupd/grub2-static/configs.d/01_users.cfg
+  ad9a4f4e3030f517076732547faf804320cc2fcd6824689fcc8f673f7555bee8 658 usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg
+  144c31cba8db987535e50829d1b9cb172f9c94cdeba59b6b796d475fd7d2b224 7 usr/lib/bootupd/grub2-static/configs.d/10_blscfg.cfg
+  f062a550a9c7e75a528db0c117928df30ecacda319d44f1333335002f22cf2a3 321 usr/lib/bootupd/grub2-static/configs.d/14_menu_show_once.cfg
+  044fc92a02196382e0131ca09fb4a65bedaf326b7548014408f3ba407c576bb3 157 usr/lib/bootupd/grub2-static/configs.d/30_uefi-firmware.cfg
+  dd1db3dd9153efc25f2d25e75694fe61230ba4bbe002613b9c361e61c00aa7d8 66 usr/lib/bootupd/grub2-static/configs.d/41_custom.cfg
+  713311575e97fe8dadac271459455ea1a23df5b11189f7ab3c2d836c37dc01ce 657 usr/lib/bootupd/grub2-static/grub-static-efi.cfg
+  29beb11fa38453b76d092996dff91c64b7cab5158f4bba1d9b50f5752145f580 1995 usr/lib/bootupd/grub2-static/grub-static-pre.cfg
+  4cef2140cb15edaebac80f8ca04110579e2ed56b7d4957ae927c35e75dee3be6 165 usr/lib/bootupd/updates/BIOS.json
+  8248aef2306b75274c81036fdd3b5cdd4813c11961837915f165b38da406a9a8 209 usr/lib/bootupd/updates/EFI.json
+  ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce 3088808 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+  49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f 4157864 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9 806195 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 1036008 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695 91584 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+  73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df 119288 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  43f8aba93558f40b14e10d2cace57111014b041b40e3f57344e40681cfde4fd5 112 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTIA32.CSV
+  282a3b2872bebcf3d1ba42fe17c17ebe32a60759a20f058b5e960e542785fe82 110 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV
+  1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c 695024 usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+  ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27 874360 usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9 806195 usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+
+=================== 1b. bootupd's own record of the payload (usr/lib/bootupd/updates/*.json)
+--- <old-desktop> usr/lib/bootupd/updates/BIOS.json
+{"timestamp":"2026-10-14T16:23:02Z","version":"grub2-tools-1:2.12-83.fc45.x86_64","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"}],"default-bootloader":null}
+--- <old-desktop> usr/lib/bootupd/updates/EFI.json
+{"timestamp":"2026-11-25T02:10:04.527285991Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+--- <new-desktop> usr/lib/bootupd/updates/BIOS.json
+{"timestamp":"2026-10-14T16:23:02Z","version":"grub2-tools-1:2.12-83.fc45.x86_64","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"}],"default-bootloader":null}
+--- <new-desktop> usr/lib/bootupd/updates/EFI.json
+{"timestamp":"2026-12-07T02:11:10.442881708Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+--- <old-nvidia> usr/lib/bootupd/updates/BIOS.json
+{"timestamp":"2026-10-14T16:23:02Z","version":"grub2-tools-1:2.12-83.fc45.x86_64","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"}],"default-bootloader":null}
+--- <old-nvidia> usr/lib/bootupd/updates/EFI.json
+{"timestamp":"2026-11-25T02:10:04.527285991Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+--- <new-nvidia> usr/lib/bootupd/updates/BIOS.json
+{"timestamp":"2026-10-14T16:23:02Z","version":"grub2-tools-1:2.12-83.fc45.x86_64","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"}],"default-bootloader":null}
+--- <new-nvidia> usr/lib/bootupd/updates/EFI.json
+{"timestamp":"2026-12-07T02:11:10.442881708Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+
+=================== 1c. old against new, and desktop against NVIDIA: diff -r of usr/lib/efi and usr/lib/bootupd
+$ diff -r --no-dereference <old-desktop>/usr/lib/efi <new-desktop>/usr/lib/efi
+(exit status 0)
+$ diff -r --no-dereference <old-desktop>/usr/lib/bootupd <new-desktop>/usr/lib/bootupd
+diff -r --no-dereference <old-desktop>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg <new-desktop>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg
+20c20
+< save_env boot_success
+\ No newline at end of file
+---
+> save_env boot_success
+diff -r --no-dereference <old-desktop>/usr/lib/bootupd/updates/EFI.json <new-desktop>/usr/lib/bootupd/updates/EFI.json
+1c1
+< {"timestamp":"2026-11-25T02:10:04.527285991Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+\ No newline at end of file
+---
+> {"timestamp":"2026-12-07T02:11:10.442881708Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+\ No newline at end of file
+(exit status 1)
+$ diff -r --no-dereference <old-nvidia>/usr/lib/efi <new-nvidia>/usr/lib/efi
+(exit status 0)
+$ diff -r --no-dereference <old-nvidia>/usr/lib/bootupd <new-nvidia>/usr/lib/bootupd
+diff -r --no-dereference <old-nvidia>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg <new-nvidia>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg
+20c20
+< save_env boot_success
+\ No newline at end of file
+---
+> save_env boot_success
+diff -r --no-dereference <old-nvidia>/usr/lib/bootupd/updates/EFI.json <new-nvidia>/usr/lib/bootupd/updates/EFI.json
+1c1
+< {"timestamp":"2026-11-25T02:10:04.527285991Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+\ No newline at end of file
+---
+> {"timestamp":"2026-12-07T02:11:10.442881708Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+\ No newline at end of file
+(exit status 1)
+$ diff -r --no-dereference <old-desktop>/usr/lib/efi <old-nvidia>/usr/lib/efi
+(exit status 0)
+$ diff -r --no-dereference <old-desktop>/usr/lib/bootupd <old-nvidia>/usr/lib/bootupd
+(exit status 0)
+$ diff -r --no-dereference <new-desktop>/usr/lib/efi <new-nvidia>/usr/lib/efi
+(exit status 0)
+$ diff -r --no-dereference <new-desktop>/usr/lib/bootupd <new-nvidia>/usr/lib/bootupd
+(exit status 0)
+
+=================== 1d. what each PE file is, its Authenticode SHA-256 (tools/refvalues.py) and whether data/reference lists it (bootchain.py)
+$ python3 -B -I /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare/bootchain.py old-desktop=<old-desktop> new-desktop=<new-desktop> old-nvidia=<old-nvidia> new-nvidia=<new-nvidia>
+# bootchain.py: Authenticode with /mnt/c/Users/user/Claude Code/Trusted Gaming Linux/tools/refvalues.py; lists: data/reference/shim-allowlist.json (16 shim builds), data/reference/grub-allowlist.json
+
+=================== old-desktop: PE files under usr/lib/efi, usr/lib/bootupd, usr/lib/ostree-boot, boot
+
+usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+  kind GRUB (ia32) | size 3088808 | sha256 ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce
+  authenticode sha256 323673d58555ee0496876c2d9ca19616b38e483ac8505aad3a6cdbb1c73d788d
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=fedora-signer-20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedora-ca-20250530,OU=Fedora Secure Boot CA 20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=- verified=True signed sha256 digest = this image's: True
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  kind GRUB (x86-64) | size 4157864 | sha256 49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f
+  authenticode sha256 f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be
+  grub-allowlist.json: Fedora 45 grub2-efi-x64 2.12-83.fc45
+  signature: signer CN=fedora-signer-20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedora-ca-20250530,OU=Fedora Secure Boot CA 20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=- verified=True signed sha256 digest = this image's: True
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+  vendor_signed (verified, over exactly this digest): fedora-secure-boot-ca-20200709
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | grub,5,Free Software Foundation,grub,2.12,https//www.gnu.org/software/grub/ | grub.rh,2,Red Hat,grub2,2.12-83.fc45,mailto:secalert@redhat.com
+  core image objects: {'elf': 116, 'memdisk': 1, 'prefix': 1}; refused objects: none
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+  kind shim (ia32) | size 806195 | sha256 f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9
+  authenticode sha256 5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e
+  shim-allowlist.json: NOT LISTED
+  microsoft_signed (verified, over exactly this digest): none
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  kind shim (x86-64) | size 1036008 | sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+  authenticode sha256 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+  signature: signer CN=Microsoft Windows UEFI Driver Publisher,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | chain_to=microsoft-uefi-ca-2011 verified=True signed sha256 digest = this image's: True
+  signature: signer CN=Microsoft UEFI CA 2023 signer,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US | chain_to=microsoft-uefi-ca-2023 verified=True signed sha256 digest = this image's: True
+  microsoft_signed (verified, over exactly this digest): microsoft-uefi-ca-2011, microsoft-uefi-ca-2023
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+  pcr14_log (read from the binary): MokList, MokListX, MokSBState, MokListTrusted, MokPolicy; allowlist: MokList, MokListX, MokSBState, MokListTrusted, MokPolicy
+  MokManager images listed with this shim build: e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+  kind fallback (fb) (ia32) | size 91584 | sha256 b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695
+  authenticode sha256 72ba7bb20dce6585ed8e89cf4f417899d38dc42e13a7308c2eddc68eb01c4c40
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  kind fallback (fb) (x86-64) | size 119288 | sha256 73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df
+  authenticode sha256 0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+  kind MokManager (ia32) | size 695024 | sha256 1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c
+  authenticode sha256 a0180a80e78cce44c07dec897dc6db70404b8e976486fd12fbcbe79fe93250f0
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  kind MokManager (x86-64) | size 874360 | sha256 ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27
+  authenticode sha256 e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+  shim-allowlist.json mokmanager record of: Fedora 45 shim-x64 16.1-7 (9d5c8223265f3119...)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+  vendor_signed (verified, over exactly this digest): fedora-secure-boot-ca-20200709
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+  kind shim (x86-64) | size 1036008 | sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+  authenticode sha256 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+  signature: signer CN=Microsoft Windows UEFI Driver Publisher,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | chain_to=microsoft-uefi-ca-2011 verified=True signed sha256 digest = this image's: True
+  signature: signer CN=Microsoft UEFI CA 2023 signer,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US | chain_to=microsoft-uefi-ca-2023 verified=True signed sha256 digest = this image's: True
+  microsoft_signed (verified, over exactly this digest): microsoft-uefi-ca-2011, microsoft-uefi-ca-2023
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+  pcr14_log (read from the binary): MokList, MokListX, MokSBState, MokListTrusted, MokPolicy; allowlist: MokList, MokListX, MokSBState, MokListTrusted, MokPolicy
+  MokManager images listed with this shim build: e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+  kind shim (ia32) | size 806195 | sha256 f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9
+  authenticode sha256 5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e
+  shim-allowlist.json: NOT LISTED
+  microsoft_signed (verified, over exactly this digest): none
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+  kind shim (x86-64) | size 1036008 | sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+  authenticode sha256 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+  signature: signer CN=Microsoft Windows UEFI Driver Publisher,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | chain_to=microsoft-uefi-ca-2011 verified=True signed sha256 digest = this image's: True
+  signature: signer CN=Microsoft UEFI CA 2023 signer,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US | chain_to=microsoft-uefi-ca-2023 verified=True signed sha256 digest = this image's: True
+  microsoft_signed (verified, over exactly this digest): microsoft-uefi-ca-2011, microsoft-uefi-ca-2023
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+  pcr14_log (read from the binary): MokList, MokListX, MokSBState, MokListTrusted, MokPolicy; allowlist: MokList, MokListX, MokSBState, MokListTrusted, MokPolicy
+  MokManager images listed with this shim build: e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+
+=================== new-desktop: PE files under usr/lib/efi, usr/lib/bootupd, usr/lib/ostree-boot, boot
+
+usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+  kind GRUB (ia32) | size 3088808 | sha256 ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce
+  authenticode sha256 323673d58555ee0496876c2d9ca19616b38e483ac8505aad3a6cdbb1c73d788d
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=fedora-signer-20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedora-ca-20250530,OU=Fedora Secure Boot CA 20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=- verified=True signed sha256 digest = this image's: True
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  kind GRUB (x86-64) | size 4157864 | sha256 49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f
+  authenticode sha256 f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be
+  grub-allowlist.json: Fedora 45 grub2-efi-x64 2.12-83.fc45
+  signature: signer CN=fedora-signer-20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedora-ca-20250530,OU=Fedora Secure Boot CA 20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=- verified=True signed sha256 digest = this image's: True
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+  vendor_signed (verified, over exactly this digest): fedora-secure-boot-ca-20200709
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | grub,5,Free Software Foundation,grub,2.12,https//www.gnu.org/software/grub/ | grub.rh,2,Red Hat,grub2,2.12-83.fc45,mailto:secalert@redhat.com
+  core image objects: {'elf': 116, 'memdisk': 1, 'prefix': 1}; refused objects: none
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+  kind shim (ia32) | size 806195 | sha256 f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9
+  authenticode sha256 5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e
+  shim-allowlist.json: NOT LISTED
+  microsoft_signed (verified, over exactly this digest): none
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  kind shim (x86-64) | size 1036008 | sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+  authenticode sha256 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+  signature: signer CN=Microsoft Windows UEFI Driver Publisher,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | chain_to=microsoft-uefi-ca-2011 verified=True signed sha256 digest = this image's: True
+  signature: signer CN=Microsoft UEFI CA 2023 signer,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US | chain_to=microsoft-uefi-ca-2023 verified=True signed sha256 digest = this image's: True
+  microsoft_signed (verified, over exactly this digest): microsoft-uefi-ca-2011, microsoft-uefi-ca-2023
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+  pcr14_log (read from the binary): MokList, MokListX, MokSBState, MokListTrusted, MokPolicy; allowlist: MokList, MokListX, MokSBState, MokListTrusted, MokPolicy
+  MokManager images listed with this shim build: e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+  kind fallback (fb) (ia32) | size 91584 | sha256 b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695
+  authenticode sha256 72ba7bb20dce6585ed8e89cf4f417899d38dc42e13a7308c2eddc68eb01c4c40
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  kind fallback (fb) (x86-64) | size 119288 | sha256 73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df
+  authenticode sha256 0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+  kind MokManager (ia32) | size 695024 | sha256 1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c
+  authenticode sha256 a0180a80e78cce44c07dec897dc6db70404b8e976486fd12fbcbe79fe93250f0
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  kind MokManager (x86-64) | size 874360 | sha256 ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27
+  authenticode sha256 e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+  shim-allowlist.json mokmanager record of: Fedora 45 shim-x64 16.1-7 (9d5c8223265f3119...)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+  vendor_signed (verified, over exactly this digest): fedora-secure-boot-ca-20200709
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+  kind shim (x86-64) | size 1036008 | sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+  authenticode sha256 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+  signature: signer CN=Microsoft Windows UEFI Driver Publisher,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | chain_to=microsoft-uefi-ca-2011 verified=True signed sha256 digest = this image's: True
+  signature: signer CN=Microsoft UEFI CA 2023 signer,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US | chain_to=microsoft-uefi-ca-2023 verified=True signed sha256 digest = this image's: True
+  microsoft_signed (verified, over exactly this digest): microsoft-uefi-ca-2011, microsoft-uefi-ca-2023
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+  pcr14_log (read from the binary): MokList, MokListX, MokSBState, MokListTrusted, MokPolicy; allowlist: MokList, MokListX, MokSBState, MokListTrusted, MokPolicy
+  MokManager images listed with this shim build: e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+  kind shim (ia32) | size 806195 | sha256 f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9
+  authenticode sha256 5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e
+  shim-allowlist.json: NOT LISTED
+  microsoft_signed (verified, over exactly this digest): none
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+  kind shim (x86-64) | size 1036008 | sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+  authenticode sha256 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+  signature: signer CN=Microsoft Windows UEFI Driver Publisher,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | chain_to=microsoft-uefi-ca-2011 verified=True signed sha256 digest = this image's: True
+  signature: signer CN=Microsoft UEFI CA 2023 signer,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US | chain_to=microsoft-uefi-ca-2023 verified=True signed sha256 digest = this image's: True
+  microsoft_signed (verified, over exactly this digest): microsoft-uefi-ca-2011, microsoft-uefi-ca-2023
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+  pcr14_log (read from the binary): MokList, MokListX, MokSBState, MokListTrusted, MokPolicy; allowlist: MokList, MokListX, MokSBState, MokListTrusted, MokPolicy
+  MokManager images listed with this shim build: e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+
+=================== old-nvidia: PE files under usr/lib/efi, usr/lib/bootupd, usr/lib/ostree-boot, boot
+
+usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+  kind GRUB (ia32) | size 3088808 | sha256 ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce
+  authenticode sha256 323673d58555ee0496876c2d9ca19616b38e483ac8505aad3a6cdbb1c73d788d
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=fedora-signer-20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedora-ca-20250530,OU=Fedora Secure Boot CA 20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=- verified=True signed sha256 digest = this image's: True
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  kind GRUB (x86-64) | size 4157864 | sha256 49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f
+  authenticode sha256 f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be
+  grub-allowlist.json: Fedora 45 grub2-efi-x64 2.12-83.fc45
+  signature: signer CN=fedora-signer-20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedora-ca-20250530,OU=Fedora Secure Boot CA 20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=- verified=True signed sha256 digest = this image's: True
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+  vendor_signed (verified, over exactly this digest): fedora-secure-boot-ca-20200709
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | grub,5,Free Software Foundation,grub,2.12,https//www.gnu.org/software/grub/ | grub.rh,2,Red Hat,grub2,2.12-83.fc45,mailto:secalert@redhat.com
+  core image objects: {'elf': 116, 'memdisk': 1, 'prefix': 1}; refused objects: none
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+  kind shim (ia32) | size 806195 | sha256 f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9
+  authenticode sha256 5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e
+  shim-allowlist.json: NOT LISTED
+  microsoft_signed (verified, over exactly this digest): none
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  kind shim (x86-64) | size 1036008 | sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+  authenticode sha256 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+  signature: signer CN=Microsoft Windows UEFI Driver Publisher,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | chain_to=microsoft-uefi-ca-2011 verified=True signed sha256 digest = this image's: True
+  signature: signer CN=Microsoft UEFI CA 2023 signer,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US | chain_to=microsoft-uefi-ca-2023 verified=True signed sha256 digest = this image's: True
+  microsoft_signed (verified, over exactly this digest): microsoft-uefi-ca-2011, microsoft-uefi-ca-2023
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+  pcr14_log (read from the binary): MokList, MokListX, MokSBState, MokListTrusted, MokPolicy; allowlist: MokList, MokListX, MokSBState, MokListTrusted, MokPolicy
+  MokManager images listed with this shim build: e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+  kind fallback (fb) (ia32) | size 91584 | sha256 b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695
+  authenticode sha256 72ba7bb20dce6585ed8e89cf4f417899d38dc42e13a7308c2eddc68eb01c4c40
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  kind fallback (fb) (x86-64) | size 119288 | sha256 73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df
+  authenticode sha256 0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+  kind MokManager (ia32) | size 695024 | sha256 1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c
+  authenticode sha256 a0180a80e78cce44c07dec897dc6db70404b8e976486fd12fbcbe79fe93250f0
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  kind MokManager (x86-64) | size 874360 | sha256 ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27
+  authenticode sha256 e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+  shim-allowlist.json mokmanager record of: Fedora 45 shim-x64 16.1-7 (9d5c8223265f3119...)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+  vendor_signed (verified, over exactly this digest): fedora-secure-boot-ca-20200709
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+  kind shim (x86-64) | size 1036008 | sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+  authenticode sha256 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+  signature: signer CN=Microsoft Windows UEFI Driver Publisher,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | chain_to=microsoft-uefi-ca-2011 verified=True signed sha256 digest = this image's: True
+  signature: signer CN=Microsoft UEFI CA 2023 signer,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US | chain_to=microsoft-uefi-ca-2023 verified=True signed sha256 digest = this image's: True
+  microsoft_signed (verified, over exactly this digest): microsoft-uefi-ca-2011, microsoft-uefi-ca-2023
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+  pcr14_log (read from the binary): MokList, MokListX, MokSBState, MokListTrusted, MokPolicy; allowlist: MokList, MokListX, MokSBState, MokListTrusted, MokPolicy
+  MokManager images listed with this shim build: e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+  kind shim (ia32) | size 806195 | sha256 f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9
+  authenticode sha256 5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e
+  shim-allowlist.json: NOT LISTED
+  microsoft_signed (verified, over exactly this digest): none
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+  kind shim (x86-64) | size 1036008 | sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+  authenticode sha256 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+  signature: signer CN=Microsoft Windows UEFI Driver Publisher,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | chain_to=microsoft-uefi-ca-2011 verified=True signed sha256 digest = this image's: True
+  signature: signer CN=Microsoft UEFI CA 2023 signer,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US | chain_to=microsoft-uefi-ca-2023 verified=True signed sha256 digest = this image's: True
+  microsoft_signed (verified, over exactly this digest): microsoft-uefi-ca-2011, microsoft-uefi-ca-2023
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+  pcr14_log (read from the binary): MokList, MokListX, MokSBState, MokListTrusted, MokPolicy; allowlist: MokList, MokListX, MokSBState, MokListTrusted, MokPolicy
+  MokManager images listed with this shim build: e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+
+=================== new-nvidia: PE files under usr/lib/efi, usr/lib/bootupd, usr/lib/ostree-boot, boot
+
+usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+  kind GRUB (ia32) | size 3088808 | sha256 ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce
+  authenticode sha256 323673d58555ee0496876c2d9ca19616b38e483ac8505aad3a6cdbb1c73d788d
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=fedora-signer-20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedora-ca-20250530,OU=Fedora Secure Boot CA 20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=- verified=True signed sha256 digest = this image's: True
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  kind GRUB (x86-64) | size 4157864 | sha256 49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f
+  authenticode sha256 f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be
+  grub-allowlist.json: Fedora 45 grub2-efi-x64 2.12-83.fc45
+  signature: signer CN=fedora-signer-20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedora-ca-20250530,OU=Fedora Secure Boot CA 20250530,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=- verified=True signed sha256 digest = this image's: True
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+  vendor_signed (verified, over exactly this digest): fedora-secure-boot-ca-20200709
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | grub,5,Free Software Foundation,grub,2.12,https//www.gnu.org/software/grub/ | grub.rh,2,Red Hat,grub2,2.12-83.fc45,mailto:secalert@redhat.com
+  core image objects: {'elf': 116, 'memdisk': 1, 'prefix': 1}; refused objects: none
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+  kind shim (ia32) | size 806195 | sha256 f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9
+  authenticode sha256 5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e
+  shim-allowlist.json: NOT LISTED
+  microsoft_signed (verified, over exactly this digest): none
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  kind shim (x86-64) | size 1036008 | sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+  authenticode sha256 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+  signature: signer CN=Microsoft Windows UEFI Driver Publisher,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | chain_to=microsoft-uefi-ca-2011 verified=True signed sha256 digest = this image's: True
+  signature: signer CN=Microsoft UEFI CA 2023 signer,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US | chain_to=microsoft-uefi-ca-2023 verified=True signed sha256 digest = this image's: True
+  microsoft_signed (verified, over exactly this digest): microsoft-uefi-ca-2011, microsoft-uefi-ca-2023
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+  pcr14_log (read from the binary): MokList, MokListX, MokSBState, MokListTrusted, MokPolicy; allowlist: MokList, MokListX, MokSBState, MokListTrusted, MokPolicy
+  MokManager images listed with this shim build: e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+  kind fallback (fb) (ia32) | size 91584 | sha256 b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695
+  authenticode sha256 72ba7bb20dce6585ed8e89cf4f417899d38dc42e13a7308c2eddc68eb01c4c40
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  kind fallback (fb) (x86-64) | size 119288 | sha256 73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df
+  authenticode sha256 0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+  kind MokManager (ia32) | size 695024 | sha256 1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c
+  authenticode sha256 a0180a80e78cce44c07dec897dc6db70404b8e976486fd12fbcbe79fe93250f0
+  not looked up (no data/reference list for this kind)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  kind MokManager (x86-64) | size 874360 | sha256 ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27
+  authenticode sha256 e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+  shim-allowlist.json mokmanager record of: Fedora 45 shim-x64 16.1-7 (9d5c8223265f3119...)
+  signature: signer CN=kernel-signer,OU=bkernel01 kernel,OU=Fedora Secure Boot Signer,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | issued by CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US | chain_to=fedora-secure-boot-ca-20200709 verified=True signed sha256 digest = this image's: True
+  vendor_signed (verified, over exactly this digest): fedora-secure-boot-ca-20200709
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+  kind shim (x86-64) | size 1036008 | sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+  authenticode sha256 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+  signature: signer CN=Microsoft Windows UEFI Driver Publisher,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | chain_to=microsoft-uefi-ca-2011 verified=True signed sha256 digest = this image's: True
+  signature: signer CN=Microsoft UEFI CA 2023 signer,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US | chain_to=microsoft-uefi-ca-2023 verified=True signed sha256 digest = this image's: True
+  microsoft_signed (verified, over exactly this digest): microsoft-uefi-ca-2011, microsoft-uefi-ca-2023
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+  pcr14_log (read from the binary): MokList, MokListX, MokSBState, MokListTrusted, MokPolicy; allowlist: MokList, MokListX, MokSBState, MokListTrusted, MokPolicy
+  MokManager images listed with this shim build: e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+  kind shim (ia32) | size 806195 | sha256 f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9
+  authenticode sha256 5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e
+  shim-allowlist.json: NOT LISTED
+  microsoft_signed (verified, over exactly this digest): none
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+  kind shim (x86-64) | size 1036008 | sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+  authenticode sha256 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+  signature: signer CN=Microsoft Windows UEFI Driver Publisher,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft Corporation UEFI CA 2011,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | chain_to=microsoft-uefi-ca-2011 verified=True signed sha256 digest = this image's: True
+  signature: signer CN=Microsoft UEFI CA 2023 signer,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US | issued by CN=Microsoft UEFI CA 2023,O=Microsoft Corporation,C=US | chain_to=microsoft-uefi-ca-2023 verified=True signed sha256 digest = this image's: True
+  microsoft_signed (verified, over exactly this digest): microsoft-uefi-ca-2011, microsoft-uefi-ca-2023
+  sbat: sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md | shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim | shim.rh,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.redhat,3,The Fedora Project,shim,16.1,https://src.fedoraproject.org/rpms/shim-unsigned-x64 | shim.fedora,3,The Fedora Project,shim,16.1-1,https://src.fedoraproject.org/rpms/shim-unsigned-x64
+  vendor_cert: CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\, Inc.,L=Cambridge,ST=Massachusetts,C=US (spki a4dd15ca4435f5d2..., data/wellknown-keys: fedora-secure-boot-ca-20200709)
+  pcr14_log (read from the binary): MokList, MokListX, MokSBState, MokListTrusted, MokPolicy; allowlist: MokList, MokListX, MokSBState, MokListTrusted, MokPolicy
+  MokManager images listed with this shim build: e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+
+=================== the same path in each base (sha256, first 16 hex digits; '-' = absent)
+path | old-desktop | new-desktop | old-nvidia | new-nvidia | same in all?
+usr/lib/bootupd/grub2-static/configs.d/01_users.cfg | 7ddc3ae2fc2c1948 | 7ddc3ae2fc2c1948 | 7ddc3ae2fc2c1948 | 7ddc3ae2fc2c1948 | yes
+usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg | 9c729354cb0d6b94 | ad9a4f4e3030f517 | 9c729354cb0d6b94 | ad9a4f4e3030f517 | NO
+usr/lib/bootupd/grub2-static/configs.d/10_blscfg.cfg | 144c31cba8db9875 | 144c31cba8db9875 | 144c31cba8db9875 | 144c31cba8db9875 | yes
+usr/lib/bootupd/grub2-static/configs.d/14_menu_show_once.cfg | f062a550a9c7e75a | f062a550a9c7e75a | f062a550a9c7e75a | f062a550a9c7e75a | yes
+usr/lib/bootupd/grub2-static/configs.d/30_uefi-firmware.cfg | 044fc92a02196382 | 044fc92a02196382 | 044fc92a02196382 | 044fc92a02196382 | yes
+usr/lib/bootupd/grub2-static/configs.d/41_custom.cfg | dd1db3dd9153efc2 | dd1db3dd9153efc2 | dd1db3dd9153efc2 | dd1db3dd9153efc2 | yes
+usr/lib/bootupd/grub2-static/grub-static-efi.cfg | 713311575e97fe8d | 713311575e97fe8d | 713311575e97fe8d | 713311575e97fe8d | yes
+usr/lib/bootupd/grub2-static/grub-static-pre.cfg | 29beb11fa38453b7 | 29beb11fa38453b7 | 29beb11fa38453b7 | 29beb11fa38453b7 | yes
+usr/lib/bootupd/updates/BIOS.json | 4cef2140cb15edae | 4cef2140cb15edae | 4cef2140cb15edae | 4cef2140cb15edae | yes
+usr/lib/bootupd/updates/EFI.json | 41e70953ec9e5616 | 8248aef2306b7527 | 41e70953ec9e5616 | 8248aef2306b7527 | NO
+usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi | ab494bf007ea0bf7 | ab494bf007ea0bf7 | ab494bf007ea0bf7 | ab494bf007ea0bf7 | yes
+usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi | 49ae82fcf7137d84 | 49ae82fcf7137d84 | 49ae82fcf7137d84 | 49ae82fcf7137d84 | yes
+usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI | f18994c84f8191b0 | f18994c84f8191b0 | f18994c84f8191b0 | f18994c84f8191b0 | yes
+usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI | 351e131d3c4a6367 | 351e131d3c4a6367 | 351e131d3c4a6367 | 351e131d3c4a6367 | yes
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi | b813d2547c9809b1 | b813d2547c9809b1 | b813d2547c9809b1 | b813d2547c9809b1 | yes
+usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi | 73c123a0ae3b91d8 | 73c123a0ae3b91d8 | 73c123a0ae3b91d8 | 73c123a0ae3b91d8 | yes
+usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTIA32.CSV | 43f8aba93558f40b | 43f8aba93558f40b | 43f8aba93558f40b | 43f8aba93558f40b | yes
+usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV | 282a3b2872bebcf3 | 282a3b2872bebcf3 | 282a3b2872bebcf3 | 282a3b2872bebcf3 | yes
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi | 1a84728114e77686 | 1a84728114e77686 | 1a84728114e77686 | 1a84728114e77686 | yes
+usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi | ed4442fa88cccba3 | ed4442fa88cccba3 | ed4442fa88cccba3 | ed4442fa88cccba3 | yes
+usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi | 351e131d3c4a6367 | 351e131d3c4a6367 | 351e131d3c4a6367 | 351e131d3c4a6367 | yes
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi | f18994c84f8191b0 | f18994c84f8191b0 | f18994c84f8191b0 | f18994c84f8191b0 | yes
+usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi | 351e131d3c4a6367 | 351e131d3c4a6367 | 351e131d3c4a6367 | 351e131d3c4a6367 | yes
+
+=================== x86-64 boot applications and data/reference
+old-desktop  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi: GRUB (x86-64), authenticode f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be: grub-allowlist.json: Fedora 45 grub2-efi-x64 2.12-83.fc45
+new-desktop  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi: GRUB (x86-64), authenticode f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be: grub-allowlist.json: Fedora 45 grub2-efi-x64 2.12-83.fc45
+old-nvidia   usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi: GRUB (x86-64), authenticode f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be: grub-allowlist.json: Fedora 45 grub2-efi-x64 2.12-83.fc45
+new-nvidia   usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi: GRUB (x86-64), authenticode f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be: grub-allowlist.json: Fedora 45 grub2-efi-x64 2.12-83.fc45
+old-desktop  usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI: shim (x86-64), authenticode 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f: shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+new-desktop  usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI: shim (x86-64), authenticode 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f: shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+old-nvidia   usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI: shim (x86-64), authenticode 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f: shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+new-nvidia   usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI: shim (x86-64), authenticode 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f: shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+old-desktop  usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi: fallback (fb) (x86-64), authenticode 0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91: not looked up (no data/reference list for this kind)
+new-desktop  usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi: fallback (fb) (x86-64), authenticode 0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91: not looked up (no data/reference list for this kind)
+old-nvidia   usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi: fallback (fb) (x86-64), authenticode 0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91: not looked up (no data/reference list for this kind)
+new-nvidia   usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi: fallback (fb) (x86-64), authenticode 0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91: not looked up (no data/reference list for this kind)
+old-desktop  usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi: MokManager (x86-64), authenticode e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c: shim-allowlist.json mokmanager record of: Fedora 45 shim-x64 16.1-7 (9d5c8223265f3119...)
+new-desktop  usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi: MokManager (x86-64), authenticode e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c: shim-allowlist.json mokmanager record of: Fedora 45 shim-x64 16.1-7 (9d5c8223265f3119...)
+old-nvidia   usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi: MokManager (x86-64), authenticode e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c: shim-allowlist.json mokmanager record of: Fedora 45 shim-x64 16.1-7 (9d5c8223265f3119...)
+new-nvidia   usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi: MokManager (x86-64), authenticode e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c: shim-allowlist.json mokmanager record of: Fedora 45 shim-x64 16.1-7 (9d5c8223265f3119...)
+old-desktop  usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi: shim (x86-64), authenticode 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f: shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+new-desktop  usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi: shim (x86-64), authenticode 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f: shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+old-nvidia   usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi: shim (x86-64), authenticode 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f: shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+new-nvidia   usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi: shim (x86-64), authenticode 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f: shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+old-desktop  usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi: shim (x86-64), authenticode 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f: shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+new-desktop  usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi: shim (x86-64), authenticode 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f: shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+old-nvidia   usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi: shim (x86-64), authenticode 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f: shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+new-nvidia   usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi: shim (x86-64), authenticode 9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f: shim-allowlist.json: Fedora 45 shim-x64 16.1-7
+
+=================== 1e. the project's own commands, on each base (read-only: authenticode, verify --root, verify-grub --root)
+--- <old-desktop>
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py authenticode <old-desktop>/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi <old-desktop>/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI <old-desktop>/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi <old-desktop>/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi <old-desktop>/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  <old-desktop>/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (file sha256 49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f)
+9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  <old-desktop>/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI  (file sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3)
+0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91  <old-desktop>/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi  (file sha256 73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df)
+e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c  <old-desktop>/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi  (file sha256 ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27)
+9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  <old-desktop>/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi  (file sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3)
+(exit status 0)
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py verify --root <old-desktop>
+20 allowlisted shim builds
+OK
+(exit status 0)
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py verify-grub --root <old-desktop>
+2 allowlisted GRUB builds
+OK
+(exit status 0)
+--- <new-desktop>
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py authenticode <new-desktop>/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi <new-desktop>/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI <new-desktop>/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi <new-desktop>/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi <new-desktop>/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  <new-desktop>/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (file sha256 49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f)
+9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  <new-desktop>/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI  (file sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3)
+0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91  <new-desktop>/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi  (file sha256 73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df)
+e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c  <new-desktop>/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi  (file sha256 ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27)
+9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  <new-desktop>/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi  (file sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3)
+(exit status 0)
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py verify --root <new-desktop>
+20 allowlisted shim builds
+OK
+(exit status 0)
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py verify-grub --root <new-desktop>
+2 allowlisted GRUB builds
+OK
+(exit status 0)
+--- <old-nvidia>
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py authenticode <old-nvidia>/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi <old-nvidia>/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI <old-nvidia>/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi <old-nvidia>/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi <old-nvidia>/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  <old-nvidia>/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (file sha256 49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f)
+9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  <old-nvidia>/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI  (file sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3)
+0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91  <old-nvidia>/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi  (file sha256 73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df)
+e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c  <old-nvidia>/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi  (file sha256 ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27)
+9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  <old-nvidia>/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi  (file sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3)
+(exit status 0)
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py verify --root <old-nvidia>
+20 allowlisted shim builds
+OK
+(exit status 0)
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py verify-grub --root <old-nvidia>
+2 allowlisted GRUB builds
+OK
+(exit status 0)
+--- <new-nvidia>
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py authenticode <new-nvidia>/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi <new-nvidia>/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI <new-nvidia>/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi <new-nvidia>/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi <new-nvidia>/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  <new-nvidia>/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (file sha256 49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f)
+9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  <new-nvidia>/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI  (file sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3)
+0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91  <new-nvidia>/usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi  (file sha256 73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df)
+e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c  <new-nvidia>/usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi  (file sha256 ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27)
+9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  <new-nvidia>/usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi  (file sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3)
+(exit status 0)
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py verify --root <new-nvidia>
+20 allowlisted shim builds
+OK
+(exit status 0)
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py verify-grub --root <new-nvidia>
+2 allowlisted GRUB builds
+OK
+(exit status 0)
+
+=================== 1f. the build's reference check (lab/image-build.sh lines 211-234), on each base's usr/lib/efi
+--- <old-desktop>
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+--- <new-desktop>
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+--- <old-nvidia>
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+--- <new-nvidia>
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+
+=================== 1g. the kernel as shim measures it (Authenticode of vmlinuz, tools/refvalues.py); not in any TGOS list (threat model R10)
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py authenticode <old-desktop>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz
+ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330  <old-desktop>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz  (file sha256 4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016)
+(exit status 0)
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py authenticode <new-desktop>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz
+b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2  <new-desktop>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz  (file sha256 bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562)
+(exit status 0)
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py authenticode <old-nvidia>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz
+ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330  <old-nvidia>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz  (file sha256 4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016)
+(exit status 0)
+$ python3 -B -I /srv/tgos-lab/repo/tools/refvalues.py authenticode <new-nvidia>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz
+b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2  <new-nvidia>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz  (file sha256 bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562)
+(exit status 0)

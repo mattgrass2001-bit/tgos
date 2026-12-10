@@ -1,0 +1,406 @@
+TGOS 0.1.8 base move: the new Bazzite bases, pulled by digest and checked against Universal Blue's signature
+===========================================================================================================
+Plan step "fetch and authenticate the new bases" (plan section 5, step 2). VIRTUAL lab (WSL2 distro tgos-lab), 2026-12-10, 18:07-18:14 UTC.
+
+Tools:   tools/verify.sh, tools/facts.sh, tools/payload.sh (shared settings: tools/common.sh).
+Output:  logs/verify.txt, logs/facts.txt, logs/payload.txt hold the whole output. "verify.txt:163" means line 163 of logs/verify.txt.
+Run as:  MSYS_NO_PATHCONV=1 wsl.exe -d tgos-lab -u root --exec bash -c 'cd /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools && bash verify.sh'
+         then the same with "bash facts.sh" and "bash payload.sh".
+verify.sh refuses to run while logs/verify.txt exists. Its first run is the evidence: only then were the new bases not yet stored.
+Lab work folder: /srv/tgos-lab/base-identity-0.1.8 (key copies, policies, downloaded signatures).
+Network: only ghcr.io, only for the four bases (manifests, configs, layers) and their signature objects.
+
+
+SUMMARY
+-------
+1. Both new bases are in the lab's podman storage now. They were pulled by digest and carry no tag, only their digest.
+2. Universal Blue signed all four bases, old and new, with the same key: ublue-os.pub from the OLD desktop base.
+   The backup key ublue-os-backup.pub signed none of them.
+3. The check refuses what it must: a key made for the test, the other repository's name, a missing signature,
+   and an unsigned image of the same namespace. 25 checks had a fixed expectation; 25 came out as expected.
+4. The public keys in /etc/pki/containers/ are the same files in the old and the new bases (same sha256, cmp equal).
+   policy.json, registries.d and the kernel key /etc/pki/akmods/certs/akmods-ublue.der are the same files too.
+5. So Universal Blue's cosign keys and its kernel key did not change from 45.20261125 to 45.20261207
+   (plan section 6, question 2).
+6. The new bases carry the label org.opencontainers.image.created, so lab/image-build.sh gets a real
+   SOURCE_DATE_EPOCH from them (plan section 3.1, item 2).
+
+
+1. THE FOUR IMAGES
+------------------
+Commands (logs/facts.txt sections 1 and 2):
+  $ skopeo inspect --no-tags docker://REF | jq '{Name, Digest, Created, Architecture, Os, Labels}'
+  $ podman image inspect REF --format 'Id {{.Id}} ... label ostree.linux {{index .Labels "ostree.linux"}} ...'
+Where both show a value, the registry and the storage agree.
+
+new desktop       ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+  org.opencontainers.image.version    45.20261207
+  ostree.linux                        7.3.6-ogc4.1.fc45.x86_64
+  org.opencontainers.image.created    2026-12-07T04:43:55Z
+  created (image config)              2026-12-07T04:54:35Z
+  org.opencontainers.image.revision   924340efd05423211a460ddf516a6e313c011ec3
+  image id = config digest            9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c
+  layers, size in storage             256, 11031482157 bytes
+  lines                               facts.txt:5-35 (registry), facts.txt:135-151 (storage)
+
+new nvidia-open   ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+  org.opencontainers.image.version    45.20261207
+  ostree.linux                        7.3.6-ogc4.1.fc45.x86_64
+  org.opencontainers.image.created    2026-12-07T04:44:02Z
+  created (image config)              2026-12-07T04:56:56Z
+  org.opencontainers.image.revision   924340efd05423211a460ddf516a6e313c011ec3
+  image id = config digest            01b4e4971855662cbdcc2e736106e7139b17b4137115e4d81eb3e9b20e560307
+  layers, size in storage             256, 12627147853 bytes
+  lines                               facts.txt:37-67, facts.txt:153-169
+
+old desktop       ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+  org.opencontainers.image.version    45.20261125
+  ostree.linux                        7.3.5-ogc3.1.fc45.x86_64
+  org.opencontainers.image.created    2026-11-25T15:40:35Z
+  created (image config)              2026-11-25T15:46:40Z
+  org.opencontainers.image.revision   b42cdec64f91b8218ff710724099cce6245805e0
+  image id = config digest            5136946ac9ee607fc8c7388d9e96908bebdd8baace7be5522c21c52c17449971
+  layers, size in storage             256, 11008648291 bytes
+  lines                               facts.txt:69-99, facts.txt:171-187
+
+old nvidia-open   ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+  org.opencontainers.image.version    45.20261125
+  ostree.linux                        7.3.5-ogc3.1.fc45.x86_64
+  org.opencontainers.image.created    2026-11-25T15:40:48Z
+  created (image config)              2026-11-25T15:52:01Z
+  org.opencontainers.image.revision   b42cdec64f91b8218ff710724099cce6245805e0
+  image id = config digest            b69d47e20c1ea5a924ecb5cf3b345ac9e727927a68ec218b906738e65a0e3a23
+  layers, size in storage             256, 12602766723 bytes
+  lines                               facts.txt:101-131, facts.txt:189-205
+
+Checks on these values (each "+++ ok" four times):
+  - The manifest that ghcr.io serves today hashes to the pinned digest.
+      $ skopeo inspect --raw docker://REF | sha256sum   ->  "+++ ok: sha256 of the manifest is the pinned digest"   (facts.txt:7, 39, 71, 103)
+  - In storage: the digest is the pin, the image id is the manifest's config digest, and there is no tag.
+      "+++ ok: the stored manifest digest is the pinned digest"
+      "+++ ok: the image id is the config digest of the manifest"
+      "+++ ok: no tag (lab/image-build.sh needs the base to have no name but its digest)"   (facts.txt:148-150, 166-168, 184-186, 202-204)
+  - The kernel folder in /usr/lib/modules is the one that ostree.linux names.
+      $ ls MOUNT/usr/lib/modules  ->  new: 7.3.6-ogc4.1.fc45.x86_64, old: 7.3.5-ogc3.1.fc45.x86_64   (facts.txt:255, 312, 369, 426)
+  - /usr/share/ublue-os/image-info.json names the stable stream and the version.
+      new desktop: {"image-name":"bazzite", ... "image-tag":"stable", ... "version":"45.20261207", ...}   (facts.txt:258; others 315, 372, 429)
+  - SOURCE_DATE_EPOCH, computed as lab/image-build.sh does it:
+      $ date -u -d "2026-12-07T04:43:55Z" +%s  ->  1796618635   (new desktop, facts.txt:151)
+      $ date -u -d "2026-12-07T04:44:02Z" +%s  ->  1796618642   (new nvidia-open, facts.txt:169)
+  - The label io.buildah.version is 1.42.1 in all four (facts.txt:20, 52, 84, 116). The podman and buildah inside
+    the new bases were not looked at here (plan step 3, question 8).
+
+The old bases are the bases of 0.1.7 (verify.txt:20-25):
+  $ grep -n BASE lab/bases.sh
+  2:DESKTOP_BASE=ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+  3:NVIDIA_BASE="${NVIDIA_BASE:-ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89}"
+  localhost/tgos:0.1.7 label io.tgos.base.image = ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+  localhost/tgos-nvidia:0.1.7 label io.tgos.base.image = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+The same two bases are in the label of every stored TGOS image from 0.1.2 to 0.1.7 (run after the checks):
+  $ for t in localhost/tgos:0.1.{2..7} localhost/tgos-nvidia:0.1.{2..7}; do podman image inspect $t --format '{{index .Labels "io.tgos.base.image"}}'; done
+  localhost/tgos:0.1.2 ... 0.1.7         ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d   (6 of 6)
+  localhost/tgos-nvidia:0.1.2 ... 0.1.7  ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89   (6 of 6)
+
+
+2. THE PULL
+-----------
+Before the run, the new bases were not stored, and the lab disk had 776 GB free (verify.txt:4-11):
+  $ df -h /var/lib/containers   ->  /dev/sdd  1007G  181G  776G  19% /
+  new-desktop ...@sha256:c2644983...: in the lab's storage: no
+  new-nvidia  ...@sha256:42a5f8ab...: in the lab's storage: no
+
+Each new base was pulled by its first accepted check (section 3): a skopeo copy with the policy into containers-storage.
+skopeo checks the policy before it copies anything. A refused check stores nothing:
+  after the refusal with the test key: "in the lab's storage: no"   (verify.txt:146 desktop, 295 nvidia-open)
+The pulls (verify.txt:148-168 and 297-317):
+  new desktop      "blobs downloaded: 104; layers checked for reuse: 256"  "exit status 0 after 84 s: accepted"  "the lab disk use grew by 11527 MB"
+  new nvidia-open  "blobs downloaded: 78; layers checked for reuse: 256"   "exit status 0 after 73 s: accepted"  "the lab disk use grew by 12992 MB"
+  For comparison: a refused check downloaded at most 1 blob (verify.txt:143), and an accepted check of a stored base 2 (verify.txt:461).
+For the stored old bases, an accepted check changed nothing: "the lab disk use grew by 0 MB", same image id (verify.txt:461-466, 610-615).
+All checks ran with --remove-signatures, so the storage keeps no signature.
+
+After the run (verify.txt:741-751, and at 18:13:57Z):
+  $ df -h /var/lib/containers   ->  /dev/sdd  1007G  204G  753G  22% /
+  $ podman images --digests --filter reference=ghcr.io/ublue-os/* --format "{{.Repository}} {{.Digest}} {{.ID}} {{.Size}}"
+  ghcr.io/ublue-os/bazzite-nvidia-open sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 01b4e4971855 12.6 GB
+  ghcr.io/ublue-os/bazzite sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f 9ccc06b04974 11 GB
+  ghcr.io/ublue-os/bazzite-nvidia-open sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89 b69d47e20c1e 12.6 GB
+  ghcr.io/ublue-os/bazzite sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d 5136946ac9ee 11 GB
+
+The lab's normal pull checks no signature:
+  $ grep -n "podman pull" lab/image-build.sh
+  63:podman image exists "$BASE_IMAGE" || podman pull "$BASE_IMAGE"
+  $ ls /etc/containers/policy.json /root/.config/containers/policy.json   ->  both: No such file or directory
+  $ jq -c .default /usr/share/containers/policy.json   ->  [{"type":"insecureAcceptAnything"}]
+  $ jq -c ".transports.docker|keys" /usr/share/containers/policy.json   ->  ["registry.access.redhat.com","registry.redhat.io"]
+  $ ls /etc/containers/registries.d   ->  tgos-lab.yaml
+On GitHub, the build runs inside the desktop base of lab/bases.sh (today the old one), whose own rules require the signature:
+  $ grep -n "^TOOLS=" .github/scripts/common.sh
+  7:TOOLS="$DESKTOP_BASE"
+  $ grep -n "Universal Blue" .github/scripts/build-in-container.sh
+  2:# Runs in a container of the Bazzite image on GitHub's machine, as root. The rules in that image require Universal Blue's signature ...
+
+
+3. HOW THE SIGNATURE WAS CHECKED
+--------------------------------
+The keys, the rule and the signature lookup come from the OLD desktop base, read with podman image mount (verify.txt:27-85):
+  $ podman image mount ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+  copied: MOUNT/etc/pki/containers/*, MOUNT/etc/containers/registries.d/ublue-os.yaml, MOUNT/etc/containers/policy.json
+  $ sha256sum -- quay.io-toolbx-images.pub ublue-os-backup.pub ublue-os.pub
+  31ae6b673e7ce52fcb49d1520a0db752780f7fe5c3e0685b0f385214e85927eb  quay.io-toolbx-images.pub
+  b723467015ba562d40b4645c98c51c65d8254bb59444f6e9962debcfe2315da0  ublue-os-backup.pub
+  af78ecfda6eb21c35195af3739341715e9cfc3f2f5911dd9c10b0670547bf6e8  ublue-os.pub
+  5a9e0482615a49ee10a117e809b29eff4c8f4202b70b5813066e458c514a6e8d  policy.json
+  a30ba36340f18105c5cde1707e89014a30b0103992aa770d3f06bcc0ba41c3f4  registries.d/ublue-os.yaml
+ublue-os.pub (verify.txt:73-76):
+  -----BEGIN PUBLIC KEY-----
+  MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHLRpBfPRYiMl9wb7s6fx47PzzNWu
+  3zyJgXhWEvxoOgwv9CpwjbvUwR9qHxNMWkJhuGE6cjDA2hpy1I6NbA+24Q==
+  -----END PUBLIC KEY-----
+ublue-os-backup.pub (verify.txt:67-70):
+  -----BEGIN PUBLIC KEY-----
+  MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAERTMY78++NW5twobx8+Fwd+wqrTwd
+  U8+Jv+r7QS+jwbl4VZ4GDbHjz01dRsqTbzdRjlYK+ERXTm9NfJJ5IlFFtw==
+  -----END PUBLIC KEY-----
+The old base's own rule for ghcr.io/ublue-os, and its default (verify.txt:83-85):
+  $ jq -c '.transports.docker["ghcr.io/ublue-os"]' policy.json
+  [{"type":"sigstoreSigned","keyPaths":["/etc/pki/containers/ublue-os.pub","/etc/pki/containers/ublue-os-backup.pub"],"signedIdentity":{"type":"matchRepository"}}]
+  $ jq -c .default policy.json   ->  [{"type":"reject"}]
+Its signature lookup, registries.d/ublue-os.yaml (verify.txt:79-81):
+  docker:
+    ghcr.io/ublue-os:
+      use-sigstore-attachments: true
+
+The policies of the checks (verify.txt:88-110). The ones written here have default "reject" and one rule, for ghcr.io/ublue-os:
+  p-old-keys.json         Bazzite's rule with the two copied keys (sigstoreSigned, keyPaths [ublue-os.pub, ublue-os-backup.pub], matchRepository)
+  p-main-key.json         only ublue-os.pub
+  p-backup-key.json       only ublue-os-backup.pub
+  p-test-key.json         only a key made by "skopeo generate-sigstore-key" for this test; its private half was deleted unused (verify.txt:88-91)
+  p-only-bazzite.json, p-only-bazzite-nvidia-open.json   both keys, but signedIdentity exactRepository of one repository
+And one is not written here:
+  p-bazzite-own.json      the old base's own policy.json, as Bazzite and GitHub's build container use it; diff shows that
+                          only the key folder changed (verify.txt:99-110)
+Signature lookup: rd-ublue = the old base's ublue-os.yaml; rd-none = an empty folder (skopeo then fetches no signature).
+One check is this command, with skopeo 1.25.1 and podman 6.2.1 (verify.txt:1):
+  $ skopeo --debug --policy P --registries.d D copy --quiet --preserve-digests --remove-signatures docker://REF containers-storage:REF
+The log keeps skopeo's debug lines of the decision, the error, the exit status and the number of downloads.
+Nothing in the lab bends the lookup:
+  $ grep -rn ghcr /etc/containers/registries.conf.d /usr/share/containers/registries.conf /usr/share/containers/registries.conf.d   ->  no line, exit status 1   (verify.txt:17-18)
+  $ find /var/lib/containers/sigstore   ->  /var/lib/containers/sigstore (an empty folder; skopeo also reads it, see "Reading ..." below)   (verify.txt:13-15)
+
+
+4. RESULTS
+----------
+check (policy, registries.d)                                  new desktop  new nvidia  old desktop  old nvidia   expected
+a key made for this test (p-test-key, rd-ublue)               refused      refused     refused      refused      refused
+the old base's two keys, Bazzite's rule (p-old-keys)          accepted     accepted    accepted     accepted     accepted
+the old base's own policy.json (p-bazzite-own)                accepted     accepted    accepted     accepted     accepted
+only ublue-os.pub (p-main-key)                                accepted     accepted    accepted     accepted     (tells the key)
+only ublue-os-backup.pub (p-backup-key)                       refused      refused     refused      refused      (tells the key)
+both keys, exactRepository = its own repository               accepted     accepted    accepted     accepted     accepted
+both keys, exactRepository = the other repository             refused      refused     refused      refused      refused
+both keys, no signature lookup (p-old-keys, rd-none)          refused      refused     refused      refused      refused
+an unsigned image of the namespace (section 5e)               refused, expected refused
+  $ grep -E '^\+\+\+|^RESULT' logs/verify.txt   (verify.txt:145-739)
+  "+++ signed with: ublue-os.pub: accepted, ublue-os-backup.pub: refused"   (verify.txt:225, 374, 523, 672)
+  "RESULT: 25 checks as expected, 0 not as expected"   (verify.txt:751)
+The refusals give these reasons:
+  test key, backup key:  Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+  other repository:      Error: Source image rejected: Signature for identity "ghcr.io/ublue-os/bazzite" is not accepted   (desktop; the NVIDIA images name bazzite-nvidia-open)
+  no lookup, unsigned:   Error: Source image rejected: A signature was required, but no signature exists
+
+
+5. FULL OUTPUT OF THE MAIN CHECK (p-old-keys.json, rd-ublue), copied from logs/verify.txt
+-------------------------------------------------------------------------------------
+a) new desktop (verify.txt:148-168): this check was the pull.
+--- [new-desktop] the old base's two keys, Bazzite's rule (matchRepository) (expected: accepted)
+$ skopeo --debug --policy /srv/tgos-lab/base-identity-0.1.8/p-old-keys.json --registries.d /srv/tgos-lab/base-identity-0.1.8/rd-ublue copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f containers-storage:ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+    Using registries.d directory /srv/tgos-lab/base-identity-0.1.8/rd-ublue
+    Reading registries signature storage configuration from "/srv/tgos-lab/base-identity-0.1.8/rd-ublue/ublue-os.yaml"
+     Sigstore attachments: using "docker" namespace ghcr.io/ublue-os
+    IsRunningImageAllowed for image docker:ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+     Using transport "docker" specific policy section "ghcr.io/ublue-os"
+    Reading /var/lib/containers/sigstore/ublue-os/bazzite@sha256=c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f/signature-1
+    Looking for sigstore attachments in ghcr.io/ublue-os/bazzite:sha256-c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f.sig
+    Found a sigstore attachment manifest with 1 layers
+    Fetching sigstore attachment 1/1: sha256:d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405
+     Requirement 0: allowed
+    Overall: allowed
+    setting image creation date to 2026-12-07 04:54:35 +0000 UTC
+    added name "ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f" to image "9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c"
+    blobs downloaded: 104; layers checked for reuse: 256
+    exit status 0 after 84 s: accepted
++++ ok: new-desktop the old base's two keys, Bazzite's rule (matchRepository): accepted
+after: in the lab's storage: yes; the lab disk use grew by 11527 MB
+$ podman image inspect ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f --format Id=\{\{.Id\}\}\ Digest=\{\{.Digest\}\}\ RepoTags=\{\{.RepoTags\}\}\ RepoDigests=\{\{.RepoDigests\}\}
+Id=9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c Digest=sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f RepoTags=[] RepoDigests=[ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f]
+
+b) new nvidia-open (verify.txt:297-317): this check was the pull.
+--- [new-nvidia] the old base's two keys, Bazzite's rule (matchRepository) (expected: accepted)
+$ skopeo --debug --policy /srv/tgos-lab/base-identity-0.1.8/p-old-keys.json --registries.d /srv/tgos-lab/base-identity-0.1.8/rd-ublue copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 containers-storage:ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+    Using registries.d directory /srv/tgos-lab/base-identity-0.1.8/rd-ublue
+    Reading registries signature storage configuration from "/srv/tgos-lab/base-identity-0.1.8/rd-ublue/ublue-os.yaml"
+     Sigstore attachments: using "docker" namespace ghcr.io/ublue-os
+    IsRunningImageAllowed for image docker:ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+     Using transport "docker" specific policy section "ghcr.io/ublue-os"
+    Reading /var/lib/containers/sigstore/ublue-os/bazzite-nvidia-open@sha256=42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07/signature-1
+    Looking for sigstore attachments in ghcr.io/ublue-os/bazzite-nvidia-open:sha256-42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07.sig
+    Found a sigstore attachment manifest with 1 layers
+    Fetching sigstore attachment 1/1: sha256:c2cc891d95ddf5e81b6c28b84f1517dc5e4354bddbb46c4f5a671306265131bf
+     Requirement 0: allowed
+    Overall: allowed
+    setting image creation date to 2026-12-07 04:56:56 +0000 UTC
+    added name "ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07" to image "01b4e4971855662cbdcc2e736106e7139b17b4137115e4d81eb3e9b20e560307"
+    blobs downloaded: 78; layers checked for reuse: 256
+    exit status 0 after 73 s: accepted
++++ ok: new-nvidia the old base's two keys, Bazzite's rule (matchRepository): accepted
+after: in the lab's storage: yes; the lab disk use grew by 12992 MB
+$ podman image inspect ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 --format Id=\{\{.Id\}\}\ Digest=\{\{.Digest\}\}\ RepoTags=\{\{.RepoTags\}\}\ RepoDigests=\{\{.RepoDigests\}\}
+Id=01b4e4971855662cbdcc2e736106e7139b17b4137115e4d81eb3e9b20e560307 Digest=sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 RepoTags=[] RepoDigests=[ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07]
+
+c) old desktop (verify.txt:446-466): the base was already stored; all layers were reused.
+--- [old-desktop] the old base's two keys, Bazzite's rule (matchRepository) (expected: accepted)
+$ skopeo --debug --policy /srv/tgos-lab/base-identity-0.1.8/p-old-keys.json --registries.d /srv/tgos-lab/base-identity-0.1.8/rd-ublue copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d containers-storage:ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+    Using registries.d directory /srv/tgos-lab/base-identity-0.1.8/rd-ublue
+    Reading registries signature storage configuration from "/srv/tgos-lab/base-identity-0.1.8/rd-ublue/ublue-os.yaml"
+     Sigstore attachments: using "docker" namespace ghcr.io/ublue-os
+    IsRunningImageAllowed for image docker:ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+     Using transport "docker" specific policy section "ghcr.io/ublue-os"
+    Reading /var/lib/containers/sigstore/ublue-os/bazzite@sha256=b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d/signature-1
+    Looking for sigstore attachments in ghcr.io/ublue-os/bazzite:sha256-b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d.sig
+    Found a sigstore attachment manifest with 1 layers
+    Fetching sigstore attachment 1/1: sha256:272bbe18a7ce2f675110f6e89da1a34590a1038162746547dfa10926851f6618
+     Requirement 0: allowed
+    Overall: allowed
+    setting image creation date to 2026-11-25 15:46:40 +0000 UTC
+    added name "ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d" to image "5136946ac9ee607fc8c7388d9e96908bebdd8baace7be5522c21c52c17449971"
+    blobs downloaded: 2; layers checked for reuse: 256
+    exit status 0 after 2 s: accepted
++++ ok: old-desktop the old base's two keys, Bazzite's rule (matchRepository): accepted
+after: in the lab's storage: yes; the lab disk use grew by 0 MB
+$ podman image inspect ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d --format Id=\{\{.Id\}\}\ Digest=\{\{.Digest\}\}\ RepoTags=\{\{.RepoTags\}\}\ RepoDigests=\{\{.RepoDigests\}\}
+Id=5136946ac9ee607fc8c7388d9e96908bebdd8baace7be5522c21c52c17449971 Digest=sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d RepoTags=[] RepoDigests=[ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d]
+
+d) old nvidia-open (verify.txt:595-615): the base was already stored; all layers were reused.
+--- [old-nvidia] the old base's two keys, Bazzite's rule (matchRepository) (expected: accepted)
+$ skopeo --debug --policy /srv/tgos-lab/base-identity-0.1.8/p-old-keys.json --registries.d /srv/tgos-lab/base-identity-0.1.8/rd-ublue copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89 containers-storage:ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+    Using registries.d directory /srv/tgos-lab/base-identity-0.1.8/rd-ublue
+    Reading registries signature storage configuration from "/srv/tgos-lab/base-identity-0.1.8/rd-ublue/ublue-os.yaml"
+     Sigstore attachments: using "docker" namespace ghcr.io/ublue-os
+    IsRunningImageAllowed for image docker:ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+     Using transport "docker" specific policy section "ghcr.io/ublue-os"
+    Reading /var/lib/containers/sigstore/ublue-os/bazzite-nvidia-open@sha256=98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89/signature-1
+    Looking for sigstore attachments in ghcr.io/ublue-os/bazzite-nvidia-open:sha256-98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89.sig
+    Found a sigstore attachment manifest with 1 layers
+    Fetching sigstore attachment 1/1: sha256:16d59e67beaf27f68a4294882e047e5bdf4b9b43f6efc2f4bdea7d1498965736
+     Requirement 0: allowed
+    Overall: allowed
+    setting image creation date to 2026-11-25 15:52:01 +0000 UTC
+    added name "ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89" to image "b69d47e20c1ea5a924ecb5cf3b345ac9e727927a68ec218b906738e65a0e3a23"
+    blobs downloaded: 2; layers checked for reuse: 256
+    exit status 0 after 1 s: accepted
++++ ok: old-nvidia the old base's two keys, Bazzite's rule (matchRepository): accepted
+after: in the lab's storage: yes; the lab disk use grew by 0 MB
+$ podman image inspect ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89 --format Id=\{\{.Id\}\}\ Digest=\{\{.Digest\}\}\ RepoTags=\{\{.RepoTags\}\}\ RepoDigests=\{\{.RepoDigests\}\}
+Id=b69d47e20c1ea5a924ecb5cf3b345ac9e727927a68ec218b906738e65a0e3a23 Digest=sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89 RepoTags=[] RepoDigests=[ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89]
+
+e) an unsigned image of the namespace (verify.txt:723-739): the signature object of the new desktop base is itself an
+   image in ghcr.io/ublue-os, and nobody signed it. Copied to a folder, not to the storage.
+--- [other] an unsigned image of the namespace (to a folder, not to the storage) (expected: refused)
+$ skopeo --debug --policy /srv/tgos-lab/base-identity-0.1.8/p-old-keys.json --registries.d /srv/tgos-lab/base-identity-0.1.8/rd-ublue copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite:sha256-c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f.sig dir:/srv/tgos-lab/base-identity-0.1.8/unsigned-object
+    Using registries.d directory /srv/tgos-lab/base-identity-0.1.8/rd-ublue
+    Reading registries signature storage configuration from "/srv/tgos-lab/base-identity-0.1.8/rd-ublue/ublue-os.yaml"
+     Sigstore attachments: using "docker" namespace ghcr.io/ublue-os
+    IsRunningImageAllowed for image docker:ghcr.io/ublue-os/bazzite:sha256-c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f.sig
+     Using transport "docker" specific policy section "ghcr.io/ublue-os"
+    Reading /var/lib/containers/sigstore/ublue-os/bazzite@sha256=033605cd6bd9af0456fc1159f0ac7721e990d1c431c551dc4ee3c1d61c871a64/signature-1
+    Looking for sigstore attachments in ghcr.io/ublue-os/bazzite:sha256-033605cd6bd9af0456fc1159f0ac7721e990d1c431c551dc4ee3c1d61c871a64.sig
+    Fetching sigstore attachment manifest failed, assuming it does not exist: reading manifest sha256-033605cd6bd9af0456fc1159f0ac7721e990d1c431c551dc4ee3c1d61c871a64.sig in ghcr.io/ublue-os/bazzite: manifest unknown
+    Requirement 0: denied, done
+    Error: Source image rejected: A signature was required, but no signature exists
+    blobs downloaded: 0; layers checked for reuse: 0
+    exit status 1 after 1 s: refused
++++ ok: other an unsigned image of the namespace (to a folder, not to the storage): refused
+
+The other 32 checks, each with its full output, are in logs/verify.txt:125-721.
+
+
+6. THE SIGNATURES, READ BY HAND (logs/payload.txt)
+---------------------------------------------------
+A second check without containers/image: download each signature object, show what was signed, verify it with openssl.
+  $ skopeo inspect --raw docker://REPO:sha256-DIGEST.sig      (one layer each, application/vnd.dev.cosign.simplesigning.v1+json, payload.txt:13, 46, 79, 112)
+  $ skopeo copy --quiet docker://REPO:sha256-DIGEST.sig dir:...   (a download only; the checks are the lines below)
+The signed statements, as stored (payload.txt:21, 54, 87, 120). Each names its repository and exactly the pinned digest ("+++ ok" lines after each):
+  {"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite"},"image":{"docker-manifest-digest":"sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f"},"type":"cosign container image signature"},"optional":null}
+  {"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite-nvidia-open"},"image":{"docker-manifest-digest":"sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07"},"type":"cosign container image signature"},"optional":null}
+  {"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite"},"image":{"docker-manifest-digest":"sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d"},"type":"cosign container image signature"},"optional":null}
+  {"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite-nvidia-open"},"image":{"docker-manifest-digest":"sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89"},"type":"cosign container image signature"},"optional":null}
+openssl (OpenSSL 4.0.3), for each of the four payloads:
+  $ openssl dgst -sha256 -verify old-keys/ublue-os.pub -signature sig-0.der PAYLOAD          ->  Verified OK (exit status 0)            4 of 4
+  $ openssl dgst -sha256 -verify old-keys/ublue-os-backup.pub -signature sig-0.der PAYLOAD   ->  Verification failure (exit status 1)   4 of 4
+  $ openssl dgst -sha256 -verify test-key.pub -signature sig-0.der PAYLOAD                   ->  Verification failure (exit status 1)   4 of 4
+  (payload.txt:25-34, 58-67, 91-100, 124-133)
+Each signature carries a Rekor entry (cosign's bundle annotation). Each entry holds the payload's hash, the same signature,
+and ublue-os.pub as its key: sha256 of the key in DER form efaae036a5afefcfe2c64686db0311ab64e57ae794be634d80c25286695336a6
+(the backup key would be 075ff5584b59c5f65ca634e535125792611b29aef9f830c1bb83b9e58a7c66ed; payload.txt:4-5).
+  log ID c0d23d6ad406973f9559f3ba2d1ca01f84147d8ffc5b8445c224f98b9591801d for all four
+  new desktop      log index 4285622134, integrated 2026-12-07T05:05:41Z   (payload.txt:35-40)
+  new nvidia-open  log index 4285627877, integrated 2026-12-07T05:11:51Z   (payload.txt:68-73)
+  old desktop      log index 4106082668, integrated 2026-11-25T15:55:18Z   (payload.txt:101-106)
+  old nvidia-open  log index 4106324489, integrated 2026-11-25T16:05:26Z   (payload.txt:134-139)
+
+
+7. ARE THE KEYS THE SAME FILES? (logs/facts.txt section 4)
+---------------------------------------------------------
+Every file was read from each image with podman image mount (facts.txt section 3) and hashed:
+  $ sha256sum ./etc/pki/containers/* ./etc/containers/policy.json ./etc/containers/registries.d/* ./etc/pki/akmods/certs/akmods-ublue.der
+file (first 16 hex digits of sha256)           old-desktop       new-desktop       old-nvidia        new-nvidia
+etc/pki/containers/ublue-os.pub                af78ecfda6eb21c3  af78ecfda6eb21c3  af78ecfda6eb21c3  af78ecfda6eb21c3
+etc/pki/containers/ublue-os-backup.pub         b723467015ba562d  b723467015ba562d  b723467015ba562d  b723467015ba562d
+etc/pki/containers/quay.io-toolbx-images.pub   31ae6b673e7ce52f  31ae6b673e7ce52f  31ae6b673e7ce52f  31ae6b673e7ce52f
+etc/containers/policy.json                     5a9e0482615a49ee  5a9e0482615a49ee  5a9e0482615a49ee  5a9e0482615a49ee
+etc/containers/registries.d/ublue-os.yaml      a30ba36340f18105  a30ba36340f18105  a30ba36340f18105  a30ba36340f18105
+etc/containers/registries.d/quay.io-toolbx-images.yaml  ff43b9974ab725dd (all four)
+etc/pki/akmods/certs/akmods-ublue.der          4e5c68474cb133fd  4e5c68474cb133fd  4e5c68474cb133fd  4e5c68474cb133fd
+usr/share/ublue-os/image-info.json             11334a1c64afc478  a9c71eec230f7e6e  b865930c6b90fb85  4026940919a73420   (differs: names and versions)
+  (facts.txt:438-446; full hashes at facts.txt:246-253, 303-310, 360-367, 417-424)
+/etc/pki/containers holds the same three files in every image, and no other file (ls -la at facts.txt:226-232, 283-289, 340-346, 397-403).
+Byte for byte against the copies that checked the signatures (facts.txt:449-464):
+  $ cmp old-keys/ublue-os.pub        files/{old,new}-{desktop,nvidia}/etc/pki/containers/ublue-os.pub          ->  exit status 0, 4 of 4
+  $ cmp old-keys/ublue-os-backup.pub files/{old,new}-{desktop,nvidia}/etc/pki/containers/ublue-os-backup.pub   ->  exit status 0, 4 of 4
+The kernel key is the same certificate as TGOS's pinned copy (facts.txt:467-474):
+  $ openssl x509 -in data/wellknown-keys/universal-blue-ksign-20240711.pem -noout -subject -fingerprint -sha256
+  subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org
+  sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+  akmods-ublue.der of all four images: the same fingerprint; serial 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7, notAfter Jun 17 03:07:09 2124 GMT
+The new bases' own rule for ghcr.io/ublue-os is the old one (facts.txt:257, 314):
+  [{"type":"sigstoreSigned","keyPaths":["/etc/pki/containers/ublue-os.pub","/etc/pki/containers/ublue-os-backup.pub"],"signedIdentity":{"type":"matchRepository"}}]
+
+
+8. WHAT THIS DOES NOT SHOW
+--------------------------
+- The trust in ublue-os.pub rests on the old base: pinned by digest in lab/bases.sh, the base of every stored TGOS image
+  from 0.1.2 to 0.1.7 (section 1).
+  No second source for the key was fetched: this step may contact only ghcr.io, for the bases and their signatures.
+  No earlier file of the project records the keys' hashes:
+    $ grep -rlE "af78ecfda6eb|b723467015ba|efaae036a5af" --exclude-dir=.git . | grep -v "^./evidence/M4/0.1.8/"   ->  no file (exit status 1)
+- Rekor's own signature over the entries (SignedEntryTimestamp) is not checked. The lab's only Rekor key belongs to another log:
+    /etc/pki/sigstore/REKOR-signing-key from containers-common-0.70.0-1.fc45.noarch, a 384-bit key,
+    sha256(DER) = ca942090268a346a8664aa2963df280e7e01d7e3229aa8d523c8eeebb47a0e3b, not c0d23d6a...   (payload.txt:7-8, 41)
+  The entries are shown as decoded facts only.
+- A signature says who published an image, not what is in it. The kernel, shim, GRUB, kernel configuration, kargs.d
+  and the tool versions in the new bases are plan step 3.
+- The check is the one Bazzite and GitHub's build container use (sigstoreSigned + matchRepository). It does not ask
+  for a Rekor entry, and the old base's policy does not either.
+
+
+9. THE LAB AFTERWARDS
+---------------------
+- Stored now, for the next steps: ghcr.io/ublue-os/bazzite@sha256:c2644983... (9ccc06b04974) and
+  ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab... (01b4e4971855). Both have no tag (facts.txt:139, 157).
+- Nothing was removed. Other agents' containers and images were not touched.
+- Before the recorded run, the script was tried on the OLD bases only (one probe and two runs of verify.sh --dry-run,
+  about 18:00-18:07 UTC; output in /srv/tgos-lab/base-identity-0.1.8/dry-run.txt). They re-checked the stored old bases
+  the same way and stored nothing new; the new bases were still absent when the recorded run began (verify.txt:8-9).
+- The work folder /srv/tgos-lab/base-identity-0.1.8 keeps the key copies, the policies, the signature objects and the
+  copied files (files/<name>/...). The private half of the test key does not exist any more.

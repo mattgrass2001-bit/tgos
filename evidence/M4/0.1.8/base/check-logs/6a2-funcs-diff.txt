@@ -1,0 +1,152 @@
+# 2026-12-10T19:30:54Z, lab lab-pc, podman version 6.2.1, skopeo version 1.25.1, OpenSSL 4.0.3
+# <old-desktop> = ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+$ python3 -B -I funcs_diff.py /srv/tgos-lab/base-check-0.1.8/kernel/old-desktop /srv/tgos-lab/base-check-0.1.8/kernel/new-desktop NAMES...
+=== lockdown_is_locked_down: 49 -> 49 instructions; with every address operand blanked: DIFFERENT
+    @@ -19 +19 @@
+    -mov -0x7d50a3a0(,%rdx,8),%rcx
+    +mov -0x7d50a5e0(,%rdx,8),%rcx
+=== next_arg: 82 -> 82 instructions; with every address operand blanked: DIFFERENT
+    @@ -32 +32 @@
+    -testb $0x20,-0x7d2c2e00(%rcx)
+    +testb $0x20,-0x7d2c2a40(%rcx)
+=== unknown_bootoption: 133 -> 133 instructions; with every address operand blanked: DIFFERENT
+    @@ -77,4 +76,0 @@
+    -cmp $0x20,%r12d
+    -jne <unknown_bootoption>
+    -movq $<kallsyms_seqs_of_names>,<panic_later>(%rip)
+    -mov %rbx,<panic_param>(%rip)
+    @@ -98,0 +95,4 @@
+    +cmp $0x20,%r12d
+    +jne <unknown_bootoption>
+    +movq $<kallsyms_seqs_of_names>,<panic_later>(%rip)
+    +mov %rbx,<panic_param>(%rip)
+=== initcall_blacklist: 51 -> 51 instructions; with every address operand blanked: SAME
+    @@ -15 +15 @@
+    -mov $<__UNIQUE_ID_ddebug_785.74>,%rdi
+    +mov $<__UNIQUE_ID_ddebug_787.74>,%rdi
+    @@ -17 +17 @@
+    -testb $0x40,<__UNIQUE_ID_ddebug_785.74>(%rip)
+    +testb $0x40,<__UNIQUE_ID_ddebug_787.74>(%rip)
+=== initcall_blacklisted: 47 -> 47 instructions; with every address operand blanked: SAME
+    @@ -34 +34 @@
+    -mov $<__UNIQUE_ID_ddebug_787.73>,%rdi
+    +mov $<__UNIQUE_ID_ddebug_789.73>,%rdi
+    @@ -36 +36 @@
+    -testb $0x40,<__UNIQUE_ID_ddebug_787.73>(%rip)
+    +testb $0x40,<__UNIQUE_ID_ddebug_789.73>(%rip)
+=== do_one_initcall: 195 -> 195 instructions; with every address operand blanked: DIFFERENT
+    @@ -142,4 +142,4 @@
+    -mov -0x7cbcdd9a(%rax),%r11
+    -mov -0x7cbcdd92(%rax),%r10
+    -mov -0x7cbcdd8a(%rax),%r9
+    -mov -0x7cbcdd82(%rax),%r8
+    +mov -0x7cbcd332(%rax),%r11
+    +mov -0x7cbcd32a(%rax),%r10
+    +mov -0x7cbcd322(%rax),%r9
+    +mov -0x7cbcd31a(%rax),%r8
+    @@ -173 +173 @@
+    -lea -0x7cbcdd92(%rsi),%rax
+    +lea -0x7cbcd32a(%rsi),%rax
+    @@ -179 +179 @@
+    -lea -0x7cbcdd96(%rsi),%rax
+    +lea -0x7cbcd32e(%rsi),%rax
+    @@ -184 +184 @@
+    -lea -0x7cbcdd9a(%rax),%rsi
+    +lea -0x7cbcd332(%rax),%rsi
+=== ima_add_boot_aggregate: 82 -> 82 instructions; with every address operand blanked: DIFFERENT
+    @@ -30 +30 @@
+    -mov -0x7d4a1140(,%rbx,4),%eax
+    +mov -0x7d4a1340(,%rbx,4),%eax
+=== ima_parse_add_rule: 99 -> 99 instructions; with every address operand blanked: DIFFERENT
+    @@ -34 +34 @@
+    -mov -0x7cb10d18(%rax),%rdi
+    +mov -0x7cb0fd18(%rax),%rdi
+=== security_init: 187 -> 187 instructions; with every address operand blanked: DIFFERENT
+    @@ -175 +175 @@
+    -mov -0x7b529c40(,%rbx,8),%rdi
+    +mov -0x7b527c40(,%rbx,8),%rdi
+=== efi_call_rts: 254 -> 210 instructions; with every address operand blanked: DIFFERENT
+    @@ -32,0 +33 @@
+    +mov (%rbx),%rsi
+    @@ -35 +35,0 @@
+    -mov (%rbx),%rsi
+    @@ -36,0 +37,20 @@
+    +call <__efi_call>
+    +mov %r14,%rdi
+    +mov %rax,%rbx
+    +call <ibt_restore>
+    +jmp <efi_call_rts>
+    +cmp $0x3,%eax
+    +je <efi_call_rts>
+    +jbe <efi_call_rts>
+    +cmp $0x4,%eax
+    +je <efi_call_rts>
+    +movzbl <efi_disable_ibt_for_runtime>(%rip),%edi
+    +call <ibt_save>
+    +mov 0x10(%rbx),%rcx
+    +mov 0x8(%rbx),%rdx
+    +mov %rax,%r14
+    +mov <efi>(%rip),%rax
+    +mov (%rbx),%rsi
+    +mov 0x20(%rbx),%r9
+    +mov 0x18(%rbx),%r8
+    ... 115 more diff lines
+=== pkcs7_parse_message: 163 -> 173 instructions; with every address operand blanked: DIFFERENT
+    @@ -7 +7 @@
+    -mov %rbp,0x10(%rsp)
+    +mov %rbp,0x8(%rsp)
+    @@ -10 +10 @@
+    -mov %r14,0x20(%rsp)
+    +mov %r12,0x10(%rsp)
+    @@ -12,2 +12,2 @@
+    -mov %rsi,%r14
+    -mov %r12,0x18(%rsp)
+    +mov %rsi,%r12
+    +mov %r13,0x18(%rsp)
+    @@ -17 +17 @@
+    -mov -0x7cb10d28(%rax),%rdi
+    +mov -0x7cb0fd28(%rax),%rdi
+    @@ -21 +21 @@
+    -mov %rbx,0x8(%rsp)
+    +mov %rbx,(%rsp)
+    @@ -31 +31 @@
+    -mov -0x7cb10d30(%rax),%rdi
+    +mov -0x7cb0fd30(%rax),%rdi
+    @@ -44 +44 @@
+    -mov -0x7cb10d58(%rax),%rdi
+    +mov -0x7cb0fd58(%rax),%rdi
+    @@ -49,0 +50 @@
+    ... 127 more diff lines
+=== x509_get_sig_params: 96 -> 101 instructions; with every address operand blanked: DIFFERENT
+    @@ -31 +31,4 @@
+    -mov 0x70(%rbx),%rax
+    +mov 0x78(%rbx),%esi
+    +mov 0x70(%rbx),%rdi
+    +mov $0xcc0,%edx
+    +call <kmemdup_noprof>
+    @@ -32,0 +36,2 @@
+    +test %rax,%rax
+    +je <x509_get_sig_params>
+    @@ -34 +39 @@
+    -movb $0x0,0x30(%rbp)
+    +movb $0x1,0x30(%rbp)
+    @@ -88,0 +94,2 @@
+    +mov $0xfffffff4,%r12d
+    +jmp <x509_get_sig_params>
+    @@ -95,2 +101,0 @@
+    -mov $0xfffffff4,%r12d
+    -jmp <x509_get_sig_params>
+=== ima_restore_measurement_list: 211 -> 213 instructions; with every address operand blanked: DIFFERENT
+    @@ -53,0 +54,3 @@
+    +cmp %r14,%rax
+    +jb <ima_restore_measurement_list.cold>
+    +add %rsi,%r14
+    @@ -57 +59,0 @@
+    -add %rsi,%r14
+    @@ -174 +176 @@
+    -mov -0x7cb10d30(%rax),%rdi
+    +mov -0x7cb0fd30(%rax),%rdi
+=== done 19:30:55Z

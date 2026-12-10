@@ -1,0 +1,113 @@
+# 2026-12-10T19:26:24Z, lab lab-pc, podman version 6.2.1, skopeo version 1.25.1, OpenSSL 4.0.3
+# <old-desktop> = ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+--- old-desktop: udev rules that name uhid or uinput (usr/lib/udev/rules.d, etc/udev/rules.d)
+    usr/lib/udev/rules.d/71-uinput-dev-early-creation.rules:14:ACTION!="remove", KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/60-steam-input.rules:5:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/42-logitech-unify-permissions.rules:6:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/40-kdeconnect-uinput.rules:5:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/60-cecd-uinput.rules:1:SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess"
+    static device nodes / modules: usr/lib/modules-load.d/game-devices-udev.conf  CONFIG_INPUT_UINPUT=m CONFIG_UHID=m 
+--- new-desktop: udev rules that name uhid or uinput (usr/lib/udev/rules.d, etc/udev/rules.d)
+    usr/lib/udev/rules.d/71-uinput-dev-early-creation.rules:14:ACTION!="remove", KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/71-logi-ffb-uhid.rules:6:KERNEL=="uhid", MODE="0666"
+    usr/lib/udev/rules.d/60-steam-input.rules:5:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/42-logitech-unify-permissions.rules:6:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/40-kdeconnect-uinput.rules:5:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/60-cecd-uinput.rules:1:SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess"
+    static device nodes / modules: usr/lib/modules-load.d/game-devices-udev.conf  CONFIG_INPUT_UINPUT=m CONFIG_UHID=m 
+--- old-nvidia: udev rules that name uhid or uinput (usr/lib/udev/rules.d, etc/udev/rules.d)
+    usr/lib/udev/rules.d/71-uinput-dev-early-creation.rules:14:ACTION!="remove", KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/60-steam-input.rules:5:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/42-logitech-unify-permissions.rules:6:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/60-cecd-uinput.rules:1:SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess"
+    usr/lib/udev/rules.d/40-kdeconnect-uinput.rules:5:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    static device nodes / modules: usr/lib/modules-load.d/game-devices-udev.conf  CONFIG_INPUT_UINPUT=m CONFIG_UHID=m 
+--- new-nvidia: udev rules that name uhid or uinput (usr/lib/udev/rules.d, etc/udev/rules.d)
+    usr/lib/udev/rules.d/71-uinput-dev-early-creation.rules:14:ACTION!="remove", KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/42-logitech-unify-permissions.rules:6:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/60-cecd-uinput.rules:1:SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess"
+    usr/lib/udev/rules.d/71-logi-ffb-uhid.rules:6:KERNEL=="uhid", MODE="0666"
+    usr/lib/udev/rules.d/60-steam-input.rules:5:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    usr/lib/udev/rules.d/40-kdeconnect-uinput.rules:5:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+    static device nodes / modules: usr/lib/modules-load.d/game-devices-udev.conf  CONFIG_INPUT_UINPUT=m CONFIG_UHID=m 
+--- 71-logi-ffb-uhid.rules in full (new desktop)
+    | # Grant every local user read/write on /dev/uhid so the logi-ffb
+    | # DirectInput proxy can create its virtual wheel with no group setup.
+    | # (uhid allows virtual input devices; mode 0666 matches the friction-free
+    | # posture chosen for the wheel settings - fine for a personal desktop.)
+    | # force-feedback proxy can create its virtual wheel without root. The same
+    | KERNEL=="uhid", MODE="0666"
+    | 
+    | # The logi-ffb virtual wheel's hidraw node. It is a uhid device with no USB
+    | # parent, so the USB-attribute rules never match it; grant the session user
+    | # access by the parent HID device id instead, so Wine's hidraw backend can
+    | # open it and drive DirectInput force feedback (issue #50).
+    | KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0003:046D:C2DD.*", TAG+="uaccess", MODE="0660"
+--- the package that ships it, and what else it ships (new desktop rpm database)
+    Name         : logitech-trueforce
+    Version      : 0.43.4
+    Release      : 1.fc45
+    Source RPM   : logitech-trueforce-0.43.4-1.fc45.src.rpm
+    Build Date   : Mon Nov 30 12:32:56 2026
+    Packager     : Luan Oliveira <luanv.oliveira@outlook.com>
+    Vendor       : Terra
+    URL          : https://github.com/mescon/logitech-trueforce-linux-driver
+    Summary      : kernel driver for Logitech racing wheels (RS50, G PRO, G923)
+    /etc/modprobe.d/hid-logitech-dd.conf
+    /usr/lib/udev/rules.d/70-logitech-trueforce.rules
+    /usr/lib/udev/rules.d/71-logi-ffb-uhid.rules
+    /usr/lib/udev/rules.d/72-logitech-g923-rebind.rules
+    /usr/lib/udev/rules.d/73-logitech-xbox-modeswitch.rules
+    /usr/share/doc/logitech-trueforce
+    /usr/share/doc/logitech-trueforce/README.md
+    /usr/share/licenses/logitech-trueforce
+    /usr/share/licenses/logitech-trueforce/COPYING
+    /usr/share/metainfo/com.github.logitech-trueforce-linux-driver.metainfo.xml
+    /lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/logitech-trueforce/hid-logitech-dd.ko.xz
+    no package requires logitech-trueforce
+    no package requires kmod-logitech-trueforce
+--- logi-ffb or uhid users among the new files: who opens /dev/uhid? (strings of the shipped programs)
+--- units the package adds (new desktop)
+
+--- the string virtio_mmio.device in systemd's PID 1 binary (new desktop), with its neighbours
+    511-../src/core/kmod-setup.c
+    512-__unique_prefix__expr_13
+    513-modalias
+    514:virtio_mmio.device
+    515-acpi*:LNRO0005:*
+    516-of:N*T*Cvirtio,mmio
+    517-of:N*T*Cvirtio,mmioC*
+    --
+    810-/sys/module/virtiofs
+    811-/sys/module/virtio_pci
+    812-/sys/module/virtio_ccw
+    813:/sys/module/virtio_mmio
+    814-/sys/firmware/qemu_fw_cfg
+    815-dmi-sysfs
+    816-/sys/firmware/dmi/entries
+    --
+    1412-negative_errno
+    1413-has_virtio_pci_feature
+    1414-has_virtio_bus_device
+    1415:has_virtio_mmio
+    1416-match_pci_modalias_recurse_dir_cb
+    1417-kmod_unrefp
+    1418-ipe_setup
+--- and in the old one: 0 occurrence(s)
+--- systemd 262.2 changelog lines that name virtio or vsock (rpm -q --changelog systemd, new desktop)
+    1:* Thu Nov 05 2026 Zbigniew Jędrzejewski-Szmek <zbyszek@amutable.com> - 262.2-1
+    6:* Thu Nov 05 2026 Zbigniew Jędrzejewski-Szmek <zbyszek@amutable.com> - 262.1-2
+    9:* Sat Oct 17 2026 Zbigniew Jędrzejewski-Szmek <zbyszek@amutable.com> - 262.1-1
+    14:* Tue Sep 29 2026 Zbigniew Jędrzejewski-Szmek <zbyszek@amutable.com> - 262-3
+    18:* Fri Sep 25 2026 Simon de Vlieger <cmdr@supakeen.com> - 262-2
+    21:* Tue Sep 22 2026 Zbigniew Jędrzejewski-Szmek <zbyszek@amutable.com> - 262-1
+    24:* Wed Sep 16 2026 Simon de Vlieger <cmdr@supakeen.com> - 262~rc3-2
+    27:* Tue Sep 15 2026 Zbigniew Jędrzejewski-Szmek <zbyszek@amutable.com> - 262~rc3-1
+    30:* Wed Sep 09 2026 Zbigniew Jędrzejewski-Szmek <zbyszek@amutable.com> - 262~rc2-1
+    33:* Wed Sep 09 2026 Sun Haiyong <sunhaiyong@zdbr.net> - 262~rc1-7
+    36:* Tue Sep 08 2026 Zbigniew Jędrzejewski-Szmek <zbyszek@amutable.com> - 262~rc1-6
+    39:* Tue Sep 08 2026 Zbigniew Jędrzejewski-Szmek <zbyszek@amutable.com> - 262~rc1-5
+=== done 19:26:27Z

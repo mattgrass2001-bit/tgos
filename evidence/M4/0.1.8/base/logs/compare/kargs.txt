@@ -1,0 +1,1601 @@
+# 2026-12-10T18:51:41Z, lab lab-pc, podman version 6.2.1
+# <old-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+# bash tools/compare/compare.sh kargs
+
+=================== 4a. /usr/lib/bootc/kargs.d of each base
+--- <old-desktop>
+$ ls -la <old-desktop>/usr/lib/bootc/kargs.d
+total 8
+drwxr-xr-x 2 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+(exit status 0)
+  >>> usr/lib/bootc/kargs.d/*
+sed: can't read <old-desktop>/usr/lib/bootc/kargs.d/*: No such file or directory
+--- <new-desktop>
+$ ls -la <new-desktop>/usr/lib/bootc/kargs.d
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root  174 Jan  1  1970 10-bazzite-plymouth.toml
+(exit status 0)
+  >>> usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml
+  | # Suppress console output and enable Plymouth
+  | # This might be able to be upstreamed into Fedora https://forge.fedoraproject.org/atomic-desktops/config
+  | kargs = ["quiet rhgb"]
+--- <old-nvidia>
+$ ls -la <old-nvidia>/usr/lib/bootc/kargs.d
+total 8
+drwxr-xr-x 2 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+(exit status 0)
+  >>> usr/lib/bootc/kargs.d/*
+sed: can't read <old-nvidia>/usr/lib/bootc/kargs.d/*: No such file or directory
+--- <new-nvidia>
+$ ls -la <new-nvidia>/usr/lib/bootc/kargs.d
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root  174 Jan  1  1970 10-bazzite-plymouth.toml
+(exit status 0)
+  >>> usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml
+  | # Suppress console output and enable Plymouth
+  | # This might be able to be upstreamed into Fedora https://forge.fedoraproject.org/atomic-desktops/config
+  | kargs = ["quiet rhgb"]
+--- <old-desktop> -> <new-desktop>
+  usr/lib/bootc/kargs.d: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/lib/bootc/kargs.d <new-desktop>/usr/lib/bootc/kargs.d
+    Only in <new-desktop>/usr/lib/bootc/kargs.d: 10-bazzite-plymouth.toml
+--- <old-nvidia> -> <new-nvidia>
+  usr/lib/bootc/kargs.d: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/lib/bootc/kargs.d <new-nvidia>/usr/lib/bootc/kargs.d
+    Only in <new-nvidia>/usr/lib/bootc/kargs.d: 10-bazzite-plymouth.toml
+--- <new-desktop> -> <new-nvidia>
+  usr/lib/bootc/kargs.d: same
+
+=================== 4b. other places that hold kernel parameters or the boot menu
+--- <old-desktop> -> <new-desktop>
+  usr/lib/kernel/cmdline: in neither
+  etc/kernel/cmdline: in neither
+  usr/lib/kernel/install.conf: same
+  etc/kernel/install.conf: in neither
+  usr/lib/ostree/prepare-root.conf: same
+  etc/ostree/prepare-root.conf: in neither
+  etc/default/grub: in neither
+  usr/lib/bootupd/grub2-static: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/lib/bootupd/grub2-static <new-desktop>/usr/lib/bootupd/grub2-static
+    diff -ru --no-dereference <old-desktop>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg <new-desktop>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg
+    --- <old-desktop>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg	1970-01-01 00:00:00.000000000 +0000
+    @@ -17,4 +17,4 @@
+     
+     # Reset boot_success for current boot
+     set boot_success=0
+    -save_env boot_success
+    \ No newline at end of file
+    +save_env boot_success
+  etc/grub.d: same
+  usr/lib/kernel/install.d: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/lib/kernel/install.d <new-desktop>/usr/lib/kernel/install.d
+    diff -ru --no-dereference <old-desktop>/usr/lib/kernel/install.d/90-loaderentry.install <new-desktop>/usr/lib/kernel/install.d/90-loaderentry.install
+    --- <old-desktop>/usr/lib/kernel/install.d/90-loaderentry.install	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/lib/kernel/install.d/90-loaderentry.install	1970-01-01 00:00:00.000000000 +0000
+    @@ -105,10 +105,36 @@
+         BOOT_OPTIONS="$BOOT_OPTIONS systemd.machine_id=$MACHINE_ID"
+     fi
+     
+    +# Read the devicetree configuration file before anything is removed or installed below, so that a
+    +# configuration file that is refused leaves the existing loader entries, kernel image and devicetree
+    +# blob of this kernel version untouched.
+    +DEVICETREE_FILE=
+    +if [ -n "$KERNEL_INSTALL_CONF_ROOT" ]; then
+    +    if [ -f "$KERNEL_INSTALL_CONF_ROOT/devicetree" ]; then
+    +        DEVICETREE_FILE="$KERNEL_INSTALL_CONF_ROOT/devicetree"
+    +    fi
+    +elif [ -f /etc/kernel/devicetree ]; then
+    +    DEVICETREE_FILE=/etc/kernel/devicetree
+    +elif [ -f /usr/lib/kernel/devicetree ]; then
+    +    DEVICETREE_FILE=/usr/lib/kernel/devicetree
+    +fi
+    +if [ -n "$DEVICETREE_FILE" ]; then
+    +    # 'read' fails if it hits the end of the file before a newline, even though it assigned the variable.
+    +    # Hence, here and for the tries file below, its exit status is ignored and the value is checked
+    +    # instead. The variable is cleared first, so that an inherited value is not used if opening fails.
+    +    DEVICETREE=
+    +    read -r DEVICETREE <"$DEVICETREE_FILE" || :
+    +    [ -z "$DEVICETREE" ] && {
+    +        echo "Error: '$DEVICETREE_FILE' is empty or cannot be read." >&2
+    +        exit 1
+    +    }
+    +fi
+    +
+     TRIES_FILE="${KERNEL_INSTALL_CONF_ROOT:-/etc/kernel}/tries"
+     
+     if [ -f "$TRIES_FILE" ]; then
+    -    read -r TRIES <"$TRIES_FILE"
+    +    TRIES=
+    +    read -r TRIES <"$TRIES_FILE" || :
+         if ! echo "$TRIES" | grep -q '^[0-9][0-9]*$'; then
+             echo "$TRIES_FILE does not contain an integer." >&2
+             exit 1
+    @@ -138,15 +164,6 @@
+     }
+     chown root:root "$KERNEL_DEST" || :
+     
+    -if [ -n "$KERNEL_INSTALL_CONF_ROOT" ]; then
+    -    if [ -f "$KERNEL_INSTALL_CONF_ROOT/devicetree" ]; then
+    -        read -r DEVICETREE <"$KERNEL_INSTALL_CONF_ROOT/devicetree"
+    -    fi
+    -elif [ -f /etc/kernel/devicetree ]; then
+    -    read -r DEVICETREE </etc/kernel/devicetree
+    -elif [ -f /usr/lib/kernel/devicetree ]; then
+    -    read -r DEVICETREE </usr/lib/kernel/devicetree
+    -fi
+     if [ -n "$DEVICETREE" ]; then
+         for prefix in \
+             "$KERNEL_INSTALL_CONF_ROOT" \
+    @@ -204,7 +221,7 @@
+     [ "$KERNEL_INSTALL_VERBOSE" -gt 0 ] && echo "Creating $LOADER_ENTRY"
+     {
+         echo "# Boot Loader Specification type#1 entry"
+    -    echo "# File created by $0 (systemd 262.1-1.fc45)"
+    +    echo "# File created by $0 (systemd 262.2-1.fc45)"
+         echo "title      $PRETTY_NAME"
+         echo "version    $KERNEL_VERSION"
+         if [ "$ENTRY_TOKEN" = "$MACHINE_ID" ]; then
+    diff -ru --no-dereference <old-desktop>/usr/lib/kernel/install.d/90-uki-copy.install <new-desktop>/usr/lib/kernel/install.d/90-uki-copy.install
+    --- <old-desktop>/usr/lib/kernel/install.d/90-uki-copy.install	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/lib/kernel/install.d/90-uki-copy.install	1970-01-01 00:00:00.000000000 +0000
+    @@ -63,7 +63,11 @@
+     TRIES_FILE="${KERNEL_INSTALL_CONF_ROOT:-/etc/kernel}/tries"
+     
+     if [ -f "$TRIES_FILE" ]; then
+    -    read -r TRIES <"$TRIES_FILE"
+    +    # 'read' fails if it hits the end of the file before a newline, even though it assigned TRIES, so
+    +    # ignore its exit status and check the value below. Clear TRIES first, so that an inherited value is
+    +    # not used if opening the file fails.
+    +    TRIES=
+    +    read -r TRIES <"$TRIES_FILE" || :
+         if ! echo "$TRIES" | grep -q '^[0-9][0-9]*$'; then
+             echo "$TRIES_FILE does not contain an integer." >&2
+             exit 1
+  usr/lib/dracut/dracut.conf.d: same
+  etc/dracut.conf.d: same
+  usr/lib/modprobe.d: same
+  etc/modprobe.d: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/etc/modprobe.d <new-desktop>/etc/modprobe.d
+    Only in <new-desktop>/etc/modprobe.d: hid-logitech-dd.conf
+  usr/lib/modules-load.d: same
+  etc/modules-load.d: same
+--- <old-nvidia> -> <new-nvidia>
+  usr/lib/kernel/cmdline: in neither
+  etc/kernel/cmdline: in neither
+  usr/lib/kernel/install.conf: same
+  etc/kernel/install.conf: in neither
+  usr/lib/ostree/prepare-root.conf: same
+  etc/ostree/prepare-root.conf: in neither
+  etc/default/grub: in neither
+  usr/lib/bootupd/grub2-static: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/lib/bootupd/grub2-static <new-nvidia>/usr/lib/bootupd/grub2-static
+    diff -ru --no-dereference <old-nvidia>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg <new-nvidia>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg
+    --- <old-nvidia>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg	1970-01-01 00:00:00.000000000 +0000
+    @@ -17,4 +17,4 @@
+     
+     # Reset boot_success for current boot
+     set boot_success=0
+    -save_env boot_success
+    \ No newline at end of file
+    +save_env boot_success
+  etc/grub.d: same
+  usr/lib/kernel/install.d: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/lib/kernel/install.d <new-nvidia>/usr/lib/kernel/install.d
+    diff -ru --no-dereference <old-nvidia>/usr/lib/kernel/install.d/90-loaderentry.install <new-nvidia>/usr/lib/kernel/install.d/90-loaderentry.install
+    --- <old-nvidia>/usr/lib/kernel/install.d/90-loaderentry.install	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/lib/kernel/install.d/90-loaderentry.install	1970-01-01 00:00:00.000000000 +0000
+    @@ -105,10 +105,36 @@
+         BOOT_OPTIONS="$BOOT_OPTIONS systemd.machine_id=$MACHINE_ID"
+     fi
+     
+    +# Read the devicetree configuration file before anything is removed or installed below, so that a
+    +# configuration file that is refused leaves the existing loader entries, kernel image and devicetree
+    +# blob of this kernel version untouched.
+    +DEVICETREE_FILE=
+    +if [ -n "$KERNEL_INSTALL_CONF_ROOT" ]; then
+    +    if [ -f "$KERNEL_INSTALL_CONF_ROOT/devicetree" ]; then
+    +        DEVICETREE_FILE="$KERNEL_INSTALL_CONF_ROOT/devicetree"
+    +    fi
+    +elif [ -f /etc/kernel/devicetree ]; then
+    +    DEVICETREE_FILE=/etc/kernel/devicetree
+    +elif [ -f /usr/lib/kernel/devicetree ]; then
+    +    DEVICETREE_FILE=/usr/lib/kernel/devicetree
+    +fi
+    +if [ -n "$DEVICETREE_FILE" ]; then
+    +    # 'read' fails if it hits the end of the file before a newline, even though it assigned the variable.
+    +    # Hence, here and for the tries file below, its exit status is ignored and the value is checked
+    +    # instead. The variable is cleared first, so that an inherited value is not used if opening fails.
+    +    DEVICETREE=
+    +    read -r DEVICETREE <"$DEVICETREE_FILE" || :
+    +    [ -z "$DEVICETREE" ] && {
+    +        echo "Error: '$DEVICETREE_FILE' is empty or cannot be read." >&2
+    +        exit 1
+    +    }
+    +fi
+    +
+     TRIES_FILE="${KERNEL_INSTALL_CONF_ROOT:-/etc/kernel}/tries"
+     
+     if [ -f "$TRIES_FILE" ]; then
+    -    read -r TRIES <"$TRIES_FILE"
+    +    TRIES=
+    +    read -r TRIES <"$TRIES_FILE" || :
+         if ! echo "$TRIES" | grep -q '^[0-9][0-9]*$'; then
+             echo "$TRIES_FILE does not contain an integer." >&2
+             exit 1
+    @@ -138,15 +164,6 @@
+     }
+     chown root:root "$KERNEL_DEST" || :
+     
+    -if [ -n "$KERNEL_INSTALL_CONF_ROOT" ]; then
+    -    if [ -f "$KERNEL_INSTALL_CONF_ROOT/devicetree" ]; then
+    -        read -r DEVICETREE <"$KERNEL_INSTALL_CONF_ROOT/devicetree"
+    -    fi
+    -elif [ -f /etc/kernel/devicetree ]; then
+    -    read -r DEVICETREE </etc/kernel/devicetree
+    -elif [ -f /usr/lib/kernel/devicetree ]; then
+    -    read -r DEVICETREE </usr/lib/kernel/devicetree
+    -fi
+     if [ -n "$DEVICETREE" ]; then
+         for prefix in \
+             "$KERNEL_INSTALL_CONF_ROOT" \
+    @@ -204,7 +221,7 @@
+     [ "$KERNEL_INSTALL_VERBOSE" -gt 0 ] && echo "Creating $LOADER_ENTRY"
+     {
+         echo "# Boot Loader Specification type#1 entry"
+    -    echo "# File created by $0 (systemd 262.1-1.fc45)"
+    +    echo "# File created by $0 (systemd 262.2-1.fc45)"
+         echo "title      $PRETTY_NAME"
+         echo "version    $KERNEL_VERSION"
+         if [ "$ENTRY_TOKEN" = "$MACHINE_ID" ]; then
+    diff -ru --no-dereference <old-nvidia>/usr/lib/kernel/install.d/90-uki-copy.install <new-nvidia>/usr/lib/kernel/install.d/90-uki-copy.install
+    --- <old-nvidia>/usr/lib/kernel/install.d/90-uki-copy.install	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/lib/kernel/install.d/90-uki-copy.install	1970-01-01 00:00:00.000000000 +0000
+    @@ -63,7 +63,11 @@
+     TRIES_FILE="${KERNEL_INSTALL_CONF_ROOT:-/etc/kernel}/tries"
+     
+     if [ -f "$TRIES_FILE" ]; then
+    -    read -r TRIES <"$TRIES_FILE"
+    +    # 'read' fails if it hits the end of the file before a newline, even though it assigned TRIES, so
+    +    # ignore its exit status and check the value below. Clear TRIES first, so that an inherited value is
+    +    # not used if opening the file fails.
+    +    TRIES=
+    +    read -r TRIES <"$TRIES_FILE" || :
+         if ! echo "$TRIES" | grep -q '^[0-9][0-9]*$'; then
+             echo "$TRIES_FILE does not contain an integer." >&2
+             exit 1
+  usr/lib/dracut/dracut.conf.d: same
+  etc/dracut.conf.d: same
+  usr/lib/modprobe.d: same
+  etc/modprobe.d: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/etc/modprobe.d <new-nvidia>/etc/modprobe.d
+    Only in <new-nvidia>/etc/modprobe.d: hid-logitech-dd.conf
+  usr/lib/modules-load.d: same
+  etc/modules-load.d: same
+
+=================== 4c. bazzite-hardware-setup (Bazzite's first-start script that adds kernel parameters per PC)
+--- <old-desktop>: c39d5eb3a0507cd55fb6ce5d39fd807bfe5a1e2650ee03f89c39d13eaf46b6cf usr/libexec/bazzite-hardware-setup; unit: ee52f89348cf6923f926e0ee18896f4a77f081cfb9bec96ce6fe90d66e96139b
+  lines with kargs / --append / --delete / KARG / rpm-ostree / bootc / grubby:
+    46:KARGS=$(rpm-ostree kargs)
+    47:NEEDED_KARGS=()
+    54:echo "Current kargs: $KARGS"
+    59:  if [[ ! $KARGS =~ "ppfeaturemask" ]]; then
+    60:    NEEDED_KARGS+=("--append-if-missing="$(printf 'amdgpu.ppfeaturemask=0x%x\n' "$(($(cat /sys/module/amdgpu/parameters/ppfeaturemask) | 0x4000))"))
+    67:  if [[ $KARGS =~ "amd_iommu" ]]; then
+    68:    NEEDED_KARGS+=("--delete-if-present=amd_iommu=off")
+    74:  if [[ ! $KARGS =~ "drm.edid_firmware" ]]; then
+    75:    NEEDED_KARGS+=("--append-if-missing=drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin")
+    83:  NEEDED_KARGS+=("--append-if-missing=video=eDP-1:panel_orientation=left_side_up")
+    84:  NEEDED_KARGS+=("--append-if-missing=plymouth.use-simpledrm=0")
+    85:  NEEDED_KARGS+=("--append-if-missing=loglevel=0")
+    90:    if [[ ! $KARGS =~ "hid_sensor_hub" ]]; then
+    92:      NEEDED_KARGS+=("--append-if-missing=module_blacklist=hid_sensor_hub");
+    96:    if [[ ! $KARGS =~ "amdgpu.dcdebugmask" ]]; then
+    98:      NEEDED_KARGS+=("--append-if-missing=amdgpu.dcdebugmask=0x410")
+    105:  if [[ ! $KARGS =~ "acpi=strict" ]]; then
+    107:    NEEDED_KARGS+=("--append-if-missing=acpi=strict")
+    111:if [[ ! $KARGS =~ "disable_ertm" ]]; then
+    112:  echo "Adding needed kargs for bluetooth"
+    113:  NEEDED_KARGS+=("--append-if-missing=bluetooth.disable_ertm=1")
+    116:if [[ $KARGS =~ "nomodeset" ]]; then
+    118:  NEEDED_KARGS+=("--delete-if-present=nomodeset")
+    122:if [[ ! $KARGS =~ "tsc=directsync" ]]; then
+    136:      NEEDED_KARGS+=("--append-if-missing=tsc=directsync")
+    310:if (( ${#NEEDED_KARGS[@]} > 0 )); then
+    311:  echo "Found needed karg changes, applying the following: ${NEEDED_KARGS[*]}"
+    313:  rpm-ostree kargs "${NEEDED_KARGS[@]}" || exit 1
+--- <new-desktop>: c39d5eb3a0507cd55fb6ce5d39fd807bfe5a1e2650ee03f89c39d13eaf46b6cf usr/libexec/bazzite-hardware-setup; unit: ee52f89348cf6923f926e0ee18896f4a77f081cfb9bec96ce6fe90d66e96139b
+  lines with kargs / --append / --delete / KARG / rpm-ostree / bootc / grubby:
+    46:KARGS=$(rpm-ostree kargs)
+    47:NEEDED_KARGS=()
+    54:echo "Current kargs: $KARGS"
+    59:  if [[ ! $KARGS =~ "ppfeaturemask" ]]; then
+    60:    NEEDED_KARGS+=("--append-if-missing="$(printf 'amdgpu.ppfeaturemask=0x%x\n' "$(($(cat /sys/module/amdgpu/parameters/ppfeaturemask) | 0x4000))"))
+    67:  if [[ $KARGS =~ "amd_iommu" ]]; then
+    68:    NEEDED_KARGS+=("--delete-if-present=amd_iommu=off")
+    74:  if [[ ! $KARGS =~ "drm.edid_firmware" ]]; then
+    75:    NEEDED_KARGS+=("--append-if-missing=drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin")
+    83:  NEEDED_KARGS+=("--append-if-missing=video=eDP-1:panel_orientation=left_side_up")
+    84:  NEEDED_KARGS+=("--append-if-missing=plymouth.use-simpledrm=0")
+    85:  NEEDED_KARGS+=("--append-if-missing=loglevel=0")
+    90:    if [[ ! $KARGS =~ "hid_sensor_hub" ]]; then
+    92:      NEEDED_KARGS+=("--append-if-missing=module_blacklist=hid_sensor_hub");
+    96:    if [[ ! $KARGS =~ "amdgpu.dcdebugmask" ]]; then
+    98:      NEEDED_KARGS+=("--append-if-missing=amdgpu.dcdebugmask=0x410")
+    105:  if [[ ! $KARGS =~ "acpi=strict" ]]; then
+    107:    NEEDED_KARGS+=("--append-if-missing=acpi=strict")
+    111:if [[ ! $KARGS =~ "disable_ertm" ]]; then
+    112:  echo "Adding needed kargs for bluetooth"
+    113:  NEEDED_KARGS+=("--append-if-missing=bluetooth.disable_ertm=1")
+    116:if [[ $KARGS =~ "nomodeset" ]]; then
+    118:  NEEDED_KARGS+=("--delete-if-present=nomodeset")
+    122:if [[ ! $KARGS =~ "tsc=directsync" ]]; then
+    136:      NEEDED_KARGS+=("--append-if-missing=tsc=directsync")
+    310:if (( ${#NEEDED_KARGS[@]} > 0 )); then
+    311:  echo "Found needed karg changes, applying the following: ${NEEDED_KARGS[*]}"
+    313:  rpm-ostree kargs "${NEEDED_KARGS[@]}" || exit 1
+--- <old-nvidia>: c39d5eb3a0507cd55fb6ce5d39fd807bfe5a1e2650ee03f89c39d13eaf46b6cf usr/libexec/bazzite-hardware-setup; unit: ee52f89348cf6923f926e0ee18896f4a77f081cfb9bec96ce6fe90d66e96139b
+  lines with kargs / --append / --delete / KARG / rpm-ostree / bootc / grubby:
+    46:KARGS=$(rpm-ostree kargs)
+    47:NEEDED_KARGS=()
+    54:echo "Current kargs: $KARGS"
+    59:  if [[ ! $KARGS =~ "ppfeaturemask" ]]; then
+    60:    NEEDED_KARGS+=("--append-if-missing="$(printf 'amdgpu.ppfeaturemask=0x%x\n' "$(($(cat /sys/module/amdgpu/parameters/ppfeaturemask) | 0x4000))"))
+    67:  if [[ $KARGS =~ "amd_iommu" ]]; then
+    68:    NEEDED_KARGS+=("--delete-if-present=amd_iommu=off")
+    74:  if [[ ! $KARGS =~ "drm.edid_firmware" ]]; then
+    75:    NEEDED_KARGS+=("--append-if-missing=drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin")
+    83:  NEEDED_KARGS+=("--append-if-missing=video=eDP-1:panel_orientation=left_side_up")
+    84:  NEEDED_KARGS+=("--append-if-missing=plymouth.use-simpledrm=0")
+    85:  NEEDED_KARGS+=("--append-if-missing=loglevel=0")
+    90:    if [[ ! $KARGS =~ "hid_sensor_hub" ]]; then
+    92:      NEEDED_KARGS+=("--append-if-missing=module_blacklist=hid_sensor_hub");
+    96:    if [[ ! $KARGS =~ "amdgpu.dcdebugmask" ]]; then
+    98:      NEEDED_KARGS+=("--append-if-missing=amdgpu.dcdebugmask=0x410")
+    105:  if [[ ! $KARGS =~ "acpi=strict" ]]; then
+    107:    NEEDED_KARGS+=("--append-if-missing=acpi=strict")
+    111:if [[ ! $KARGS =~ "disable_ertm" ]]; then
+    112:  echo "Adding needed kargs for bluetooth"
+    113:  NEEDED_KARGS+=("--append-if-missing=bluetooth.disable_ertm=1")
+    116:if [[ $KARGS =~ "nomodeset" ]]; then
+    118:  NEEDED_KARGS+=("--delete-if-present=nomodeset")
+    122:if [[ ! $KARGS =~ "tsc=directsync" ]]; then
+    136:      NEEDED_KARGS+=("--append-if-missing=tsc=directsync")
+    310:if (( ${#NEEDED_KARGS[@]} > 0 )); then
+    311:  echo "Found needed karg changes, applying the following: ${NEEDED_KARGS[*]}"
+    313:  rpm-ostree kargs "${NEEDED_KARGS[@]}" || exit 1
+--- <new-nvidia>: c39d5eb3a0507cd55fb6ce5d39fd807bfe5a1e2650ee03f89c39d13eaf46b6cf usr/libexec/bazzite-hardware-setup; unit: ee52f89348cf6923f926e0ee18896f4a77f081cfb9bec96ce6fe90d66e96139b
+  lines with kargs / --append / --delete / KARG / rpm-ostree / bootc / grubby:
+    46:KARGS=$(rpm-ostree kargs)
+    47:NEEDED_KARGS=()
+    54:echo "Current kargs: $KARGS"
+    59:  if [[ ! $KARGS =~ "ppfeaturemask" ]]; then
+    60:    NEEDED_KARGS+=("--append-if-missing="$(printf 'amdgpu.ppfeaturemask=0x%x\n' "$(($(cat /sys/module/amdgpu/parameters/ppfeaturemask) | 0x4000))"))
+    67:  if [[ $KARGS =~ "amd_iommu" ]]; then
+    68:    NEEDED_KARGS+=("--delete-if-present=amd_iommu=off")
+    74:  if [[ ! $KARGS =~ "drm.edid_firmware" ]]; then
+    75:    NEEDED_KARGS+=("--append-if-missing=drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin")
+    83:  NEEDED_KARGS+=("--append-if-missing=video=eDP-1:panel_orientation=left_side_up")
+    84:  NEEDED_KARGS+=("--append-if-missing=plymouth.use-simpledrm=0")
+    85:  NEEDED_KARGS+=("--append-if-missing=loglevel=0")
+    90:    if [[ ! $KARGS =~ "hid_sensor_hub" ]]; then
+    92:      NEEDED_KARGS+=("--append-if-missing=module_blacklist=hid_sensor_hub");
+    96:    if [[ ! $KARGS =~ "amdgpu.dcdebugmask" ]]; then
+    98:      NEEDED_KARGS+=("--append-if-missing=amdgpu.dcdebugmask=0x410")
+    105:  if [[ ! $KARGS =~ "acpi=strict" ]]; then
+    107:    NEEDED_KARGS+=("--append-if-missing=acpi=strict")
+    111:if [[ ! $KARGS =~ "disable_ertm" ]]; then
+    112:  echo "Adding needed kargs for bluetooth"
+    113:  NEEDED_KARGS+=("--append-if-missing=bluetooth.disable_ertm=1")
+    116:if [[ $KARGS =~ "nomodeset" ]]; then
+    118:  NEEDED_KARGS+=("--delete-if-present=nomodeset")
+    122:if [[ ! $KARGS =~ "tsc=directsync" ]]; then
+    136:      NEEDED_KARGS+=("--append-if-missing=tsc=directsync")
+    310:if (( ${#NEEDED_KARGS[@]} > 0 )); then
+    311:  echo "Found needed karg changes, applying the following: ${NEEDED_KARGS[*]}"
+    313:  rpm-ostree kargs "${NEEDED_KARGS[@]}" || exit 1
+--- <old-desktop> -> <new-desktop>
+  usr/libexec/bazzite-hardware-setup: same
+  usr/lib/systemd/system/bazzite-hardware-setup.service: same
+--- <old-nvidia> -> <new-nvidia>
+  usr/libexec/bazzite-hardware-setup: same
+  usr/lib/systemd/system/bazzite-hardware-setup.service: same
+--- <new-desktop> -> <new-nvidia>
+  usr/libexec/bazzite-hardware-setup: same
+  usr/lib/systemd/system/bazzite-hardware-setup.service: same
+
+=================== 4d. every text file in the base that changes kernel parameters (grep -rlIE 'rpm-ostree kargs|bootc kargs|kargs --|--append-if-missing|grubby')
+--- <old-desktop>: 7 files
+  usr/bin/custom-resolution-helper
+  usr/libexec/bazzite-hardware-setup
+  usr/share/ublue-os/just/80-bazzite.just
+  usr/share/ublue-os/just/81-bazzite-fixes.just
+  usr/share/ublue-os/just/82-bazzite-apps.just
+  usr/share/ublue-os/just/84-bazzite-virt.just
+  usr/share/ublue-os/just/96-bazzite-anticheat.just
+--- <new-desktop>: 7 files
+  usr/bin/custom-resolution-helper
+  usr/libexec/bazzite-hardware-setup
+  usr/share/ublue-os/just/80-bazzite.just
+  usr/share/ublue-os/just/81-bazzite-fixes.just
+  usr/share/ublue-os/just/82-bazzite-apps.just
+  usr/share/ublue-os/just/84-bazzite-virt.just
+  usr/share/ublue-os/just/96-bazzite-anticheat.just
+--- <old-nvidia>: 8 files
+  usr/bin/custom-resolution-helper
+  usr/bin/nvidia-boot-update
+  usr/libexec/bazzite-hardware-setup
+  usr/share/ublue-os/just/80-bazzite.just
+  usr/share/ublue-os/just/81-bazzite-fixes.just
+  usr/share/ublue-os/just/82-bazzite-apps.just
+  usr/share/ublue-os/just/84-bazzite-virt.just
+  usr/share/ublue-os/just/96-bazzite-anticheat.just
+--- <new-nvidia>: 8 files
+  usr/bin/custom-resolution-helper
+  usr/bin/nvidia-boot-update
+  usr/libexec/bazzite-hardware-setup
+  usr/share/ublue-os/just/80-bazzite.just
+  usr/share/ublue-os/just/81-bazzite-fixes.just
+  usr/share/ublue-os/just/82-bazzite-apps.just
+  usr/share/ublue-os/just/84-bazzite-virt.just
+  usr/share/ublue-os/just/96-bazzite-anticheat.just
+--- <old-desktop> -> <new-desktop>, for each of these files
+  usr/bin/custom-resolution-helper: same
+  usr/libexec/bazzite-hardware-setup: same
+  usr/share/ublue-os/just/80-bazzite.just: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just/80-bazzite.just <new-desktop>/usr/share/ublue-os/just/80-bazzite.just
+    --- <old-desktop>/usr/share/ublue-os/just/80-bazzite.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/just/80-bazzite.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -1451,6 +1451,19 @@
+         #!/bin/bash
+         set -euo pipefail
+         source /usr/lib/ujust/ujust.sh
+    +    check_url_accessible() {
+    +      url=$1
+    +     if curl --connect-timeout 10 --max-time 15 --silent --head  --output /dev/null "$url" ; then
+    +         return 0
+    +     else
+    +         echo "URL $url is not reachable."
+    +         return 1
+    +     fi
+    +    }
+    +    if ! check_url_accessible https://centos.org/; then
+    +      echo "Could not upload logs. Please check your internet connection and try again."
+    +      exit 7
+    +    fi
+         echo -e "${red}${bold}Generating and uploading system information and logs for Bazzite Support...${normal}"
+         echo " "
+         # Upload system status information
+  usr/share/ublue-os/just/81-bazzite-fixes.just: same
+  usr/share/ublue-os/just/82-bazzite-apps.just: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just/82-bazzite-apps.just <new-desktop>/usr/share/ublue-os/just/82-bazzite-apps.just
+    --- <old-desktop>/usr/share/ublue-os/just/82-bazzite-apps.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/just/82-bazzite-apps.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -1069,7 +1069,7 @@
+         }
+         uninstall_opentabletdriver() {
+             echo "Uninstalling OpenTabletDriver..."
+    -        sudo -A rm /etc/udev/rules.d/71-opentabletdriver.rules && \
+    +        sudo rm /etc/udev/rules.d/71-opentabletdriver.rules && \
+             flatpak --system remove -y flathub net.opentabletdriver.OpenTabletDriver && \
+             systemctl disable --user --now opentabletdriver.service && \
+             rpm-ostree kargs --delete-if-present=modprobe.blacklist=hid_uclogic --delete-if-present=modprobe.blacklist=wacom
+  usr/share/ublue-os/just/84-bazzite-virt.just: same
+  usr/share/ublue-os/just/96-bazzite-anticheat.just: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just/96-bazzite-anticheat.just <new-desktop>/usr/share/ublue-os/just/96-bazzite-anticheat.just
+    --- <old-desktop>/usr/share/ublue-os/just/96-bazzite-anticheat.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/just/96-bazzite-anticheat.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -1,12 +1,14 @@
+    -# Check whether this system meets the requirements of Easy Anti-Cheat Linux v2 (Fortnite and other EAC v2 games)
+    +# Check whether this system meets the requirements of Easy Anti-Cheat Linux v2 (Fortnite and other EAC v2 games). --set-kargs or --unset-kargs adds or removes EAC's kernel arguments
+     [group("gaming")]
+    -check-anticheat:
+    +[positional-arguments]
+    +check-anticheat ACTION="":
+         #!/usr/bin/pkexec /usr/bin/bash
+         set -uo pipefail
+         source /usr/lib/ujust/ujust.sh
+     
+    -    # Requirements, and the signing keys EAC Linux v2 treats as well-known, come from:
+    -    REQUIREMENTS_URL="https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2"
+    +    # Epic's Linux setup steps, including Bazzite's kernel arguments
+    +    REQUIREMENTS_URL="https://www.easy.ac/support/articles#linux-setup"
+    +    # The signing keys EAC Linux v2 treats as well-known come from https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2
+         WELL_KNOWN_KEYS='Canonical Ltd\. Master Certificate Authority|Fedora Secure Boot CA|Universal Blue|Debian Secure Boot CA|openSUSE Secure Boot CA|SUSE Linux Enterprise Secure Boot CA|Rocky Linux Secure Boot Root CA|Microsoft (Corporation )?UEFI CA|AlmaLinux Secure Boot CA'
+     
+         PASSED=0
+    @@ -38,23 +40,171 @@
+             return 1
+         }
+     
+    -    SYS_VENDOR=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)
+    -    CHASSIS=$(cat /sys/class/dmi/id/chassis_type 2>/dev/null)
+    -    HANDHELD=0
+    -    # SMBIOS chassis types 30-32 are tablet, convertible and detachable, which is how handhelds report
+    -    [[ $SYS_VENDOR == Valve || $CHASSIS =~ ^3[012]$ ]] && HANDHELD=1
+    +    RYZENADJ_HANDHELD=0
+    +    # Devices that need RyzenAdj require special handling.
+    +    if /usr/libexec/hwsupport/powerstation-hardware &>/dev/null; then
+    +        RYZENADJ_HANDHELD=1
+    +    fi
+     
+         SB_STATE=$(mokutil --sb-state 2>&1)
+         SECURE_BOOT=0
+         [[ $SB_STATE == *"SecureBoot enabled"* && $SB_STATE != *"validation is disabled"* ]] && SECURE_BOOT=1
+         KERNEL="/usr/lib/modules/$(uname -r)/vmlinuz"
+    +    # Kernel taint flags, or empty if they can't be read. 8192 means an unsigned module was loaded
+    +    TAINTED=$(cat /proc/sys/kernel/tainted 2>/dev/null)
+    +    [[ $TAINTED =~ ^[0-9]+$ ]] || TAINTED=""
+     
+         echo "${bold}Easy Anti-Cheat Linux v2 readiness check${normal}"
+         echo "Requirements: ${REQUIREMENTS_URL}"
+         echo
+     
+    +    # --set-kargs and --unset-kargs run every check, then change the kernel arguments for the next boot
+    +    ACTION=${1:-}
+    +    if [[ -n $ACTION && $ACTION != --set-kargs && $ACTION != --unset-kargs ]]; then
+    +        echo "${red}${bold}Unknown option '${ACTION}'.${normal} Use --set-kargs or --unset-kargs, or nothing to run the check."
+    +        exit 1
+    +    fi
+    +    EAC_KARGS=(lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1)
+    +    CONFLICTING_KARGS=(iommu=pt iommu.passthrough=1 amd_iommu=pt lockdown=confidentiality)
+    +    # These are usually there because the hardware has trouble with the IOMMU on, so --set-kargs never removes them
+    +    IOMMU_OFF_KARGS=(iommu=off amd_iommu=off intel_iommu=off)
+    +    NEXT=()
+    +    next_has() {
+    +        local arg
+    +        for arg in "${NEXT[@]}"; do
+    +            [[ $arg == "$1" ]] && return 0
+    +        done
+    +        return 1
+    +    }
+    +    refuse() {
+    +        echo "${red}${bold}${1}${normal}"
+    +        exit 1
+    +    }
+    +
+    +    # Why --set-kargs can't run here, if anything
+    +    set_kargs_blocker() {
+    +        if /usr/libexec/hwsupport/valve-hardware &>/dev/null; then
+    +            echo "This device's firmware doesn't fully support Secure Boot yet."
+    +        elif (( RYZENADJ_HANDHELD )); then
+    +            echo "This device needs RyzenAdj for TDP control, and kernel lockdown can break that."
+    +        elif (( ! SECURE_BOOT )); then
+    +            echo "Secure Boot is off, and with it off lockdown stops Bazzite's drivers, like NVIDIA's, from loading. Run 'ujust enroll-secure-boot-key', reboot, enable Secure Boot, then run this again."
+    +        elif [[ -z $TAINTED ]] || (( TAINTED & 8192 )); then
+    +            # Unsigned modules only load while signatures aren't enforced, and lockdown would stop them after a reboot
+    +            echo "Unsigned kernel modules have been loaded during this boot, and lockdown would stop them from loading."
+    +        fi
+    +    }
+    +
+    +    # What --set-kargs or --unset-kargs ($1) would change, in KARGS_FIX. They change the next boot's kernel
+    +    # arguments, so this works from what rpm-ostree has for it, and fails if rpm-ostree can't say.
+    +    # Also sets IOMMU_OFF (kargs that stop --set-kargs) and KARGS_KEPT (kargs --unset-kargs leaves for VFIO)
+    +    plan_kargs() {
+    +        local next_kargs arg lsms last_lsm next_set now_set vfio=0
+    +        local lsm_args=() next_lsm=()
+    +        KARGS_FIX=()
+    +        KARGS_KEPT=()
+    +        IOMMU_OFF=()
+    +        REBOOT_PENDING=0
+    +        next_kargs=$(rpm-ostree kargs 2>/dev/null) || return 1
+    +        read -ra NEXT <<<"$next_kargs"
+    +        for arg in "${NEXT[@]}" "${CMDLINE[@]}"; do
+    +            [[ $arg == lsm=* ]] && lsm_args+=("$arg")
+    +        done
+    +        for arg in "${NEXT[@]}"; do
+    +            [[ $arg == lsm=* ]] && next_lsm+=("$arg")
+    +            [[ $arg == rd.driver.pre=vfio-pci || $arg == vfio_pci.ids=* ]] && vfio=1
+    +        done
+    +        # A change to these that this boot doesn't have yet means a reboot is still pending
+    +        for arg in "${EAC_KARGS[@]}" "${CONFLICTING_KARGS[@]}" "${IOMMU_OFF_KARGS[@]}" "${lsm_args[@]}"; do
+    +            next_set=0
+    +            now_set=0
+    +            next_has "$arg" && next_set=1
+    +            has_karg "$arg" && now_set=1
+    +            (( next_set == now_set )) || REBOOT_PENDING=1
+    +        done
+    +        if [[ $1 == --unset-kargs ]]; then
+    +            for arg in "${EAC_KARGS[@]}"; do
+    +                next_has "$arg" || continue
+    +                # VFIO passthrough needs the IOMMU on, so leave it for setups that use it
+    +                if (( vfio )) && [[ $arg == intel_iommu=on ]]; then
+    +                    KARGS_KEPT+=("$arg")
+    +                else
+    +                    KARGS_FIX+=("--delete-if-present=${arg}")
+    +                fi
+    +            done
+    +            return 0
+    +        fi
+    +        for arg in "${IOMMU_OFF_KARGS[@]}"; do
+    +            next_has "$arg" && IOMMU_OFF+=("$arg")
+    +        done
+    +        for arg in "${CONFLICTING_KARGS[@]}"; do
+    +            next_has "$arg" && KARGS_FIX+=("--delete-if-present=${arg}")
+    +        done
+    +        for arg in "${EAC_KARGS[@]}"; do
+    +            next_has "$arg" || KARGS_FIX+=("--append-if-missing=${arg}")
+    +        done
+    +        # The BPF LSM. lsm= replaces the kernel's whole default list, so only add bpf to an lsm= that's
+    +        # already there, in place of the next boot's ones (the kernel uses the last)
+    +        lsms=$(cat /sys/kernel/security/lsm 2>/dev/null)
+    +        if [[ -n $lsms && ,$lsms, != *,bpf,* ]] && (( ${#next_lsm[@]} )) && [[ ,${next_lsm[-1]#lsm=}, != *,bpf,* ]]; then
+    +            last_lsm=${next_lsm[-1]#lsm=}
+    +            for arg in "${next_lsm[@]}"; do
+    +                KARGS_FIX+=("--delete-if-present=${arg}")
+    +            done
+    +            KARGS_FIX+=("--append-if-missing=lsm=${last_lsm:+${last_lsm},}bpf")
+    +        fi
+    +    }
+    +
+    +    # --set-kargs or --unset-kargs, once the checks have run
+    +    kargs_action() {
+    +        local blocker prompt reboot_note=""
+    +        echo
+    +        if [[ $ACTION == --set-kargs ]]; then
+    +            blocker=$(set_kargs_blocker)
+    +            [[ -z $blocker ]] || refuse "Can't set EAC's kernel arguments. ${blocker}"
+    +        fi
+    +        plan_kargs "$ACTION" || refuse "Couldn't read the kernel arguments from rpm-ostree. Nothing was changed."
+    +        if [[ $ACTION == --set-kargs ]] && (( ${#IOMMU_OFF[@]} )); then
+    +            refuse "Can't set EAC's kernel arguments. The IOMMU is turned off with ${IOMMU_OFF[*]}, which is usually there because this hardware has trouble with it on. If you're sure it's safe, run 'rpm-ostree kargs$(printf ' --delete-if-present=%s' "${IOMMU_OFF[@]}")', reboot, then run this again."
+    +        fi
+    +        (( REBOOT_PENDING )) && reboot_note=" Reboot to apply the pending kernel arguments."
+    +        (( ${#KARGS_KEPT[@]} )) && echo "Keeping ${KARGS_KEPT[*]}, which VFIO passthrough needs."
+    +        if (( ! ${#KARGS_FIX[@]} )); then
+    +            if [[ $ACTION == --set-kargs ]]; then
+    +                echo "EAC's kernel arguments are already set.${reboot_note}"
+    +            elif (( ${#KARGS_KEPT[@]} )); then
+    +                echo "None of EAC's other kernel arguments are set.${reboot_note}"
+    +            else
+    +                echo "None of EAC's kernel arguments are set.${reboot_note}"
+    +            fi
+    +            exit 0
+    +        fi
+    +        prompt="Set EAC's kernel arguments? [y/N] "
+    +        [[ $ACTION == --unset-kargs ]] && prompt="Remove EAC's kernel arguments? EAC Linux v2 games won't run without them. [y/N] "
+    +        echo "This will run: rpm-ostree kargs ${KARGS_FIX[*]}"
+    +        if [[ " ${KARGS_FIX[*]} " == *" --append-if-missing=lockdown=integrity "* ]]; then
+    +            echo "Lockdown also turns off hibernation, and blocks tools that write to /dev/mem, /dev/port or CPU registers, like undervolting and some fan control tools."
+    +        fi
+    +        printf '%s' "$prompt"
+    +        REPLY=""
+    +        read -r REPLY
+    +        # Without a terminal there's no Enter to end the prompt line
+    +        [[ -t 0 ]] || echo
+    +        if [[ ! ${REPLY,,} =~ ^y(es)?$ ]]; then
+    +            echo "Cancelled. Nothing was changed."
+    +            exit 0
+    +        fi
+    +        rpm-ostree kargs "${KARGS_FIX[@]}" || refuse "rpm-ostree couldn't change the kernel arguments. Nothing was changed."
+    +        echo "Done. Reboot to apply, then run 'ujust check-anticheat' to check."
+    +        if [[ $ACTION == --set-kargs ]]; then
+    +            echo "If it doesn't boot, hold Shift or press Esc as it starts to open the boot menu, pick the previous entry, then run 'ujust check-anticheat --unset-kargs'."
+    +        fi
+    +        exit 0
+    +    }
+    +
+         if /usr/libexec/hwsupport/valve-hardware; then
+             fail "Supported hardware" "This device's firmware doesn't fully support Secure Boot yet. Do not enable it, as it can stop the device from booting. Contact the manufacturer about a firmware update."
+    +        [[ -n $ACTION ]] && kargs_action
+             exit 0
+         fi
+     
+    @@ -63,6 +213,8 @@
+             pass "Secure Boot enabled"
+         else
+             fail "Secure Boot enabled" "Enable Secure Boot in your BIOS (mokutil says: ${SB_STATE//$'\n'/ })"
+    +        # Bazzite's kernel is only signed with its own key, so shim won't boot it until that key is enrolled
+    +        printf '       %s\n' "Before you turn it on, run 'ujust enroll-secure-boot-key' and reboot to enroll Bazzite's key, or this system won't boot."
+             printf '       %s\n' "Follow this guide to set it up: https://docs.bazzite.gg/General/Installation_Guide/secure_boot/"
+         fi
+     
+    @@ -256,52 +408,91 @@
+             skip "Signed kernel modules" "Bazzite's drivers are only trusted with Secure Boot on. See the guide above."
+         elif (( ${#UNSIGNED[@]} )); then
+             fail "Signed kernel modules" "Unsigned modules loaded: ${UNSIGNED[*]}"
+    -    elif (( $(cat /proc/sys/kernel/tainted) & 8192 )); then
+    +    elif [[ -z $TAINTED ]]; then
+    +        fail "Signed kernel modules" "Couldn't read the kernel's taint flags from /proc/sys/kernel/tainted"
+    +    elif (( TAINTED & 8192 )); then
+             fail "Signed kernel modules" "An unsigned module was loaded during this boot (reboot to clear)"
+         else
+             pass "Signed kernel modules" "All ${MODULES} loaded modules are signed"
+         fi
+     
+    -    # 5. IOMMU enabled, with passthrough disabled (not required on handhelds)
+    -    PASSTHROUGH=""
+    -    for arg in iommu=pt iommu=off iommu.passthrough=1 amd_iommu=pt amd_iommu=off intel_iommu=off; do
+    -        has_karg "$arg" && PASSTHROUGH="$arg"
+    +    # 5. IOMMU enabled, with passthrough disabled (not required on handhelds).
+    +    # EAC wants both kargs on the command line, on AMD too, not just a kernel default.
+    +    # The hints only say what's missing, since --set-kargs sets them
+    +    PASSTHROUGH=()
+    +    for arg in iommu=pt iommu.passthrough=1 amd_iommu=pt; do
+    +        has_karg "$arg" && PASSTHROUGH+=("$arg")
+         done
+    -    if [[ -z $PASSTHROUGH ]] && ! has_karg iommu.passthrough=0 &&
+    +    IOMMU_OFF_NOW=()
+    +    for arg in "${IOMMU_OFF_KARGS[@]}"; do
+    +        has_karg "$arg" && IOMMU_OFF_NOW+=("$arg")
+    +    done
+    +    IOMMU_MISSING=0
+    +    for arg in iommu.passthrough=0 intel_iommu=on; do
+    +        has_karg "$arg" || IOMMU_MISSING=1
+    +    done
+    +    DEFAULT_PASSTHROUGH=0
+    +    if ! has_karg iommu.passthrough=0 &&
+             grep -q '^CONFIG_IOMMU_DEFAULT_PASSTHROUGH=y' "/usr/lib/modules/$(uname -r)/config" 2>/dev/null; then
+    -        PASSTHROUGH=default
+    +        DEFAULT_PASSTHROUGH=1
+         fi
+    -    if compgen -G '/sys/class/iommu/*' >/dev/null && [[ -z $PASSTHROUGH ]]; then
+    +    IOMMU_DEVICE=0
+    +    compgen -G '/sys/class/iommu/*' >/dev/null && IOMMU_DEVICE=1
+    +    if (( RYZENADJ_HANDHELD )); then
+    +        # The IOMMU kargs aren't needed on handhelds, so only mention it when the IOMMU is off or in passthrough
+    +        if (( ! IOMMU_DEVICE || ${#PASSTHROUGH[@]} || ${#IOMMU_OFF_NOW[@]} || DEFAULT_PASSTHROUGH )); then
+    +            pass "IOMMU enabled, passthrough disabled" "Not required on handheld devices"
+    +        else
+    +            pass "IOMMU enabled, passthrough disabled"
+    +        fi
+    +    elif (( ${#IOMMU_OFF_NOW[@]} )); then
+    +        # --set-kargs never removes these, so this is the one hint that still gives a command
+    +        fail "IOMMU enabled, passthrough disabled" "The IOMMU is turned off with ${IOMMU_OFF_NOW[*]}, which is usually there because this hardware has trouble with it on. If you're sure it's safe, run 'rpm-ostree kargs$(printf ' --delete-if-present=%s' "${IOMMU_OFF_NOW[@]}")'"
+    +    elif (( ! IOMMU_DEVICE )) && grep -q GenuineIntel /proc/cpuinfo; then
+    +        fail "IOMMU enabled, passthrough disabled" "Enable VT-d in your BIOS"
+    +    elif (( ! IOMMU_DEVICE )); then
+    +        fail "IOMMU enabled, passthrough disabled" "Enable IOMMU (AMD-Vi) in your BIOS"
+    +    elif (( ! ${#PASSTHROUGH[@]} && ! IOMMU_MISSING )); then
+             pass "IOMMU enabled, passthrough disabled"
+    -    elif (( HANDHELD )); then
+    -        pass "IOMMU enabled, passthrough disabled" "Not required on handheld devices"
+    -    elif [[ $PASSTHROUGH == default ]]; then
+    -        fail "IOMMU enabled, passthrough disabled" "Passthrough is on by default in this kernel. Run 'rpm-ostree kargs --append-if-missing=iommu.passthrough=0'"
+    -    elif [[ -n $PASSTHROUGH ]]; then
+    -        fail "IOMMU enabled, passthrough disabled" "Passthrough is on (${PASSTHROUGH}). Remove it with 'rpm-ostree kargs --delete=${PASSTHROUGH}'"
+    -    elif grep -q GenuineIntel /proc/cpuinfo; then
+    -        fail "IOMMU enabled, passthrough disabled" "Enable VT-d in your BIOS, then run 'rpm-ostree kargs --append-if-missing=intel_iommu=on'"
+    +    elif (( ${#PASSTHROUGH[@]} )); then
+    +        fail "IOMMU enabled, passthrough disabled" "Passthrough is on (${PASSTHROUGH[*]})"
+    +    elif (( DEFAULT_PASSTHROUGH )); then
+    +        fail "IOMMU enabled, passthrough disabled" "Passthrough is on by default in this kernel"
+         else
+    -        fail "IOMMU enabled, passthrough disabled" "Enable IOMMU (AMD-Vi) in your BIOS"
+    +        fail "IOMMU enabled, passthrough disabled" "EAC needs iommu.passthrough=0 and intel_iommu=on on the kernel command line"
+         fi
+     
+    -    # 6. Kernel lockdown in integrity mode (confidentiality mode is a superset)
+    +    # 6. Kernel lockdown in exactly integrity mode, requested on the command line
+         LOCKDOWN=$(sed -n 's/.*\[\(.*\)\].*/\1/p' /sys/kernel/security/lockdown 2>/dev/null)
+    -    if [[ $LOCKDOWN == integrity || $LOCKDOWN == confidentiality ]]; then
+    -        pass "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN}'"
+    -    elif (( HANDHELD )); then
+    +    # With Secure Boot off the kernel ignores enrolled MOKs, and lockdown refuses modules it can't verify,
+    +    # so Bazzite's drivers (NVIDIA's included) would stop loading
+    +    LOCKDOWN_NOTE=""
+    +    (( SECURE_BOOT )) || LOCKDOWN_NOTE=" Set up Secure Boot first. With Secure Boot off, lockdown stops Bazzite's drivers, like NVIDIA's, from loading."
+    +    # Some handhelds require RyzenAdj for TDP control, so never point them at lockdown
+    +    (( RYZENADJ_HANDHELD )) && LOCKDOWN_NOTE=""
+    +    if [[ $LOCKDOWN == integrity ]] && has_karg lockdown=integrity; then
+    +        pass "Kernel lockdown integrity mode" "Lockdown mode is 'integrity'"
+    +    elif [[ $LOCKDOWN == integrity ]]; then
+    +        fail "Kernel lockdown integrity mode" "Lockdown mode is 'integrity', but EAC needs it set on the kernel command line."
+    +    elif [[ $LOCKDOWN == confidentiality ]]; then
+    +        fail "Kernel lockdown integrity mode" "Lockdown mode is 'confidentiality', but EAC needs exactly 'integrity'.${LOCKDOWN_NOTE}"
+    +    elif (( RYZENADJ_HANDHELD )); then
+             fail "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN:-unavailable}'."
+    -        printf '       %s\n' "${bold}Note:${normal} Handheld users should hold off on enabling kernel lockdown for now. We're working on a solution."
+    +        printf '       %s\n' "${bold}Note:${normal} Handhelds that need RyzenAdj for TDP control should hold off on enabling kernel lockdown for now. We're working on a solution."
+         else
+    -        fail "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN:-unavailable}'. Run 'rpm-ostree kargs --append-if-missing=lockdown=integrity'"
+    +        fail "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN:-unavailable}'. EAC needs lockdown=integrity on the kernel command line.${LOCKDOWN_NOTE}"
+         fi
+     
+    -    # 7. Kexec disabled (no sysctl means the kernel was built without kexec)
+    -    KEXEC=$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null || echo 1)
+    -    if [[ $KEXEC == 1 ]]; then
+    +    # 7. Kexec disabled, requested on the command line. EAC fails if the kernel has no kexec sysctl
+    +    KEXEC=$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null)
+    +    if [[ -z $KEXEC ]]; then
+    +        fail "Kexec disabled" "This kernel has no kexec_load_disabled sysctl, which EAC needs to read"
+    +    elif [[ $KEXEC == 1 ]] && has_karg sysctl.kernel.kexec_load_disabled=1; then
+             pass "Kexec disabled"
+    +    elif [[ $KEXEC == 1 ]]; then
+    +        fail "Kexec disabled" "Kexec is disabled, but EAC needs it disabled on the kernel command line"
+         else
+    -        fail "Kexec disabled" "Run 'rpm-ostree kargs --append-if-missing=sysctl.kernel.kexec_load_disabled=1'"
+    +        fail "Kexec disabled" "Kexec is enabled. EAC needs sysctl.kernel.kexec_load_disabled=1 on the kernel command line"
+         fi
+     
+         # 8. BPF LSM active
+    @@ -311,13 +502,34 @@
+         elif [[ -z $LSMS ]]; then
+             fail "BPF LSM active" "Couldn't read the active LSMs from /sys/kernel/security/lsm"
+         else
+    -        fail "BPF LSM active" "Active LSMs: ${LSMS}. Run 'rpm-ostree kargs --append-if-missing=lsm=${LSMS},bpf'"
+    +        # lsm= replaces the kernel's whole default list, so only suggest adding bpf to one that's already there
+    +        LSM_ARGS=()
+    +        for arg in "${CMDLINE[@]}"; do
+    +            [[ $arg == lsm=* ]] && LSM_ARGS+=("$arg")
+    +        done
+    +        if (( ${#LSM_ARGS[@]} )); then
+    +            fail "BPF LSM active" "Active LSMs: ${LSMS}. The lsm= kernel argument leaves out bpf"
+    +        else
+    +            fail "BPF LSM active" "Active LSMs: ${LSMS}. This kernel leaves bpf out of its default LSMs. Adding an lsm= kernel argument would replace that whole list, so this needs a kernel fix."
+    +        fi
+         fi
+     
+         echo
+         if (( FAILED )); then
+             echo "${red}${bold}${FAILED} of $((PASSED + FAILED + SKIPPED)) checks failed.${normal} Fix the items above, then reboot and run this again."
+             echo "Kernel argument changes take effect after a reboot."
+    -        exit 0
+    +    else
+    +        echo "${green}${bold}All $((PASSED + FAILED + SKIPPED)) checks passed.${normal} This system meets the EAC Linux v2 requirements."
+    +    fi
+    +
+    +    [[ -n $ACTION ]] && kargs_action
+    +    # Point at --set-kargs when it has something to set and can run here
+    +    if [[ -z $(set_kargs_blocker) ]] && plan_kargs --set-kargs && (( ! ${#IOMMU_OFF[@]} )); then
+    +        if (( ${#KARGS_FIX[@]} )); then
+    +            echo
+    +            echo "To set the kernel arguments EAC needs, run ${cyan}${bold}ujust check-anticheat --set-kargs${normal}"
+    +        elif (( REBOOT_PENDING )); then
+    +            echo
+    +            echo "EAC's kernel arguments are set for the next boot. Reboot to apply them."
+    +        fi
+         fi
+    -    echo "${green}${bold}All $((PASSED + FAILED + SKIPPED)) checks passed.${normal} This system meets the EAC Linux v2 requirements."
+--- <old-nvidia> -> <new-nvidia>, for each of these files
+  usr/bin/custom-resolution-helper: same
+  usr/bin/nvidia-boot-update: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/bin/nvidia-boot-update <new-nvidia>/usr/bin/nvidia-boot-update
+    --- <old-nvidia>/usr/bin/nvidia-boot-update	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/bin/nvidia-boot-update	1970-01-01 00:00:00.000000000 +0000
+    @@ -53,8 +53,8 @@
+     #   - update options in /etc/kernel/cmdline
+     #   - cover both UEFI and BIOS case
+     
+    -CMDLINE_ARGS_NVIDIA="rd.driver.blacklist=nouveau rd.driver.blacklist=nova-core"
+    -CMDLINE_ARGS_ALWAYS_REMOVE="nomodeset gfxpayload=vga=normal nouveau.modeset=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 modprobe.blacklist=nouveau initcall_blacklist=simpledrm_platform_driver_init"
+    +CMDLINE_ARGS_NVIDIA="rd.driver.blacklist=nouveau,nova-core"
+    +CMDLINE_ARGS_ALWAYS_REMOVE="nomodeset nouveau.modeset=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 modprobe.blacklist=nouveau"
+     
+     print_usage() {
+     cat <<EOF
+    @@ -65,7 +65,7 @@
+       - grub 2 with BootLoaderSpec patches (el8, el9, fedora)
+       - systemd-boot (fedora)
+     
+    -Usage: nvidia-update-boot post|preun
+    +Usage: nvidia-boot-update post|preun
+         post        Adjust necessary kernel command line options
+         preun       Remove all kernel command line options
+     
+    @@ -91,7 +91,7 @@
+     
+         elif [ ! -f /etc/default/grub ] && [ -f /etc/kernel/cmdline ]; then
+     
+    -      # systemd-boot is installed, differnt path than Grub 2 with BootLoaderSpec patches
+    +      # systemd-boot is installed, different path than Grub 2 with BootLoaderSpec patches
+           BLS_ENTRIES=/boot/efi/loader/entries
+     
+         else
+    @@ -103,107 +103,110 @@
+       fi
+     }
+     
+    -post() {
+    -
+    -  # Edit GRUB configuration file
+    -  if [ -v GRUB_CFG ]; then
+    -
+    -    if [ -z "${GRUB_CMDLINE_LINUX}" ]; then
+    -      echo GRUB_CMDLINE_LINUX=\""$CMDLINE_ARGS_NVIDIA"\" >> /etc/default/grub
+    -    else
+    -      for param in $CMDLINE_ARGS_NVIDIA; do
+    -        echo ${GRUB_CMDLINE_LINUX} | grep -q $param
+    -        [ $? -eq 1 ] && GRUB_CMDLINE_LINUX="${GRUB_CMDLINE_LINUX} ${param}"
+    -      done
+    -      for param in $CMDLINE_ARGS_ALWAYS_REMOVE; do
+    -        echo ${GRUB_CMDLINE_LINUX} | grep -q $param
+    -        [ $? -eq 0 ] && GRUB_CMDLINE_LINUX="$(echo ${GRUB_CMDLINE_LINUX} | sed -e "s/ $param//g")"
+    -      done
+    -      sed -i -e "s|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"${GRUB_CMDLINE_LINUX}\"|g" /etc/default/grub
+    -    fi
+    -
+    -    grub2-mkconfig -o $GRUB_CFG &>/dev/null
+    -
+    -  fi
+    -
+    -  # Edit BootLoaderSpec entries
+    -  if [ -v BLS_ENTRIES ]; then
+    -
+    -    for config_file in $BLS_ENTRIES/*.conf; do
+    -      for param in $CMDLINE_ARGS_NVIDIA; do
+    -        grep -q $param $config_file
+    -        [ $? -eq 1 ] && sed -i -e "s|^options.*|& $param|" $config_file
+    -      done
+    -      for param in $CMDLINE_ARGS_ALWAYS_REMOVE; do
+    -        grep -q $param $config_file
+    -        [ $? -eq 0 ] && sed -i -e "s| $param||" $config_file
+    -      done
+    -    done
+    -
+    -  fi
+    +# Print the kernel command line $1 without the parameters in $2 and with the
+    +# ones in $3. Comma separated values are lists, both in the command line and in
+    +# the parameters: "key=b" is found in, and removed from, "key=a,b", and adding
+    +# "key=a,b" to "key=a" only adds "key=b".
+    +edit_args() {
+    +  printf '%s\n' "$1" | awk -v remove="$2" -v add="$3" '
+    +    # Find the flag k (empty v) or the value v of k, deleting it if del is set.
+    +    function find(k, v, del,    j, x, n, l, rest, hit, found) {
+    +      for (j = 1; j <= nargs; j++) {
+    +        if (v == "") {
+    +          if (a[j] == k) {
+    +            found = 1
+    +            if (del) a[j] = ""
+    +          }
+    +        } else if (index(a[j], k "=") == 1) {
+    +          n = split(substr(a[j], length(k) + 2), l, ",")
+    +          rest = ""; hit = 0
+    +          for (x = 1; x <= n; x++) {
+    +            if (l[x] == v) {
+    +              found = hit = 1
+    +              if (del) continue
+    +            }
+    +            rest = rest (rest == "" ? "" : ",") l[x]
+    +          }
+    +          if (del && hit) a[j] = (rest == "") ? "" : k "=" rest
+    +        }
+    +      }
+    +      return found
+    +    }
+    +    # Run find() on a parameter, return what of it was not found.
+    +    function each(param, del,    k, n, l, x, missing) {
+    +      k = param; sub(/=.*/, "", k)
+    +      if (k == param) return find(k, "", del) ? "" : param
+    +      n = split(substr(param, length(k) + 2), l, ",")
+    +      missing = ""
+    +      for (x = 1; x <= n; x++)
+    +        if (!find(k, l[x], del)) missing = missing (missing == "" ? "" : ",") l[x]
+    +      return (missing == "") ? "" : k "=" missing
+    +    }
+    +    {
+    +      nargs = split($0, a, " ")
+    +      n = split(remove, p, " ")
+    +      for (i = 1; i <= n; i++) each(p[i], 1)
+    +      n = split(add, p, " ")
+    +      for (i = 1; i <= n; i++) if ((m = each(p[i], 0)) != "") a[++nargs] = m
+    +      out = ""
+    +      for (i = 1; i <= nargs; i++) if (a[i] != "") out = out (out == "" ? "" : " ") a[i]
+    +      print out
+    +    }'
+    +}
+     
+    -  # Edit /etc/kernel/cmdline
+    -  if [ -f /etc/kernel/cmdline ]; then
+    -    for param in $CMDLINE_ARGS_NVIDIA; do
+    -      grep -q $param /etc/kernel/cmdline
+    -      [ $? -eq 1 ] && sed -i -e "s|^.*|& $param|" /etc/kernel/cmdline
+    -    done
+    -    for param in $CMDLINE_ARGS_ALWAYS_REMOVE; do
+    -      grep -q $param /etc/kernel/cmdline
+    -      [ $? -eq 0 ] && sed -i -e "s| $param||" /etc/kernel/cmdline
+    -    done
+    -  fi
+    +# Escape a string for the replacement part of a sed "s|||" expression.
+    +sed_escape() {
+    +  printf '%s\n' "$1" | sed -e 's/[|&\\]/\\&/g'
+     }
+     
+    -preun() {
+    +# Remove the parameters in $1 and add the ones in $2 everywhere the kernel
+    +# command line is stored.
+    +update() {
+     
+       # Edit GRUB configuration file
+    -  if [ -v GRUB_CFG ]; then
+    +  if [ -n "${GRUB_CFG}" ]; then
+     
+    -    for param in $CMDLINE_ARGS_NVIDIA; do
+    -      echo ${GRUB_CMDLINE_LINUX} | grep -q $param
+    -      [ $? -eq 0 ] && GRUB_CMDLINE_LINUX="$(echo ${GRUB_CMDLINE_LINUX} | sed -e "s/ $param//g")"
+    -    done
+    -    sed -i -e "s|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"${GRUB_CMDLINE_LINUX}\"|g" /etc/default/grub
+    +    args=$(sed_escape "$(edit_args "${GRUB_CMDLINE_LINUX}" "$1" "$2")")
+    +    if grep -q '^GRUB_CMDLINE_LINUX=' /etc/default/grub; then
+    +      sed -i -e "s|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"${args}\"|" /etc/default/grub
+    +    else
+    +      echo "GRUB_CMDLINE_LINUX=\"${args}\"" >> /etc/default/grub
+    +    fi
+     
+    -    grub2-mkconfig -o $GRUB_CFG &>/dev/null
+    +    grub2-mkconfig -o "${GRUB_CFG}" >/dev/null 2>&1
+     
+       fi
+     
+       # Edit BootLoaderSpec entries
+    -  if [ -v BLS_ENTRIES ]; then
+    +  if [ -n "${BLS_ENTRIES}" ]; then
+     
+    -    for config_file in $BLS_ENTRIES/*.conf; do
+    -      for param in $CMDLINE_ARGS_NVIDIA; do
+    -        grep -q $param $config_file
+    -        [ $? -eq 0 ] && sed -i -e "s| $param||" $config_file
+    -      done
+    +    for config_file in "${BLS_ENTRIES}"/*.conf; do
+    +      grep -q '^options' "${config_file}" 2>/dev/null || continue
+    +      args=$(sed_escape "$(edit_args "$(sed -n -e 's/^options[[:space:]]*//p' "${config_file}")" "$1" "$2")")
+    +      sed -i -e "s|^options.*|options ${args}|" "${config_file}"
+         done
+     
+       fi
+     
+       # Edit /etc/kernel/cmdline
+       if [ -f /etc/kernel/cmdline ]; then
+    -    for param in $CMDLINE_ARGS_NVIDIA; do
+    -      grep -q $param /etc/kernel/cmdline
+    -      [ $? -eq 0 ] && sed -i -e "s| $param||" /etc/kernel/cmdline
+    -    done
+    +    args=$(edit_args "$(cat /etc/kernel/cmdline)" "$1" "$2")
+    +    printf '%s\n' "${args}" > /etc/kernel/cmdline
+       fi
+     }
+     
+     case "$1" in
+       post)
+         check
+    -    post
+    -    exit 0
+    +    update "${CMDLINE_ARGS_ALWAYS_REMOVE}" "${CMDLINE_ARGS_NVIDIA}"
+         ;;
+       preun)
+         check
+    -    preun
+    -    exit 0
+    +    update "${CMDLINE_ARGS_NVIDIA}" ""
+         ;;
+       *)
+         print_usage
+    -    exit 0
+         ;;
+     esac
+    +
+    +exit 0
+  usr/libexec/bazzite-hardware-setup: same
+  usr/share/ublue-os/just/80-bazzite.just: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just/80-bazzite.just <new-nvidia>/usr/share/ublue-os/just/80-bazzite.just
+    --- <old-nvidia>/usr/share/ublue-os/just/80-bazzite.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/just/80-bazzite.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -1451,6 +1451,19 @@
+         #!/bin/bash
+         set -euo pipefail
+         source /usr/lib/ujust/ujust.sh
+    +    check_url_accessible() {
+    +      url=$1
+    +     if curl --connect-timeout 10 --max-time 15 --silent --head  --output /dev/null "$url" ; then
+    +         return 0
+    +     else
+    +         echo "URL $url is not reachable."
+    +         return 1
+    +     fi
+    +    }
+    +    if ! check_url_accessible https://centos.org/; then
+    +      echo "Could not upload logs. Please check your internet connection and try again."
+    +      exit 7
+    +    fi
+         echo -e "${red}${bold}Generating and uploading system information and logs for Bazzite Support...${normal}"
+         echo " "
+         # Upload system status information
+  usr/share/ublue-os/just/81-bazzite-fixes.just: same
+  usr/share/ublue-os/just/82-bazzite-apps.just: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just/82-bazzite-apps.just <new-nvidia>/usr/share/ublue-os/just/82-bazzite-apps.just
+    --- <old-nvidia>/usr/share/ublue-os/just/82-bazzite-apps.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/just/82-bazzite-apps.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -1069,7 +1069,7 @@
+         }
+         uninstall_opentabletdriver() {
+             echo "Uninstalling OpenTabletDriver..."
+    -        sudo -A rm /etc/udev/rules.d/71-opentabletdriver.rules && \
+    +        sudo rm /etc/udev/rules.d/71-opentabletdriver.rules && \
+             flatpak --system remove -y flathub net.opentabletdriver.OpenTabletDriver && \
+             systemctl disable --user --now opentabletdriver.service && \
+             rpm-ostree kargs --delete-if-present=modprobe.blacklist=hid_uclogic --delete-if-present=modprobe.blacklist=wacom
+  usr/share/ublue-os/just/84-bazzite-virt.just: same
+  usr/share/ublue-os/just/96-bazzite-anticheat.just: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just/96-bazzite-anticheat.just <new-nvidia>/usr/share/ublue-os/just/96-bazzite-anticheat.just
+    --- <old-nvidia>/usr/share/ublue-os/just/96-bazzite-anticheat.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/just/96-bazzite-anticheat.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -1,12 +1,14 @@
+    -# Check whether this system meets the requirements of Easy Anti-Cheat Linux v2 (Fortnite and other EAC v2 games)
+    +# Check whether this system meets the requirements of Easy Anti-Cheat Linux v2 (Fortnite and other EAC v2 games). --set-kargs or --unset-kargs adds or removes EAC's kernel arguments
+     [group("gaming")]
+    -check-anticheat:
+    +[positional-arguments]
+    +check-anticheat ACTION="":
+         #!/usr/bin/pkexec /usr/bin/bash
+         set -uo pipefail
+         source /usr/lib/ujust/ujust.sh
+     
+    -    # Requirements, and the signing keys EAC Linux v2 treats as well-known, come from:
+    -    REQUIREMENTS_URL="https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2"
+    +    # Epic's Linux setup steps, including Bazzite's kernel arguments
+    +    REQUIREMENTS_URL="https://www.easy.ac/support/articles#linux-setup"
+    +    # The signing keys EAC Linux v2 treats as well-known come from https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2
+         WELL_KNOWN_KEYS='Canonical Ltd\. Master Certificate Authority|Fedora Secure Boot CA|Universal Blue|Debian Secure Boot CA|openSUSE Secure Boot CA|SUSE Linux Enterprise Secure Boot CA|Rocky Linux Secure Boot Root CA|Microsoft (Corporation )?UEFI CA|AlmaLinux Secure Boot CA'
+     
+         PASSED=0
+    @@ -38,23 +40,171 @@
+             return 1
+         }
+     
+    -    SYS_VENDOR=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)
+    -    CHASSIS=$(cat /sys/class/dmi/id/chassis_type 2>/dev/null)
+    -    HANDHELD=0
+    -    # SMBIOS chassis types 30-32 are tablet, convertible and detachable, which is how handhelds report
+    -    [[ $SYS_VENDOR == Valve || $CHASSIS =~ ^3[012]$ ]] && HANDHELD=1
+    +    RYZENADJ_HANDHELD=0
+    +    # Devices that need RyzenAdj require special handling.
+    +    if /usr/libexec/hwsupport/powerstation-hardware &>/dev/null; then
+    +        RYZENADJ_HANDHELD=1
+    +    fi
+     
+         SB_STATE=$(mokutil --sb-state 2>&1)
+         SECURE_BOOT=0
+         [[ $SB_STATE == *"SecureBoot enabled"* && $SB_STATE != *"validation is disabled"* ]] && SECURE_BOOT=1
+         KERNEL="/usr/lib/modules/$(uname -r)/vmlinuz"
+    +    # Kernel taint flags, or empty if they can't be read. 8192 means an unsigned module was loaded
+    +    TAINTED=$(cat /proc/sys/kernel/tainted 2>/dev/null)
+    +    [[ $TAINTED =~ ^[0-9]+$ ]] || TAINTED=""
+     
+         echo "${bold}Easy Anti-Cheat Linux v2 readiness check${normal}"
+         echo "Requirements: ${REQUIREMENTS_URL}"
+         echo
+     
+    +    # --set-kargs and --unset-kargs run every check, then change the kernel arguments for the next boot
+    +    ACTION=${1:-}
+    +    if [[ -n $ACTION && $ACTION != --set-kargs && $ACTION != --unset-kargs ]]; then
+    +        echo "${red}${bold}Unknown option '${ACTION}'.${normal} Use --set-kargs or --unset-kargs, or nothing to run the check."
+    +        exit 1
+    +    fi
+    +    EAC_KARGS=(lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1)
+    +    CONFLICTING_KARGS=(iommu=pt iommu.passthrough=1 amd_iommu=pt lockdown=confidentiality)
+    +    # These are usually there because the hardware has trouble with the IOMMU on, so --set-kargs never removes them
+    +    IOMMU_OFF_KARGS=(iommu=off amd_iommu=off intel_iommu=off)
+    +    NEXT=()
+    +    next_has() {
+    +        local arg
+    +        for arg in "${NEXT[@]}"; do
+    +            [[ $arg == "$1" ]] && return 0
+    +        done
+    +        return 1
+    +    }
+    +    refuse() {
+    +        echo "${red}${bold}${1}${normal}"
+    +        exit 1
+    +    }
+    +
+    +    # Why --set-kargs can't run here, if anything
+    +    set_kargs_blocker() {
+    +        if /usr/libexec/hwsupport/valve-hardware &>/dev/null; then
+    +            echo "This device's firmware doesn't fully support Secure Boot yet."
+    +        elif (( RYZENADJ_HANDHELD )); then
+    +            echo "This device needs RyzenAdj for TDP control, and kernel lockdown can break that."
+    +        elif (( ! SECURE_BOOT )); then
+    +            echo "Secure Boot is off, and with it off lockdown stops Bazzite's drivers, like NVIDIA's, from loading. Run 'ujust enroll-secure-boot-key', reboot, enable Secure Boot, then run this again."
+    +        elif [[ -z $TAINTED ]] || (( TAINTED & 8192 )); then
+    +            # Unsigned modules only load while signatures aren't enforced, and lockdown would stop them after a reboot
+    +            echo "Unsigned kernel modules have been loaded during this boot, and lockdown would stop them from loading."
+    +        fi
+    +    }
+    +
+    +    # What --set-kargs or --unset-kargs ($1) would change, in KARGS_FIX. They change the next boot's kernel
+    +    # arguments, so this works from what rpm-ostree has for it, and fails if rpm-ostree can't say.
+    +    # Also sets IOMMU_OFF (kargs that stop --set-kargs) and KARGS_KEPT (kargs --unset-kargs leaves for VFIO)
+    +    plan_kargs() {
+    +        local next_kargs arg lsms last_lsm next_set now_set vfio=0
+    +        local lsm_args=() next_lsm=()
+    +        KARGS_FIX=()
+    +        KARGS_KEPT=()
+    +        IOMMU_OFF=()
+    +        REBOOT_PENDING=0
+    +        next_kargs=$(rpm-ostree kargs 2>/dev/null) || return 1
+    +        read -ra NEXT <<<"$next_kargs"
+    +        for arg in "${NEXT[@]}" "${CMDLINE[@]}"; do
+    +            [[ $arg == lsm=* ]] && lsm_args+=("$arg")
+    +        done
+    +        for arg in "${NEXT[@]}"; do
+    +            [[ $arg == lsm=* ]] && next_lsm+=("$arg")
+    +            [[ $arg == rd.driver.pre=vfio-pci || $arg == vfio_pci.ids=* ]] && vfio=1
+    +        done
+    +        # A change to these that this boot doesn't have yet means a reboot is still pending
+    +        for arg in "${EAC_KARGS[@]}" "${CONFLICTING_KARGS[@]}" "${IOMMU_OFF_KARGS[@]}" "${lsm_args[@]}"; do
+    +            next_set=0
+    +            now_set=0
+    +            next_has "$arg" && next_set=1
+    +            has_karg "$arg" && now_set=1
+    +            (( next_set == now_set )) || REBOOT_PENDING=1
+    +        done
+    +        if [[ $1 == --unset-kargs ]]; then
+    +            for arg in "${EAC_KARGS[@]}"; do
+    +                next_has "$arg" || continue
+    +                # VFIO passthrough needs the IOMMU on, so leave it for setups that use it
+    +                if (( vfio )) && [[ $arg == intel_iommu=on ]]; then
+    +                    KARGS_KEPT+=("$arg")
+    +                else
+    +                    KARGS_FIX+=("--delete-if-present=${arg}")
+    +                fi
+    +            done
+    +            return 0
+    +        fi
+    +        for arg in "${IOMMU_OFF_KARGS[@]}"; do
+    +            next_has "$arg" && IOMMU_OFF+=("$arg")
+    +        done
+    +        for arg in "${CONFLICTING_KARGS[@]}"; do
+    +            next_has "$arg" && KARGS_FIX+=("--delete-if-present=${arg}")
+    +        done
+    +        for arg in "${EAC_KARGS[@]}"; do
+    +            next_has "$arg" || KARGS_FIX+=("--append-if-missing=${arg}")
+    +        done
+    +        # The BPF LSM. lsm= replaces the kernel's whole default list, so only add bpf to an lsm= that's
+    +        # already there, in place of the next boot's ones (the kernel uses the last)
+    +        lsms=$(cat /sys/kernel/security/lsm 2>/dev/null)
+    +        if [[ -n $lsms && ,$lsms, != *,bpf,* ]] && (( ${#next_lsm[@]} )) && [[ ,${next_lsm[-1]#lsm=}, != *,bpf,* ]]; then
+    +            last_lsm=${next_lsm[-1]#lsm=}
+    +            for arg in "${next_lsm[@]}"; do
+    +                KARGS_FIX+=("--delete-if-present=${arg}")
+    +            done
+    +            KARGS_FIX+=("--append-if-missing=lsm=${last_lsm:+${last_lsm},}bpf")
+    +        fi
+    +    }
+    +
+    +    # --set-kargs or --unset-kargs, once the checks have run
+    +    kargs_action() {
+    +        local blocker prompt reboot_note=""
+    +        echo
+    +        if [[ $ACTION == --set-kargs ]]; then
+    +            blocker=$(set_kargs_blocker)
+    +            [[ -z $blocker ]] || refuse "Can't set EAC's kernel arguments. ${blocker}"
+    +        fi
+    +        plan_kargs "$ACTION" || refuse "Couldn't read the kernel arguments from rpm-ostree. Nothing was changed."
+    +        if [[ $ACTION == --set-kargs ]] && (( ${#IOMMU_OFF[@]} )); then
+    +            refuse "Can't set EAC's kernel arguments. The IOMMU is turned off with ${IOMMU_OFF[*]}, which is usually there because this hardware has trouble with it on. If you're sure it's safe, run 'rpm-ostree kargs$(printf ' --delete-if-present=%s' "${IOMMU_OFF[@]}")', reboot, then run this again."
+    +        fi
+    +        (( REBOOT_PENDING )) && reboot_note=" Reboot to apply the pending kernel arguments."
+    +        (( ${#KARGS_KEPT[@]} )) && echo "Keeping ${KARGS_KEPT[*]}, which VFIO passthrough needs."
+    +        if (( ! ${#KARGS_FIX[@]} )); then
+    +            if [[ $ACTION == --set-kargs ]]; then
+    +                echo "EAC's kernel arguments are already set.${reboot_note}"
+    +            elif (( ${#KARGS_KEPT[@]} )); then
+    +                echo "None of EAC's other kernel arguments are set.${reboot_note}"
+    +            else
+    +                echo "None of EAC's kernel arguments are set.${reboot_note}"
+    +            fi
+    +            exit 0
+    +        fi
+    +        prompt="Set EAC's kernel arguments? [y/N] "
+    +        [[ $ACTION == --unset-kargs ]] && prompt="Remove EAC's kernel arguments? EAC Linux v2 games won't run without them. [y/N] "
+    +        echo "This will run: rpm-ostree kargs ${KARGS_FIX[*]}"
+    +        if [[ " ${KARGS_FIX[*]} " == *" --append-if-missing=lockdown=integrity "* ]]; then
+    +            echo "Lockdown also turns off hibernation, and blocks tools that write to /dev/mem, /dev/port or CPU registers, like undervolting and some fan control tools."
+    +        fi
+    +        printf '%s' "$prompt"
+    +        REPLY=""
+    +        read -r REPLY
+    +        # Without a terminal there's no Enter to end the prompt line
+    +        [[ -t 0 ]] || echo
+    +        if [[ ! ${REPLY,,} =~ ^y(es)?$ ]]; then
+    +            echo "Cancelled. Nothing was changed."
+    +            exit 0
+    +        fi
+    +        rpm-ostree kargs "${KARGS_FIX[@]}" || refuse "rpm-ostree couldn't change the kernel arguments. Nothing was changed."
+    +        echo "Done. Reboot to apply, then run 'ujust check-anticheat' to check."
+    +        if [[ $ACTION == --set-kargs ]]; then
+    +            echo "If it doesn't boot, hold Shift or press Esc as it starts to open the boot menu, pick the previous entry, then run 'ujust check-anticheat --unset-kargs'."
+    +        fi
+    +        exit 0
+    +    }
+    +
+         if /usr/libexec/hwsupport/valve-hardware; then
+             fail "Supported hardware" "This device's firmware doesn't fully support Secure Boot yet. Do not enable it, as it can stop the device from booting. Contact the manufacturer about a firmware update."
+    +        [[ -n $ACTION ]] && kargs_action
+             exit 0
+         fi
+     
+    @@ -63,6 +213,8 @@
+             pass "Secure Boot enabled"
+         else
+             fail "Secure Boot enabled" "Enable Secure Boot in your BIOS (mokutil says: ${SB_STATE//$'\n'/ })"
+    +        # Bazzite's kernel is only signed with its own key, so shim won't boot it until that key is enrolled
+    +        printf '       %s\n' "Before you turn it on, run 'ujust enroll-secure-boot-key' and reboot to enroll Bazzite's key, or this system won't boot."
+             printf '       %s\n' "Follow this guide to set it up: https://docs.bazzite.gg/General/Installation_Guide/secure_boot/"
+         fi
+     
+    @@ -256,52 +408,91 @@
+             skip "Signed kernel modules" "Bazzite's drivers are only trusted with Secure Boot on. See the guide above."
+         elif (( ${#UNSIGNED[@]} )); then
+             fail "Signed kernel modules" "Unsigned modules loaded: ${UNSIGNED[*]}"
+    -    elif (( $(cat /proc/sys/kernel/tainted) & 8192 )); then
+    +    elif [[ -z $TAINTED ]]; then
+    +        fail "Signed kernel modules" "Couldn't read the kernel's taint flags from /proc/sys/kernel/tainted"
+    +    elif (( TAINTED & 8192 )); then
+             fail "Signed kernel modules" "An unsigned module was loaded during this boot (reboot to clear)"
+         else
+             pass "Signed kernel modules" "All ${MODULES} loaded modules are signed"
+         fi
+     
+    -    # 5. IOMMU enabled, with passthrough disabled (not required on handhelds)
+    -    PASSTHROUGH=""
+    -    for arg in iommu=pt iommu=off iommu.passthrough=1 amd_iommu=pt amd_iommu=off intel_iommu=off; do
+    -        has_karg "$arg" && PASSTHROUGH="$arg"
+    +    # 5. IOMMU enabled, with passthrough disabled (not required on handhelds).
+    +    # EAC wants both kargs on the command line, on AMD too, not just a kernel default.
+    +    # The hints only say what's missing, since --set-kargs sets them
+    +    PASSTHROUGH=()
+    +    for arg in iommu=pt iommu.passthrough=1 amd_iommu=pt; do
+    +        has_karg "$arg" && PASSTHROUGH+=("$arg")
+         done
+    -    if [[ -z $PASSTHROUGH ]] && ! has_karg iommu.passthrough=0 &&
+    +    IOMMU_OFF_NOW=()
+    +    for arg in "${IOMMU_OFF_KARGS[@]}"; do
+    +        has_karg "$arg" && IOMMU_OFF_NOW+=("$arg")
+    +    done
+    +    IOMMU_MISSING=0
+    +    for arg in iommu.passthrough=0 intel_iommu=on; do
+    +        has_karg "$arg" || IOMMU_MISSING=1
+    +    done
+    +    DEFAULT_PASSTHROUGH=0
+    +    if ! has_karg iommu.passthrough=0 &&
+             grep -q '^CONFIG_IOMMU_DEFAULT_PASSTHROUGH=y' "/usr/lib/modules/$(uname -r)/config" 2>/dev/null; then
+    -        PASSTHROUGH=default
+    +        DEFAULT_PASSTHROUGH=1
+         fi
+    -    if compgen -G '/sys/class/iommu/*' >/dev/null && [[ -z $PASSTHROUGH ]]; then
+    +    IOMMU_DEVICE=0
+    +    compgen -G '/sys/class/iommu/*' >/dev/null && IOMMU_DEVICE=1
+    +    if (( RYZENADJ_HANDHELD )); then
+    +        # The IOMMU kargs aren't needed on handhelds, so only mention it when the IOMMU is off or in passthrough
+    +        if (( ! IOMMU_DEVICE || ${#PASSTHROUGH[@]} || ${#IOMMU_OFF_NOW[@]} || DEFAULT_PASSTHROUGH )); then
+    +            pass "IOMMU enabled, passthrough disabled" "Not required on handheld devices"
+    +        else
+    +            pass "IOMMU enabled, passthrough disabled"
+    +        fi
+    +    elif (( ${#IOMMU_OFF_NOW[@]} )); then
+    +        # --set-kargs never removes these, so this is the one hint that still gives a command
+    +        fail "IOMMU enabled, passthrough disabled" "The IOMMU is turned off with ${IOMMU_OFF_NOW[*]}, which is usually there because this hardware has trouble with it on. If you're sure it's safe, run 'rpm-ostree kargs$(printf ' --delete-if-present=%s' "${IOMMU_OFF_NOW[@]}")'"
+    +    elif (( ! IOMMU_DEVICE )) && grep -q GenuineIntel /proc/cpuinfo; then
+    +        fail "IOMMU enabled, passthrough disabled" "Enable VT-d in your BIOS"
+    +    elif (( ! IOMMU_DEVICE )); then
+    +        fail "IOMMU enabled, passthrough disabled" "Enable IOMMU (AMD-Vi) in your BIOS"
+    +    elif (( ! ${#PASSTHROUGH[@]} && ! IOMMU_MISSING )); then
+             pass "IOMMU enabled, passthrough disabled"
+    -    elif (( HANDHELD )); then
+    -        pass "IOMMU enabled, passthrough disabled" "Not required on handheld devices"
+    -    elif [[ $PASSTHROUGH == default ]]; then
+    -        fail "IOMMU enabled, passthrough disabled" "Passthrough is on by default in this kernel. Run 'rpm-ostree kargs --append-if-missing=iommu.passthrough=0'"
+    -    elif [[ -n $PASSTHROUGH ]]; then
+    -        fail "IOMMU enabled, passthrough disabled" "Passthrough is on (${PASSTHROUGH}). Remove it with 'rpm-ostree kargs --delete=${PASSTHROUGH}'"
+    -    elif grep -q GenuineIntel /proc/cpuinfo; then
+    -        fail "IOMMU enabled, passthrough disabled" "Enable VT-d in your BIOS, then run 'rpm-ostree kargs --append-if-missing=intel_iommu=on'"
+    +    elif (( ${#PASSTHROUGH[@]} )); then
+    +        fail "IOMMU enabled, passthrough disabled" "Passthrough is on (${PASSTHROUGH[*]})"
+    +    elif (( DEFAULT_PASSTHROUGH )); then
+    +        fail "IOMMU enabled, passthrough disabled" "Passthrough is on by default in this kernel"
+         else
+    -        fail "IOMMU enabled, passthrough disabled" "Enable IOMMU (AMD-Vi) in your BIOS"
+    +        fail "IOMMU enabled, passthrough disabled" "EAC needs iommu.passthrough=0 and intel_iommu=on on the kernel command line"
+         fi
+     
+    -    # 6. Kernel lockdown in integrity mode (confidentiality mode is a superset)
+    +    # 6. Kernel lockdown in exactly integrity mode, requested on the command line
+         LOCKDOWN=$(sed -n 's/.*\[\(.*\)\].*/\1/p' /sys/kernel/security/lockdown 2>/dev/null)
+    -    if [[ $LOCKDOWN == integrity || $LOCKDOWN == confidentiality ]]; then
+    -        pass "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN}'"
+    -    elif (( HANDHELD )); then
+    +    # With Secure Boot off the kernel ignores enrolled MOKs, and lockdown refuses modules it can't verify,
+    +    # so Bazzite's drivers (NVIDIA's included) would stop loading
+    +    LOCKDOWN_NOTE=""
+    +    (( SECURE_BOOT )) || LOCKDOWN_NOTE=" Set up Secure Boot first. With Secure Boot off, lockdown stops Bazzite's drivers, like NVIDIA's, from loading."
+    +    # Some handhelds require RyzenAdj for TDP control, so never point them at lockdown
+    +    (( RYZENADJ_HANDHELD )) && LOCKDOWN_NOTE=""
+    +    if [[ $LOCKDOWN == integrity ]] && has_karg lockdown=integrity; then
+    +        pass "Kernel lockdown integrity mode" "Lockdown mode is 'integrity'"
+    +    elif [[ $LOCKDOWN == integrity ]]; then
+    +        fail "Kernel lockdown integrity mode" "Lockdown mode is 'integrity', but EAC needs it set on the kernel command line."
+    +    elif [[ $LOCKDOWN == confidentiality ]]; then
+    +        fail "Kernel lockdown integrity mode" "Lockdown mode is 'confidentiality', but EAC needs exactly 'integrity'.${LOCKDOWN_NOTE}"
+    +    elif (( RYZENADJ_HANDHELD )); then
+             fail "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN:-unavailable}'."
+    -        printf '       %s\n' "${bold}Note:${normal} Handheld users should hold off on enabling kernel lockdown for now. We're working on a solution."
+    +        printf '       %s\n' "${bold}Note:${normal} Handhelds that need RyzenAdj for TDP control should hold off on enabling kernel lockdown for now. We're working on a solution."
+         else
+    -        fail "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN:-unavailable}'. Run 'rpm-ostree kargs --append-if-missing=lockdown=integrity'"
+    +        fail "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN:-unavailable}'. EAC needs lockdown=integrity on the kernel command line.${LOCKDOWN_NOTE}"
+         fi
+     
+    -    # 7. Kexec disabled (no sysctl means the kernel was built without kexec)
+    -    KEXEC=$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null || echo 1)
+    -    if [[ $KEXEC == 1 ]]; then
+    +    # 7. Kexec disabled, requested on the command line. EAC fails if the kernel has no kexec sysctl
+    +    KEXEC=$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null)
+    +    if [[ -z $KEXEC ]]; then
+    +        fail "Kexec disabled" "This kernel has no kexec_load_disabled sysctl, which EAC needs to read"
+    +    elif [[ $KEXEC == 1 ]] && has_karg sysctl.kernel.kexec_load_disabled=1; then
+             pass "Kexec disabled"
+    +    elif [[ $KEXEC == 1 ]]; then
+    +        fail "Kexec disabled" "Kexec is disabled, but EAC needs it disabled on the kernel command line"
+         else
+    -        fail "Kexec disabled" "Run 'rpm-ostree kargs --append-if-missing=sysctl.kernel.kexec_load_disabled=1'"
+    +        fail "Kexec disabled" "Kexec is enabled. EAC needs sysctl.kernel.kexec_load_disabled=1 on the kernel command line"
+         fi
+     
+         # 8. BPF LSM active
+    @@ -311,13 +502,34 @@
+         elif [[ -z $LSMS ]]; then
+             fail "BPF LSM active" "Couldn't read the active LSMs from /sys/kernel/security/lsm"
+         else
+    -        fail "BPF LSM active" "Active LSMs: ${LSMS}. Run 'rpm-ostree kargs --append-if-missing=lsm=${LSMS},bpf'"
+    +        # lsm= replaces the kernel's whole default list, so only suggest adding bpf to one that's already there
+    +        LSM_ARGS=()
+    +        for arg in "${CMDLINE[@]}"; do
+    +            [[ $arg == lsm=* ]] && LSM_ARGS+=("$arg")
+    +        done
+    +        if (( ${#LSM_ARGS[@]} )); then
+    +            fail "BPF LSM active" "Active LSMs: ${LSMS}. The lsm= kernel argument leaves out bpf"
+    +        else
+    +            fail "BPF LSM active" "Active LSMs: ${LSMS}. This kernel leaves bpf out of its default LSMs. Adding an lsm= kernel argument would replace that whole list, so this needs a kernel fix."
+    +        fi
+         fi
+     
+         echo
+         if (( FAILED )); then
+             echo "${red}${bold}${FAILED} of $((PASSED + FAILED + SKIPPED)) checks failed.${normal} Fix the items above, then reboot and run this again."
+             echo "Kernel argument changes take effect after a reboot."
+    -        exit 0
+    +    else
+    +        echo "${green}${bold}All $((PASSED + FAILED + SKIPPED)) checks passed.${normal} This system meets the EAC Linux v2 requirements."
+    +    fi
+    +
+    +    [[ -n $ACTION ]] && kargs_action
+    +    # Point at --set-kargs when it has something to set and can run here
+    +    if [[ -z $(set_kargs_blocker) ]] && plan_kargs --set-kargs && (( ! ${#IOMMU_OFF[@]} )); then
+    +        if (( ${#KARGS_FIX[@]} )); then
+    +            echo
+    +            echo "To set the kernel arguments EAC needs, run ${cyan}${bold}ujust check-anticheat --set-kargs${normal}"
+    +        elif (( REBOOT_PENDING )); then
+    +            echo
+    +            echo "EAC's kernel arguments are set for the next boot. Reboot to apply them."
+    +        fi
+         fi
+    -    echo "${green}${bold}All $((PASSED + FAILED + SKIPPED)) checks passed.${normal} This system meets the EAC Linux v2 requirements."
+
+=================== 4e. who runs /usr/bin/nvidia-boot-update in the NVIDIA bases (rpm scriptlets and triggers, units, scripts; inside a container of each)
+--- <old-nvidia>
+  $ rpm -qf /usr/bin/nvidia-boot-update
+  nvidia-kmod-common-620.73.04-1.fc45.noarch
+  (exit status 0)
+  $ rpm -qa --qf '@@%{NAME}\n%{PRETRANS}\n%{PREIN}\n%{POSTIN}\n%{PREUN}\n%{POSTUN}\n%{POSTTRANS}\n[%{TRIGGERSCRIPTS}\n]' | (packages whose scripts name nvidia-boot-update)
+    nvidia-kmod-common: /usr/bin/nvidia-boot-update post
+    nvidia-kmod-common:   /usr/bin/nvidia-boot-update preun
+  $ grep -rlI nvidia-boot-update /usr/lib/systemd /usr/libexec /usr/bin /usr/sbin /usr/share/ublue-os /usr/lib/bootc /usr/lib/kernel /etc   (docs left out)
+  /usr/bin/nvidia-boot-update
+  /usr/sbin/nvidia-boot-update
+  $ grep -n blacklist /usr/lib/modprobe.d/nvidia*.conf
+  /usr/lib/modprobe.d/nvidia.conf:1:# Nouveau/Nova must be blacklisted here as well besides the initrd to avoid
+  /usr/lib/modprobe.d/nvidia.conf:5:blacklist nouveau
+  /usr/lib/modprobe.d/nvidia.conf:6:blacklist nova-core
+--- <new-nvidia>
+  $ rpm -qf /usr/bin/nvidia-boot-update
+  nvidia-kmod-common-620.85.02-1.fc45.noarch
+  (exit status 0)
+  $ rpm -qa --qf '@@%{NAME}\n%{PRETRANS}\n%{PREIN}\n%{POSTIN}\n%{PREUN}\n%{POSTUN}\n%{POSTTRANS}\n[%{TRIGGERSCRIPTS}\n]' | (packages whose scripts name nvidia-boot-update)
+    nvidia-kmod-common: /usr/bin/nvidia-boot-update post
+    nvidia-kmod-common:   /usr/bin/nvidia-boot-update preun
+  $ grep -rlI nvidia-boot-update /usr/lib/systemd /usr/libexec /usr/bin /usr/sbin /usr/share/ublue-os /usr/lib/bootc /usr/lib/kernel /etc   (docs left out)
+  /usr/bin/nvidia-boot-update
+  /usr/sbin/nvidia-boot-update
+  $ grep -n blacklist /usr/lib/modprobe.d/nvidia*.conf
+  /usr/lib/modprobe.d/nvidia.conf:1:# Nouveau/Nova must be blacklisted here as well besides the initrd to avoid
+  /usr/lib/modprobe.d/nvidia.conf:5:blacklist nouveau
+  /usr/lib/modprobe.d/nvidia.conf:6:blacklist nova-core
+
+=================== 4f. TGOS's own command-line rules on the words the new bases bring (k6_probe.py; a model of the line, not a boot)
+$ python3 -B -I /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare/k6_probe.py
+# k6_probe.py; the measured line of tests/vectors/tgos-dev-protected/eventlog.bin (kernel_cmdline event, as interpret() reads it):
+  (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+
+--- A  the genuine protected line, unchanged
+  protected (tgos.mode=protected on the line): True; words: 23
+  K-6 counted findings: 0
+  K-6 advisory findings: 0
+  IOMMU: passthrough_disabled=True amd_force_isolation=True allowlist violations=[]
+  lockdown values on the line: ['integrity']; module.sig_enforce: True; kexec_load_disabled sysctl words: ['1']
+  IMA seal parameters: ImaSealParams(disables=[], weakens=[], protected_only=[], ignored=[], security_initcalls=[])
+--- B  + 'quiet rhgb' (new /usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml)
+  protected (tgos.mode=protected on the line): True; words: 25
+  K-6 counted findings: 0
+  K-6 advisory findings: 0
+  IOMMU: passthrough_disabled=True amd_force_isolation=True allowlist violations=[]
+  lockdown values on the line: ['integrity']; module.sig_enforce: True; kexec_load_disabled sysctl words: ['1']
+  IMA seal parameters: ImaSealParams(disables=[], weakens=[], protected_only=[], ignored=[], security_initcalls=[])
+--- C  + old nvidia-boot-update words 'rd.driver.blacklist=nouveau rd.driver.blacklist=nova-core'
+  protected (tgos.mode=protected on the line): True; words: 25
+  K-6 counted findings: 0
+  K-6 advisory findings: 0
+  IOMMU: passthrough_disabled=True amd_force_isolation=True allowlist violations=[]
+  lockdown values on the line: ['integrity']; module.sig_enforce: True; kexec_load_disabled sysctl words: ['1']
+  IMA seal parameters: ImaSealParams(disables=[], weakens=[], protected_only=[], ignored=[], security_initcalls=[])
+--- D  + new nvidia-boot-update word 'rd.driver.blacklist=nouveau,nova-core'
+  protected (tgos.mode=protected on the line): True; words: 24
+  K-6 counted findings: 0
+  K-6 advisory findings: 0
+  IOMMU: passthrough_disabled=True amd_force_isolation=True allowlist violations=[]
+  lockdown values on the line: ['integrity']; module.sig_enforce: True; kexec_load_disabled sysctl words: ['1']
+  IMA seal parameters: ImaSealParams(disables=[], weakens=[], protected_only=[], ignored=[], security_initcalls=[])
+--- E  + B and D together
+  protected (tgos.mode=protected on the line): True; words: 26
+  K-6 counted findings: 0
+  K-6 advisory findings: 0
+  IOMMU: passthrough_disabled=True amd_force_isolation=True allowlist violations=[]
+  lockdown values on the line: ['integrity']; module.sig_enforce: True; kexec_load_disabled sysctl words: ['1']
+  IMA seal parameters: ImaSealParams(disables=[], weakens=[], protected_only=[], ignored=[], security_initcalls=[])
+--- F  - the four words of the new 'ujust check-anticheat --unset-kargs' (lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1)
+  protected (tgos.mode=protected on the line): True; words: 19
+  K-6 counted findings: 0
+  K-6 advisory findings: 0
+  IOMMU: passthrough_disabled=False amd_force_isolation=True allowlist violations=[]
+  lockdown values on the line: []; module.sig_enforce: True; kexec_load_disabled sysctl words: []
+  IMA seal parameters: ImaSealParams(disables=[], weakens=[], protected_only=[], ignored=[], security_initcalls=[])
+
+=================== 4g. the protected parameters the TGOS build would generate from each base's kernel (image/build/gen-kargs.py, output into the lab folder only)
+--- <old-desktop>: # Kernel 7.3.5-ogc3.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+--- <new-desktop>: # Kernel 7.3.6-ogc4.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+--- <old-nvidia>: # Kernel 7.3.5-ogc3.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+--- <new-nvidia>: # Kernel 7.3.6-ogc4.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+--- generated file <old-desktop> -> <new-desktop>:
+  4c4
+  < # Kernel 7.3.5-ogc3.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+  ---
+  > # Kernel 7.3.6-ogc4.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+--- generated file <old-nvidia> -> <new-nvidia>:
+  4c4
+  < # Kernel 7.3.5-ogc3.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+  ---
+  > # Kernel 7.3.6-ogc4.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+--- generated file <new-desktop> -> <new-nvidia>:
+--- the file for <new-desktop>:
+  | # Generated at image build time by image/build/gen-kargs.py from data/protected-kargs.conf - do not edit.
+  | # TGOS Protected Gaming Mode: bootc applies these to every deployment (default boot entry); the
+  | # 'General (developer) mode' GRUB entries are generated without them (tgos bootentries).
+  | # Kernel 7.3.6-ogc4.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+  | kargs = [
+  |   "lockdown=integrity",
+  |   "module.sig_enforce=1",
+  |   "sysctl.kernel.kexec_load_disabled=1",
+  |   "intel_iommu=on",
+  |   "amd_iommu=force_isolation",
+  |   "iommu.passthrough=0",
+  |   "iommu.strict=1",
+  |   "efi=disable_early_pci_dma",
+  |   "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  |   "sysctl.kernel.yama.ptrace_scope=1",
+  |   "sysctl.kernel.kptr_restrict=1",
+  |   "sysctl.kernel.dmesg_restrict=1",
+  |   "sysctl.kernel.unprivileged_bpf_disabled=1",
+  |   "sysctl.kernel.perf_event_paranoid=2",
+  |   "tgos.mode=protected",
+  | ]
+  | match-architectures = ["x86_64"]

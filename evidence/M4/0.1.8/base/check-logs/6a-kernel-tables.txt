@@ -1,0 +1,152 @@
+# 2026-12-10T19:22:13Z, lab lab-pc, podman version 6.2.1, skopeo version 1.25.1, OpenSSL 4.0.3
+# <old-desktop> = ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+
+=== 1. __setup / early_param and kernel_param tables (evidence/fixes/round4b/verdict/kernel_params.py, read-only)
+  old: # __setup table: 437 entries (0xffffffff84bbbcb0..0xffffffff84bbe5a8); 'early' = early_param()
+  old: # kernel_param table: 555 entries (0xffffffff83615170..0xffffffff8361a828)
+  new: # __setup table: 437 entries (0xffffffff84bbddf0..0xffffffff84bc06e8); 'early' = early_param()
+  new: # kernel_param table: 555 entries (0xffffffff83616490..0xffffffff8361bb48)
+$ cmp /srv/tgos-lab/repo/evidence/fixes/round4b/verdict/kernel_params.txt params-old-desktop.txt
+  the old kernel's table equals the committed round 4b table (rows, without '#' lines): exit status 0
+  rows (kind, early/level, name) old -> new, handler names ignored:
+    297d296
+    < param	-1	nvme.quirks
+    554a554
+    > param	6	nvme.quirks
+  rows whose handler changed:
+    < param	-1	nvme.quirks	quirks_param_ops
+    > param	6	nvme.quirks	quirks_param_ops
+
+=== 2. words looked up outside those tables (evidence/fixes/round4c/engineer/early_words_in_kernel.py, read-only)
+  rows: old 42, new 42, committed fixture 42 (early-words-7.3.5-ogc3.1.fc45.x86_64.tsv)
+  old kernel = committed fixture (rows): exit status 0
+  old -> new (rows):
+
+=== 3. initcalls by name, and the names in TGOS's tables (initcalls_check.py)
+  built-in initcalls by function name: old 983, new 983
+  only old (1): dquot_init [('dquot', '5')]
+  only new (1): init_fs_dquot_sysctls [('dquot', '5')]
+  same name, other module or level (0): 
+  --- measured.HARMLESS_INITCALLS (allow list: no finding): 10 names
+      acpi_cpufreq_init                    old not a built-in initcall | new not a built-in initcall | same
+      af_alg_init                          old [('af_alg', '6')] | new [('af_alg', '6')] | same
+      algif_aead_init                      old [('algif_aead', '6')] | new [('algif_aead', '6')] | same
+      amd_pstate_init                      old [('amd_pstate', '6')] | new [('amd_pstate', '6')] | same
+      crypto_authenc_esn_module_init       old [('authencesn', '6')] | new [('authencesn', '6')] | same
+      efifb_driver_init                    old [('efifb', '6')] | new [('efifb', '6')] | same
+      intel_pstate_init                    old [('intel_pstate', '6')] | new [('intel_pstate', '6')] | same
+      simpledrm_platform_driver_init       old [('simpledrm', '6')] | new [('simpledrm', '6')] | same
+      sysfb_init                           old [('sysfb', '6')] | new [('sysfb', '6')] | same
+      vesafb_driver_init                   old [('vesafb', '6')] | new [('vesafb', '6')] | same
+  --- measured.IMA_DEPENDENCY_INITCALLS: 5 names
+      acpi_init                            old [('acpi', '4')] | new [('acpi', '4')] | same
+      crypto_sha1_mod_init                 old [('sha1', '6')] | new [('sha1', '6')] | same
+      crypto_sha256_mod_init               old [('sha256', '6')] | new [('sha256', '6')] | same
+      cryptomgr_init                       old [('cryptomgr', '6')] | new [('cryptomgr', '6')] | same
+      ecdh_init                            old [('ecdh_generic', '6')] | new [('ecdh_generic', '6')] | same
+  --- measured.SECURITY_INITCALLS: 29 names
+      asymmetric_key_init                  old [('asymmetric_keys', '6')] | new [('asymmetric_keys', '6')] | same
+      blacklist_init                       old [('blacklist', '6')] | new [('blacklist', '6')] | same
+      bpf_syscall_sysctl_init              old [('syscall', '7')] | new [('syscall', '7')] | same
+      btf_vmlinux_init                     old [('sysfs_btf', '4')] | new [('sysfs_btf', '4')] | same
+      dmar_free_unused_resources           old [('dmar', '7')] | new [('dmar', '7')] | same
+      init_events_core_sysctls             old [('core', '1')] | new [('core', '1')] | same
+      init_trampolines                     old [('trampoline', '7')] | new [('trampoline', '7')] | same
+      iommu_dev_init                       old [('iommu_sysfs', '2')] | new [('iommu_sysfs', '2')] | same
+      iommu_dma_init                       old [('dma_iommu', '3')] | new [('dma_iommu', '3')] | same
+      iommu_init                           old [('iommu', '1')] | new [('iommu', '1')] | same
+      iommu_subsys_init                    old [('iommu', '4')] | new [('iommu', '4')] | same
+      ir_dev_scope_init                    old [('irq_remapping', 'rootfs')] | new [('irq_remapping', 'rootfs')] | same
+      kexec_core_sysctl_init               old [('kexec_core', '7')] | new [('kexec_core', '7')] | same
+      kfunc_init                           old [('arena', '7'), ('helpers', '7')] | new [('arena', '7'), ('helpers', '7')] | same
+      load_system_certificate_list         old [('system_keyring', '7')] | new [('system_keyring', '7')] | same
+      load_uefi_certs                      old [('integrity', '7')] | new [('integrity', '7')] | same
+      machine_keyring_init                 old [('integrity', '6')] | new [('integrity', '6')] | same
+      pci_iommu_init                       old [('pci_dma', 'rootfs')] | new [('pci_dma', 'rootfs')] | same
+      platform_keyring_init                old [('integrity', '6')] | new [('integrity', '6')] | same
+      printk_late_init                     old [('printk', '7')] | new [('printk', '7')] | same
+      security_initcall_core               old [('lsm_init', '1')] | new [('lsm_init', '1')] | same
+      security_initcall_device             old [('lsm_init', '6')] | new [('lsm_init', '6')] | same
+      security_initcall_early              old [('lsm_init', 'early')] | new [('lsm_init', 'early')] | same
+      security_initcall_fs                 old [('lsm_init', '5')] | new [('lsm_init', '5')] | same
+      security_initcall_pure               old [('lsm_init', '0')] | new [('lsm_init', '0')] | same
+      security_initcall_subsys             old [('lsm_init', '4')] | new [('lsm_init', '4')] | same
+      system_trusted_keyring_init          old [('system_keyring', '6')] | new [('system_keyring', '6')] | same
+      virtio_iommu_drv_init                old [('virtio_iommu', '6')] | new [('virtio_iommu', '6')] | same
+      x509_key_init                        old [('x509_key_parser', '6')] | new [('x509_key_parser', '6')] | same
+  --- measured.SYSCTL_REGISTRARS (values): 4 names
+      bpf_syscall_sysctl_init              old [('syscall', '7')] | new [('syscall', '7')] | same
+      init_events_core_sysctls             old [('core', '1')] | new [('core', '1')] | same
+      kexec_core_sysctl_init               old [('kexec_core', '7')] | new [('kexec_core', '7')] | same
+      printk_late_init                     old [('printk', '7')] | new [('printk', '7')] | same
+  --- measured._IMA_INITCALLS: 3 names
+      init_ima                             old not a built-in initcall | new not a built-in initcall | same
+      security_initcall_late               old [('lsm_init', '7')] | new [('lsm_init', '7')] | same
+      security_initcall_late_sync          old [('lsm_init', '7s')] | new [('lsm_init', '7s')] | same
+  --- cmdline.KEXEC_SYSCTL_INITCALLS: 1 names
+      kexec_core_sysctl_init               old [('kexec_core', '7')] | new [('kexec_core', '7')] | same
+  --- new initcall names that match TGOS's security hints ('iommu', 'dmar', 'ivrs', 'tpm', 'tis', 'crb', 'ima', 'integrity', 'evm', 'security', 'lsm', 'lockdown', 'selinux', 'yama', 'landlock', 'apparmor', 'ipe', 'bpf', 'keyring', 'cert', 'blacklist', 'uefi', 'efi', 'sysctl', 'kexec', 'module', 'sig', 'seccomp', 'random'):
+      init_fs_dquot_sysctls [('dquot', '5')]: its name suggests IOMMU, TPM, IMA/EVM, LSM, BPF, key, sysctl, kexec or module code
+
+=== 4. functions TGOS's verdict leans on: old -> new machine code (funcs_compare.py, objdump 2.47.20260726)
+  amd_iommu_def_domain_type                  exact same (27->27 instr)
+  iommu_init_device                          same shape (179->179 instr)
+  quirks_force_identity_mapping              old 0 copies, new 0 copies: in neither
+  iommu_get_def_domain_type                  old 0 copies, new 0 copies: in neither
+  iommu_setup_default_domain                 same shape (150->150 instr)
+  iommu_set_def_domain_type                  exact same (27->27 instr)
+  iommu_dma_setup                            exact same (8->8 instr)
+  device_def_domain_type                     exact same (25->25 instr)
+  intel_iommu_init                           same shape (382->382 instr)
+  amd_iommu_init                             exact same (4->4 instr)
+  pci_iommu_init                             same shape (13->13 instr)
+  lockdown_param                             same shape (29->29 instr)
+  lock_kernel_down                           old 0 copies, new 0 copies: in neither
+  security_locked_down                       exact same (64->64 instr)
+  lockdown_is_locked_down                    CHANGED (49->49 instr)
+  lockdown_lsm_init                          exact same (8->8 instr)
+  module_sig_check                           same shape (49->49 instr)
+  mod_verify_sig                             same shape (55->55 instr)
+  verify_pkcs7_signature                     same shape (44->44 instr)
+  pkcs7_parse_message                        CHANGED (163->173 instr)
+  x509_get_sig_params                        CHANGED (96->101 instr)
+  public_key_verify_signature                same shape (147->147 instr)
+  kexec_load_permitted                       exact same (39->39 instr)
+  __do_sys_kexec_load                        old 0 copies, new 0 copies: in neither
+  __do_sys_kexec_file_load                   same shape (219->219 instr)
+  kexec_core_sysctl_init                     same shape (9->9 instr)
+  process_sysctl_arg                         same shape (125->125 instr)
+  do_sysctl_args                             same shape (39->39 instr)
+  parse_args                                 same shape (116->116 instr)
+  next_arg                                   CHANGED (82->82 instr)
+  unknown_bootoption                         CHANGED (133->133 instr)
+  obsolete_checksetup                        same shape (53->53 instr)
+  do_early_param                             same shape (36->36 instr)
+  initcall_blacklist                         CHANGED (51->51 instr)
+  initcall_blacklisted                       CHANGED (47->47 instr)
+  do_one_initcall                            CHANGED (195->195 instr)
+  set_init_arg                               same shape (38->38 instr)
+  ima_init                                   same shape (54->54 instr)
+  ima_add_boot_aggregate                     CHANGED (82->82 instr)
+  ima_calc_boot_aggregate                    same shape (95->95 instr)
+  ima_restore_measurement_list               CHANGED (211->213 instr)
+  ima_parse_add_rule                         CHANGED (99->99 instr)
+  bpf_lsm_init                               same shape (11->11 instr)
+  security_init                              CHANGED (187->187 instr)
+  lsm_order_parse                            same shape (147->147 instr)
+  yama_ptrace_access_check                   same shape (96->96 instr)
+  yama_init                                  same shape (18->18 instr)
+  load_uefi_certs                            same shape (161->161 instr)
+  load_moklist_certs                         same shape (77->77 instr)
+  load_system_certificate_list               same shape (8->8 instr)
+  tpm_read_log_efi                           same shape (110->110 instr)
+  tpm_bios_log_setup                         same shape (79->79 instr)
+  efi_tpm_eventlog_init                      same shape (92->92 instr)
+  tpm2_bios_measurements_start               exact same (68->68 instr)
+  tpm2_calc_event_log_size                   same shape (147->147 instr)
+  efi_get_secureboot_mode                    old 0 copies, new 0 copies: in neither
+  efi_call_rts                               CHANGED (254->210 instr)
+=== done 19:22:19Z

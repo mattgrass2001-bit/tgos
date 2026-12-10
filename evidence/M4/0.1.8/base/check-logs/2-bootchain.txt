@@ -1,0 +1,441 @@
+# 2026-12-10T19:13:42Z, lab lab-pc, podman version 6.2.1, skopeo version 1.25.1, OpenSSL 4.0.3
+# <old-desktop> = ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+sha256 of the reference lists used: 78724c14a27eafb87a887ce4acc2849495dc1a1b779a13d5c11dac283fd67b61  data/reference/shim-allowlist.json 3afee6629a5a8207f35f621f54305eda434acbbfd9a9bfa18a134a0d20d06626  data/reference/grub-allowlist.json 
+
+=================== old-desktop
+--- files under usr/lib/efi (sha256, size)
+ab494bf007ea0bf7 3088808 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+49ae82fcf7137d84 4157864 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+f18994c84f8191b0 806195 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+351e131d3c4a6367 1036008 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+b813d2547c9809b1 91584 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+73c123a0ae3b91d8 119288 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+43f8aba93558f40b 112 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTIA32.CSV
+282a3b2872bebcf3 110 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV
+1a84728114e77686 695024 usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+ed4442fa88cccba3 874360 usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+351e131d3c4a6367 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+f18994c84f8191b0 806195 usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+351e131d3c4a6367 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+--- authenticode.py (own code) on every .efi file; list = data/reference lookup
+  ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce  323673d58555ee0496876c2d9ca19616b38e483ac8505aad3a6cdbb1c73d788d  3088808  certs=2  IN NO TGOS LIST  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+  49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f  f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  4157864  certs=2  grub-allowlist: Fedora 45 grub2-efi-x64 2.12-83.fc45  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9  5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e  806195  certs=0  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  1036008  certs=2  shim-allowlist: Fedora 45 shim-x64 16.1-7  usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695  72ba7bb20dce6585ed8e89cf4f417899d38dc42e13a7308c2eddc68eb01c4c40  91584  certs=1  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+  73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df  0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91  119288  certs=1  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c  a0180a80e78cce44c07dec897dc6db70404b8e976486fd12fbcbe79fe93250f0  695024  certs=1  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+  ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27  e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c  874360  certs=1  shim-allowlist mokmanager of Fedora 45 16.1-7  usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  1036008  certs=2  shim-allowlist: Fedora 45 shim-x64 16.1-7  usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9  5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e  806195  certs=0  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  1036008  certs=2  shim-allowlist: Fedora 45 shim-x64 16.1-7  usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+--- usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  pesign hash:        f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be
+  osslsigncode:       
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./CN=fedora-signer-20250530
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20250530/CN=fedora-ca-20250530
+    signature 2
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot Signer/OU=bkernel01 kernel/CN=kernel-signer
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20200709/CN=fedoraca
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification OK
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  pesign hash:        9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  osslsigncode:       Current message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;Calculated message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification OK
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification OK
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification failed
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  pesign hash:        0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91
+  osslsigncode:       Current message digest : 0ACBF7DFE97BDEF796709CF635A46D8D5F664423C0856A0C281C577EFFC16F91 ;Calculated message digest : 0ACBF7DFE97BDEF796709CF635A46D8D5F664423C0856A0C281C577EFFC16F91 ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot Signer/OU=bkernel01 kernel/CN=kernel-signer
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20200709/CN=fedoraca
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification OK
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  pesign hash:        e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+  osslsigncode:       Current message digest : E451B44E33891CBEFA0FC09CE602F3B9A692C42933744779F34B134A9C91846C ;Calculated message digest : E451B44E33891CBEFA0FC09CE602F3B9A692C42933744779F34B134A9C91846C ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot Signer/OU=bkernel01 kernel/CN=kernel-signer
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20200709/CN=fedoraca
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification OK
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+  pesign hash:        9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  osslsigncode:       Current message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;Calculated message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification OK
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification OK
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification failed
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+
+=================== new-desktop
+--- files under usr/lib/efi (sha256, size)
+ab494bf007ea0bf7 3088808 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+49ae82fcf7137d84 4157864 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+f18994c84f8191b0 806195 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+351e131d3c4a6367 1036008 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+b813d2547c9809b1 91584 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+73c123a0ae3b91d8 119288 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+43f8aba93558f40b 112 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTIA32.CSV
+282a3b2872bebcf3 110 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV
+1a84728114e77686 695024 usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+ed4442fa88cccba3 874360 usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+351e131d3c4a6367 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+f18994c84f8191b0 806195 usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+351e131d3c4a6367 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+--- authenticode.py (own code) on every .efi file; list = data/reference lookup
+  ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce  323673d58555ee0496876c2d9ca19616b38e483ac8505aad3a6cdbb1c73d788d  3088808  certs=2  IN NO TGOS LIST  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+  49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f  f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  4157864  certs=2  grub-allowlist: Fedora 45 grub2-efi-x64 2.12-83.fc45  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9  5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e  806195  certs=0  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  1036008  certs=2  shim-allowlist: Fedora 45 shim-x64 16.1-7  usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695  72ba7bb20dce6585ed8e89cf4f417899d38dc42e13a7308c2eddc68eb01c4c40  91584  certs=1  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+  73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df  0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91  119288  certs=1  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c  a0180a80e78cce44c07dec897dc6db70404b8e976486fd12fbcbe79fe93250f0  695024  certs=1  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+  ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27  e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c  874360  certs=1  shim-allowlist mokmanager of Fedora 45 16.1-7  usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  1036008  certs=2  shim-allowlist: Fedora 45 shim-x64 16.1-7  usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9  5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e  806195  certs=0  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  1036008  certs=2  shim-allowlist: Fedora 45 shim-x64 16.1-7  usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+--- usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  pesign hash:        f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be
+  osslsigncode:       
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./CN=fedora-signer-20250530
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20250530/CN=fedora-ca-20250530
+    signature 2
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot Signer/OU=bkernel01 kernel/CN=kernel-signer
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20200709/CN=fedoraca
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification OK
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  pesign hash:        9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  osslsigncode:       Current message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;Calculated message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification OK
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification OK
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification failed
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  pesign hash:        0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91
+  osslsigncode:       Current message digest : 0ACBF7DFE97BDEF796709CF635A46D8D5F664423C0856A0C281C577EFFC16F91 ;Calculated message digest : 0ACBF7DFE97BDEF796709CF635A46D8D5F664423C0856A0C281C577EFFC16F91 ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot Signer/OU=bkernel01 kernel/CN=kernel-signer
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20200709/CN=fedoraca
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification OK
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  pesign hash:        e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+  osslsigncode:       Current message digest : E451B44E33891CBEFA0FC09CE602F3B9A692C42933744779F34B134A9C91846C ;Calculated message digest : E451B44E33891CBEFA0FC09CE602F3B9A692C42933744779F34B134A9C91846C ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot Signer/OU=bkernel01 kernel/CN=kernel-signer
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20200709/CN=fedoraca
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification OK
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+  pesign hash:        9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  osslsigncode:       Current message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;Calculated message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification OK
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification OK
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification failed
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+
+=================== old-nvidia
+--- files under usr/lib/efi (sha256, size)
+ab494bf007ea0bf7 3088808 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+49ae82fcf7137d84 4157864 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+f18994c84f8191b0 806195 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+351e131d3c4a6367 1036008 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+b813d2547c9809b1 91584 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+73c123a0ae3b91d8 119288 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+43f8aba93558f40b 112 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTIA32.CSV
+282a3b2872bebcf3 110 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV
+1a84728114e77686 695024 usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+ed4442fa88cccba3 874360 usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+351e131d3c4a6367 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+f18994c84f8191b0 806195 usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+351e131d3c4a6367 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+--- authenticode.py (own code) on every .efi file; list = data/reference lookup
+  ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce  323673d58555ee0496876c2d9ca19616b38e483ac8505aad3a6cdbb1c73d788d  3088808  certs=2  IN NO TGOS LIST  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+  49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f  f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  4157864  certs=2  grub-allowlist: Fedora 45 grub2-efi-x64 2.12-83.fc45  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9  5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e  806195  certs=0  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  1036008  certs=2  shim-allowlist: Fedora 45 shim-x64 16.1-7  usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695  72ba7bb20dce6585ed8e89cf4f417899d38dc42e13a7308c2eddc68eb01c4c40  91584  certs=1  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+  73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df  0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91  119288  certs=1  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c  a0180a80e78cce44c07dec897dc6db70404b8e976486fd12fbcbe79fe93250f0  695024  certs=1  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+  ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27  e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c  874360  certs=1  shim-allowlist mokmanager of Fedora 45 16.1-7  usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  1036008  certs=2  shim-allowlist: Fedora 45 shim-x64 16.1-7  usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9  5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e  806195  certs=0  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  1036008  certs=2  shim-allowlist: Fedora 45 shim-x64 16.1-7  usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+--- usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  pesign hash:        f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be
+  osslsigncode:       
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./CN=fedora-signer-20250530
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20250530/CN=fedora-ca-20250530
+    signature 2
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot Signer/OU=bkernel01 kernel/CN=kernel-signer
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20200709/CN=fedoraca
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification OK
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  pesign hash:        9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  osslsigncode:       Current message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;Calculated message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification OK
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification OK
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification failed
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  pesign hash:        0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91
+  osslsigncode:       Current message digest : 0ACBF7DFE97BDEF796709CF635A46D8D5F664423C0856A0C281C577EFFC16F91 ;Calculated message digest : 0ACBF7DFE97BDEF796709CF635A46D8D5F664423C0856A0C281C577EFFC16F91 ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot Signer/OU=bkernel01 kernel/CN=kernel-signer
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20200709/CN=fedoraca
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification OK
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  pesign hash:        e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+  osslsigncode:       Current message digest : E451B44E33891CBEFA0FC09CE602F3B9A692C42933744779F34B134A9C91846C ;Calculated message digest : E451B44E33891CBEFA0FC09CE602F3B9A692C42933744779F34B134A9C91846C ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot Signer/OU=bkernel01 kernel/CN=kernel-signer
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20200709/CN=fedoraca
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification OK
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+  pesign hash:        9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  osslsigncode:       Current message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;Calculated message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification OK
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification OK
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification failed
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+
+=================== new-nvidia
+--- files under usr/lib/efi (sha256, size)
+ab494bf007ea0bf7 3088808 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+49ae82fcf7137d84 4157864 usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+f18994c84f8191b0 806195 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+351e131d3c4a6367 1036008 usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+b813d2547c9809b1 91584 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+73c123a0ae3b91d8 119288 usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+43f8aba93558f40b 112 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTIA32.CSV
+282a3b2872bebcf3 110 usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV
+1a84728114e77686 695024 usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+ed4442fa88cccba3 874360 usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+351e131d3c4a6367 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+f18994c84f8191b0 806195 usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+351e131d3c4a6367 1036008 usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+--- authenticode.py (own code) on every .efi file; list = data/reference lookup
+  ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce  323673d58555ee0496876c2d9ca19616b38e483ac8505aad3a6cdbb1c73d788d  3088808  certs=2  IN NO TGOS LIST  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi
+  49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f  f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  4157864  certs=2  grub-allowlist: Fedora 45 grub2-efi-x64 2.12-83.fc45  usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9  5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e  806195  certs=0  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  1036008  certs=2  shim-allowlist: Fedora 45 shim-x64 16.1-7  usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695  72ba7bb20dce6585ed8e89cf4f417899d38dc42e13a7308c2eddc68eb01c4c40  91584  certs=1  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi
+  73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df  0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91  119288  certs=1  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c  a0180a80e78cce44c07dec897dc6db70404b8e976486fd12fbcbe79fe93250f0  695024  certs=1  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi
+  ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27  e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c  874360  certs=1  shim-allowlist mokmanager of Fedora 45 16.1-7  usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  1036008  certs=2  shim-allowlist: Fedora 45 shim-x64 16.1-7  usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+  f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9  5055559269b91dbd44451fc84ab838dde8e4cb395e4eb640f97dbe708629f17e  806195  certs=0  IN NO TGOS LIST  usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+  351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  1036008  certs=2  shim-allowlist: Fedora 45 shim-x64 16.1-7  usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+--- usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+  pesign hash:        f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be
+  osslsigncode:       
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./CN=fedora-signer-20250530
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20250530/CN=fedora-ca-20250530
+    signature 2
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot Signer/OU=bkernel01 kernel/CN=kernel-signer
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20200709/CN=fedoraca
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification OK
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI
+  pesign hash:        9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  osslsigncode:       Current message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;Calculated message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification OK
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification OK
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification failed
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi
+  pesign hash:        0acbf7dfe97bdef796709cf635a46d8d5f664423c0856a0c281c577effc16f91
+  osslsigncode:       Current message digest : 0ACBF7DFE97BDEF796709CF635A46D8D5F664423C0856A0C281C577EFFC16F91 ;Calculated message digest : 0ACBF7DFE97BDEF796709CF635A46D8D5F664423C0856A0C281C577EFFC16F91 ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot Signer/OU=bkernel01 kernel/CN=kernel-signer
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20200709/CN=fedoraca
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification OK
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi
+  pesign hash:        e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c
+  osslsigncode:       Current message digest : E451B44E33891CBEFA0FC09CE602F3B9A692C42933744779F34B134A9C91846C ;Calculated message digest : E451B44E33891CBEFA0FC09CE602F3B9A692C42933744779F34B134A9C91846C ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot Signer/OU=bkernel01 kernel/CN=kernel-signer
+       issuer:  /C=US/ST=Massachusetts/L=Cambridge/O=Red Hat, Inc./OU=Fedora Secure Boot CA 20200709/CN=fedoraca
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification OK
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+--- usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+  pesign hash:        9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f
+  osslsigncode:       Current message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;Calculated message digest : 9D5C8223265F3119CBC44155ABBB58717E998338F41A4EDEACB4B0B94357821F ;
+  sbverify --list:
+    signature 1
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows UEFI Driver Publisher
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation UEFI CA 2011
+       issuer:  /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Corporation Third Party Marketplace Root
+    signature 2
+     - subject: /C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023 signer
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+     - subject: /C=US/O=Microsoft Corporation/CN=Microsoft UEFI CA 2023
+       issuer:  /C=US/O=Microsoft Corporation/CN=Microsoft RSA Devices Root CA 2021
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification OK
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification OK
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification failed
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification failed
+
+=================== diffs (diff -r --no-dereference)
+--- usr/lib/efi: <old-desktop> -> <new-desktop>: exit status 0
+--- usr/lib/bootupd: <old-desktop> -> <new-desktop>: exit status 1
+    diff -r --no-dereference <old-desktop>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg <new-desktop>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg
+    20c20
+    < save_env boot_success
+    \ No newline at end of file
+    ---
+    > save_env boot_success
+    diff -r --no-dereference <old-desktop>/usr/lib/bootupd/updates/EFI.json <new-desktop>/usr/lib/bootupd/updates/EFI.json
+    1c1
+    < {"timestamp":"2026-11-25T02:10:04.527285991Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+    \ No newline at end of file
+    ---
+    > {"timestamp":"2026-12-07T02:11:10.442881708Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+    \ No newline at end of file
+--- usr/lib/efi: <old-nvidia> -> <new-nvidia>: exit status 0
+--- usr/lib/bootupd: <old-nvidia> -> <new-nvidia>: exit status 1
+    diff -r --no-dereference <old-nvidia>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg <new-nvidia>/usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg
+    20c20
+    < save_env boot_success
+    \ No newline at end of file
+    ---
+    > save_env boot_success
+    diff -r --no-dereference <old-nvidia>/usr/lib/bootupd/updates/EFI.json <new-nvidia>/usr/lib/bootupd/updates/EFI.json
+    1c1
+    < {"timestamp":"2026-11-25T02:10:04.527285991Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+    \ No newline at end of file
+    ---
+    > {"timestamp":"2026-12-07T02:11:10.442881708Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+    \ No newline at end of file
+--- usr/lib/efi: <new-desktop> -> <new-nvidia>: exit status 0
+--- usr/lib/bootupd: <new-desktop> -> <new-nvidia>: exit status 0
+=== done 19:13:44Z

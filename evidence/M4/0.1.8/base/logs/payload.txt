@@ -1,0 +1,140 @@
+# tools/payload.sh, 2026-12-10T18:12:14Z, lab lab-pc, OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)
+
+=================== 0. the keys
+/srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os.pub: sha256(DER) efaae036a5afefcfe2c64686db0311ab64e57ae794be634d80c25286695336a6, Public-Key: (256 bit field, 128 bit security level)
+/srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os-backup.pub: sha256(DER) 075ff5584b59c5f65ca634e535125792611b29aef9f830c1bb83b9e58a7c66ed, Public-Key: (256 bit field, 128 bit security level)
+/srv/tgos-lab/base-identity-0.1.8/test-key.pub: sha256(DER) c3f56748e6998558fc1db222857aa2d00e7165b4c02d4eb01d5e5782d5ffc153, Public-Key: (256 bit field, 128 bit security level)
+the lab's only Rekor key: /etc/pki/sigstore/REKOR-signing-key from containers-common-0.70.0-1.fc45.noarch, Public-Key: (384 bit field, 192 bit security level),
+  sha256(DER) = the ID of its Rekor log: ca942090268a346a8664aa2963df280e7e01d7e3229aa8d523c8eeebb47a0e3b
+
+=================== new-desktop  ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+$ skopeo inspect --raw docker://ghcr.io/ublue-os/bazzite:sha256-c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f.sig
+the signature object: sha256 033605cd6bd9af0456fc1159f0ac7721e990d1c431c551dc4ee3c1d61c871a64
+{"config":"sha256:4a5d69b10c74329ca4e00e54c4bdb9718881838bffb1c70bd69b435bca399a97","layers":[{"mediaType":"application/vnd.dev.cosign.simplesigning.v1+json","digest":"sha256:d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405","size":240,"annotations":["dev.cosignproject.cosign/signature","dev.sigstore.cosign/bundle"]}]}
+(download only: the lab's own policy accepts anything here, the checks are the lines below)
+$ skopeo copy --quiet docker://ghcr.io/ublue-os/bazzite:sha256-c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f.sig dir:/srv/tgos-lab/base-identity-0.1.8/sig/new-desktop/blobs
+(exit status 0)
+
+signature 1 of 1: payload blob sha256:d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405
+sha256 of the payload file: d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405
+the signed statement, as stored:
+{"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite"},"image":{"docker-manifest-digest":"sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f"},"type":"cosign container image signature"},"optional":null}
++++ ok: it names the pinned digest
++++ ok: it names the repository ghcr.io/ublue-os/bazzite
+the signature (annotation dev.cosignproject.cosign/signature): MEUCIEO1a7Id3Ggk5hqxQxps37OV62Rkq5icKxJNE4+Y+Iw8AiEAt3HY1UJebAXM6c9+HkwwwZWBT9hgQJF8jHmSDVP0gTQ=
+$ openssl dgst -sha256 -verify /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os.pub -signature /srv/tgos-lab/base-identity-0.1.8/sig/new-desktop/sig-0.der /srv/tgos-lab/base-identity-0.1.8/sig/new-desktop/blobs/d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405
+Verified OK (exit status 0)
+$ openssl dgst -sha256 -verify /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os-backup.pub -signature /srv/tgos-lab/base-identity-0.1.8/sig/new-desktop/sig-0.der /srv/tgos-lab/base-identity-0.1.8/sig/new-desktop/blobs/d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405
+Verification failure (exit status 1)
+    stderr: 0033D80AF2720000:error:0308010C:digital envelope routines:inner_evp_generic_fetch:unsupported:crypto/evp/evp_fetch.c:376:Global default library context, Algorithm (dgst : 0), Properties (<null>)
+    stderr: 0033D80AF2720000:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:547:ECDSA digest_verify_final:
+$ openssl dgst -sha256 -verify /srv/tgos-lab/base-identity-0.1.8/test-key.pub -signature /srv/tgos-lab/base-identity-0.1.8/sig/new-desktop/sig-0.der /srv/tgos-lab/base-identity-0.1.8/sig/new-desktop/blobs/d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405
+Verification failure (exit status 1)
+    stderr: 00B3168B97730000:error:0308010C:digital envelope routines:inner_evp_generic_fetch:unsupported:crypto/evp/evp_fetch.c:376:Global default library context, Algorithm (dgst : 0), Properties (<null>)
+    stderr: 00B3168B97730000:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:547:ECDSA digest_verify_final:
+Rekor entry attached by cosign (annotation dev.sigstore.cosign/bundle): log ID c0d23d6ad406973f9559f3ba2d1ca01f84147d8ffc5b8445c224f98b9591801d, log index 4285622134,
+  integrated 2026-12-07T05:05:41Z (integratedTime 1796619941)
+  body: hashedrekord 0.0.1, hash sha256:d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405
++++ ok: the entry's hash is the payload's sha256
++++ ok: the entry holds the same signature
+  the entry's public key: sha256(DER) efaae036a5afefcfe2c64686db0311ab64e57ae794be634d80c25286695336a6 (ublue-os.pub: efaae036a5afefcfe2c64686db0311ab64e57ae794be634d80c25286695336a6, ublue-os-backup.pub: 075ff5584b59c5f65ca634e535125792611b29aef9f830c1bb83b9e58a7c66ed)
+  the lab's Rekor key is the key of another log, so Rekor's own signature over the entry (SignedEntryTimestamp) is not checked here
+
+=================== new-nvidia  ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+$ skopeo inspect --raw docker://ghcr.io/ublue-os/bazzite-nvidia-open:sha256-42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07.sig
+the signature object: sha256 0462957d86c2ab482211d04709bcf340c45631748f2404b4b90dc27ae99571a7
+{"config":"sha256:cf44909c270130e8b232c8d60689107192248b52bd111e663a445bf082403d27","layers":[{"mediaType":"application/vnd.dev.cosign.simplesigning.v1+json","digest":"sha256:c2cc891d95ddf5e81b6c28b84f1517dc5e4354bddbb46c4f5a671306265131bf","size":252,"annotations":["dev.cosignproject.cosign/signature","dev.sigstore.cosign/bundle"]}]}
+(download only: the lab's own policy accepts anything here, the checks are the lines below)
+$ skopeo copy --quiet docker://ghcr.io/ublue-os/bazzite-nvidia-open:sha256-42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07.sig dir:/srv/tgos-lab/base-identity-0.1.8/sig/new-nvidia/blobs
+(exit status 0)
+
+signature 1 of 1: payload blob sha256:c2cc891d95ddf5e81b6c28b84f1517dc5e4354bddbb46c4f5a671306265131bf
+sha256 of the payload file: c2cc891d95ddf5e81b6c28b84f1517dc5e4354bddbb46c4f5a671306265131bf
+the signed statement, as stored:
+{"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite-nvidia-open"},"image":{"docker-manifest-digest":"sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07"},"type":"cosign container image signature"},"optional":null}
++++ ok: it names the pinned digest
++++ ok: it names the repository ghcr.io/ublue-os/bazzite-nvidia-open
+the signature (annotation dev.cosignproject.cosign/signature): MEQCIDrCVU/C0yBnkboGSa47q5X8rljhWgFivRwC/C8IVgKJAiBSIEuETzmHv2eHUXrn7F2yV7bV9R19GuOlu3TBW32ayg==
+$ openssl dgst -sha256 -verify /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os.pub -signature /srv/tgos-lab/base-identity-0.1.8/sig/new-nvidia/sig-0.der /srv/tgos-lab/base-identity-0.1.8/sig/new-nvidia/blobs/c2cc891d95ddf5e81b6c28b84f1517dc5e4354bddbb46c4f5a671306265131bf
+Verified OK (exit status 0)
+$ openssl dgst -sha256 -verify /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os-backup.pub -signature /srv/tgos-lab/base-identity-0.1.8/sig/new-nvidia/sig-0.der /srv/tgos-lab/base-identity-0.1.8/sig/new-nvidia/blobs/c2cc891d95ddf5e81b6c28b84f1517dc5e4354bddbb46c4f5a671306265131bf
+Verification failure (exit status 1)
+    stderr: 00439BB53A720000:error:0308010C:digital envelope routines:inner_evp_generic_fetch:unsupported:crypto/evp/evp_fetch.c:376:Global default library context, Algorithm (dgst : 0), Properties (<null>)
+    stderr: 00439BB53A720000:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:547:ECDSA digest_verify_final:
+$ openssl dgst -sha256 -verify /srv/tgos-lab/base-identity-0.1.8/test-key.pub -signature /srv/tgos-lab/base-identity-0.1.8/sig/new-nvidia/sig-0.der /srv/tgos-lab/base-identity-0.1.8/sig/new-nvidia/blobs/c2cc891d95ddf5e81b6c28b84f1517dc5e4354bddbb46c4f5a671306265131bf
+Verification failure (exit status 1)
+    stderr: 00730D6DB2770000:error:0308010C:digital envelope routines:inner_evp_generic_fetch:unsupported:crypto/evp/evp_fetch.c:376:Global default library context, Algorithm (dgst : 0), Properties (<null>)
+    stderr: 00730D6DB2770000:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:547:ECDSA digest_verify_final:
+Rekor entry attached by cosign (annotation dev.sigstore.cosign/bundle): log ID c0d23d6ad406973f9559f3ba2d1ca01f84147d8ffc5b8445c224f98b9591801d, log index 4285627877,
+  integrated 2026-12-07T05:11:51Z (integratedTime 1796620311)
+  body: hashedrekord 0.0.1, hash sha256:c2cc891d95ddf5e81b6c28b84f1517dc5e4354bddbb46c4f5a671306265131bf
++++ ok: the entry's hash is the payload's sha256
++++ ok: the entry holds the same signature
+  the entry's public key: sha256(DER) efaae036a5afefcfe2c64686db0311ab64e57ae794be634d80c25286695336a6 (ublue-os.pub: efaae036a5afefcfe2c64686db0311ab64e57ae794be634d80c25286695336a6, ublue-os-backup.pub: 075ff5584b59c5f65ca634e535125792611b29aef9f830c1bb83b9e58a7c66ed)
+  the lab's Rekor key is the key of another log, so Rekor's own signature over the entry (SignedEntryTimestamp) is not checked here
+
+=================== old-desktop  ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+$ skopeo inspect --raw docker://ghcr.io/ublue-os/bazzite:sha256-b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d.sig
+the signature object: sha256 29bde267fbfdf257222b0669c19f6c80f8764ecbf4cb3251141e26f3eafa90d0
+{"config":"sha256:3e0526b3486d37a309c1e41a44ee32c7d132cd021aa771ceb98f2a3a875310f5","layers":[{"mediaType":"application/vnd.dev.cosign.simplesigning.v1+json","digest":"sha256:272bbe18a7ce2f675110f6e89da1a34590a1038162746547dfa10926851f6618","size":240,"annotations":["dev.cosignproject.cosign/signature","dev.sigstore.cosign/bundle"]}]}
+(download only: the lab's own policy accepts anything here, the checks are the lines below)
+$ skopeo copy --quiet docker://ghcr.io/ublue-os/bazzite:sha256-b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d.sig dir:/srv/tgos-lab/base-identity-0.1.8/sig/old-desktop/blobs
+(exit status 0)
+
+signature 1 of 1: payload blob sha256:272bbe18a7ce2f675110f6e89da1a34590a1038162746547dfa10926851f6618
+sha256 of the payload file: 272bbe18a7ce2f675110f6e89da1a34590a1038162746547dfa10926851f6618
+the signed statement, as stored:
+{"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite"},"image":{"docker-manifest-digest":"sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d"},"type":"cosign container image signature"},"optional":null}
++++ ok: it names the pinned digest
++++ ok: it names the repository ghcr.io/ublue-os/bazzite
+the signature (annotation dev.cosignproject.cosign/signature): MEQCIBVodWUl7fvzJDJbxVZ4xVHBDeemGrVoLnXoWU+OUAUUAiA/I+QgDuU6/SXQvQJCsy6k3WFitkfRcJI4v+2zhpe9oA==
+$ openssl dgst -sha256 -verify /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os.pub -signature /srv/tgos-lab/base-identity-0.1.8/sig/old-desktop/sig-0.der /srv/tgos-lab/base-identity-0.1.8/sig/old-desktop/blobs/272bbe18a7ce2f675110f6e89da1a34590a1038162746547dfa10926851f6618
+Verified OK (exit status 0)
+$ openssl dgst -sha256 -verify /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os-backup.pub -signature /srv/tgos-lab/base-identity-0.1.8/sig/old-desktop/sig-0.der /srv/tgos-lab/base-identity-0.1.8/sig/old-desktop/blobs/272bbe18a7ce2f675110f6e89da1a34590a1038162746547dfa10926851f6618
+Verification failure (exit status 1)
+    stderr: 0043F6486A770000:error:0308010C:digital envelope routines:inner_evp_generic_fetch:unsupported:crypto/evp/evp_fetch.c:376:Global default library context, Algorithm (dgst : 0), Properties (<null>)
+    stderr: 0043F6486A770000:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:547:ECDSA digest_verify_final:
+$ openssl dgst -sha256 -verify /srv/tgos-lab/base-identity-0.1.8/test-key.pub -signature /srv/tgos-lab/base-identity-0.1.8/sig/old-desktop/sig-0.der /srv/tgos-lab/base-identity-0.1.8/sig/old-desktop/blobs/272bbe18a7ce2f675110f6e89da1a34590a1038162746547dfa10926851f6618
+Verification failure (exit status 1)
+    stderr: 00A31C05C17F0000:error:0308010C:digital envelope routines:inner_evp_generic_fetch:unsupported:crypto/evp/evp_fetch.c:376:Global default library context, Algorithm (dgst : 0), Properties (<null>)
+    stderr: 00A31C05C17F0000:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:547:ECDSA digest_verify_final:
+Rekor entry attached by cosign (annotation dev.sigstore.cosign/bundle): log ID c0d23d6ad406973f9559f3ba2d1ca01f84147d8ffc5b8445c224f98b9591801d, log index 4106082668,
+  integrated 2026-11-25T15:55:18Z (integratedTime 1795622118)
+  body: hashedrekord 0.0.1, hash sha256:272bbe18a7ce2f675110f6e89da1a34590a1038162746547dfa10926851f6618
++++ ok: the entry's hash is the payload's sha256
++++ ok: the entry holds the same signature
+  the entry's public key: sha256(DER) efaae036a5afefcfe2c64686db0311ab64e57ae794be634d80c25286695336a6 (ublue-os.pub: efaae036a5afefcfe2c64686db0311ab64e57ae794be634d80c25286695336a6, ublue-os-backup.pub: 075ff5584b59c5f65ca634e535125792611b29aef9f830c1bb83b9e58a7c66ed)
+  the lab's Rekor key is the key of another log, so Rekor's own signature over the entry (SignedEntryTimestamp) is not checked here
+
+=================== old-nvidia  ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+$ skopeo inspect --raw docker://ghcr.io/ublue-os/bazzite-nvidia-open:sha256-98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89.sig
+the signature object: sha256 fa949a3047c71dfeaf7cc6c928d434d9fa185ffe13fe46833fee9a1f93c6e488
+{"config":"sha256:782b9aa353bf3856a2de01bfa40d710db109a670c128c82c65ec53e7f477c129","layers":[{"mediaType":"application/vnd.dev.cosign.simplesigning.v1+json","digest":"sha256:16d59e67beaf27f68a4294882e047e5bdf4b9b43f6efc2f4bdea7d1498965736","size":252,"annotations":["dev.cosignproject.cosign/signature","dev.sigstore.cosign/bundle"]}]}
+(download only: the lab's own policy accepts anything here, the checks are the lines below)
+$ skopeo copy --quiet docker://ghcr.io/ublue-os/bazzite-nvidia-open:sha256-98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89.sig dir:/srv/tgos-lab/base-identity-0.1.8/sig/old-nvidia/blobs
+(exit status 0)
+
+signature 1 of 1: payload blob sha256:16d59e67beaf27f68a4294882e047e5bdf4b9b43f6efc2f4bdea7d1498965736
+sha256 of the payload file: 16d59e67beaf27f68a4294882e047e5bdf4b9b43f6efc2f4bdea7d1498965736
+the signed statement, as stored:
+{"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite-nvidia-open"},"image":{"docker-manifest-digest":"sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89"},"type":"cosign container image signature"},"optional":null}
++++ ok: it names the pinned digest
++++ ok: it names the repository ghcr.io/ublue-os/bazzite-nvidia-open
+the signature (annotation dev.cosignproject.cosign/signature): MEQCIH0d801soAMeusMYO8KrwSNEBx8BPQeraNXXljTrhn/wAiB1X0VQEJJU8844JDtkm5X+jBjrCEYrzxxY7mAmRuym2A==
+$ openssl dgst -sha256 -verify /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os.pub -signature /srv/tgos-lab/base-identity-0.1.8/sig/old-nvidia/sig-0.der /srv/tgos-lab/base-identity-0.1.8/sig/old-nvidia/blobs/16d59e67beaf27f68a4294882e047e5bdf4b9b43f6efc2f4bdea7d1498965736
+Verified OK (exit status 0)
+$ openssl dgst -sha256 -verify /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os-backup.pub -signature /srv/tgos-lab/base-identity-0.1.8/sig/old-nvidia/sig-0.der /srv/tgos-lab/base-identity-0.1.8/sig/old-nvidia/blobs/16d59e67beaf27f68a4294882e047e5bdf4b9b43f6efc2f4bdea7d1498965736
+Verification failure (exit status 1)
+    stderr: 0043B94CF7770000:error:0308010C:digital envelope routines:inner_evp_generic_fetch:unsupported:crypto/evp/evp_fetch.c:376:Global default library context, Algorithm (dgst : 0), Properties (<null>)
+    stderr: 0043B94CF7770000:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:547:ECDSA digest_verify_final:
+$ openssl dgst -sha256 -verify /srv/tgos-lab/base-identity-0.1.8/test-key.pub -signature /srv/tgos-lab/base-identity-0.1.8/sig/old-nvidia/sig-0.der /srv/tgos-lab/base-identity-0.1.8/sig/old-nvidia/blobs/16d59e67beaf27f68a4294882e047e5bdf4b9b43f6efc2f4bdea7d1498965736
+Verification failure (exit status 1)
+    stderr: 0073A4FAD7700000:error:0308010C:digital envelope routines:inner_evp_generic_fetch:unsupported:crypto/evp/evp_fetch.c:376:Global default library context, Algorithm (dgst : 0), Properties (<null>)
+    stderr: 0073A4FAD7700000:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:547:ECDSA digest_verify_final:
+Rekor entry attached by cosign (annotation dev.sigstore.cosign/bundle): log ID c0d23d6ad406973f9559f3ba2d1ca01f84147d8ffc5b8445c224f98b9591801d, log index 4106324489,
+  integrated 2026-11-25T16:05:26Z (integratedTime 1795622726)
+  body: hashedrekord 0.0.1, hash sha256:16d59e67beaf27f68a4294882e047e5bdf4b9b43f6efc2f4bdea7d1498965736
++++ ok: the entry's hash is the payload's sha256
++++ ok: the entry holds the same signature
+  the entry's public key: sha256(DER) efaae036a5afefcfe2c64686db0311ab64e57ae794be634d80c25286695336a6 (ublue-os.pub: efaae036a5afefcfe2c64686db0311ab64e57ae794be634d80c25286695336a6, ublue-os-backup.pub: 075ff5584b59c5f65ca634e535125792611b29aef9f830c1bb83b9e58a7c66ed)
+  the lab's Rekor key is the key of another log, so Rekor's own signature over the entry (SignedEntryTimestamp) is not checked here

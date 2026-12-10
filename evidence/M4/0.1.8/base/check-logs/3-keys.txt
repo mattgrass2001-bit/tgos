@@ -1,0 +1,183 @@
+# 2026-12-10T19:15:44Z, lab lab-pc, podman version 6.2.1, skopeo version 1.25.1, OpenSSL 4.0.3
+# <old-desktop> = ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+TGOS pin: data/wellknown-keys/universal-blue-ksign-20240711.pem as DER, sha256 4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1
+
+=================== old-desktop: kernel 7.3.5-ogc3.1.fc45.x86_64
+--- key files a user may enroll (etc/pki/akmods, usr/share/ublue-os): every *.der *.cer *.crt *.pem
+  4e5c68474cb133fd etc/pki/akmods/certs/akmods-ublue.der = TGOS pin (cmp)
+  4e5c68474cb133fd usr/share/ublue-os/etc/pki/akmods/certs/akmods-ublue.der = TGOS pin (cmp)
+  subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org
+  serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+  notAfter=Jun 17 03:07:09 2124 GMT
+  sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+--- vmlinuz
+  4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016  <old-desktop>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz
+  authenticode.py: 4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016  ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330  19659792  certs=1  IN NO TGOS LIST  <old-desktop>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz
+  osslsigncode: Current message digest : DDC846E0EEE958CEE60D5DB88B26D9CC153DB6F9017C06BFB4DF95387003E330 ;Calculated message digest : DDC846E0EEE958CEE60D5DB88B26D9CC153DB6F9017C06BFB4DF95387003E330 ;
+  sbverify --list: signature 1
+  sbverify --list: image signature issuers:
+  sbverify --list:  - /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+  sbverify --list: image signature certificates:
+  sbverify --list:  - subject: /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+  sbverify --list:    issuer:  /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification OK
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+
+=================== new-desktop: kernel 7.3.6-ogc4.1.fc45.x86_64
+--- key files a user may enroll (etc/pki/akmods, usr/share/ublue-os): every *.der *.cer *.crt *.pem
+  4e5c68474cb133fd etc/pki/akmods/certs/akmods-ublue.der = TGOS pin (cmp)
+  4e5c68474cb133fd usr/share/ublue-os/etc/pki/akmods/certs/akmods-ublue.der = TGOS pin (cmp)
+  subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org
+  serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+  notAfter=Jun 17 03:07:09 2124 GMT
+  sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+--- vmlinuz
+  bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562  <new-desktop>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz
+  authenticode.py: bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562  b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2  19680272  certs=1  IN NO TGOS LIST  <new-desktop>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz
+  osslsigncode: Current message digest : B063C38EEEF0B2810FA029AE1002F33C88EEE5C9763E0E4E722EFEAA3532B3E2 ;Calculated message digest : B063C38EEEF0B2810FA029AE1002F33C88EEE5C9763E0E4E722EFEAA3532B3E2 ;
+  sbverify --list: signature 1
+  sbverify --list: image signature issuers:
+  sbverify --list:  - /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+  sbverify --list: image signature certificates:
+  sbverify --list:  - subject: /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+  sbverify --list:    issuer:  /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification OK
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+
+=================== old-nvidia: kernel 7.3.5-ogc3.1.fc45.x86_64
+--- key files a user may enroll (etc/pki/akmods, usr/share/ublue-os): every *.der *.cer *.crt *.pem
+  4e5c68474cb133fd etc/pki/akmods/certs/akmods-ublue.der = TGOS pin (cmp)
+  4e5c68474cb133fd usr/share/ublue-os/etc/pki/akmods/certs/akmods-ublue.der = TGOS pin (cmp)
+  subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org
+  serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+  notAfter=Jun 17 03:07:09 2124 GMT
+  sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+--- vmlinuz
+  4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016  <old-nvidia>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz
+  authenticode.py: 4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016  ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330  19659792  certs=1  IN NO TGOS LIST  <old-nvidia>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz
+  osslsigncode: Current message digest : DDC846E0EEE958CEE60D5DB88B26D9CC153DB6F9017C06BFB4DF95387003E330 ;Calculated message digest : DDC846E0EEE958CEE60D5DB88B26D9CC153DB6F9017C06BFB4DF95387003E330 ;
+  sbverify --list: signature 1
+  sbverify --list: image signature issuers:
+  sbverify --list:  - /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+  sbverify --list: image signature certificates:
+  sbverify --list:  - subject: /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+  sbverify --list:    issuer:  /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification OK
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+
+=================== new-nvidia: kernel 7.3.6-ogc4.1.fc45.x86_64
+--- key files a user may enroll (etc/pki/akmods, usr/share/ublue-os): every *.der *.cer *.crt *.pem
+  4e5c68474cb133fd etc/pki/akmods/certs/akmods-ublue.der = TGOS pin (cmp)
+  4e5c68474cb133fd usr/share/ublue-os/etc/pki/akmods/certs/akmods-ublue.der = TGOS pin (cmp)
+  subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org
+  serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+  notAfter=Jun 17 03:07:09 2124 GMT
+  sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+--- vmlinuz
+  bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562  <new-nvidia>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz
+  authenticode.py: bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562  b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2  19680272  certs=1  IN NO TGOS LIST  <new-nvidia>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz
+  osslsigncode: Current message digest : B063C38EEEF0B2810FA029AE1002F33C88EEE5C9763E0E4E722EFEAA3532B3E2 ;Calculated message digest : B063C38EEEF0B2810FA029AE1002F33C88EEE5C9763E0E4E722EFEAA3532B3E2 ;
+  sbverify --list: signature 1
+  sbverify --list: image signature issuers:
+  sbverify --list:  - /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+  sbverify --list: image signature certificates:
+  sbverify --list:  - subject: /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+  sbverify --list:    issuer:  /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+  sbverify --cert universal-blue-ksign-20240711:     Signature verification OK
+  sbverify --cert fedora-secure-boot-ca-20200709:    Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2011:            Signature verification failed
+  sbverify --cert microsoft-uefi-ca-2023:            Signature verification failed
+
+=================== desktop and NVIDIA: the same kernel files?
+  cmp vmlinuz <old-desktop> <old-nvidia>: exit status 0
+  cmp System.map <old-desktop> <old-nvidia>: exit status 0
+  cmp config <old-desktop> <old-nvidia>: exit status 0
+  cmp initramfs.img <old-desktop> <old-nvidia>: exit status 1
+  cmp vmlinuz <new-desktop> <new-nvidia>: exit status 0
+  cmp System.map <new-desktop> <new-nvidia>: exit status 0
+  cmp config <new-desktop> <new-nvidia>: exit status 0
+  cmp initramfs.img <new-desktop> <new-nvidia>: exit status 1
+
+=================== the certificates built into each kernel (kernel_tools.py)
+--- old-desktop (7.3.5-ogc3.1.fc45.x86_64)
+  vmlinuz /srv/tgos-lab/base-check-0.1.8/kernel/old-desktop/vmlinuz sha256 4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016; payload at 21196, 19393115 bytes, zstd (trailing 4 bytes: the appended size field)
+  vmlinux /srv/tgos-lab/base-check-0.1.8/kernel/old-desktop/vmlinux: 81741996 bytes, ELF=True, sha256 bf5888a727a02aa7c7f67bd851390d4965b4be188d15619f919d4c54cfadefdf
+  System.map sha256 8cddfc651c51aac073b6723945f4580f4a6f4030eccba4a2591be185feda3bd7; linux_banner in vmlinux: Linux version 7.3.5-ogc3.1.fc45.x86_64 (root@5fee2758d4e3) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) #1 SMP PREEMPT_DYNAMIC Wed Nov 25 04:30:35 UTC 2026
+  system_certificate_list: address ffffffff84b834b8, file offset 64500920, system_certificate_list_size = 7532
+    [system_certificate_list] subject=CN=Build time autogenerated kernel key | issuer=CN=Build time autogenerated kernel key | serial=55A1298BE75CAAB175828834DD265A2FE567B60D | valid 2026-11-25..2126-11-01 | key MLDSA87PublicKey | sig OID 2.16.840.1.101.3.4.3.19 | sha256(DER) 5161d0c1ce21b65da40a713c2a1d587f608014a11bf39e992190f2dc7a60318e
+    written: builtin-0.pem
+  revocation_certificate_list: no such symbol in System.map
+  blacklist_hashes: present at ffffffff84b86238; first bytes b'\x00\x00\x00\x00\x00\x00\x00\x00mempool_debug\x00thp_shmem='
+  symbols with 'cert' or 'blacklist' and 'list' in System.map: __cert_list_end, __cert_list_start, __flags_x509_load_certificate_list, __initcall__kmod_blacklist__401_360_blacklist_init6, __initcall__kmod_system_keyring__256_296_load_system_certificate_list7, __ksymtab_x509_load_certificate_list, __pfx_get_cert_list, __pfx_load_moklist_certs, __pfx_load_system_certificate_list, __pfx_pkcs7_note_certificate_list, __pfx_x509_load_certificate_list, get_cert_list, load_moklist_certs, load_system_certificate_list, pkcs7_note_certificate_list, system_certificate_list, system_certificate_list_size, x509_load_certificate_list, x509_load_certificate_list.cold
+  scan of the whole vmlinux (81741996 bytes): 1 distinct parseable X.509 certificate(s)
+    at file offset 64500920: subject=CN=Build time autogenerated kernel key | issuer=CN=Build time autogenerated kernel key | serial=55A1298BE75CAAB175828834DD265A2FE567B60D | valid 2026-11-25..2126-11-01 | key MLDSA87PublicKey | sig OID 2.16.840.1.101.3.4.3.19 | sha256(DER) 5161d0c1ce21b65da40a713c2a1d587f608014a11bf39e992190f2dc7a60318e
+--- new-desktop (7.3.6-ogc4.1.fc45.x86_64)
+  vmlinuz /srv/tgos-lab/base-check-0.1.8/kernel/new-desktop/vmlinuz sha256 bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562; payload at 21196, 19415616 bytes, zstd (trailing 4 bytes: the appended size field)
+  vmlinux /srv/tgos-lab/base-check-0.1.8/kernel/new-desktop/vmlinux: 81743344 bytes, ELF=True, sha256 63576c942de0b51c5b73251cfa6e3b8e797cf89a3dd1e7570567c44d71c30657
+  System.map sha256 aad6a80274ec6aaac65e25f8ccf489750e50dfac0033fa7866b0ba3cf31229fe; linux_banner in vmlinux: Linux version 7.3.6-ogc4.1.fc45.x86_64 (root@dfea0beaca9d) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) #1 SMP PREEMPT_DYNAMIC Fri Dec  4 17:51:11 UTC 2026
+  system_certificate_list: address ffffffff84b855f8, file offset 64509432, system_certificate_list_size = 7532
+    [system_certificate_list] subject=CN=Build time autogenerated kernel key | issuer=CN=Build time autogenerated kernel key | serial=7C00F4A4C30A72661CD7B8648061F30F0F9EDCF2 | valid 2026-12-04..2126-11-10 | key MLDSA87PublicKey | sig OID 2.16.840.1.101.3.4.3.19 | sha256(DER) c6db4a8c9564204a7aeb199aa66546faf184896ce7a6612a2734d48471b5e9ed
+    written: builtin-0.pem
+  revocation_certificate_list: no such symbol in System.map
+  blacklist_hashes: present at ffffffff84b88378; first bytes b'\x00\x00\x00\x00\x00\x00\x00\x00mempool_debug\x00thp_shmem='
+  symbols with 'cert' or 'blacklist' and 'list' in System.map: __cert_list_end, __cert_list_start, __flags_x509_load_certificate_list, __initcall__kmod_blacklist__401_360_blacklist_init6, __initcall__kmod_system_keyring__256_296_load_system_certificate_list7, __ksymtab_x509_load_certificate_list, __pfx_get_cert_list, __pfx_load_moklist_certs, __pfx_load_system_certificate_list, __pfx_pkcs7_note_certificate_list, __pfx_x509_load_certificate_list, get_cert_list, load_moklist_certs, load_system_certificate_list, pkcs7_note_certificate_list, system_certificate_list, system_certificate_list_size, x509_load_certificate_list, x509_load_certificate_list.cold
+  scan of the whole vmlinux (81743344 bytes): 1 distinct parseable X.509 certificate(s)
+    at file offset 64509432: subject=CN=Build time autogenerated kernel key | issuer=CN=Build time autogenerated kernel key | serial=7C00F4A4C30A72661CD7B8648061F30F0F9EDCF2 | valid 2026-12-04..2126-11-10 | key MLDSA87PublicKey | sig OID 2.16.840.1.101.3.4.3.19 | sha256(DER) c6db4a8c9564204a7aeb199aa66546faf184896ce7a6612a2734d48471b5e9ed
+
+=================== module signers, read from each signature (modsig.py); new bases also verified with openssl cms
+--- old-desktop
+  <old-desktop>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64: 5134 module files
+     5101  signer 'Build time autogenerated kernel key'  serial 55A1298BE75CAAB175828834DD265A2FE567B60D  digest sha512  signature ML-DSA-87
+       33  signer 'ublue kernel'  serial 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7  digest sha256  signature rsaEncryption
+    extra/ or updates/: 33 files; signers: {'ublue kernel': 33}
+    in-tree (kernel/ and others): 5101 files; signers: {'Build time autogenerated kernel key': 5101}
+--- new-desktop
+  <new-desktop>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64: 5135 module files
+     5101  signer 'Build time autogenerated kernel key'  serial 7C00F4A4C30A72661CD7B8648061F30F0F9EDCF2  digest sha512  signature ML-DSA-87
+       34  signer 'ublue kernel'  serial 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7  digest sha256  signature rsaEncryption
+    verify:  5101  'Build time autogenerated kernel key': OK
+    verify:    34  'ublue kernel': OK
+    extra/ or updates/: 34 files; signers: {'ublue kernel': 34}
+    in-tree (kernel/ and others): 5101 files; signers: {'Build time autogenerated kernel key': 5101}
+--- old-nvidia
+  <old-nvidia>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64: 5139 module files
+     5101  signer 'Build time autogenerated kernel key'  serial 55A1298BE75CAAB175828834DD265A2FE567B60D  digest sha512  signature ML-DSA-87
+       38  signer 'ublue kernel'  serial 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7  digest sha256  signature rsaEncryption
+    extra/ or updates/: 38 files; signers: {'ublue kernel': 38}
+    in-tree (kernel/ and others): 5101 files; signers: {'Build time autogenerated kernel key': 5101}
+--- new-nvidia
+  <new-nvidia>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64: 5140 module files
+     5101  signer 'Build time autogenerated kernel key'  serial 7C00F4A4C30A72661CD7B8648061F30F0F9EDCF2  digest sha512  signature ML-DSA-87
+       39  signer 'ublue kernel'  serial 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7  digest sha256  signature rsaEncryption
+    verify:  5101  'Build time autogenerated kernel key': OK
+    verify:    39  'ublue kernel': OK
+    extra/ or updates/: 39 files; signers: {'ublue kernel': 39}
+    in-tree (kernel/ and others): 5101 files; signers: {'Build time autogenerated kernel key': 5101}
+--- the out-of-tree modules, old -> new (path, signer, verify)
+  <old-desktop> -> <new-desktop>:
+    9a10
+    > extra/logitech-trueforce/hid-logitech-dd.ko.xz	ublue kernel
+  <old-nvidia> -> <new-nvidia>:
+    9a10
+    > extra/logitech-trueforce/hid-logitech-dd.ko.xz	ublue kernel
+--- the five NVIDIA modules of the new NVIDIA base
+  extra/nvidia/nvidia-drm.ko.xz	ublue kernel	7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7	sha256	rsaEncryption	753	OK
+  extra/nvidia/nvidia-modeset.ko.xz	ublue kernel	7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7	sha256	rsaEncryption	753	OK
+  extra/nvidia/nvidia-peermem.ko.xz	ublue kernel	7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7	sha256	rsaEncryption	753	OK
+  extra/nvidia/nvidia-uvm.ko.xz	ublue kernel	7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7	sha256	rsaEncryption	753	OK
+  extra/nvidia/nvidia.ko.xz	ublue kernel	7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7	sha256	rsaEncryption	753	OK
+--- in-tree module files old -> new (names only, both variants)
+  <old-desktop> -> <new-desktop>: only old 0, only new 1
+    	extra/logitech-trueforce/hid-logitech-dd.ko.xz
+  <old-nvidia> -> <new-nvidia>: only old 0, only new 1
+    	extra/logitech-trueforce/hid-logitech-dd.ko.xz
+=== done 19:15:56Z

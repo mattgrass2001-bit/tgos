@@ -1,0 +1,38 @@
+$ diff -u \<old-desktop\>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/config \<new-desktop\>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/config
+--- /srv/tgos-lab/base-compare-0.1.8/kernel/old-desktop/config	2026-12-10 18:50:56.628659546 +0000
++++ /srv/tgos-lab/base-compare-0.1.8/kernel/new-desktop/config	2026-12-10 18:50:56.768534255 +0000
+@@ -1,6 +1,6 @@
+ #
+ # Automatically generated file; DO NOT EDIT.
+-# Linux/x86 7.3.5-ogc3.1.fc45.x86_64 Kernel Configuration
++# Linux/x86 7.3.6-ogc4.1.fc45.x86_64 Kernel Configuration
+ #
+ CONFIG_CC_VERSION_TEXT="gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)"
+ CONFIG_CC_IS_GCC=y
+@@ -13,7 +13,7 @@
+ CONFIG_LLD_VERSION=0
+ CONFIG_RUSTC_VERSION=110000
+ CONFIG_RUST_IS_AVAILABLE=y
+-CONFIG_RUSTC_LLVM_VERSION=230105
++CONFIG_RUSTC_LLVM_VERSION=230106
+ CONFIG_RUSTC_LLVM_MAJOR_VERSION=23
+ CONFIG_CC_CAN_LINK=y
+ CONFIG_CC_HAS_ASM_GOTO_OUTPUT=y
+@@ -46,7 +46,7 @@
+ CONFIG_UAPI_HEADER_TEST=y
+ CONFIG_LOCALVERSION=""
+ # CONFIG_LOCALVERSION_AUTO is not set
+-CONFIG_BUILD_SALT="7.3.5-ogc3.1.fc45.x86_64"
++CONFIG_BUILD_SALT="7.3.6-ogc4.1.fc45.x86_64"
+ CONFIG_HAVE_KERNEL_GZIP=y
+ CONFIG_HAVE_KERNEL_BZIP2=y
+ CONFIG_HAVE_KERNEL_LZMA=y
+@@ -7019,6 +7019,7 @@
+ CONFIG_DRM_AMD_DC=y
+ CONFIG_DRM_AMD_DC_FP=y
+ CONFIG_DRM_AMD_DC_SI=y
++CONFIG_DRM_AMD_DC_DCE=y
+ # CONFIG_DEBUG_KERNEL_DC is not set
+ CONFIG_DRM_AMD_SECURE_DISPLAY=y
+ CONFIG_DRM_AMD_DC_KUNIT_TEST=m
+(exit status 1)

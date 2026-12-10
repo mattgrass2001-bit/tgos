@@ -1,0 +1,248 @@
+TGOS 0.1.8 base move: independent check of the base comparison (identity.txt, diff.txt, README.md)
+==================================================================================================
+Independent checker. 2026-12-10, 19:11-19:35 UTC. VIRTUAL lab (WSL2 distro tgos-lab). Nothing was booted.
+The comparison's files were read, not changed. Its tools (tools/, tools/compare/) were not used.
+My tools:   check-tools/ (written for this check). My output: check-logs/. "3-keys.txt:147" = line 147 of check-logs/3-keys.txt.
+Lab folder: /srv/tgos-lab/base-check-0.1.8 (kernel copies, signature objects). Python ran with -B (no bytecode in the tree).
+Network:    ghcr.io only: the four manifests and the four .sig objects. The bases were stored already, so no layer came down:
+            an accepted check made 2 blob GETs (1-signatures.txt:55, 89, 123, 157).
+Lab after:  $ podman image mount -> "mounted: []". Nothing removed. The only container is tgos-registry (another agent's).
+            An interrupted first try of 3b had left one mount of the new NVIDIA base; no process used it, and I released it
+            ($ podman image unmount <new NVIDIA ref> -> rc=0, then "mounted now: []").
+Run again (read-only, about 3 minutes; 3-keys.sh first, because it extracts the kernels that 3b, 4, 6a, 6a2 and 6e read):
+  MSYS_NO_PATHCONV=1 wsl.exe -d tgos-lab -u root --exec bash -c 'cd /srv/tgos-lab/repo/evidence/M4/0.1.8/base/check-tools &&
+    for s in 1-signatures 2-bootchain 3-keys 4-kconfig 5-kargs 6a-kernel-tables 6a2-funcs-diff 6b-image 6c-uhid 6d-policy-probe 6e-uhid-detail
+      6f-repo-refs; do bash $s.sh > ../check-logs/$s.txt 2>&1; done; bash 3b-negative.sh > ../check-logs/3b-modsig-negative.txt 2>&1'
+
+
+VERDICT: the move needs more work first
+---------------------------------------
+- The checks that decide the move give the same result as the comparison. Universal Blue signed both new bases with the key
+  of the old base. shim, MokManager, fallback and GRUB are the same files and are listed. The kernel and every module are
+  signed by the expected keys; here every signature was also verified, not only read. CONFIG_LSM and the security options
+  are unchanged. kargs.d adds only "quiet rhgb". Nothing trips the plan's stop gate (new kernel key, cosign key, shim, or a
+  built-in command line).
+- The comparison missed one security regression, and the plan does not cover it: the new package logitech-trueforce makes
+  /dev/uhid read/write for every local user (section 2.1). TGOS's image does not override it. Decide it before the build.
+- Smaller missed items: a new user-space command-line key, virtio_mmio.device, read by systemd 262.2 and not named in the
+  user-space key fixture (2.2); new udev rules that run programs as root for matching HID devices (2.3).
+- The comparison's two open decisions stay open: "quiet rhgb", and "ujust check-anticheat --unset-kargs". The whole verdict
+  run here shows both are safe for the verdict (2.5): "quiet rhgb" keeps met_on_virtual_tpm, and --unset-kargs fails closed.
+
+
+1. THE DECIDING CHECKS, DONE AGAIN
+---------------------------------
+1.1 Signature of the new bases (check-tools/1-signatures.sh, log 1-signatures.txt)
+  Trust anchor: ublue-os.pub copied from the OLD desktop base (podman image mount, pinned in lab/bases.sh:2).
+    $ sha256sum anchor.pub -> af78ecfda6eb21c3... (1-signatures.txt:10); DER key sha256 efaae036a5af... (15)
+  New desktop:
+    $ skopeo inspect --raw docker://REF | sha256sum -> c26449834016a830... "+++ ok: equals the pinned digest" (26-27)
+    stored image id = the manifest's config digest 9ccc06b04974... (28-30)
+    $ skopeo inspect --raw docker://ghcr.io/ublue-os/bazzite:sha256-<digest>.sig ; skopeo copy ... dir:   (by hand, 32-35)
+    payload: {"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite"},"image":{"docker-manifest-digest":
+      "sha256:c26449834016a830..."},"type":"cosign container image signature"}...} (35)
+    $ openssl dgst -sha256 -verify anchor.pub -signature sig.der payload -> "Verified OK (exit status 0)" (37)
+      backup key and a key made here -> "Verification failure (exit status 1)" (38-39)
+    $ skopeo --policy p-anchor.json --registries.d rd copy ... docker://REF containers-storage:REF
+      (policy: default reject; ghcr.io/ublue-os sigstoreSigned with anchor.pub, matchRepository) -> "Overall: allowed", exit 0 (50-55)
+      the same with a key made here -> "Requirement 0: denied", "invalid signature ...", exit 1 (44-49)
+  New NVIDIA: the same results (60-61, 64, 69, 71-75, 81-89). Old desktop and old NVIDIA: the same (95-157).
+  The keys in /etc/pki/containers and the policy.json rule are the same files in all four bases ("cmp anchor: same", 161-172).
+  Result: SAME as identity.txt. Both new bases carry Universal Blue's signature by ublue-os.pub over exactly the pinned digest.
+
+1.2 Boot chain against data/reference (check-tools/2-bootchain.sh + authenticode.py, log 2-bootchain.txt)
+  authenticode.py is my own PE/COFF Authenticode code; pesign and osslsigncode were run as two more implementations.
+    $ python3 -B -I authenticode.py REPO <every .efi of usr/lib/efi>   (new desktop 124-134, new NVIDIA 325-334)
+      shimx64.efi, shim.efi, BOOTX64.EFI  9d5c8223265f3119...  "shim-allowlist: Fedora 45 shim-x64 16.1-7"
+      mmx64.efi                           e451b44e33891cbe...  "shim-allowlist mokmanager of Fedora 45 16.1-7"
+      grubx64.efi                         f29ae65741d350a1...  "grub-allowlist: Fedora 45 grub2-efi-x64 2.12-83.fc45"
+      fbx64.efi                           0acbf7dfe97bdef7...  "IN NO TGOS LIST" (as before; TGOS lists no fallback)
+    $ pesign -h -d sha256 -i FILE ; osslsigncode verify -in FILE -> the same digests (136, 150-151, 168-169, 179-180, 190-191)
+    $ sbverify --cert data/wellknown-keys/X.pem FILE -> shim: microsoft-uefi-ca-2011 OK and -2023 OK (163-164);
+      grub, mm, fb: fedora-secure-boot-ca-20200709 OK (147, 176, 187)
+    $ diff -r --no-dereference usr/lib/efi: old->new desktop exit 0 (409), old->new NVIDIA exit 0 (424), desktop->NVIDIA exit 0 (439)
+    $ diff -r usr/lib/bootupd: only EFI.json's timestamp and the end-of-file newline of 08_greenboot.cfg (410-423)
+  Result: SAME as diff.txt section 1. No new digest is needed in data/reference.
+  One addition: grubx64.efi carries two signatures; the first is by "fedora-signer-20250530" (CA "Fedora Secure Boot CA
+  20250530") (2-bootchain.txt:138-144). It is the same file in the old base, so it does not affect the move.
+
+1.3 The kernel key and the keys built into the kernel (check-tools/3-keys.sh + kernel_tools.py, log 3-keys.txt)
+    $ cmp etc/pki/akmods/certs/akmods-ublue.der <TGOS pin as DER> -> "= TGOS pin (cmp)" in all four (10-11, 33-34, 56-57, 79-80)
+    $ sbverify --cert universal-blue-ksign-20240711.pem vmlinuz -> "Signature verification OK" (new: 49, 95);
+      Fedora CA, Microsoft 2011 and 2023 -> failed (50-52)
+    vmlinuz sha256 bdf8e89d..., Authenticode b063c38eeef0b281... by my code and by osslsigncode (41-42); NVIDIA: cmp exit 0 (105)
+    kernel_tools.py extract (bzImage payload, zstd) and certs (system_certificate_list via System.map and the ELF program headers):
+      new: one certificate, "CN=Build time autogenerated kernel key ... serial=7C00F4A4C30A7266... key MLDSA87PublicKey" (128)
+      a scan of the whole vmlinux for X.509 finds the same one only: "1 distinct parseable X.509 certificate(s)" (133)
+      old: build key serial 55A1298BE75CAAB1... (116, 121). No revocation list symbol; the blacklist hash list is empty (118-119).
+  Result: SAME as diff.txt section 2. The Universal Blue key is unchanged and is not built in (it stays a MOK).
+
+1.4 Module signers, read from the signatures and verified (modsig.py, 3b-negative.sh; logs 3-keys.txt, 3b-modsig-negative.txt)
+    modsig.py reads each module's appended PKCS#7 with its own DER reader (not modinfo) and, for the new bases, runs
+    $ openssl cms -verify -binary -inform DER -in SIG -content MODULE-WITHOUT-SIGNATURE -certfile CERT -nointern -noverify
+    new desktop: 5135 files; "verify: 5101 'Build time autogenerated kernel key': OK", "verify: 34 'ublue kernel': OK" (144-150)
+    new NVIDIA:  5140 files; 5101 build key OK, 39 'ublue kernel' OK (158-164); every extra/ module is UB-signed, every
+                 in-tree one build-key-signed, none unsigned (149-150, 163-164)
+    old: 5101 + 33 (desktop), 5101 + 38 (NVIDIA) (138-142, 152-156). Only new file: extra/logitech-trueforce/hid-logitech-dd.ko.xz (168, 171)
+    The five NVIDIA modules: "ublue kernel ... 7DF87AF5... sha256 rsaEncryption ... OK" (173-177)
+    Negative controls (3b-modsig-negative.txt:8-14): the old build key, the UB key for an in-tree module and the build key for a UB
+    module are refused ("signer certificate not found"); one changed bit is refused ("content verify error"); the controls pass.
+  Result: SAME counts as diff.txt section 2; here every signature of both new bases was also verified with the signer's key.
+
+1.5 Kernel configuration (check-tools/4-kconfig.sh, log 4-kconfig.txt)
+    The config FILE was compared with the configuration inside the kernel BINARY (CONFIG_IKCONFIG=y, "IKCFG_ST" blob):
+    $ diff config ikconfig -> "exit status 0 (0 lines)" for the old and the new kernel (9-10, 14-15)
+    $ diff old/config new/config -> RUSTC_LLVM_VERSION, BUILD_SALT, "> CONFIG_DRM_AMD_DC_DCE=y" and the title line (21-35)
+    406 security-related options compared, 1 differs: CONFIG_DRM_AMD_DC_DCE (38-39). Unchanged, among others (40-118):
+      CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe"; SECURITY_LOCKDOWN_LSM=y, _EARLY=y, LOCK_DOWN_KERNEL_FORCE_NONE=y;
+      MODULE_SIG=y, MODULE_SIG_FORCE=n, MODULE_SIG_SHA512=y, MODULE_SIG_KEY_TYPE_MLDSA_87=y; IMA=y, IMA_APPRAISE=y,
+      IMA_ARCH_POLICY=y, IMA_DEFAULT_HASH="sha256", IMA_INIT_LATE_SYNC=n; EVM=y; SECURITY_IPE=y; BPF_LSM=y; INTEL_IOMMU=y,
+      INTEL_IOMMU_DEFAULT_ON=n, AMD_IOMMU=y, IOMMU_DEFAULT_PASSTHROUGH=n; CMDLINE_BOOL=n; BOOT_CONFIG_EMBED=n, BOOT_CONFIG_FORCE=n;
+      KEXEC_SIG_FORCE=n; SYSTEM_TRUSTED_KEYS=""; SYSTEM_REVOCATION_LIST=n.
+  Result: SAME as diff.txt section 3, and stronger: the file is what the kernel was built with.
+
+1.6 kargs.d and every other source of command-line words (check-tools/5-kargs.sh, log 5-kargs.txt)
+    $ ls -la; cat usr/lib/bootc/kargs.d/* -> old: empty (8, 107); new: 10-bazzite-plymouth.toml, kargs = ["quiet rhgb"] (55-60, 160-165)
+    usr/lib/bootc/install/20-bazzite.toml: root-fs-type btrfs, enforce-container-sigpolicy (no kargs), same in all four (9-16, 61-68)
+    usr/lib/kernel/cmdline, etc/kernel/cmdline, etc/default/grub: absent in all four (25-27, 77-79)
+    The initramfs (the comparison did not open it): $ lsinitrd usr/lib/modules/<kver>/initramfs.img
+      the same 54 dracut modules in all four (43, 95, 142, 200); dracut module lists old -> new: no diff (218, 281)
+      etc/cmdline.d/20-force_drivers.conf (dracut reads it like the command line; it is not measured): rd.driver.pre=vfio,
+      vfio_iommu_type1, vfio_pci (desktop), plus i915, amdgpu, nvidia* (NVIDIA): the same old and new (47-51, 99-103, 146-156, 204-214)
+    Text files that name rpm-ostree kargs, bootc kargs, grubby, --append-if-missing, --delete-if-present: 39 files (desktop), 41
+      (NVIDIA), the same names old and new; changed: 80-bazzite.just, 82-bazzite-apps.just, 96-bazzite-anticheat.just, docs, and
+      on NVIDIA nvidia-boot-update (5-kargs.txt:408-617). bazzite-hardware-setup is not among the changed files.
+    The new recipe "check-anticheat ACTION" in full (618 ff.): EAC_KARGS=(lockdown=integrity iommu.passthrough=0 intel_iommu=on
+      sysctl.kernel.kexec_load_disabled=1); --unset-kargs deletes each one the next boot has, keeps intel_iommu=on when vfio is set
+      up; --set-kargs appends missing ones and deletes iommu=pt iommu.passthrough=1 amd_iommu=pt lockdown=confidentiality (lines 67-68,
+      125-145 of the recipe).
+  Result: SAME as diff.txt section 4.
+
+
+2. DIFFERENCES THE COMPARISON MISSED (that matter for TGOS)
+-----------------------------------------------------------
+How I know they were missed (check-tools/6f-repo-refs.sh, log 6f-repo-refs.txt):
+  $ grep -rnE "uhid|71-logi|72-logitech|70-logitech|73-logitech|virtio_mmio|udev/rules|mddm|cmdline\.d|force_drivers|65-integration"
+      README.md diff.txt identity.txt logs tools
+  -> only "enable mddm.service" (diff.txt:344, bazzite.txt:1130, 2260), the module census lines of uhid.ko and virtio_mmio.ko,
+     and a just recipe that removes 71-opentabletdriver.rules (6f-repo-refs.txt:3-21). No udev rule of the new package, no uhid
+     mode, no virtio_mmio key.
+
+2.1 NEW: /dev/uhid becomes read/write for every local user (both new bases)
+    $ diff -rq usr/lib/udev/rules.d old new -> "Only in <new-desktop>: 70-logitech-trueforce.rules, 71-logi-ffb-uhid.rules,
+      72-logitech-g923-rebind.rules, 73-logitech-xbox-modeswitch.rules"; 65-integration.rules changed (6b-image.txt:109-114; NVIDIA 125-130)
+    $ grep -rnE 'uhid|uinput' usr/lib/udev/rules.d etc/udev/rules.d
+      old desktop, old NVIDIA: no rule names uhid (6c-uhid.txt:6-12, 21-27)
+      new desktop, new NVIDIA: "71-logi-ffb-uhid.rules:6:KERNEL==\"uhid\", MODE=\"0666\"" (6c-uhid.txt:15, 32)
+    The file's own comment: "Grant every local user read/write on /dev/uhid" (6c-uhid.txt:37).
+    $ rpm -qi logitech-trueforce -> logitech-trueforce 0.43.4-1.fc45, Vendor Terra, built 2026-11-30 (6c-uhid.txt:50-57)
+    What uhid allows: the creator of a device chooses its bus, vendor, product and report descriptor:
+    $ grep -A14 'struct uhid_create2_req' <new-desktop>/usr/include/linux/uhid.h -> "__u16 bus; __u32 vendor; __u32 product; ...
+      __u8 rd_data[HID_MAX_DESCRIPTOR_SIZE]" (6e-uhid-detail.txt)
+    The kernel's HID core is built in (CONFIG_HID=y) and names devices "%04X:%04X:%04X.%04X" (bus:vendor:product.n)
+      ($ strings vmlinux | grep -F ..., 6e-uhid-detail.txt). CONFIG_UHID=m (6c-uhid.txt:12, 20).
+    When the module loads: no modules-load.d entry loads uhid; bluetoothd (bluetooth.service enabled) names /dev/uhid
+      (6e-uhid-detail.txt). So the mode applies once something with root rights opens /dev/uhid. Not booted: not observed.
+    Before (old and new): /dev/uinput already has TAG+="uaccess" from five rules, i.e. the user at the seat (6c-uhid.txt:7-11,
+      14 and 16-19).
+    Why it matters for TGOS:
+      - Any local process, of any user, can then create HID devices with any ids and any report descriptor. The kernel's HID
+        drivers, in-tree and out-of-tree (UB-signed extra/ modules, 1.4), parse what it sends. That is kernel attack surface for
+        unprivileged code. A kernel exploit defeats lockdown, the IOMMU lock and everything K-1..PM-2 measure.
+      - It also lets any local process make a fake gamepad, mouse or wheel at the HID level (input injection for cheats).
+        TGOS's research names /dev/uinput as such a channel (research/R6-kernel-security.md:311, 554); uhid was root-only until now.
+      - Nothing in TGOS notices it (6f-repo-refs.txt:23-31): $ find image/files -path '*udev*' -> no output (TGOS ships no
+        udev rule); $ grep -n 'VERDICT_CHECKS =' src/tgos/policy/checks.py -> 1479, the 12 Epic checks + K-6 + PM-2, none reads
+        device permissions; $ grep -rniE 'uhid|uinput' docs src image tests/system lab/suite research DEVELOPMENT.md -> only the
+        two research lines above.
+    Suggested for the plan (not done here): in the 0.1.8 build, remove or override 71-logi-ffb-uhid.rules (for example a later
+    rule KERNEL=="uhid", MODE="0600"), with a build check, and record the decision. Its cost: the logi-ffb force-feedback proxy
+    for these wheels then needs root or a group.
+
+2.2 NEW: a user-space command-line key that the fixture does not name (round 4c method, D4BP-6)
+    $ podman run --rm --network=none --read-only ... python3 -I userspace_keys_in_image.py   (evidence/fixes/round4c/engineer, read-only)
+      old desktop 261 keys, new desktop 262 (6b-image.txt:8-11). The method reproduces the committed list: old desktop base vs
+      userspace_keys.txt differs only by "tgos.mode", which TGOS's own units add (13-15).
+      old -> new: "> virtio_mmio.device" (desktop 18, NVIDIA 53); found in "systemd: systemd" (87); the fixture
+      userspace-keys-tgos-0.1.1.tsv has "(no virtio row)" (88-92; $ grep -n virtio <fixture> -> exit status 1, 6f-repo-refs.txt:32-33).
+    $ strings usr/lib/systemd/systemd | grep -B3 -A3 virtio_mmio -> "../src/core/kmod-setup.c", "virtio_mmio.device",
+      "acpi*:LNRO0005:*", "has_virtio_mmio"; old systemd: 0 occurrences (6c-uhid.txt:76-99).
+    So PID 1 of systemd 262.2 reads virtio_mmio.device from the command line in its early module loading. The comparison said
+    the key check "should still run" (diff.txt:292) but did not run it. Plan step 8 has to give this key a decision.
+
+2.3 NEW: udev rules that run programs as root for matching HID devices
+    72-logitech-g923-rebind.rules: KERNEL=="0003:046D:C266.*|0003:046D:C267.*|0003:046D:C26E.*" -> RUN+="/bin/sh -c 'modprobe
+      hid-logitech-dd ...; echo %k > .../unbind ...; echo %k > /sys/bus/hid/drivers/logitech-dd/bind'" (6e-uhid-detail.txt)
+    70-logitech-trueforce.rules: RUN+= chmod 0666 on the wheel's sysfs knobs (wheel_*, range, gain, ...) and LED brightness.
+    hid-logitech-dd.conf explains its ordering with a kernel oops in the unbind path of the in-tree hid-logitech-hidpp
+      ("touches memory the unbind already freed, a kernel oops", 6e-uhid-detail.txt).
+    With 2.1, a uhid device that names itself 0003:046D:C266 would match this rule (both facts above). Not tried here.
+
+2.4 Checked here, not in the comparison, and UNCHANGED (good news for plan steps 7 and 8)
+    __setup/early_param and kernel_param tables ($ python3 -B -I evidence/fixes/round4b/verdict/kernel_params.py DIR):
+      437 and 555 entries old and new (6a-kernel-tables.txt:8-11); the old one equals the committed round 4b table (13);
+      only difference: "param -1 nvme.quirks" -> "param 6 nvme.quirks" (14-21). No new boot parameter name.
+    Words looked up outside those tables, EFI stub and decompressor included
+      ($ python3 -B -I evidence/fixes/round4c/engineer/early_words_in_kernel.py DIR): 42 rows old and new; old = the committed
+      fixture (24-25); old -> new: no difference (26-27).
+    Initcalls by name (initcalls_check.py): 983 old and new; only dquot_init -> init_fs_dquot_sysctls (29-31). Every name in
+      HARMLESS_INITCALLS, IMA_DEPENDENCY_INITCALLS, SECURITY_INITCALLS, SYSCTL_REGISTRARS, _IMA_INITCALLS and
+      KEXEC_SYSCTL_INITCALLS has the same module and level (33-90).
+    sysctl.d, tmpfiles.d, modules-load.d, usr/lib/modprobe.d: the same old -> new (6b-image.txt:105-136). Only setter of a measured
+      sysctl: 10-default-yama-scope.conf "kernel.yama.ptrace_scope = 0", as before (96-104). etc/modprobe.d adds
+      hid-logitech-dd.conf (softdep and "blacklist hid-logitech-new").
+    Units: no unit file, enablement link or DefaultDependencies=no service added or removed (6b-image.txt:220-233).
+    Display manager: display-manager.service -> plasmalogin.service in all four (238-241). The new preset line "enable
+      mddm.service" names a unit that does not exist ("no mddm.service unit file", 242-245): it does nothing.
+    Plymouth: plymouth-quit units unchanged; plasmalogin.service still orders after plymouth-quit (250-260). PM-2's known
+      plymouthd case should not change with "rhgb" (not booted).
+    greenboot 0.16.6: units unchanged (6b-image.txt, greenboot section); changelog 0.16.5 "Added backward compatibility for legacy
+      rollback trigger" (277-278). The release run's fallback stage covers it.
+
+2.5 The whole verdict on the new command lines (policy_probe.py via 6d-policy-probe.sh, log 6d-policy-probe.txt)
+    The real Verifier (remote mode), on the genuine vector tests/vectors/tgos-dev-protected, with GRUB's 'linux' command and
+    kernel_cmdline re-measured and the IMA seal redone (the project's tests/test_bootpath_r4.py honest() method):
+      A  unchanged line                                  -> met_on_virtual_tpm, failing [] (9, 12)
+      B  + "quiet rhgb" at the end (update)              -> met_on_virtual_tpm, failing [] (16, 19)
+      B2 + "quiet rhgb" before the TGOS words (install)  -> met_on_virtual_tpm, failing [] (23, 26)
+      C  + "quiet rhgb rd.driver.blacklist=nouveau,nova-core" (NVIDIA) -> met_on_virtual_tpm (30, 33)
+      D  - the four words of check-anticheat --unset-kargs -> not_met, failing K-3, K-4, IO-1; remediation "run ujust
+         tgos-restore-parameters" (37-44, 46)
+      E  - the same, intel_iommu=on kept (VFIO case)      -> not_met, failing K-3, K-4, IO-1 (56, 65)
+    This proves what diff.txt:384-385 left open ("should then fail closed; they were not run here").
+
+2.6 Cross-check of the comparison's function list (funcs_compare.py, funcs_diff.py; logs 6a-kernel-tables.txt:94-151, 6a2-funcs-diff.txt)
+    amd_iommu_def_domain_type "exact same", iommu_init_device "same shape", quirks_force_identity_mapping "in neither" (95-97).
+    security_locked_down, lockdown_lsm_init, kexec_load_permitted, iommu_set_def_domain_type: "exact same"; module_sig_check,
+    mod_verify_sig, verify_pkcs7_signature, parse_args, ima_calc_boot_aggregate, load_moklist_certs, the TPM log functions:
+    "same shape". My tool first flagged next_arg, lockdown_is_locked_down, ima_add_boot_aggregate, ima_parse_add_rule,
+    security_init, do_one_initcall, initcall_blacklist(ed) and unknown_bootoption; the instructions show only moved table
+    addresses, renamed debug descriptors or one moved block (6a2-funcs-diff.txt). Real changes: efi_call_rts, pkcs7_parse_message,
+    x509_get_sig_params, ima_restore_measurement_list - the same names the comparison gives.
+    Result: SAME as diff.txt section 3.
+
+
+3. CLAIMS OF THE COMPARISON THAT ITS OUTPUTS DO NOT SHOW, OR THAT NEED A CORRECTION
+-------------------------------------------------------------------------------------
+- diff.txt:384-385 "K-3, K-4, IO-1 should then fail closed; they were not run here": unproven there; shown here (2.5).
+- diff.txt:211-212, 377 "installs of 0.1.8 and updates from 0.1.7 can be expected to put quiet rhgb on the default (protected)
+  entry": still unproven; nothing was booted, here either.
+- diff.txt:291-292 user space "systemd moved by a patch release ... step 8 should still run": the key list does change (2.2).
+- diff.txt:32-33, 225-228 and README "What changed" list kernel-parameter places and etc/modprobe.d, but not the udev rules
+  that came with the same new package; they include the /dev/uhid mode (2.1, 2.3).
+- diff.txt:74 "GRUB: Fedora signer, vendor_signed fedora-secure-boot-ca-20200709": correct, but GRUB has a second signature by
+  "fedora-signer-20250530" (1.2). Same file in the old base; no effect on the lists.
+- diff.txt:159-173 AMD IOMMU "high confidence": consistent with 2.6; a backport outside these functions stays possible, as
+  the comparison says.
+- identity.txt section 8: the trust in ublue-os.pub rests on the old base only (first use). Still true; this check used the
+  same anchor.
+- Not checked by me: uupd 1.5.10's effective configuration, bazzite-updater 1.3.0, the GitHub tools/podman claim, yafti.
+
+
+4. WHAT THIS CHECK DOES NOT SHOW
+--------------------------------
+- Nothing was booted. The runtime mode of /dev/uhid, the boot line after install or update, and plymouth's behaviour with
+  "rhgb" are expected, not seen.
+- The policy probe changes only the measured line of a genuine 7.3.5 vector; it is not a boot of 7.3.6.
+- The user-space key list uses round 4c's string method; a key read in another way would not be found.
+- No exploit of uhid was tried. 2.1 and 2.3 state reachability, not a bug.

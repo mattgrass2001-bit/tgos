@@ -1,0 +1,302 @@
+# 2026-12-10T19:25:18Z, lab lab-pc, podman version 6.2.1, skopeo version 1.25.1, OpenSSL 4.0.3
+# <old-desktop> = ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+
+=== 1. user-space command-line keys (evidence/fixes/round4c/engineer/userspace_keys_in_image.py, as userspace_keys.sh runs it)
+  old-desktop: 261 keys; # systemd-262.1-1.fc45.x86_64 dracut-111-5.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 bootc-1.17.1-1.fc45.x86_64  # objdump: GNU objdump version 2.47.20260726 
+  new-desktop: 262 keys; # systemd-262.2-1.fc45.x86_64 dracut-111-5.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 bootc-1.17.1-1.fc45.x86_64  # objdump: GNU objdump version 2.47.20260726 
+  old-nvidia: 261 keys; # systemd-262.1-1.fc45.x86_64 dracut-111-5.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 bootc-1.17.1-1.fc45.x86_64  # objdump: GNU objdump version 2.47.20260726 
+  new-nvidia: 262 keys; # systemd-262.2-1.fc45.x86_64 dracut-111-5.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 bootc-1.17.1-1.fc45.x86_64  # objdump: GNU objdump version 2.47.20260726 
+  committed round 4c list (TGOS 0.1.1 image): 262 keys
+  old desktop base vs. the committed list (key names only):
+    241d240
+    < tgos.mode
+  <old-desktop> -> <new-desktop> (key names):
+    260a261
+    > virtio_mmio.device
+    (none)
+  <old-desktop> -> <new-desktop> (key and where):
+    4c4
+    < TERM	systemd: libsystemd-shared-262.1-1.fc45.so, systemd: systemd
+    ---
+    > TERM	systemd: libsystemd-shared-262.2-1.fc45.so, systemd: systemd
+    20c20
+    < fstab	systemd: libsystemd-shared-262.1-1.fc45.so
+    ---
+    > fstab	systemd: libsystemd-shared-262.2-1.fc45.so
+    25,38c25,38
+    < locale.LANG	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LANGUAGE	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_ADDRESS	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_COLLATE	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_CTYPE	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_IDENTIFICATION	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_MEASUREMENT	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_MESSAGES	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_MONETARY	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_NAME	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_NUMERIC	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_PAPER	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_TELEPHONE	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_TIME	systemd: libsystemd-shared-262.1-1.fc45.so
+    ---
+    > locale.LANG	systemd: libsystemd-shared-262.2-1.fc45.so
+    > locale.LANGUAGE	systemd: libsystemd-shared-262.2-1.fc45.so
+    > locale.LC_ADDRESS	systemd: libsystemd-shared-262.2-1.fc45.so
+    > locale.LC_COLLATE	systemd: libsystemd-shared-262.2-1.fc45.so
+    > locale.LC_CTYPE	systemd: libsystemd-shared-262.2-1.fc45.so
+    > locale.LC_IDENTIFICATION	systemd: libsystemd-shared-262.2-1.fc45.so
+  <old-nvidia> -> <new-nvidia> (key names):
+    260a261
+    > virtio_mmio.device
+    (none)
+  <old-nvidia> -> <new-nvidia> (key and where):
+    4c4
+    < TERM	systemd: libsystemd-shared-262.1-1.fc45.so, systemd: systemd
+    ---
+    > TERM	systemd: libsystemd-shared-262.2-1.fc45.so, systemd: systemd
+    20c20
+    < fstab	systemd: libsystemd-shared-262.1-1.fc45.so
+    ---
+    > fstab	systemd: libsystemd-shared-262.2-1.fc45.so
+    25,38c25,38
+    < locale.LANG	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LANGUAGE	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_ADDRESS	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_COLLATE	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_CTYPE	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_IDENTIFICATION	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_MEASUREMENT	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_MESSAGES	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_MONETARY	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_NAME	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_NUMERIC	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_PAPER	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_TELEPHONE	systemd: libsystemd-shared-262.1-1.fc45.so
+    < locale.LC_TIME	systemd: libsystemd-shared-262.1-1.fc45.so
+    ---
+    > locale.LANG	systemd: libsystemd-shared-262.2-1.fc45.so
+    > locale.LANGUAGE	systemd: libsystemd-shared-262.2-1.fc45.so
+    > locale.LC_ADDRESS	systemd: libsystemd-shared-262.2-1.fc45.so
+    > locale.LC_COLLATE	systemd: libsystemd-shared-262.2-1.fc45.so
+    > locale.LC_CTYPE	systemd: libsystemd-shared-262.2-1.fc45.so
+    > locale.LC_IDENTIFICATION	systemd: libsystemd-shared-262.2-1.fc45.so
+  keys of the new desktop base that the fixture userspace-keys-tgos-0.1.1.tsv does not name, with where they were found:
+    virtio_mmio.device	systemd: systemd
+  the fixture's own rows for virtio and its header:
+    1:# D4BP-6 (round 4c): every kernel-command-line key that the user space of TGOS 0.1.1 reads, from its programs, units and initramfs
+    2:# (evidence/fixes/round4c/engineer/userspace_keys.sh), with the decision for the protected entry (userspace_keys_review.py).
+    3:# systemd-262.1-1.fc45.x86_64 dracut-111-5.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 bootc-1.17.1-1.fc45.x86_64 
+        (no virtio row)
+  which files of the new desktop base hold the string virtio_mmio.device (usr/lib/systemd, usr/bin, usr/libexec):
+    new: usr/lib/systemd/systemd
+
+=== 2. files that set a sysctl TGOS measures, or write an IOMMU group type
+--- old-desktop
+    usr/lib/sysctl.d/10-default-yama-scope.conf:34:kernel.yama.ptrace_scope = 0
+--- new-desktop
+    usr/lib/sysctl.d/10-default-yama-scope.conf:34:kernel.yama.ptrace_scope = 0
+--- old-nvidia
+    usr/lib/sysctl.d/10-default-yama-scope.conf:34:kernel.yama.ptrace_scope = 0
+--- new-nvidia
+    usr/lib/sysctl.d/10-default-yama-scope.conf:34:kernel.yama.ptrace_scope = 0
+  usr/lib/sysctl.d <old-desktop> -> <new-desktop>: same
+  etc/sysctl.d <old-desktop> -> <new-desktop>: same
+  usr/lib/tmpfiles.d <old-desktop> -> <new-desktop>: same
+  etc/tmpfiles.d <old-desktop> -> <new-desktop>: same
+  usr/lib/udev/rules.d <old-desktop> -> <new-desktop>: DIFFERENT
+    Files <old-desktop>/usr/lib/udev/rules.d/65-integration.rules and <new-desktop>/usr/lib/udev/rules.d/65-integration.rules differ
+    Only in <new-desktop>/usr/lib/udev/rules.d: 70-logitech-trueforce.rules
+    Only in <new-desktop>/usr/lib/udev/rules.d: 71-logi-ffb-uhid.rules
+    Only in <new-desktop>/usr/lib/udev/rules.d: 72-logitech-g923-rebind.rules
+    Only in <new-desktop>/usr/lib/udev/rules.d: 73-logitech-xbox-modeswitch.rules
+  etc/udev/rules.d <old-desktop> -> <new-desktop>: same
+  usr/lib/modprobe.d <old-desktop> -> <new-desktop>: same
+  etc/modprobe.d <old-desktop> -> <new-desktop>: DIFFERENT
+    Only in <new-desktop>/etc/modprobe.d: hid-logitech-dd.conf
+  usr/lib/modules-load.d <old-desktop> -> <new-desktop>: same
+  etc/modules-load.d <old-desktop> -> <new-desktop>: same
+  usr/lib/sysctl.d <old-nvidia> -> <new-nvidia>: same
+  etc/sysctl.d <old-nvidia> -> <new-nvidia>: same
+  usr/lib/tmpfiles.d <old-nvidia> -> <new-nvidia>: same
+  etc/tmpfiles.d <old-nvidia> -> <new-nvidia>: same
+  usr/lib/udev/rules.d <old-nvidia> -> <new-nvidia>: DIFFERENT
+    Files <old-nvidia>/usr/lib/udev/rules.d/65-integration.rules and <new-nvidia>/usr/lib/udev/rules.d/65-integration.rules differ
+    Only in <new-nvidia>/usr/lib/udev/rules.d: 70-logitech-trueforce.rules
+    Only in <new-nvidia>/usr/lib/udev/rules.d: 71-logi-ffb-uhid.rules
+    Only in <new-nvidia>/usr/lib/udev/rules.d: 72-logitech-g923-rebind.rules
+    Only in <new-nvidia>/usr/lib/udev/rules.d: 73-logitech-xbox-modeswitch.rules
+  etc/udev/rules.d <old-nvidia> -> <new-nvidia>: same
+  usr/lib/modprobe.d <old-nvidia> -> <new-nvidia>: same
+  etc/modprobe.d <old-nvidia> -> <new-nvidia>: DIFFERENT
+    Only in <new-nvidia>/etc/modprobe.d: hid-logitech-dd.conf
+  usr/lib/modules-load.d <old-nvidia> -> <new-nvidia>: same
+  etc/modules-load.d <old-nvidia> -> <new-nvidia>: same
+  the new and changed udev rules (new desktop): every line that runs a program, sets permissions or starts a unit
+    --- usr/lib/udev/rules.d/65-integration.rules (systemd-udev-262.2-1.fc45.x86_64)
+      (none)
+    --- usr/lib/udev/rules.d/70-logitech-trueforce.rules (logitech-trueforce-0.43.4-1.fc45.noarch)
+      4:# membership required (systemd-logind uaccess for the hidraw device node;
+      5:# world-writable mode on the wheel_* sysfs knobs, which uaccess does not
+      45:# devices GROUP="input", and a joystick additionally gets uaccess. Neither
+      57:  GROUP="input", MODE="0660", TAG+="uaccess"
+      73:  RUN+="/bin/sh -c 'f=/sys/class/leds/%k/brightness; [ -e \"$$f\" ] && chmod 0666 \"$$f\"'"
+      85:TAG+="uaccess", MODE="0660"
+      88:# node; the RUN invocation is a no-op on interfaces that lack them).
+      97:RUN+="/bin/sh -c 'for f in /sys/class/hidraw/%k/device/wheel_* /sys/class/hidraw/%k/device/range /sys/class/hidraw/%k/device/range_restore /sys/class/hidraw/%k/device/gain /sys/class/hidraw/%k/device/autocenter /sys/class/hidraw/%k/device/combine_pedals /sys/class/hidraw/%k/device/damper_level /sys/class/hidraw/%k/device/spring_level /sys/class/hidraw/%k/device/friction_level; do [ -e \"$$f\" ] || continue; chmod 0666 \"$$f\"; done'"
+    --- usr/lib/udev/rules.d/71-logi-ffb-uhid.rules (logitech-trueforce-0.43.4-1.fc45.noarch)
+      6:KERNEL=="uhid", MODE="0666"
+      12:KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0003:046D:C2DD.*", TAG+="uaccess", MODE="0660"
+    --- usr/lib/udev/rules.d/72-logitech-g923-rebind.rules (logitech-trueforce-0.43.4-1.fc45.noarch)
+      57:RUN+="/bin/sh -c 'modprobe hid-logitech-dd 2>/dev/null; p=/sys/bus/hid/devices/%k/driver; d=; [ -L \"$$p\" ] && d=$$(basename $$(readlink -f \"$$p\")); case \"$$d\" in logitech-dd) ;; \"\") echo %k > /sys/bus/hid/drivers/logitech-dd/bind 2>/dev/null ;; *) echo %k > /sys/bus/hid/drivers/$$d/unbind 2>/dev/null; if ! echo %k > /sys/bus/hid/drivers/logitech-dd/bind 2>/dev/null; then [ -L \"$$p\" ] || echo %k > /sys/bus/hid/drivers/$$d/bind 2>/dev/null; fi ;; esac'"
+    --- usr/lib/udev/rules.d/73-logitech-xbox-modeswitch.rules (logitech-trueforce-0.43.4-1.fc45.noarch)
+      24:# NEVER call usb_modeswitch from RUN+= directly. RUN+= executes inside
+      61:ATTR{idVendor}=="046d", ATTR{idProduct}=="c26d|c275", PROGRAM=="/bin/sh -c 'command -v systemd-run >/dev/null && command -v usb_modeswitch >/dev/null && [ -x /usr/bin/logi-wheel-modeswitch ]'", RUN+="/bin/sh -c 'systemd-run --no-block --collect --description=\"Logitech wheel Xbox mode switch\" /usr/bin/logi-wheel-modeswitch >/dev/null 2>&1'"
+    --- 65-integration.rules old -> new:
+      15,21c15,24
+      < # USB devices: Internal if it's connected to a fixed port, external to a removable and if it's unknown we use the main parent device attribute.
+      < ENV{ID_BUS}!="usb", GOTO="usb_integration_end"
+      < DRIVERS=="usb", ATTRS{maxchild}=="0", ATTRS{removable}=="fixed", ENV{ID_INTEGRATION}="internal", GOTO="libinput_integration_compat"
+      < DRIVERS=="usb", ATTRS{maxchild}=="0", ATTRS{removable}=="removable", ENV{ID_INTEGRATION}="external", GOTO="libinput_integration_compat"
+      < DRIVERS=="usb", ATTRS{devpath}!="0", ATTRS{removable}=="fixed", ENV{ID_INTEGRATION}="internal", GOTO="libinput_integration_compat"
+      < DRIVERS=="usb", ATTRS{devpath}!="0", ATTRS{removable}=="removable|unknown", ENV{ID_INTEGRATION}="external", GOTO="libinput_integration_compat"
+      < LABEL="usb_integration_end"
+      ---
+      > # USB devices
+      > ENV{ID_BUS}!="usb", GOTO="libinput_integration_compat"
+      > # Do not set integration for the USB root device.
+      > SUBSYSTEM=="usb", ATTR{devpath}=="0", GOTO="libinput_integration_compat"
+      > # Assume the device is external if any parent USB device is removable.
+      > DRIVERS=="usb", ATTRS{removable}=="removable", ENV{ID_INTEGRATION}="external", GOTO="libinput_integration_compat"
+      > # If no parent device is removable, check for fixed parent devices to assume it is internal.
+      > DRIVERS=="usb", ATTRS{removable}=="fixed", ENV{ID_INTEGRATION}="internal", GOTO="libinput_integration_compat"
+      > # Fallback: if all devices in the USB chain are unknown, assume it is external.
+      > ENV{ID_INTEGRATION}="external", GOTO="libinput_integration_compat"
+  new etc/modprobe.d/hid-logitech-dd.conf:
+    | # hid-logitech-dd module load ordering, and a narrow, targeted blacklist.
+    | #
+    | # A driver binds matching devices the moment it registers, so whichever of
+    | # hid-logitech-dd and the in-tree hid-logitech / hid-logitech-hidpp
+    | # registers first owns a G923 (c266/c267/c26e). These two lines make
+    | # loading either in-tree module pull hid-logitech-dd in FIRST, so ours is
+    | # registered by the time theirs looks for devices; a missing or unbuilt
+    | # hid-logitech-dd is not an error, the in-tree module still loads.
+    | #
+    | # This matters beyond feature parity. When an in-tree driver has bound the
+    | # wheel, udev/72-logitech-g923-rebind.rules unbinds it and binds ours, and
+    | # the in-tree hid-logitech-hidpp cannot survive that unbind while any
+    | # process holds the wheel's event node open (plymouth at boot, Steam or a
+    | # game later): its force-feedback teardown runs when that process closes
+    | # the node and touches memory the unbind already freed, a kernel oops
+    | # (#90). Not letting it bind the wheel in the first place avoids that
+    | # path; the rebind rule stays as the fallback for a module that was
+    | # already loaded before this file could order anything.
+    | #
+    | # "pre" on the in-tree modules, not "post" on ours: "post" only ordered
+    | # the in-tree modules after ours when ours was the one being loaded, and
+    | # did nothing when udev asked for hid-logitech-hidpp directly.
+    | softdep hid-logitech-hidpp pre: hid-logitech-dd
+    | softdep hid-logitech pre: hid-logitech-dd
+    | 
+    | # hid-logitech-new is berarma's standalone "new-lg4ff" DKMS fork. It only
+    | # drives wheels, never mice/keyboards/receivers, so blacklisting it here
+    | # cannot break unrelated hardware the way blacklisting hid-logitech-hidpp
+    | # would (that one also serves countless non-wheel Logitech devices - see
+    | # README.md and tools/setup.sh). But new-lg4ff is not scoped to the G923:
+    | # it also drives the G29, G27, DFGT, DFP and other older Logitech wheels.
+    | # A user running it for one of those gets silently downgraded to the
+    | # in-tree hid-logitech (lg4ff) driver for that wheel by this blacklist -
+    | # hid-logitech-dd does not claim those PIDs, so nothing here replaces the
+    | # functionality lost. That is an accepted tradeoff to keep c266/c267 from
+    | # racing between the two forks; it is not "safe for everyone."
+    | blacklist hid-logitech-new
+  'install' or 'remove' directives (run a command when a module loads) in any modprobe.d, new bases:
+    usr/lib/modprobe.d/dist-alsa.conf:9:install snd-pcm /sbin/modprobe --ignore-install snd-pcm && /sbin/modprobe snd-seq
+    etc/modprobe.d/firewalld-sysctls.conf:1:install nf_conntrack /sbin/modprobe --ignore-install nf_conntrack $CMDLINE_OPTS && /sbin/sysctl --quiet --pattern 'net[.]netfilter[.]nf_conntrack.*' --system
+
+=== 3. units
+--- <old-desktop> -> <new-desktop>: unit files
+    (none)
+--- <old-desktop> -> <new-desktop>: enablement links (*.wants, *.requires)
+    (none)
+--- <old-desktop> -> <new-desktop>: services with DefaultDependencies=no (can start before sysinit.target)
+    (none)
+--- <old-desktop> -> <new-desktop>: changed content of the early services that exist in both
+--- <old-nvidia> -> <new-nvidia>: unit files
+    (none)
+--- <old-nvidia> -> <new-nvidia>: enablement links (*.wants, *.requires)
+    (none)
+--- <old-nvidia> -> <new-nvidia>: services with DefaultDependencies=no (can start before sysinit.target)
+    (none)
+--- <old-nvidia> -> <new-nvidia>: changed content of the early services that exist in both
+--- presets that name a display manager, old -> new
+    5a6
+    > usr/lib/systemd/system-preset/85-display-manager.preset:23:enable mddm.service
+--- display-manager.service in each image:
+    old-desktop  etc/systemd/system/display-manager.service -> /usr/lib/systemd/system/plasmalogin.service 
+    new-desktop  etc/systemd/system/display-manager.service -> /usr/lib/systemd/system/plasmalogin.service 
+    old-nvidia   etc/systemd/system/display-manager.service -> /usr/lib/systemd/system/plasmalogin.service 
+    new-nvidia   etc/systemd/system/display-manager.service -> /usr/lib/systemd/system/plasmalogin.service 
+--- mddm.service in the new desktop base:
+    no mddm.service unit file in usr/lib/systemd/system, etc/systemd/system or usr/lib/systemd/user
+    files named *mddm* anywhere under usr and etc: 
+    rpm: error: file /usr/lib/systemd/system/mddm.service: No such file or directory
+    rpm: redhat-systemd-presets-common-102-4.fc45.noarch
+    rpm: package sddm is not installed
+    rpm: plasma-login-manager 6.8.4-1.fc45
+--- plymouth's quit units and who orders after them (new desktop):
+    plymouth-quit.service: After=rc-local.service plymouth-start.service systemd-user-sessions.service ExecStart=-/usr/bin/plymouth quit 
+    plymouth-quit-wait.service: After=rc-local.service plymouth-start.service systemd-user-sessions.service ExecStart=-/usr/bin/plymouth --wait 
+    names plymouth-quit: usr/lib/systemd/system/console-getty.service
+    names plymouth-quit: usr/lib/systemd/system/container-getty@.service
+    names plymouth-quit: usr/lib/systemd/system/getty@.service
+    names plymouth-quit: usr/lib/systemd/system/kmscon.service
+    names plymouth-quit: usr/lib/systemd/system/kmsconvt@.service
+    names plymouth-quit: usr/lib/systemd/system/plasmalogin.service
+    names plymouth-quit: usr/lib/systemd/system/serial-getty@.service
+    names plymouth-quit: usr/lib/systemd/system/ublue-os-media-automount.service
+    plymouth-quit.service: same
+    plymouth-quit-wait.service: same
+    plymouth-start.service: same
+
+=== 4. greenboot
+--- files old -> new:
+    1c1
+    < greenboot-0.16.4-0.fc45.x86_64
+    ---
+    > greenboot-0.16.6-0.fc45.x86_64
+    8a9,11
+    > /usr/lib/.build-id
+    > /usr/lib/.build-id/c0
+    > /usr/lib/.build-id/c0/ddbdfedc210dac507b0450a5becc9ef78a3148
+    changelog: * Fri Nov 13 2026 Sayan Paul <saypaul@redhat.com> - 0.16.6
+    changelog: - Revert noarch rpm built of default healthchecks
+    changelog: 
+    changelog: * Tue Oct 27 2026 Sarita Mahajan <sarmahaj@redhat.com> - 0.16.5
+    changelog: - Added backward compatibility for legacy rollback trigger (v0.16.2)
+    changelog: - Added CI test for legacy trigger upgrade path
+    changelog: 
+    changelog: * Tue Aug 18 2026 Sayan Paul <saypaul@redhat.com> - 0.16.4
+    changelog: - Fixed false warning on first time boot
+    changelog: - Added detection of grub fallback on faulty kernel
+    changelog: - Fixed red.d script stdout/stderr not logged 
+    changelog: - Fixed CI tests
+    changelog: 
+    changelog: * Wed Jan 21 2026 Sayan Paul <saypaul@redhat.com> - 0.16.2
+    changelog: - restrict manual restart of healthcheck service
+    changelog: - fixed error while running healtcheck inside container
+    changelog: - removed bootupd dependency
+    changelog: - fixed CI tests
+    changelog: 
+    changelog: * Wed Dec 03 2025 Sayan Paul <saypaul@redhat.com> - 0.16.1
+--- greenboot units enabled (links), new desktop:
+    etc/systemd/system/greenboot-success.target.requires/greenboot-healthcheck.service
+    etc/systemd/system/multi-user.target.wants/greenboot-healthcheck.service
+    etc/systemd/system/ostree-finalize-staged.service.requires/greenboot-set-rollback-trigger.service
+    greenboot-healthcheck.service: same; ExecStart: ExecStart=/usr/libexec/greenboot/greenboot health-check 
+    greenboot-set-rollback-trigger.service: same; ExecStart: 
+--- strings in the greenboot binaries that name rollback commands (new desktop):
+    /usr/libexec/greenboot/greenboot: grub2-editenv failed to list variables: ;grub2-editenvsetUnable to set grubenvgreenboot::grubu;
+=== done 19:25:42Z

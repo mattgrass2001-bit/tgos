@@ -1,0 +1,1323 @@
+# 2026-12-10T18:54:18Z, lab lab-pc, podman version 6.2.1
+# <old-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+# bash tools/compare/compare.sh kernel
+
+=================== 3a. the kernel of each base
+--- <old-desktop>: usr/lib/modules: 7.3.5-ogc3.1.fc45.x86_64 
+  4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016  vmlinuz
+  8cddfc651c51aac073b6723945f4580f4a6f4030eccba4a2591be185feda3bd7  System.map
+  5c6b6687231074734d833139efc5385138ffb6426d9fc336019ed557a1acbfae  config
+  a456dca5d3dde511aa9da35aa630ce06cf47fb1a3a258b09a2013c21e3c831fe  symvers.gz
+  5b34c2b29338d72022ba3f2cb4c8d8a834da9aab86f0950570d20ed6a3de3a46  modules.builtin
+  00c5301961c940690813628e21d478e645144a1b073ccf66c223400abdadea0e  modules.builtin.alias.bin
+  30c50749cd5a38cb3b5e372fe13887bf8d64e269cc1c4981c20cf28f33fb6bbb  modules.builtin.bin
+  3af00a07ceaf2d948c2cf308b59efc46e50b51b796ffc49b069d61823a91f70b  modules.builtin.modinfo
+  vmlinux (decompressed here): bf5888a727a02aa7c7f67bd851390d4965b4be188d15619f919d4c54cfadefdf 81741996 bytes; ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=16e800cc84d625fcebc4a8539c0346b234
+  banner: Linux version 7.3.5-ogc3.1.fc45.x86_64 (root@5fee2758d4e3) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) # SMP PREEMPT_DYNAMIC 
+  System.map: 293612 lines; module files: 5134
+--- <new-desktop>: usr/lib/modules: 7.3.6-ogc4.1.fc45.x86_64 
+  bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562  vmlinuz
+  aad6a80274ec6aaac65e25f8ccf489750e50dfac0033fa7866b0ba3cf31229fe  System.map
+  c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4  config
+  d9a7d8490cc5d12dcf83be52c35c55dbf0dcf1970ff38ec11b26b5e46525ae0e  symvers.gz
+  5b34c2b29338d72022ba3f2cb4c8d8a834da9aab86f0950570d20ed6a3de3a46  modules.builtin
+  da73650b62f982d083f121abf1edd5b3a81bde2cd2122b769b2bd12772f02d2e  modules.builtin.alias.bin
+  30c50749cd5a38cb3b5e372fe13887bf8d64e269cc1c4981c20cf28f33fb6bbb  modules.builtin.bin
+  8f59d800b8782e9b82807864404afbabba29ff23af8b3405789012a49d9ca3ca  modules.builtin.modinfo
+  vmlinux (decompressed here): 63576c942de0b51c5b73251cfa6e3b8e797cf89a3dd1e7570567c44d71c30657 81743344 bytes; ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=44d8ae626f33239c9b734e80d52ab0dc5e
+  banner: Linux version 7.3.6-ogc4.1.fc45.x86_64 (root@dfea0beaca9d) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) # SMP PREEMPT_DYNAMIC 
+  System.map: 293771 lines; module files: 5135
+--- <old-nvidia>: usr/lib/modules: 7.3.5-ogc3.1.fc45.x86_64 
+  4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016  vmlinuz
+  8cddfc651c51aac073b6723945f4580f4a6f4030eccba4a2591be185feda3bd7  System.map
+  5c6b6687231074734d833139efc5385138ffb6426d9fc336019ed557a1acbfae  config
+  a456dca5d3dde511aa9da35aa630ce06cf47fb1a3a258b09a2013c21e3c831fe  symvers.gz
+  5b34c2b29338d72022ba3f2cb4c8d8a834da9aab86f0950570d20ed6a3de3a46  modules.builtin
+  00c5301961c940690813628e21d478e645144a1b073ccf66c223400abdadea0e  modules.builtin.alias.bin
+  30c50749cd5a38cb3b5e372fe13887bf8d64e269cc1c4981c20cf28f33fb6bbb  modules.builtin.bin
+  3af00a07ceaf2d948c2cf308b59efc46e50b51b796ffc49b069d61823a91f70b  modules.builtin.modinfo
+  vmlinux (decompressed here): bf5888a727a02aa7c7f67bd851390d4965b4be188d15619f919d4c54cfadefdf 81741996 bytes; ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=16e800cc84d625fcebc4a8539c0346b234
+  banner: Linux version 7.3.5-ogc3.1.fc45.x86_64 (root@5fee2758d4e3) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) # SMP PREEMPT_DYNAMIC 
+  System.map: 293612 lines; module files: 5139
+--- <new-nvidia>: usr/lib/modules: 7.3.6-ogc4.1.fc45.x86_64 
+  bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562  vmlinuz
+  aad6a80274ec6aaac65e25f8ccf489750e50dfac0033fa7866b0ba3cf31229fe  System.map
+  c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4  config
+  d9a7d8490cc5d12dcf83be52c35c55dbf0dcf1970ff38ec11b26b5e46525ae0e  symvers.gz
+  5b34c2b29338d72022ba3f2cb4c8d8a834da9aab86f0950570d20ed6a3de3a46  modules.builtin
+  da73650b62f982d083f121abf1edd5b3a81bde2cd2122b769b2bd12772f02d2e  modules.builtin.alias.bin
+  30c50749cd5a38cb3b5e372fe13887bf8d64e269cc1c4981c20cf28f33fb6bbb  modules.builtin.bin
+  8f59d800b8782e9b82807864404afbabba29ff23af8b3405789012a49d9ca3ca  modules.builtin.modinfo
+  vmlinux (decompressed here): 63576c942de0b51c5b73251cfa6e3b8e797cf89a3dd1e7570567c44d71c30657 81743344 bytes; ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=44d8ae626f33239c9b734e80d52ab0dc5e
+  banner: Linux version 7.3.6-ogc4.1.fc45.x86_64 (root@dfea0beaca9d) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) # SMP PREEMPT_DYNAMIC 
+  System.map: 293771 lines; module files: 5140
+
+=================== 3b. is the NVIDIA base's kernel the desktop base's kernel?
+$ cmp <old-desktop>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz <old-nvidia>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz
+(exit status 0)
+$ cmp <old-desktop>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/System.map <old-nvidia>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/System.map
+(exit status 0)
+$ cmp <old-desktop>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/config <old-nvidia>/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/config
+(exit status 0)
+$ cmp <new-desktop>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz <new-nvidia>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz
+(exit status 0)
+$ cmp <new-desktop>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/System.map <new-nvidia>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/System.map
+(exit status 0)
+$ cmp <new-desktop>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/config <new-nvidia>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/config
+(exit status 0)
+
+=================== 3c. kernel configuration, old -> new (kconfig.py; the plain diff is logs/compare/kernel-config.diff)
+--- <old-desktop> -> <new-desktop>
+$ python3 -B -I /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare/kconfig.py /srv/tgos-lab/base-compare-0.1.8/kernel/old-desktop/config /srv/tgos-lab/base-compare-0.1.8/kernel/new-desktop/config
+options: old 10372, new 10373; with another value now (absent = n): 3
+
+1. every option whose value changed (old -> new; 'absent' = not in that file)
+  CONFIG_BUILD_SALT: "7.3.5-ogc3.1.fc45.x86_64" -> "7.3.6-ogc4.1.fc45.x86_64"
+  CONFIG_DRM_AMD_DC_DCE: absent -> y
+  CONFIG_RUSTC_LLVM_VERSION: 230105 -> 230106
+
+2. the options that matter for TGOS (WATCH in kconfig.py), old | new; '<<' = changed
+  CONFIG_ACPI_CONFIGFS                                n                        | n                       
+  CONFIG_ACPI_TABLE_UPGRADE                           y                        | y                       
+  CONFIG_AMD_IOMMU                                    y                        | y                       
+  CONFIG_AMD_IOMMU_IOMMUFD                            y                        | y                       
+  CONFIG_BINFMT_MISC                                  m                        | m                       
+  CONFIG_BOOT_CONFIG                                  y                        | y                       
+  CONFIG_BOOT_CONFIG_EMBED                            n                        | n                       
+  CONFIG_BOOT_CONFIG_FORCE                            n                        | n                       
+  CONFIG_BPF_JIT                                      y                        | y                       
+  CONFIG_BPF_JIT_ALWAYS_ON                            y                        | y                       
+  CONFIG_BPF_JIT_DEFAULT_ON                           y                        | y                       
+  CONFIG_BPF_LSM                                      y                        | y                       
+  CONFIG_BPF_SYSCALL                                  y                        | y                       
+  CONFIG_BPF_UNPRIV_DEFAULT_OFF                       y                        | y                       
+  CONFIG_BUG_ON_DATA_CORRUPTION                       y                        | y                       
+  CONFIG_CMDLINE_BOOL                                 n                        | n                       
+  CONFIG_CMDLINE_KUNIT_TEST                           m                        | m                       
+  CONFIG_CMDLINE_LOG_WRAP_IDEAL_LEN                   1021                     | 1021                    
+  CONFIG_CMDLINE_PARTITION                            n                        | n                       
+  CONFIG_COMPAT_BRK                                   n                        | n                       
+  CONFIG_CPU_MITIGATIONS                              y                        | y                       
+  CONFIG_CRASH_DUMP                                   y                        | y                       
+  CONFIG_CRASH_HOTPLUG                                y                        | y                       
+  CONFIG_DEBUG_FS                                     y                        | y                       
+  CONFIG_DEBUG_FS_ALLOW_ALL                           y                        | y                       
+  CONFIG_DEBUG_FS_ALLOW_NONE                          n                        | n                       
+  CONFIG_DEFAULT_MMAP_MIN_ADDR                        65536                    | 65536                   
+  CONFIG_DEFAULT_SECURITY_APPARMOR                    n                        | n                       
+  CONFIG_DEFAULT_SECURITY_DAC                         n                        | n                       
+  CONFIG_DEFAULT_SECURITY_SELINUX                     y                        | y                       
+  CONFIG_DEFAULT_SECURITY_TOMOYO                      n                        | n                       
+  CONFIG_DEVMEM                                       y                        | y                       
+  CONFIG_DEVPORT                                      y                        | y                       
+  CONFIG_DRM_AMDGPU                                   m                        | m                       
+  CONFIG_DRM_I915                                     m                        | m                       
+  CONFIG_DRM_NOUVEAU                                  m                        | m                       
+  CONFIG_DYNAMIC_FTRACE                               y                        | y                       
+  CONFIG_EFI                                          y                        | y                       
+  CONFIG_EFIVAR_FS                                    y                        | y                       
+  CONFIG_EFI_BOOTLOADER_CONTROL                       n                        | n                       
+  CONFIG_EFI_CAPSULE_LOADER                           n                        | n                       
+  CONFIG_EFI_COCO_SECRET                              y                        | y                       
+  CONFIG_EFI_CUSTOM_SSDT_OVERLAYS                     y                        | y                       
+  CONFIG_EFI_DEV_PATH_PARSER                          y                        | y                       
+  CONFIG_EFI_DISABLE_PCI_DMA                          n                        | n                       
+  CONFIG_EFI_DISABLE_RUNTIME                          n                        | n                       
+  CONFIG_EFI_DXE_MEM_ATTRIBUTES                       y                        | y                       
+  CONFIG_EFI_EARLYCON                                 y                        | y                       
+  CONFIG_EFI_EMBEDDED_FIRMWARE                        y                        | y                       
+  CONFIG_EFI_ESRT                                     y                        | y                       
+  CONFIG_EFI_HANDOVER_PROTOCOL                        y                        | y                       
+  CONFIG_EFI_MIXED                                    y                        | y                       
+  CONFIG_EFI_PARTITION                                y                        | y                       
+  CONFIG_EFI_PGT_DUMP                                 n                        | n                       
+  CONFIG_EFI_RCI2_TABLE                               y                        | y                       
+  CONFIG_EFI_RUNTIME_MAP                              y                        | y                       
+  CONFIG_EFI_RUNTIME_WRAPPERS                         y                        | y                       
+  CONFIG_EFI_SBAT_FILE                                ""                       | ""                      
+  CONFIG_EFI_SECRET                                   m                        | m                       
+  CONFIG_EFI_SOFT_RESERVE                             y                        | y                       
+  CONFIG_EFI_STUB                                     y                        | y                       
+  CONFIG_EFI_TEST                                     m                        | m                       
+  CONFIG_EFI_VARS_PSTORE                              y                        | y                       
+  CONFIG_EFI_VARS_PSTORE_DEFAULT_DISABLE              y                        | y                       
+  CONFIG_EVM                                          y                        | y                       
+  CONFIG_EVM_ADD_XATTRS                               n                        | n                       
+  CONFIG_EVM_ATTR_FSUUID                              y                        | y                       
+  CONFIG_EVM_LOAD_X509                                n                        | n                       
+  CONFIG_FORTIFY_SOURCE                               y                        | y                       
+  CONFIG_FTRACE                                       y                        | y                       
+  CONFIG_HARDENED_USERCOPY                            y                        | y                       
+  CONFIG_HARDENED_USERCOPY_DEFAULT_ON                 y                        | y                       
+  CONFIG_HAVE_ARCH_RANDOMIZE_KSTACK_OFFSET            y                        | y                       
+  CONFIG_HIBERNATION                                  y                        | y                       
+  CONFIG_HW_RANDOM_TPM                                y                        | y                       
+  CONFIG_IA32_EMULATION                               y                        | y                       
+  CONFIG_IA32_EMULATION_DEFAULT_DISABLED              n                        | n                       
+  CONFIG_IMA                                          y                        | y                       
+  CONFIG_IMA_APPRAISE                                 y                        | y                       
+  CONFIG_IMA_APPRAISE_BOOTPARAM                       y                        | y                       
+  CONFIG_IMA_APPRAISE_BUILD_POLICY                    n                        | n                       
+  CONFIG_IMA_APPRAISE_MODSIG                          y                        | y                       
+  CONFIG_IMA_ARCH_POLICY                              y                        | y                       
+  CONFIG_IMA_BLACKLIST_KEYRING                        n                        | n                       
+  CONFIG_IMA_DEFAULT_HASH                             "sha256"                 | "sha256"                
+  CONFIG_IMA_DEFAULT_HASH_SHA1                        n                        | n                       
+  CONFIG_IMA_DEFAULT_HASH_SHA256                      y                        | y                       
+  CONFIG_IMA_DEFAULT_HASH_SHA512                      n                        | n                       
+  CONFIG_IMA_DEFAULT_TEMPLATE                         "ima-ng"                 | "ima-ng"                
+  CONFIG_IMA_DISABLE_HTABLE                           n                        | n                       
+  CONFIG_IMA_INIT_LATE_SYNC                           n                        | n                       
+  CONFIG_IMA_KEXEC                                    y                        | y                       
+  CONFIG_IMA_KEXEC_EXTRA_MEMORY_KB                    0                        | 0                       
+  CONFIG_IMA_KEYRINGS_PERMIT_SIGNED_BY_BUILTIN_OR_SECONDARY y                        | y                       
+  CONFIG_IMA_LOAD_X509                                n                        | n                       
+  CONFIG_IMA_LSM_RULES                                y                        | y                       
+  CONFIG_IMA_MEASURE_ASYMMETRIC_KEYS                  y                        | y                       
+  CONFIG_IMA_MEASURE_PCR_IDX                          10                       | 10                      
+  CONFIG_IMA_NG_TEMPLATE                              y                        | y                       
+  CONFIG_IMA_QUEUE_EARLY_BOOT_KEYS                    y                        | y                       
+  CONFIG_IMA_READ_POLICY                              y                        | y                       
+  CONFIG_IMA_SECURE_AND_OR_TRUSTED_BOOT               y                        | y                       
+  CONFIG_IMA_SIG_TEMPLATE                             n                        | n                       
+  CONFIG_IMA_STAGING                                  y                        | y                       
+  CONFIG_IMA_WRITE_POLICY                             y                        | y                       
+  CONFIG_INIT_ON_ALLOC_DEFAULT_ON                     y                        | y                       
+  CONFIG_INIT_ON_FREE_DEFAULT_ON                      n                        | n                       
+  CONFIG_INTEGRITY                                    y                        | y                       
+  CONFIG_INTEGRITY_ASYMMETRIC_KEYS                    y                        | y                       
+  CONFIG_INTEGRITY_AUDIT                              y                        | y                       
+  CONFIG_INTEGRITY_CA_MACHINE_KEYRING                 n                        | n                       
+  CONFIG_INTEGRITY_MACHINE_KEYRING                    y                        | y                       
+  CONFIG_INTEGRITY_PLATFORM_KEYRING                   y                        | y                       
+  CONFIG_INTEGRITY_SIGNATURE                          y                        | y                       
+  CONFIG_INTEGRITY_TRUSTED_KEYRING                    y                        | y                       
+  CONFIG_INTEL_IOMMU                                  y                        | y                       
+  CONFIG_INTEL_IOMMU_DEFAULT_ON                       n                        | n                       
+  CONFIG_INTEL_IOMMU_FLOPPY_WA                        y                        | y                       
+  CONFIG_INTEL_IOMMU_PERF_EVENTS                      y                        | y                       
+  CONFIG_INTEL_IOMMU_SCALABLE_MODE_DEFAULT_ON         y                        | y                       
+  CONFIG_INTEL_IOMMU_SVM                              y                        | y                       
+  CONFIG_IOMMUFD                                      m                        | m                       
+  CONFIG_IOMMU_DEFAULT_DMA_LAZY                       y                        | y                       
+  CONFIG_IOMMU_DEFAULT_DMA_STRICT                     n                        | n                       
+  CONFIG_IOMMU_DEFAULT_PASSTHROUGH                    n                        | n                       
+  CONFIG_IOMMU_DMA                                    y                        | y                       
+  CONFIG_IOMMU_SUPPORT                                y                        | y                       
+  CONFIG_IO_STRICT_DEVMEM                             y                        | y                       
+  CONFIG_IPE_BOOT_POLICY                              ""                       | ""                      
+  CONFIG_IPE_POLICY_SIG_PLATFORM_KEYRING              y                        | y                       
+  CONFIG_IPE_POLICY_SIG_SECONDARY_KEYRING             y                        | y                       
+  CONFIG_IPE_PROP_DM_VERITY                           y                        | y                       
+  CONFIG_IPE_PROP_DM_VERITY_SIGNATURE                 y                        | y                       
+  CONFIG_IPE_PROP_FS_VERITY                           y                        | y                       
+  CONFIG_IRQ_REMAP                                    y                        | y                       
+  CONFIG_KALLSYMS                                     y                        | y                       
+  CONFIG_KALLSYMS_ALL                                 y                        | y                       
+  CONFIG_KALLSYMS_SELFTEST                            n                        | n                       
+  CONFIG_KEXEC                                        y                        | y                       
+  CONFIG_KEXEC_BZIMAGE_VERIFY_SIG                     y                        | y                       
+  CONFIG_KEXEC_CORE                                   y                        | y                       
+  CONFIG_KEXEC_FILE                                   y                        | y                       
+  CONFIG_KEXEC_HANDOVER                               y                        | y                       
+  CONFIG_KEXEC_HANDOVER_DEBUG                         n                        | n                       
+  CONFIG_KEXEC_HANDOVER_DEBUGFS                       y                        | y                       
+  CONFIG_KEXEC_HANDOVER_ENABLE_DEFAULT                n                        | n                       
+  CONFIG_KEXEC_JUMP                                   y                        | y                       
+  CONFIG_KEXEC_SIG                                    y                        | y                       
+  CONFIG_KEXEC_SIG_FORCE                              n                        | n                       
+  CONFIG_KFENCE                                       y                        | y                       
+  CONFIG_KGDB                                         y                        | y                       
+  CONFIG_KGDB_HONOUR_BLOCKLIST                        y                        | y                       
+  CONFIG_KGDB_KDB                                     n                        | n                       
+  CONFIG_KGDB_LOW_LEVEL_TRAP                          y                        | y                       
+  CONFIG_KGDB_SERIAL_CONSOLE                          y                        | y                       
+  CONFIG_KGDB_TESTS                                   y                        | y                       
+  CONFIG_KGDB_TESTS_ON_BOOT                           n                        | n                       
+  CONFIG_KPROBES                                      y                        | y                       
+  CONFIG_KVM                                          m                        | m                       
+  CONFIG_KVM_AMD                                      m                        | m                       
+  CONFIG_KVM_AMD_SEV                                  y                        | y                       
+  CONFIG_KVM_ASYNC_PF                                 y                        | y                       
+  CONFIG_KVM_COMMON                                   y                        | y                       
+  CONFIG_KVM_COMPAT                                   y                        | y                       
+  CONFIG_KVM_ELIDE_TLB_FLUSH_IF_YOUNG                 y                        | y                       
+  CONFIG_KVM_EXTERNAL_WRITE_TRACKING                  y                        | y                       
+  CONFIG_KVM_GENERIC_DIRTYLOG_READ_PROTECT            y                        | y                       
+  CONFIG_KVM_GENERIC_HARDWARE_ENABLING                y                        | y                       
+  CONFIG_KVM_GENERIC_MEMORY_ATTRIBUTES                y                        | y                       
+  CONFIG_KVM_GENERIC_PRE_FAULT_MEMORY                 y                        | y                       
+  CONFIG_KVM_GUEST                                    y                        | y                       
+  CONFIG_KVM_GUEST_MEMFD                              y                        | y                       
+  CONFIG_KVM_HYPERV                                   y                        | y                       
+  CONFIG_KVM_INTEL                                    m                        | m                       
+  CONFIG_KVM_INTEL_PROVE_VE                           n                        | n                       
+  CONFIG_KVM_INTEL_TDX                                y                        | y                       
+  CONFIG_KVM_IOAPIC                                   y                        | y                       
+  CONFIG_KVM_MAX_NR_VCPUS                             4096                     | 4096                    
+  CONFIG_KVM_MMIO                                     y                        | y                       
+  CONFIG_KVM_MMU_LOCKLESS_AGING                       y                        | y                       
+  CONFIG_KVM_PROVE_MMU                                n                        | n                       
+  CONFIG_KVM_SMM                                      y                        | y                       
+  CONFIG_KVM_SW_PROTECTED_VM                          y                        | y                       
+  CONFIG_KVM_VFIO                                     y                        | y                       
+  CONFIG_KVM_WERROR                                   n                        | n                       
+  CONFIG_KVM_X86                                      m                        | m                       
+  CONFIG_KVM_XEN                                      y                        | y                       
+  CONFIG_LDISC_AUTOLOAD                               y                        | y                       
+  CONFIG_LEGACY_TIOCSTI                               n                        | n                       
+  CONFIG_LEGACY_VSYSCALL_NONE                         n                        | n                       
+  CONFIG_LEGACY_VSYSCALL_XONLY                        y                        | y                       
+  CONFIG_LIST_HARDENED                                y                        | y                       
+  CONFIG_LIVEPATCH                                    y                        | y                       
+  CONFIG_LOAD_UEFI_KEYS                               y                        | y                       
+  CONFIG_LOCALVERSION                                 ""                       | ""                      
+  CONFIG_LOCALVERSION_AUTO                            n                        | n                       
+  CONFIG_LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY       n                        | n                       
+  CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY             n                        | n                       
+  CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE                  y                        | y                       
+  CONFIG_LSM                                          "yama,integrity,selinux,bpf,landlock,ipe" | "yama,integrity,selinux,bpf,landlock,ipe"
+  CONFIG_MICROCODE                                    y                        | y                       
+  CONFIG_MICROCODE_DBG                                n                        | n                       
+  CONFIG_MICROCODE_LATE_LOADING                       n                        | n                       
+  CONFIG_MITIGATION_CALL_DEPTH_TRACKING               y                        | y                       
+  CONFIG_MITIGATION_GDS                               y                        | y                       
+  CONFIG_MITIGATION_IBPB_ENTRY                        y                        | y                       
+  CONFIG_MITIGATION_IBRS_ENTRY                        y                        | y                       
+  CONFIG_MITIGATION_ITS                               y                        | y                       
+  CONFIG_MITIGATION_L1TF                              y                        | y                       
+  CONFIG_MITIGATION_MDS                               y                        | y                       
+  CONFIG_MITIGATION_MMIO_STALE_DATA                   y                        | y                       
+  CONFIG_MITIGATION_PAGE_TABLE_ISOLATION              y                        | y                       
+  CONFIG_MITIGATION_RETBLEED                          y                        | y                       
+  CONFIG_MITIGATION_RETHUNK                           y                        | y                       
+  CONFIG_MITIGATION_RETPOLINE                         y                        | y                       
+  CONFIG_MITIGATION_RFDS                              y                        | y                       
+  CONFIG_MITIGATION_SLS                               y                        | y                       
+  CONFIG_MITIGATION_SPECTRE_BHI                       y                        | y                       
+  CONFIG_MITIGATION_SPECTRE_V1                        y                        | y                       
+  CONFIG_MITIGATION_SPECTRE_V2                        y                        | y                       
+  CONFIG_MITIGATION_SRBDS                             y                        | y                       
+  CONFIG_MITIGATION_SRSO                              y                        | y                       
+  CONFIG_MITIGATION_SSB                               y                        | y                       
+  CONFIG_MITIGATION_TAA                               y                        | y                       
+  CONFIG_MITIGATION_TSA                               y                        | y                       
+  CONFIG_MITIGATION_UNRET_ENTRY                       y                        | y                       
+  CONFIG_MITIGATION_VMSCAPE                           y                        | y                       
+  CONFIG_MODIFY_LDT_SYSCALL                           y                        | y                       
+  CONFIG_MODULES                                      y                        | y                       
+  CONFIG_MODULE_FORCE_LOAD                            n                        | n                       
+  CONFIG_MODULE_FORCE_UNLOAD                          n                        | n                       
+  CONFIG_MODULE_SIG                                   y                        | y                       
+  CONFIG_MODULE_SIG_ALL                               y                        | y                       
+  CONFIG_MODULE_SIG_FORCE                             n                        | n                       
+  CONFIG_MODULE_SIG_FORMAT                            y                        | y                       
+  CONFIG_MODULE_SIG_HASH                              "sha512"                 | "sha512"                
+  CONFIG_MODULE_SIG_KEY                               "certs/signing_key.pem"  | "certs/signing_key.pem" 
+  CONFIG_MODULE_SIG_KEY_TYPE_ECDSA                    n                        | n                       
+  CONFIG_MODULE_SIG_KEY_TYPE_MLDSA_44                 n                        | n                       
+  CONFIG_MODULE_SIG_KEY_TYPE_MLDSA_65                 n                        | n                       
+  CONFIG_MODULE_SIG_KEY_TYPE_MLDSA_87                 y                        | y                       
+  CONFIG_MODULE_SIG_KEY_TYPE_RSA                      n                        | n                       
+  CONFIG_MODULE_SIG_SHA256                            n                        | n                       
+  CONFIG_MODULE_SIG_SHA384                            n                        | n                       
+  CONFIG_MODULE_SIG_SHA3_256                          n                        | n                       
+  CONFIG_MODULE_SIG_SHA3_384                          n                        | n                       
+  CONFIG_MODULE_SIG_SHA3_512                          n                        | n                       
+  CONFIG_MODULE_SIG_SHA512                            y                        | y                       
+  CONFIG_MODULE_UNLOAD                                y                        | y                       
+  CONFIG_NOUVEAU_DEBUG                                5                        | 5                       
+  CONFIG_NOUVEAU_DEBUG_DEFAULT                        3                        | 3                       
+  CONFIG_NOUVEAU_DEBUG_MMU                            n                        | n                       
+  CONFIG_NOUVEAU_DEBUG_PUSH                           n                        | n                       
+  CONFIG_PANIC_ON_OOPS                                n                        | n                       
+  CONFIG_PCIEPORTBUS                                  y                        | y                       
+  CONFIG_PCI_IOV                                      y                        | y                       
+  CONFIG_PERF_EVENTS                                  y                        | y                       
+  CONFIG_PROC_KCORE                                   y                        | y                       
+  CONFIG_PROC_VMCORE                                  y                        | y                       
+  CONFIG_RANDOMIZE_BASE                               y                        | y                       
+  CONFIG_RANDOMIZE_KSTACK_OFFSET                      y                        | y                       
+  CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT              y                        | y                       
+  CONFIG_RANDOMIZE_MEMORY                             y                        | y                       
+  CONFIG_RANDOMIZE_MEMORY_PHYSICAL_PADDING            0xa                      | 0xa                     
+  CONFIG_RELOCATABLE                                  y                        | y                       
+  CONFIG_SECCOMP                                      y                        | y                       
+  CONFIG_SECCOMP_CACHE_DEBUG                          n                        | n                       
+  CONFIG_SECCOMP_FILTER                               y                        | y                       
+  CONFIG_SECONDARY_TRUSTED_KEYRING                    y                        | y                       
+  CONFIG_SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN  n                        | n                       
+  CONFIG_SECURITY                                     y                        | y                       
+  CONFIG_SECURITYFS                                   y                        | y                       
+  CONFIG_SECURITY_APPARMOR                            y                        | y                       
+  CONFIG_SECURITY_APPARMOR_COMPRESSED_POLICY          y                        | y                       
+  CONFIG_SECURITY_APPARMOR_DEBUG                      n                        | n                       
+  CONFIG_SECURITY_APPARMOR_EXPORT_BINARY              y                        | y                       
+  CONFIG_SECURITY_APPARMOR_HASH                       y                        | y                       
+  CONFIG_SECURITY_APPARMOR_HASH_DEFAULT               y                        | y                       
+  CONFIG_SECURITY_APPARMOR_INTROSPECT_POLICY          y                        | y                       
+  CONFIG_SECURITY_APPARMOR_KUNIT_TEST                 m                        | m                       
+  CONFIG_SECURITY_APPARMOR_PARANOID_LOAD              y                        | y                       
+  CONFIG_SECURITY_DMESG_RESTRICT                      y                        | y                       
+  CONFIG_SECURITY_INFINIBAND                          y                        | y                       
+  CONFIG_SECURITY_IPE                                 y                        | y                       
+  CONFIG_SECURITY_LANDLOCK                            y                        | y                       
+  CONFIG_SECURITY_LANDLOCK_LOG                        y                        | y                       
+  CONFIG_SECURITY_LOADPIN                             n                        | n                       
+  CONFIG_SECURITY_LOCKDOWN_LSM                        y                        | y                       
+  CONFIG_SECURITY_LOCKDOWN_LSM_EARLY                  y                        | y                       
+  CONFIG_SECURITY_NETWORK                             y                        | y                       
+  CONFIG_SECURITY_NETWORK_XFRM                        y                        | y                       
+  CONFIG_SECURITY_PATH                                y                        | y                       
+  CONFIG_SECURITY_SAFESETID                           n                        | n                       
+  CONFIG_SECURITY_SELINUX                             y                        | y                       
+  CONFIG_SECURITY_SELINUX_AVC_HASH_BITS               9                        | 9                       
+  CONFIG_SECURITY_SELINUX_AVC_STATS                   y                        | y                       
+  CONFIG_SECURITY_SELINUX_BOOTPARAM                   y                        | y                       
+  CONFIG_SECURITY_SELINUX_DEBUG                       n                        | n                       
+  CONFIG_SECURITY_SELINUX_DEVELOP                     y                        | y                       
+  CONFIG_SECURITY_SELINUX_SID2STR_CACHE_SIZE          256                      | 256                     
+  CONFIG_SECURITY_SELINUX_SIDTAB_HASH_BITS            9                        | 9                       
+  CONFIG_SECURITY_SMACK                               n                        | n                       
+  CONFIG_SECURITY_TOMOYO                              y                        | y                       
+  CONFIG_SECURITY_TOMOYO_ACTIVATION_TRIGGER           "/usr/lib/systemd/systemd" | "/usr/lib/systemd/systemd"
+  CONFIG_SECURITY_TOMOYO_INSECURE_BUILTIN_SETTING     n                        | n                       
+  CONFIG_SECURITY_TOMOYO_MAX_ACCEPT_ENTRY             2048                     | 2048                    
+  CONFIG_SECURITY_TOMOYO_MAX_AUDIT_LOG                1024                     | 1024                    
+  CONFIG_SECURITY_TOMOYO_OMIT_USERSPACE_LOADER        n                        | n                       
+  CONFIG_SECURITY_TOMOYO_POLICY_LOADER                "/sbin/tomoyo-init"      | "/sbin/tomoyo-init"     
+  CONFIG_SECURITY_YAMA                                y                        | y                       
+  CONFIG_SHUFFLE_PAGE_ALLOCATOR                       y                        | y                       
+  CONFIG_SLAB_FREELIST_HARDENED                       y                        | y                       
+  CONFIG_SLAB_FREELIST_RANDOM                         y                        | y                       
+  CONFIG_STACKPROTECTOR                               y                        | y                       
+  CONFIG_STACKPROTECTOR_STRONG                        y                        | y                       
+  CONFIG_STRICT_DEVMEM                                y                        | y                       
+  CONFIG_STRICT_KERNEL_RWX                            y                        | y                       
+  CONFIG_STRICT_MODULE_RWX                            y                        | y                       
+  CONFIG_STRICT_SIGALTSTACK_SIZE                      n                        | n                       
+  CONFIG_SYSTEM_BLACKLIST_AUTH_UPDATE                 y                        | y                       
+  CONFIG_SYSTEM_BLACKLIST_HASH_LIST                   ""                       | ""                      
+  CONFIG_SYSTEM_BLACKLIST_KEYRING                     y                        | y                       
+  CONFIG_SYSTEM_EXTRA_CERTIFICATE                     y                        | y                       
+  CONFIG_SYSTEM_EXTRA_CERTIFICATE_SIZE                4096                     | 4096                    
+  CONFIG_SYSTEM_REVOCATION_LIST                       n                        | n                       
+  CONFIG_SYSTEM_TRUSTED_KEYRING                       y                        | y                       
+  CONFIG_SYSTEM_TRUSTED_KEYS                          ""                       | ""                      
+  CONFIG_TCG_ATMEL                                    m                        | m                       
+  CONFIG_TCG_CRB                                      y                        | y                       
+  CONFIG_TCG_INFINEON                                 m                        | m                       
+  CONFIG_TCG_NSC                                      m                        | m                       
+  CONFIG_TCG_SVSM                                     m                        | m                       
+  CONFIG_TCG_TIS                                      y                        | y                       
+  CONFIG_TCG_TIS_CORE                                 y                        | y                       
+  CONFIG_TCG_TIS_I2C                                  m                        | m                       
+  CONFIG_TCG_TIS_I2C_ATMEL                            m                        | m                       
+  CONFIG_TCG_TIS_I2C_CR50                             m                        | m                       
+  CONFIG_TCG_TIS_I2C_INFINEON                         m                        | m                       
+  CONFIG_TCG_TIS_I2C_NUVOTON                          m                        | m                       
+  CONFIG_TCG_TIS_SPI                                  m                        | m                       
+  CONFIG_TCG_TIS_SPI_CR50                             y                        | y                       
+  CONFIG_TCG_TIS_ST33ZP24_I2C                         n                        | n                       
+  CONFIG_TCG_TIS_ST33ZP24_SPI                         n                        | n                       
+  CONFIG_TCG_TPM                                      y                        | y                       
+  CONFIG_TCG_TPM2_HMAC                                y                        | y                       
+  CONFIG_TCG_VTPM_PROXY                               m                        | m                       
+  CONFIG_TCG_XEN                                      n                        | n                       
+  CONFIG_TRUSTED_KEYS                                 y                        | y                       
+  CONFIG_TRUSTED_KEYS_DEBUG                           n                        | n                       
+  CONFIG_TRUSTED_KEYS_TPM                             y                        | y                       
+  CONFIG_UBSAN_BOUNDS                                 y                        | y                       
+  CONFIG_USB4                                         m                        | m                       
+  CONFIG_USERFAULTFD                                  y                        | y                       
+  CONFIG_VFIO                                         m                        | m                       
+  CONFIG_VFIO_CONTAINER                               y                        | y                       
+  CONFIG_VFIO_DEBUGFS                                 n                        | n                       
+  CONFIG_VFIO_DEVICE_CDEV                             y                        | y                       
+  CONFIG_VFIO_GROUP                                   y                        | y                       
+  CONFIG_VFIO_IOMMU_TYPE1                             m                        | m                       
+  CONFIG_VFIO_MDEV                                    m                        | m                       
+  CONFIG_VFIO_NOIOMMU                                 y                        | y                       
+  CONFIG_VFIO_PCI                                     m                        | m                       
+  CONFIG_VFIO_PCI_CORE                                m                        | m                       
+  CONFIG_VFIO_PCI_DMABUF                              y                        | y                       
+  CONFIG_VFIO_PCI_IGD                                 y                        | y                       
+  CONFIG_VFIO_PCI_INTX                                y                        | y                       
+  CONFIG_VFIO_PCI_VGA                                 y                        | y                       
+  CONFIG_VFIO_VIRQFD                                  y                        | y                       
+  CONFIG_VMAP_STACK                                   y                        | y                       
+  CONFIG_X86_CPUID                                    y                        | y                       
+  CONFIG_X86_KERNEL_IBT                               y                        | y                       
+  CONFIG_X86_MSR                                      y                        | y                       
+  CONFIG_X86_X32_ABI                                  n                        | n                       
+--- <old-nvidia> -> <new-nvidia>
+$ python3 -B -I /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare/kconfig.py /srv/tgos-lab/base-compare-0.1.8/kernel/old-nvidia/config /srv/tgos-lab/base-compare-0.1.8/kernel/new-nvidia/config
+options: old 10372, new 10373; with another value now (absent = n): 3
+
+1. every option whose value changed (old -> new; 'absent' = not in that file)
+  CONFIG_BUILD_SALT: "7.3.5-ogc3.1.fc45.x86_64" -> "7.3.6-ogc4.1.fc45.x86_64"
+  CONFIG_DRM_AMD_DC_DCE: absent -> y
+  CONFIG_RUSTC_LLVM_VERSION: 230105 -> 230106
+
+2. the options that matter for TGOS (WATCH in kconfig.py), old | new; '<<' = changed
+  CONFIG_ACPI_CONFIGFS                                n                        | n                       
+  CONFIG_ACPI_TABLE_UPGRADE                           y                        | y                       
+  CONFIG_AMD_IOMMU                                    y                        | y                       
+  CONFIG_AMD_IOMMU_IOMMUFD                            y                        | y                       
+  CONFIG_BINFMT_MISC                                  m                        | m                       
+  CONFIG_BOOT_CONFIG                                  y                        | y                       
+  CONFIG_BOOT_CONFIG_EMBED                            n                        | n                       
+  CONFIG_BOOT_CONFIG_FORCE                            n                        | n                       
+  CONFIG_BPF_JIT                                      y                        | y                       
+  CONFIG_BPF_JIT_ALWAYS_ON                            y                        | y                       
+  CONFIG_BPF_JIT_DEFAULT_ON                           y                        | y                       
+  CONFIG_BPF_LSM                                      y                        | y                       
+  CONFIG_BPF_SYSCALL                                  y                        | y                       
+  CONFIG_BPF_UNPRIV_DEFAULT_OFF                       y                        | y                       
+  CONFIG_BUG_ON_DATA_CORRUPTION                       y                        | y                       
+  CONFIG_CMDLINE_BOOL                                 n                        | n                       
+  CONFIG_CMDLINE_KUNIT_TEST                           m                        | m                       
+  CONFIG_CMDLINE_LOG_WRAP_IDEAL_LEN                   1021                     | 1021                    
+  CONFIG_CMDLINE_PARTITION                            n                        | n                       
+  CONFIG_COMPAT_BRK                                   n                        | n                       
+  CONFIG_CPU_MITIGATIONS                              y                        | y                       
+  CONFIG_CRASH_DUMP                                   y                        | y                       
+  CONFIG_CRASH_HOTPLUG                                y                        | y                       
+  CONFIG_DEBUG_FS                                     y                        | y                       
+  CONFIG_DEBUG_FS_ALLOW_ALL                           y                        | y                       
+  CONFIG_DEBUG_FS_ALLOW_NONE                          n                        | n                       
+  CONFIG_DEFAULT_MMAP_MIN_ADDR                        65536                    | 65536                   
+  CONFIG_DEFAULT_SECURITY_APPARMOR                    n                        | n                       
+  CONFIG_DEFAULT_SECURITY_DAC                         n                        | n                       
+  CONFIG_DEFAULT_SECURITY_SELINUX                     y                        | y                       
+  CONFIG_DEFAULT_SECURITY_TOMOYO                      n                        | n                       
+  CONFIG_DEVMEM                                       y                        | y                       
+  CONFIG_DEVPORT                                      y                        | y                       
+  CONFIG_DRM_AMDGPU                                   m                        | m                       
+  CONFIG_DRM_I915                                     m                        | m                       
+  CONFIG_DRM_NOUVEAU                                  m                        | m                       
+  CONFIG_DYNAMIC_FTRACE                               y                        | y                       
+  CONFIG_EFI                                          y                        | y                       
+  CONFIG_EFIVAR_FS                                    y                        | y                       
+  CONFIG_EFI_BOOTLOADER_CONTROL                       n                        | n                       
+  CONFIG_EFI_CAPSULE_LOADER                           n                        | n                       
+  CONFIG_EFI_COCO_SECRET                              y                        | y                       
+  CONFIG_EFI_CUSTOM_SSDT_OVERLAYS                     y                        | y                       
+  CONFIG_EFI_DEV_PATH_PARSER                          y                        | y                       
+  CONFIG_EFI_DISABLE_PCI_DMA                          n                        | n                       
+  CONFIG_EFI_DISABLE_RUNTIME                          n                        | n                       
+  CONFIG_EFI_DXE_MEM_ATTRIBUTES                       y                        | y                       
+  CONFIG_EFI_EARLYCON                                 y                        | y                       
+  CONFIG_EFI_EMBEDDED_FIRMWARE                        y                        | y                       
+  CONFIG_EFI_ESRT                                     y                        | y                       
+  CONFIG_EFI_HANDOVER_PROTOCOL                        y                        | y                       
+  CONFIG_EFI_MIXED                                    y                        | y                       
+  CONFIG_EFI_PARTITION                                y                        | y                       
+  CONFIG_EFI_PGT_DUMP                                 n                        | n                       
+  CONFIG_EFI_RCI2_TABLE                               y                        | y                       
+  CONFIG_EFI_RUNTIME_MAP                              y                        | y                       
+  CONFIG_EFI_RUNTIME_WRAPPERS                         y                        | y                       
+  CONFIG_EFI_SBAT_FILE                                ""                       | ""                      
+  CONFIG_EFI_SECRET                                   m                        | m                       
+  CONFIG_EFI_SOFT_RESERVE                             y                        | y                       
+  CONFIG_EFI_STUB                                     y                        | y                       
+  CONFIG_EFI_TEST                                     m                        | m                       
+  CONFIG_EFI_VARS_PSTORE                              y                        | y                       
+  CONFIG_EFI_VARS_PSTORE_DEFAULT_DISABLE              y                        | y                       
+  CONFIG_EVM                                          y                        | y                       
+  CONFIG_EVM_ADD_XATTRS                               n                        | n                       
+  CONFIG_EVM_ATTR_FSUUID                              y                        | y                       
+  CONFIG_EVM_LOAD_X509                                n                        | n                       
+  CONFIG_FORTIFY_SOURCE                               y                        | y                       
+  CONFIG_FTRACE                                       y                        | y                       
+  CONFIG_HARDENED_USERCOPY                            y                        | y                       
+  CONFIG_HARDENED_USERCOPY_DEFAULT_ON                 y                        | y                       
+  CONFIG_HAVE_ARCH_RANDOMIZE_KSTACK_OFFSET            y                        | y                       
+  CONFIG_HIBERNATION                                  y                        | y                       
+  CONFIG_HW_RANDOM_TPM                                y                        | y                       
+  CONFIG_IA32_EMULATION                               y                        | y                       
+  CONFIG_IA32_EMULATION_DEFAULT_DISABLED              n                        | n                       
+  CONFIG_IMA                                          y                        | y                       
+  CONFIG_IMA_APPRAISE                                 y                        | y                       
+  CONFIG_IMA_APPRAISE_BOOTPARAM                       y                        | y                       
+  CONFIG_IMA_APPRAISE_BUILD_POLICY                    n                        | n                       
+  CONFIG_IMA_APPRAISE_MODSIG                          y                        | y                       
+  CONFIG_IMA_ARCH_POLICY                              y                        | y                       
+  CONFIG_IMA_BLACKLIST_KEYRING                        n                        | n                       
+  CONFIG_IMA_DEFAULT_HASH                             "sha256"                 | "sha256"                
+  CONFIG_IMA_DEFAULT_HASH_SHA1                        n                        | n                       
+  CONFIG_IMA_DEFAULT_HASH_SHA256                      y                        | y                       
+  CONFIG_IMA_DEFAULT_HASH_SHA512                      n                        | n                       
+  CONFIG_IMA_DEFAULT_TEMPLATE                         "ima-ng"                 | "ima-ng"                
+  CONFIG_IMA_DISABLE_HTABLE                           n                        | n                       
+  CONFIG_IMA_INIT_LATE_SYNC                           n                        | n                       
+  CONFIG_IMA_KEXEC                                    y                        | y                       
+  CONFIG_IMA_KEXEC_EXTRA_MEMORY_KB                    0                        | 0                       
+  CONFIG_IMA_KEYRINGS_PERMIT_SIGNED_BY_BUILTIN_OR_SECONDARY y                        | y                       
+  CONFIG_IMA_LOAD_X509                                n                        | n                       
+  CONFIG_IMA_LSM_RULES                                y                        | y                       
+  CONFIG_IMA_MEASURE_ASYMMETRIC_KEYS                  y                        | y                       
+  CONFIG_IMA_MEASURE_PCR_IDX                          10                       | 10                      
+  CONFIG_IMA_NG_TEMPLATE                              y                        | y                       
+  CONFIG_IMA_QUEUE_EARLY_BOOT_KEYS                    y                        | y                       
+  CONFIG_IMA_READ_POLICY                              y                        | y                       
+  CONFIG_IMA_SECURE_AND_OR_TRUSTED_BOOT               y                        | y                       
+  CONFIG_IMA_SIG_TEMPLATE                             n                        | n                       
+  CONFIG_IMA_STAGING                                  y                        | y                       
+  CONFIG_IMA_WRITE_POLICY                             y                        | y                       
+  CONFIG_INIT_ON_ALLOC_DEFAULT_ON                     y                        | y                       
+  CONFIG_INIT_ON_FREE_DEFAULT_ON                      n                        | n                       
+  CONFIG_INTEGRITY                                    y                        | y                       
+  CONFIG_INTEGRITY_ASYMMETRIC_KEYS                    y                        | y                       
+  CONFIG_INTEGRITY_AUDIT                              y                        | y                       
+  CONFIG_INTEGRITY_CA_MACHINE_KEYRING                 n                        | n                       
+  CONFIG_INTEGRITY_MACHINE_KEYRING                    y                        | y                       
+  CONFIG_INTEGRITY_PLATFORM_KEYRING                   y                        | y                       
+  CONFIG_INTEGRITY_SIGNATURE                          y                        | y                       
+  CONFIG_INTEGRITY_TRUSTED_KEYRING                    y                        | y                       
+  CONFIG_INTEL_IOMMU                                  y                        | y                       
+  CONFIG_INTEL_IOMMU_DEFAULT_ON                       n                        | n                       
+  CONFIG_INTEL_IOMMU_FLOPPY_WA                        y                        | y                       
+  CONFIG_INTEL_IOMMU_PERF_EVENTS                      y                        | y                       
+  CONFIG_INTEL_IOMMU_SCALABLE_MODE_DEFAULT_ON         y                        | y                       
+  CONFIG_INTEL_IOMMU_SVM                              y                        | y                       
+  CONFIG_IOMMUFD                                      m                        | m                       
+  CONFIG_IOMMU_DEFAULT_DMA_LAZY                       y                        | y                       
+  CONFIG_IOMMU_DEFAULT_DMA_STRICT                     n                        | n                       
+  CONFIG_IOMMU_DEFAULT_PASSTHROUGH                    n                        | n                       
+  CONFIG_IOMMU_DMA                                    y                        | y                       
+  CONFIG_IOMMU_SUPPORT                                y                        | y                       
+  CONFIG_IO_STRICT_DEVMEM                             y                        | y                       
+  CONFIG_IPE_BOOT_POLICY                              ""                       | ""                      
+  CONFIG_IPE_POLICY_SIG_PLATFORM_KEYRING              y                        | y                       
+  CONFIG_IPE_POLICY_SIG_SECONDARY_KEYRING             y                        | y                       
+  CONFIG_IPE_PROP_DM_VERITY                           y                        | y                       
+  CONFIG_IPE_PROP_DM_VERITY_SIGNATURE                 y                        | y                       
+  CONFIG_IPE_PROP_FS_VERITY                           y                        | y                       
+  CONFIG_IRQ_REMAP                                    y                        | y                       
+  CONFIG_KALLSYMS                                     y                        | y                       
+  CONFIG_KALLSYMS_ALL                                 y                        | y                       
+  CONFIG_KALLSYMS_SELFTEST                            n                        | n                       
+  CONFIG_KEXEC                                        y                        | y                       
+  CONFIG_KEXEC_BZIMAGE_VERIFY_SIG                     y                        | y                       
+  CONFIG_KEXEC_CORE                                   y                        | y                       
+  CONFIG_KEXEC_FILE                                   y                        | y                       
+  CONFIG_KEXEC_HANDOVER                               y                        | y                       
+  CONFIG_KEXEC_HANDOVER_DEBUG                         n                        | n                       
+  CONFIG_KEXEC_HANDOVER_DEBUGFS                       y                        | y                       
+  CONFIG_KEXEC_HANDOVER_ENABLE_DEFAULT                n                        | n                       
+  CONFIG_KEXEC_JUMP                                   y                        | y                       
+  CONFIG_KEXEC_SIG                                    y                        | y                       
+  CONFIG_KEXEC_SIG_FORCE                              n                        | n                       
+  CONFIG_KFENCE                                       y                        | y                       
+  CONFIG_KGDB                                         y                        | y                       
+  CONFIG_KGDB_HONOUR_BLOCKLIST                        y                        | y                       
+  CONFIG_KGDB_KDB                                     n                        | n                       
+  CONFIG_KGDB_LOW_LEVEL_TRAP                          y                        | y                       
+  CONFIG_KGDB_SERIAL_CONSOLE                          y                        | y                       
+  CONFIG_KGDB_TESTS                                   y                        | y                       
+  CONFIG_KGDB_TESTS_ON_BOOT                           n                        | n                       
+  CONFIG_KPROBES                                      y                        | y                       
+  CONFIG_KVM                                          m                        | m                       
+  CONFIG_KVM_AMD                                      m                        | m                       
+  CONFIG_KVM_AMD_SEV                                  y                        | y                       
+  CONFIG_KVM_ASYNC_PF                                 y                        | y                       
+  CONFIG_KVM_COMMON                                   y                        | y                       
+  CONFIG_KVM_COMPAT                                   y                        | y                       
+  CONFIG_KVM_ELIDE_TLB_FLUSH_IF_YOUNG                 y                        | y                       
+  CONFIG_KVM_EXTERNAL_WRITE_TRACKING                  y                        | y                       
+  CONFIG_KVM_GENERIC_DIRTYLOG_READ_PROTECT            y                        | y                       
+  CONFIG_KVM_GENERIC_HARDWARE_ENABLING                y                        | y                       
+  CONFIG_KVM_GENERIC_MEMORY_ATTRIBUTES                y                        | y                       
+  CONFIG_KVM_GENERIC_PRE_FAULT_MEMORY                 y                        | y                       
+  CONFIG_KVM_GUEST                                    y                        | y                       
+  CONFIG_KVM_GUEST_MEMFD                              y                        | y                       
+  CONFIG_KVM_HYPERV                                   y                        | y                       
+  CONFIG_KVM_INTEL                                    m                        | m                       
+  CONFIG_KVM_INTEL_PROVE_VE                           n                        | n                       
+  CONFIG_KVM_INTEL_TDX                                y                        | y                       
+  CONFIG_KVM_IOAPIC                                   y                        | y                       
+  CONFIG_KVM_MAX_NR_VCPUS                             4096                     | 4096                    
+  CONFIG_KVM_MMIO                                     y                        | y                       
+  CONFIG_KVM_MMU_LOCKLESS_AGING                       y                        | y                       
+  CONFIG_KVM_PROVE_MMU                                n                        | n                       
+  CONFIG_KVM_SMM                                      y                        | y                       
+  CONFIG_KVM_SW_PROTECTED_VM                          y                        | y                       
+  CONFIG_KVM_VFIO                                     y                        | y                       
+  CONFIG_KVM_WERROR                                   n                        | n                       
+  CONFIG_KVM_X86                                      m                        | m                       
+  CONFIG_KVM_XEN                                      y                        | y                       
+  CONFIG_LDISC_AUTOLOAD                               y                        | y                       
+  CONFIG_LEGACY_TIOCSTI                               n                        | n                       
+  CONFIG_LEGACY_VSYSCALL_NONE                         n                        | n                       
+  CONFIG_LEGACY_VSYSCALL_XONLY                        y                        | y                       
+  CONFIG_LIST_HARDENED                                y                        | y                       
+  CONFIG_LIVEPATCH                                    y                        | y                       
+  CONFIG_LOAD_UEFI_KEYS                               y                        | y                       
+  CONFIG_LOCALVERSION                                 ""                       | ""                      
+  CONFIG_LOCALVERSION_AUTO                            n                        | n                       
+  CONFIG_LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY       n                        | n                       
+  CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY             n                        | n                       
+  CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE                  y                        | y                       
+  CONFIG_LSM                                          "yama,integrity,selinux,bpf,landlock,ipe" | "yama,integrity,selinux,bpf,landlock,ipe"
+  CONFIG_MICROCODE                                    y                        | y                       
+  CONFIG_MICROCODE_DBG                                n                        | n                       
+  CONFIG_MICROCODE_LATE_LOADING                       n                        | n                       
+  CONFIG_MITIGATION_CALL_DEPTH_TRACKING               y                        | y                       
+  CONFIG_MITIGATION_GDS                               y                        | y                       
+  CONFIG_MITIGATION_IBPB_ENTRY                        y                        | y                       
+  CONFIG_MITIGATION_IBRS_ENTRY                        y                        | y                       
+  CONFIG_MITIGATION_ITS                               y                        | y                       
+  CONFIG_MITIGATION_L1TF                              y                        | y                       
+  CONFIG_MITIGATION_MDS                               y                        | y                       
+  CONFIG_MITIGATION_MMIO_STALE_DATA                   y                        | y                       
+  CONFIG_MITIGATION_PAGE_TABLE_ISOLATION              y                        | y                       
+  CONFIG_MITIGATION_RETBLEED                          y                        | y                       
+  CONFIG_MITIGATION_RETHUNK                           y                        | y                       
+  CONFIG_MITIGATION_RETPOLINE                         y                        | y                       
+  CONFIG_MITIGATION_RFDS                              y                        | y                       
+  CONFIG_MITIGATION_SLS                               y                        | y                       
+  CONFIG_MITIGATION_SPECTRE_BHI                       y                        | y                       
+  CONFIG_MITIGATION_SPECTRE_V1                        y                        | y                       
+  CONFIG_MITIGATION_SPECTRE_V2                        y                        | y                       
+  CONFIG_MITIGATION_SRBDS                             y                        | y                       
+  CONFIG_MITIGATION_SRSO                              y                        | y                       
+  CONFIG_MITIGATION_SSB                               y                        | y                       
+  CONFIG_MITIGATION_TAA                               y                        | y                       
+  CONFIG_MITIGATION_TSA                               y                        | y                       
+  CONFIG_MITIGATION_UNRET_ENTRY                       y                        | y                       
+  CONFIG_MITIGATION_VMSCAPE                           y                        | y                       
+  CONFIG_MODIFY_LDT_SYSCALL                           y                        | y                       
+  CONFIG_MODULES                                      y                        | y                       
+  CONFIG_MODULE_FORCE_LOAD                            n                        | n                       
+  CONFIG_MODULE_FORCE_UNLOAD                          n                        | n                       
+  CONFIG_MODULE_SIG                                   y                        | y                       
+  CONFIG_MODULE_SIG_ALL                               y                        | y                       
+  CONFIG_MODULE_SIG_FORCE                             n                        | n                       
+  CONFIG_MODULE_SIG_FORMAT                            y                        | y                       
+  CONFIG_MODULE_SIG_HASH                              "sha512"                 | "sha512"                
+  CONFIG_MODULE_SIG_KEY                               "certs/signing_key.pem"  | "certs/signing_key.pem" 
+  CONFIG_MODULE_SIG_KEY_TYPE_ECDSA                    n                        | n                       
+  CONFIG_MODULE_SIG_KEY_TYPE_MLDSA_44                 n                        | n                       
+  CONFIG_MODULE_SIG_KEY_TYPE_MLDSA_65                 n                        | n                       
+  CONFIG_MODULE_SIG_KEY_TYPE_MLDSA_87                 y                        | y                       
+  CONFIG_MODULE_SIG_KEY_TYPE_RSA                      n                        | n                       
+  CONFIG_MODULE_SIG_SHA256                            n                        | n                       
+  CONFIG_MODULE_SIG_SHA384                            n                        | n                       
+  CONFIG_MODULE_SIG_SHA3_256                          n                        | n                       
+  CONFIG_MODULE_SIG_SHA3_384                          n                        | n                       
+  CONFIG_MODULE_SIG_SHA3_512                          n                        | n                       
+  CONFIG_MODULE_SIG_SHA512                            y                        | y                       
+  CONFIG_MODULE_UNLOAD                                y                        | y                       
+  CONFIG_NOUVEAU_DEBUG                                5                        | 5                       
+  CONFIG_NOUVEAU_DEBUG_DEFAULT                        3                        | 3                       
+  CONFIG_NOUVEAU_DEBUG_MMU                            n                        | n                       
+  CONFIG_NOUVEAU_DEBUG_PUSH                           n                        | n                       
+  CONFIG_PANIC_ON_OOPS                                n                        | n                       
+  CONFIG_PCIEPORTBUS                                  y                        | y                       
+  CONFIG_PCI_IOV                                      y                        | y                       
+  CONFIG_PERF_EVENTS                                  y                        | y                       
+  CONFIG_PROC_KCORE                                   y                        | y                       
+  CONFIG_PROC_VMCORE                                  y                        | y                       
+  CONFIG_RANDOMIZE_BASE                               y                        | y                       
+  CONFIG_RANDOMIZE_KSTACK_OFFSET                      y                        | y                       
+  CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT              y                        | y                       
+  CONFIG_RANDOMIZE_MEMORY                             y                        | y                       
+  CONFIG_RANDOMIZE_MEMORY_PHYSICAL_PADDING            0xa                      | 0xa                     
+  CONFIG_RELOCATABLE                                  y                        | y                       
+  CONFIG_SECCOMP                                      y                        | y                       
+  CONFIG_SECCOMP_CACHE_DEBUG                          n                        | n                       
+  CONFIG_SECCOMP_FILTER                               y                        | y                       
+  CONFIG_SECONDARY_TRUSTED_KEYRING                    y                        | y                       
+  CONFIG_SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN  n                        | n                       
+  CONFIG_SECURITY                                     y                        | y                       
+  CONFIG_SECURITYFS                                   y                        | y                       
+  CONFIG_SECURITY_APPARMOR                            y                        | y                       
+  CONFIG_SECURITY_APPARMOR_COMPRESSED_POLICY          y                        | y                       
+  CONFIG_SECURITY_APPARMOR_DEBUG                      n                        | n                       
+  CONFIG_SECURITY_APPARMOR_EXPORT_BINARY              y                        | y                       
+  CONFIG_SECURITY_APPARMOR_HASH                       y                        | y                       
+  CONFIG_SECURITY_APPARMOR_HASH_DEFAULT               y                        | y                       
+  CONFIG_SECURITY_APPARMOR_INTROSPECT_POLICY          y                        | y                       
+  CONFIG_SECURITY_APPARMOR_KUNIT_TEST                 m                        | m                       
+  CONFIG_SECURITY_APPARMOR_PARANOID_LOAD              y                        | y                       
+  CONFIG_SECURITY_DMESG_RESTRICT                      y                        | y                       
+  CONFIG_SECURITY_INFINIBAND                          y                        | y                       
+  CONFIG_SECURITY_IPE                                 y                        | y                       
+  CONFIG_SECURITY_LANDLOCK                            y                        | y                       
+  CONFIG_SECURITY_LANDLOCK_LOG                        y                        | y                       
+  CONFIG_SECURITY_LOADPIN                             n                        | n                       
+  CONFIG_SECURITY_LOCKDOWN_LSM                        y                        | y                       
+  CONFIG_SECURITY_LOCKDOWN_LSM_EARLY                  y                        | y                       
+  CONFIG_SECURITY_NETWORK                             y                        | y                       
+  CONFIG_SECURITY_NETWORK_XFRM                        y                        | y                       
+  CONFIG_SECURITY_PATH                                y                        | y                       
+  CONFIG_SECURITY_SAFESETID                           n                        | n                       
+  CONFIG_SECURITY_SELINUX                             y                        | y                       
+  CONFIG_SECURITY_SELINUX_AVC_HASH_BITS               9                        | 9                       
+  CONFIG_SECURITY_SELINUX_AVC_STATS                   y                        | y                       
+  CONFIG_SECURITY_SELINUX_BOOTPARAM                   y                        | y                       
+  CONFIG_SECURITY_SELINUX_DEBUG                       n                        | n                       
+  CONFIG_SECURITY_SELINUX_DEVELOP                     y                        | y                       
+  CONFIG_SECURITY_SELINUX_SID2STR_CACHE_SIZE          256                      | 256                     
+  CONFIG_SECURITY_SELINUX_SIDTAB_HASH_BITS            9                        | 9                       
+  CONFIG_SECURITY_SMACK                               n                        | n                       
+  CONFIG_SECURITY_TOMOYO                              y                        | y                       
+  CONFIG_SECURITY_TOMOYO_ACTIVATION_TRIGGER           "/usr/lib/systemd/systemd" | "/usr/lib/systemd/systemd"
+  CONFIG_SECURITY_TOMOYO_INSECURE_BUILTIN_SETTING     n                        | n                       
+  CONFIG_SECURITY_TOMOYO_MAX_ACCEPT_ENTRY             2048                     | 2048                    
+  CONFIG_SECURITY_TOMOYO_MAX_AUDIT_LOG                1024                     | 1024                    
+  CONFIG_SECURITY_TOMOYO_OMIT_USERSPACE_LOADER        n                        | n                       
+  CONFIG_SECURITY_TOMOYO_POLICY_LOADER                "/sbin/tomoyo-init"      | "/sbin/tomoyo-init"     
+  CONFIG_SECURITY_YAMA                                y                        | y                       
+  CONFIG_SHUFFLE_PAGE_ALLOCATOR                       y                        | y                       
+  CONFIG_SLAB_FREELIST_HARDENED                       y                        | y                       
+  CONFIG_SLAB_FREELIST_RANDOM                         y                        | y                       
+  CONFIG_STACKPROTECTOR                               y                        | y                       
+  CONFIG_STACKPROTECTOR_STRONG                        y                        | y                       
+  CONFIG_STRICT_DEVMEM                                y                        | y                       
+  CONFIG_STRICT_KERNEL_RWX                            y                        | y                       
+  CONFIG_STRICT_MODULE_RWX                            y                        | y                       
+  CONFIG_STRICT_SIGALTSTACK_SIZE                      n                        | n                       
+  CONFIG_SYSTEM_BLACKLIST_AUTH_UPDATE                 y                        | y                       
+  CONFIG_SYSTEM_BLACKLIST_HASH_LIST                   ""                       | ""                      
+  CONFIG_SYSTEM_BLACKLIST_KEYRING                     y                        | y                       
+  CONFIG_SYSTEM_EXTRA_CERTIFICATE                     y                        | y                       
+  CONFIG_SYSTEM_EXTRA_CERTIFICATE_SIZE                4096                     | 4096                    
+  CONFIG_SYSTEM_REVOCATION_LIST                       n                        | n                       
+  CONFIG_SYSTEM_TRUSTED_KEYRING                       y                        | y                       
+  CONFIG_SYSTEM_TRUSTED_KEYS                          ""                       | ""                      
+  CONFIG_TCG_ATMEL                                    m                        | m                       
+  CONFIG_TCG_CRB                                      y                        | y                       
+  CONFIG_TCG_INFINEON                                 m                        | m                       
+  CONFIG_TCG_NSC                                      m                        | m                       
+  CONFIG_TCG_SVSM                                     m                        | m                       
+  CONFIG_TCG_TIS                                      y                        | y                       
+  CONFIG_TCG_TIS_CORE                                 y                        | y                       
+  CONFIG_TCG_TIS_I2C                                  m                        | m                       
+  CONFIG_TCG_TIS_I2C_ATMEL                            m                        | m                       
+  CONFIG_TCG_TIS_I2C_CR50                             m                        | m                       
+  CONFIG_TCG_TIS_I2C_INFINEON                         m                        | m                       
+  CONFIG_TCG_TIS_I2C_NUVOTON                          m                        | m                       
+  CONFIG_TCG_TIS_SPI                                  m                        | m                       
+  CONFIG_TCG_TIS_SPI_CR50                             y                        | y                       
+  CONFIG_TCG_TIS_ST33ZP24_I2C                         n                        | n                       
+  CONFIG_TCG_TIS_ST33ZP24_SPI                         n                        | n                       
+  CONFIG_TCG_TPM                                      y                        | y                       
+  CONFIG_TCG_TPM2_HMAC                                y                        | y                       
+  CONFIG_TCG_VTPM_PROXY                               m                        | m                       
+  CONFIG_TCG_XEN                                      n                        | n                       
+  CONFIG_TRUSTED_KEYS                                 y                        | y                       
+  CONFIG_TRUSTED_KEYS_DEBUG                           n                        | n                       
+  CONFIG_TRUSTED_KEYS_TPM                             y                        | y                       
+  CONFIG_UBSAN_BOUNDS                                 y                        | y                       
+  CONFIG_USB4                                         m                        | m                       
+  CONFIG_USERFAULTFD                                  y                        | y                       
+  CONFIG_VFIO                                         m                        | m                       
+  CONFIG_VFIO_CONTAINER                               y                        | y                       
+  CONFIG_VFIO_DEBUGFS                                 n                        | n                       
+  CONFIG_VFIO_DEVICE_CDEV                             y                        | y                       
+  CONFIG_VFIO_GROUP                                   y                        | y                       
+  CONFIG_VFIO_IOMMU_TYPE1                             m                        | m                       
+  CONFIG_VFIO_MDEV                                    m                        | m                       
+  CONFIG_VFIO_NOIOMMU                                 y                        | y                       
+  CONFIG_VFIO_PCI                                     m                        | m                       
+  CONFIG_VFIO_PCI_CORE                                m                        | m                       
+  CONFIG_VFIO_PCI_DMABUF                              y                        | y                       
+  CONFIG_VFIO_PCI_IGD                                 y                        | y                       
+  CONFIG_VFIO_PCI_INTX                                y                        | y                       
+  CONFIG_VFIO_PCI_VGA                                 y                        | y                       
+  CONFIG_VFIO_VIRQFD                                  y                        | y                       
+  CONFIG_VMAP_STACK                                   y                        | y                       
+  CONFIG_X86_CPUID                                    y                        | y                       
+  CONFIG_X86_KERNEL_IBT                               y                        | y                       
+  CONFIG_X86_MSR                                      y                        | y                       
+  CONFIG_X86_X32_ABI                                  n                        | n                       
+
+=================== 3d. Linux 7.4's AMD IOMMU change bf5bdfd1f8d4 (quirks_force_identity_mapping): is it in the kernel? (method of evidence/fixes/round4/skeptic/diff-verdict/sk_r08_*.sh)
+--- <old-desktop> 7.3.5-ogc3.1.fc45.x86_64
+  quirks_force_identity_mapping      System.map: 0
+  amd_iommu_def_domain_type          System.map: 1
+  pdev_get_caps                      System.map: 0
+  pdev_pasid_supported               System.map: 0
+  iommu_init_device                  System.map: 2
+  amd_iommu_gt_ppr_supported         System.map: 1
+  pci_is_display                     System.map: 0
+  string 'quirks_force_identity' in vmlinux (kallsyms names are compressed, so 0 is no proof): 0
+  symbols with 'identity' in the name: btrfs_last_identity_remap_gone.cold viommu_domain_alloc_identity.cold __pfx_adjust_identity_remap_count adjust_identity_remap_count __pfx_btrfs_last_identity_remap_gone btrfs_last_identity_remap_gone __pfx_amd_iommu_identity_attach amd_iommu_identity_attach __pfx_amd_iommu_init_identity_domain amd_iommu_init_identity_domain __pfx_identity_domain_attach_dev identity_domain_attach_dev __pfx_identity_domain_set_dev_pasid identity_domain_set_dev_pasid __pfx_viommu_attach_identity_domain viommu_attach_identity_domain __pfx_viommu_domain_alloc_identity viommu_domain_alloc_identity __pfx_match_identity match_identity __pfx_identity_show identity_show identity_domain_ops identity_domain viommu_identity_domain dev_attr_identity identity_mapped __pfx_xen_set_identity_and_release_chunk xen_set_identity_and_release_chunk __pfx_xen_set_identity_and_remap_chunk xen_set_identity_and_remap_chunk __pfx_set_phys_range_identity set_phys_range_identity __TRACE_SYSTEM_TLS_ALERT_DESC_UNKNOWN_PSK_IDENTITY TRACE_SYSTEM_TLS_ALERT_DESC_UNKNOWN_PSK_IDENTITY p2m_identity_pte p2m_identity identity_domain iommu_identity_mapping 
+  amd_iommu_def_domain_type #1 at 0xffffffff82143910: 28 instructions; immediates 0x1002 (ATI) / 0x300 / 0x380 / 0x30000 / 0x38000 (display class): 0
+  iommu_init_device #1 at 0xffffffff821713f0: 181 instructions; immediates 0x1002 (ATI) / 0x300 / 0x380 / 0x30000 / 0x38000 (display class): 0
+--- <new-desktop> 7.3.6-ogc4.1.fc45.x86_64
+  quirks_force_identity_mapping      System.map: 0
+  amd_iommu_def_domain_type          System.map: 1
+  pdev_get_caps                      System.map: 0
+  pdev_pasid_supported               System.map: 0
+  iommu_init_device                  System.map: 2
+  amd_iommu_gt_ppr_supported         System.map: 1
+  pci_is_display                     System.map: 0
+  string 'quirks_force_identity' in vmlinux (kallsyms names are compressed, so 0 is no proof): 0
+  symbols with 'identity' in the name: btrfs_last_identity_remap_gone.cold viommu_domain_alloc_identity.cold __pfx_adjust_identity_remap_count adjust_identity_remap_count __pfx_btrfs_last_identity_remap_gone btrfs_last_identity_remap_gone __pfx_amd_iommu_identity_attach amd_iommu_identity_attach __pfx_amd_iommu_init_identity_domain amd_iommu_init_identity_domain __pfx_identity_domain_attach_dev identity_domain_attach_dev __pfx_identity_domain_set_dev_pasid identity_domain_set_dev_pasid __pfx_viommu_attach_identity_domain viommu_attach_identity_domain __pfx_viommu_domain_alloc_identity viommu_domain_alloc_identity __pfx_match_identity match_identity __pfx_identity_show identity_show identity_domain_ops identity_domain viommu_identity_domain dev_attr_identity identity_mapped __pfx_xen_set_identity_and_release_chunk xen_set_identity_and_release_chunk __pfx_xen_set_identity_and_remap_chunk xen_set_identity_and_remap_chunk __pfx_set_phys_range_identity set_phys_range_identity __TRACE_SYSTEM_TLS_ALERT_DESC_UNKNOWN_PSK_IDENTITY TRACE_SYSTEM_TLS_ALERT_DESC_UNKNOWN_PSK_IDENTITY p2m_identity_pte p2m_identity identity_domain iommu_identity_mapping 
+  amd_iommu_def_domain_type #1 at 0xffffffff82148250: 28 instructions; immediates 0x1002 (ATI) / 0x300 / 0x380 / 0x30000 / 0x38000 (display class): 0
+  iommu_init_device #1 at 0xffffffff82175db0: 181 instructions; immediates 0x1002 (ATI) / 0x300 / 0x380 / 0x30000 / 0x38000 (display class): 0
+--- <old-nvidia> 7.3.5-ogc3.1.fc45.x86_64
+  quirks_force_identity_mapping      System.map: 0
+  amd_iommu_def_domain_type          System.map: 1
+  pdev_get_caps                      System.map: 0
+  pdev_pasid_supported               System.map: 0
+  iommu_init_device                  System.map: 2
+  amd_iommu_gt_ppr_supported         System.map: 1
+  pci_is_display                     System.map: 0
+  string 'quirks_force_identity' in vmlinux (kallsyms names are compressed, so 0 is no proof): 0
+  symbols with 'identity' in the name: btrfs_last_identity_remap_gone.cold viommu_domain_alloc_identity.cold __pfx_adjust_identity_remap_count adjust_identity_remap_count __pfx_btrfs_last_identity_remap_gone btrfs_last_identity_remap_gone __pfx_amd_iommu_identity_attach amd_iommu_identity_attach __pfx_amd_iommu_init_identity_domain amd_iommu_init_identity_domain __pfx_identity_domain_attach_dev identity_domain_attach_dev __pfx_identity_domain_set_dev_pasid identity_domain_set_dev_pasid __pfx_viommu_attach_identity_domain viommu_attach_identity_domain __pfx_viommu_domain_alloc_identity viommu_domain_alloc_identity __pfx_match_identity match_identity __pfx_identity_show identity_show identity_domain_ops identity_domain viommu_identity_domain dev_attr_identity identity_mapped __pfx_xen_set_identity_and_release_chunk xen_set_identity_and_release_chunk __pfx_xen_set_identity_and_remap_chunk xen_set_identity_and_remap_chunk __pfx_set_phys_range_identity set_phys_range_identity __TRACE_SYSTEM_TLS_ALERT_DESC_UNKNOWN_PSK_IDENTITY TRACE_SYSTEM_TLS_ALERT_DESC_UNKNOWN_PSK_IDENTITY p2m_identity_pte p2m_identity identity_domain iommu_identity_mapping 
+  amd_iommu_def_domain_type #1 at 0xffffffff82143910: 28 instructions; immediates 0x1002 (ATI) / 0x300 / 0x380 / 0x30000 / 0x38000 (display class): 0
+  iommu_init_device #1 at 0xffffffff821713f0: 181 instructions; immediates 0x1002 (ATI) / 0x300 / 0x380 / 0x30000 / 0x38000 (display class): 0
+--- <new-nvidia> 7.3.6-ogc4.1.fc45.x86_64
+  quirks_force_identity_mapping      System.map: 0
+  amd_iommu_def_domain_type          System.map: 1
+  pdev_get_caps                      System.map: 0
+  pdev_pasid_supported               System.map: 0
+  iommu_init_device                  System.map: 2
+  amd_iommu_gt_ppr_supported         System.map: 1
+  pci_is_display                     System.map: 0
+  string 'quirks_force_identity' in vmlinux (kallsyms names are compressed, so 0 is no proof): 0
+  symbols with 'identity' in the name: btrfs_last_identity_remap_gone.cold viommu_domain_alloc_identity.cold __pfx_adjust_identity_remap_count adjust_identity_remap_count __pfx_btrfs_last_identity_remap_gone btrfs_last_identity_remap_gone __pfx_amd_iommu_identity_attach amd_iommu_identity_attach __pfx_amd_iommu_init_identity_domain amd_iommu_init_identity_domain __pfx_identity_domain_attach_dev identity_domain_attach_dev __pfx_identity_domain_set_dev_pasid identity_domain_set_dev_pasid __pfx_viommu_attach_identity_domain viommu_attach_identity_domain __pfx_viommu_domain_alloc_identity viommu_domain_alloc_identity __pfx_match_identity match_identity __pfx_identity_show identity_show identity_domain_ops identity_domain viommu_identity_domain dev_attr_identity identity_mapped __pfx_xen_set_identity_and_release_chunk xen_set_identity_and_release_chunk __pfx_xen_set_identity_and_remap_chunk xen_set_identity_and_remap_chunk __pfx_set_phys_range_identity set_phys_range_identity __TRACE_SYSTEM_TLS_ALERT_DESC_UNKNOWN_PSK_IDENTITY TRACE_SYSTEM_TLS_ALERT_DESC_UNKNOWN_PSK_IDENTITY p2m_identity_pte p2m_identity identity_domain iommu_identity_mapping 
+  amd_iommu_def_domain_type #1 at 0xffffffff82148250: 28 instructions; immediates 0x1002 (ATI) / 0x300 / 0x380 / 0x30000 / 0x38000 (display class): 0
+  iommu_init_device #1 at 0xffffffff82175db0: 181 instructions; immediates 0x1002 (ATI) / 0x300 / 0x380 / 0x30000 / 0x38000 (display class): 0
+
+amd_iommu_def_domain_type of the NEW kernel (normalized: addresses as ADDR):
+    endbr64
+    call   ADDR
+    mov    0x2f8(%rdi),%rax
+    test   %rax,%rax
+    je     ADDR
+    mov    0x30(%rax),%rax
+    test   %rax,%rax
+    je     ADDR
+    cmpq   $ADDR,0x60(%rdi)
+    je     ADDR
+    testb  $0x4,0x6c(%rax)
+    jne    ADDR
+    xor    %eax,%eax
+    jmp    ADDR
+    xor    %edi,%edi
+    call   ADDR
+    test   %al,%al
+    jne    ADDR
+    movzbl REL(%rip),%eax
+    xor    $0x1,%eax
+    movzbl %al,%eax
+    shl    $0x2,%eax
+    jmp    ADDR
+    cmpb   $0x0,0x7a3(%rdi)
+    jns    ADDR
+    mov    $0x3,%eax
+    jmp    ADDR
+    nopl   0x0(%rax,%rax,1)
+--- diff of the normalized machine code of amd_iommu_def_domain_type-1, <old-desktop> -> <new-desktop>:
+  identical (28 instructions)
+--- diff of the normalized machine code of iommu_init_device-1, <old-desktop> -> <new-desktop>:
+  identical (181 instructions)
+--- diff of the normalized machine code of amd_iommu_def_domain_type-1, <old-nvidia> -> <new-nvidia>:
+  identical (28 instructions)
+--- diff of the normalized machine code of iommu_init_device-1, <old-nvidia> -> <new-nvidia>:
+  identical (181 instructions)
+--- diff of the normalized machine code of amd_iommu_def_domain_type-1, <new-desktop> -> <new-nvidia>:
+  identical (28 instructions)
+--- diff of the normalized machine code of iommu_init_device-1, <new-desktop> -> <new-nvidia>:
+  identical (181 instructions)
+--- strings of the AMD IOMMU driver (strings -n 6 vmlinux | grep -E 'AMD-Vi|amd_iommu|iommu/amd|AMD IOMMU'), old -> new desktop:
+  old: 261 strings, new: 261 strings
+
+=================== 3e. function and data symbol names, old -> new (System.map; __pfx_/__cfi_ and .cold/.isra/.constprop/.part suffixes folded; full list logs/compare/kernel-symbols.diff)
+  old: 168350 names, new: 168430; gone: 1801, new: 1881
+  those about IOMMU, LSMs, lockdown, IMA/EVM/IPE, BPF LSM, kexec, module signatures, TPM, EFI, keys, cmdline/bootconfig:
+    - __BTF_ID__func__bpf_lsm_socket_sendmsg__849277
+    + __BTF_ID__func__bpf_lsm_socket_sendmsg__849279
+    - __BTF_ID__func__bpf_verify_pkcs7_signature__10564863
+    + __BTF_ID__func__bpf_verify_pkcs7_signature__10594903
+    - __BTF_ID__func__crash_kexec__10104807
+    + __BTF_ID__func__crash_kexec__10134847
+    - __BTF_ID__func__security_file_open__1081965
+    - __BTF_ID__func__security_file_permission__1079963
+    - __BTF_ID__func__security_inode_getattr__1080964
+    - __BTF_ID__func__security_path_truncate__1082968
+    + __BTF_ID__func__security_file_open__1083965
+    + __BTF_ID__func__security_file_permission__1081963
+    + __BTF_ID__func__security_inode_getattr__1082964
+    + __BTF_ID__func__security_path_truncate__1084968
+    + __flags_devm_pci_alloc_host_bridge_release
+    - __flags_hv_remove_kexec_handler
+    - __flags_hv_setup_kexec_handler
+    + __flags_kexec_is_in_progress
+    - __initcall__kmod_bio_integrity__552_568_bio_integrity_initfn4
+    - __initcall__kmod_bio_integrity_auto__539_127_blk_integrity_auto_init4
+    - __initcall__kmod_bio_integrity_fs__539_89_fs_bio_integrity_init5
+    + __initcall__kmod_bio_integrity__555_568_bio_integrity_initfn4
+    + __initcall__kmod_bio_integrity_auto__542_127_blk_integrity_auto_init4
+    + __initcall__kmod_bio_integrity_fs__542_86_fs_bio_integrity_init5
+    - __initcall__kmod_dmar__742_2204_dmar_free_unused_resources7
+    + __initcall__kmod_dmar__745_2254_dmar_free_unused_resources7
+    - __initcall__kmod_kexec_core__664_1105_kexec_core_sysctl_init7
+    - __initcall__kmod_kexec_core__666_1377_init_kexec_sysctl4
+    + __initcall__kmod_kexec_core__665_1112_kexec_core_sysctl_init7
+    + __initcall__kmod_kexec_core__667_1384_init_kexec_sysctl4
+    - __initcall__kmod_x509_key_parser__431_262_x509_key_init6
+    + __initcall__kmod_x509_key_parser__431_264_x509_key_init6
+    + __ksymtab_devm_pci_alloc_host_bridge_release
+    - __ksymtab_hv_remove_kexec_handler
+    - __ksymtab_hv_setup_kexec_handler
+    + __ksymtab_kexec_is_in_progress
+    - dmar_table_initialized.76
+    + dmar_table_initialized.78
+    + efi_rts_abandoned
+    - hv_kexec_handler
+    - hv_remove_kexec_handler
+    - hv_setup_kexec_handler
+    + kexec_is_in_progress
+
+=================== 3f. the kernel package (rpm, inside a container of each desktop base)
+--- <old-desktop>
+  $ rpm -q kernel kernel-core
+  kernel-7.3.5-ogc3.1.fc45.x86_64
+  kernel-core-7.3.5-ogc3.1.fc45.x86_64
+  (exit status 0)
+  $ rpm -q --changelog kernel | head -60
+  * Sun Feb 08 2026 Bouke Haarmsa (bouhaa)
+  - fooling around with Nobara spec file
+  
+  $ rpm -q --qf '%{SOURCERPM} %{BUILDHOST} %{BUILDTIME:date} %{PACKAGER} %{VENDOR} %{URL}\n' kernel-core
+  kernel-core-7.3.5-ogc3.1.fc45.src.rpm 0a999eb8cbbc Wed Nov 25 04:58:47 2026 (none) The Linux Community and OGC maintainer(s) https://opengamingcollective.org
+--- <new-desktop>
+  $ rpm -q kernel kernel-core
+  kernel-7.3.6-ogc4.1.fc45.x86_64
+  kernel-core-7.3.6-ogc4.1.fc45.x86_64
+  (exit status 0)
+  $ rpm -q --changelog kernel | head -60
+  * Sun Feb 08 2026 Bouke Haarmsa (bouhaa)
+  - fooling around with Nobara spec file
+  
+  $ rpm -q --qf '%{SOURCERPM} %{BUILDHOST} %{BUILDTIME:date} %{PACKAGER} %{VENDOR} %{URL}\n' kernel-core
+  kernel-core-7.3.6-ogc4.1.fc45.src.rpm 22d7bb342ccc Fri Dec  4 18:25:04 2026 (none) The Linux Community and OGC maintainer(s) https://opengamingcollective.org
+
+=================== 3g. the machine code of every kernel function, old -> new desktop (funcdiff.py; every name that is not the same: logs/compare/kernel-functions.diff)
+$ python3 -B -I /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare/funcdiff.py /srv/tgos-lab/base-compare-0.1.8/kernel/old-desktop/vmlinux /srv/tgos-lab/base-compare-0.1.8/kernel/old-desktop/System.map /srv/tgos-lab/base-compare-0.1.8/kernel/new-desktop/vmlinux /srv/tgos-lab/base-compare-0.1.8/kernel/new-desktop/System.map logs/compare/kernel-functions.diff amd_iommu_def_domain_type iommu_init_device amd_iommu_probe_device amd_iommu_init_pci security_locked_down lockdown_is_locked_down lockdown_lsm_init module_sig_check mod_verify_sig verify_pkcs7_signature pkcs7_parse_message x509_cert_parse x509_get_sig_params load_uefi_certs load_moklist_certs kexec_load_permitted __do_sys_kexec_load __do_sys_kexec_file_load kexec_core_sysctl_init init_kexec_sysctl kexec_is_in_progress ima_init ima_add_boot_aggregate ima_calc_boot_aggregate ima_restore_measurement_list bpf_lsm_init ipe_audit_enforce parse_args next_arg efi_call_rts intel_iommu_init amd_iommu_init_api iommu_subsys_init iommu_set_def_domain_type iommu_dma_setup proc_dointvec_minmax_sysadmin yama_ptrace_access_check identity_domain_attach_dev intel_iommu_domain_alloc_second_stage iommu_setup_default_domain iommu_get_default_domain_type device_def_domain_type intel_iommu_probe_device
+  $ objdump -d --no-show-raw-insn -w -j .text -j .init.text -j .exit.text /srv/tgos-lab/base-compare-0.1.8/kernel/old-desktop/vmlinux
+    5229380 instructions in 92471 functions (objdump exit status 0)
+  $ objdump -d --no-show-raw-insn -w -j .text -j .init.text -j .exit.text /srv/tgos-lab/base-compare-0.1.8/kernel/new-desktop/vmlinux
+    5234734 instructions in 92518 functions (objdump exit status 0)
+functions: old 92471, new 92518, in both 92403: same machine code 87798, only offsets changed 3316, shape changed 1289; only old 68, only new 115
+shape changed, names that concern TGOS (WATCH in funcdiff.py): 34
+  __efi_queue_work.cold
+  __net_devmem_dmabuf_binding_free
+  blk_validate_integrity_limits
+  blk_validate_integrity_limits.cold
+  devm_clk_hw_get_clk
+  efi_call_rts
+  efi_call_rts.cold
+  efivarfs_check_missing
+  efivarfs_variable_is_present
+  fifo_pipe_write
+  fs_bio_integrity_verify
+  fs_bio_integrity_verify.cold
+  ima_restore_measurement_list
+  ima_restore_measurement_list.cold
+  intel_iommu_domain_alloc_second_stage
+  ipe_audit_enforce
+  mp_dmabuf_devmem_alloc_netmems
+  net_devmem_alloc_dmabuf
+  net_devmem_bind_dmabuf
+  net_devmem_bind_dmabuf.cold
+  net_devmem_bind_dmabuf_to_queue
+  net_devmem_dmabuf_binding_release
+  net_devmem_free_dmabuf
+  net_devmem_get_binding
+  net_devmem_get_net_iov
+  net_devmem_get_niov_at
+  net_devmem_put_net_iov
+  pkcs7_parse_message
+  pkcs7_parse_message.cold
+  security_backing_file_free
+  selinux_inode_post_setxattr.cold
+  selinux_netlbl_socket_connect_locked
+  selinux_set_mnt_opts
+  x509_get_sig_params
+only old, names that concern TGOS (WATCH in funcdiff.py): 5
+  hv_remove_kexec_handler
+  hv_setup_kexec_handler
+  net_devmem_alloc_dmabuf.cold
+  net_devmem_dmabuf_free_chunk_owner
+  net_devmem_free_dmabuf.cold
+only new, names that concern TGOS (WATCH in funcdiff.py): 1
+  kexec_is_in_progress
+functions asked for:
+  amd_iommu_def_domain_type: same machine code (27 -> 27 instructions)
+  iommu_init_device: same machine code (179 -> 179 instructions)
+  iommu_init_device.cold: same machine code (7 -> 7 instructions)
+  amd_iommu_probe_device: same machine code (44 -> 44 instructions)
+  amd_iommu_probe_device.part.0: same machine code (195 -> 195 instructions)
+  amd_iommu_probe_device.part.0.cold: same machine code (52 -> 52 instructions)
+  amd_iommu_init_pci: same machine code (155 -> 155 instructions)
+  security_locked_down: same machine code (64 -> 64 instructions)
+  lockdown_is_locked_down: same machine code (49 -> 49 instructions)
+  lockdown_lsm_init: same machine code (8 -> 8 instructions)
+  module_sig_check: same machine code (49 -> 49 instructions)
+  module_sig_check.cold: same machine code (4 -> 4 instructions)
+  mod_verify_sig: same machine code (55 -> 55 instructions)
+  verify_pkcs7_signature: same machine code (44 -> 44 instructions)
+  pkcs7_parse_message: SHAPE CHANGED (163 -> 173 instructions)
+      @@ -6,9 +6,9 @@
+       xor REL(%rip),%rax
+      -mov %rbp,0x10(%rsp)
+      +mov %rbp,0x8(%rsp)
+       mov %rdi,%rbp
+       imul %rdx,%rax
+      -mov %r14,0x20(%rsp)
+      +mov %r12,0x10(%rsp)
+       mov $0x68,%edx
+      -mov %rsi,%r14
+      -mov %r12,0x18(%rsp)
+      +mov %rsi,%r12
+      +mov %r13,0x18(%rsp)
+       mov $0xdc0,%esi
+      @@ -20,3 +20,3 @@
+       je ADDR
+      -mov %rbx,0x8(%rsp)
+      +mov %rbx,(%rsp)
+       mov %rax,%rbx
+      @@ -49,4 +49,5 @@
+       movabs $0x61c8864680b583eb,%rdx
+      +mov %r14,0x20(%rsp)
+       mov $0xdc0,%esi
+      -mov $ADDR,%r12
+      +mov $ADDR,%r13
+       lea REL(%rip),%rax
+      @@ -61,4 +62,4 @@
+       mov %rax,0x40(%rdx)
+      -mov 0x8(%rbx),%rax
+      -cmpq $0x0,0x40(%rax)
+      ... 133 more diff lines
+  pkcs7_parse_message.cold: SHAPE CHANGED (4 -> 4 instructions)
+      @@ -1,3 +1,3 @@
+       mov $ADDR,%rdi
+      -mov $ADDR,%r12
+      +mov $ADDR,%r13
+       call ADDR
+  x509_cert_parse: same machine code (214 -> 214 instructions)
+  x509_cert_parse.cold: same machine code (12 -> 12 instructions)
+  x509_get_sig_params: SHAPE CHANGED (96 -> 101 instructions)
+      @@ -30,6 +30,11 @@
+       je ADDR
+      -mov 0x70(%rbx),%rax
+      +mov 0x78(%rbx),%esi
+      +mov 0x70(%rbx),%rdi
+      +mov $0xcc0,%edx
+      +call ADDR
+       mov %rax,0x20(%rbp)
+      +test %rax,%rax
+      +je ADDR
+       mov 0x78(%rbx),%eax
+      -movb $0x0,0x30(%rbp)
+      +movb $0x1,0x30(%rbp)
+       mov %eax,0x2c(%rbp)
+      @@ -88,2 +93,4 @@
+       jmp ADDR
+      +mov $0xfffffff4,%r12d
+      +jmp ADDR
+       movb $0x1,0xbf(%rbx)
+      @@ -94,3 +101 @@
+       jmp ADDR
+      -mov $0xfffffff4,%r12d
+      -jmp ADDR
+  x509_get_sig_params.cold: same machine code (7 -> 7 instructions)
+  load_uefi_certs: same machine code (161 -> 161 instructions)
+  load_moklist_certs: same machine code (77 -> 77 instructions)
+  kexec_load_permitted: same machine code (39 -> 39 instructions)
+  __do_sys_kexec_load: absent from both
+  __do_sys_kexec_file_load: same machine code (219 -> 219 instructions)
+  __do_sys_kexec_file_load.cold: same machine code (37 -> 37 instructions)
+  kexec_core_sysctl_init: same machine code (9 -> 9 instructions)
+  init_kexec_sysctl: same machine code (70 -> 70 instructions)
+  kexec_is_in_progress: only new
+  ima_init: same machine code (54 -> 54 instructions)
+  ima_add_boot_aggregate: same machine code (82 -> 82 instructions)
+  ima_calc_boot_aggregate: same machine code (95 -> 95 instructions)
+  ima_calc_boot_aggregate.cold: same machine code (4 -> 4 instructions)
+  ima_restore_measurement_list: SHAPE CHANGED (211 -> 213 instructions)
+      @@ -53,2 +53,5 @@
+       mov 0x8(%rsi),%r14
+      +cmp %r14,%rax
+      +jb ADDR
+      +add %rsi,%r14
+       xor %ebx,%ebx
+      @@ -56,3 +59,2 @@
+       movq $0x3,-0xe8(%rbp)
+      -add %rsi,%r14
+       cmp %r14,%rdi
+  ima_restore_measurement_list.cold: SHAPE CHANGED (25 -> 28 instructions)
+      @@ -3,9 +3,2 @@
+       mov $0xffffffea,%ebx
+      -jmp ADDR
+      -mov 0x18(%r15),%rsi
+      -mov $ADDR,%rdi
+      -call ADDR
+      -jmp ADDR
+      -mov $ADDR,%rdi
+      -call ADDR
+       jmp ADDR
+      @@ -25 +18,11 @@
+       jmp ADDR
+      +mov $ADDR,%rdi
+      +call ADDR
+      +jmp ADDR
+      +mov $ADDR,%rdi
+      +call ADDR
+      +jmp ADDR
+      +mov 0x18(%r15),%rsi
+      +mov $ADDR,%rdi
+      +call ADDR
+      +jmp ADDR
+  bpf_lsm_init: same machine code (11 -> 11 instructions)
+  ipe_audit_enforce: SHAPE CHANGED (44 -> 29 instructions)
+      @@ -2,26 +2,17 @@
+       call ADDR
+      -sub $0x28,%rsp
+      -mov $0x57c,%edx
+      -mov %rbx,(%rsp)
+      +push %r13
+      +push %r12
+      +mov %esi,%r12d
+      +push %rbp
+      +mov %edi,%ebp
+      +mov $ADDR,%rdi
+      +push %rbx
+       mov %gs:REL(%rip),%rbx
+      -mov %r12,0x10(%rsp)
+      -mov %edi,%r12d
+      -mov %r13,0x18(%rsp)
+      -mov 0xe50(%rbx),%rdi
+      -mov %esi,%r13d
+      -mov $0xcc0,%esi
+      -call ADDR
+      -test %rax,%rax
+      -je ADDR
+      -mov %rbp,0x8(%rsp)
+      -mov $ADDR,%rdi
+      -mov %rax,%rbp
+      -mov %r14,0x20(%rsp)
+       mov 0xe58(%rbx),%esi
+      -mov 0xe5c(%rbx),%r14d
+      +mov 0xe5c(%rbx),%r13d
+       call ADDR
+      ... 29 more diff lines
+  parse_args: same machine code (116 -> 116 instructions)
+  parse_args.cold: same machine code (30 -> 30 instructions)
+  next_arg: same machine code (82 -> 82 instructions)
+  efi_call_rts: SHAPE CHANGED (254 -> 210 instructions)
+      @@ -32,6 +32,26 @@
+       mov REL(%rip),%rax
+      +mov (%rbx),%rsi
+       mov 0x20(%rbx),%r9
+       mov 0x18(%rbx),%r8
+      -mov (%rbx),%rsi
+       mov 0x58(%rax),%rdi
+      +call ADDR
+      +mov %r14,%rdi
+      +mov %rax,%rbx
+      +call ADDR
+      +jmp ADDR
+      +cmp $0x3,%eax
+      +je ADDR
+      +jbe ADDR
+      +cmp $0x4,%eax
+      +je ADDR
+      +movzbl REL(%rip),%edi
+      +call ADDR
+      +mov 0x10(%rbx),%rcx
+      +mov 0x8(%rbx),%rdx
+      +mov %rax,%r14
+      +mov REL(%rip),%rax
+      +mov (%rbx),%rsi
+      +mov 0x20(%rbx),%r9
+      +mov 0x18(%rbx),%r8
+      +mov 0x48(%rax),%rdi
+       call ADDR
+      @@ -44,28 +64,4 @@
+       call ADDR
+      ... 143 more diff lines
+  efi_call_rts.cold: SHAPE CHANGED (8 -> 4 instructions)
+      @@ -3,6 +3,2 @@
+       call ADDR
+      -mov REL(%rip),%rsi
+      -mov %rbp,%rdi
+      -call ADDR
+      -call ADDR
+       jmp ADDR
+  intel_iommu_init: same machine code (382 -> 382 instructions)
+  amd_iommu_init_api: absent from both
+  iommu_subsys_init: same machine code (56 -> 56 instructions)
+  iommu_set_def_domain_type: same machine code (27 -> 27 instructions)
+  iommu_dma_setup: same machine code (8 -> 8 instructions)
+  proc_dointvec_minmax_sysadmin: same machine code (26 -> 26 instructions)
+  yama_ptrace_access_check: same machine code (96 -> 96 instructions)
+  identity_domain_attach_dev: SHAPE CHANGED (78 -> 80 instructions)
+      @@ -20,16 +20,2 @@
+       je ADDR
+      -mov 0x2f8(%rbx),%rax
+      -test %rax,%rax
+      -je ADDR
+      -mov 0x30(%rax),%rax
+      -test %r12,%r12
+      -je ADDR
+      -cmpq $0x0,0x48(%r12)
+      -je ADDR
+      -cmpl $0x10,(%r12)
+      -jne ADDR
+      -testb $0x10,0x18(%rax)
+      -je ADDR
+      -mov %rbx,%rdi
+      -call ADDR
+       mov REL(%rip),%eax
+      @@ -50,2 +36,18 @@
+       jne ADDR
+      +mov 0x2f8(%rbx),%rdx
+      +test %rdx,%rdx
+      +je ADDR
+      +mov 0x30(%rdx),%rdx
+      +test %r12,%r12
+      +je ADDR
+      +cmpq $0x0,0x48(%r12)
+      +je ADDR
+      +cmpl $0x10,(%r12)
+      +jne ADDR
+      +testb $0x10,0x18(%rdx)
+      ... 25 more diff lines
+  intel_iommu_domain_alloc_second_stage: SHAPE CHANGED (183 -> 183 instructions)
+      @@ -152,6 +152,6 @@
+       jbe ADDR
+      -shr $0x3,%r11d
+      +shr $0x2,%r11d
+       mov $0xffffffff,%r10d
+       bsf %r11d,%r10d
+      -add $0x4,%r10d
+      +add $0x3,%r10d
+       mov %r10d,0x34(%rsp)
+      @@ -165,6 +165,6 @@
+       jbe ADDR
+      -shr $0x2,%r11d
+      +shr $1,%r11d
+       mov $0xffffffff,%r10d
+       bsf %r11d,%r10d
+      -add $0x3,%r10d
+      +add $0x2,%r10d
+       mov %r10d,0x34(%rsp)
+  iommu_setup_default_domain: same machine code (150 -> 150 instructions)
+  iommu_setup_default_domain.cold: same machine code (14 -> 14 instructions)
+  iommu_get_default_domain_type: same machine code (103 -> 103 instructions)
+  iommu_get_default_domain_type.cold: same machine code (30 -> 30 instructions)
+  device_def_domain_type: same machine code (25 -> 25 instructions)
+  intel_iommu_probe_device: same machine code (292 -> 292 instructions)
+  intel_iommu_probe_device.cold: same machine code (5 -> 5 instructions)
+AMD IOMMU driver functions by name prefix (amd_iommu*, amd_ir_*, iommu_v1_*, iommu_v2_*, ivrs*, amd_iommufd*) in both: 103; same 103, only offsets 0, shape changed 0: []

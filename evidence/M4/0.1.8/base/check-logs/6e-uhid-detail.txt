@@ -1,0 +1,62 @@
+# 2026-12-10T19:31:40Z, lab lab-pc, podman version 6.2.1, skopeo version 1.25.1, OpenSSL 4.0.3
+# <old-desktop> = ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+--- usr/lib/modules-load.d/game-devices-udev.conf (new; old -> new: same)
+    | uinput
+--- what loads uhid: modules-load.d entries, and programs of the new base that name /dev/uhid
+    no modules-load.d entry
+    usr/libexec/bluetooth/bluetoothd: 1 string(s) /dev/uhid
+    bluetooth.service enabled: bluetooth.service 
+--- 72-logitech-g923-rebind.rules: the rule lines (new)
+    50:ACTION!="add|bind", GOTO="g923_rebind_end"
+    51:SUBSYSTEM!="hid", GOTO="g923_rebind_end"
+    52:KERNEL=="0003:046D:C266.*|0003:046D:C267.*|0003:046D:C26E.*", GOTO="g923_rebind_apply"
+    53:GOTO="g923_rebind_end"
+    55:LABEL="g923_rebind_apply"
+    57:RUN+="/bin/sh -c 'modprobe hid-logitech-dd 2>/dev/null; p=/sys/bus/hid/devices/%k/driver; d=; [ -L \"$$p\" ] && d=$$(basename $$(readlink -f \"$$p\")); case \"$$d\" in logitech-dd) ;; \"\") echo %k > /sys/bus/hid/driv
+    59:LABEL="g923_rebind_end"
+--- 70-logitech-trueforce.rules: the rule lines (new)
+    40:ACTION!="add|change", GOTO="trueforce_end"
+    55:SUBSYSTEM=="input", KERNEL=="event*", \
+    56:  ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c262|c266|c267|c26d|c26e|c268|c272|c276", \
+    57:  GROUP="input", MODE="0660", TAG+="uaccess"
+    71:SUBSYSTEM=="leds", KERNEL=="*::RPM[1-5]", \
+    72:  ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c262|c266|c267|c26d|c26e|c268|c272|c276", \
+    73:  RUN+="/bin/sh -c 'f=/sys/class/leds/%k/brightness; [ -e \"$$f\" ] && chmod 0666 \"$$f\"'"
+    75:SUBSYSTEM!="hidraw", GOTO="trueforce_end"
+    79:ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c262|c266|c267|c26d|c26e|c268|c272|c276", GOTO="trueforce_apply"
+    80:GOTO="trueforce_end"
+    82:LABEL="trueforce_apply"
+    85:TAG+="uaccess", MODE="0660"
+    97:RUN+="/bin/sh -c 'for f in /sys/class/hidraw/%k/device/wheel_* /sys/class/hidraw/%k/device/range /sys/class/hidraw/%k/device/range_restore /sys/class/hidraw/%k/device/gain /sys/class/hidraw/%k/device/autocenter /sys/c
+    99:LABEL="trueforce_end"
+--- the reason the package gives for its modprobe ordering (hid-logitech-dd.conf, lines that name the oops)
+    11:# wheel, udev/72-logitech-g923-rebind.rules unbinds it and binds ours, and
+    12:# the in-tree hid-logitech-hidpp cannot survive that unbind while any
+    15:# the node and touches memory the unbind already freed, a kernel oops
+--- who chooses a uhid device's ids: the UHID_CREATE2 request (<new-desktop>/usr/include/linux/uhid.h)
+    45:struct uhid_create2_req {
+    46-	__u8 name[128];
+    47-	__u8 phys[64];
+    48-	__u8 uniq[64];
+    49-	__u16 rd_size;
+    50-	__u16 bus;
+    51-	__u32 vendor;
+    52-	__u32 product;
+    53-	__u32 version;
+    54-	__u32 country;
+    55-	__u8 rd_data[HID_MAX_DESCRIPTOR_SIZE];
+    56-} __attribute__((__packed__));
+    57-
+    58-enum uhid_dev_flag {
+    59-	UHID_DEV_NUMBERED_FEATURE_REPORTS			= (1ULL << 0),
+--- how the kernel names a HID device: the format string in the new vmlinux, and whether HID core is built in
+    CONFIG_HID_SUPPORT=y
+    CONFIG_HID=y
+    CONFIG_UHID=m
+    CONFIG_HID_LOGITECH=m
+    CONFIG_HID_LOGITECH_HIDPP=m
+    vmlinux strings: 83794:%04X:%04X:%04X.%04X
+=== done 19:31:40Z

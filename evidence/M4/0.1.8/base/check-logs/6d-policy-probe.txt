@@ -1,0 +1,74 @@
+# 2026-12-10T19:30:55Z, lab lab-pc, podman version 6.2.1, skopeo version 1.25.1, OpenSSL 4.0.3
+# <old-desktop> = ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+$ python3 -B policy_probe.py /srv/tgos-lab/repo
+--- A  control: the genuine protected line [0.1.1 agent, no PM-2 facts]
+    measured line: root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+    verdict met_on_virtual_tpm; failing []; unverified []
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=pass IO-1=pass IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=n/a VIRT-1=warn MB-3=unknown
+--- A  control: the genuine protected line [0.1.2+ agent, honest PM-2 facts]
+    verdict met_on_virtual_tpm; failing []; unverified []
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=pass IO-1=pass IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=pass VIRT-1=warn MB-3=unknown
+--- B  + 'quiet rhgb' at the end (bootc applies a kargs.d change on update) [0.1.1 agent, no PM-2 facts]
+    measured line: root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 quiet rhgb
+    verdict met_on_virtual_tpm; failing []; unverified []
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=pass IO-1=pass IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=n/a VIRT-1=warn MB-3=unknown
+--- B  + 'quiet rhgb' at the end (bootc applies a kargs.d change on update) [0.1.2+ agent, honest PM-2 facts]
+    verdict met_on_virtual_tpm; failing []; unverified []
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=pass IO-1=pass IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=pass VIRT-1=warn MB-3=unknown
+--- B2 + 'quiet rhgb' before the TGOS words (kargs.d files in name order on install) [0.1.1 agent, no PM-2 facts]
+    measured line: root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw quiet rhgb boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+    verdict met_on_virtual_tpm; failing []; unverified []
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=pass IO-1=pass IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=n/a VIRT-1=warn MB-3=unknown
+--- B2 + 'quiet rhgb' before the TGOS words (kargs.d files in name order on install) [0.1.2+ agent, honest PM-2 facts]
+    verdict met_on_virtual_tpm; failing []; unverified []
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=pass IO-1=pass IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=pass VIRT-1=warn MB-3=unknown
+--- C  + 'quiet rhgb rd.driver.blacklist=nouveau,nova-core' (NVIDIA) [0.1.1 agent, no PM-2 facts]
+    measured line: root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1 quiet rhgb rd.driver.blacklist=nouveau,nova-core
+    verdict met_on_virtual_tpm; failing []; unverified []
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=pass IO-1=pass IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=n/a VIRT-1=warn MB-3=unknown
+--- C  + 'quiet rhgb rd.driver.blacklist=nouveau,nova-core' (NVIDIA) [0.1.2+ agent, honest PM-2 facts]
+    verdict met_on_virtual_tpm; failing []; unverified []
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=pass IO-1=pass IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=pass VIRT-1=warn MB-3=unknown
+--- D  - the four words 'ujust check-anticheat --unset-kargs' deletes [0.1.1 agent, no PM-2 facts]
+    measured line: root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 module.sig_enforce=1 amd_iommu=force_isolation iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+    verdict not_met; failing ['K-3', 'K-4', 'IO-1']; unverified []
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=fail K-4=fail K-5=pass IO-1=fail IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=n/a VIRT-1=warn MB-3=unknown
+    K-3: Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= val
+      remediation: The default boot entry has lost lockdown=integrity, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=lockdown=integrity), then restart.
+    K-4: Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None.
+      remediation: The default boot entry has lost sysctl.kernel.kexec_load_disabled=1, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=sysctl.kernel.kexec_load_disabled=1), then 
+    IO-1: [measured] intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - '' is not TPM-bound); [measured] passthrough not explicitly disabled (iommu.passthrough=0) on 
+      remediation: The default boot entry has lost intel_iommu=on iommu.passthrough=0, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=intel_iommu=on --append-if-missing=iommu.pas
+--- D  - the four words 'ujust check-anticheat --unset-kargs' deletes [0.1.2+ agent, honest PM-2 facts]
+    verdict not_met; failing ['K-3', 'K-4', 'IO-1']; unverified []
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=fail K-4=fail K-5=pass IO-1=fail IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=pass VIRT-1=warn MB-3=unknown
+    K-3: Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= val
+      remediation: The default boot entry has lost lockdown=integrity, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=lockdown=integrity), then restart.
+    K-4: Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None.
+      remediation: The default boot entry has lost sysctl.kernel.kexec_load_disabled=1, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=sysctl.kernel.kexec_load_disabled=1), then 
+    IO-1: [measured] intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - '' is not TPM-bound); [measured] passthrough not explicitly disabled (iommu.passthrough=0) on 
+      remediation: The default boot entry has lost intel_iommu=on iommu.passthrough=0, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=intel_iommu=on --append-if-missing=iommu.pas
+--- E  - the same, but intel_iommu=on kept (its VFIO case) [0.1.1 agent, no PM-2 facts]
+    measured line: root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 module.sig_enforce=1 intel_iommu=on amd_iommu=force_isolation iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+    verdict not_met; failing ['K-3', 'K-4', 'IO-1']; unverified []
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=fail K-4=fail K-5=pass IO-1=fail IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=n/a VIRT-1=warn MB-3=unknown
+    K-3: Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= val
+      remediation: The default boot entry has lost lockdown=integrity, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=lockdown=integrity), then restart.
+    K-4: Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None.
+      remediation: The default boot entry has lost sysctl.kernel.kexec_load_disabled=1, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=sysctl.kernel.kexec_load_disabled=1), then 
+    IO-1: [measured] passthrough not explicitly disabled (iommu.passthrough=0) on measured command line.
+      remediation: The default boot entry has lost iommu.passthrough=0, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=iommu.passthrough=0), then restart. Enable VT-d / AMD-Vi (I
+--- E  - the same, but intel_iommu=on kept (its VFIO case) [0.1.2+ agent, honest PM-2 facts]
+    verdict not_met; failing ['K-3', 'K-4', 'IO-1']; unverified []
+    TPM-1=warn MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass SB-4=pass K-1=pass K-2=pass K-3=fail K-4=fail K-5=pass IO-1=fail IO-2=pass K-6=pass K-8=pass PM-1=pass PM-2=pass VIRT-1=warn MB-3=unknown
+    K-3: Measured command line: effective lockdown=none (values []; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity]. Lockdown is active only implicitly (no valid lockdown= val
+      remediation: The default boot entry has lost lockdown=integrity, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=lockdown=integrity), then restart.
+    K-4: Measured sysctl kernel.kexec_load_disabled values [] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=None.
+      remediation: The default boot entry has lost sysctl.kernel.kexec_load_disabled=1, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=sysctl.kernel.kexec_load_disabled=1), then 
+    IO-1: [measured] passthrough not explicitly disabled (iommu.passthrough=0) on measured command line.
+      remediation: The default boot entry has lost iommu.passthrough=0, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=iommu.passthrough=0), then restart. Enable VT-d / AMD-Vi (I
+exit status 0
+=== done 19:30:56Z

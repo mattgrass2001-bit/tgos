@@ -1,0 +1,214 @@
+# 2026-12-10T18:52:03Z, lab lab-pc, podman version 6.2.1
+# <old-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+# bash tools/compare/compare.sh buildtools
+
+=================== 7a. the labels of each base (podman image inspect)
+--- <old-desktop>: 17 labels
+  containers.bootc=1
+  io.artifacthub.package.logo-url=https://raw.githubusercontent.com/ublue-os/bazzite/main/repo_content/logo.png
+  io.artifacthub.package.readme-url=https://raw.githubusercontent.com/ublue-os/bazzite/refs/heads/main/README.md
+  io.buildah.version=1.42.1
+  org.opencontainers.image.created=2026-11-25T15:40:35Z
+  org.opencontainers.image.description=Bazzite is a custom image that brings the best of Linux gaming to all of your devices - including your favorite handheld.
+  org.opencontainers.image.licenses=Apache-2.0
+  org.opencontainers.image.revision=b42cdec64f91b8218ff710724099cce6245805e0
+  org.opencontainers.image.source=https://bazzite.gg
+  org.opencontainers.image.title=Bazzite
+  org.opencontainers.image.url=https://bazzite.gg
+  org.opencontainers.image.vendor=Universal Blue
+  org.opencontainers.image.version=45.20261125
+  ostree.bootable=true
+  ostree.linux=7.3.5-ogc3.1.fc45.x86_64
+  quay.expires-after=4w
+  rpmostree.inputhash=dd4a94b876d5ac2fd9249ea735410bb6b1e2c267f13537d1ccde712a0d13b0fb
+--- <new-desktop>: 17 labels
+  containers.bootc=1
+  io.artifacthub.package.logo-url=https://raw.githubusercontent.com/ublue-os/bazzite/main/repo_content/logo.png
+  io.artifacthub.package.readme-url=https://raw.githubusercontent.com/ublue-os/bazzite/refs/heads/main/README.md
+  io.buildah.version=1.42.1
+  org.opencontainers.image.created=2026-12-07T04:43:55Z
+  org.opencontainers.image.description=Bazzite is a custom image that brings the best of Linux gaming to all of your devices - including your favorite handheld.
+  org.opencontainers.image.licenses=Apache-2.0
+  org.opencontainers.image.revision=924340efd05423211a460ddf516a6e313c011ec3
+  org.opencontainers.image.source=https://bazzite.gg
+  org.opencontainers.image.title=Bazzite
+  org.opencontainers.image.url=https://bazzite.gg
+  org.opencontainers.image.vendor=Universal Blue
+  org.opencontainers.image.version=45.20261207
+  ostree.bootable=true
+  ostree.linux=7.3.6-ogc4.1.fc45.x86_64
+  quay.expires-after=4w
+  rpmostree.inputhash=2170911d79a92b48bd0f9b48b0ea3c2d063697a65df17f8b3618f3348607af5c
+--- <old-nvidia>: 17 labels
+  containers.bootc=1
+  io.artifacthub.package.logo-url=https://raw.githubusercontent.com/ublue-os/bazzite/main/repo_content/logo.png
+  io.artifacthub.package.readme-url=https://raw.githubusercontent.com/ublue-os/bazzite/refs/heads/main/README.md
+  io.buildah.version=1.42.1
+  org.opencontainers.image.created=2026-11-25T15:40:48Z
+  org.opencontainers.image.description=Bazzite is a custom image that brings the best of Linux gaming to all of your devices - including your favorite handheld.
+  org.opencontainers.image.licenses=Apache-2.0
+  org.opencontainers.image.revision=b42cdec64f91b8218ff710724099cce6245805e0
+  org.opencontainers.image.source=https://bazzite.gg
+  org.opencontainers.image.title=Bazzite
+  org.opencontainers.image.url=https://bazzite.gg
+  org.opencontainers.image.vendor=Universal Blue
+  org.opencontainers.image.version=45.20261125
+  ostree.bootable=true
+  ostree.linux=7.3.5-ogc3.1.fc45.x86_64
+  quay.expires-after=4w
+  rpmostree.inputhash=dd4a94b876d5ac2fd9249ea735410bb6b1e2c267f13537d1ccde712a0d13b0fb
+--- <new-nvidia>: 17 labels
+  containers.bootc=1
+  io.artifacthub.package.logo-url=https://raw.githubusercontent.com/ublue-os/bazzite/main/repo_content/logo.png
+  io.artifacthub.package.readme-url=https://raw.githubusercontent.com/ublue-os/bazzite/refs/heads/main/README.md
+  io.buildah.version=1.42.1
+  org.opencontainers.image.created=2026-12-07T04:44:02Z
+  org.opencontainers.image.description=Bazzite is a custom image that brings the best of Linux gaming to all of your devices - including your favorite handheld.
+  org.opencontainers.image.licenses=Apache-2.0
+  org.opencontainers.image.revision=924340efd05423211a460ddf516a6e313c011ec3
+  org.opencontainers.image.source=https://bazzite.gg
+  org.opencontainers.image.title=Bazzite
+  org.opencontainers.image.url=https://bazzite.gg
+  org.opencontainers.image.vendor=Universal Blue
+  org.opencontainers.image.version=45.20261207
+  ostree.bootable=true
+  ostree.linux=7.3.6-ogc4.1.fc45.x86_64
+  quay.expires-after=4w
+  rpmostree.inputhash=2170911d79a92b48bd0f9b48b0ea3c2d063697a65df17f8b3618f3348607af5c
+--- labels <old-desktop> -> <new-desktop>
+  5c5
+  < org.opencontainers.image.created=2026-11-25T15:40:35Z
+  ---
+  > org.opencontainers.image.created=2026-12-07T04:43:55Z
+  8c8
+  < org.opencontainers.image.revision=b42cdec64f91b8218ff710724099cce6245805e0
+  ---
+  > org.opencontainers.image.revision=924340efd05423211a460ddf516a6e313c011ec3
+  13c13
+  < org.opencontainers.image.version=45.20261125
+  ---
+  > org.opencontainers.image.version=45.20261207
+  15c15
+  < ostree.linux=7.3.5-ogc3.1.fc45.x86_64
+  ---
+  > ostree.linux=7.3.6-ogc4.1.fc45.x86_64
+  17c17
+  < rpmostree.inputhash=dd4a94b876d5ac2fd9249ea735410bb6b1e2c267f13537d1ccde712a0d13b0fb
+  ---
+  > rpmostree.inputhash=2170911d79a92b48bd0f9b48b0ea3c2d063697a65df17f8b3618f3348607af5c
+--- labels <old-nvidia> -> <new-nvidia>
+  5c5
+  < org.opencontainers.image.created=2026-11-25T15:40:48Z
+  ---
+  > org.opencontainers.image.created=2026-12-07T04:44:02Z
+  8c8
+  < org.opencontainers.image.revision=b42cdec64f91b8218ff710724099cce6245805e0
+  ---
+  > org.opencontainers.image.revision=924340efd05423211a460ddf516a6e313c011ec3
+  13c13
+  < org.opencontainers.image.version=45.20261125
+  ---
+  > org.opencontainers.image.version=45.20261207
+  15c15
+  < ostree.linux=7.3.5-ogc3.1.fc45.x86_64
+  ---
+  > ostree.linux=7.3.6-ogc4.1.fc45.x86_64
+  17c17
+  < rpmostree.inputhash=dd4a94b876d5ac2fd9249ea735410bb6b1e2c267f13537d1ccde712a0d13b0fb
+  ---
+  > rpmostree.inputhash=2170911d79a92b48bd0f9b48b0ea3c2d063697a65df17f8b3618f3348607af5c
+--- labels of the bases that image/Containerfile does NOT set again (so a TGOS image inherits them):
+  <old-desktop>: io.buildah.version org.opencontainers.image.licenses ostree.linux 
+  <new-desktop>: io.buildah.version org.opencontainers.image.licenses ostree.linux 
+  <old-nvidia>: io.buildah.version org.opencontainers.image.licenses ostree.linux 
+  <new-nvidia>: io.buildah.version org.opencontainers.image.licenses ostree.linux 
+
+=================== 7b. the label io.buildah.version: the bases, and the TGOS images that the lab's podman built
+  <old-desktop>: 1.42.1
+  <new-desktop>: 1.42.1
+  <old-nvidia>: 1.42.1
+  <new-nvidia>: 1.42.1
+  localhost/tgos:0.1.7: io.buildah.version 1.42.1, io.tgos.base.image ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+  localhost/tgos-nvidia:0.1.7: io.buildah.version 1.42.1, io.tgos.base.image ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+  localhost/tgos:0.1.6: io.buildah.version 1.42.1, io.tgos.base.image ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+
+=================== 7c. the build tools: the lab's, and those of the old and new desktop base (= TOOLS of .github/scripts/common.sh, GitHub's build)
+--- the lab
+$ podman --version
+podman version 6.2.1
+(exit status 0)
+$ skopeo --version
+skopeo version 1.25.1 commit: 849f8f0f9443e56435f4302f81ccadcf6a56da21
+(exit status 0)
+$ rpm -q podman skopeo buildah containers-common crun conmon
+podman-6.2.1-1.fc45.x86_64
+skopeo-1.25.1-2.fc45.x86_64
+buildah-1.46.1-1.fc45.x86_64
+containers-common-0.70.0-1.fc45.noarch
+crun-1.31-1.fc45.x86_64
+conmon-2.2.1-2.fc45.x86_64
+(exit status 0)
+$ rpm -q --provides podman skopeo | grep -iE 'buildah|containers/(image|storage|common)|klauspost/compress'
+  bundled(golang(github.com/klauspost/compress)) = 1.20.3
+  bundled(golang(github.com/opencontainers/image-spec)) = 1.1.1
+  bundled(golang(go.podman.io/buildah)) = 1.46.0
+--- <old-desktop> (inside a container of the base)
+  $ podman --version
+  podman version 6.2.0
+  (exit status 0)
+  $ buildah --version
+  buildah version 1.46.1 (image-spec 1.1.1, runtime-spec 1.3.0)
+  (exit status 0)
+  $ skopeo --version
+  skopeo version 1.25.1 commit: 849f8f0f9443e56435f4302f81ccadcf6a56da21
+  (exit status 0)
+  $ bootupctl --version
+  --
+  $ rpm -q --provides podman skopeo buildah | grep -iE 'buildah|containers/(image|storage|common)|klauspost/compress'   (the Go libraries built into them)
+  bundled(golang(github.com/klauspost/compress)) = 1.20.3
+  bundled(golang(github.com/opencontainers/image-spec)) = 1.1.1
+  bundled(golang(go.podman.io/buildah)) = 1.46.0
+  podman-6.2.0-1.fc45.x86_64
+  buildah-1.46.1-1.fc45.x86_64
+  skopeo-1.25.1-2.fc45.x86_64
+  containers-common-0.70.0-1.fc45.noarch
+  crun-1.31-1.fc45.x86_64
+  python3-3.15.2-1.fc45.x86_64
+--- <new-desktop> (inside a container of the base)
+  $ podman --version
+  podman version 6.2.1
+  (exit status 0)
+  $ buildah --version
+  buildah version 1.46.1 (image-spec 1.1.1, runtime-spec 1.3.0)
+  (exit status 0)
+  $ skopeo --version
+  skopeo version 1.25.1 commit: 849f8f0f9443e56435f4302f81ccadcf6a56da21
+  (exit status 0)
+  $ bootupctl --version
+  --
+  $ rpm -q --provides podman skopeo buildah | grep -iE 'buildah|containers/(image|storage|common)|klauspost/compress'   (the Go libraries built into them)
+  bundled(golang(github.com/klauspost/compress)) = 1.20.3
+  bundled(golang(github.com/opencontainers/image-spec)) = 1.1.1
+  bundled(golang(go.podman.io/buildah)) = 1.46.0
+  podman-6.2.1-1.fc45.x86_64
+  buildah-1.46.1-1.fc45.x86_64
+  skopeo-1.25.1-2.fc45.x86_64
+  containers-common-0.70.0-1.fc45.noarch
+  crun-1.31-1.fc45.x86_64
+  python3-3.15.2-1.fc45.x86_64
+
+=================== 7d. containers' configuration in the bases that the build on GitHub reads (old -> new desktop): /usr/share/containers, /etc/containers
+  usr/share/containers: same
+  etc/containers: same
+--- the lab's own /usr/share/containers/containers.conf, compression settings:
+  489:#compression_format = "gzip"
+  496:#compression_level = 5
+--- <old-desktop> compression settings:
+  usr/share/containers/containers.conf:489:#compression_format = "gzip"
+  usr/share/containers/containers.conf:496:#compression_level = 5
+--- <new-desktop> compression settings:
+  usr/share/containers/containers.conf:489:#compression_format = "gzip"
+  usr/share/containers/containers.conf:496:#compression_level = 5

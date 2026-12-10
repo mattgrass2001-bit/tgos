@@ -1,0 +1,1441 @@
+# 2026-12-10T18:51:44Z, lab lab-pc, podman version 6.2.1
+# <old-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+# bash tools/compare/compare.sh userspace
+
+=================== 5a. the package list of each base (rpm -qa inside a container of the image; the lists are logs/compare/rpm-NAME.txt)
+$ podman run --rm --pull=never --network=none -v /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare/inside.sh:/compare/inside.sh:ro --entrypoint /bin/bash ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d /compare/inside.sh rpmqa
+  <old-desktop>: 2645 packages; stderr: 
+$ podman run --rm --pull=never --network=none -v /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare/inside.sh:/compare/inside.sh:ro --entrypoint /bin/bash ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f /compare/inside.sh rpmqa
+  <new-desktop>: 2647 packages; stderr: 
+$ podman run --rm --pull=never --network=none -v /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare/inside.sh:/compare/inside.sh:ro --entrypoint /bin/bash ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89 /compare/inside.sh rpmqa
+  <old-nvidia>: 2678 packages; stderr: 
+$ podman run --rm --pull=never --network=none -v /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare/inside.sh:/compare/inside.sh:ro --entrypoint /bin/bash ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 /compare/inside.sh rpmqa
+  <new-nvidia>: 2680 packages; stderr: 
+
+=================== 5b. the programs TGOS depends on: rpm -q and their own --version (inside a container of each base)
+--- <old-desktop>
+  $ rpm -q bootc bootupd ostree ostree-libs rpm-ostree rpm-ostree-libs systemd systemd-udev dracut uupd greenboot podman buildah skopeo containers-common containers-common-extra crun composefs kernel kernel-core kernel-modules shim-x64 grub2-efi-x64 grub2-tools mokutil tpm2-tools python3 python3-cryptography python3-pyyaml util-linux just selinux-policy-targeted openssl kmod
+  bootc-1.17.1-1.fc45.x86_64
+  bootupd-0.3.2-1.fc45.x86_64
+  ostree-2026.4-1.fc45.x86_64
+  ostree-libs-2026.4-1.fc45.x86_64
+  rpm-ostree-2026.3-2.fc45.x86_64
+  rpm-ostree-libs-2026.3-2.fc45.x86_64
+  systemd-262.1-1.fc45.x86_64
+  systemd-udev-262.1-1.fc45.x86_64
+  dracut-111-5.fc45.x86_64
+  uupd-1.5.9-1.fc45.x86_64
+  greenboot-0.16.4-0.fc45.x86_64
+  podman-6.2.0-1.fc45.x86_64
+  buildah-1.46.1-1.fc45.x86_64
+  skopeo-1.25.1-2.fc45.x86_64
+  containers-common-0.70.0-1.fc45.noarch
+  containers-common-extra-0.70.0-1.fc45.noarch
+  crun-1.31-1.fc45.x86_64
+  composefs-1.0.8-7.fc45.x86_64
+  kernel-7.3.5-ogc3.1.fc45.x86_64
+  kernel-core-7.3.5-ogc3.1.fc45.x86_64
+  kernel-modules-7.3.5-ogc3.1.fc45.x86_64
+  shim-x64-16.1-7.x86_64
+  grub2-efi-x64-2.12-83.fc45.x86_64
+  grub2-tools-2.12-83.fc45.x86_64
+  mokutil-0.7.2-7.fc45.x86_64
+  tpm2-tools-5.8-1.fc45.x86_64
+  python3-3.15.2-1.fc45.x86_64
+  python3-cryptography-50.0.0-1.fc45.x86_64
+  python3-pyyaml-6.0.3-6.fc45.x86_64
+  util-linux-2.42.4-1.fc45.x86_64
+  just-1.59.0-1.fc45.x86_64
+  selinux-policy-targeted-45.24-1.fc45.noarch
+  openssl-4.0.3-1.fc45.x86_64
+  kmod-34.2-6.fc45.x86_64
+  (exit status 0)
+  $ bootc --version
+  bootc 1.17.1
+  (exit status 0)
+  $ ostree --version
+  libostree:
+   Version: '2026.4'
+   Git: 21481dbbd6d1fc838270b6b3713ca3a20fbc24bc
+   Features:
+    - inode64
+    - initial-var
+    - libcurl
+    - libsoup3
+    - gpgme
+    - composefs
+    - ex-fsverity
+    - libarchive
+    - selinux
+    - openssl
+    - sign-ed25519
+    - sign-spki
+    - libmount
+    - systemd
+    - release
+    - p2p
+  (exit status 0)
+  $ rpm-ostree --version
+  rpm-ostree:
+   Version: '2026.3'
+   Git: 937cd35dc42acb965b72e03f662cf4e19e770277
+   Features:
+    - rust
+    - compose
+    - container
+    - fedora-integration
+  (exit status 0)
+  $ systemctl --version
+  systemd 262 (262.1-1.fc45)
+  +PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +LIBARCHIVE
+  (exit status 0)
+  $ dracut --version
+  dracut 111-5.fc45
+  (exit status 0)
+  $ uupd --version
+  uupd version 1.5.9
+  (exit status 0)
+  $ podman --version
+  podman version 6.2.0
+  (exit status 0)
+  $ buildah --version
+  buildah version 1.46.1 (image-spec 1.1.1, runtime-spec 1.3.0)
+  (exit status 0)
+  $ skopeo --version
+  skopeo version 1.25.1 commit: 849f8f0f9443e56435f4302f81ccadcf6a56da21
+  (exit status 0)
+  $ bootupctl --version
+  bootupctl 0.3.2
+  (exit status 0)
+  $ python3 --version
+  Python 3.15.2
+  (exit status 0)
+  $ just --version
+  just 1.59.0
+  (exit status 0)
+  $ rpm -q --provides podman skopeo buildah | grep -iE 'buildah|containers/(image|storage|common)|klauspost/compress'   (the Go libraries built into them)
+  bundled(golang(github.com/klauspost/compress)) = 1.20.3
+  bundled(golang(github.com/opencontainers/image-spec)) = 1.1.1
+  bundled(golang(go.podman.io/buildah)) = 1.46.0
+  buildah = 2:1.46.1-1.fc45
+  buildah(x86-64) = 2:1.46.1-1.fc45
+  bundled(golang(github.com/klauspost/compress)) = 1.20.3
+  bundled(golang(github.com/opencontainers/image-spec)) = 1.1.1
+--- <new-desktop>
+  $ rpm -q bootc bootupd ostree ostree-libs rpm-ostree rpm-ostree-libs systemd systemd-udev dracut uupd greenboot podman buildah skopeo containers-common containers-common-extra crun composefs kernel kernel-core kernel-modules shim-x64 grub2-efi-x64 grub2-tools mokutil tpm2-tools python3 python3-cryptography python3-pyyaml util-linux just selinux-policy-targeted openssl kmod
+  bootc-1.17.1-1.fc45.x86_64
+  bootupd-0.3.2-1.fc45.x86_64
+  ostree-2026.4-1.fc45.x86_64
+  ostree-libs-2026.4-1.fc45.x86_64
+  rpm-ostree-2026.3-2.fc45.x86_64
+  rpm-ostree-libs-2026.3-2.fc45.x86_64
+  systemd-262.2-1.fc45.x86_64
+  systemd-udev-262.2-1.fc45.x86_64
+  dracut-111-5.fc45.x86_64
+  uupd-1.5.10-1.fc45.x86_64
+  greenboot-0.16.6-0.fc45.x86_64
+  podman-6.2.1-1.fc45.x86_64
+  buildah-1.46.1-1.fc45.x86_64
+  skopeo-1.25.1-2.fc45.x86_64
+  containers-common-0.70.0-1.fc45.noarch
+  containers-common-extra-0.70.0-1.fc45.noarch
+  crun-1.31-1.fc45.x86_64
+  composefs-1.0.8-7.fc45.x86_64
+  kernel-7.3.6-ogc4.1.fc45.x86_64
+  kernel-core-7.3.6-ogc4.1.fc45.x86_64
+  kernel-modules-7.3.6-ogc4.1.fc45.x86_64
+  shim-x64-16.1-7.x86_64
+  grub2-efi-x64-2.12-83.fc45.x86_64
+  grub2-tools-2.12-83.fc45.x86_64
+  mokutil-0.7.2-7.fc45.x86_64
+  tpm2-tools-5.8-1.fc45.x86_64
+  python3-3.15.2-1.fc45.x86_64
+  python3-cryptography-50.0.0-1.fc45.x86_64
+  python3-pyyaml-6.0.3-6.fc45.x86_64
+  util-linux-2.42.4-1.fc45.x86_64
+  just-1.59.0-1.fc45.x86_64
+  selinux-policy-targeted-45.28-1.fc45.noarch
+  openssl-4.0.3-1.fc45.x86_64
+  kmod-34.2-6.fc45.x86_64
+  (exit status 0)
+  $ bootc --version
+  bootc 1.17.1
+  (exit status 0)
+  $ ostree --version
+  libostree:
+   Version: '2026.4'
+   Git: 21481dbbd6d1fc838270b6b3713ca3a20fbc24bc
+   Features:
+    - inode64
+    - initial-var
+    - libcurl
+    - libsoup3
+    - gpgme
+    - composefs
+    - ex-fsverity
+    - libarchive
+    - selinux
+    - openssl
+    - sign-ed25519
+    - sign-spki
+    - libmount
+    - systemd
+    - release
+    - p2p
+  (exit status 0)
+  $ rpm-ostree --version
+  rpm-ostree:
+   Version: '2026.3'
+   Git: 937cd35dc42acb965b72e03f662cf4e19e770277
+   Features:
+    - rust
+    - compose
+    - container
+    - fedora-integration
+  (exit status 0)
+  $ systemctl --version
+  systemd 262 (262.2-1.fc45)
+  +PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +LIBARCHIVE
+  (exit status 0)
+  $ dracut --version
+  dracut 111-5.fc45
+  (exit status 0)
+  $ uupd --version
+  uupd version 1.5.10
+  (exit status 0)
+  $ podman --version
+  podman version 6.2.1
+  (exit status 0)
+  $ buildah --version
+  buildah version 1.46.1 (image-spec 1.1.1, runtime-spec 1.3.0)
+  (exit status 0)
+  $ skopeo --version
+  skopeo version 1.25.1 commit: 849f8f0f9443e56435f4302f81ccadcf6a56da21
+  (exit status 0)
+  $ bootupctl --version
+  bootupctl 0.3.2
+  (exit status 0)
+  $ python3 --version
+  Python 3.15.2
+  (exit status 0)
+  $ just --version
+  just 1.59.0
+  (exit status 0)
+  $ rpm -q --provides podman skopeo buildah | grep -iE 'buildah|containers/(image|storage|common)|klauspost/compress'   (the Go libraries built into them)
+  bundled(golang(github.com/klauspost/compress)) = 1.20.3
+  bundled(golang(github.com/opencontainers/image-spec)) = 1.1.1
+  bundled(golang(go.podman.io/buildah)) = 1.46.0
+  buildah = 2:1.46.1-1.fc45
+  buildah(x86-64) = 2:1.46.1-1.fc45
+  bundled(golang(github.com/klauspost/compress)) = 1.20.3
+  bundled(golang(github.com/opencontainers/image-spec)) = 1.1.1
+--- <old-nvidia>
+  $ rpm -q bootc bootupd ostree ostree-libs rpm-ostree rpm-ostree-libs systemd systemd-udev dracut uupd greenboot podman buildah skopeo containers-common containers-common-extra crun composefs kernel kernel-core kernel-modules shim-x64 grub2-efi-x64 grub2-tools mokutil tpm2-tools python3 python3-cryptography python3-pyyaml util-linux just selinux-policy-targeted openssl kmod
+  bootc-1.17.1-1.fc45.x86_64
+  bootupd-0.3.2-1.fc45.x86_64
+  ostree-2026.4-1.fc45.x86_64
+  ostree-libs-2026.4-1.fc45.x86_64
+  rpm-ostree-2026.3-2.fc45.x86_64
+  rpm-ostree-libs-2026.3-2.fc45.x86_64
+  systemd-262.1-1.fc45.x86_64
+  systemd-udev-262.1-1.fc45.x86_64
+  dracut-111-5.fc45.x86_64
+  uupd-1.5.9-1.fc45.x86_64
+  greenboot-0.16.4-0.fc45.x86_64
+  podman-6.2.0-1.fc45.x86_64
+  buildah-1.46.1-1.fc45.x86_64
+  skopeo-1.25.1-2.fc45.x86_64
+  containers-common-0.70.0-1.fc45.noarch
+  containers-common-extra-0.70.0-1.fc45.noarch
+  crun-1.31-1.fc45.x86_64
+  composefs-1.0.8-7.fc45.x86_64
+  kernel-7.3.5-ogc3.1.fc45.x86_64
+  kernel-core-7.3.5-ogc3.1.fc45.x86_64
+  kernel-modules-7.3.5-ogc3.1.fc45.x86_64
+  shim-x64-16.1-7.x86_64
+  grub2-efi-x64-2.12-83.fc45.x86_64
+  grub2-tools-2.12-83.fc45.x86_64
+  mokutil-0.7.2-7.fc45.x86_64
+  tpm2-tools-5.8-1.fc45.x86_64
+  python3-3.15.2-1.fc45.x86_64
+  python3-cryptography-50.0.0-1.fc45.x86_64
+  python3-pyyaml-6.0.3-6.fc45.x86_64
+  util-linux-2.42.4-1.fc45.x86_64
+  just-1.59.0-1.fc45.x86_64
+  selinux-policy-targeted-45.24-1.fc45.noarch
+  openssl-4.0.3-1.fc45.x86_64
+  kmod-34.2-6.fc45.x86_64
+  (exit status 0)
+  $ bootc --version
+  bootc 1.17.1
+  (exit status 0)
+  $ ostree --version
+  libostree:
+   Version: '2026.4'
+   Git: 21481dbbd6d1fc838270b6b3713ca3a20fbc24bc
+   Features:
+    - inode64
+    - initial-var
+    - libcurl
+    - libsoup3
+    - gpgme
+    - composefs
+    - ex-fsverity
+    - libarchive
+    - selinux
+    - openssl
+    - sign-ed25519
+    - sign-spki
+    - libmount
+    - systemd
+    - release
+    - p2p
+  (exit status 0)
+  $ rpm-ostree --version
+  rpm-ostree:
+   Version: '2026.3'
+   Git: 937cd35dc42acb965b72e03f662cf4e19e770277
+   Features:
+    - rust
+    - compose
+    - container
+    - fedora-integration
+  (exit status 0)
+  $ systemctl --version
+  systemd 262 (262.1-1.fc45)
+  +PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +LIBARCHIVE
+  (exit status 0)
+  $ dracut --version
+  dracut 111-5.fc45
+  (exit status 0)
+  $ uupd --version
+  uupd version 1.5.9
+  (exit status 0)
+  $ podman --version
+  podman version 6.2.0
+  (exit status 0)
+  $ buildah --version
+  buildah version 1.46.1 (image-spec 1.1.1, runtime-spec 1.3.0)
+  (exit status 0)
+  $ skopeo --version
+  skopeo version 1.25.1 commit: 849f8f0f9443e56435f4302f81ccadcf6a56da21
+  (exit status 0)
+  $ bootupctl --version
+  bootupctl 0.3.2
+  (exit status 0)
+  $ python3 --version
+  Python 3.15.2
+  (exit status 0)
+  $ just --version
+  just 1.59.0
+  (exit status 0)
+  $ rpm -q --provides podman skopeo buildah | grep -iE 'buildah|containers/(image|storage|common)|klauspost/compress'   (the Go libraries built into them)
+  bundled(golang(github.com/klauspost/compress)) = 1.20.3
+  bundled(golang(github.com/opencontainers/image-spec)) = 1.1.1
+  bundled(golang(go.podman.io/buildah)) = 1.46.0
+  buildah = 2:1.46.1-1.fc45
+  buildah(x86-64) = 2:1.46.1-1.fc45
+  bundled(golang(github.com/klauspost/compress)) = 1.20.3
+  bundled(golang(github.com/opencontainers/image-spec)) = 1.1.1
+--- <new-nvidia>
+  $ rpm -q bootc bootupd ostree ostree-libs rpm-ostree rpm-ostree-libs systemd systemd-udev dracut uupd greenboot podman buildah skopeo containers-common containers-common-extra crun composefs kernel kernel-core kernel-modules shim-x64 grub2-efi-x64 grub2-tools mokutil tpm2-tools python3 python3-cryptography python3-pyyaml util-linux just selinux-policy-targeted openssl kmod
+  bootc-1.17.1-1.fc45.x86_64
+  bootupd-0.3.2-1.fc45.x86_64
+  ostree-2026.4-1.fc45.x86_64
+  ostree-libs-2026.4-1.fc45.x86_64
+  rpm-ostree-2026.3-2.fc45.x86_64
+  rpm-ostree-libs-2026.3-2.fc45.x86_64
+  systemd-262.2-1.fc45.x86_64
+  systemd-udev-262.2-1.fc45.x86_64
+  dracut-111-5.fc45.x86_64
+  uupd-1.5.10-1.fc45.x86_64
+  greenboot-0.16.6-0.fc45.x86_64
+  podman-6.2.1-1.fc45.x86_64
+  buildah-1.46.1-1.fc45.x86_64
+  skopeo-1.25.1-2.fc45.x86_64
+  containers-common-0.70.0-1.fc45.noarch
+  containers-common-extra-0.70.0-1.fc45.noarch
+  crun-1.31-1.fc45.x86_64
+  composefs-1.0.8-7.fc45.x86_64
+  kernel-7.3.6-ogc4.1.fc45.x86_64
+  kernel-core-7.3.6-ogc4.1.fc45.x86_64
+  kernel-modules-7.3.6-ogc4.1.fc45.x86_64
+  shim-x64-16.1-7.x86_64
+  grub2-efi-x64-2.12-83.fc45.x86_64
+  grub2-tools-2.12-83.fc45.x86_64
+  mokutil-0.7.2-7.fc45.x86_64
+  tpm2-tools-5.8-1.fc45.x86_64
+  python3-3.15.2-1.fc45.x86_64
+  python3-cryptography-50.0.0-1.fc45.x86_64
+  python3-pyyaml-6.0.3-6.fc45.x86_64
+  util-linux-2.42.4-1.fc45.x86_64
+  just-1.59.0-1.fc45.x86_64
+  selinux-policy-targeted-45.28-1.fc45.noarch
+  openssl-4.0.3-1.fc45.x86_64
+  kmod-34.2-6.fc45.x86_64
+  (exit status 0)
+  $ bootc --version
+  bootc 1.17.1
+  (exit status 0)
+  $ ostree --version
+  libostree:
+   Version: '2026.4'
+   Git: 21481dbbd6d1fc838270b6b3713ca3a20fbc24bc
+   Features:
+    - inode64
+    - initial-var
+    - libcurl
+    - libsoup3
+    - gpgme
+    - composefs
+    - ex-fsverity
+    - libarchive
+    - selinux
+    - openssl
+    - sign-ed25519
+    - sign-spki
+    - libmount
+    - systemd
+    - release
+    - p2p
+  (exit status 0)
+  $ rpm-ostree --version
+  rpm-ostree:
+   Version: '2026.3'
+   Git: 937cd35dc42acb965b72e03f662cf4e19e770277
+   Features:
+    - rust
+    - compose
+    - container
+    - fedora-integration
+  (exit status 0)
+  $ systemctl --version
+  systemd 262 (262.2-1.fc45)
+  +PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +LIBARCHIVE
+  (exit status 0)
+  $ dracut --version
+  dracut 111-5.fc45
+  (exit status 0)
+  $ uupd --version
+  uupd version 1.5.10
+  (exit status 0)
+  $ podman --version
+  podman version 6.2.1
+  (exit status 0)
+  $ buildah --version
+  buildah version 1.46.1 (image-spec 1.1.1, runtime-spec 1.3.0)
+  (exit status 0)
+  $ skopeo --version
+  skopeo version 1.25.1 commit: 849f8f0f9443e56435f4302f81ccadcf6a56da21
+  (exit status 0)
+  $ bootupctl --version
+  bootupctl 0.3.2
+  (exit status 0)
+  $ python3 --version
+  Python 3.15.2
+  (exit status 0)
+  $ just --version
+  just 1.59.0
+  (exit status 0)
+  $ rpm -q --provides podman skopeo buildah | grep -iE 'buildah|containers/(image|storage|common)|klauspost/compress'   (the Go libraries built into them)
+  bundled(golang(github.com/klauspost/compress)) = 1.20.3
+  bundled(golang(github.com/opencontainers/image-spec)) = 1.1.1
+  bundled(golang(go.podman.io/buildah)) = 1.46.0
+  buildah = 2:1.46.1-1.fc45
+  buildah(x86-64) = 2:1.46.1-1.fc45
+  bundled(golang(github.com/klauspost/compress)) = 1.20.3
+  bundled(golang(github.com/opencontainers/image-spec)) = 1.1.1
+
+=================== 5c. package list, old -> new (rpmdiff.py), and new desktop -> new NVIDIA
+--- <old-desktop> -> <new-desktop>
+$ python3 -B -I /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare/rpmdiff.py logs/compare/rpm-old-desktop.txt logs/compare/rpm-new-desktop.txt
+packages: old 2636, new 2638; added 5, removed 3, changed 327, same 2306
+
+--- security-relevant or TGOS-relevant (name matches SECURITY in rpmdiff.py)
+  added    kmod-logitech-trueforce.x86_64 0:0.43.4-1.fc45
+  added    systemd-import-keys.x86_64 0:262.2-1.fc45
+  removed  systemd-import-keys.noarch 0:262.1-1.fc45
+  changed  amd-gpu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  amd-ucode-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  atheros-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  audit-libs.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  audit-rules.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  audit.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  bazzite-updater.x86_64 0:1.2.1-1.fc45 -> 0:1.3.0-1.fc45
+  changed  brcmfmac-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  cirrus-audio-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  cryptsetup-libs.x86_64 0:2.8.8-1.fc45 -> 0:2.8.9-1.fc45
+  changed  cryptsetup.x86_64 0:2.8.8-1.fc45 -> 0:2.8.9-1.fc45
+  changed  curl.x86_64 0:8.21.0-9.fc45 -> 0:8.21.0-10.fc45
+  changed  dnf5-plugins.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  dnf5.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  flatpak-kcm.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  flatpak-libs.x86_64 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  flatpak-selinux.noarch 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  flatpak-session-helper.x86_64 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  flatpak.x86_64 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  gnutls-dane.x86_64 0:3.8.13-3.fc45 -> 0:3.8.14-1.fc45
+  changed  gnutls.i686 0:3.8.13-3.fc45 -> 0:3.8.14-1.fc45
+  changed  gnutls.x86_64 0:3.8.13-3.fc45 -> 0:3.8.14-1.fc45
+  changed  gpgme.x86_64 0:2.0.1-6.fc45 -> 0:2.3.1-1.fc45
+  changed  greenboot-default-health-checks.x86_64 0:0.16.4-0.fc45 -> 0:0.16.6-0.fc45
+  changed  greenboot.x86_64 0:0.16.4-0.fc45 -> 0:0.16.6-0.fc45
+  changed  ima-evm-utils-libs.x86_64 0:1.6.2-12.fc45 -> 0:1.7-1.fc45
+  changed  intel-audio-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  intel-gpu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  intel-npu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  intel-vsc-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlbluetooth-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlegacy-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlwifi-dvm-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlwifi-mld-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlwifi-mvm-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  kernel-core.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-devel-matched.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-devel.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-modules.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-tools-libs.x86_64 0:7.3.4-300.fc45 -> 0:7.3.8-300.fc45
+  changed  kernel-tools.x86_64 0:7.3.4-300.fc45 -> 0:7.3.8-300.fc45
+  changed  kernel.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kmod-hid-fanatecff.x86_64 0:0.2.3^20261124git.13340fc-1.fc45 -> 0:0.3.0^20261129git.60e2053-1.fc45
+  changed  kmod-hid-hori.x86_64 0:0.0.8-1.fc45 -> 0:1.0.0-1.fc45
+  changed  kmod-hid-tmff2.x86_64 0:0.83^20261110git.7a1274d-1.fc45 -> 0:0.83^20261128git.de19c2c-1.fc45
+  changed  kmod-openrazer.x86_64 0:3.12.4-2.fc45 -> 0:3.12.5-1.fc45
+  changed  kmod-sc0710.x86_64 0:0^20261113git.60753c5-1.fc45 -> 0:0^20261129git.a390c05-1.fc45
+  changed  kmod-wl.x86_64 0:6.30.223.271-63.fc45 -> 0:6.30.223.271-64.fc45
+  changed  krb5-libs.i686 0:1.22.2-11.fc45 -> 0:1.22.3-1.fc45
+  changed  krb5-libs.x86_64 0:1.22.2-11.fc45 -> 0:1.22.3-1.fc45
+  changed  libcurl.i686 0:8.21.0-9.fc45 -> 0:8.21.0-12.fc45
+  changed  libcurl.x86_64 0:8.21.0-9.fc45 -> 0:8.21.0-12.fc45
+  changed  libdnf5-cli.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libdnf5-plugin-expired-pgp-keys.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libdnf5-plugin-systemd-inhibit.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libdnf5.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libertas-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  linux-firmware-whence.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  linux-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  mt7xxx-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  nss-softokn-freebl.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-softokn-freebl.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-softokn.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-softokn.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-sysinit.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-util.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-util.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nvidia-gpu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  nxpwireless-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  pam-kwallet.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  podman.x86_64 5:6.2.0-1.fc45 -> 5:6.2.1-1.fc45
+  changed  polkit-kde.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  qcom-wwan-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  realtek-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  rpm-sequoia.x86_64 0:1.10.3-1.fc45 -> 0:1.10.3-2.fc45
+  changed  sbsigntools.x86_64 0:0.9.5-16.fc45 -> 0:0.9.5-17.fc45
+  changed  selinux-policy-targeted.noarch 0:45.24-1.fc45 -> 0:45.28-1.fc45
+  changed  selinux-policy.noarch 0:45.24-1.fc45 -> 0:45.28-1.fc45
+  changed  systemd-container.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-libs.i686 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-libs.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-networkd.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-oomd-defaults.noarch 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-pam.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-resolved.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-shared.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-sysusers.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-udev.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  tiwilink-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  tpm2-tss-fapi.x86_64 0:4.2.2-1.fc45 -> 0:4.2.3-1.fc45
+  changed  tpm2-tss.x86_64 0:4.2.2-1.fc45 -> 0:4.2.3-1.fc45
+  changed  uupd.x86_64 0:1.5.9-1.fc45 -> 0:1.5.10-1.fc45
+
+--- every change
+  added    alsa-plugins-a52.x86_64 0:1.2.12-11.fc45
+  added    kmod-logitech-trueforce.x86_64 0:0.43.4-1.fc45
+  added    logitech-trueforce.noarch 0:0.43.4-1.fc45
+  added    systemd-import-keys.x86_64 0:262.2-1.fc45
+  added    vim-common.noarch 2:9.2.1302-3.fc45
+  removed  ncurses-term.noarch 0:6.6-3.fc45
+  removed  systemd-import-keys.noarch 0:262.1-1.fc45
+  removed  vim-common.x86_64 2:9.2.1302-2.fc45
+  changed  SDL3.i686 0:3.4.20-1.fc45 -> 0:3.4.22-1.fc45
+  changed  SDL3.x86_64 0:3.4.20-1.fc45 -> 0:3.4.22-1.fc45
+  changed  amd-gpu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  amd-ucode-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  at-spi2-atk.i686 0:2.62.1-1.fc45 -> 0:2.62.2-1.fc45
+  changed  at-spi2-atk.x86_64 0:2.62.1-1.fc45 -> 0:2.62.2-1.fc45
+  changed  at-spi2-core.i686 0:2.62.1-1.fc45 -> 0:2.62.2-1.fc45
+  changed  at-spi2-core.x86_64 0:2.62.1-1.fc45 -> 0:2.62.2-1.fc45
+  changed  atheros-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  atk.i686 0:2.62.1-1.fc45 -> 0:2.62.2-1.fc45
+  changed  atk.x86_64 0:2.62.1-1.fc45 -> 0:2.62.2-1.fc45
+  changed  audit-libs.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  audit-rules.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  audit.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  aurorae.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  bazzite-updater.x86_64 0:1.2.1-1.fc45 -> 0:1.3.0-1.fc45
+  changed  bind-libs.x86_64 32:9.18.51^git20261102.973d8646-1.fc45 -> 32:9.18.51^git20261102.973d8646-43.fc45
+  changed  bind-utils.x86_64 32:9.18.51^git20261102.973d8646-1.fc45 -> 32:9.18.51^git20261102.973d8646-43.fc45
+  changed  bluedevil.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  bpfrag.x86_64 0:0.18.3-1.fc45 -> 0:0.18.4-1.fc45
+  changed  brcmfmac-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  breeze-cursor-theme.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  breeze-gtk-common.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  breeze-gtk-gtk3.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  breeze-gtk-gtk4.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  cardwire-gui.x86_64 0:0.12.3-3.fc45 -> 0:0.12.3-4.fc45
+  changed  cardwire.x86_64 0:0.12.3-3.fc45 -> 0:0.12.3-4.fc45
+  changed  cirrus-audio-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  cockpit-bridge.noarch 0:372-1.fc45 -> 0:374-1.fc45
+  changed  cockpit-files.noarch 0:47-1.fc45 -> 0:48-1.fc45
+  changed  cockpit-networkmanager.noarch 0:372-1.fc45 -> 0:374-1.fc45
+  changed  cockpit-storaged.noarch 0:372-1.fc45 -> 0:374-1.fc45
+  changed  cockpit-system.noarch 0:372-1.fc45 -> 0:374-1.fc45
+  changed  cosign.x86_64 0:3.1.5-1 -> 0:3.1.6-1
+  changed  cryptsetup-libs.x86_64 0:2.8.8-1.fc45 -> 0:2.8.9-1.fc45
+  changed  cryptsetup.x86_64 0:2.8.8-1.fc45 -> 0:2.8.9-1.fc45
+  changed  curl.x86_64 0:8.21.0-9.fc45 -> 0:8.21.0-10.fc45
+  changed  davs2-libs.i686 0:1.7^20220903gitb41cf11-7.fc45 -> 0:1.7-2.20220903gitb41cf11.fc45
+  changed  davs2-libs.x86_64 0:1.7^20220903gitb41cf11-7.fc45 -> 0:1.7-2.20220903gitb41cf11.fc45
+  changed  distrobox.noarch 0:1.8.2.5-100.ublue -> 0:1.8.2.6-1.fc45
+  changed  dnf5-plugins.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  dnf5.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  dnsmasq.x86_64 0:2.93-2.fc45 -> 0:2.93-4.fc45
+  changed  edk2-ovmf.noarch 0:20260812-12.fc45 -> 0:20261117-3.fc45
+  changed  fish.x86_64 0:4.6.0-2.fc45 -> 0:4.9.3-2.fc45
+  changed  flatpak-kcm.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  flatpak-libs.x86_64 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  flatpak-selinux.noarch 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  flatpak-session-helper.x86_64 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  flatpak.x86_64 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  fontconfig.i686 0:2.18.3-2.fc45 -> 0:2.18.4-1.fc45
+  changed  fontconfig.x86_64 0:2.18.3-2.fc45 -> 0:2.18.4-1.fc45
+  changed  freerdp-libs.x86_64 2:3.33.1-1.fc45 -> 2:3.34.1-1.fc45
+  changed  freerdp.x86_64 2:3.33.1-1.fc45 -> 2:3.34.1-1.fc45
+  changed  ghostscript-tools-fontutils.noarch 0:10.07.1-3.fc45 -> 0:10.07.1-4.fc45
+  changed  ghostscript-tools-printing.noarch 0:10.07.1-3.fc45 -> 0:10.07.1-4.fc45
+  changed  ghostscript.x86_64 0:10.07.1-3.fc45 -> 0:10.07.1-4.fc45
+  changed  gnutls-dane.x86_64 0:3.8.13-3.fc45 -> 0:3.8.14-1.fc45
+  changed  gnutls.i686 0:3.8.13-3.fc45 -> 0:3.8.14-1.fc45
+  changed  gnutls.x86_64 0:3.8.13-3.fc45 -> 0:3.8.14-1.fc45
+  changed  gpgme.x86_64 0:2.0.1-6.fc45 -> 0:2.3.1-1.fc45
+  changed  greenboot-default-health-checks.x86_64 0:0.16.4-0.fc45 -> 0:0.16.6-0.fc45
+  changed  greenboot.x86_64 0:0.16.4-0.fc45 -> 0:0.16.6-0.fc45
+  changed  gspell.x86_64 0:1.14.5-1.fc45 -> 0:1.14.6-1.fc45
+  changed  gtk4.x86_64 0:4.24.1-1.fc45 -> 0:4.24.2-1.fc45
+  changed  hid-fanatecff-akmod-modules.noarch 0:0.2.3^20261124git.13340fc-1.fc45 -> 0:0.3.0^20261129git.60e2053-1.fc45
+  changed  hid-fanatecff.noarch 0:0.2.3^20261124git.13340fc-1.fc45 -> 0:0.3.0^20261129git.60e2053-1.fc45
+  changed  hid-hori-akmod-modules.noarch 0:0.0.8-1.fc45 -> 0:1.0.0-1.fc45
+  changed  hid-hori.noarch 0:0.0.8-1.fc45 -> 0:1.0.0-1.fc45
+  changed  hid-tmff2-akmod-modules.noarch 0:0.83^20261110git.7a1274d-1.fc45 -> 0:0.83^20261128git.de19c2c-1.fc45
+  changed  hid-tmff2.noarch 0:0.83^20261110git.7a1274d-1.fc45 -> 0:0.83^20261128git.de19c2c-1.fc45
+  changed  ibus-typing-booster.noarch 0:2.31.3-1.fc45 -> 0:2.31.6-1.fc45
+  changed  ima-evm-utils-libs.x86_64 0:1.6.2-12.fc45 -> 0:1.7-1.fc45
+  changed  intel-audio-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  intel-gpu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  intel-npu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  intel-vsc-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlbluetooth-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlegacy-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlwifi-dvm-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlwifi-mld-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlwifi-mvm-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  javascriptcoregtk4.1.x86_64 0:2.54.2-1.fc45 -> 0:2.54.3-2.fc45
+  changed  javascriptcoregtk6.0.x86_64 0:2.54.2-1.fc45 -> 0:2.54.3-2.fc45
+  changed  kactivitymanagerd.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kate-krunner-plugin.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kcm-plasma-keyboard.x86_64 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45
+  changed  kcm-plasmalogin.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kde-cli-tools.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kde-gtk-config.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kdecoration.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kdeplasma-addons.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kdesu.x86_64 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45
+  changed  kernel-core.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-devel-matched.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-devel.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-modules.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-tools-libs.x86_64 0:7.3.4-300.fc45 -> 0:7.3.8-300.fc45
+  changed  kernel-tools.x86_64 0:7.3.4-300.fc45 -> 0:7.3.8-300.fc45
+  changed  kernel.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kf6-kirigami-addons.x86_64 0:1.13.1-1.fc45 -> 0:1.15.0-2.fc45
+  changed  kglobalacceld.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kinfocenter.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kmenuedit.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kmod-hid-fanatecff.x86_64 0:0.2.3^20261124git.13340fc-1.fc45 -> 0:0.3.0^20261129git.60e2053-1.fc45
+  changed  kmod-hid-hori.x86_64 0:0.0.8-1.fc45 -> 0:1.0.0-1.fc45
+  changed  kmod-hid-tmff2.x86_64 0:0.83^20261110git.7a1274d-1.fc45 -> 0:0.83^20261128git.de19c2c-1.fc45
+  changed  kmod-openrazer.x86_64 0:3.12.4-2.fc45 -> 0:3.12.5-1.fc45
+  changed  kmod-sc0710.x86_64 0:0^20261113git.60753c5-1.fc45 -> 0:0^20261129git.a390c05-1.fc45
+  changed  kmod-wl.x86_64 0:6.30.223.271-63.fc45 -> 0:6.30.223.271-64.fc45
+  changed  kmscon-freetype.x86_64 0:10.1.1-3.fc45 -> 0:10.1.2-1.fc45
+  changed  kmscon.x86_64 0:10.1.1-3.fc45 -> 0:10.1.2-1.fc45
+  changed  knighttime.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kpipewire.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  krb5-libs.i686 0:1.22.2-11.fc45 -> 0:1.22.3-1.fc45
+  changed  krb5-libs.x86_64 0:1.22.2-11.fc45 -> 0:1.22.3-1.fc45
+  changed  krdp-libs.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  krdp.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kscreen.x86_64 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45
+  changed  kscreenlocker.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  ksshaskpass.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  ksystemstats.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kvazaar-libs.i686 0:2.3.2-1.fc45 -> 0:2.3.2-3.fc45
+  changed  kvazaar-libs.x86_64 0:2.3.2-1.fc45 -> 0:2.3.2-3.fc45
+  changed  kwayland.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kwin-common.x86_64 0:6.8.3-2.fc45 -> 0:6.8.4-1.fc45
+  changed  kwin-libs.x86_64 0:6.8.3-2.fc45 -> 0:6.8.4-1.fc45
+  changed  kwin.x86_64 0:6.8.3-2.fc45 -> 0:6.8.4-1.fc45
+  changed  kwrited.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  layer-shell-qt.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  libcap-ng-python3.x86_64 0:0.9.6-1.fc45 -> 0:1.0-1.fc45
+  changed  libcap-ng.x86_64 0:0.9.6-1.fc45 -> 0:1.0-1.fc45
+  changed  libcupsfilters.x86_64 1:2.2.1-8.fc45 -> 1:2.2.1^20261125.c13d9e8-1.fc45
+  changed  libcurl.i686 0:8.21.0-9.fc45 -> 0:8.21.0-12.fc45
+  changed  libcurl.x86_64 0:8.21.0-9.fc45 -> 0:8.21.0-12.fc45
+  changed  libdav1d.i686 0:1.5.4-1.fc45 -> 0:1.5.5-1.fc45
+  changed  libdav1d.x86_64 0:1.5.4-1.fc45 -> 0:1.5.5-1.fc45
+  changed  libdnf5-cli.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libdnf5-plugin-expired-pgp-keys.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libdnf5-plugin-systemd-inhibit.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libdnf5.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libertas-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  libgs.x86_64 0:10.07.1-3.fc45 -> 0:10.07.1-4.fc45
+  changed  libjxl.i686 1:0.11.2-2.fc45 -> 1:0.11.2-3.fc45
+  changed  libjxl.x86_64 1:0.11.2-2.fc45 -> 1:0.11.2-3.fc45
+  changed  libkscreen.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  libksysguard-common.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  libksysguard.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  libkworkspace6.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  libpcap.x86_64 14:1.10.7-1.fc45 -> 14:1.11.1-1.fc45
+  changed  libplasma.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  librepo.x86_64 0:1.22.0-1.fc45 -> 0:1.22.1-1.fc45
+  changed  librsvg2.i686 0:2.63.2-2.fc45 -> 0:2.63.4-1.fc45
+  changed  librsvg2.x86_64 0:2.63.2-2.fc45 -> 0:2.63.4-1.fc45
+  changed  libshaderc.x86_64 0:2026.2-3.fc45 -> 0:2026.4-2.fc45
+  changed  libstemmer.i686 0:3.1.1-2.fc45 -> 0:3.2.1-1.fc45
+  changed  libstemmer.x86_64 0:3.1.1-2.fc45 -> 0:3.2.1-1.fc45
+  changed  libtirpc.x86_64 0:1.3.8-0.fc45 -> 0:1.3.8-0.rc1.fc45
+  changed  libwacom-data.noarch 0:2.19.0-2.fc45 -> 0:2.20.1-1.fc45
+  changed  libwacom.x86_64 0:2.19.0-2.fc45 -> 0:2.20.1-1.fc45
+  changed  libwinpr.x86_64 2:3.33.1-1.fc45 -> 2:3.34.1-1.fc45
+  changed  libxavs.i686 0:0.1.55~20110821svnr55-3.fc45 -> 0:0.1.55^20110821svnr55-2.fc45
+  changed  libxavs.x86_64 0:0.1.55~20110821svnr55-3.fc45 -> 0:0.1.55^20110821svnr55-2.fc45
+  changed  libzstd-devel.x86_64 0:1.5.7-6.fc45 -> 0:1.6.0-1.fc45
+  changed  libzstd.i686 0:1.5.7-6.fc45 -> 0:1.6.0-1.fc45
+  changed  libzstd.x86_64 0:1.5.7-6.fc45 -> 0:1.6.0-1.fc45
+  changed  linux-firmware-whence.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  linux-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  llvm-filesystem.i686 0:23.1.5-2.fc45 -> 0:23.1.6-1.fc45
+  changed  llvm-filesystem.x86_64 0:23.1.5-2.fc45 -> 0:23.1.6-1.fc45
+  changed  llvm-libs.i686 0:23.1.5-2.fc45 -> 0:23.1.6-1.fc45
+  changed  llvm-libs.x86_64 0:23.1.5-2.fc45 -> 0:23.1.6-1.fc45
+  changed  lutris.x86_64 0:0.5.22-5.fc45 -> 0:0.5.23-2.fc45
+  changed  m17n-db.noarch 0:1.8.18-1.fc45 -> 0:1.8.20-1.fc45
+  changed  mariadb-backup.x86_64 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mariadb-common.noarch 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mariadb-cracklib-password-check.x86_64 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mariadb-errmsg.noarch 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mariadb-gssapi-server.x86_64 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mariadb-server.x86_64 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mariadb.x86_64 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mdadm.x86_64 0:4.6-2.fc45 -> 0:4.6-3.fc45
+  changed  mt7xxx-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  nspr.i686 0:4.39.0-10.fc45 -> 0:4.41.0-1.fc45
+  changed  nspr.x86_64 0:4.39.0-10.fc45 -> 0:4.41.0-1.fc45
+  changed  nss-softokn-freebl.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-softokn-freebl.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-softokn.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-softokn.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-sysinit.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-util.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-util.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  ntsync-autoload.noarch 0:11.21-1.fc45 -> 0:11.22-1.fc45
+  changed  nvidia-gpu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  nxpwireless-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  ocean-sound-theme.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  open-vm-tools-desktop.x86_64 0:13.1.0-9.fc45 -> 0:13.1.10-2.fc45
+  changed  open-vm-tools.x86_64 0:13.1.0-9.fc45 -> 0:13.1.10-2.fc45
+  changed  openrazer.noarch 0:3.12.4-2.fc45 -> 0:3.12.5-2.fc45
+  changed  openvpn.x86_64 0:2.7.9-1.fc45 -> 0:2.7.10-1.fc45
+  changed  orca.noarch 0:51.1-1.fc45 -> 0:51.2-1.fc45
+  changed  oxygen-cursor-themes.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  oxygen-sounds.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  pam-kwallet.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  perl-Filter.x86_64 2:1.65-527.fc45 -> 2:1.66-1.fc45
+  changed  perl-HTML-Parser.x86_64 0:3.86-1.fc45 -> 0:3.87-1.fc45
+  changed  perl-Module-CoreList-tools.noarch 1:5.20261022-1.fc45 -> 1:5.20261119-1.fc45
+  changed  perl-Module-CoreList.noarch 1:5.20261022-1.fc45 -> 1:5.20261119-1.fc45
+  changed  perl-Text-Balanced.noarch 0:2.07-527.fc45 -> 0:2.08-1.fc45
+  changed  perl-libnet.noarch 0:3.16-1.fc45 -> 0:3.17-1.fc45
+  changed  pipewire-alsa.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-gstreamer.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-jack-audio-connection-kit-libs.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-jack-audio-connection-kit.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-libs.i686 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-libs.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-module-filter-chain-sofa.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-plugin-libcamera.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-pulseaudio.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-utils.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  plasma-activities-stats.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-activities.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-breeze-common.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-breeze-qt6.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-breeze.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-browser-integration.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-desktop-doc.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-desktop.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-disks.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-integration.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-keyboard.x86_64 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45
+  changed  plasma-login-manager.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-lookandfeel-fedora.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-milou.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-nm-openconnect.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-nm-openvpn.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-nm.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-oxygen-qt6.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-oxygen.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-pa.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-print-manager-libs.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-print-manager.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-systemmonitor.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-systemsettings.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-thunderbolt.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-union.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-vault.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-workspace-common.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-workspace-libs.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-workspace-wallpapers.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-workspace.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma5support.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  podman.x86_64 5:6.2.0-1.fc45 -> 5:6.2.1-1.fc45
+  changed  polkit-kde.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  powerdevil.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  pyproject-srpm-macros.noarch 0:1.24.0-1.fc45 -> 0:1.24.1-1.fc45
+  changed  python3-audit.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  python3-libdnf5.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  python3-perf.x86_64 0:7.3.4-300.fc45 -> 0:7.3.7-300.fc45
+  changed  python3-pillow.x86_64 0:12.3.0-7.fc45 -> 0:12.3.0-8.fc45
+  changed  python3-protobuf.x86_64 0:7.36.2-1.fc45 -> 0:7.36.2-2.fc45
+  changed  python3-xapps-overrides.x86_64 0:3.4.1-1.fc45 -> 0:3.4.3-1.fc45
+  changed  qcom-wwan-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  qqc2-breeze-style.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  qt6-controllable.x86_64 0:0.2.1-1.fc45 -> 0:0.3.0-1.fc45
+  changed  realtek-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  redhat-systemd-presets-common.noarch 0:102-3.fc45 -> 0:102-4.fc45
+  changed  redhat-systemd-presets-desktop-atomic.noarch 0:102-3.fc45 -> 0:102-4.fc45
+  changed  redhat-systemd-presets-desktop.noarch 0:102-3.fc45 -> 0:102-4.fc45
+  changed  redhat-systemd-presets.noarch 0:102-3.fc45 -> 0:102-4.fc45
+  changed  rpm-sequoia.x86_64 0:1.10.3-1.fc45 -> 0:1.10.3-2.fc45
+  changed  sbsigntools.x86_64 0:0.9.5-16.fc45 -> 0:0.9.5-17.fc45
+  changed  sc0710.noarch 0:0^20261113git.60753c5-1.fc45 -> 0:0^20261129git.a390c05-1.fc45
+  changed  scx-scheds.x86_64 0:1.1.4-1.fc45 -> 0:1.1.5-1.fc45
+  changed  scx-tools.x86_64 0:1.1.3-1.fc45 -> 0:1.2.0-1.fc45
+  changed  selinux-policy-targeted.noarch 0:45.24-1.fc45 -> 0:45.28-1.fc45
+  changed  selinux-policy.noarch 0:45.24-1.fc45 -> 0:45.28-1.fc45
+  changed  spectacle.x86_64 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45
+  changed  spirv-tools-libs.i686 0:2026.2-3.fc45 -> 0:2026.4-1.fc45
+  changed  spirv-tools-libs.x86_64 0:2026.2-3.fc45 -> 0:2026.4-1.fc45
+  changed  sso-mib-libs.x86_64 0:0.9.0-4.fc45 -> 0:0.11.0-1.fc45
+  changed  systemd-container.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-libs.i686 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-libs.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-networkd.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-oomd-defaults.noarch 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-pam.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-resolved.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-shared.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-sysusers.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-udev.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  tailscale.x86_64 0:1.104.7-1 -> 0:1.106.4-1
+  changed  tcpdump.x86_64 14:4.99.6-5.fc45 -> 14:4.99.7-1.fc45
+  changed  tesseract-common.noarch 0:5.5.4-1.fc45 -> 0:5.5.5-1.fc45
+  changed  tesseract-devel.x86_64 0:5.5.4-1.fc45 -> 0:5.5.5-1.fc45
+  changed  tesseract-libs.x86_64 0:5.5.4-1.fc45 -> 0:5.5.5-1.fc45
+  changed  tiwilink-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  tpm2-tss-fapi.x86_64 0:4.2.2-1.fc45 -> 0:4.2.3-1.fc45
+  changed  tpm2-tss.x86_64 0:4.2.2-1.fc45 -> 0:4.2.3-1.fc45
+  changed  tuned-ppd.noarch 0:2.28.0-1.fc45 -> 0:2.29.0-1.fc45
+  changed  tuned.noarch 0:2.28.0-1.fc45 -> 0:2.29.0-1.fc45
+  changed  umu-launcher.x86_64 0:1.4.4-1.fc45 -> 0:1.4.4-2.fc45
+  changed  uresourced.x86_64 0:0.5.4-6.fc45 -> 0:0.5.6-1.fc45
+  changed  uupd.x86_64 0:1.5.9-1.fc45 -> 0:1.5.10-1.fc45
+  changed  vim-data.noarch 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45
+  changed  vim-enhanced.x86_64 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45
+  changed  vim-filesystem.noarch 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45
+  changed  vim-minimal.x86_64 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45
+  changed  vlc-plugin-pipewire.x86_64 0:3-8.fc45 -> 0:4-1.fc45
+  changed  vulkan-loader.i686 0:1.4.350.0-2.fc45 -> 0:1.4.363.0-1.fc45
+  changed  vulkan-loader.x86_64 0:1.4.350.0-2.fc45 -> 0:1.4.363.0-1.fc45
+  changed  vulkan-tools.x86_64 0:1.4.350.0-2.fc45 -> 0:1.4.363.0-1.fc45
+  changed  webkit2gtk4.1.x86_64 0:2.54.2-1.fc45 -> 0:2.54.3-2.fc45
+  changed  webkitgtk6.0.x86_64 0:2.54.2-1.fc45 -> 0:2.54.3-2.fc45
+  changed  wpa_supplicant.x86_64 1:2.11-13.fc45 -> 1:2.12.1-1.fc45
+  changed  xapps.x86_64 0:3.4.1-1.fc45 -> 0:3.4.3-1.fc45
+  changed  xavs2-libs.i686 0:1.4-2.fc45 -> 0:1.4-1.20190422giteae1e8b.fc45
+  changed  xavs2-libs.x86_64 0:1.4-2.fc45 -> 0:1.4-1.20190422giteae1e8b.fc45
+  changed  xdg-desktop-portal-kde.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  xdg-terminal-exec.noarch 0:0.14.3-1.fc45 -> 0:0.14.4-1.fc45
+  changed  xsettingsd.x86_64 0:1.0.2-14.fc45 -> 0:1.0.4-1.fc45
+  changed  xxd.x86_64 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45
+  changed  zstd.x86_64 0:1.5.7-6.fc45 -> 0:1.6.0-1.fc45
+--- <old-nvidia> -> <new-nvidia>
+$ python3 -B -I /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare/rpmdiff.py logs/compare/rpm-old-nvidia.txt logs/compare/rpm-new-nvidia.txt
+packages: old 2668, new 2670; added 5, removed 3, changed 344, same 2321
+
+--- security-relevant or TGOS-relevant (name matches SECURITY in rpmdiff.py)
+  added    kmod-logitech-trueforce.x86_64 0:0.43.4-1.fc45
+  added    systemd-import-keys.x86_64 0:262.2-1.fc45
+  removed  systemd-import-keys.noarch 0:262.1-1.fc45
+  changed  amd-gpu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  amd-ucode-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  atheros-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  audit-libs.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  audit-rules.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  audit.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  bazzite-updater.x86_64 0:1.2.1-1.fc45 -> 0:1.3.0-1.fc45
+  changed  brcmfmac-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  cirrus-audio-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  cryptsetup-libs.x86_64 0:2.8.8-1.fc45 -> 0:2.8.9-1.fc45
+  changed  cryptsetup.x86_64 0:2.8.8-1.fc45 -> 0:2.8.9-1.fc45
+  changed  curl.x86_64 0:8.21.0-9.fc45 -> 0:8.21.0-10.fc45
+  changed  dnf5-plugins.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  dnf5.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  flatpak-kcm.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  flatpak-libs.x86_64 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  flatpak-selinux.noarch 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  flatpak-session-helper.x86_64 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  flatpak.x86_64 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  gnutls-dane.x86_64 0:3.8.13-3.fc45 -> 0:3.8.14-1.fc45
+  changed  gnutls.i686 0:3.8.13-3.fc45 -> 0:3.8.14-1.fc45
+  changed  gnutls.x86_64 0:3.8.13-3.fc45 -> 0:3.8.14-1.fc45
+  changed  gpgme.x86_64 0:2.0.1-6.fc45 -> 0:2.3.1-1.fc45
+  changed  greenboot-default-health-checks.x86_64 0:0.16.4-0.fc45 -> 0:0.16.6-0.fc45
+  changed  greenboot.x86_64 0:0.16.4-0.fc45 -> 0:0.16.6-0.fc45
+  changed  ima-evm-utils-libs.x86_64 0:1.6.2-12.fc45 -> 0:1.7-1.fc45
+  changed  intel-audio-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  intel-gpu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  intel-npu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  intel-vsc-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlbluetooth-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlegacy-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlwifi-dvm-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlwifi-mld-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlwifi-mvm-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  kernel-core.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-devel-matched.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-devel.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-modules.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-tools-libs.x86_64 0:7.3.4-300.fc45 -> 0:7.3.8-300.fc45
+  changed  kernel-tools.x86_64 0:7.3.4-300.fc45 -> 0:7.3.8-300.fc45
+  changed  kernel.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kmod-hid-fanatecff.x86_64 0:0.2.3^20261124git.13340fc-1.fc45 -> 0:0.3.0^20261129git.60e2053-1.fc45
+  changed  kmod-hid-hori.x86_64 0:0.0.8-1.fc45 -> 0:1.0.0-1.fc45
+  changed  kmod-hid-tmff2.x86_64 0:0.83^20261110git.7a1274d-1.fc45 -> 0:0.83^20261128git.de19c2c-1.fc45
+  changed  kmod-nvidia.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-2.fc45
+  changed  kmod-openrazer.x86_64 0:3.12.4-2.fc45 -> 0:3.12.5-1.fc45
+  changed  kmod-sc0710.x86_64 0:0^20261113git.60753c5-1.fc45 -> 0:0^20261129git.a390c05-1.fc45
+  changed  kmod-wl.x86_64 0:6.30.223.271-63.fc45 -> 0:6.30.223.271-64.fc45
+  changed  krb5-libs.i686 0:1.22.2-11.fc45 -> 0:1.22.3-1.fc45
+  changed  krb5-libs.x86_64 0:1.22.2-11.fc45 -> 0:1.22.3-1.fc45
+  changed  libcurl.i686 0:8.21.0-9.fc45 -> 0:8.21.0-12.fc45
+  changed  libcurl.x86_64 0:8.21.0-9.fc45 -> 0:8.21.0-12.fc45
+  changed  libdnf5-cli.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libdnf5-plugin-expired-pgp-keys.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libdnf5-plugin-systemd-inhibit.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libdnf5.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libertas-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  linux-firmware-whence.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  linux-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  mt7xxx-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  nss-softokn-freebl.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-softokn-freebl.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-softokn.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-softokn.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-sysinit.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-util.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-util.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nvidia-driver-common.i686 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver-common.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver-cuda-libs.i686 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver-cuda-libs.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver-cuda.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver-libs.i686 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver-libs.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-kmod-common.noarch 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-libXNVCtrl.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-modprobe.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-persistenced.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-settings.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-xconfig.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nxpwireless-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  pam-kwallet.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  podman.x86_64 5:6.2.0-1.fc45 -> 5:6.2.1-1.fc45
+  changed  polkit-kde.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  qcom-wwan-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  realtek-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  rpm-sequoia.x86_64 0:1.10.3-1.fc45 -> 0:1.10.3-2.fc45
+  changed  sbsigntools.x86_64 0:0.9.5-16.fc45 -> 0:0.9.5-17.fc45
+  changed  selinux-policy-targeted.noarch 0:45.24-1.fc45 -> 0:45.28-1.fc45
+  changed  selinux-policy.noarch 0:45.24-1.fc45 -> 0:45.28-1.fc45
+  changed  systemd-container.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-libs.i686 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-libs.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-networkd.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-oomd-defaults.noarch 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-pam.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-resolved.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-shared.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-sysusers.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-udev.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  tiwilink-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  tpm2-tss-fapi.x86_64 0:4.2.2-1.fc45 -> 0:4.2.3-1.fc45
+  changed  tpm2-tss.x86_64 0:4.2.2-1.fc45 -> 0:4.2.3-1.fc45
+  changed  uupd.x86_64 0:1.5.9-1.fc45 -> 0:1.5.10-1.fc45
+
+--- every change
+  added    alsa-plugins-a52.x86_64 0:1.2.12-11.fc45
+  added    kmod-logitech-trueforce.x86_64 0:0.43.4-1.fc45
+  added    logitech-trueforce.noarch 0:0.43.4-1.fc45
+  added    systemd-import-keys.x86_64 0:262.2-1.fc45
+  added    vim-common.noarch 2:9.2.1302-3.fc45
+  removed  ncurses-term.noarch 0:6.6-3.fc45
+  removed  systemd-import-keys.noarch 0:262.1-1.fc45
+  removed  vim-common.x86_64 2:9.2.1302-2.fc45
+  changed  SDL3.i686 0:3.4.20-1.fc45 -> 0:3.4.22-1.fc45
+  changed  SDL3.x86_64 0:3.4.20-1.fc45 -> 0:3.4.22-1.fc45
+  changed  amd-gpu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  amd-ucode-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  at-spi2-atk.i686 0:2.62.1-1.fc45 -> 0:2.62.2-1.fc45
+  changed  at-spi2-atk.x86_64 0:2.62.1-1.fc45 -> 0:2.62.2-1.fc45
+  changed  at-spi2-core.i686 0:2.62.1-1.fc45 -> 0:2.62.2-1.fc45
+  changed  at-spi2-core.x86_64 0:2.62.1-1.fc45 -> 0:2.62.2-1.fc45
+  changed  atheros-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  atk.i686 0:2.62.1-1.fc45 -> 0:2.62.2-1.fc45
+  changed  atk.x86_64 0:2.62.1-1.fc45 -> 0:2.62.2-1.fc45
+  changed  audit-libs.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  audit-rules.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  audit.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  aurorae.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  bazzite-updater.x86_64 0:1.2.1-1.fc45 -> 0:1.3.0-1.fc45
+  changed  bind-libs.x86_64 32:9.18.51^git20261102.973d8646-1.fc45 -> 32:9.18.51^git20261102.973d8646-43.fc45
+  changed  bind-utils.x86_64 32:9.18.51^git20261102.973d8646-1.fc45 -> 32:9.18.51^git20261102.973d8646-43.fc45
+  changed  bluedevil.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  bpfrag.x86_64 0:0.18.3-1.fc45 -> 0:0.18.4-1.fc45
+  changed  brcmfmac-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  breeze-cursor-theme.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  breeze-gtk-common.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  breeze-gtk-gtk3.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  breeze-gtk-gtk4.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  cardwire-gui.x86_64 0:0.12.3-3.fc45 -> 0:0.12.3-4.fc45
+  changed  cardwire.x86_64 0:0.12.3-3.fc45 -> 0:0.12.3-4.fc45
+  changed  cirrus-audio-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  cockpit-bridge.noarch 0:372-1.fc45 -> 0:374-1.fc45
+  changed  cockpit-files.noarch 0:47-1.fc45 -> 0:48-1.fc45
+  changed  cockpit-networkmanager.noarch 0:372-1.fc45 -> 0:374-1.fc45
+  changed  cockpit-storaged.noarch 0:372-1.fc45 -> 0:374-1.fc45
+  changed  cockpit-system.noarch 0:372-1.fc45 -> 0:374-1.fc45
+  changed  cosign.x86_64 0:3.1.5-1 -> 0:3.1.6-1
+  changed  cryptsetup-libs.x86_64 0:2.8.8-1.fc45 -> 0:2.8.9-1.fc45
+  changed  cryptsetup.x86_64 0:2.8.8-1.fc45 -> 0:2.8.9-1.fc45
+  changed  curl.x86_64 0:8.21.0-9.fc45 -> 0:8.21.0-10.fc45
+  changed  davs2-libs.i686 0:1.7^20220903gitb41cf11-7.fc45 -> 0:1.7-2.20220903gitb41cf11.fc45
+  changed  davs2-libs.x86_64 0:1.7^20220903gitb41cf11-7.fc45 -> 0:1.7-2.20220903gitb41cf11.fc45
+  changed  distrobox.noarch 0:1.8.2.5-100.ublue -> 0:1.8.2.6-1.fc45
+  changed  dnf5-plugins.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  dnf5.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  dnsmasq.x86_64 0:2.93-2.fc45 -> 0:2.93-4.fc45
+  changed  edk2-ovmf.noarch 0:20260812-12.fc45 -> 0:20261117-3.fc45
+  changed  fish.x86_64 0:4.6.0-2.fc45 -> 0:4.9.3-2.fc45
+  changed  flatpak-kcm.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  flatpak-libs.x86_64 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  flatpak-selinux.noarch 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  flatpak-session-helper.x86_64 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  flatpak.x86_64 0:1.19.0^really1.18.4-1.fc45 -> 0:1.19.0^really1.18.6-1.fc45
+  changed  fontconfig.i686 0:2.18.3-2.fc45 -> 0:2.18.4-1.fc45
+  changed  fontconfig.x86_64 0:2.18.3-2.fc45 -> 0:2.18.4-1.fc45
+  changed  freerdp-libs.x86_64 2:3.33.1-1.fc45 -> 2:3.34.1-1.fc45
+  changed  freerdp.x86_64 2:3.33.1-1.fc45 -> 2:3.34.1-1.fc45
+  changed  ghostscript-tools-fontutils.noarch 0:10.07.1-3.fc45 -> 0:10.07.1-4.fc45
+  changed  ghostscript-tools-printing.noarch 0:10.07.1-3.fc45 -> 0:10.07.1-4.fc45
+  changed  ghostscript.x86_64 0:10.07.1-3.fc45 -> 0:10.07.1-4.fc45
+  changed  gnutls-dane.x86_64 0:3.8.13-3.fc45 -> 0:3.8.14-1.fc45
+  changed  gnutls.i686 0:3.8.13-3.fc45 -> 0:3.8.14-1.fc45
+  changed  gnutls.x86_64 0:3.8.13-3.fc45 -> 0:3.8.14-1.fc45
+  changed  gpgme.x86_64 0:2.0.1-6.fc45 -> 0:2.3.1-1.fc45
+  changed  greenboot-default-health-checks.x86_64 0:0.16.4-0.fc45 -> 0:0.16.6-0.fc45
+  changed  greenboot.x86_64 0:0.16.4-0.fc45 -> 0:0.16.6-0.fc45
+  changed  gspell.x86_64 0:1.14.5-1.fc45 -> 0:1.14.6-1.fc45
+  changed  gtk4.x86_64 0:4.24.1-1.fc45 -> 0:4.24.2-1.fc45
+  changed  hid-fanatecff-akmod-modules.noarch 0:0.2.3^20261124git.13340fc-1.fc45 -> 0:0.3.0^20261129git.60e2053-1.fc45
+  changed  hid-fanatecff.noarch 0:0.2.3^20261124git.13340fc-1.fc45 -> 0:0.3.0^20261129git.60e2053-1.fc45
+  changed  hid-hori-akmod-modules.noarch 0:0.0.8-1.fc45 -> 0:1.0.0-1.fc45
+  changed  hid-hori.noarch 0:0.0.8-1.fc45 -> 0:1.0.0-1.fc45
+  changed  hid-tmff2-akmod-modules.noarch 0:0.83^20261110git.7a1274d-1.fc45 -> 0:0.83^20261128git.de19c2c-1.fc45
+  changed  hid-tmff2.noarch 0:0.83^20261110git.7a1274d-1.fc45 -> 0:0.83^20261128git.de19c2c-1.fc45
+  changed  ibus-typing-booster.noarch 0:2.31.3-1.fc45 -> 0:2.31.6-1.fc45
+  changed  ima-evm-utils-libs.x86_64 0:1.6.2-12.fc45 -> 0:1.7-1.fc45
+  changed  intel-audio-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  intel-gpu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  intel-npu-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  intel-vsc-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlbluetooth-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlegacy-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlwifi-dvm-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlwifi-mld-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  iwlwifi-mvm-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  javascriptcoregtk4.1.x86_64 0:2.54.2-1.fc45 -> 0:2.54.3-2.fc45
+  changed  javascriptcoregtk6.0.x86_64 0:2.54.2-1.fc45 -> 0:2.54.3-2.fc45
+  changed  kactivitymanagerd.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kate-krunner-plugin.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kcm-plasma-keyboard.x86_64 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45
+  changed  kcm-plasmalogin.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kde-cli-tools.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kde-gtk-config.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kdecoration.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kdeplasma-addons.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kdesu.x86_64 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45
+  changed  kernel-core.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-devel-matched.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-devel.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-modules.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kernel-tools-libs.x86_64 0:7.3.4-300.fc45 -> 0:7.3.8-300.fc45
+  changed  kernel-tools.x86_64 0:7.3.4-300.fc45 -> 0:7.3.8-300.fc45
+  changed  kernel.x86_64 0:7.3.5-ogc3.1.fc45 -> 0:7.3.6-ogc4.1.fc45
+  changed  kf6-kirigami-addons.x86_64 0:1.13.1-1.fc45 -> 0:1.15.0-2.fc45
+  changed  kglobalacceld.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kinfocenter.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kmenuedit.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kmod-hid-fanatecff.x86_64 0:0.2.3^20261124git.13340fc-1.fc45 -> 0:0.3.0^20261129git.60e2053-1.fc45
+  changed  kmod-hid-hori.x86_64 0:0.0.8-1.fc45 -> 0:1.0.0-1.fc45
+  changed  kmod-hid-tmff2.x86_64 0:0.83^20261110git.7a1274d-1.fc45 -> 0:0.83^20261128git.de19c2c-1.fc45
+  changed  kmod-nvidia.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-2.fc45
+  changed  kmod-openrazer.x86_64 0:3.12.4-2.fc45 -> 0:3.12.5-1.fc45
+  changed  kmod-sc0710.x86_64 0:0^20261113git.60753c5-1.fc45 -> 0:0^20261129git.a390c05-1.fc45
+  changed  kmod-wl.x86_64 0:6.30.223.271-63.fc45 -> 0:6.30.223.271-64.fc45
+  changed  kmscon-freetype.x86_64 0:10.1.1-3.fc45 -> 0:10.1.2-1.fc45
+  changed  kmscon.x86_64 0:10.1.1-3.fc45 -> 0:10.1.2-1.fc45
+  changed  knighttime.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kpipewire.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  krb5-libs.i686 0:1.22.2-11.fc45 -> 0:1.22.3-1.fc45
+  changed  krb5-libs.x86_64 0:1.22.2-11.fc45 -> 0:1.22.3-1.fc45
+  changed  krdp-libs.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  krdp.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kscreen.x86_64 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45
+  changed  kscreenlocker.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  ksshaskpass.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  ksystemstats.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kvazaar-libs.i686 0:2.3.2-1.fc45 -> 0:2.3.2-3.fc45
+  changed  kvazaar-libs.x86_64 0:2.3.2-1.fc45 -> 0:2.3.2-3.fc45
+  changed  kwayland.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  kwin-common.x86_64 0:6.8.3-2.fc45 -> 0:6.8.4-1.fc45
+  changed  kwin-libs.x86_64 0:6.8.3-2.fc45 -> 0:6.8.4-1.fc45
+  changed  kwin.x86_64 0:6.8.3-2.fc45 -> 0:6.8.4-1.fc45
+  changed  kwrited.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  layer-shell-qt.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  libcap-ng-python3.x86_64 0:0.9.6-1.fc45 -> 0:1.0-1.fc45
+  changed  libcap-ng.x86_64 0:0.9.6-1.fc45 -> 0:1.0-1.fc45
+  changed  libcupsfilters.x86_64 1:2.2.1-8.fc45 -> 1:2.2.1^20261125.c13d9e8-1.fc45
+  changed  libcurl.i686 0:8.21.0-9.fc45 -> 0:8.21.0-12.fc45
+  changed  libcurl.x86_64 0:8.21.0-9.fc45 -> 0:8.21.0-12.fc45
+  changed  libdav1d.i686 0:1.5.4-1.fc45 -> 0:1.5.5-1.fc45
+  changed  libdav1d.x86_64 0:1.5.4-1.fc45 -> 0:1.5.5-1.fc45
+  changed  libdnf5-cli.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libdnf5-plugin-expired-pgp-keys.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libdnf5-plugin-systemd-inhibit.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libdnf5.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  libertas-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  libgs.x86_64 0:10.07.1-3.fc45 -> 0:10.07.1-4.fc45
+  changed  libjxl.i686 1:0.11.2-2.fc45 -> 1:0.11.2-3.fc45
+  changed  libjxl.x86_64 1:0.11.2-2.fc45 -> 1:0.11.2-3.fc45
+  changed  libkscreen.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  libksysguard-common.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  libksysguard.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  libkworkspace6.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  libnvidia-fbc.i686 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  libnvidia-fbc.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  libpcap.x86_64 14:1.10.7-1.fc45 -> 14:1.11.1-1.fc45
+  changed  libplasma.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  librepo.x86_64 0:1.22.0-1.fc45 -> 0:1.22.1-1.fc45
+  changed  librsvg2.i686 0:2.63.2-2.fc45 -> 0:2.63.4-1.fc45
+  changed  librsvg2.x86_64 0:2.63.2-2.fc45 -> 0:2.63.4-1.fc45
+  changed  libshaderc.x86_64 0:2026.2-3.fc45 -> 0:2026.4-2.fc45
+  changed  libstemmer.i686 0:3.1.1-2.fc45 -> 0:3.2.1-1.fc45
+  changed  libstemmer.x86_64 0:3.1.1-2.fc45 -> 0:3.2.1-1.fc45
+  changed  libtirpc.x86_64 0:1.3.8-0.fc45 -> 0:1.3.8-0.rc1.fc45
+  changed  libwacom-data.noarch 0:2.19.0-2.fc45 -> 0:2.20.1-1.fc45
+  changed  libwacom.x86_64 0:2.19.0-2.fc45 -> 0:2.20.1-1.fc45
+  changed  libwinpr.x86_64 2:3.33.1-1.fc45 -> 2:3.34.1-1.fc45
+  changed  libxavs.i686 0:0.1.55~20110821svnr55-3.fc45 -> 0:0.1.55^20110821svnr55-2.fc45
+  changed  libxavs.x86_64 0:0.1.55~20110821svnr55-3.fc45 -> 0:0.1.55^20110821svnr55-2.fc45
+  changed  libzstd-devel.x86_64 0:1.5.7-6.fc45 -> 0:1.6.0-1.fc45
+  changed  libzstd.i686 0:1.5.7-6.fc45 -> 0:1.6.0-1.fc45
+  changed  libzstd.x86_64 0:1.5.7-6.fc45 -> 0:1.6.0-1.fc45
+  changed  linux-firmware-whence.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  linux-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  llvm-filesystem.i686 0:23.1.5-2.fc45 -> 0:23.1.6-1.fc45
+  changed  llvm-filesystem.x86_64 0:23.1.5-2.fc45 -> 0:23.1.6-1.fc45
+  changed  llvm-libs.i686 0:23.1.5-2.fc45 -> 0:23.1.6-1.fc45
+  changed  llvm-libs.x86_64 0:23.1.5-2.fc45 -> 0:23.1.6-1.fc45
+  changed  lutris.x86_64 0:0.5.22-5.fc45 -> 0:0.5.23-2.fc45
+  changed  m17n-db.noarch 0:1.8.18-1.fc45 -> 0:1.8.20-1.fc45
+  changed  mariadb-backup.x86_64 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mariadb-common.noarch 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mariadb-cracklib-password-check.x86_64 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mariadb-errmsg.noarch 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mariadb-gssapi-server.x86_64 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mariadb-server.x86_64 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mariadb.x86_64 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+  changed  mdadm.x86_64 0:4.6-2.fc45 -> 0:4.6-3.fc45
+  changed  mt7xxx-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  nspr.i686 0:4.39.0-10.fc45 -> 0:4.41.0-1.fc45
+  changed  nspr.x86_64 0:4.39.0-10.fc45 -> 0:4.41.0-1.fc45
+  changed  nss-softokn-freebl.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-softokn-freebl.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-softokn.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-softokn.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-sysinit.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-util.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss-util.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss.i686 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  nss.x86_64 0:3.133.0-1.fc45 -> 0:3.134.0-1.fc45
+  changed  ntsync-autoload.noarch 0:11.21-1.fc45 -> 0:11.22-1.fc45
+  changed  nvidia-driver-common.i686 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver-common.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver-cuda-libs.i686 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver-cuda-libs.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver-cuda.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver-libs.i686 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver-libs.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-driver.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-kmod-common.noarch 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-libXNVCtrl.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-modprobe.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-persistenced.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-settings.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nvidia-xconfig.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  nxpwireless-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  ocean-sound-theme.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  open-vm-tools-desktop.x86_64 0:13.1.0-9.fc45 -> 0:13.1.10-2.fc45
+  changed  open-vm-tools.x86_64 0:13.1.0-9.fc45 -> 0:13.1.10-2.fc45
+  changed  openrazer.noarch 0:3.12.4-2.fc45 -> 0:3.12.5-2.fc45
+  changed  openvpn.x86_64 0:2.7.9-1.fc45 -> 0:2.7.10-1.fc45
+  changed  orca.noarch 0:51.1-1.fc45 -> 0:51.2-1.fc45
+  changed  oxygen-cursor-themes.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  oxygen-sounds.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  pam-kwallet.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  perl-Filter.x86_64 2:1.65-527.fc45 -> 2:1.66-1.fc45
+  changed  perl-HTML-Parser.x86_64 0:3.86-1.fc45 -> 0:3.87-1.fc45
+  changed  perl-Module-CoreList-tools.noarch 1:5.20261022-1.fc45 -> 1:5.20261119-1.fc45
+  changed  perl-Module-CoreList.noarch 1:5.20261022-1.fc45 -> 1:5.20261119-1.fc45
+  changed  perl-Text-Balanced.noarch 0:2.07-527.fc45 -> 0:2.08-1.fc45
+  changed  perl-libnet.noarch 0:3.16-1.fc45 -> 0:3.17-1.fc45
+  changed  pipewire-alsa.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-gstreamer.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-jack-audio-connection-kit-libs.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-jack-audio-connection-kit.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-libs.i686 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-libs.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-module-filter-chain-sofa.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-plugin-libcamera.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-pulseaudio.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire-utils.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  pipewire.x86_64 0:1.6.11-1.fc45 -> 0:1.6.12-1.fc45
+  changed  plasma-activities-stats.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-activities.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-breeze-common.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-breeze-qt6.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-breeze.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-browser-integration.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-desktop-doc.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-desktop.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-disks.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-integration.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-keyboard.x86_64 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45
+  changed  plasma-login-manager.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-lookandfeel-fedora.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-milou.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-nm-openconnect.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-nm-openvpn.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-nm.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-oxygen-qt6.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-oxygen.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-pa.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-print-manager-libs.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-print-manager.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-systemmonitor.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-systemsettings.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-thunderbolt.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-union.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-vault.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-workspace-common.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-workspace-libs.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-workspace-wallpapers.noarch 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma-workspace.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  plasma5support.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  podman.x86_64 5:6.2.0-1.fc45 -> 5:6.2.1-1.fc45
+  changed  polkit-kde.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  powerdevil.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  pyproject-srpm-macros.noarch 0:1.24.0-1.fc45 -> 0:1.24.1-1.fc45
+  changed  python3-audit.x86_64 0:4.2.1-2.fc45 -> 0:4.2.2-2.fc45
+  changed  python3-libdnf5.x86_64 0:5.4.8.0-2.fc45 -> 0:5.4.9.0-1.fc45
+  changed  python3-perf.x86_64 0:7.3.4-300.fc45 -> 0:7.3.7-300.fc45
+  changed  python3-pillow.x86_64 0:12.3.0-7.fc45 -> 0:12.3.0-8.fc45
+  changed  python3-protobuf.x86_64 0:7.36.2-1.fc45 -> 0:7.36.2-2.fc45
+  changed  python3-xapps-overrides.x86_64 0:3.4.1-1.fc45 -> 0:3.4.3-1.fc45
+  changed  qcom-wwan-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  qqc2-breeze-style.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  qt6-controllable.x86_64 0:0.2.1-1.fc45 -> 0:0.3.0-1.fc45
+  changed  realtek-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  redhat-systemd-presets-common.noarch 0:102-3.fc45 -> 0:102-4.fc45
+  changed  redhat-systemd-presets-desktop-atomic.noarch 0:102-3.fc45 -> 0:102-4.fc45
+  changed  redhat-systemd-presets-desktop.noarch 0:102-3.fc45 -> 0:102-4.fc45
+  changed  redhat-systemd-presets.noarch 0:102-3.fc45 -> 0:102-4.fc45
+  changed  rpm-sequoia.x86_64 0:1.10.3-1.fc45 -> 0:1.10.3-2.fc45
+  changed  sbsigntools.x86_64 0:0.9.5-16.fc45 -> 0:0.9.5-17.fc45
+  changed  sc0710.noarch 0:0^20261113git.60753c5-1.fc45 -> 0:0^20261129git.a390c05-1.fc45
+  changed  scx-scheds.x86_64 0:1.1.4-1.fc45 -> 0:1.1.5-1.fc45
+  changed  scx-tools.x86_64 0:1.1.3-1.fc45 -> 0:1.2.0-1.fc45
+  changed  selinux-policy-targeted.noarch 0:45.24-1.fc45 -> 0:45.28-1.fc45
+  changed  selinux-policy.noarch 0:45.24-1.fc45 -> 0:45.28-1.fc45
+  changed  spectacle.x86_64 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45
+  changed  spirv-tools-libs.i686 0:2026.2-3.fc45 -> 0:2026.4-1.fc45
+  changed  spirv-tools-libs.x86_64 0:2026.2-3.fc45 -> 0:2026.4-1.fc45
+  changed  sso-mib-libs.x86_64 0:0.9.0-4.fc45 -> 0:0.11.0-1.fc45
+  changed  systemd-container.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-libs.i686 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-libs.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-networkd.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-oomd-defaults.noarch 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-pam.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-resolved.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-shared.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-sysusers.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd-udev.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  systemd.x86_64 0:262.1-1.fc45 -> 0:262.2-1.fc45
+  changed  tailscale.x86_64 0:1.104.7-1 -> 0:1.106.4-1
+  changed  tcpdump.x86_64 14:4.99.6-5.fc45 -> 14:4.99.7-1.fc45
+  changed  tesseract-common.noarch 0:5.5.4-1.fc45 -> 0:5.5.5-1.fc45
+  changed  tesseract-devel.x86_64 0:5.5.4-1.fc45 -> 0:5.5.5-1.fc45
+  changed  tesseract-libs.x86_64 0:5.5.4-1.fc45 -> 0:5.5.5-1.fc45
+  changed  tiwilink-firmware.noarch 0:20261019-1.fc45 -> 0:20261124-1.fc45
+  changed  tpm2-tss-fapi.x86_64 0:4.2.2-1.fc45 -> 0:4.2.3-1.fc45
+  changed  tpm2-tss.x86_64 0:4.2.2-1.fc45 -> 0:4.2.3-1.fc45
+  changed  tuned-ppd.noarch 0:2.28.0-1.fc45 -> 0:2.29.0-1.fc45
+  changed  tuned.noarch 0:2.28.0-1.fc45 -> 0:2.29.0-1.fc45
+  changed  umu-launcher.x86_64 0:1.4.4-1.fc45 -> 0:1.4.4-2.fc45
+  changed  uresourced.x86_64 0:0.5.4-6.fc45 -> 0:0.5.6-1.fc45
+  changed  uupd.x86_64 0:1.5.9-1.fc45 -> 0:1.5.10-1.fc45
+  changed  vim-data.noarch 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45
+  changed  vim-enhanced.x86_64 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45
+  changed  vim-filesystem.noarch 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45
+  changed  vim-minimal.x86_64 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45
+  changed  vlc-plugin-pipewire.x86_64 0:3-8.fc45 -> 0:4-1.fc45
+  changed  vulkan-loader.i686 0:1.4.350.0-2.fc45 -> 0:1.4.363.0-1.fc45
+  changed  vulkan-loader.x86_64 0:1.4.350.0-2.fc45 -> 0:1.4.363.0-1.fc45
+  changed  vulkan-tools.x86_64 0:1.4.350.0-2.fc45 -> 0:1.4.363.0-1.fc45
+  changed  webkit2gtk4.1.x86_64 0:2.54.2-1.fc45 -> 0:2.54.3-2.fc45
+  changed  webkitgtk6.0.x86_64 0:2.54.2-1.fc45 -> 0:2.54.3-2.fc45
+  changed  wpa_supplicant.x86_64 1:2.11-13.fc45 -> 1:2.12.1-1.fc45
+  changed  xapps.x86_64 0:3.4.1-1.fc45 -> 0:3.4.3-1.fc45
+  changed  xavs2-libs.i686 0:1.4-2.fc45 -> 0:1.4-1.20190422giteae1e8b.fc45
+  changed  xavs2-libs.x86_64 0:1.4-2.fc45 -> 0:1.4-1.20190422giteae1e8b.fc45
+  changed  xdg-desktop-portal-kde.x86_64 0:6.8.3-1.fc45 -> 0:6.8.4-1.fc45
+  changed  xdg-terminal-exec.noarch 0:0.14.3-1.fc45 -> 0:0.14.4-1.fc45
+  changed  xorg-x11-nvidia.x86_64 3:620.73.04-1.fc45 -> 3:620.85.02-1.fc45
+  changed  xsettingsd.x86_64 0:1.0.2-14.fc45 -> 0:1.0.4-1.fc45
+  changed  xxd.x86_64 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45
+  changed  zstd.x86_64 0:1.5.7-6.fc45 -> 0:1.6.0-1.fc45
+--- <new-desktop> -> <new-nvidia>
+$ python3 -B -I /srv/tgos-lab/repo/evidence/M4/0.1.8/base/tools/compare/rpmdiff.py logs/compare/rpm-new-desktop.txt logs/compare/rpm-new-nvidia.txt
+packages: old 2638, new 2670; added 41, removed 9, changed 1, same 2628
+
+--- security-relevant or TGOS-relevant (name matches SECURITY in rpmdiff.py)
+  added    kmod-nvidia.x86_64 3:620.85.02-2.fc45
+  added    nvidia-container-toolkit-base.x86_64 0:1.20.2-1
+  added    nvidia-container-toolkit.x86_64 0:1.20.2-1
+  added    nvidia-driver-common.i686 3:620.85.02-1.fc45
+  added    nvidia-driver-common.x86_64 3:620.85.02-1.fc45
+  added    nvidia-driver-cuda-libs.i686 3:620.85.02-1.fc45
+  added    nvidia-driver-cuda-libs.x86_64 3:620.85.02-1.fc45
+  added    nvidia-driver-cuda.x86_64 3:620.85.02-1.fc45
+  added    nvidia-driver-libs.i686 3:620.85.02-1.fc45
+  added    nvidia-driver-libs.x86_64 3:620.85.02-1.fc45
+  added    nvidia-driver-selinux.noarch 0:0.1-3.fc45
+  added    nvidia-driver.x86_64 3:620.85.02-1.fc45
+  added    nvidia-kmod-common.noarch 3:620.85.02-1.fc45
+  added    nvidia-libXNVCtrl.x86_64 3:620.85.02-1.fc45
+  added    nvidia-modprobe.x86_64 3:620.85.02-1.fc45
+  added    nvidia-persistenced.x86_64 3:620.85.02-1.fc45
+  added    nvidia-settings.x86_64 3:620.85.02-1.fc45
+  added    nvidia-xconfig.x86_64 3:620.85.02-1.fc45
+  added    ublue-os-nvidia-addons.noarch 0:0.15-2.fc45
+  removed  nvidia-gpu-firmware.noarch 0:20261124-1.fc45
+
+--- every change
+  added    egl-gbm.i686 2:1.1.4-3.fc45
+  added    egl-gbm.x86_64 2:1.1.4-3.fc45
+  added    egl-wayland.i686 0:1.1.24-1.fc45
+  added    egl-wayland.x86_64 0:1.1.24-1.fc45
+  added    egl-wayland2.i686 0:1.0.2-1.fc45
+  added    egl-wayland2.x86_64 0:1.0.2-1.fc45
+  added    egl-x11.i686 0:1.0.6-1.fc45
+  added    egl-x11.x86_64 0:1.0.6-1.fc45
+  added    kmod-nvidia.x86_64 3:620.85.02-2.fc45
+  added    libglvnd-gles.i686 1:1.7.0-10.fc45
+  added    libglvnd-opengl.i686 1:1.7.0-10.fc45
+  added    libnvidia-container-tools.x86_64 0:1.20.2-1
+  added    libnvidia-container1.x86_64 0:1.20.2-1
+  added    libnvidia-fbc.i686 3:620.85.02-1.fc45
+  added    libnvidia-fbc.x86_64 3:620.85.02-1.fc45
+  added    libva-nvidia-driver.x86_64 0:0.0.18-1.fc45
+  added    libwayland-server.i686 0:1.26.0-3.fc45
+  added    nvidia-container-toolkit-base.x86_64 0:1.20.2-1
+  added    nvidia-container-toolkit.x86_64 0:1.20.2-1
+  added    nvidia-driver-common.i686 3:620.85.02-1.fc45
+  added    nvidia-driver-common.x86_64 3:620.85.02-1.fc45
+  added    nvidia-driver-cuda-libs.i686 3:620.85.02-1.fc45
+  added    nvidia-driver-cuda-libs.x86_64 3:620.85.02-1.fc45
+  added    nvidia-driver-cuda.x86_64 3:620.85.02-1.fc45
+  added    nvidia-driver-libs.i686 3:620.85.02-1.fc45
+  added    nvidia-driver-libs.x86_64 3:620.85.02-1.fc45
+  added    nvidia-driver-selinux.noarch 0:0.1-3.fc45
+  added    nvidia-driver.x86_64 3:620.85.02-1.fc45
+  added    nvidia-kmod-common.noarch 3:620.85.02-1.fc45
+  added    nvidia-libXNVCtrl.x86_64 3:620.85.02-1.fc45
+  added    nvidia-modprobe.x86_64 3:620.85.02-1.fc45
+  added    nvidia-persistenced.x86_64 3:620.85.02-1.fc45
+  added    nvidia-settings.x86_64 3:620.85.02-1.fc45
+  added    nvidia-xconfig.x86_64 3:620.85.02-1.fc45
+  added    ublue-os-nvidia-addons.noarch 0:0.15-2.fc45
+  added    waydroid-nvidia-selinux.x86_64 0:0.1.2-3.fc45
+  added    waydroid-nvidia.x86_64 0:0.1.2-3.fc45
+  added    xorg-x11-drv-libinput.x86_64 0:1.5.0-5.fc45
+  added    xorg-x11-nvidia.x86_64 3:620.85.02-1.fc45
+  added    xorg-x11-server-Xorg.x86_64 0:21.1.26-1.fc45
+  added    xorg-x11-server-common.x86_64 0:21.1.26-1.fc45
+  removed  nvidia-gpu-firmware.noarch 0:20261124-1.fc45
+  removed  rocm-clinfo.x86_64 0:7.2.2-4.fc45
+  removed  rocm-comgr.x86_64 0:22-15.rocm7.2.1.fc45
+  removed  rocm-filesystem.noarch 0:7.2.0-8.fc45
+  removed  rocm-opencl.x86_64 0:7.2.2-4.fc45
+  removed  rocm-runtime.x86_64 0:7.2.1-4.fc45
+  removed  rocm-smi.x86_64 0:7.2.1-4.fc45
+  removed  waydroid-selinux.noarch 0:1.6.3-2.fc45
+  removed  waydroid.noarch 0:1.6.3-2.fc45
+  changed  gpg-pubkey.(none) 0:0c5d0f470484ae2fc40a9b6597f3008993e8909b-66d42b2c + 0:2596a99eaab33821893c0a79458ca832957f5868-5e5499b8 + 0:461b8a92f7ef6fb310a8bdf361814438ac41a2c2-6a617885 + 0:4f50a6114cd5c6976a7f1179655a4b02f577861e-6888bc98 + 0:8560f745e51ca98a2dbf3221545ab72fcab8b8ea-6941fda8 + 0:ab4670779555943799be7ed916bc8535a444a78a-67ba9c6e + 0:b63f296c2c82faa5fc5bd3533545c10583d149ee-6a617884 + 0:c2ac02124af114f086592e3c8dde7d14c1c23d8c-6a617883 + 0:ea77065a73609f55594296a87f576a671c010b19-64d4b281 + 0:f5717af9994fafc68866e672d7c58831f037e600-650b6c32 -> 0:0c5d0f470484ae2fc40a9b6597f3008993e8909b-66d42b2c + 0:2596a99eaab33821893c0a79458ca832957f5868-5e5499b8 + 0:461b8a92f7ef6fb310a8bdf361814438ac41a2c2-6a617885 + 0:4f50a6114cd5c6976a7f1179655a4b02f577861e-6888bc98 + 0:8560f745e51ca98a2dbf3221545ab72fcab8b8ea-6941fda8 + 0:ab4670779555943799be7ed916bc8535a444a78a-67ba9c6e + 0:b63f296c2c82faa5fc5bd3533545c10583d149ee-6a617884 + 0:c2ac02124af114f086592e3c8dde7d14c1c23d8c-6a617883 + 0:c95b321b61e88c1809c4f759ddcae044f796ecb0-59cd5831 + 0:ea77065a73609f55594296a87f576a671c010b19-64d4b281 + 0:f5717af9994fafc68866e672d7c58831f037e600-650b6c32

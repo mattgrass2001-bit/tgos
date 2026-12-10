@@ -1,0 +1,474 @@
+# tools/facts.sh, 2026-12-10T18:11:09Z, lab lab-pc, skopeo version 1.25.1 commit: 849f8f0f9443e56435f4302f81ccadcf6a56da21, podman 6.2.1
+
+=================== 1. the registry: manifest and config as ghcr.io serves them now
+
+--- new-desktop  ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+$ skopeo inspect --raw docker://ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
++++ ok: sha256 of the manifest is the pinned digest
+{"mediaType":null,"config":"sha256:9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c","layers":256,"layer_bytes":4479546845}
+$ skopeo inspect --no-tags docker://ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+{
+  "Name": "ghcr.io/ublue-os/bazzite",
+  "Digest": "sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f",
+  "Created": "2026-12-07T04:54:35Z",
+  "Architecture": "amd64",
+  "Os": "linux",
+  "Labels": {
+    "containers.bootc": "1",
+    "io.artifacthub.package.logo-url": "https://raw.githubusercontent.com/ublue-os/bazzite/main/repo_content/logo.png",
+    "io.artifacthub.package.readme-url": "https://raw.githubusercontent.com/ublue-os/bazzite/refs/heads/main/README.md",
+    "io.buildah.version": "1.42.1",
+    "org.opencontainers.image.created": "2026-12-07T04:43:55Z",
+    "org.opencontainers.image.description": "Bazzite is a custom image that brings the best of Linux gaming to all of your devices - including your favorite handheld.",
+    "org.opencontainers.image.licenses": "Apache-2.0",
+    "org.opencontainers.image.revision": "924340efd05423211a460ddf516a6e313c011ec3",
+    "org.opencontainers.image.source": "https://bazzite.gg",
+    "org.opencontainers.image.title": "Bazzite",
+    "org.opencontainers.image.url": "https://bazzite.gg",
+    "org.opencontainers.image.vendor": "Universal Blue",
+    "org.opencontainers.image.version": "45.20261207",
+    "ostree.bootable": "true",
+    "ostree.linux": "7.3.6-ogc4.1.fc45.x86_64",
+    "quay.expires-after": "4w",
+    "rpmostree.inputhash": "2170911d79a92b48bd0f9b48b0ea3c2d063697a65df17f8b3618f3348607af5c"
+  }
+}
+
+--- new-nvidia  ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+$ skopeo inspect --raw docker://ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
++++ ok: sha256 of the manifest is the pinned digest
+{"mediaType":null,"config":"sha256:01b4e4971855662cbdcc2e736106e7139b17b4137115e4d81eb3e9b20e560307","layers":256,"layer_bytes":4949809653}
+$ skopeo inspect --no-tags docker://ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+{
+  "Name": "ghcr.io/ublue-os/bazzite-nvidia-open",
+  "Digest": "sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07",
+  "Created": "2026-12-07T04:56:56Z",
+  "Architecture": "amd64",
+  "Os": "linux",
+  "Labels": {
+    "containers.bootc": "1",
+    "io.artifacthub.package.logo-url": "https://raw.githubusercontent.com/ublue-os/bazzite/main/repo_content/logo.png",
+    "io.artifacthub.package.readme-url": "https://raw.githubusercontent.com/ublue-os/bazzite/refs/heads/main/README.md",
+    "io.buildah.version": "1.42.1",
+    "org.opencontainers.image.created": "2026-12-07T04:44:02Z",
+    "org.opencontainers.image.description": "Bazzite is a custom image that brings the best of Linux gaming to all of your devices - including your favorite handheld.",
+    "org.opencontainers.image.licenses": "Apache-2.0",
+    "org.opencontainers.image.revision": "924340efd05423211a460ddf516a6e313c011ec3",
+    "org.opencontainers.image.source": "https://bazzite.gg",
+    "org.opencontainers.image.title": "Bazzite",
+    "org.opencontainers.image.url": "https://bazzite.gg",
+    "org.opencontainers.image.vendor": "Universal Blue",
+    "org.opencontainers.image.version": "45.20261207",
+    "ostree.bootable": "true",
+    "ostree.linux": "7.3.6-ogc4.1.fc45.x86_64",
+    "quay.expires-after": "4w",
+    "rpmostree.inputhash": "2170911d79a92b48bd0f9b48b0ea3c2d063697a65df17f8b3618f3348607af5c"
+  }
+}
+
+--- old-desktop  ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+$ skopeo inspect --raw docker://ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
++++ ok: sha256 of the manifest is the pinned digest
+{"mediaType":null,"config":"sha256:5136946ac9ee607fc8c7388d9e96908bebdd8baace7be5522c21c52c17449971","layers":256,"layer_bytes":4458887184}
+$ skopeo inspect --no-tags docker://ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+{
+  "Name": "ghcr.io/ublue-os/bazzite",
+  "Digest": "sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d",
+  "Created": "2026-11-25T15:46:40Z",
+  "Architecture": "amd64",
+  "Os": "linux",
+  "Labels": {
+    "containers.bootc": "1",
+    "io.artifacthub.package.logo-url": "https://raw.githubusercontent.com/ublue-os/bazzite/main/repo_content/logo.png",
+    "io.artifacthub.package.readme-url": "https://raw.githubusercontent.com/ublue-os/bazzite/refs/heads/main/README.md",
+    "io.buildah.version": "1.42.1",
+    "org.opencontainers.image.created": "2026-11-25T15:40:35Z",
+    "org.opencontainers.image.description": "Bazzite is a custom image that brings the best of Linux gaming to all of your devices - including your favorite handheld.",
+    "org.opencontainers.image.licenses": "Apache-2.0",
+    "org.opencontainers.image.revision": "b42cdec64f91b8218ff710724099cce6245805e0",
+    "org.opencontainers.image.source": "https://bazzite.gg",
+    "org.opencontainers.image.title": "Bazzite",
+    "org.opencontainers.image.url": "https://bazzite.gg",
+    "org.opencontainers.image.vendor": "Universal Blue",
+    "org.opencontainers.image.version": "45.20261125",
+    "ostree.bootable": "true",
+    "ostree.linux": "7.3.5-ogc3.1.fc45.x86_64",
+    "quay.expires-after": "4w",
+    "rpmostree.inputhash": "dd4a94b876d5ac2fd9249ea735410bb6b1e2c267f13537d1ccde712a0d13b0fb"
+  }
+}
+
+--- old-nvidia  ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+$ skopeo inspect --raw docker://ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
++++ ok: sha256 of the manifest is the pinned digest
+{"mediaType":null,"config":"sha256:b69d47e20c1ea5a924ecb5cf3b345ac9e727927a68ec218b906738e65a0e3a23","layers":256,"layer_bytes":4930495333}
+$ skopeo inspect --no-tags docker://ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+{
+  "Name": "ghcr.io/ublue-os/bazzite-nvidia-open",
+  "Digest": "sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89",
+  "Created": "2026-11-25T15:52:01Z",
+  "Architecture": "amd64",
+  "Os": "linux",
+  "Labels": {
+    "containers.bootc": "1",
+    "io.artifacthub.package.logo-url": "https://raw.githubusercontent.com/ublue-os/bazzite/main/repo_content/logo.png",
+    "io.artifacthub.package.readme-url": "https://raw.githubusercontent.com/ublue-os/bazzite/refs/heads/main/README.md",
+    "io.buildah.version": "1.42.1",
+    "org.opencontainers.image.created": "2026-11-25T15:40:48Z",
+    "org.opencontainers.image.description": "Bazzite is a custom image that brings the best of Linux gaming to all of your devices - including your favorite handheld.",
+    "org.opencontainers.image.licenses": "Apache-2.0",
+    "org.opencontainers.image.revision": "b42cdec64f91b8218ff710724099cce6245805e0",
+    "org.opencontainers.image.source": "https://bazzite.gg",
+    "org.opencontainers.image.title": "Bazzite",
+    "org.opencontainers.image.url": "https://bazzite.gg",
+    "org.opencontainers.image.vendor": "Universal Blue",
+    "org.opencontainers.image.version": "45.20261125",
+    "ostree.bootable": "true",
+    "ostree.linux": "7.3.5-ogc3.1.fc45.x86_64",
+    "quay.expires-after": "4w",
+    "rpmostree.inputhash": "dd4a94b876d5ac2fd9249ea735410bb6b1e2c267f13537d1ccde712a0d13b0fb"
+  }
+}
+
+=================== 2. the lab's storage (podman image inspect)
+
+--- new-desktop  ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+$ podman image inspect ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f --format $'Id {{.Id}}\nDigest {{.Digest}}\nRepoTags {{.RepoTags}}\nRepoDigests {{.RepoDigests}}\nCreated {{.Created}}\nSize {{.Size}}\nLayers {{len .RootFS.Layers}}\nlabel org.opencontainers.image.version {{index .Labels "org.opencontainers.image.version"}}\nlabel ostree.linux {{index .Labels "ostree.linux"}}\nlabel org.opencontainers.image.created {{index .Labels "org.opencontainers.image.created"}}\nlabel org.opencontainers.image.revision {{index .Labels "org.opencontainers.image.revision"}}'
+Id 9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c
+Digest sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+RepoTags []
+RepoDigests [ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f]
+Created 2026-12-07 04:54:35 +0000 UTC
+Size 11031482157
+Layers 256
+label org.opencontainers.image.version 45.20261207
+label ostree.linux 7.3.6-ogc4.1.fc45.x86_64
+label org.opencontainers.image.created 2026-12-07T04:43:55Z
+label org.opencontainers.image.revision 924340efd05423211a460ddf516a6e313c011ec3
++++ ok: the stored manifest digest is the pinned digest
++++ ok: the image id is the config digest of the manifest
++++ ok: no tag (lab/image-build.sh needs the base to have no name but its digest)
+SOURCE_DATE_EPOCH as lab/image-build.sh computes it: date -u -d "2026-12-07T04:43:55Z" +%s = 1796618635 = 2026-12-07T04:43:55Z
+
+--- new-nvidia  ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+$ podman image inspect ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 --format $'Id {{.Id}}\nDigest {{.Digest}}\nRepoTags {{.RepoTags}}\nRepoDigests {{.RepoDigests}}\nCreated {{.Created}}\nSize {{.Size}}\nLayers {{len .RootFS.Layers}}\nlabel org.opencontainers.image.version {{index .Labels "org.opencontainers.image.version"}}\nlabel ostree.linux {{index .Labels "ostree.linux"}}\nlabel org.opencontainers.image.created {{index .Labels "org.opencontainers.image.created"}}\nlabel org.opencontainers.image.revision {{index .Labels "org.opencontainers.image.revision"}}'
+Id 01b4e4971855662cbdcc2e736106e7139b17b4137115e4d81eb3e9b20e560307
+Digest sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+RepoTags []
+RepoDigests [ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07]
+Created 2026-12-07 04:56:56 +0000 UTC
+Size 12627147853
+Layers 256
+label org.opencontainers.image.version 45.20261207
+label ostree.linux 7.3.6-ogc4.1.fc45.x86_64
+label org.opencontainers.image.created 2026-12-07T04:44:02Z
+label org.opencontainers.image.revision 924340efd05423211a460ddf516a6e313c011ec3
++++ ok: the stored manifest digest is the pinned digest
++++ ok: the image id is the config digest of the manifest
++++ ok: no tag (lab/image-build.sh needs the base to have no name but its digest)
+SOURCE_DATE_EPOCH as lab/image-build.sh computes it: date -u -d "2026-12-07T04:44:02Z" +%s = 1796618642 = 2026-12-07T04:44:02Z
+
+--- old-desktop  ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+$ podman image inspect ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d --format $'Id {{.Id}}\nDigest {{.Digest}}\nRepoTags {{.RepoTags}}\nRepoDigests {{.RepoDigests}}\nCreated {{.Created}}\nSize {{.Size}}\nLayers {{len .RootFS.Layers}}\nlabel org.opencontainers.image.version {{index .Labels "org.opencontainers.image.version"}}\nlabel ostree.linux {{index .Labels "ostree.linux"}}\nlabel org.opencontainers.image.created {{index .Labels "org.opencontainers.image.created"}}\nlabel org.opencontainers.image.revision {{index .Labels "org.opencontainers.image.revision"}}'
+Id 5136946ac9ee607fc8c7388d9e96908bebdd8baace7be5522c21c52c17449971
+Digest sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+RepoTags []
+RepoDigests [ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d]
+Created 2026-11-25 15:46:40 +0000 UTC
+Size 11008648291
+Layers 256
+label org.opencontainers.image.version 45.20261125
+label ostree.linux 7.3.5-ogc3.1.fc45.x86_64
+label org.opencontainers.image.created 2026-11-25T15:40:35Z
+label org.opencontainers.image.revision b42cdec64f91b8218ff710724099cce6245805e0
++++ ok: the stored manifest digest is the pinned digest
++++ ok: the image id is the config digest of the manifest
++++ ok: no tag (lab/image-build.sh needs the base to have no name but its digest)
+SOURCE_DATE_EPOCH as lab/image-build.sh computes it: date -u -d "2026-11-25T15:40:35Z" +%s = 1795621235 = 2026-11-25T15:40:35Z
+
+--- old-nvidia  ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+$ podman image inspect ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89 --format $'Id {{.Id}}\nDigest {{.Digest}}\nRepoTags {{.RepoTags}}\nRepoDigests {{.RepoDigests}}\nCreated {{.Created}}\nSize {{.Size}}\nLayers {{len .RootFS.Layers}}\nlabel org.opencontainers.image.version {{index .Labels "org.opencontainers.image.version"}}\nlabel ostree.linux {{index .Labels "ostree.linux"}}\nlabel org.opencontainers.image.created {{index .Labels "org.opencontainers.image.created"}}\nlabel org.opencontainers.image.revision {{index .Labels "org.opencontainers.image.revision"}}'
+Id b69d47e20c1ea5a924ecb5cf3b345ac9e727927a68ec218b906738e65a0e3a23
+Digest sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+RepoTags []
+RepoDigests [ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89]
+Created 2026-11-25 15:52:01 +0000 UTC
+Size 12602766723
+Layers 256
+label org.opencontainers.image.version 45.20261125
+label ostree.linux 7.3.5-ogc3.1.fc45.x86_64
+label org.opencontainers.image.created 2026-11-25T15:40:48Z
+label org.opencontainers.image.revision b42cdec64f91b8218ff710724099cce6245805e0
++++ ok: the stored manifest digest is the pinned digest
++++ ok: the image id is the config digest of the manifest
++++ ok: no tag (lab/image-build.sh needs the base to have no name but its digest)
+SOURCE_DATE_EPOCH as lab/image-build.sh computes it: date -u -d "2026-11-25T15:40:48Z" +%s = 1795621248 = 2026-11-25T15:40:48Z
+
+=================== 3. files in the images (podman image mount: read-only; nothing in the images is run)
+
+--- new-desktop  ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+$ podman image mount ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+/var/lib/containers/storage/overlay/de0b20e3cb371c9cc3474103a1052c9496768a31e1d5e046e206da252cb26fd1/merged
+$ ls -la /var/lib/containers/storage/overlay/de0b20e3cb371c9cc3474103a1052c9496768a31e1d5e046e206da252cb26fd1/merged/etc/pki/containers /var/lib/containers/storage/overlay/de0b20e3cb371c9cc3474103a1052c9496768a31e1d5e046e206da252cb26fd1/merged/etc/containers/registries.d /var/lib/containers/storage/overlay/de0b20e3cb371c9cc3474103a1052c9496768a31e1d5e046e206da252cb26fd1/merged/etc/pki/akmods/certs /var/lib/containers/storage/overlay/de0b20e3cb371c9cc3474103a1052c9496768a31e1d5e046e206da252cb26fd1/merged/usr/lib/modules
+/var/lib/containers/storage/overlay/de0b20e3cb371c9cc3474103a1052c9496768a31e1d5e046e206da252cb26fd1/merged/etc/containers/registries.d:
+total 16
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root   67 Jan  1  1970 quay.io-toolbx-images.yaml
+-rw-r--r-- 1 root root   62 Jan  1  1970 ublue-os.yaml
+
+/var/lib/containers/storage/overlay/de0b20e3cb371c9cc3474103a1052c9496768a31e1d5e046e206da252cb26fd1/merged/etc/pki/akmods/certs:
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root 1466 Jan  1  1970 akmods-ublue.der
+
+/var/lib/containers/storage/overlay/de0b20e3cb371c9cc3474103a1052c9496768a31e1d5e046e206da252cb26fd1/merged/etc/pki/containers:
+total 20
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root  177 Jan  1  1970 quay.io-toolbx-images.pub
+-rw-r--r-- 1 root root  178 Jan  1  1970 ublue-os-backup.pub
+-rw-r--r-- 1 root root  178 Jan  1  1970 ublue-os.pub
+
+/var/lib/containers/storage/overlay/de0b20e3cb371c9cc3474103a1052c9496768a31e1d5e046e206da252cb26fd1/merged/usr/lib/modules:
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+drwxr-xr-x 1 root root 4096 Jan  1  1970 7.3.6-ogc4.1.fc45.x86_64
+(exit status 0)
+symbolic links among them (none expected): 0
+$ podman image unmount ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c
+(exit status 0)
+copied into /srv/tgos-lab/base-identity-0.1.8/files/new-desktop: /etc/pki/containers/*, /etc/containers/registries.d/*, /etc/containers/policy.json /etc/pki/akmods/certs/akmods-ublue.der /usr/share/ublue-os/image-info.json
+$ sha256sum ./etc/containers/policy.json ./etc/containers/registries.d/quay.io-toolbx-images.yaml ./etc/containers/registries.d/ublue-os.yaml ./etc/pki/akmods/certs/akmods-ublue.der ./etc/pki/containers/quay.io-toolbx-images.pub ./etc/pki/containers/ublue-os-backup.pub ./etc/pki/containers/ublue-os.pub ./usr/share/ublue-os/image-info.json
+5a9e0482615a49ee10a117e809b29eff4c8f4202b70b5813066e458c514a6e8d  ./etc/containers/policy.json
+ff43b9974ab725dda0ae5a85b4dbd2b5b1744674c4ea6914b6011518f2a0b4a8  ./etc/containers/registries.d/quay.io-toolbx-images.yaml
+a30ba36340f18105c5cde1707e89014a30b0103992aa770d3f06bcc0ba41c3f4  ./etc/containers/registries.d/ublue-os.yaml
+4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1  ./etc/pki/akmods/certs/akmods-ublue.der
+31ae6b673e7ce52fcb49d1520a0db752780f7fe5c3e0685b0f385214e85927eb  ./etc/pki/containers/quay.io-toolbx-images.pub
+b723467015ba562d40b4645c98c51c65d8254bb59444f6e9962debcfe2315da0  ./etc/pki/containers/ublue-os-backup.pub
+af78ecfda6eb21c35195af3739341715e9cfc3f2f5911dd9c10b0670547bf6e8  ./etc/pki/containers/ublue-os.pub
+a9c71eec230f7e6e47bf12db1e7dbd8e46aa05b1940b5b297f9ef10e53f74515  ./usr/share/ublue-os/image-info.json
+(exit status 0)
+kernel folders in /usr/lib/modules: 7.3.6-ogc4.1.fc45.x86_64 
+policy.json default: [{"type":"reject"}], docker scopes: ["","ghcr.io/ublue-os","quay.io/toolbx-images","registry.access.redhat.com","registry.redhat.io"]
+policy.json rule for ghcr.io/ublue-os: [{"type":"sigstoreSigned","keyPaths":["/etc/pki/containers/ublue-os.pub","/etc/pki/containers/ublue-os-backup.pub"],"signedIdentity":{"type":"matchRepository"}}]
+/usr/share/ublue-os/image-info.json: {"image-name":"bazzite","image-vendor":"ublue-os","image-ref":"ostree-image-signed:docker://ghcr.io/ublue-os/bazzite","image-tag":"stable","image-branch":"stable","base-image-name":"kinoite","fedora-version":"45","version":"45.20261207","version-pretty":"Stable (F45.20261207)"}
+$ openssl x509 -inform DER -in /srv/tgos-lab/base-identity-0.1.8/files/new-desktop/etc/pki/akmods/certs/akmods-ublue.der -noout -subject -serial -enddate -fingerprint -sha256
+subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org
+serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+notAfter=Jun 17 03:07:09 2124 GMT
+sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+(exit status 0)
+
+--- new-nvidia  ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+$ podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+/var/lib/containers/storage/overlay/6431e933ffdd6a771fd0d4a17f7c69bae8550802db456824fce04b3791f6560a/merged
+$ ls -la /var/lib/containers/storage/overlay/6431e933ffdd6a771fd0d4a17f7c69bae8550802db456824fce04b3791f6560a/merged/etc/pki/containers /var/lib/containers/storage/overlay/6431e933ffdd6a771fd0d4a17f7c69bae8550802db456824fce04b3791f6560a/merged/etc/containers/registries.d /var/lib/containers/storage/overlay/6431e933ffdd6a771fd0d4a17f7c69bae8550802db456824fce04b3791f6560a/merged/etc/pki/akmods/certs /var/lib/containers/storage/overlay/6431e933ffdd6a771fd0d4a17f7c69bae8550802db456824fce04b3791f6560a/merged/usr/lib/modules
+/var/lib/containers/storage/overlay/6431e933ffdd6a771fd0d4a17f7c69bae8550802db456824fce04b3791f6560a/merged/etc/containers/registries.d:
+total 16
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root   67 Jan  1  1970 quay.io-toolbx-images.yaml
+-rw-r--r-- 1 root root   62 Jan  1  1970 ublue-os.yaml
+
+/var/lib/containers/storage/overlay/6431e933ffdd6a771fd0d4a17f7c69bae8550802db456824fce04b3791f6560a/merged/etc/pki/akmods/certs:
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root 1466 Jan  1  1970 akmods-ublue.der
+
+/var/lib/containers/storage/overlay/6431e933ffdd6a771fd0d4a17f7c69bae8550802db456824fce04b3791f6560a/merged/etc/pki/containers:
+total 20
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root  177 Jan  1  1970 quay.io-toolbx-images.pub
+-rw-r--r-- 1 root root  178 Jan  1  1970 ublue-os-backup.pub
+-rw-r--r-- 1 root root  178 Jan  1  1970 ublue-os.pub
+
+/var/lib/containers/storage/overlay/6431e933ffdd6a771fd0d4a17f7c69bae8550802db456824fce04b3791f6560a/merged/usr/lib/modules:
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+drwxr-xr-x 1 root root 4096 Jan  1  1970 7.3.6-ogc4.1.fc45.x86_64
+(exit status 0)
+symbolic links among them (none expected): 0
+$ podman image unmount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+01b4e4971855662cbdcc2e736106e7139b17b4137115e4d81eb3e9b20e560307
+(exit status 0)
+copied into /srv/tgos-lab/base-identity-0.1.8/files/new-nvidia: /etc/pki/containers/*, /etc/containers/registries.d/*, /etc/containers/policy.json /etc/pki/akmods/certs/akmods-ublue.der /usr/share/ublue-os/image-info.json
+$ sha256sum ./etc/containers/policy.json ./etc/containers/registries.d/quay.io-toolbx-images.yaml ./etc/containers/registries.d/ublue-os.yaml ./etc/pki/akmods/certs/akmods-ublue.der ./etc/pki/containers/quay.io-toolbx-images.pub ./etc/pki/containers/ublue-os-backup.pub ./etc/pki/containers/ublue-os.pub ./usr/share/ublue-os/image-info.json
+5a9e0482615a49ee10a117e809b29eff4c8f4202b70b5813066e458c514a6e8d  ./etc/containers/policy.json
+ff43b9974ab725dda0ae5a85b4dbd2b5b1744674c4ea6914b6011518f2a0b4a8  ./etc/containers/registries.d/quay.io-toolbx-images.yaml
+a30ba36340f18105c5cde1707e89014a30b0103992aa770d3f06bcc0ba41c3f4  ./etc/containers/registries.d/ublue-os.yaml
+4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1  ./etc/pki/akmods/certs/akmods-ublue.der
+31ae6b673e7ce52fcb49d1520a0db752780f7fe5c3e0685b0f385214e85927eb  ./etc/pki/containers/quay.io-toolbx-images.pub
+b723467015ba562d40b4645c98c51c65d8254bb59444f6e9962debcfe2315da0  ./etc/pki/containers/ublue-os-backup.pub
+af78ecfda6eb21c35195af3739341715e9cfc3f2f5911dd9c10b0670547bf6e8  ./etc/pki/containers/ublue-os.pub
+4026940919a734203a6851838d90058dd013bb85a7c2b72d859ed48f05c5d80f  ./usr/share/ublue-os/image-info.json
+(exit status 0)
+kernel folders in /usr/lib/modules: 7.3.6-ogc4.1.fc45.x86_64 
+policy.json default: [{"type":"reject"}], docker scopes: ["","ghcr.io/ublue-os","quay.io/toolbx-images","registry.access.redhat.com","registry.redhat.io"]
+policy.json rule for ghcr.io/ublue-os: [{"type":"sigstoreSigned","keyPaths":["/etc/pki/containers/ublue-os.pub","/etc/pki/containers/ublue-os-backup.pub"],"signedIdentity":{"type":"matchRepository"}}]
+/usr/share/ublue-os/image-info.json: {"image-name":"bazzite-nvidia-open","image-vendor":"ublue-os","image-ref":"ostree-image-signed:docker://ghcr.io/ublue-os/bazzite-nvidia-open","image-tag":"stable","image-branch":"stable","base-image-name":"kinoite","fedora-version":"45","version":"45.20261207","version-pretty":"Stable (F45.20261207)"}
+$ openssl x509 -inform DER -in /srv/tgos-lab/base-identity-0.1.8/files/new-nvidia/etc/pki/akmods/certs/akmods-ublue.der -noout -subject -serial -enddate -fingerprint -sha256
+subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org
+serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+notAfter=Jun 17 03:07:09 2124 GMT
+sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+(exit status 0)
+
+--- old-desktop  ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+$ podman image mount ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+/var/lib/containers/storage/overlay/5bec8b761a343bcac1fea18f95bd6b27e621aaec35ba95a7090ffcb3f7289da2/merged
+$ ls -la /var/lib/containers/storage/overlay/5bec8b761a343bcac1fea18f95bd6b27e621aaec35ba95a7090ffcb3f7289da2/merged/etc/pki/containers /var/lib/containers/storage/overlay/5bec8b761a343bcac1fea18f95bd6b27e621aaec35ba95a7090ffcb3f7289da2/merged/etc/containers/registries.d /var/lib/containers/storage/overlay/5bec8b761a343bcac1fea18f95bd6b27e621aaec35ba95a7090ffcb3f7289da2/merged/etc/pki/akmods/certs /var/lib/containers/storage/overlay/5bec8b761a343bcac1fea18f95bd6b27e621aaec35ba95a7090ffcb3f7289da2/merged/usr/lib/modules
+/var/lib/containers/storage/overlay/5bec8b761a343bcac1fea18f95bd6b27e621aaec35ba95a7090ffcb3f7289da2/merged/etc/containers/registries.d:
+total 16
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root   67 Jan  1  1970 quay.io-toolbx-images.yaml
+-rw-r--r-- 1 root root   62 Jan  1  1970 ublue-os.yaml
+
+/var/lib/containers/storage/overlay/5bec8b761a343bcac1fea18f95bd6b27e621aaec35ba95a7090ffcb3f7289da2/merged/etc/pki/akmods/certs:
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root 1466 Jan  1  1970 akmods-ublue.der
+
+/var/lib/containers/storage/overlay/5bec8b761a343bcac1fea18f95bd6b27e621aaec35ba95a7090ffcb3f7289da2/merged/etc/pki/containers:
+total 20
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root  177 Jan  1  1970 quay.io-toolbx-images.pub
+-rw-r--r-- 1 root root  178 Jan  1  1970 ublue-os-backup.pub
+-rw-r--r-- 1 root root  178 Jan  1  1970 ublue-os.pub
+
+/var/lib/containers/storage/overlay/5bec8b761a343bcac1fea18f95bd6b27e621aaec35ba95a7090ffcb3f7289da2/merged/usr/lib/modules:
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+drwxr-xr-x 1 root root 4096 Jan  1  1970 7.3.5-ogc3.1.fc45.x86_64
+(exit status 0)
+symbolic links among them (none expected): 0
+$ podman image unmount ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+5136946ac9ee607fc8c7388d9e96908bebdd8baace7be5522c21c52c17449971
+(exit status 0)
+copied into /srv/tgos-lab/base-identity-0.1.8/files/old-desktop: /etc/pki/containers/*, /etc/containers/registries.d/*, /etc/containers/policy.json /etc/pki/akmods/certs/akmods-ublue.der /usr/share/ublue-os/image-info.json
+$ sha256sum ./etc/containers/policy.json ./etc/containers/registries.d/quay.io-toolbx-images.yaml ./etc/containers/registries.d/ublue-os.yaml ./etc/pki/akmods/certs/akmods-ublue.der ./etc/pki/containers/quay.io-toolbx-images.pub ./etc/pki/containers/ublue-os-backup.pub ./etc/pki/containers/ublue-os.pub ./usr/share/ublue-os/image-info.json
+5a9e0482615a49ee10a117e809b29eff4c8f4202b70b5813066e458c514a6e8d  ./etc/containers/policy.json
+ff43b9974ab725dda0ae5a85b4dbd2b5b1744674c4ea6914b6011518f2a0b4a8  ./etc/containers/registries.d/quay.io-toolbx-images.yaml
+a30ba36340f18105c5cde1707e89014a30b0103992aa770d3f06bcc0ba41c3f4  ./etc/containers/registries.d/ublue-os.yaml
+4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1  ./etc/pki/akmods/certs/akmods-ublue.der
+31ae6b673e7ce52fcb49d1520a0db752780f7fe5c3e0685b0f385214e85927eb  ./etc/pki/containers/quay.io-toolbx-images.pub
+b723467015ba562d40b4645c98c51c65d8254bb59444f6e9962debcfe2315da0  ./etc/pki/containers/ublue-os-backup.pub
+af78ecfda6eb21c35195af3739341715e9cfc3f2f5911dd9c10b0670547bf6e8  ./etc/pki/containers/ublue-os.pub
+11334a1c64afc4783b20347824814a4df0b29af4ca8b7ba2f0b52b2ec7729add  ./usr/share/ublue-os/image-info.json
+(exit status 0)
+kernel folders in /usr/lib/modules: 7.3.5-ogc3.1.fc45.x86_64 
+policy.json default: [{"type":"reject"}], docker scopes: ["","ghcr.io/ublue-os","quay.io/toolbx-images","registry.access.redhat.com","registry.redhat.io"]
+policy.json rule for ghcr.io/ublue-os: [{"type":"sigstoreSigned","keyPaths":["/etc/pki/containers/ublue-os.pub","/etc/pki/containers/ublue-os-backup.pub"],"signedIdentity":{"type":"matchRepository"}}]
+/usr/share/ublue-os/image-info.json: {"image-name":"bazzite","image-vendor":"ublue-os","image-ref":"ostree-image-signed:docker://ghcr.io/ublue-os/bazzite","image-tag":"stable","image-branch":"stable","base-image-name":"kinoite","fedora-version":"45","version":"45.20261125","version-pretty":"Stable (F45.20261125)"}
+$ openssl x509 -inform DER -in /srv/tgos-lab/base-identity-0.1.8/files/old-desktop/etc/pki/akmods/certs/akmods-ublue.der -noout -subject -serial -enddate -fingerprint -sha256
+subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org
+serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+notAfter=Jun 17 03:07:09 2124 GMT
+sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+(exit status 0)
+
+--- old-nvidia  ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+$ podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+/var/lib/containers/storage/overlay/9420e433a95bb31f537f6b5ec8231b0011b978c39223f9d25e3f751c64eef870/merged
+$ ls -la /var/lib/containers/storage/overlay/9420e433a95bb31f537f6b5ec8231b0011b978c39223f9d25e3f751c64eef870/merged/etc/pki/containers /var/lib/containers/storage/overlay/9420e433a95bb31f537f6b5ec8231b0011b978c39223f9d25e3f751c64eef870/merged/etc/containers/registries.d /var/lib/containers/storage/overlay/9420e433a95bb31f537f6b5ec8231b0011b978c39223f9d25e3f751c64eef870/merged/etc/pki/akmods/certs /var/lib/containers/storage/overlay/9420e433a95bb31f537f6b5ec8231b0011b978c39223f9d25e3f751c64eef870/merged/usr/lib/modules
+/var/lib/containers/storage/overlay/9420e433a95bb31f537f6b5ec8231b0011b978c39223f9d25e3f751c64eef870/merged/etc/containers/registries.d:
+total 16
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root   67 Jan  1  1970 quay.io-toolbx-images.yaml
+-rw-r--r-- 1 root root   62 Jan  1  1970 ublue-os.yaml
+
+/var/lib/containers/storage/overlay/9420e433a95bb31f537f6b5ec8231b0011b978c39223f9d25e3f751c64eef870/merged/etc/pki/akmods/certs:
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root 1466 Jan  1  1970 akmods-ublue.der
+
+/var/lib/containers/storage/overlay/9420e433a95bb31f537f6b5ec8231b0011b978c39223f9d25e3f751c64eef870/merged/etc/pki/containers:
+total 20
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root  177 Jan  1  1970 quay.io-toolbx-images.pub
+-rw-r--r-- 1 root root  178 Jan  1  1970 ublue-os-backup.pub
+-rw-r--r-- 1 root root  178 Jan  1  1970 ublue-os.pub
+
+/var/lib/containers/storage/overlay/9420e433a95bb31f537f6b5ec8231b0011b978c39223f9d25e3f751c64eef870/merged/usr/lib/modules:
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+drwxr-xr-x 1 root root 4096 Jan  1  1970 7.3.5-ogc3.1.fc45.x86_64
+(exit status 0)
+symbolic links among them (none expected): 0
+$ podman image unmount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+b69d47e20c1ea5a924ecb5cf3b345ac9e727927a68ec218b906738e65a0e3a23
+(exit status 0)
+copied into /srv/tgos-lab/base-identity-0.1.8/files/old-nvidia: /etc/pki/containers/*, /etc/containers/registries.d/*, /etc/containers/policy.json /etc/pki/akmods/certs/akmods-ublue.der /usr/share/ublue-os/image-info.json
+$ sha256sum ./etc/containers/policy.json ./etc/containers/registries.d/quay.io-toolbx-images.yaml ./etc/containers/registries.d/ublue-os.yaml ./etc/pki/akmods/certs/akmods-ublue.der ./etc/pki/containers/quay.io-toolbx-images.pub ./etc/pki/containers/ublue-os-backup.pub ./etc/pki/containers/ublue-os.pub ./usr/share/ublue-os/image-info.json
+5a9e0482615a49ee10a117e809b29eff4c8f4202b70b5813066e458c514a6e8d  ./etc/containers/policy.json
+ff43b9974ab725dda0ae5a85b4dbd2b5b1744674c4ea6914b6011518f2a0b4a8  ./etc/containers/registries.d/quay.io-toolbx-images.yaml
+a30ba36340f18105c5cde1707e89014a30b0103992aa770d3f06bcc0ba41c3f4  ./etc/containers/registries.d/ublue-os.yaml
+4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1  ./etc/pki/akmods/certs/akmods-ublue.der
+31ae6b673e7ce52fcb49d1520a0db752780f7fe5c3e0685b0f385214e85927eb  ./etc/pki/containers/quay.io-toolbx-images.pub
+b723467015ba562d40b4645c98c51c65d8254bb59444f6e9962debcfe2315da0  ./etc/pki/containers/ublue-os-backup.pub
+af78ecfda6eb21c35195af3739341715e9cfc3f2f5911dd9c10b0670547bf6e8  ./etc/pki/containers/ublue-os.pub
+b865930c6b90fb851cc8ced947ed071b831bd2264793e639384055dddb82c48e  ./usr/share/ublue-os/image-info.json
+(exit status 0)
+kernel folders in /usr/lib/modules: 7.3.5-ogc3.1.fc45.x86_64 
+policy.json default: [{"type":"reject"}], docker scopes: ["","ghcr.io/ublue-os","quay.io/toolbx-images","registry.access.redhat.com","registry.redhat.io"]
+policy.json rule for ghcr.io/ublue-os: [{"type":"sigstoreSigned","keyPaths":["/etc/pki/containers/ublue-os.pub","/etc/pki/containers/ublue-os-backup.pub"],"signedIdentity":{"type":"matchRepository"}}]
+/usr/share/ublue-os/image-info.json: {"image-name":"bazzite-nvidia-open","image-vendor":"ublue-os","image-ref":"ostree-image-signed:docker://ghcr.io/ublue-os/bazzite-nvidia-open","image-tag":"stable","image-branch":"stable","base-image-name":"kinoite","fedora-version":"45","version":"45.20261125","version-pretty":"Stable (F45.20261125)"}
+$ openssl x509 -inform DER -in /srv/tgos-lab/base-identity-0.1.8/files/old-nvidia/etc/pki/akmods/certs/akmods-ublue.der -noout -subject -serial -enddate -fingerprint -sha256
+subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org
+serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+notAfter=Jun 17 03:07:09 2124 GMT
+sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+(exit status 0)
+
+=================== 4. the same files? (sha256, first 16 hex digits; 'absent' = the image has no such file)
+file                                         old-desktop       new-desktop       old-nvidia        new-nvidia       
+etc/containers/policy.json                   5a9e0482615a49ee  5a9e0482615a49ee  5a9e0482615a49ee  5a9e0482615a49ee 
+etc/containers/registries.d/quay.io-toolbx-images.yaml ff43b9974ab725dd  ff43b9974ab725dd  ff43b9974ab725dd  ff43b9974ab725dd 
+etc/containers/registries.d/ublue-os.yaml    a30ba36340f18105  a30ba36340f18105  a30ba36340f18105  a30ba36340f18105 
+etc/pki/akmods/certs/akmods-ublue.der        4e5c68474cb133fd  4e5c68474cb133fd  4e5c68474cb133fd  4e5c68474cb133fd 
+etc/pki/containers/quay.io-toolbx-images.pub 31ae6b673e7ce52f  31ae6b673e7ce52f  31ae6b673e7ce52f  31ae6b673e7ce52f 
+etc/pki/containers/ublue-os-backup.pub       b723467015ba562d  b723467015ba562d  b723467015ba562d  b723467015ba562d 
+etc/pki/containers/ublue-os.pub              af78ecfda6eb21c3  af78ecfda6eb21c3  af78ecfda6eb21c3  af78ecfda6eb21c3 
+usr/share/ublue-os/image-info.json           11334a1c64afc478  a9c71eec230f7e6e  b865930c6b90fb85  4026940919a73420 
+
+each image's two Universal Blue keys, byte for byte, against the copies that verify.sh checked the signatures with (/srv/tgos-lab/base-identity-0.1.8/old-keys, from the old desktop base; cmp prints nothing when equal):
+$ cmp /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os.pub /srv/tgos-lab/base-identity-0.1.8/files/old-desktop/etc/pki/containers/ublue-os.pub
+(exit status 0)
+$ cmp /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os-backup.pub /srv/tgos-lab/base-identity-0.1.8/files/old-desktop/etc/pki/containers/ublue-os-backup.pub
+(exit status 0)
+$ cmp /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os.pub /srv/tgos-lab/base-identity-0.1.8/files/new-desktop/etc/pki/containers/ublue-os.pub
+(exit status 0)
+$ cmp /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os-backup.pub /srv/tgos-lab/base-identity-0.1.8/files/new-desktop/etc/pki/containers/ublue-os-backup.pub
+(exit status 0)
+$ cmp /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os.pub /srv/tgos-lab/base-identity-0.1.8/files/old-nvidia/etc/pki/containers/ublue-os.pub
+(exit status 0)
+$ cmp /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os-backup.pub /srv/tgos-lab/base-identity-0.1.8/files/old-nvidia/etc/pki/containers/ublue-os-backup.pub
+(exit status 0)
+$ cmp /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os.pub /srv/tgos-lab/base-identity-0.1.8/files/new-nvidia/etc/pki/containers/ublue-os.pub
+(exit status 0)
+$ cmp /srv/tgos-lab/base-identity-0.1.8/old-keys/ublue-os-backup.pub /srv/tgos-lab/base-identity-0.1.8/files/new-nvidia/etc/pki/containers/ublue-os-backup.pub
+(exit status 0)
+
+the kernel and module key of each image (/etc/pki/akmods/certs/akmods-ublue.der) against TGOS's pinned copy:
+$ openssl x509 -in /srv/tgos-lab/repo/data/wellknown-keys/universal-blue-ksign-20240711.pem -noout -subject -fingerprint -sha256
+subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org
+sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+(exit status 0)
+old-desktop: sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+new-desktop: sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+old-nvidia: sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+new-nvidia: sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1

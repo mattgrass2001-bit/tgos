@@ -1,0 +1,173 @@
+# 2026-12-10T19:12:01Z, lab lab-pc, podman version 6.2.1, skopeo version 1.25.1, OpenSSL 4.0.3
+# <old-desktop> = ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+
+=== 1. the trust anchor: ublue-os.pub from the OLD desktop base (pinned in lab/bases.sh, base of 0.1.2..0.1.7)
+$ grep -n DESKTOP_BASE= /srv/tgos-lab/repo/lab/bases.sh
+2:DESKTOP_BASE=ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+af78ecfda6eb21c35195af3739341715e9cfc3f2f5911dd9c10b0670547bf6e8  anchor.pub
+b723467015ba562d40b4645c98c51c65d8254bb59444f6e9962debcfe2315da0  anchor-backup.pub
+Public-Key: (256 bit field, 128 bit security level)
+pub:
+sha256 of the key in DER form (Rekor's key id form):
+efaae036a5afefcfe2c64686db0311ab64e57ae794be634d80c25286695336a6  -
+
+=== 2. a key made here for the negative check (private half deleted at once)
+  anchor-backup.pub
+  anchor.pub
+  negkey.pub
+policy p-anchor.json:
+{"default":[{"type":"reject"}],"transports":{"docker":{"ghcr.io/ublue-os":[{"type":"sigstoreSigned","keyPath":"/srv/tgos-lab/base-check-0.1.8/sig/anchor.pub","signedIdentity":{"type":"matchRepository"}}]}}}
+
+=================== new-desktop  ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+--- 3a. the manifest ghcr.io serves now, and the stored image
+sha256(manifest from ghcr.io) = c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
++++ ok: equals the pinned digest
+manifest: config sha256:9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c, 256 layers
+stored: Id=9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c Digest=sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f RepoTags=[] version=45.20261207 ostree.linux=7.3.6-ogc4.1.fc45.x86_64 created-label=2026-12-07T04:43:55Z revision=924340efd05423211a460ddf516a6e313c011ec3
++++ ok: stored image id = config digest of the served manifest
+--- 3b. the signature object (cosign attachment), fetched by hand
+{"mediaType":"application/vnd.oci.image.manifest.v1+json","layers":[{"mediaType":"application/vnd.dev.cosign.simplesigning.v1+json","digest":"sha256:d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405","size":240}]}
+signature layers: 1
++++ ok: payload 0 hashes to its layer digest d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405
+payload 0: {"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite"},"image":{"docker-manifest-digest":"sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f"},"type":"cosign container image signature"},"optional":null}
+signature 0: 71 bytes DER
+  openssl, anchor ublue-os.pub:        Verified OK (exit status 0)
+  openssl, anchor ublue-os-backup.pub: Verification failure (exit status 1)
+  openssl, key made here:              Verification failure (exit status 1)
++++ ok: payload names the repository ghcr.io/ublue-os/bazzite
++++ ok: payload names exactly the pinned digest
+payload type: cosign container image signature
+--- 3c. containers/image (skopeo 1.25.1) with my policy; the image is stored, so layers are reused
+$ skopeo --debug --policy /srv/tgos-lab/base-check-0.1.8/sig/p-neg.json --registries.d /srv/tgos-lab/base-check-0.1.8/sig/rd copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f containers-storage:ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+    2026/12/10 19:12:06 DEBUG Found a sigstore attachment manifest with 1 layers
+    2026/12/10 19:12:06 DEBUG Fetching sigstore attachment 1/1: sha256:d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405
+    2026/12/10 19:12:07 DEBUG Requirement 0: denied, done
+    Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+    exit status 1 after 2 s; blob GETs: 1
+$ skopeo --debug --policy /srv/tgos-lab/base-check-0.1.8/sig/p-anchor.json --registries.d /srv/tgos-lab/base-check-0.1.8/sig/rd copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f containers-storage:ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+    2026/12/10 19:12:08 DEBUG Found a sigstore attachment manifest with 1 layers
+    2026/12/10 19:12:08 DEBUG Fetching sigstore attachment 1/1: sha256:d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405
+    2026/12/10 19:12:08 DEBUG  Requirement 0: allowed
+    2026/12/10 19:12:08 DEBUG Overall: allowed
+    exit status 0 after 2 s; blob GETs: 2
+after: Id=9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c RepoTags=[]
+
+=================== new-nvidia  ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+--- 3a. the manifest ghcr.io serves now, and the stored image
+sha256(manifest from ghcr.io) = 42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
++++ ok: equals the pinned digest
+manifest: config sha256:01b4e4971855662cbdcc2e736106e7139b17b4137115e4d81eb3e9b20e560307, 256 layers
+stored: Id=01b4e4971855662cbdcc2e736106e7139b17b4137115e4d81eb3e9b20e560307 Digest=sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 RepoTags=[] version=45.20261207 ostree.linux=7.3.6-ogc4.1.fc45.x86_64 created-label=2026-12-07T04:44:02Z revision=924340efd05423211a460ddf516a6e313c011ec3
++++ ok: stored image id = config digest of the served manifest
+--- 3b. the signature object (cosign attachment), fetched by hand
+{"mediaType":"application/vnd.oci.image.manifest.v1+json","layers":[{"mediaType":"application/vnd.dev.cosign.simplesigning.v1+json","digest":"sha256:c2cc891d95ddf5e81b6c28b84f1517dc5e4354bddbb46c4f5a671306265131bf","size":252}]}
+signature layers: 1
++++ ok: payload 0 hashes to its layer digest c2cc891d95ddf5e81b6c28b84f1517dc5e4354bddbb46c4f5a671306265131bf
+payload 0: {"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite-nvidia-open"},"image":{"docker-manifest-digest":"sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07"},"type":"cosign container image signature"},"optional":null}
+signature 0: 70 bytes DER
+  openssl, anchor ublue-os.pub:        Verified OK (exit status 0)
+  openssl, anchor ublue-os-backup.pub: Verification failure (exit status 1)
+  openssl, key made here:              Verification failure (exit status 1)
++++ ok: payload names the repository ghcr.io/ublue-os/bazzite-nvidia-open
++++ ok: payload names exactly the pinned digest
+payload type: cosign container image signature
+--- 3c. containers/image (skopeo 1.25.1) with my policy; the image is stored, so layers are reused
+$ skopeo --debug --policy /srv/tgos-lab/base-check-0.1.8/sig/p-neg.json --registries.d /srv/tgos-lab/base-check-0.1.8/sig/rd copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 containers-storage:ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+    2026/12/10 19:12:13 DEBUG Found a sigstore attachment manifest with 1 layers
+    2026/12/10 19:12:13 DEBUG Fetching sigstore attachment 1/1: sha256:c2cc891d95ddf5e81b6c28b84f1517dc5e4354bddbb46c4f5a671306265131bf
+    2026/12/10 19:12:13 DEBUG Requirement 0: denied, done
+    Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+    exit status 1 after 1 s; blob GETs: 1
+$ skopeo --debug --policy /srv/tgos-lab/base-check-0.1.8/sig/p-anchor.json --registries.d /srv/tgos-lab/base-check-0.1.8/sig/rd copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 containers-storage:ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+    2026/12/10 19:12:14 DEBUG Found a sigstore attachment manifest with 1 layers
+    2026/12/10 19:12:14 DEBUG Fetching sigstore attachment 1/1: sha256:c2cc891d95ddf5e81b6c28b84f1517dc5e4354bddbb46c4f5a671306265131bf
+    2026/12/10 19:12:14 DEBUG  Requirement 0: allowed
+    2026/12/10 19:12:14 DEBUG Overall: allowed
+    exit status 0 after 1 s; blob GETs: 2
+after: Id=01b4e4971855662cbdcc2e736106e7139b17b4137115e4d81eb3e9b20e560307 RepoTags=[]
+
+=================== old-desktop  ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+--- 3a. the manifest ghcr.io serves now, and the stored image
+sha256(manifest from ghcr.io) = b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
++++ ok: equals the pinned digest
+manifest: config sha256:5136946ac9ee607fc8c7388d9e96908bebdd8baace7be5522c21c52c17449971, 256 layers
+stored: Id=5136946ac9ee607fc8c7388d9e96908bebdd8baace7be5522c21c52c17449971 Digest=sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d RepoTags=[] version=45.20261125 ostree.linux=7.3.5-ogc3.1.fc45.x86_64 created-label=2026-11-25T15:40:35Z revision=b42cdec64f91b8218ff710724099cce6245805e0
++++ ok: stored image id = config digest of the served manifest
+--- 3b. the signature object (cosign attachment), fetched by hand
+{"mediaType":"application/vnd.oci.image.manifest.v1+json","layers":[{"mediaType":"application/vnd.dev.cosign.simplesigning.v1+json","digest":"sha256:272bbe18a7ce2f675110f6e89da1a34590a1038162746547dfa10926851f6618","size":240}]}
+signature layers: 1
++++ ok: payload 0 hashes to its layer digest 272bbe18a7ce2f675110f6e89da1a34590a1038162746547dfa10926851f6618
+payload 0: {"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite"},"image":{"docker-manifest-digest":"sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d"},"type":"cosign container image signature"},"optional":null}
+signature 0: 70 bytes DER
+  openssl, anchor ublue-os.pub:        Verified OK (exit status 0)
+  openssl, anchor ublue-os-backup.pub: Verification failure (exit status 1)
+  openssl, key made here:              Verification failure (exit status 1)
++++ ok: payload names the repository ghcr.io/ublue-os/bazzite
++++ ok: payload names exactly the pinned digest
+payload type: cosign container image signature
+--- 3c. containers/image (skopeo 1.25.1) with my policy; the image is stored, so layers are reused
+$ skopeo --debug --policy /srv/tgos-lab/base-check-0.1.8/sig/p-neg.json --registries.d /srv/tgos-lab/base-check-0.1.8/sig/rd copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d containers-storage:ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+    2026/12/10 19:12:18 DEBUG Found a sigstore attachment manifest with 1 layers
+    2026/12/10 19:12:18 DEBUG Fetching sigstore attachment 1/1: sha256:272bbe18a7ce2f675110f6e89da1a34590a1038162746547dfa10926851f6618
+    2026/12/10 19:12:19 DEBUG Requirement 0: denied, done
+    Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+    exit status 1 after 2 s; blob GETs: 1
+$ skopeo --debug --policy /srv/tgos-lab/base-check-0.1.8/sig/p-anchor.json --registries.d /srv/tgos-lab/base-check-0.1.8/sig/rd copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d containers-storage:ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+    2026/12/10 19:12:20 DEBUG Found a sigstore attachment manifest with 1 layers
+    2026/12/10 19:12:20 DEBUG Fetching sigstore attachment 1/1: sha256:272bbe18a7ce2f675110f6e89da1a34590a1038162746547dfa10926851f6618
+    2026/12/10 19:12:20 DEBUG  Requirement 0: allowed
+    2026/12/10 19:12:20 DEBUG Overall: allowed
+    exit status 0 after 1 s; blob GETs: 2
+after: Id=5136946ac9ee607fc8c7388d9e96908bebdd8baace7be5522c21c52c17449971 RepoTags=[]
+
+=================== old-nvidia  ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+--- 3a. the manifest ghcr.io serves now, and the stored image
+sha256(manifest from ghcr.io) = 98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
++++ ok: equals the pinned digest
+manifest: config sha256:b69d47e20c1ea5a924ecb5cf3b345ac9e727927a68ec218b906738e65a0e3a23, 256 layers
+stored: Id=b69d47e20c1ea5a924ecb5cf3b345ac9e727927a68ec218b906738e65a0e3a23 Digest=sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89 RepoTags=[] version=45.20261125 ostree.linux=7.3.5-ogc3.1.fc45.x86_64 created-label=2026-11-25T15:40:48Z revision=b42cdec64f91b8218ff710724099cce6245805e0
++++ ok: stored image id = config digest of the served manifest
+--- 3b. the signature object (cosign attachment), fetched by hand
+{"mediaType":"application/vnd.oci.image.manifest.v1+json","layers":[{"mediaType":"application/vnd.dev.cosign.simplesigning.v1+json","digest":"sha256:16d59e67beaf27f68a4294882e047e5bdf4b9b43f6efc2f4bdea7d1498965736","size":252}]}
+signature layers: 1
++++ ok: payload 0 hashes to its layer digest 16d59e67beaf27f68a4294882e047e5bdf4b9b43f6efc2f4bdea7d1498965736
+payload 0: {"critical":{"identity":{"docker-reference":"ghcr.io/ublue-os/bazzite-nvidia-open"},"image":{"docker-manifest-digest":"sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89"},"type":"cosign container image signature"},"optional":null}
+signature 0: 70 bytes DER
+  openssl, anchor ublue-os.pub:        Verified OK (exit status 0)
+  openssl, anchor ublue-os-backup.pub: Verification failure (exit status 1)
+  openssl, key made here:              Verification failure (exit status 1)
++++ ok: payload names the repository ghcr.io/ublue-os/bazzite-nvidia-open
++++ ok: payload names exactly the pinned digest
+payload type: cosign container image signature
+--- 3c. containers/image (skopeo 1.25.1) with my policy; the image is stored, so layers are reused
+$ skopeo --debug --policy /srv/tgos-lab/base-check-0.1.8/sig/p-neg.json --registries.d /srv/tgos-lab/base-check-0.1.8/sig/rd copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89 containers-storage:ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+    2026/12/10 19:12:25 DEBUG Found a sigstore attachment manifest with 1 layers
+    2026/12/10 19:12:25 DEBUG Fetching sigstore attachment 1/1: sha256:16d59e67beaf27f68a4294882e047e5bdf4b9b43f6efc2f4bdea7d1498965736
+    2026/12/10 19:12:25 DEBUG Requirement 0: denied, done
+    Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+    exit status 1 after 1 s; blob GETs: 1
+$ skopeo --debug --policy /srv/tgos-lab/base-check-0.1.8/sig/p-anchor.json --registries.d /srv/tgos-lab/base-check-0.1.8/sig/rd copy --quiet --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89 containers-storage:ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+    2026/12/10 19:12:26 DEBUG Found a sigstore attachment manifest with 1 layers
+    2026/12/10 19:12:26 DEBUG Fetching sigstore attachment 1/1: sha256:16d59e67beaf27f68a4294882e047e5bdf4b9b43f6efc2f4bdea7d1498965736
+    2026/12/10 19:12:26 DEBUG  Requirement 0: allowed
+    2026/12/10 19:12:26 DEBUG Overall: allowed
+    exit status 0 after 1 s; blob GETs: 2
+after: Id=b69d47e20c1ea5a924ecb5cf3b345ac9e727927a68ec218b906738e65a0e3a23 RepoTags=[]
+
+=== the keys in each base's /etc/pki/containers (are they still the anchor?)
+old-desktop  ublue-os.pub         af78ecfda6eb21c3 cmp anchor: same
+old-desktop  ublue-os-backup.pub  b723467015ba562d cmp anchor: same
+old-desktop  policy.json rule for ghcr.io/ublue-os: [{"type":"sigstoreSigned","keyPaths":["/etc/pki/containers/ublue-os.pub","/etc/pki/containers/ublue-os-backup.pub"],"signedIdentity":{"type":"matchRepository"}}]
+new-desktop  ublue-os.pub         af78ecfda6eb21c3 cmp anchor: same
+new-desktop  ublue-os-backup.pub  b723467015ba562d cmp anchor: same
+new-desktop  policy.json rule for ghcr.io/ublue-os: [{"type":"sigstoreSigned","keyPaths":["/etc/pki/containers/ublue-os.pub","/etc/pki/containers/ublue-os-backup.pub"],"signedIdentity":{"type":"matchRepository"}}]
+old-nvidia   ublue-os.pub         af78ecfda6eb21c3 cmp anchor: same
+old-nvidia   ublue-os-backup.pub  b723467015ba562d cmp anchor: same
+old-nvidia   policy.json rule for ghcr.io/ublue-os: [{"type":"sigstoreSigned","keyPaths":["/etc/pki/containers/ublue-os.pub","/etc/pki/containers/ublue-os-backup.pub"],"signedIdentity":{"type":"matchRepository"}}]
+new-nvidia   ublue-os.pub         af78ecfda6eb21c3 cmp anchor: same
+new-nvidia   ublue-os-backup.pub  b723467015ba562d cmp anchor: same
+new-nvidia   policy.json rule for ghcr.io/ublue-os: [{"type":"sigstoreSigned","keyPaths":["/etc/pki/containers/ublue-os.pub","/etc/pki/containers/ublue-os-backup.pub"],"signedIdentity":{"type":"matchRepository"}}]
+=== done 19:12:30Z

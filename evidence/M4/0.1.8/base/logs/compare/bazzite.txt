@@ -1,0 +1,3108 @@
+# 2026-12-10T18:51:52Z, lab lab-pc, podman version 6.2.1
+# <old-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+# <new-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+# <old-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89
+# <new-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+# bash tools/compare/compare.sh bazzite
+
+=================== 6a. Bazzite's files that TGOS replaces, rewrites, checks or depends on: old -> new, per variant (diff -ru --no-dereference)
+--- <old-desktop> -> <new-desktop>
+  usr/share/ublue-os/just: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just <new-desktop>/usr/share/ublue-os/just
+    diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just/80-bazzite.just <new-desktop>/usr/share/ublue-os/just/80-bazzite.just
+    --- <old-desktop>/usr/share/ublue-os/just/80-bazzite.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/just/80-bazzite.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -1451,6 +1451,19 @@
+         #!/bin/bash
+         set -euo pipefail
+         source /usr/lib/ujust/ujust.sh
+    +    check_url_accessible() {
+    +      url=$1
+    +     if curl --connect-timeout 10 --max-time 15 --silent --head  --output /dev/null "$url" ; then
+    +         return 0
+    +     else
+    +         echo "URL $url is not reachable."
+    +         return 1
+    +     fi
+    +    }
+    +    if ! check_url_accessible https://centos.org/; then
+    +      echo "Could not upload logs. Please check your internet connection and try again."
+    +      exit 7
+    +    fi
+         echo -e "${red}${bold}Generating and uploading system information and logs for Bazzite Support...${normal}"
+         echo " "
+         # Upload system status information
+    diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just/82-bazzite-apps.just <new-desktop>/usr/share/ublue-os/just/82-bazzite-apps.just
+    --- <old-desktop>/usr/share/ublue-os/just/82-bazzite-apps.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/just/82-bazzite-apps.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -1069,7 +1069,7 @@
+         }
+         uninstall_opentabletdriver() {
+             echo "Uninstalling OpenTabletDriver..."
+    -        sudo -A rm /etc/udev/rules.d/71-opentabletdriver.rules && \
+    +        sudo rm /etc/udev/rules.d/71-opentabletdriver.rules && \
+             flatpak --system remove -y flathub net.opentabletdriver.OpenTabletDriver && \
+             systemctl disable --user --now opentabletdriver.service && \
+             rpm-ostree kargs --delete-if-present=modprobe.blacklist=hid_uclogic --delete-if-present=modprobe.blacklist=wacom
+    diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just/82-bazzite-waydroid.just <new-desktop>/usr/share/ublue-os/just/82-bazzite-waydroid.just
+    --- <old-desktop>/usr/share/ublue-os/just/82-bazzite-waydroid.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/just/82-bazzite-waydroid.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -10,12 +10,19 @@
+         IMAGE_INFO="/usr/share/ublue-os/image-info.json"
+         IMAGE_NAME=$(jq -r '."image-name"' < $IMAGE_INFO)
+         OPTION={{ ACTION }}
+    +    # Bazzite's NVIDIA images replace stock Waydroid (waydroid-nvidia). Two of the
+    +    # options below do not apply there: the graphics stack is installed by
+    +    # waydroid-nvidia-setup, and rebinding a render node breaks that stack.
+    +    WAYDROID_NVIDIA=0
+    +    command -v waydroid-nvidia-setup >/dev/null 2>&1 && WAYDROID_NVIDIA=1
+         if [ "$OPTION" == "help" ]; then
+           echo "Usage: ujust configure-waydroid <option>"
+           echo "  <option>: Specify the quick option to skip the prompt"
+           echo "  Use 'init' to select Initialize Waydroid"
+           echo "  Use 'configure' to select Configure Waydroid"
+    -      echo "  Use 'gpu' to choose Select GPU for Waydroid"
+    +      if [[ $WAYDROID_NVIDIA == 0 ]]; then
+    +        echo "  Use 'gpu' to choose Select GPU for Waydroid"
+    +      fi
+           echo "  Use 'integration' to enable desktop window integration for Waydroid"
+           echo "  Use 'reset' to reset Waydroid"
+           echo "  Use 'helper' to install waydroid-helper (https://github.com/waydroid-helper/waydroid-helper)"
+    @@ -23,15 +30,34 @@
+         elif [ "$OPTION" == "" ]; then
+           echo "${bold}Waydroid Setup${normal}"
+           echo "Please read the $(Urllink "https://docs.bazzite.gg/Installing_and_Managing_Software/Waydroid_Setup_Guide/" "Waydroid setup documentation") before continuing"
+    -      OPTION=$(Choose "Initialize Waydroid" "Configure Waydroid" "Select GPU for Waydroid" "Reset Waydroid (also removes waydroid-related files from user folder)" "Install waydroid-helper (https://github.com/waydroid-helper/waydroid-helper)")
+    +      if [[ $WAYDROID_NVIDIA == 1 ]]; then
+    +        OPTION=$(Choose "Initialize Waydroid" "Configure Waydroid" "Reset Waydroid (also removes waydroid-related files from user folder)" "Install waydroid-helper (https://github.com/waydroid-helper/waydroid-helper)")
+    +      else
+    +        OPTION=$(Choose "Initialize Waydroid" "Configure Waydroid" "Select GPU for Waydroid" "Reset Waydroid (also removes waydroid-related files from user folder)" "Install waydroid-helper (https://github.com/waydroid-helper/waydroid-helper)")
+    +      fi
+         fi
+         if [[ "${OPTION,,}" =~ ^init ]]; then
+           if [[ ! $IMAGE_NAME =~ "deck" && ! $IMAGE_NAME =~ "ally" ]]; then
+    -        sudo systemctl enable --now waydroid-container
+    +        # Enable but do not start: `waydroid init` below downloads the images the
+    +        # container needs, and on NVIDIA images waydroid-nvidia-setup has to run
+    +        # before the first start.
+    +        sudo systemctl enable waydroid-container
+           fi
+           echo "This might take a bit, please be patient"
+           sudo waydroid init -c 'https://ota.waydro.id/system' -v 'https://ota.waydro.id/vendor'
+           sudo restorecon -R /var/lib/waydroid
+    +      if [[ $WAYDROID_NVIDIA == 1 ]]; then
+    +        # The NVIDIA images replace the guest graphics stack. Without this step
+    +        # Waydroid stays on the iGPU/software renderer (slow apps) or, on
+    +        # NVIDIA-only systems, SurfaceFlinger crash-loops. The setup needs the
+    +        # container stopped: its vendor.img is loop-mounted while it runs.
+    +        echo "NVIDIA image detected, installing the NVIDIA graphics stack for Waydroid"
+    +        sudo systemctl stop waydroid-container 2>/dev/null || true
+    +        sudo waydroid-nvidia-setup
+    +      fi
+    +      if [[ ! $IMAGE_NAME =~ "deck" && ! $IMAGE_NAME =~ "ally" ]]; then
+    +        sudo systemctl start waydroid-container
+    +      fi
+           mkdir -p ~/.local/share/applications
+           cp /usr/share/applications/waydroid-container-restart.desktop ~/.local/share/applications
+           echo "Waydroid has been initialized, please run waydroid once before you Configure Waydroid"
+    @@ -44,6 +70,14 @@
+           deactivate
+           sudo rm -rf /tmp/waydroid_script
+         elif [[ "${OPTION,,}" =~ gpu ]]; then
+    +      if [[ $WAYDROID_NVIDIA == 1 ]]; then
+    +        echo "${bold}This image ships waydroid-nvidia${normal}"
+    +        echo "Selecting a GPU here only rebinds a render node inside the container; it does"
+    +        echo "not configure the NVIDIA graphics stack and leaves Waydroid on a black screen."
+    +        echo "Use 'ujust configure-waydroid init' on a fresh install, or"
+    +        echo "'sudo waydroid-nvidia-setup' on an existing one."
+    +        exit 1
+    +      fi
+           sudo /usr/bin/waydroid-choose-gpu
+         elif [[ "${OPTION,,}" =~ integration ]]; then
+           waydroid prop set persist.waydroid.multi_windows true
+    diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just/83-bazzite-audio.just <new-desktop>/usr/share/ublue-os/just/83-bazzite-audio.just
+    --- <old-desktop>/usr/share/ublue-os/just/83-bazzite-audio.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/just/83-bazzite-audio.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -335,6 +335,426 @@
+           echo "Virtual surround configuration file and HRTF removed, please reboot or restart PipeWire for changes to take effect. ${bold}TIP:${normal} Use Bazzite Portal > Troubleshooting > Restart PipeWire or run 'ujust restart-pipewire'."
+         fi
+     
+    +# Encode all audio as Dolby Digital 5.1 (AC3) and send it over HDMI, for TVs and AV receivers that only accept stereo PCM over HDMI ARC/eARC
+    +[group("audio")]
+    +setup-ac3-surround ACTION="":
+    +    #!/usr/bin/bash
+    +    source /usr/lib/ujust/ujust.sh
+    +    set -euo pipefail
+    +
+    +    # Based on Basso's AC3-over-HDMI guide, which is also the place to look when troubleshooting:
+    +    # https://gist.github.com/basso/04cbdc9cad5629f2ae83a941875c4ad5
+    +
+    +    ASOUNDRC="${HOME}/.asoundrc"
+    +    STATE_DIR="${HOME}/.config/ac3-surround"
+    +    UNIT_DIR="${HOME}/.config/systemd/user"
+    +    # Overridable so a candidate template can be tested before it ships in an image.
+    +    TEMPLATE="${AC3_SURROUND_TEMPLATE:-/usr/share/ublue-os/ac3-surround/asoundrc}"
+    +    # The candidate config is tested with HOME pointed at the state dir, so the user's real
+    +    # ~/.asoundrc is only written to once the test tone has been confirmed.
+    +    CANDIDATE="${STATE_DIR}/.asoundrc"
+    +    SINK_NAME="TV_AC3"
+    +    # sink_properties values cannot contain spaces, so this is the name shown in KDE/GNOME audio settings.
+    +    SINK_DESCRIPTION="TV_Surround_5.1"
+    +    BLOCK_BEGIN="# >>> bazzite-ac3-surround >>>"
+    +    BLOCK_END="# <<< bazzite-ac3-surround <<<"
+    +
+    +    state_get() {
+    +      [[ -f "${STATE_DIR}/state" ]] || return 0
+    +      sed -n "s/^$1=//p" "${STATE_DIR}/state" | head -n1
+    +    }
+    +
+    +    get_status_token() {
+    +      if systemctl --user is-enabled --quiet ac3-surround.service 2>/dev/null &&
+    +        grep -qF -- "${BLOCK_BEGIN}" "${ASOUNDRC}" 2>/dev/null; then
+    +        echo "enable"
+    +      else
+    +        echo "disable"
+    +      fi
+    +    }
+    +
+    +    # PulseAudio modules that own our ALSA device, including ones created by hand or by the older guide.
+    +    a52_module_indexes() {
+    +      pactl list short modules 2>/dev/null |
+    +        grep -E "module-alsa-sink.*(sink_name=${SINK_NAME}|device=a52_safe)" |
+    +        cut -f1
+    +    }
+    +
+    +    # Stop everything that may be holding the HDMI PCM: our unit, the older guide's units, and any sink they loaded.
+    +    PREVIOUS_UNITS=()
+    +
+    +    stop_services() {
+    +      local unit idx
+    +      PREVIOUS_UNITS=()
+    +      for unit in ac3-surround.service ac3-keepalive.service ac3.service; do
+    +        if systemctl --user is-active --quiet "${unit}" 2>/dev/null; then
+    +          PREVIOUS_UNITS+=("${unit}")
+    +        fi
+    +        systemctl --user stop "${unit}" >/dev/null 2>&1 || true
+    +      done
+    +      while read -r idx; do
+    +        pactl unload-module "${idx}" >/dev/null 2>&1 || true
+    +      done < <(a52_module_indexes)
+    +      return 0
+    +    }
+    +
+    +    # Bring back whatever was running before an aborted run, so aborting never leaves the TV silent.
+    +    restore_services() {
+    +      [[ ${#PREVIOUS_UNITS[@]} -eq 0 ]] && return 0
+    +      systemctl --user start "${PREVIOUS_UNITS[@]}" >/dev/null 2>&1 || true
+    +    }
+    +
+    +    # "hw:CARD=id,DEV=n" survives card indices shuffling between reboots, but only if the card id is unambiguous.
+    +    alsa_device_name() {
+    +      local card="$1" id="$2" dev="$3"
+    +      if [[ "${id}" =~ ^[A-Za-z0-9_-]+$ && "$(grep -c "\[${id} *\]" /proc/asound/cards 2>/dev/null)" -eq 1 ]]; then
+    +        printf 'hw:CARD=%s,DEV=%s' "${id}" "${dev}"
+    +      else
+    +        printf 'hw:%s,%s' "${card}" "${dev}"
+    +      fi
+    +    }
+    +
+    +    alsa_card_index() {
+    +      local device="$1"
+    +      if [[ "${device}" =~ ^hw:([0-9]+)(,|$) ]]; then
+    +        printf '%s' "${BASH_REMATCH[1]}"
+    +        return 0
+    +      fi
+    +      if [[ "${device}" =~ ^hw:CARD=([A-Za-z0-9_-]+) ]]; then
+    +        local id="${BASH_REMATCH[1]}"
+    +        aplay -l 2>/dev/null | sed -n 's/^card \([0-9][0-9]*\): \([^ ]*\) .*/\1 \2/p' |
+    +          awk -v id="${id}" '$2 == id { print $1; exit }'
+    +      fi
+    +    }
+    +
+    +    pipewire_card_for_alsa_index() {
+    +      [[ -z "$1" ]] && return 0
+    +      pactl -f json list cards 2>/dev/null |
+    +        jq -r --arg i "$1" '.[] | select((.properties["alsa.card"] // "") == $i) | .name' 2>/dev/null |
+    +        head -n1 || true
+    +    }
+    +
+    +    # Every HDMI/DisplayPort PCM in ALSA: card index, card id, device, pcm name (which includes the display's name).
+    +    hdmi_outputs() {
+    +      aplay -l 2>/dev/null |
+    +        sed -n 's/^card \([0-9][0-9]*\): \([^ ]*\) \[\([^]]*\)\], device \([0-9][0-9]*\): \(.*\)$/\1\t\2\t\4\t\5/p' |
+    +        awk -F'\t' 'tolower($4) ~ /hdmi|displayport/'
+    +    }
+    +
+    +    # Sets SLAVE_PCM (the ALSA device to encode into) and SLAVE_CARD (its card index, used for the PipeWire card lookup).
+    +    choose_output() {
+    +      local card id dev pcm_name slave choice i
+    +      local -a menu=() slaves=() cards=()
+    +      while IFS=$'\t' read -r card id dev pcm_name; do
+    +        [[ -z "${card}" ]] && continue
+    +        slave="$(alsa_device_name "${card}" "${id}" "${dev}")"
+    +        menu+=("${pcm_name} — ${slave}")
+    +        slaves+=("${slave}")
+    +        cards+=("${card}")
+    +      done < <(hdmi_outputs)
+    +
+    +      if [[ ${#menu[@]} -eq 0 ]]; then
+    +        echo "${yellow}No HDMI or DisplayPort audio output was found.${normal}"
+    +        echo "Make sure the TV or AV receiver is connected and switched on."
+    +      fi
+    +      menu+=("Enter an ALSA device name manually" "Exit without changes")
+    +
+    +      choice="$(ugum choose --header "Select the HDMI output connected to your TV or AV receiver" "${menu[@]}")" || return 1
+    +      [[ -z "${choice}" || "${choice}" == "Exit without changes" ]] && return 1
+    +      if [[ "${choice}" == "Enter an ALSA device name manually" ]]; then
+    +        choice="$(ugum input --header "ALSA device to use (see 'aplay -l')" --placeholder "hw:1,9 or hw:CARD=HDMI,DEV=9")" || return 1
+    +        if [[ -z "${choice}" || ! "${choice}" =~ ^[A-Za-z0-9_:,.=-]+$ ]]; then
+    +          echo "${red}'${choice}' does not look like an ALSA device name.${normal}"
+    +          return 1
+    +        fi
+    +        SLAVE_PCM="${choice}"
+    +        SLAVE_CARD="$(alsa_card_index "${choice}")"
+    +        return 0
+    +      fi
+    +      for i in "${!slaves[@]}"; do
+    +        if [[ "${menu[$i]}" == "${choice}" ]]; then
+    +          SLAVE_PCM="${slaves[$i]}"
+    +          SLAVE_CARD="${cards[$i]}"
+    +          return 0
+    +        fi
+    +      done
+    +      return 1
+    +    }
+    +
+    +    write_candidate() {
+    +      mkdir -p "${STATE_DIR}"
+    +      sed "s|@SLAVE_PCM@|${SLAVE_PCM}|" "${TEMPLATE}" > "${CANDIDATE}"
+    +    }
+    +
+    +    # Returns 0 when the output is confirmed (or the test was skipped), 1 when it failed,
+    +    # and 2 when the user backed out — so callers can tell "wrong device" from "changed my mind".
+    +    test_output() {
+    +      local output choice
+    +      echo ""
+    +      echo "${bold}Next: a test tone in each of the six speakers, one after another.${normal}"
+    +      echo "It plays at full digital volume for about 15 seconds, so turn the TV or receiver down first."
+    +      choice="$(ugum choose --header "Test ${SLAVE_PCM}?" "Play the test tone" "Skip the test and enable anyway" "Cancel")" || return 2
+    +      case "${choice}" in
+    +        "Play the test tone") ;;
+    +        "Skip the test and enable anyway") return 0 ;;
+    +        *) return 2 ;;
+    +      esac
+    +
+    +      if ! output="$(HOME="${STATE_DIR}" timeout 60 speaker-test -D a52_safe -c 6 -r 48000 -t sine -l 1 2>&1)"; then
+    +        echo "${red}The AC3 device could not be opened:${normal}"
+    +        printf '%s\n' "${output}" | tail -n 4
+    +        return 1
+    +      fi
+    +      ugum confirm "Did you hear the test tone from every speaker?"
+    +    }
+    +
+    +    # Copy the confirmed candidate into the real configuration, replacing the block from any earlier run.
+    +    commit_asoundrc() {
+    +      local tmp
+    +      tmp="$(mktemp)"
+    +      if [[ -f "${ASOUNDRC}" ]]; then
+    +        awk -v b="${BLOCK_BEGIN}" -v e="${BLOCK_END}" '$0==b{s=1;next} $0==e{s=0;next} !s{print}' "${ASOUNDRC}" > "${tmp}"
+    +      else
+    +        touch "${tmp}"
+    +      fi
+    +      [[ -s "${tmp}" ]] && echo "" >> "${tmp}"
+    +      cat "${CANDIDATE}" >> "${tmp}"
+    +      mv "${tmp}" "${ASOUNDRC}"
+    +    }
+    +
+    +    # Remove our block; delete the file entirely if it contained nothing else.
+    +    remove_asoundrc_block() {
+    +      [[ -f "${ASOUNDRC}" ]] || return 0
+    +      local tmp
+    +      tmp="$(mktemp)"
+    +      awk -v b="${BLOCK_BEGIN}" -v e="${BLOCK_END}" '$0==b{s=1;next} $0==e{s=0;next} !s{print}' "${ASOUNDRC}" > "${tmp}"
+    +      if [[ -s "${tmp}" ]]; then
+    +        mv "${tmp}" "${ASOUNDRC}"
+    +      else
+    +        rm -f "${tmp}" "${ASOUNDRC}"
+    +      fi
+    +    }
+    +
+    +    # Best usable output profile for a card, for when the original one is unknown.
+    +    card_output_profile() {
+    +      pactl -f json list cards 2>/dev/null | jq -r --arg c "$1" '
+    +        .[] | select(.name == $c) | .profiles
+    +        | to_entries
+    +        | map(select(.key != "off" and (.value.available // true) and ((.value.sinks // 0) > 0)))
+    +        | sort_by(.value.priority) | reverse | (.[0].key // "off")' || true
+    +    }
+    +
+    +    # Work out which PipeWire card the unit has to keep off, so it cannot fight the encoder for the device.
+    +    # Sets RELEASE_CARD (empty when the card should be left alone) and RELEASE_FROM (what to restore on disable).
+    +    plan_release() {
+    +      RELEASE_CARD=""
+    +      RELEASE_FROM=""
+    +      local card_index="${SLAVE_CARD:-$(alsa_card_index "${SLAVE_PCM}")}"
+    +      [[ -z "${card_index}" ]] && return 0
+    +      local card current
+    +      # Look the card up by its ALSA card index, which works even while its profile is off.
+    +      card="$(pipewire_card_for_alsa_index "${card_index}")"
+    +      [[ -z "${card}" ]] && return 0
+    +      current="$(pactl -f json list cards 2>/dev/null | jq -r --arg c "${card}" '.[] | select(.name == $c) | .active_profile // empty')" || true
+    +      [[ -z "${current}" ]] && return 0
+    +      RELEASE_FROM="${current}"
+    +      # Only a card whose outputs are all HDMI/DP can be switched off safely; on cards shared with
+    +      # speakers, the silence stream wins the device instead.
+    +      if [[ "${current}" == "off" ]] || pactl -f json list cards 2>/dev/null |
+    +        jq -e --arg c "${card}" '[.[] | select(.name == $c) | .profiles | keys[]
+    +          | select((startswith("output:")) and ((test("hdmi|displayport"; "i")) | not))] | length == 0' >/dev/null; then
+    +        RELEASE_CARD="${card}"
+    +      fi
+    +    }
+    +
+    +    do_enable() {
+    +      local a52_module="" candidate original_card original_profile legacy input rc previous_sink
+    +      for candidate in /usr/lib64/alsa-lib/libasound_module_pcm_a52.so /usr/lib/alsa-lib/libasound_module_pcm_a52.so; do
+    +        [[ -e "${candidate}" ]] && a52_module="${candidate}" && break
+    +      done
+    +      if [[ -z "${a52_module}" ]]; then
+    +        echo "${red}The ALSA AC3 plugin (alsa-plugins-a52) is missing from this image.${normal}"
+    +        echo "Update Bazzite with 'ujust update' or the Bazzite Updater, then try again."
+    +        return 1
+    +      fi
+    +      if [[ ! -f "${TEMPLATE}" ]]; then
+    +        echo "${red}The AC3 configuration template '${TEMPLATE}' is missing.${normal}"
+    +        echo "It ships in newer Bazzite images; update, or set AC3_SURROUND_TEMPLATE to a copy."
+    +        return 1
+    +      fi
+    +      if ! systemctl --user cat ac3-surround.service >/dev/null 2>&1; then
+    +        echo "${red}The 'ac3-surround.service' user unit is missing.${normal}"
+    +        echo "It ships in newer Bazzite images; update Bazzite and try again."
+    +        return 1
+    +      fi
+    +      # paplay (pulseaudio-utils) feeds the sink and speaker-test (alsa-utils) plays the test tone;
+    +      # both come from the base image, so a missing one means the image regressed.
+    +      for tool in paplay speaker-test; do
+    +        if ! command -v "${tool}" >/dev/null 2>&1; then
+    +          echo "${red}The '${tool}' command is missing from this image.${normal}"
+    +          echo "Please report this at https://github.com/ublue-os/bazzite/issues"
+    +          return 1
+    +        fi
+    +      done
+    +
+    +      previous_sink="$(pactl get-default-sink 2>/dev/null)"
+    +      mkdir -p "${STATE_DIR}"
+    +      echo "Stopping any existing AC3 surround setup..."
+    +      stop_services
+    +
+    +      while :; do
+    +        SLAVE_PCM=""
+    +        SLAVE_CARD=""
+    +        if ! choose_output; then
+    +          restore_services
+    +          echo "No changes were made."
+    +          return 1
+    +        fi
+    +        write_candidate
+    +        rc=0
+    +        test_output || rc=$?
+    +        if [[ "${rc}" -eq 2 ]]; then
+    +          restore_services
+    +          echo "No changes were made."
+    +          return 1
+    +        elif [[ "${rc}" -eq 0 ]]; then
+    +          break
+    +        elif ! ugum confirm "Try a different HDMI output?"; then
+    +          restore_services
+    +          echo "No changes were made."
+    +          return 1
+    +        fi
+    +      done
+    +
+    +      # Remember what to restore, in case this is a re-run or a takeover from the older guide.
+    +      original_card="$(state_get original_card)"
+    +      original_profile="$(state_get original_profile)"
+    +      plan_release
+    +      [[ -z "${original_card}" ]] && original_card="${RELEASE_CARD}"
+    +      [[ -z "${original_profile}" ]] && original_profile="${RELEASE_FROM}"
+    +      # Keep the card from an earlier run when the new one cannot be identified (manual entry).
+    +      [[ -z "${RELEASE_CARD}" ]] && RELEASE_CARD="$(state_get AC3_CARD)"
+    +
+    +      commit_asoundrc
+    +
+    +      # Take over from the units from the older manual guide, so they cannot fight over the device at login.
+    +      local -a legacy_units=()
+    +      for legacy in "${UNIT_DIR}/ac3-keepalive.service" "${UNIT_DIR}/ac3.service"; do
+    +        if [[ -f "${legacy}" ]]; then
+    +          systemctl --user disable "${legacy##*/}" >/dev/null 2>&1 || true
+    +          legacy_units+=("${legacy##*/}")
+    +          echo "Disabled the old '${legacy##*/}' unit so it does not conflict with this setup."
+    +        fi
+    +      done
+    +
+    +      {
+    +        echo "slave_pcm=${SLAVE_PCM}"
+    +        [[ -n "${RELEASE_CARD}" ]] && echo "AC3_CARD=${RELEASE_CARD}"
+    +        [[ -n "${original_card}" ]] && echo "original_card=${original_card}"
+    +        [[ -n "${original_profile}" ]] && echo "original_profile=${original_profile}"
+    +        [[ ${#legacy_units[@]} -gt 0 ]] && echo "legacy_units=${legacy_units[*]}"
+    +      } > "${STATE_DIR}/state"
+    +
+    +      # The unit ships with an image update, so make sure the user manager has seen it before enabling.
+    +      systemctl --user daemon-reload
+    +      # A started unit is not enough: if the sink is missing, undo everything.
+    +      if ! systemctl --user enable --now ac3-surround.service ||
+    +        ! pactl list short sinks 2>/dev/null | grep -qE '[[:space:]]TV_AC3[[:space:]]'; then
+    +        echo "${red}The AC3 sink could not be started.${normal}"
+    +        echo "Run 'systemctl --user status ac3-surround.service' for details."
+    +        echo ""
+    +        echo "${bold}Rolling back${normal}: undoing the changes made so far."
+    +        do_disable >/dev/null 2>&1 || true
+    +        if [[ -n "${previous_sink}" ]]; then
+    +          pactl set-default-sink "${previous_sink}" >/dev/null 2>&1 || true
+    +        fi
+    +        echo "AC3 surround is not enabled; your normal audio output is back."
+    +        return 1
+    +      fi
+    +
+    +      while read -r input; do
+    +        pactl move-sink-input "${input}" "${SINK_NAME}" >/dev/null 2>&1 || true
+    +      done < <(pactl list short sink-inputs 2>/dev/null | awk '{print $1}')
+    +
+    +      echo ""
+    +      echo "${bold}AC3 5.1 surround is enabled.${normal}"
+    +      echo "- Audio sent to '${SINK_DESCRIPTION}' is encoded as Dolby Digital 5.1 at 640 kbit/s (7.1 sources are downmixed)."
+    +      echo "- Restart apps that were already playing audio so they move to the new output."
+    +      echo "- In Steam, set Settings > Audio > Output to 5.1 for surround in Game Mode."
+    +      echo "- Undo at any time with 'ujust setup-ac3-surround disable'."
+    +    }
+    +
+    +    do_disable() {
+    +      echo "Removing the AC3 surround setup..."
+    +      systemctl --user disable --now ac3-surround.service >/dev/null 2>&1 || true
+    +      while read -r idx; do
+    +        pactl unload-module "${idx}" >/dev/null 2>&1 || true
+    +      done < <(a52_module_indexes)
+    +
+    +      local card profile legacy
+    +      # State from an older run may lack original_card; fall back to the other keys.
+    +      card="$(state_get original_card)"
+    +      [[ -z "${card}" ]] && card="$(state_get AC3_CARD)"
+    +      [[ -z "${card}" ]] && card="$(pipewire_card_for_alsa_index "$(alsa_card_index "$(state_get slave_pcm)")")"
+    +      profile="$(state_get original_profile)"
+    +      legacy="$(state_get legacy_units)"
+    +
+    +      if [[ -n "${card}" ]]; then
+    +        # A manual setup we took over needs the output released again, so restore its profile verbatim.
+    +        # Otherwise put the card's best output profile back, so the TV is not left silent.
+    +        if [[ -z "${legacy}" ]] && [[ -z "${profile}" || "${profile}" == "off" ]]; then
+    +          profile="$(card_output_profile "${card}")"
+    +        fi
+    +        if [[ -n "${profile}" ]] && pactl list short cards 2>/dev/null | awk -v n="${card}" '$2 == n { found = 1 } END { exit !found }'; then
+    +          pactl set-card-profile "${card}" "${profile}" >/dev/null 2>&1 || true
+    +        fi
+    +      fi
+    +
+    +      remove_asoundrc_block
+    +      rm -rf "${STATE_DIR}"
+    +
+    +      if [[ -n "${legacy}" ]]; then
+    +        local -a legacy_units=()
+    +        read -r -a legacy_units <<< "${legacy}"
+    +        systemctl --user enable --now "${legacy_units[@]}" >/dev/null 2>&1 || true
+    +        echo "Re-enabled the previous setup ('${legacy_units[*]}')."
+    +      else
+    +        echo "Your normal HDMI output is available again."
+    +      fi
+    +      echo "Restart apps that were playing audio, or reboot, to return to normal output."
+    +    }
+    +
+    +    OPTION="{{ ACTION }}"
+    +    if [ "$OPTION" == "help" ]; then
+    +      echo "Usage: ujust setup-ac3-surround <option>"
+    +      echo "  <option>: Specify the quick option to skip the prompt"
+    +      echo "  Use 'status' to print the current portal token"
+    +      echo "  Use 'enable' to encode all audio as Dolby Digital 5.1 (AC3) over HDMI"
+    +      echo "  Use 'disable' to remove the AC3 sink and restore normal HDMI audio"
+    +      echo "  Based on Basso's guide: https://gist.github.com/basso/04cbdc9cad5629f2ae83a941875c4ad5"
+    +      exit 0
+    +    elif [ "$OPTION" == "status" ]; then
+    +      get_status_token
+    +      exit 0
+    +    elif [ "$OPTION" == "" ]; then
+    +      echo "${bold}AC3 5.1 surround over HDMI${normal}"
+    +      echo "Encodes all audio as Dolby Digital 5.1 and sends it to the HDMI output,"
+    +      echo "for TVs and AV receivers that only accept stereo PCM over HDMI ARC/eARC."
+    +      if [[ "$(get_status_token)" == "enable" ]]; then
+    +        echo "Current status: Enabled"
+    +      else
+    +        echo "Current status: Disabled"
+    +      fi
+    +      echo ""
+    +      OPTION=$(ugum choose "Enable AC3 5.1 Surround" "Disable AC3 5.1 Surround" "Exit without changes") || true
+    +    fi
+    +
+    +    if [[ "${OPTION,,}" =~ ^enable ]]; then
+    +      do_enable
+    +    elif [[ "${OPTION,,}" =~ ^disable ]]; then
+    +      do_disable
+    +    fi
+    +
+     # Restart PipeWire
+     [group("audio")]
+     restart-pipewire:
+    diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just/91-bazzite-decky.just <new-desktop>/usr/share/ublue-os/just/91-bazzite-decky.just
+    --- <old-desktop>/usr/share/ublue-os/just/91-bazzite-decky.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/just/91-bazzite-decky.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -37,20 +37,19 @@
+           export HOME=$(getent passwd ${SUDO_USER:-$USER} | cut -d: -f6)
+           if [ ! -L "/home/deck" ] && [ ! -e "/home/deck" ]  && [ "$HOME" != "/home/deck" ]; then
+             echo "Making a /home/deck symlink to fix plugins that do not use environment variables."
+    -        sudo -A ln -sf "$HOME" /home/deck
+    +        sudo ln -sf "$HOME" /home/deck
+           fi
+    -      curl -L https://github.com/SteamDeckHomebrew/decky-installer/releases/latest/download/install_release.sh |
+    -        sed 's|sudo|sudo -A |g' | sh
+    -      sudo -A chcon -R -t bin_t $HOME/homebrew/services/PluginLoader
+    +      curl -L https://github.com/SteamDeckHomebrew/decky-installer/releases/latest/download/install_release.sh | sh
+    +      sudo chcon -R -t bin_t $HOME/homebrew/services/PluginLoader
+         }
+         install_prerelease() {
+           export HOME=$(getent passwd ${SUDO_USER:-$USER} | cut -d: -f6)
+           if [ ! -L "/home/deck" ] && [ ! -e "/home/deck" ]  && [ "$HOME" != "/home/deck" ]; then
+             echo "Making a /home/deck symlink to fix plugins that do not use environment variables."
+    -        sudo -A ln -sf "$HOME" /home/deck
+    +        sudo ln -sf "$HOME" /home/deck
+           fi
+           curl -L https://github.com/SteamDeckHomebrew/decky-installer/releases/latest/download/install_prerelease.sh | sh
+    -      sudo -A chcon -R -t bin_t $HOME/homebrew/services/PluginLoader
+    +      sudo chcon -R -t bin_t $HOME/homebrew/services/PluginLoader
+         }
+         uninstall() {
+           echo "Uninstalling Decky Loader..."
+    Only in <old-desktop>/usr/share/ublue-os/just: 95-bazzite-deck-session.just
+    diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just/96-bazzite-anticheat.just <new-desktop>/usr/share/ublue-os/just/96-bazzite-anticheat.just
+    --- <old-desktop>/usr/share/ublue-os/just/96-bazzite-anticheat.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/just/96-bazzite-anticheat.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -1,12 +1,14 @@
+    -# Check whether this system meets the requirements of Easy Anti-Cheat Linux v2 (Fortnite and other EAC v2 games)
+    +# Check whether this system meets the requirements of Easy Anti-Cheat Linux v2 (Fortnite and other EAC v2 games). --set-kargs or --unset-kargs adds or removes EAC's kernel arguments
+     [group("gaming")]
+    -check-anticheat:
+    +[positional-arguments]
+    +check-anticheat ACTION="":
+         #!/usr/bin/pkexec /usr/bin/bash
+         set -uo pipefail
+         source /usr/lib/ujust/ujust.sh
+     
+    -    # Requirements, and the signing keys EAC Linux v2 treats as well-known, come from:
+    -    REQUIREMENTS_URL="https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2"
+    +    # Epic's Linux setup steps, including Bazzite's kernel arguments
+    +    REQUIREMENTS_URL="https://www.easy.ac/support/articles#linux-setup"
+    +    # The signing keys EAC Linux v2 treats as well-known come from https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2
+         WELL_KNOWN_KEYS='Canonical Ltd\. Master Certificate Authority|Fedora Secure Boot CA|Universal Blue|Debian Secure Boot CA|openSUSE Secure Boot CA|SUSE Linux Enterprise Secure Boot CA|Rocky Linux Secure Boot Root CA|Microsoft (Corporation )?UEFI CA|AlmaLinux Secure Boot CA'
+     
+         PASSED=0
+    @@ -38,23 +40,171 @@
+             return 1
+         }
+     
+    -    SYS_VENDOR=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)
+    -    CHASSIS=$(cat /sys/class/dmi/id/chassis_type 2>/dev/null)
+    -    HANDHELD=0
+    -    # SMBIOS chassis types 30-32 are tablet, convertible and detachable, which is how handhelds report
+    -    [[ $SYS_VENDOR == Valve || $CHASSIS =~ ^3[012]$ ]] && HANDHELD=1
+    +    RYZENADJ_HANDHELD=0
+    +    # Devices that need RyzenAdj require special handling.
+    +    if /usr/libexec/hwsupport/powerstation-hardware &>/dev/null; then
+    +        RYZENADJ_HANDHELD=1
+    +    fi
+     
+         SB_STATE=$(mokutil --sb-state 2>&1)
+         SECURE_BOOT=0
+         [[ $SB_STATE == *"SecureBoot enabled"* && $SB_STATE != *"validation is disabled"* ]] && SECURE_BOOT=1
+         KERNEL="/usr/lib/modules/$(uname -r)/vmlinuz"
+    +    # Kernel taint flags, or empty if they can't be read. 8192 means an unsigned module was loaded
+    +    TAINTED=$(cat /proc/sys/kernel/tainted 2>/dev/null)
+    +    [[ $TAINTED =~ ^[0-9]+$ ]] || TAINTED=""
+     
+         echo "${bold}Easy Anti-Cheat Linux v2 readiness check${normal}"
+         echo "Requirements: ${REQUIREMENTS_URL}"
+         echo
+     
+    +    # --set-kargs and --unset-kargs run every check, then change the kernel arguments for the next boot
+    +    ACTION=${1:-}
+    +    if [[ -n $ACTION && $ACTION != --set-kargs && $ACTION != --unset-kargs ]]; then
+    +        echo "${red}${bold}Unknown option '${ACTION}'.${normal} Use --set-kargs or --unset-kargs, or nothing to run the check."
+    +        exit 1
+    +    fi
+    +    EAC_KARGS=(lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1)
+    +    CONFLICTING_KARGS=(iommu=pt iommu.passthrough=1 amd_iommu=pt lockdown=confidentiality)
+    +    # These are usually there because the hardware has trouble with the IOMMU on, so --set-kargs never removes them
+    +    IOMMU_OFF_KARGS=(iommu=off amd_iommu=off intel_iommu=off)
+    +    NEXT=()
+    +    next_has() {
+    +        local arg
+    +        for arg in "${NEXT[@]}"; do
+    +            [[ $arg == "$1" ]] && return 0
+    +        done
+    +        return 1
+    +    }
+    +    refuse() {
+    +        echo "${red}${bold}${1}${normal}"
+    +        exit 1
+    +    }
+    +
+    +    # Why --set-kargs can't run here, if anything
+    +    set_kargs_blocker() {
+    +        if /usr/libexec/hwsupport/valve-hardware &>/dev/null; then
+    +            echo "This device's firmware doesn't fully support Secure Boot yet."
+    +        elif (( RYZENADJ_HANDHELD )); then
+    +            echo "This device needs RyzenAdj for TDP control, and kernel lockdown can break that."
+    +        elif (( ! SECURE_BOOT )); then
+    +            echo "Secure Boot is off, and with it off lockdown stops Bazzite's drivers, like NVIDIA's, from loading. Run 'ujust enroll-secure-boot-key', reboot, enable Secure Boot, then run this again."
+    +        elif [[ -z $TAINTED ]] || (( TAINTED & 8192 )); then
+    +            # Unsigned modules only load while signatures aren't enforced, and lockdown would stop them after a reboot
+    +            echo "Unsigned kernel modules have been loaded during this boot, and lockdown would stop them from loading."
+    +        fi
+    +    }
+    +
+    +    # What --set-kargs or --unset-kargs ($1) would change, in KARGS_FIX. They change the next boot's kernel
+    +    # arguments, so this works from what rpm-ostree has for it, and fails if rpm-ostree can't say.
+    +    # Also sets IOMMU_OFF (kargs that stop --set-kargs) and KARGS_KEPT (kargs --unset-kargs leaves for VFIO)
+    +    plan_kargs() {
+    +        local next_kargs arg lsms last_lsm next_set now_set vfio=0
+    +        local lsm_args=() next_lsm=()
+    +        KARGS_FIX=()
+    +        KARGS_KEPT=()
+    +        IOMMU_OFF=()
+    +        REBOOT_PENDING=0
+    +        next_kargs=$(rpm-ostree kargs 2>/dev/null) || return 1
+    +        read -ra NEXT <<<"$next_kargs"
+    +        for arg in "${NEXT[@]}" "${CMDLINE[@]}"; do
+    +            [[ $arg == lsm=* ]] && lsm_args+=("$arg")
+    +        done
+    +        for arg in "${NEXT[@]}"; do
+    +            [[ $arg == lsm=* ]] && next_lsm+=("$arg")
+    +            [[ $arg == rd.driver.pre=vfio-pci || $arg == vfio_pci.ids=* ]] && vfio=1
+    +        done
+    +        # A change to these that this boot doesn't have yet means a reboot is still pending
+    +        for arg in "${EAC_KARGS[@]}" "${CONFLICTING_KARGS[@]}" "${IOMMU_OFF_KARGS[@]}" "${lsm_args[@]}"; do
+    +            next_set=0
+    +            now_set=0
+    +            next_has "$arg" && next_set=1
+    +            has_karg "$arg" && now_set=1
+    +            (( next_set == now_set )) || REBOOT_PENDING=1
+    +        done
+    +        if [[ $1 == --unset-kargs ]]; then
+    +            for arg in "${EAC_KARGS[@]}"; do
+    +                next_has "$arg" || continue
+    +                # VFIO passthrough needs the IOMMU on, so leave it for setups that use it
+    +                if (( vfio )) && [[ $arg == intel_iommu=on ]]; then
+    +                    KARGS_KEPT+=("$arg")
+    +                else
+    +                    KARGS_FIX+=("--delete-if-present=${arg}")
+    +                fi
+    +            done
+    +            return 0
+    +        fi
+    +        for arg in "${IOMMU_OFF_KARGS[@]}"; do
+    +            next_has "$arg" && IOMMU_OFF+=("$arg")
+    +        done
+    +        for arg in "${CONFLICTING_KARGS[@]}"; do
+    +            next_has "$arg" && KARGS_FIX+=("--delete-if-present=${arg}")
+    +        done
+    +        for arg in "${EAC_KARGS[@]}"; do
+    +            next_has "$arg" || KARGS_FIX+=("--append-if-missing=${arg}")
+    +        done
+    +        # The BPF LSM. lsm= replaces the kernel's whole default list, so only add bpf to an lsm= that's
+    +        # already there, in place of the next boot's ones (the kernel uses the last)
+    +        lsms=$(cat /sys/kernel/security/lsm 2>/dev/null)
+    +        if [[ -n $lsms && ,$lsms, != *,bpf,* ]] && (( ${#next_lsm[@]} )) && [[ ,${next_lsm[-1]#lsm=}, != *,bpf,* ]]; then
+    +            last_lsm=${next_lsm[-1]#lsm=}
+    +            for arg in "${next_lsm[@]}"; do
+    +                KARGS_FIX+=("--delete-if-present=${arg}")
+    +            done
+    +            KARGS_FIX+=("--append-if-missing=lsm=${last_lsm:+${last_lsm},}bpf")
+    +        fi
+    +    }
+    +
+    +    # --set-kargs or --unset-kargs, once the checks have run
+    +    kargs_action() {
+    +        local blocker prompt reboot_note=""
+    +        echo
+    +        if [[ $ACTION == --set-kargs ]]; then
+    +            blocker=$(set_kargs_blocker)
+    +            [[ -z $blocker ]] || refuse "Can't set EAC's kernel arguments. ${blocker}"
+    +        fi
+    +        plan_kargs "$ACTION" || refuse "Couldn't read the kernel arguments from rpm-ostree. Nothing was changed."
+    +        if [[ $ACTION == --set-kargs ]] && (( ${#IOMMU_OFF[@]} )); then
+    +            refuse "Can't set EAC's kernel arguments. The IOMMU is turned off with ${IOMMU_OFF[*]}, which is usually there because this hardware has trouble with it on. If you're sure it's safe, run 'rpm-ostree kargs$(printf ' --delete-if-present=%s' "${IOMMU_OFF[@]}")', reboot, then run this again."
+    +        fi
+    +        (( REBOOT_PENDING )) && reboot_note=" Reboot to apply the pending kernel arguments."
+    +        (( ${#KARGS_KEPT[@]} )) && echo "Keeping ${KARGS_KEPT[*]}, which VFIO passthrough needs."
+    +        if (( ! ${#KARGS_FIX[@]} )); then
+    +            if [[ $ACTION == --set-kargs ]]; then
+    +                echo "EAC's kernel arguments are already set.${reboot_note}"
+    +            elif (( ${#KARGS_KEPT[@]} )); then
+    +                echo "None of EAC's other kernel arguments are set.${reboot_note}"
+    +            else
+    +                echo "None of EAC's kernel arguments are set.${reboot_note}"
+    +            fi
+    +            exit 0
+    +        fi
+    +        prompt="Set EAC's kernel arguments? [y/N] "
+    +        [[ $ACTION == --unset-kargs ]] && prompt="Remove EAC's kernel arguments? EAC Linux v2 games won't run without them. [y/N] "
+    +        echo "This will run: rpm-ostree kargs ${KARGS_FIX[*]}"
+    +        if [[ " ${KARGS_FIX[*]} " == *" --append-if-missing=lockdown=integrity "* ]]; then
+    +            echo "Lockdown also turns off hibernation, and blocks tools that write to /dev/mem, /dev/port or CPU registers, like undervolting and some fan control tools."
+    +        fi
+    +        printf '%s' "$prompt"
+    +        REPLY=""
+    +        read -r REPLY
+    +        # Without a terminal there's no Enter to end the prompt line
+    +        [[ -t 0 ]] || echo
+    +        if [[ ! ${REPLY,,} =~ ^y(es)?$ ]]; then
+    +            echo "Cancelled. Nothing was changed."
+    +            exit 0
+    +        fi
+    +        rpm-ostree kargs "${KARGS_FIX[@]}" || refuse "rpm-ostree couldn't change the kernel arguments. Nothing was changed."
+    +        echo "Done. Reboot to apply, then run 'ujust check-anticheat' to check."
+    +        if [[ $ACTION == --set-kargs ]]; then
+    +            echo "If it doesn't boot, hold Shift or press Esc as it starts to open the boot menu, pick the previous entry, then run 'ujust check-anticheat --unset-kargs'."
+    +        fi
+    +        exit 0
+    +    }
+    +
+         if /usr/libexec/hwsupport/valve-hardware; then
+             fail "Supported hardware" "This device's firmware doesn't fully support Secure Boot yet. Do not enable it, as it can stop the device from booting. Contact the manufacturer about a firmware update."
+    +        [[ -n $ACTION ]] && kargs_action
+             exit 0
+         fi
+     
+    @@ -63,6 +213,8 @@
+             pass "Secure Boot enabled"
+         else
+             fail "Secure Boot enabled" "Enable Secure Boot in your BIOS (mokutil says: ${SB_STATE//$'\n'/ })"
+    +        # Bazzite's kernel is only signed with its own key, so shim won't boot it until that key is enrolled
+    +        printf '       %s\n' "Before you turn it on, run 'ujust enroll-secure-boot-key' and reboot to enroll Bazzite's key, or this system won't boot."
+             printf '       %s\n' "Follow this guide to set it up: https://docs.bazzite.gg/General/Installation_Guide/secure_boot/"
+         fi
+     
+    @@ -256,52 +408,91 @@
+             skip "Signed kernel modules" "Bazzite's drivers are only trusted with Secure Boot on. See the guide above."
+         elif (( ${#UNSIGNED[@]} )); then
+             fail "Signed kernel modules" "Unsigned modules loaded: ${UNSIGNED[*]}"
+    -    elif (( $(cat /proc/sys/kernel/tainted) & 8192 )); then
+    +    elif [[ -z $TAINTED ]]; then
+    +        fail "Signed kernel modules" "Couldn't read the kernel's taint flags from /proc/sys/kernel/tainted"
+    +    elif (( TAINTED & 8192 )); then
+             fail "Signed kernel modules" "An unsigned module was loaded during this boot (reboot to clear)"
+         else
+             pass "Signed kernel modules" "All ${MODULES} loaded modules are signed"
+         fi
+     
+    -    # 5. IOMMU enabled, with passthrough disabled (not required on handhelds)
+    -    PASSTHROUGH=""
+    -    for arg in iommu=pt iommu=off iommu.passthrough=1 amd_iommu=pt amd_iommu=off intel_iommu=off; do
+    -        has_karg "$arg" && PASSTHROUGH="$arg"
+    +    # 5. IOMMU enabled, with passthrough disabled (not required on handhelds).
+    +    # EAC wants both kargs on the command line, on AMD too, not just a kernel default.
+    +    # The hints only say what's missing, since --set-kargs sets them
+    +    PASSTHROUGH=()
+    +    for arg in iommu=pt iommu.passthrough=1 amd_iommu=pt; do
+    +        has_karg "$arg" && PASSTHROUGH+=("$arg")
+         done
+    -    if [[ -z $PASSTHROUGH ]] && ! has_karg iommu.passthrough=0 &&
+    +    IOMMU_OFF_NOW=()
+    +    for arg in "${IOMMU_OFF_KARGS[@]}"; do
+    +        has_karg "$arg" && IOMMU_OFF_NOW+=("$arg")
+    +    done
+    +    IOMMU_MISSING=0
+    +    for arg in iommu.passthrough=0 intel_iommu=on; do
+    +        has_karg "$arg" || IOMMU_MISSING=1
+    +    done
+    +    DEFAULT_PASSTHROUGH=0
+    +    if ! has_karg iommu.passthrough=0 &&
+             grep -q '^CONFIG_IOMMU_DEFAULT_PASSTHROUGH=y' "/usr/lib/modules/$(uname -r)/config" 2>/dev/null; then
+    -        PASSTHROUGH=default
+    +        DEFAULT_PASSTHROUGH=1
+         fi
+    -    if compgen -G '/sys/class/iommu/*' >/dev/null && [[ -z $PASSTHROUGH ]]; then
+    +    IOMMU_DEVICE=0
+    +    compgen -G '/sys/class/iommu/*' >/dev/null && IOMMU_DEVICE=1
+    +    if (( RYZENADJ_HANDHELD )); then
+    +        # The IOMMU kargs aren't needed on handhelds, so only mention it when the IOMMU is off or in passthrough
+    +        if (( ! IOMMU_DEVICE || ${#PASSTHROUGH[@]} || ${#IOMMU_OFF_NOW[@]} || DEFAULT_PASSTHROUGH )); then
+    +            pass "IOMMU enabled, passthrough disabled" "Not required on handheld devices"
+    +        else
+    +            pass "IOMMU enabled, passthrough disabled"
+    +        fi
+    +    elif (( ${#IOMMU_OFF_NOW[@]} )); then
+    +        # --set-kargs never removes these, so this is the one hint that still gives a command
+    +        fail "IOMMU enabled, passthrough disabled" "The IOMMU is turned off with ${IOMMU_OFF_NOW[*]}, which is usually there because this hardware has trouble with it on. If you're sure it's safe, run 'rpm-ostree kargs$(printf ' --delete-if-present=%s' "${IOMMU_OFF_NOW[@]}")'"
+    +    elif (( ! IOMMU_DEVICE )) && grep -q GenuineIntel /proc/cpuinfo; then
+    +        fail "IOMMU enabled, passthrough disabled" "Enable VT-d in your BIOS"
+    +    elif (( ! IOMMU_DEVICE )); then
+    +        fail "IOMMU enabled, passthrough disabled" "Enable IOMMU (AMD-Vi) in your BIOS"
+    +    elif (( ! ${#PASSTHROUGH[@]} && ! IOMMU_MISSING )); then
+             pass "IOMMU enabled, passthrough disabled"
+    -    elif (( HANDHELD )); then
+    -        pass "IOMMU enabled, passthrough disabled" "Not required on handheld devices"
+    -    elif [[ $PASSTHROUGH == default ]]; then
+    -        fail "IOMMU enabled, passthrough disabled" "Passthrough is on by default in this kernel. Run 'rpm-ostree kargs --append-if-missing=iommu.passthrough=0'"
+    -    elif [[ -n $PASSTHROUGH ]]; then
+    -        fail "IOMMU enabled, passthrough disabled" "Passthrough is on (${PASSTHROUGH}). Remove it with 'rpm-ostree kargs --delete=${PASSTHROUGH}'"
+    -    elif grep -q GenuineIntel /proc/cpuinfo; then
+    -        fail "IOMMU enabled, passthrough disabled" "Enable VT-d in your BIOS, then run 'rpm-ostree kargs --append-if-missing=intel_iommu=on'"
+    +    elif (( ${#PASSTHROUGH[@]} )); then
+    +        fail "IOMMU enabled, passthrough disabled" "Passthrough is on (${PASSTHROUGH[*]})"
+    +    elif (( DEFAULT_PASSTHROUGH )); then
+    +        fail "IOMMU enabled, passthrough disabled" "Passthrough is on by default in this kernel"
+         else
+    -        fail "IOMMU enabled, passthrough disabled" "Enable IOMMU (AMD-Vi) in your BIOS"
+    +        fail "IOMMU enabled, passthrough disabled" "EAC needs iommu.passthrough=0 and intel_iommu=on on the kernel command line"
+         fi
+     
+    -    # 6. Kernel lockdown in integrity mode (confidentiality mode is a superset)
+    +    # 6. Kernel lockdown in exactly integrity mode, requested on the command line
+         LOCKDOWN=$(sed -n 's/.*\[\(.*\)\].*/\1/p' /sys/kernel/security/lockdown 2>/dev/null)
+    -    if [[ $LOCKDOWN == integrity || $LOCKDOWN == confidentiality ]]; then
+    -        pass "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN}'"
+    -    elif (( HANDHELD )); then
+    +    # With Secure Boot off the kernel ignores enrolled MOKs, and lockdown refuses modules it can't verify,
+    +    # so Bazzite's drivers (NVIDIA's included) would stop loading
+    +    LOCKDOWN_NOTE=""
+    +    (( SECURE_BOOT )) || LOCKDOWN_NOTE=" Set up Secure Boot first. With Secure Boot off, lockdown stops Bazzite's drivers, like NVIDIA's, from loading."
+    +    # Some handhelds require RyzenAdj for TDP control, so never point them at lockdown
+    +    (( RYZENADJ_HANDHELD )) && LOCKDOWN_NOTE=""
+    +    if [[ $LOCKDOWN == integrity ]] && has_karg lockdown=integrity; then
+    +        pass "Kernel lockdown integrity mode" "Lockdown mode is 'integrity'"
+    +    elif [[ $LOCKDOWN == integrity ]]; then
+    +        fail "Kernel lockdown integrity mode" "Lockdown mode is 'integrity', but EAC needs it set on the kernel command line."
+    +    elif [[ $LOCKDOWN == confidentiality ]]; then
+    +        fail "Kernel lockdown integrity mode" "Lockdown mode is 'confidentiality', but EAC needs exactly 'integrity'.${LOCKDOWN_NOTE}"
+    +    elif (( RYZENADJ_HANDHELD )); then
+             fail "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN:-unavailable}'."
+    -        printf '       %s\n' "${bold}Note:${normal} Handheld users should hold off on enabling kernel lockdown for now. We're working on a solution."
+    +        printf '       %s\n' "${bold}Note:${normal} Handhelds that need RyzenAdj for TDP control should hold off on enabling kernel lockdown for now. We're working on a solution."
+         else
+    -        fail "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN:-unavailable}'. Run 'rpm-ostree kargs --append-if-missing=lockdown=integrity'"
+    +        fail "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN:-unavailable}'. EAC needs lockdown=integrity on the kernel command line.${LOCKDOWN_NOTE}"
+         fi
+     
+    -    # 7. Kexec disabled (no sysctl means the kernel was built without kexec)
+    -    KEXEC=$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null || echo 1)
+    -    if [[ $KEXEC == 1 ]]; then
+    +    # 7. Kexec disabled, requested on the command line. EAC fails if the kernel has no kexec sysctl
+    +    KEXEC=$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null)
+    +    if [[ -z $KEXEC ]]; then
+    +        fail "Kexec disabled" "This kernel has no kexec_load_disabled sysctl, which EAC needs to read"
+    +    elif [[ $KEXEC == 1 ]] && has_karg sysctl.kernel.kexec_load_disabled=1; then
+             pass "Kexec disabled"
+    +    elif [[ $KEXEC == 1 ]]; then
+    +        fail "Kexec disabled" "Kexec is disabled, but EAC needs it disabled on the kernel command line"
+         else
+    -        fail "Kexec disabled" "Run 'rpm-ostree kargs --append-if-missing=sysctl.kernel.kexec_load_disabled=1'"
+    +        fail "Kexec disabled" "Kexec is enabled. EAC needs sysctl.kernel.kexec_load_disabled=1 on the kernel command line"
+         fi
+     
+         # 8. BPF LSM active
+    @@ -311,13 +502,34 @@
+         elif [[ -z $LSMS ]]; then
+             fail "BPF LSM active" "Couldn't read the active LSMs from /sys/kernel/security/lsm"
+         else
+    -        fail "BPF LSM active" "Active LSMs: ${LSMS}. Run 'rpm-ostree kargs --append-if-missing=lsm=${LSMS},bpf'"
+    +        # lsm= replaces the kernel's whole default list, so only suggest adding bpf to one that's already there
+    +        LSM_ARGS=()
+    +        for arg in "${CMDLINE[@]}"; do
+    +            [[ $arg == lsm=* ]] && LSM_ARGS+=("$arg")
+    +        done
+    +        if (( ${#LSM_ARGS[@]} )); then
+    +            fail "BPF LSM active" "Active LSMs: ${LSMS}. The lsm= kernel argument leaves out bpf"
+    +        else
+    +            fail "BPF LSM active" "Active LSMs: ${LSMS}. This kernel leaves bpf out of its default LSMs. Adding an lsm= kernel argument would replace that whole list, so this needs a kernel fix."
+    +        fi
+         fi
+     
+         echo
+         if (( FAILED )); then
+             echo "${red}${bold}${FAILED} of $((PASSED + FAILED + SKIPPED)) checks failed.${normal} Fix the items above, then reboot and run this again."
+             echo "Kernel argument changes take effect after a reboot."
+    -        exit 0
+    +    else
+    +        echo "${green}${bold}All $((PASSED + FAILED + SKIPPED)) checks passed.${normal} This system meets the EAC Linux v2 requirements."
+    +    fi
+    +
+    +    [[ -n $ACTION ]] && kargs_action
+    +    # Point at --set-kargs when it has something to set and can run here
+    +    if [[ -z $(set_kargs_blocker) ]] && plan_kargs --set-kargs && (( ! ${#IOMMU_OFF[@]} )); then
+    +        if (( ${#KARGS_FIX[@]} )); then
+    +            echo
+    +            echo "To set the kernel arguments EAC needs, run ${cyan}${bold}ujust check-anticheat --set-kargs${normal}"
+    +        elif (( REBOOT_PENDING )); then
+    +            echo
+    +            echo "EAC's kernel arguments are set for the next boot. Reboot to apply them."
+    +        fi
+         fi
+    -    echo "${green}${bold}All $((PASSED + FAILED + SKIPPED)) checks passed.${normal} This system meets the EAC Linux v2 requirements."
+  usr/share/ublue-os/justfile: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/justfile <new-desktop>/usr/share/ublue-os/justfile
+    --- <old-desktop>/usr/share/ublue-os/justfile	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/justfile	1970-01-01 00:00:00.000000000 +0000
+    @@ -36,7 +36,6 @@
+     import "/usr/share/ublue-os/just/92-bazzite-verify.just"
+     import "/usr/share/ublue-os/just/93-bazzite-update.just"
+     import "/usr/share/ublue-os/just/94-bazzite-protonplus.just"
+    -import "/usr/share/ublue-os/just/95-bazzite-deck-session.just"
+     import "/usr/share/ublue-os/just/96-bazzite-anticheat.just"
+     import "/usr/share/ublue-os/just/97-bazzite-punktfunk.just"
+     import "/usr/share/ublue-os/just/98-bazzite-htpc-auto-hdr.just"
+  usr/share/ublue-os/motd: same
+  usr/share/yafti: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/share/yafti <new-desktop>/usr/share/yafti
+    Only in <new-desktop>/usr/share/yafti: locale
+    diff -ru --no-dereference <old-desktop>/usr/share/yafti/yafti.yml <new-desktop>/usr/share/yafti/yafti.yml
+    --- <old-desktop>/usr/share/yafti/yafti.yml	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/yafti/yafti.yml	1970-01-01 00:00:00.000000000 +0000
+    @@ -485,6 +485,10 @@
+             description: "Detect if you are on an ‘unverified’ image of Bazzite and then, if applicable, move you to a signed one."
+             default: false
+             script: 'ujust verify-image; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+    +      - id: "check-anticheat"
+    +        title: "Check Anti-Cheat"
+    +        description: "Use our built in tool to check your systems readiness to play EACv2 games on Bazzite."
+    +        script: 'ujust check-anticheat; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+           - id: "wake-on-lan"
+             title: "Enable Wake-on-LAN functionality"
+             description: "Toggle ‘magic packet’ detection for your LAN adapter, allowing remote powering on of your device."
+    @@ -794,6 +798,18 @@
+               - id: "disable"
+                 label: "Remove Virtual Headphone Surround"
+                 script: 'ujust setup-virtual-surround disable; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+    +      - id: "ac3-surround"
+    +        title: "Setup Dolby Digital 5.1 (AC3) over HDMI"
+    +        description: "Encode all audio as AC3 for TVs and AV receivers that only accept stereo PCM over HDMI ARC/eARC."
+    +        default: false
+    +        status_script: "ujust setup-ac3-surround status"
+    +        options:
+    +          - id: "enable"
+    +            label: "Enable AC3 5.1 Surround"
+    +            script: 'ujust setup-ac3-surround enable; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+    +          - id: "disable"
+    +            label: "Disable AC3 5.1 Surround"
+    +            script: 'ujust setup-ac3-surround disable; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+           - id: "virtualization"
+             title: "Setup virtualization"
+             description: "Manage host virtualization support for virt-manager."
+  usr/share/applications/io.github.ublue_os.yafti_gtk.desktop: same
+  usr/bin/yafti_gtk.py: same
+  etc/bazzite-updater: same
+  usr/bin/bazzite-rollback-helper: same
+  usr/bin/brh: same
+  usr/bin/bruh: same
+  usr/share/ublue-os/update-services: same
+  etc/containers: same
+  etc/pki/containers: same
+  usr/share/containers: same
+  usr/lib/os-release: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/lib/os-release <new-desktop>/usr/lib/os-release
+    --- <old-desktop>/usr/lib/os-release	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/lib/os-release	1970-01-01 00:00:00.000000000 +0000
+    @@ -1,5 +1,5 @@
+     NAME="Bazzite"
+    -VERSION="45.20261125 (Kinoite)"
+    +VERSION="45.20261207 (Kinoite)"
+     RELEASE_TYPE=stable
+     ID=bazzite
+     ID_LIKE="fedora"
+    @@ -17,7 +17,7 @@
+     SUPPORT_END=2027-12-08
+     VARIANT="Kinoite"
+     VARIANT_ID=bazzite
+    -OSTREE_VERSION='45.20261125'
+    -BUILD_ID="Stable (F45.20261125)"
+    -BOOTLOADER_NAME="Bazzite Stable (F45.20261125)"
+    -IMAGE_ID="bazzite-45.20261125"
+    +OSTREE_VERSION='45.20261207'
+    +BUILD_ID="Stable (F45.20261207)"
+    +BOOTLOADER_NAME="Bazzite Stable (F45.20261207)"
+    +IMAGE_ID="bazzite-45.20261207"
+  usr/share/ublue-os/image-info.json: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/image-info.json <new-desktop>/usr/share/ublue-os/image-info.json
+    --- <old-desktop>/usr/share/ublue-os/image-info.json	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/image-info.json	1970-01-01 00:00:00.000000000 +0000
+    @@ -6,6 +6,6 @@
+       "image-branch": "stable",
+       "base-image-name": "kinoite",
+       "fedora-version": "45",
+    -  "version": "45.20261125",
+    -  "version-pretty": "Stable (F45.20261125)"
+    +  "version": "45.20261207",
+    +  "version-pretty": "Stable (F45.20261207)"
+     }
+  usr/bin/uupd: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/bin/uupd <new-desktop>/usr/bin/uupd
+    Binary files <old-desktop>/usr/bin/uupd and <new-desktop>/usr/bin/uupd differ
+  usr/lib/uupd: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/lib/uupd <new-desktop>/usr/lib/uupd
+    diff -ru --no-dereference <old-desktop>/usr/lib/uupd/config.json <new-desktop>/usr/lib/uupd/config.json
+    --- <old-desktop>/usr/lib/uupd/config.json	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/lib/uupd/config.json	1970-01-01 00:00:00.000000000 +0000
+    @@ -1,29 +1,7 @@
+     {
+    -    "checks": {
+    -        "hardware": {
+    -            "enable": true,
+    -            "bat-min-percent": 20,
+    -            "cpu-max-percent": 50,
+    -            "mem-max-percent": 90,
+    -            "net-max-bytes": 700000
+    -        }
+    -    },
+         "modules": {
+    -        "brew": {
+    -            "disable": false
+    -        },
+             "distrobox": {
+    -            "disable": false
+    -        },
+    -        "flatpak": {
+    -            "disable": false
+    -        },
+    -        "fwupd": {
+    -            "disable": true,
+    -            "binary-path": "/usr/bin/fwupdmgr"
+    -        },
+    -        "system": {
+    -            "disable": false
+    +            "disable": true
+             }
+         }
+     }
+    Only in <new-desktop>/usr/lib/uupd: config.json.rpmnew
+  usr/libexec/uupd-update: same
+  usr/share/polkit-1/rules.d/uupd.rules: same
+  etc/uupd: ONLY IN <old-desktop> (gone in <new-desktop>)
+  usr/lib/systemd/system/uupd.service: same
+  usr/lib/systemd/system/uupd.timer: same
+  usr/lib/systemd/system/uupd-manual.service: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/lib/systemd/system/uupd-manual.service <new-desktop>/usr/lib/systemd/system/uupd-manual.service
+    --- <old-desktop>/usr/lib/systemd/system/uupd-manual.service	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/lib/systemd/system/uupd-manual.service	1970-01-01 00:00:00.000000000 +0000
+    @@ -2,15 +2,13 @@
+     Description=Universal Blue Update Oneshot Service - Manual Activation
+     Wants=network-online.target
+     After=network-online.target
+    -StartLimitBurst=3
+    -StartLimitIntervalSec=600
+    +StartLimitIntervalSec=0
+     
+     [Service]
+     Type=oneshot
+     # DO NOT CHANGE ANYTHING BELOW UNLESS YOU KNOW WHAT YOU ARE DOING
+     ExecStart=/usr/bin/uupd --hw-check=false --json --log-level=debug
+     # Restart on failure for edge cases like waking from suspend and wifi not connecting immediately
+    -Restart=on-failure
+    -RestartSec=60s
+    +Restart=no
+     # Set SELinux context unconfined because bootc requires some special perms for relabeling (install_t????)
+     SELinuxContext=system_u:unconfined_r:unconfined_t:s0
+  usr/lib/systemd/system/bootc-fetch-apply-updates.service: same
+  usr/lib/systemd/system/bootc-fetch-apply-updates.timer: same
+  usr/lib/systemd/system/rpm-ostreed.service: same
+  usr/lib/systemd/system/rpm-ostreed-automatic.service: same
+  usr/lib/systemd/system/rpm-ostreed-automatic.timer: same
+  usr/lib/systemd/system/ostree-finalize-staged.service: same
+  usr/lib/systemd/system/bootc-finalize-staged.service: same
+  usr/lib/systemd/system/bootloader-update.service: same
+  etc/rpm-ostreed.conf: same
+  usr/lib/systemd/system-preset: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/lib/systemd/system-preset <new-desktop>/usr/lib/systemd/system-preset
+    diff -ru --no-dereference <old-desktop>/usr/lib/systemd/system-preset/85-display-manager.preset <new-desktop>/usr/lib/systemd/system-preset/85-display-manager.preset
+    --- <old-desktop>/usr/lib/systemd/system-preset/85-display-manager.preset	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/lib/systemd/system-preset/85-display-manager.preset	1970-01-01 00:00:00.000000000 +0000
+    @@ -18,3 +18,6 @@
+     
+     # https://bugzilla.redhat.com/show_bug.cgi?id=2447643
+     enable phrog.service
+    +
+    +# https://bugzilla.redhat.com/show_bug.cgi?id=2585602
+    +enable mddm.service
+  etc/systemd/system-preset: in neither
+  usr/lib/systemd/system/timers.target.wants: same
+  etc/systemd/system/timers.target.wants: same
+  etc/systemd/system/multi-user.target.wants: same
+  usr/share/ublue-os/signing: same
+  usr/lib/greenboot: same
+  etc/greenboot: same
+  usr/share/ublue-os/bazzite: same
+--- <old-nvidia> -> <new-nvidia>
+  usr/share/ublue-os/just: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just <new-nvidia>/usr/share/ublue-os/just
+    diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just/80-bazzite.just <new-nvidia>/usr/share/ublue-os/just/80-bazzite.just
+    --- <old-nvidia>/usr/share/ublue-os/just/80-bazzite.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/just/80-bazzite.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -1451,6 +1451,19 @@
+         #!/bin/bash
+         set -euo pipefail
+         source /usr/lib/ujust/ujust.sh
+    +    check_url_accessible() {
+    +      url=$1
+    +     if curl --connect-timeout 10 --max-time 15 --silent --head  --output /dev/null "$url" ; then
+    +         return 0
+    +     else
+    +         echo "URL $url is not reachable."
+    +         return 1
+    +     fi
+    +    }
+    +    if ! check_url_accessible https://centos.org/; then
+    +      echo "Could not upload logs. Please check your internet connection and try again."
+    +      exit 7
+    +    fi
+         echo -e "${red}${bold}Generating and uploading system information and logs for Bazzite Support...${normal}"
+         echo " "
+         # Upload system status information
+    diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just/82-bazzite-apps.just <new-nvidia>/usr/share/ublue-os/just/82-bazzite-apps.just
+    --- <old-nvidia>/usr/share/ublue-os/just/82-bazzite-apps.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/just/82-bazzite-apps.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -1069,7 +1069,7 @@
+         }
+         uninstall_opentabletdriver() {
+             echo "Uninstalling OpenTabletDriver..."
+    -        sudo -A rm /etc/udev/rules.d/71-opentabletdriver.rules && \
+    +        sudo rm /etc/udev/rules.d/71-opentabletdriver.rules && \
+             flatpak --system remove -y flathub net.opentabletdriver.OpenTabletDriver && \
+             systemctl disable --user --now opentabletdriver.service && \
+             rpm-ostree kargs --delete-if-present=modprobe.blacklist=hid_uclogic --delete-if-present=modprobe.blacklist=wacom
+    diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just/82-bazzite-waydroid.just <new-nvidia>/usr/share/ublue-os/just/82-bazzite-waydroid.just
+    --- <old-nvidia>/usr/share/ublue-os/just/82-bazzite-waydroid.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/just/82-bazzite-waydroid.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -10,12 +10,19 @@
+         IMAGE_INFO="/usr/share/ublue-os/image-info.json"
+         IMAGE_NAME=$(jq -r '."image-name"' < $IMAGE_INFO)
+         OPTION={{ ACTION }}
+    +    # Bazzite's NVIDIA images replace stock Waydroid (waydroid-nvidia). Two of the
+    +    # options below do not apply there: the graphics stack is installed by
+    +    # waydroid-nvidia-setup, and rebinding a render node breaks that stack.
+    +    WAYDROID_NVIDIA=0
+    +    command -v waydroid-nvidia-setup >/dev/null 2>&1 && WAYDROID_NVIDIA=1
+         if [ "$OPTION" == "help" ]; then
+           echo "Usage: ujust configure-waydroid <option>"
+           echo "  <option>: Specify the quick option to skip the prompt"
+           echo "  Use 'init' to select Initialize Waydroid"
+           echo "  Use 'configure' to select Configure Waydroid"
+    -      echo "  Use 'gpu' to choose Select GPU for Waydroid"
+    +      if [[ $WAYDROID_NVIDIA == 0 ]]; then
+    +        echo "  Use 'gpu' to choose Select GPU for Waydroid"
+    +      fi
+           echo "  Use 'integration' to enable desktop window integration for Waydroid"
+           echo "  Use 'reset' to reset Waydroid"
+           echo "  Use 'helper' to install waydroid-helper (https://github.com/waydroid-helper/waydroid-helper)"
+    @@ -23,15 +30,34 @@
+         elif [ "$OPTION" == "" ]; then
+           echo "${bold}Waydroid Setup${normal}"
+           echo "Please read the $(Urllink "https://docs.bazzite.gg/Installing_and_Managing_Software/Waydroid_Setup_Guide/" "Waydroid setup documentation") before continuing"
+    -      OPTION=$(Choose "Initialize Waydroid" "Configure Waydroid" "Select GPU for Waydroid" "Reset Waydroid (also removes waydroid-related files from user folder)" "Install waydroid-helper (https://github.com/waydroid-helper/waydroid-helper)")
+    +      if [[ $WAYDROID_NVIDIA == 1 ]]; then
+    +        OPTION=$(Choose "Initialize Waydroid" "Configure Waydroid" "Reset Waydroid (also removes waydroid-related files from user folder)" "Install waydroid-helper (https://github.com/waydroid-helper/waydroid-helper)")
+    +      else
+    +        OPTION=$(Choose "Initialize Waydroid" "Configure Waydroid" "Select GPU for Waydroid" "Reset Waydroid (also removes waydroid-related files from user folder)" "Install waydroid-helper (https://github.com/waydroid-helper/waydroid-helper)")
+    +      fi
+         fi
+         if [[ "${OPTION,,}" =~ ^init ]]; then
+           if [[ ! $IMAGE_NAME =~ "deck" && ! $IMAGE_NAME =~ "ally" ]]; then
+    -        sudo systemctl enable --now waydroid-container
+    +        # Enable but do not start: `waydroid init` below downloads the images the
+    +        # container needs, and on NVIDIA images waydroid-nvidia-setup has to run
+    +        # before the first start.
+    +        sudo systemctl enable waydroid-container
+           fi
+           echo "This might take a bit, please be patient"
+           sudo waydroid init -c 'https://ota.waydro.id/system' -v 'https://ota.waydro.id/vendor'
+           sudo restorecon -R /var/lib/waydroid
+    +      if [[ $WAYDROID_NVIDIA == 1 ]]; then
+    +        # The NVIDIA images replace the guest graphics stack. Without this step
+    +        # Waydroid stays on the iGPU/software renderer (slow apps) or, on
+    +        # NVIDIA-only systems, SurfaceFlinger crash-loops. The setup needs the
+    +        # container stopped: its vendor.img is loop-mounted while it runs.
+    +        echo "NVIDIA image detected, installing the NVIDIA graphics stack for Waydroid"
+    +        sudo systemctl stop waydroid-container 2>/dev/null || true
+    +        sudo waydroid-nvidia-setup
+    +      fi
+    +      if [[ ! $IMAGE_NAME =~ "deck" && ! $IMAGE_NAME =~ "ally" ]]; then
+    +        sudo systemctl start waydroid-container
+    +      fi
+           mkdir -p ~/.local/share/applications
+           cp /usr/share/applications/waydroid-container-restart.desktop ~/.local/share/applications
+           echo "Waydroid has been initialized, please run waydroid once before you Configure Waydroid"
+    @@ -44,6 +70,14 @@
+           deactivate
+           sudo rm -rf /tmp/waydroid_script
+         elif [[ "${OPTION,,}" =~ gpu ]]; then
+    +      if [[ $WAYDROID_NVIDIA == 1 ]]; then
+    +        echo "${bold}This image ships waydroid-nvidia${normal}"
+    +        echo "Selecting a GPU here only rebinds a render node inside the container; it does"
+    +        echo "not configure the NVIDIA graphics stack and leaves Waydroid on a black screen."
+    +        echo "Use 'ujust configure-waydroid init' on a fresh install, or"
+    +        echo "'sudo waydroid-nvidia-setup' on an existing one."
+    +        exit 1
+    +      fi
+           sudo /usr/bin/waydroid-choose-gpu
+         elif [[ "${OPTION,,}" =~ integration ]]; then
+           waydroid prop set persist.waydroid.multi_windows true
+    diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just/83-bazzite-audio.just <new-nvidia>/usr/share/ublue-os/just/83-bazzite-audio.just
+    --- <old-nvidia>/usr/share/ublue-os/just/83-bazzite-audio.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/just/83-bazzite-audio.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -335,6 +335,426 @@
+           echo "Virtual surround configuration file and HRTF removed, please reboot or restart PipeWire for changes to take effect. ${bold}TIP:${normal} Use Bazzite Portal > Troubleshooting > Restart PipeWire or run 'ujust restart-pipewire'."
+         fi
+     
+    +# Encode all audio as Dolby Digital 5.1 (AC3) and send it over HDMI, for TVs and AV receivers that only accept stereo PCM over HDMI ARC/eARC
+    +[group("audio")]
+    +setup-ac3-surround ACTION="":
+    +    #!/usr/bin/bash
+    +    source /usr/lib/ujust/ujust.sh
+    +    set -euo pipefail
+    +
+    +    # Based on Basso's AC3-over-HDMI guide, which is also the place to look when troubleshooting:
+    +    # https://gist.github.com/basso/04cbdc9cad5629f2ae83a941875c4ad5
+    +
+    +    ASOUNDRC="${HOME}/.asoundrc"
+    +    STATE_DIR="${HOME}/.config/ac3-surround"
+    +    UNIT_DIR="${HOME}/.config/systemd/user"
+    +    # Overridable so a candidate template can be tested before it ships in an image.
+    +    TEMPLATE="${AC3_SURROUND_TEMPLATE:-/usr/share/ublue-os/ac3-surround/asoundrc}"
+    +    # The candidate config is tested with HOME pointed at the state dir, so the user's real
+    +    # ~/.asoundrc is only written to once the test tone has been confirmed.
+    +    CANDIDATE="${STATE_DIR}/.asoundrc"
+    +    SINK_NAME="TV_AC3"
+    +    # sink_properties values cannot contain spaces, so this is the name shown in KDE/GNOME audio settings.
+    +    SINK_DESCRIPTION="TV_Surround_5.1"
+    +    BLOCK_BEGIN="# >>> bazzite-ac3-surround >>>"
+    +    BLOCK_END="# <<< bazzite-ac3-surround <<<"
+    +
+    +    state_get() {
+    +      [[ -f "${STATE_DIR}/state" ]] || return 0
+    +      sed -n "s/^$1=//p" "${STATE_DIR}/state" | head -n1
+    +    }
+    +
+    +    get_status_token() {
+    +      if systemctl --user is-enabled --quiet ac3-surround.service 2>/dev/null &&
+    +        grep -qF -- "${BLOCK_BEGIN}" "${ASOUNDRC}" 2>/dev/null; then
+    +        echo "enable"
+    +      else
+    +        echo "disable"
+    +      fi
+    +    }
+    +
+    +    # PulseAudio modules that own our ALSA device, including ones created by hand or by the older guide.
+    +    a52_module_indexes() {
+    +      pactl list short modules 2>/dev/null |
+    +        grep -E "module-alsa-sink.*(sink_name=${SINK_NAME}|device=a52_safe)" |
+    +        cut -f1
+    +    }
+    +
+    +    # Stop everything that may be holding the HDMI PCM: our unit, the older guide's units, and any sink they loaded.
+    +    PREVIOUS_UNITS=()
+    +
+    +    stop_services() {
+    +      local unit idx
+    +      PREVIOUS_UNITS=()
+    +      for unit in ac3-surround.service ac3-keepalive.service ac3.service; do
+    +        if systemctl --user is-active --quiet "${unit}" 2>/dev/null; then
+    +          PREVIOUS_UNITS+=("${unit}")
+    +        fi
+    +        systemctl --user stop "${unit}" >/dev/null 2>&1 || true
+    +      done
+    +      while read -r idx; do
+    +        pactl unload-module "${idx}" >/dev/null 2>&1 || true
+    +      done < <(a52_module_indexes)
+    +      return 0
+    +    }
+    +
+    +    # Bring back whatever was running before an aborted run, so aborting never leaves the TV silent.
+    +    restore_services() {
+    +      [[ ${#PREVIOUS_UNITS[@]} -eq 0 ]] && return 0
+    +      systemctl --user start "${PREVIOUS_UNITS[@]}" >/dev/null 2>&1 || true
+    +    }
+    +
+    +    # "hw:CARD=id,DEV=n" survives card indices shuffling between reboots, but only if the card id is unambiguous.
+    +    alsa_device_name() {
+    +      local card="$1" id="$2" dev="$3"
+    +      if [[ "${id}" =~ ^[A-Za-z0-9_-]+$ && "$(grep -c "\[${id} *\]" /proc/asound/cards 2>/dev/null)" -eq 1 ]]; then
+    +        printf 'hw:CARD=%s,DEV=%s' "${id}" "${dev}"
+    +      else
+    +        printf 'hw:%s,%s' "${card}" "${dev}"
+    +      fi
+    +    }
+    +
+    +    alsa_card_index() {
+    +      local device="$1"
+    +      if [[ "${device}" =~ ^hw:([0-9]+)(,|$) ]]; then
+    +        printf '%s' "${BASH_REMATCH[1]}"
+    +        return 0
+    +      fi
+    +      if [[ "${device}" =~ ^hw:CARD=([A-Za-z0-9_-]+) ]]; then
+    +        local id="${BASH_REMATCH[1]}"
+    +        aplay -l 2>/dev/null | sed -n 's/^card \([0-9][0-9]*\): \([^ ]*\) .*/\1 \2/p' |
+    +          awk -v id="${id}" '$2 == id { print $1; exit }'
+    +      fi
+    +    }
+    +
+    +    pipewire_card_for_alsa_index() {
+    +      [[ -z "$1" ]] && return 0
+    +      pactl -f json list cards 2>/dev/null |
+    +        jq -r --arg i "$1" '.[] | select((.properties["alsa.card"] // "") == $i) | .name' 2>/dev/null |
+    +        head -n1 || true
+    +    }
+    +
+    +    # Every HDMI/DisplayPort PCM in ALSA: card index, card id, device, pcm name (which includes the display's name).
+    +    hdmi_outputs() {
+    +      aplay -l 2>/dev/null |
+    +        sed -n 's/^card \([0-9][0-9]*\): \([^ ]*\) \[\([^]]*\)\], device \([0-9][0-9]*\): \(.*\)$/\1\t\2\t\4\t\5/p' |
+    +        awk -F'\t' 'tolower($4) ~ /hdmi|displayport/'
+    +    }
+    +
+    +    # Sets SLAVE_PCM (the ALSA device to encode into) and SLAVE_CARD (its card index, used for the PipeWire card lookup).
+    +    choose_output() {
+    +      local card id dev pcm_name slave choice i
+    +      local -a menu=() slaves=() cards=()
+    +      while IFS=$'\t' read -r card id dev pcm_name; do
+    +        [[ -z "${card}" ]] && continue
+    +        slave="$(alsa_device_name "${card}" "${id}" "${dev}")"
+    +        menu+=("${pcm_name} — ${slave}")
+    +        slaves+=("${slave}")
+    +        cards+=("${card}")
+    +      done < <(hdmi_outputs)
+    +
+    +      if [[ ${#menu[@]} -eq 0 ]]; then
+    +        echo "${yellow}No HDMI or DisplayPort audio output was found.${normal}"
+    +        echo "Make sure the TV or AV receiver is connected and switched on."
+    +      fi
+    +      menu+=("Enter an ALSA device name manually" "Exit without changes")
+    +
+    +      choice="$(ugum choose --header "Select the HDMI output connected to your TV or AV receiver" "${menu[@]}")" || return 1
+    +      [[ -z "${choice}" || "${choice}" == "Exit without changes" ]] && return 1
+    +      if [[ "${choice}" == "Enter an ALSA device name manually" ]]; then
+    +        choice="$(ugum input --header "ALSA device to use (see 'aplay -l')" --placeholder "hw:1,9 or hw:CARD=HDMI,DEV=9")" || return 1
+    +        if [[ -z "${choice}" || ! "${choice}" =~ ^[A-Za-z0-9_:,.=-]+$ ]]; then
+    +          echo "${red}'${choice}' does not look like an ALSA device name.${normal}"
+    +          return 1
+    +        fi
+    +        SLAVE_PCM="${choice}"
+    +        SLAVE_CARD="$(alsa_card_index "${choice}")"
+    +        return 0
+    +      fi
+    +      for i in "${!slaves[@]}"; do
+    +        if [[ "${menu[$i]}" == "${choice}" ]]; then
+    +          SLAVE_PCM="${slaves[$i]}"
+    +          SLAVE_CARD="${cards[$i]}"
+    +          return 0
+    +        fi
+    +      done
+    +      return 1
+    +    }
+    +
+    +    write_candidate() {
+    +      mkdir -p "${STATE_DIR}"
+    +      sed "s|@SLAVE_PCM@|${SLAVE_PCM}|" "${TEMPLATE}" > "${CANDIDATE}"
+    +    }
+    +
+    +    # Returns 0 when the output is confirmed (or the test was skipped), 1 when it failed,
+    +    # and 2 when the user backed out — so callers can tell "wrong device" from "changed my mind".
+    +    test_output() {
+    +      local output choice
+    +      echo ""
+    +      echo "${bold}Next: a test tone in each of the six speakers, one after another.${normal}"
+    +      echo "It plays at full digital volume for about 15 seconds, so turn the TV or receiver down first."
+    +      choice="$(ugum choose --header "Test ${SLAVE_PCM}?" "Play the test tone" "Skip the test and enable anyway" "Cancel")" || return 2
+    +      case "${choice}" in
+    +        "Play the test tone") ;;
+    +        "Skip the test and enable anyway") return 0 ;;
+    +        *) return 2 ;;
+    +      esac
+    +
+    +      if ! output="$(HOME="${STATE_DIR}" timeout 60 speaker-test -D a52_safe -c 6 -r 48000 -t sine -l 1 2>&1)"; then
+    +        echo "${red}The AC3 device could not be opened:${normal}"
+    +        printf '%s\n' "${output}" | tail -n 4
+    +        return 1
+    +      fi
+    +      ugum confirm "Did you hear the test tone from every speaker?"
+    +    }
+    +
+    +    # Copy the confirmed candidate into the real configuration, replacing the block from any earlier run.
+    +    commit_asoundrc() {
+    +      local tmp
+    +      tmp="$(mktemp)"
+    +      if [[ -f "${ASOUNDRC}" ]]; then
+    +        awk -v b="${BLOCK_BEGIN}" -v e="${BLOCK_END}" '$0==b{s=1;next} $0==e{s=0;next} !s{print}' "${ASOUNDRC}" > "${tmp}"
+    +      else
+    +        touch "${tmp}"
+    +      fi
+    +      [[ -s "${tmp}" ]] && echo "" >> "${tmp}"
+    +      cat "${CANDIDATE}" >> "${tmp}"
+    +      mv "${tmp}" "${ASOUNDRC}"
+    +    }
+    +
+    +    # Remove our block; delete the file entirely if it contained nothing else.
+    +    remove_asoundrc_block() {
+    +      [[ -f "${ASOUNDRC}" ]] || return 0
+    +      local tmp
+    +      tmp="$(mktemp)"
+    +      awk -v b="${BLOCK_BEGIN}" -v e="${BLOCK_END}" '$0==b{s=1;next} $0==e{s=0;next} !s{print}' "${ASOUNDRC}" > "${tmp}"
+    +      if [[ -s "${tmp}" ]]; then
+    +        mv "${tmp}" "${ASOUNDRC}"
+    +      else
+    +        rm -f "${tmp}" "${ASOUNDRC}"
+    +      fi
+    +    }
+    +
+    +    # Best usable output profile for a card, for when the original one is unknown.
+    +    card_output_profile() {
+    +      pactl -f json list cards 2>/dev/null | jq -r --arg c "$1" '
+    +        .[] | select(.name == $c) | .profiles
+    +        | to_entries
+    +        | map(select(.key != "off" and (.value.available // true) and ((.value.sinks // 0) > 0)))
+    +        | sort_by(.value.priority) | reverse | (.[0].key // "off")' || true
+    +    }
+    +
+    +    # Work out which PipeWire card the unit has to keep off, so it cannot fight the encoder for the device.
+    +    # Sets RELEASE_CARD (empty when the card should be left alone) and RELEASE_FROM (what to restore on disable).
+    +    plan_release() {
+    +      RELEASE_CARD=""
+    +      RELEASE_FROM=""
+    +      local card_index="${SLAVE_CARD:-$(alsa_card_index "${SLAVE_PCM}")}"
+    +      [[ -z "${card_index}" ]] && return 0
+    +      local card current
+    +      # Look the card up by its ALSA card index, which works even while its profile is off.
+    +      card="$(pipewire_card_for_alsa_index "${card_index}")"
+    +      [[ -z "${card}" ]] && return 0
+    +      current="$(pactl -f json list cards 2>/dev/null | jq -r --arg c "${card}" '.[] | select(.name == $c) | .active_profile // empty')" || true
+    +      [[ -z "${current}" ]] && return 0
+    +      RELEASE_FROM="${current}"
+    +      # Only a card whose outputs are all HDMI/DP can be switched off safely; on cards shared with
+    +      # speakers, the silence stream wins the device instead.
+    +      if [[ "${current}" == "off" ]] || pactl -f json list cards 2>/dev/null |
+    +        jq -e --arg c "${card}" '[.[] | select(.name == $c) | .profiles | keys[]
+    +          | select((startswith("output:")) and ((test("hdmi|displayport"; "i")) | not))] | length == 0' >/dev/null; then
+    +        RELEASE_CARD="${card}"
+    +      fi
+    +    }
+    +
+    +    do_enable() {
+    +      local a52_module="" candidate original_card original_profile legacy input rc previous_sink
+    +      for candidate in /usr/lib64/alsa-lib/libasound_module_pcm_a52.so /usr/lib/alsa-lib/libasound_module_pcm_a52.so; do
+    +        [[ -e "${candidate}" ]] && a52_module="${candidate}" && break
+    +      done
+    +      if [[ -z "${a52_module}" ]]; then
+    +        echo "${red}The ALSA AC3 plugin (alsa-plugins-a52) is missing from this image.${normal}"
+    +        echo "Update Bazzite with 'ujust update' or the Bazzite Updater, then try again."
+    +        return 1
+    +      fi
+    +      if [[ ! -f "${TEMPLATE}" ]]; then
+    +        echo "${red}The AC3 configuration template '${TEMPLATE}' is missing.${normal}"
+    +        echo "It ships in newer Bazzite images; update, or set AC3_SURROUND_TEMPLATE to a copy."
+    +        return 1
+    +      fi
+    +      if ! systemctl --user cat ac3-surround.service >/dev/null 2>&1; then
+    +        echo "${red}The 'ac3-surround.service' user unit is missing.${normal}"
+    +        echo "It ships in newer Bazzite images; update Bazzite and try again."
+    +        return 1
+    +      fi
+    +      # paplay (pulseaudio-utils) feeds the sink and speaker-test (alsa-utils) plays the test tone;
+    +      # both come from the base image, so a missing one means the image regressed.
+    +      for tool in paplay speaker-test; do
+    +        if ! command -v "${tool}" >/dev/null 2>&1; then
+    +          echo "${red}The '${tool}' command is missing from this image.${normal}"
+    +          echo "Please report this at https://github.com/ublue-os/bazzite/issues"
+    +          return 1
+    +        fi
+    +      done
+    +
+    +      previous_sink="$(pactl get-default-sink 2>/dev/null)"
+    +      mkdir -p "${STATE_DIR}"
+    +      echo "Stopping any existing AC3 surround setup..."
+    +      stop_services
+    +
+    +      while :; do
+    +        SLAVE_PCM=""
+    +        SLAVE_CARD=""
+    +        if ! choose_output; then
+    +          restore_services
+    +          echo "No changes were made."
+    +          return 1
+    +        fi
+    +        write_candidate
+    +        rc=0
+    +        test_output || rc=$?
+    +        if [[ "${rc}" -eq 2 ]]; then
+    +          restore_services
+    +          echo "No changes were made."
+    +          return 1
+    +        elif [[ "${rc}" -eq 0 ]]; then
+    +          break
+    +        elif ! ugum confirm "Try a different HDMI output?"; then
+    +          restore_services
+    +          echo "No changes were made."
+    +          return 1
+    +        fi
+    +      done
+    +
+    +      # Remember what to restore, in case this is a re-run or a takeover from the older guide.
+    +      original_card="$(state_get original_card)"
+    +      original_profile="$(state_get original_profile)"
+    +      plan_release
+    +      [[ -z "${original_card}" ]] && original_card="${RELEASE_CARD}"
+    +      [[ -z "${original_profile}" ]] && original_profile="${RELEASE_FROM}"
+    +      # Keep the card from an earlier run when the new one cannot be identified (manual entry).
+    +      [[ -z "${RELEASE_CARD}" ]] && RELEASE_CARD="$(state_get AC3_CARD)"
+    +
+    +      commit_asoundrc
+    +
+    +      # Take over from the units from the older manual guide, so they cannot fight over the device at login.
+    +      local -a legacy_units=()
+    +      for legacy in "${UNIT_DIR}/ac3-keepalive.service" "${UNIT_DIR}/ac3.service"; do
+    +        if [[ -f "${legacy}" ]]; then
+    +          systemctl --user disable "${legacy##*/}" >/dev/null 2>&1 || true
+    +          legacy_units+=("${legacy##*/}")
+    +          echo "Disabled the old '${legacy##*/}' unit so it does not conflict with this setup."
+    +        fi
+    +      done
+    +
+    +      {
+    +        echo "slave_pcm=${SLAVE_PCM}"
+    +        [[ -n "${RELEASE_CARD}" ]] && echo "AC3_CARD=${RELEASE_CARD}"
+    +        [[ -n "${original_card}" ]] && echo "original_card=${original_card}"
+    +        [[ -n "${original_profile}" ]] && echo "original_profile=${original_profile}"
+    +        [[ ${#legacy_units[@]} -gt 0 ]] && echo "legacy_units=${legacy_units[*]}"
+    +      } > "${STATE_DIR}/state"
+    +
+    +      # The unit ships with an image update, so make sure the user manager has seen it before enabling.
+    +      systemctl --user daemon-reload
+    +      # A started unit is not enough: if the sink is missing, undo everything.
+    +      if ! systemctl --user enable --now ac3-surround.service ||
+    +        ! pactl list short sinks 2>/dev/null | grep -qE '[[:space:]]TV_AC3[[:space:]]'; then
+    +        echo "${red}The AC3 sink could not be started.${normal}"
+    +        echo "Run 'systemctl --user status ac3-surround.service' for details."
+    +        echo ""
+    +        echo "${bold}Rolling back${normal}: undoing the changes made so far."
+    +        do_disable >/dev/null 2>&1 || true
+    +        if [[ -n "${previous_sink}" ]]; then
+    +          pactl set-default-sink "${previous_sink}" >/dev/null 2>&1 || true
+    +        fi
+    +        echo "AC3 surround is not enabled; your normal audio output is back."
+    +        return 1
+    +      fi
+    +
+    +      while read -r input; do
+    +        pactl move-sink-input "${input}" "${SINK_NAME}" >/dev/null 2>&1 || true
+    +      done < <(pactl list short sink-inputs 2>/dev/null | awk '{print $1}')
+    +
+    +      echo ""
+    +      echo "${bold}AC3 5.1 surround is enabled.${normal}"
+    +      echo "- Audio sent to '${SINK_DESCRIPTION}' is encoded as Dolby Digital 5.1 at 640 kbit/s (7.1 sources are downmixed)."
+    +      echo "- Restart apps that were already playing audio so they move to the new output."
+    +      echo "- In Steam, set Settings > Audio > Output to 5.1 for surround in Game Mode."
+    +      echo "- Undo at any time with 'ujust setup-ac3-surround disable'."
+    +    }
+    +
+    +    do_disable() {
+    +      echo "Removing the AC3 surround setup..."
+    +      systemctl --user disable --now ac3-surround.service >/dev/null 2>&1 || true
+    +      while read -r idx; do
+    +        pactl unload-module "${idx}" >/dev/null 2>&1 || true
+    +      done < <(a52_module_indexes)
+    +
+    +      local card profile legacy
+    +      # State from an older run may lack original_card; fall back to the other keys.
+    +      card="$(state_get original_card)"
+    +      [[ -z "${card}" ]] && card="$(state_get AC3_CARD)"
+    +      [[ -z "${card}" ]] && card="$(pipewire_card_for_alsa_index "$(alsa_card_index "$(state_get slave_pcm)")")"
+    +      profile="$(state_get original_profile)"
+    +      legacy="$(state_get legacy_units)"
+    +
+    +      if [[ -n "${card}" ]]; then
+    +        # A manual setup we took over needs the output released again, so restore its profile verbatim.
+    +        # Otherwise put the card's best output profile back, so the TV is not left silent.
+    +        if [[ -z "${legacy}" ]] && [[ -z "${profile}" || "${profile}" == "off" ]]; then
+    +          profile="$(card_output_profile "${card}")"
+    +        fi
+    +        if [[ -n "${profile}" ]] && pactl list short cards 2>/dev/null | awk -v n="${card}" '$2 == n { found = 1 } END { exit !found }'; then
+    +          pactl set-card-profile "${card}" "${profile}" >/dev/null 2>&1 || true
+    +        fi
+    +      fi
+    +
+    +      remove_asoundrc_block
+    +      rm -rf "${STATE_DIR}"
+    +
+    +      if [[ -n "${legacy}" ]]; then
+    +        local -a legacy_units=()
+    +        read -r -a legacy_units <<< "${legacy}"
+    +        systemctl --user enable --now "${legacy_units[@]}" >/dev/null 2>&1 || true
+    +        echo "Re-enabled the previous setup ('${legacy_units[*]}')."
+    +      else
+    +        echo "Your normal HDMI output is available again."
+    +      fi
+    +      echo "Restart apps that were playing audio, or reboot, to return to normal output."
+    +    }
+    +
+    +    OPTION="{{ ACTION }}"
+    +    if [ "$OPTION" == "help" ]; then
+    +      echo "Usage: ujust setup-ac3-surround <option>"
+    +      echo "  <option>: Specify the quick option to skip the prompt"
+    +      echo "  Use 'status' to print the current portal token"
+    +      echo "  Use 'enable' to encode all audio as Dolby Digital 5.1 (AC3) over HDMI"
+    +      echo "  Use 'disable' to remove the AC3 sink and restore normal HDMI audio"
+    +      echo "  Based on Basso's guide: https://gist.github.com/basso/04cbdc9cad5629f2ae83a941875c4ad5"
+    +      exit 0
+    +    elif [ "$OPTION" == "status" ]; then
+    +      get_status_token
+    +      exit 0
+    +    elif [ "$OPTION" == "" ]; then
+    +      echo "${bold}AC3 5.1 surround over HDMI${normal}"
+    +      echo "Encodes all audio as Dolby Digital 5.1 and sends it to the HDMI output,"
+    +      echo "for TVs and AV receivers that only accept stereo PCM over HDMI ARC/eARC."
+    +      if [[ "$(get_status_token)" == "enable" ]]; then
+    +        echo "Current status: Enabled"
+    +      else
+    +        echo "Current status: Disabled"
+    +      fi
+    +      echo ""
+    +      OPTION=$(ugum choose "Enable AC3 5.1 Surround" "Disable AC3 5.1 Surround" "Exit without changes") || true
+    +    fi
+    +
+    +    if [[ "${OPTION,,}" =~ ^enable ]]; then
+    +      do_enable
+    +    elif [[ "${OPTION,,}" =~ ^disable ]]; then
+    +      do_disable
+    +    fi
+    +
+     # Restart PipeWire
+     [group("audio")]
+     restart-pipewire:
+    diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just/91-bazzite-decky.just <new-nvidia>/usr/share/ublue-os/just/91-bazzite-decky.just
+    --- <old-nvidia>/usr/share/ublue-os/just/91-bazzite-decky.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/just/91-bazzite-decky.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -37,20 +37,19 @@
+           export HOME=$(getent passwd ${SUDO_USER:-$USER} | cut -d: -f6)
+           if [ ! -L "/home/deck" ] && [ ! -e "/home/deck" ]  && [ "$HOME" != "/home/deck" ]; then
+             echo "Making a /home/deck symlink to fix plugins that do not use environment variables."
+    -        sudo -A ln -sf "$HOME" /home/deck
+    +        sudo ln -sf "$HOME" /home/deck
+           fi
+    -      curl -L https://github.com/SteamDeckHomebrew/decky-installer/releases/latest/download/install_release.sh |
+    -        sed 's|sudo|sudo -A |g' | sh
+    -      sudo -A chcon -R -t bin_t $HOME/homebrew/services/PluginLoader
+    +      curl -L https://github.com/SteamDeckHomebrew/decky-installer/releases/latest/download/install_release.sh | sh
+    +      sudo chcon -R -t bin_t $HOME/homebrew/services/PluginLoader
+         }
+         install_prerelease() {
+           export HOME=$(getent passwd ${SUDO_USER:-$USER} | cut -d: -f6)
+           if [ ! -L "/home/deck" ] && [ ! -e "/home/deck" ]  && [ "$HOME" != "/home/deck" ]; then
+             echo "Making a /home/deck symlink to fix plugins that do not use environment variables."
+    -        sudo -A ln -sf "$HOME" /home/deck
+    +        sudo ln -sf "$HOME" /home/deck
+           fi
+           curl -L https://github.com/SteamDeckHomebrew/decky-installer/releases/latest/download/install_prerelease.sh | sh
+    -      sudo -A chcon -R -t bin_t $HOME/homebrew/services/PluginLoader
+    +      sudo chcon -R -t bin_t $HOME/homebrew/services/PluginLoader
+         }
+         uninstall() {
+           echo "Uninstalling Decky Loader..."
+    Only in <old-nvidia>/usr/share/ublue-os/just: 95-bazzite-deck-session.just
+    diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just/96-bazzite-anticheat.just <new-nvidia>/usr/share/ublue-os/just/96-bazzite-anticheat.just
+    --- <old-nvidia>/usr/share/ublue-os/just/96-bazzite-anticheat.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/just/96-bazzite-anticheat.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -1,12 +1,14 @@
+    -# Check whether this system meets the requirements of Easy Anti-Cheat Linux v2 (Fortnite and other EAC v2 games)
+    +# Check whether this system meets the requirements of Easy Anti-Cheat Linux v2 (Fortnite and other EAC v2 games). --set-kargs or --unset-kargs adds or removes EAC's kernel arguments
+     [group("gaming")]
+    -check-anticheat:
+    +[positional-arguments]
+    +check-anticheat ACTION="":
+         #!/usr/bin/pkexec /usr/bin/bash
+         set -uo pipefail
+         source /usr/lib/ujust/ujust.sh
+     
+    -    # Requirements, and the signing keys EAC Linux v2 treats as well-known, come from:
+    -    REQUIREMENTS_URL="https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2"
+    +    # Epic's Linux setup steps, including Bazzite's kernel arguments
+    +    REQUIREMENTS_URL="https://www.easy.ac/support/articles#linux-setup"
+    +    # The signing keys EAC Linux v2 treats as well-known come from https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2
+         WELL_KNOWN_KEYS='Canonical Ltd\. Master Certificate Authority|Fedora Secure Boot CA|Universal Blue|Debian Secure Boot CA|openSUSE Secure Boot CA|SUSE Linux Enterprise Secure Boot CA|Rocky Linux Secure Boot Root CA|Microsoft (Corporation )?UEFI CA|AlmaLinux Secure Boot CA'
+     
+         PASSED=0
+    @@ -38,23 +40,171 @@
+             return 1
+         }
+     
+    -    SYS_VENDOR=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)
+    -    CHASSIS=$(cat /sys/class/dmi/id/chassis_type 2>/dev/null)
+    -    HANDHELD=0
+    -    # SMBIOS chassis types 30-32 are tablet, convertible and detachable, which is how handhelds report
+    -    [[ $SYS_VENDOR == Valve || $CHASSIS =~ ^3[012]$ ]] && HANDHELD=1
+    +    RYZENADJ_HANDHELD=0
+    +    # Devices that need RyzenAdj require special handling.
+    +    if /usr/libexec/hwsupport/powerstation-hardware &>/dev/null; then
+    +        RYZENADJ_HANDHELD=1
+    +    fi
+     
+         SB_STATE=$(mokutil --sb-state 2>&1)
+         SECURE_BOOT=0
+         [[ $SB_STATE == *"SecureBoot enabled"* && $SB_STATE != *"validation is disabled"* ]] && SECURE_BOOT=1
+         KERNEL="/usr/lib/modules/$(uname -r)/vmlinuz"
+    +    # Kernel taint flags, or empty if they can't be read. 8192 means an unsigned module was loaded
+    +    TAINTED=$(cat /proc/sys/kernel/tainted 2>/dev/null)
+    +    [[ $TAINTED =~ ^[0-9]+$ ]] || TAINTED=""
+     
+         echo "${bold}Easy Anti-Cheat Linux v2 readiness check${normal}"
+         echo "Requirements: ${REQUIREMENTS_URL}"
+         echo
+     
+    +    # --set-kargs and --unset-kargs run every check, then change the kernel arguments for the next boot
+    +    ACTION=${1:-}
+    +    if [[ -n $ACTION && $ACTION != --set-kargs && $ACTION != --unset-kargs ]]; then
+    +        echo "${red}${bold}Unknown option '${ACTION}'.${normal} Use --set-kargs or --unset-kargs, or nothing to run the check."
+    +        exit 1
+    +    fi
+    +    EAC_KARGS=(lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1)
+    +    CONFLICTING_KARGS=(iommu=pt iommu.passthrough=1 amd_iommu=pt lockdown=confidentiality)
+    +    # These are usually there because the hardware has trouble with the IOMMU on, so --set-kargs never removes them
+    +    IOMMU_OFF_KARGS=(iommu=off amd_iommu=off intel_iommu=off)
+    +    NEXT=()
+    +    next_has() {
+    +        local arg
+    +        for arg in "${NEXT[@]}"; do
+    +            [[ $arg == "$1" ]] && return 0
+    +        done
+    +        return 1
+    +    }
+    +    refuse() {
+    +        echo "${red}${bold}${1}${normal}"
+    +        exit 1
+    +    }
+    +
+    +    # Why --set-kargs can't run here, if anything
+    +    set_kargs_blocker() {
+    +        if /usr/libexec/hwsupport/valve-hardware &>/dev/null; then
+    +            echo "This device's firmware doesn't fully support Secure Boot yet."
+    +        elif (( RYZENADJ_HANDHELD )); then
+    +            echo "This device needs RyzenAdj for TDP control, and kernel lockdown can break that."
+    +        elif (( ! SECURE_BOOT )); then
+    +            echo "Secure Boot is off, and with it off lockdown stops Bazzite's drivers, like NVIDIA's, from loading. Run 'ujust enroll-secure-boot-key', reboot, enable Secure Boot, then run this again."
+    +        elif [[ -z $TAINTED ]] || (( TAINTED & 8192 )); then
+    +            # Unsigned modules only load while signatures aren't enforced, and lockdown would stop them after a reboot
+    +            echo "Unsigned kernel modules have been loaded during this boot, and lockdown would stop them from loading."
+    +        fi
+    +    }
+    +
+    +    # What --set-kargs or --unset-kargs ($1) would change, in KARGS_FIX. They change the next boot's kernel
+    +    # arguments, so this works from what rpm-ostree has for it, and fails if rpm-ostree can't say.
+    +    # Also sets IOMMU_OFF (kargs that stop --set-kargs) and KARGS_KEPT (kargs --unset-kargs leaves for VFIO)
+    +    plan_kargs() {
+    +        local next_kargs arg lsms last_lsm next_set now_set vfio=0
+    +        local lsm_args=() next_lsm=()
+    +        KARGS_FIX=()
+    +        KARGS_KEPT=()
+    +        IOMMU_OFF=()
+    +        REBOOT_PENDING=0
+    +        next_kargs=$(rpm-ostree kargs 2>/dev/null) || return 1
+    +        read -ra NEXT <<<"$next_kargs"
+    +        for arg in "${NEXT[@]}" "${CMDLINE[@]}"; do
+    +            [[ $arg == lsm=* ]] && lsm_args+=("$arg")
+    +        done
+    +        for arg in "${NEXT[@]}"; do
+    +            [[ $arg == lsm=* ]] && next_lsm+=("$arg")
+    +            [[ $arg == rd.driver.pre=vfio-pci || $arg == vfio_pci.ids=* ]] && vfio=1
+    +        done
+    +        # A change to these that this boot doesn't have yet means a reboot is still pending
+    +        for arg in "${EAC_KARGS[@]}" "${CONFLICTING_KARGS[@]}" "${IOMMU_OFF_KARGS[@]}" "${lsm_args[@]}"; do
+    +            next_set=0
+    +            now_set=0
+    +            next_has "$arg" && next_set=1
+    +            has_karg "$arg" && now_set=1
+    +            (( next_set == now_set )) || REBOOT_PENDING=1
+    +        done
+    +        if [[ $1 == --unset-kargs ]]; then
+    +            for arg in "${EAC_KARGS[@]}"; do
+    +                next_has "$arg" || continue
+    +                # VFIO passthrough needs the IOMMU on, so leave it for setups that use it
+    +                if (( vfio )) && [[ $arg == intel_iommu=on ]]; then
+    +                    KARGS_KEPT+=("$arg")
+    +                else
+    +                    KARGS_FIX+=("--delete-if-present=${arg}")
+    +                fi
+    +            done
+    +            return 0
+    +        fi
+    +        for arg in "${IOMMU_OFF_KARGS[@]}"; do
+    +            next_has "$arg" && IOMMU_OFF+=("$arg")
+    +        done
+    +        for arg in "${CONFLICTING_KARGS[@]}"; do
+    +            next_has "$arg" && KARGS_FIX+=("--delete-if-present=${arg}")
+    +        done
+    +        for arg in "${EAC_KARGS[@]}"; do
+    +            next_has "$arg" || KARGS_FIX+=("--append-if-missing=${arg}")
+    +        done
+    +        # The BPF LSM. lsm= replaces the kernel's whole default list, so only add bpf to an lsm= that's
+    +        # already there, in place of the next boot's ones (the kernel uses the last)
+    +        lsms=$(cat /sys/kernel/security/lsm 2>/dev/null)
+    +        if [[ -n $lsms && ,$lsms, != *,bpf,* ]] && (( ${#next_lsm[@]} )) && [[ ,${next_lsm[-1]#lsm=}, != *,bpf,* ]]; then
+    +            last_lsm=${next_lsm[-1]#lsm=}
+    +            for arg in "${next_lsm[@]}"; do
+    +                KARGS_FIX+=("--delete-if-present=${arg}")
+    +            done
+    +            KARGS_FIX+=("--append-if-missing=lsm=${last_lsm:+${last_lsm},}bpf")
+    +        fi
+    +    }
+    +
+    +    # --set-kargs or --unset-kargs, once the checks have run
+    +    kargs_action() {
+    +        local blocker prompt reboot_note=""
+    +        echo
+    +        if [[ $ACTION == --set-kargs ]]; then
+    +            blocker=$(set_kargs_blocker)
+    +            [[ -z $blocker ]] || refuse "Can't set EAC's kernel arguments. ${blocker}"
+    +        fi
+    +        plan_kargs "$ACTION" || refuse "Couldn't read the kernel arguments from rpm-ostree. Nothing was changed."
+    +        if [[ $ACTION == --set-kargs ]] && (( ${#IOMMU_OFF[@]} )); then
+    +            refuse "Can't set EAC's kernel arguments. The IOMMU is turned off with ${IOMMU_OFF[*]}, which is usually there because this hardware has trouble with it on. If you're sure it's safe, run 'rpm-ostree kargs$(printf ' --delete-if-present=%s' "${IOMMU_OFF[@]}")', reboot, then run this again."
+    +        fi
+    +        (( REBOOT_PENDING )) && reboot_note=" Reboot to apply the pending kernel arguments."
+    +        (( ${#KARGS_KEPT[@]} )) && echo "Keeping ${KARGS_KEPT[*]}, which VFIO passthrough needs."
+    +        if (( ! ${#KARGS_FIX[@]} )); then
+    +            if [[ $ACTION == --set-kargs ]]; then
+    +                echo "EAC's kernel arguments are already set.${reboot_note}"
+    +            elif (( ${#KARGS_KEPT[@]} )); then
+    +                echo "None of EAC's other kernel arguments are set.${reboot_note}"
+    +            else
+    +                echo "None of EAC's kernel arguments are set.${reboot_note}"
+    +            fi
+    +            exit 0
+    +        fi
+    +        prompt="Set EAC's kernel arguments? [y/N] "
+    +        [[ $ACTION == --unset-kargs ]] && prompt="Remove EAC's kernel arguments? EAC Linux v2 games won't run without them. [y/N] "
+    +        echo "This will run: rpm-ostree kargs ${KARGS_FIX[*]}"
+    +        if [[ " ${KARGS_FIX[*]} " == *" --append-if-missing=lockdown=integrity "* ]]; then
+    +            echo "Lockdown also turns off hibernation, and blocks tools that write to /dev/mem, /dev/port or CPU registers, like undervolting and some fan control tools."
+    +        fi
+    +        printf '%s' "$prompt"
+    +        REPLY=""
+    +        read -r REPLY
+    +        # Without a terminal there's no Enter to end the prompt line
+    +        [[ -t 0 ]] || echo
+    +        if [[ ! ${REPLY,,} =~ ^y(es)?$ ]]; then
+    +            echo "Cancelled. Nothing was changed."
+    +            exit 0
+    +        fi
+    +        rpm-ostree kargs "${KARGS_FIX[@]}" || refuse "rpm-ostree couldn't change the kernel arguments. Nothing was changed."
+    +        echo "Done. Reboot to apply, then run 'ujust check-anticheat' to check."
+    +        if [[ $ACTION == --set-kargs ]]; then
+    +            echo "If it doesn't boot, hold Shift or press Esc as it starts to open the boot menu, pick the previous entry, then run 'ujust check-anticheat --unset-kargs'."
+    +        fi
+    +        exit 0
+    +    }
+    +
+         if /usr/libexec/hwsupport/valve-hardware; then
+             fail "Supported hardware" "This device's firmware doesn't fully support Secure Boot yet. Do not enable it, as it can stop the device from booting. Contact the manufacturer about a firmware update."
+    +        [[ -n $ACTION ]] && kargs_action
+             exit 0
+         fi
+     
+    @@ -63,6 +213,8 @@
+             pass "Secure Boot enabled"
+         else
+             fail "Secure Boot enabled" "Enable Secure Boot in your BIOS (mokutil says: ${SB_STATE//$'\n'/ })"
+    +        # Bazzite's kernel is only signed with its own key, so shim won't boot it until that key is enrolled
+    +        printf '       %s\n' "Before you turn it on, run 'ujust enroll-secure-boot-key' and reboot to enroll Bazzite's key, or this system won't boot."
+             printf '       %s\n' "Follow this guide to set it up: https://docs.bazzite.gg/General/Installation_Guide/secure_boot/"
+         fi
+     
+    @@ -256,52 +408,91 @@
+             skip "Signed kernel modules" "Bazzite's drivers are only trusted with Secure Boot on. See the guide above."
+         elif (( ${#UNSIGNED[@]} )); then
+             fail "Signed kernel modules" "Unsigned modules loaded: ${UNSIGNED[*]}"
+    -    elif (( $(cat /proc/sys/kernel/tainted) & 8192 )); then
+    +    elif [[ -z $TAINTED ]]; then
+    +        fail "Signed kernel modules" "Couldn't read the kernel's taint flags from /proc/sys/kernel/tainted"
+    +    elif (( TAINTED & 8192 )); then
+             fail "Signed kernel modules" "An unsigned module was loaded during this boot (reboot to clear)"
+         else
+             pass "Signed kernel modules" "All ${MODULES} loaded modules are signed"
+         fi
+     
+    -    # 5. IOMMU enabled, with passthrough disabled (not required on handhelds)
+    -    PASSTHROUGH=""
+    -    for arg in iommu=pt iommu=off iommu.passthrough=1 amd_iommu=pt amd_iommu=off intel_iommu=off; do
+    -        has_karg "$arg" && PASSTHROUGH="$arg"
+    +    # 5. IOMMU enabled, with passthrough disabled (not required on handhelds).
+    +    # EAC wants both kargs on the command line, on AMD too, not just a kernel default.
+    +    # The hints only say what's missing, since --set-kargs sets them
+    +    PASSTHROUGH=()
+    +    for arg in iommu=pt iommu.passthrough=1 amd_iommu=pt; do
+    +        has_karg "$arg" && PASSTHROUGH+=("$arg")
+         done
+    -    if [[ -z $PASSTHROUGH ]] && ! has_karg iommu.passthrough=0 &&
+    +    IOMMU_OFF_NOW=()
+    +    for arg in "${IOMMU_OFF_KARGS[@]}"; do
+    +        has_karg "$arg" && IOMMU_OFF_NOW+=("$arg")
+    +    done
+    +    IOMMU_MISSING=0
+    +    for arg in iommu.passthrough=0 intel_iommu=on; do
+    +        has_karg "$arg" || IOMMU_MISSING=1
+    +    done
+    +    DEFAULT_PASSTHROUGH=0
+    +    if ! has_karg iommu.passthrough=0 &&
+             grep -q '^CONFIG_IOMMU_DEFAULT_PASSTHROUGH=y' "/usr/lib/modules/$(uname -r)/config" 2>/dev/null; then
+    -        PASSTHROUGH=default
+    +        DEFAULT_PASSTHROUGH=1
+         fi
+    -    if compgen -G '/sys/class/iommu/*' >/dev/null && [[ -z $PASSTHROUGH ]]; then
+    +    IOMMU_DEVICE=0
+    +    compgen -G '/sys/class/iommu/*' >/dev/null && IOMMU_DEVICE=1
+    +    if (( RYZENADJ_HANDHELD )); then
+    +        # The IOMMU kargs aren't needed on handhelds, so only mention it when the IOMMU is off or in passthrough
+    +        if (( ! IOMMU_DEVICE || ${#PASSTHROUGH[@]} || ${#IOMMU_OFF_NOW[@]} || DEFAULT_PASSTHROUGH )); then
+    +            pass "IOMMU enabled, passthrough disabled" "Not required on handheld devices"
+    +        else
+    +            pass "IOMMU enabled, passthrough disabled"
+    +        fi
+    +    elif (( ${#IOMMU_OFF_NOW[@]} )); then
+    +        # --set-kargs never removes these, so this is the one hint that still gives a command
+    +        fail "IOMMU enabled, passthrough disabled" "The IOMMU is turned off with ${IOMMU_OFF_NOW[*]}, which is usually there because this hardware has trouble with it on. If you're sure it's safe, run 'rpm-ostree kargs$(printf ' --delete-if-present=%s' "${IOMMU_OFF_NOW[@]}")'"
+    +    elif (( ! IOMMU_DEVICE )) && grep -q GenuineIntel /proc/cpuinfo; then
+    +        fail "IOMMU enabled, passthrough disabled" "Enable VT-d in your BIOS"
+    +    elif (( ! IOMMU_DEVICE )); then
+    +        fail "IOMMU enabled, passthrough disabled" "Enable IOMMU (AMD-Vi) in your BIOS"
+    +    elif (( ! ${#PASSTHROUGH[@]} && ! IOMMU_MISSING )); then
+             pass "IOMMU enabled, passthrough disabled"
+    -    elif (( HANDHELD )); then
+    -        pass "IOMMU enabled, passthrough disabled" "Not required on handheld devices"
+    -    elif [[ $PASSTHROUGH == default ]]; then
+    -        fail "IOMMU enabled, passthrough disabled" "Passthrough is on by default in this kernel. Run 'rpm-ostree kargs --append-if-missing=iommu.passthrough=0'"
+    -    elif [[ -n $PASSTHROUGH ]]; then
+    -        fail "IOMMU enabled, passthrough disabled" "Passthrough is on (${PASSTHROUGH}). Remove it with 'rpm-ostree kargs --delete=${PASSTHROUGH}'"
+    -    elif grep -q GenuineIntel /proc/cpuinfo; then
+    -        fail "IOMMU enabled, passthrough disabled" "Enable VT-d in your BIOS, then run 'rpm-ostree kargs --append-if-missing=intel_iommu=on'"
+    +    elif (( ${#PASSTHROUGH[@]} )); then
+    +        fail "IOMMU enabled, passthrough disabled" "Passthrough is on (${PASSTHROUGH[*]})"
+    +    elif (( DEFAULT_PASSTHROUGH )); then
+    +        fail "IOMMU enabled, passthrough disabled" "Passthrough is on by default in this kernel"
+         else
+    -        fail "IOMMU enabled, passthrough disabled" "Enable IOMMU (AMD-Vi) in your BIOS"
+    +        fail "IOMMU enabled, passthrough disabled" "EAC needs iommu.passthrough=0 and intel_iommu=on on the kernel command line"
+         fi
+     
+    -    # 6. Kernel lockdown in integrity mode (confidentiality mode is a superset)
+    +    # 6. Kernel lockdown in exactly integrity mode, requested on the command line
+         LOCKDOWN=$(sed -n 's/.*\[\(.*\)\].*/\1/p' /sys/kernel/security/lockdown 2>/dev/null)
+    -    if [[ $LOCKDOWN == integrity || $LOCKDOWN == confidentiality ]]; then
+    -        pass "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN}'"
+    -    elif (( HANDHELD )); then
+    +    # With Secure Boot off the kernel ignores enrolled MOKs, and lockdown refuses modules it can't verify,
+    +    # so Bazzite's drivers (NVIDIA's included) would stop loading
+    +    LOCKDOWN_NOTE=""
+    +    (( SECURE_BOOT )) || LOCKDOWN_NOTE=" Set up Secure Boot first. With Secure Boot off, lockdown stops Bazzite's drivers, like NVIDIA's, from loading."
+    +    # Some handhelds require RyzenAdj for TDP control, so never point them at lockdown
+    +    (( RYZENADJ_HANDHELD )) && LOCKDOWN_NOTE=""
+    +    if [[ $LOCKDOWN == integrity ]] && has_karg lockdown=integrity; then
+    +        pass "Kernel lockdown integrity mode" "Lockdown mode is 'integrity'"
+    +    elif [[ $LOCKDOWN == integrity ]]; then
+    +        fail "Kernel lockdown integrity mode" "Lockdown mode is 'integrity', but EAC needs it set on the kernel command line."
+    +    elif [[ $LOCKDOWN == confidentiality ]]; then
+    +        fail "Kernel lockdown integrity mode" "Lockdown mode is 'confidentiality', but EAC needs exactly 'integrity'.${LOCKDOWN_NOTE}"
+    +    elif (( RYZENADJ_HANDHELD )); then
+             fail "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN:-unavailable}'."
+    -        printf '       %s\n' "${bold}Note:${normal} Handheld users should hold off on enabling kernel lockdown for now. We're working on a solution."
+    +        printf '       %s\n' "${bold}Note:${normal} Handhelds that need RyzenAdj for TDP control should hold off on enabling kernel lockdown for now. We're working on a solution."
+         else
+    -        fail "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN:-unavailable}'. Run 'rpm-ostree kargs --append-if-missing=lockdown=integrity'"
+    +        fail "Kernel lockdown integrity mode" "Lockdown mode is '${LOCKDOWN:-unavailable}'. EAC needs lockdown=integrity on the kernel command line.${LOCKDOWN_NOTE}"
+         fi
+     
+    -    # 7. Kexec disabled (no sysctl means the kernel was built without kexec)
+    -    KEXEC=$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null || echo 1)
+    -    if [[ $KEXEC == 1 ]]; then
+    +    # 7. Kexec disabled, requested on the command line. EAC fails if the kernel has no kexec sysctl
+    +    KEXEC=$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null)
+    +    if [[ -z $KEXEC ]]; then
+    +        fail "Kexec disabled" "This kernel has no kexec_load_disabled sysctl, which EAC needs to read"
+    +    elif [[ $KEXEC == 1 ]] && has_karg sysctl.kernel.kexec_load_disabled=1; then
+             pass "Kexec disabled"
+    +    elif [[ $KEXEC == 1 ]]; then
+    +        fail "Kexec disabled" "Kexec is disabled, but EAC needs it disabled on the kernel command line"
+         else
+    -        fail "Kexec disabled" "Run 'rpm-ostree kargs --append-if-missing=sysctl.kernel.kexec_load_disabled=1'"
+    +        fail "Kexec disabled" "Kexec is enabled. EAC needs sysctl.kernel.kexec_load_disabled=1 on the kernel command line"
+         fi
+     
+         # 8. BPF LSM active
+    @@ -311,13 +502,34 @@
+         elif [[ -z $LSMS ]]; then
+             fail "BPF LSM active" "Couldn't read the active LSMs from /sys/kernel/security/lsm"
+         else
+    -        fail "BPF LSM active" "Active LSMs: ${LSMS}. Run 'rpm-ostree kargs --append-if-missing=lsm=${LSMS},bpf'"
+    +        # lsm= replaces the kernel's whole default list, so only suggest adding bpf to one that's already there
+    +        LSM_ARGS=()
+    +        for arg in "${CMDLINE[@]}"; do
+    +            [[ $arg == lsm=* ]] && LSM_ARGS+=("$arg")
+    +        done
+    +        if (( ${#LSM_ARGS[@]} )); then
+    +            fail "BPF LSM active" "Active LSMs: ${LSMS}. The lsm= kernel argument leaves out bpf"
+    +        else
+    +            fail "BPF LSM active" "Active LSMs: ${LSMS}. This kernel leaves bpf out of its default LSMs. Adding an lsm= kernel argument would replace that whole list, so this needs a kernel fix."
+    +        fi
+         fi
+     
+         echo
+         if (( FAILED )); then
+             echo "${red}${bold}${FAILED} of $((PASSED + FAILED + SKIPPED)) checks failed.${normal} Fix the items above, then reboot and run this again."
+             echo "Kernel argument changes take effect after a reboot."
+    -        exit 0
+    +    else
+    +        echo "${green}${bold}All $((PASSED + FAILED + SKIPPED)) checks passed.${normal} This system meets the EAC Linux v2 requirements."
+    +    fi
+    +
+    +    [[ -n $ACTION ]] && kargs_action
+    +    # Point at --set-kargs when it has something to set and can run here
+    +    if [[ -z $(set_kargs_blocker) ]] && plan_kargs --set-kargs && (( ! ${#IOMMU_OFF[@]} )); then
+    +        if (( ${#KARGS_FIX[@]} )); then
+    +            echo
+    +            echo "To set the kernel arguments EAC needs, run ${cyan}${bold}ujust check-anticheat --set-kargs${normal}"
+    +        elif (( REBOOT_PENDING )); then
+    +            echo
+    +            echo "EAC's kernel arguments are set for the next boot. Reboot to apply them."
+    +        fi
+         fi
+    -    echo "${green}${bold}All $((PASSED + FAILED + SKIPPED)) checks passed.${normal} This system meets the EAC Linux v2 requirements."
+  usr/share/ublue-os/justfile: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/justfile <new-nvidia>/usr/share/ublue-os/justfile
+    --- <old-nvidia>/usr/share/ublue-os/justfile	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/justfile	1970-01-01 00:00:00.000000000 +0000
+    @@ -36,7 +36,6 @@
+     import "/usr/share/ublue-os/just/92-bazzite-verify.just"
+     import "/usr/share/ublue-os/just/93-bazzite-update.just"
+     import "/usr/share/ublue-os/just/94-bazzite-protonplus.just"
+    -import "/usr/share/ublue-os/just/95-bazzite-deck-session.just"
+     import "/usr/share/ublue-os/just/96-bazzite-anticheat.just"
+     import "/usr/share/ublue-os/just/97-bazzite-punktfunk.just"
+     import "/usr/share/ublue-os/just/98-bazzite-htpc-auto-hdr.just"
+  usr/share/ublue-os/motd: same
+  usr/share/yafti: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/share/yafti <new-nvidia>/usr/share/yafti
+    Only in <new-nvidia>/usr/share/yafti: locale
+    diff -ru --no-dereference <old-nvidia>/usr/share/yafti/yafti.yml <new-nvidia>/usr/share/yafti/yafti.yml
+    --- <old-nvidia>/usr/share/yafti/yafti.yml	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/yafti/yafti.yml	1970-01-01 00:00:00.000000000 +0000
+    @@ -485,6 +485,10 @@
+             description: "Detect if you are on an ‘unverified’ image of Bazzite and then, if applicable, move you to a signed one."
+             default: false
+             script: 'ujust verify-image; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+    +      - id: "check-anticheat"
+    +        title: "Check Anti-Cheat"
+    +        description: "Use our built in tool to check your systems readiness to play EACv2 games on Bazzite."
+    +        script: 'ujust check-anticheat; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+           - id: "wake-on-lan"
+             title: "Enable Wake-on-LAN functionality"
+             description: "Toggle ‘magic packet’ detection for your LAN adapter, allowing remote powering on of your device."
+    @@ -794,6 +798,18 @@
+               - id: "disable"
+                 label: "Remove Virtual Headphone Surround"
+                 script: 'ujust setup-virtual-surround disable; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+    +      - id: "ac3-surround"
+    +        title: "Setup Dolby Digital 5.1 (AC3) over HDMI"
+    +        description: "Encode all audio as AC3 for TVs and AV receivers that only accept stereo PCM over HDMI ARC/eARC."
+    +        default: false
+    +        status_script: "ujust setup-ac3-surround status"
+    +        options:
+    +          - id: "enable"
+    +            label: "Enable AC3 5.1 Surround"
+    +            script: 'ujust setup-ac3-surround enable; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+    +          - id: "disable"
+    +            label: "Disable AC3 5.1 Surround"
+    +            script: 'ujust setup-ac3-surround disable; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+           - id: "virtualization"
+             title: "Setup virtualization"
+             description: "Manage host virtualization support for virt-manager."
+  usr/share/applications/io.github.ublue_os.yafti_gtk.desktop: same
+  usr/bin/yafti_gtk.py: same
+  etc/bazzite-updater: same
+  usr/bin/bazzite-rollback-helper: same
+  usr/bin/brh: same
+  usr/bin/bruh: same
+  usr/share/ublue-os/update-services: same
+  etc/containers: same
+  etc/pki/containers: same
+  usr/share/containers: same
+  usr/lib/os-release: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/lib/os-release <new-nvidia>/usr/lib/os-release
+    --- <old-nvidia>/usr/lib/os-release	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/lib/os-release	1970-01-01 00:00:00.000000000 +0000
+    @@ -1,5 +1,5 @@
+     NAME="Bazzite"
+    -VERSION="45.20261125 (Kinoite)"
+    +VERSION="45.20261207 (Kinoite)"
+     RELEASE_TYPE=stable
+     ID=bazzite
+     ID_LIKE="fedora"
+    @@ -17,7 +17,7 @@
+     SUPPORT_END=2027-12-08
+     VARIANT="Kinoite"
+     VARIANT_ID=bazzite-nvidia-open
+    -OSTREE_VERSION='45.20261125'
+    -BUILD_ID="Stable (F45.20261125)"
+    -BOOTLOADER_NAME="Bazzite Stable (F45.20261125)"
+    -IMAGE_ID="bazzite-nvidia-open-45.20261125"
+    +OSTREE_VERSION='45.20261207'
+    +BUILD_ID="Stable (F45.20261207)"
+    +BOOTLOADER_NAME="Bazzite Stable (F45.20261207)"
+    +IMAGE_ID="bazzite-nvidia-open-45.20261207"
+  usr/share/ublue-os/image-info.json: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/image-info.json <new-nvidia>/usr/share/ublue-os/image-info.json
+    --- <old-nvidia>/usr/share/ublue-os/image-info.json	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/image-info.json	1970-01-01 00:00:00.000000000 +0000
+    @@ -6,6 +6,6 @@
+       "image-branch": "stable",
+       "base-image-name": "kinoite",
+       "fedora-version": "45",
+    -  "version": "45.20261125",
+    -  "version-pretty": "Stable (F45.20261125)"
+    +  "version": "45.20261207",
+    +  "version-pretty": "Stable (F45.20261207)"
+     }
+  usr/bin/uupd: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/bin/uupd <new-nvidia>/usr/bin/uupd
+    Binary files <old-nvidia>/usr/bin/uupd and <new-nvidia>/usr/bin/uupd differ
+  usr/lib/uupd: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/lib/uupd <new-nvidia>/usr/lib/uupd
+    diff -ru --no-dereference <old-nvidia>/usr/lib/uupd/config.json <new-nvidia>/usr/lib/uupd/config.json
+    --- <old-nvidia>/usr/lib/uupd/config.json	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/lib/uupd/config.json	1970-01-01 00:00:00.000000000 +0000
+    @@ -1,29 +1,7 @@
+     {
+    -    "checks": {
+    -        "hardware": {
+    -            "enable": true,
+    -            "bat-min-percent": 20,
+    -            "cpu-max-percent": 50,
+    -            "mem-max-percent": 90,
+    -            "net-max-bytes": 700000
+    -        }
+    -    },
+         "modules": {
+    -        "brew": {
+    -            "disable": false
+    -        },
+             "distrobox": {
+    -            "disable": false
+    -        },
+    -        "flatpak": {
+    -            "disable": false
+    -        },
+    -        "fwupd": {
+    -            "disable": true,
+    -            "binary-path": "/usr/bin/fwupdmgr"
+    -        },
+    -        "system": {
+    -            "disable": false
+    +            "disable": true
+             }
+         }
+     }
+    Only in <new-nvidia>/usr/lib/uupd: config.json.rpmnew
+  usr/libexec/uupd-update: same
+  usr/share/polkit-1/rules.d/uupd.rules: same
+  etc/uupd: ONLY IN <old-nvidia> (gone in <new-nvidia>)
+  usr/lib/systemd/system/uupd.service: same
+  usr/lib/systemd/system/uupd.timer: same
+  usr/lib/systemd/system/uupd-manual.service: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/lib/systemd/system/uupd-manual.service <new-nvidia>/usr/lib/systemd/system/uupd-manual.service
+    --- <old-nvidia>/usr/lib/systemd/system/uupd-manual.service	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/lib/systemd/system/uupd-manual.service	1970-01-01 00:00:00.000000000 +0000
+    @@ -2,15 +2,13 @@
+     Description=Universal Blue Update Oneshot Service - Manual Activation
+     Wants=network-online.target
+     After=network-online.target
+    -StartLimitBurst=3
+    -StartLimitIntervalSec=600
+    +StartLimitIntervalSec=0
+     
+     [Service]
+     Type=oneshot
+     # DO NOT CHANGE ANYTHING BELOW UNLESS YOU KNOW WHAT YOU ARE DOING
+     ExecStart=/usr/bin/uupd --hw-check=false --json --log-level=debug
+     # Restart on failure for edge cases like waking from suspend and wifi not connecting immediately
+    -Restart=on-failure
+    -RestartSec=60s
+    +Restart=no
+     # Set SELinux context unconfined because bootc requires some special perms for relabeling (install_t????)
+     SELinuxContext=system_u:unconfined_r:unconfined_t:s0
+  usr/lib/systemd/system/bootc-fetch-apply-updates.service: same
+  usr/lib/systemd/system/bootc-fetch-apply-updates.timer: same
+  usr/lib/systemd/system/rpm-ostreed.service: same
+  usr/lib/systemd/system/rpm-ostreed-automatic.service: same
+  usr/lib/systemd/system/rpm-ostreed-automatic.timer: same
+  usr/lib/systemd/system/ostree-finalize-staged.service: same
+  usr/lib/systemd/system/bootc-finalize-staged.service: same
+  usr/lib/systemd/system/bootloader-update.service: same
+  etc/rpm-ostreed.conf: same
+  usr/lib/systemd/system-preset: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/lib/systemd/system-preset <new-nvidia>/usr/lib/systemd/system-preset
+    diff -ru --no-dereference <old-nvidia>/usr/lib/systemd/system-preset/85-display-manager.preset <new-nvidia>/usr/lib/systemd/system-preset/85-display-manager.preset
+    --- <old-nvidia>/usr/lib/systemd/system-preset/85-display-manager.preset	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/lib/systemd/system-preset/85-display-manager.preset	1970-01-01 00:00:00.000000000 +0000
+    @@ -18,3 +18,6 @@
+     
+     # https://bugzilla.redhat.com/show_bug.cgi?id=2447643
+     enable phrog.service
+    +
+    +# https://bugzilla.redhat.com/show_bug.cgi?id=2585602
+    +enable mddm.service
+  etc/systemd/system-preset: in neither
+  usr/lib/systemd/system/timers.target.wants: same
+  etc/systemd/system/timers.target.wants: same
+  etc/systemd/system/multi-user.target.wants: same
+  usr/share/ublue-os/signing: same
+  usr/lib/greenboot: same
+  etc/greenboot: same
+  usr/share/ublue-os/bazzite: same
+--- the same files, <new-desktop> -> <new-nvidia> (what the NVIDIA base has of its own)
+  usr/share/ublue-os/just: DIFFERENT
+$ diff -ru --no-dereference <new-desktop>/usr/share/ublue-os/just <new-nvidia>/usr/share/ublue-os/just
+    Only in <new-nvidia>/usr/share/ublue-os/just: 95-bazzite-nvidia.just
+  usr/share/yafti: same
+  etc/bazzite-updater: same
+  usr/bin/bazzite-rollback-helper: same
+  etc/containers: same
+  usr/lib/bootc/kargs.d: same
+  usr/lib/os-release: DIFFERENT
+$ diff -ru --no-dereference <new-desktop>/usr/lib/os-release <new-nvidia>/usr/lib/os-release
+    --- <new-desktop>/usr/lib/os-release	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/lib/os-release	1970-01-01 00:00:00.000000000 +0000
+    @@ -16,8 +16,8 @@
+     BUG_REPORT_URL="https://github.com/ublue-os/bazzite/issues/"
+     SUPPORT_END=2027-12-08
+     VARIANT="Kinoite"
+    -VARIANT_ID=bazzite
+    +VARIANT_ID=bazzite-nvidia-open
+     OSTREE_VERSION='45.20261207'
+     BUILD_ID="Stable (F45.20261207)"
+     BOOTLOADER_NAME="Bazzite Stable (F45.20261207)"
+    -IMAGE_ID="bazzite-45.20261207"
+    +IMAGE_ID="bazzite-nvidia-open-45.20261207"
+
+=================== 6b. the units behind TGOS's drop-ins, and the update timers that are switched on
+--- <old-desktop>
+  uupd.service: present, sha256 d54182f8eb699709; drop-in folders: 
+  uupd-manual.service: present, sha256 06924bfdb1a60408; drop-in folders: 
+  rpm-ostreed.service: present, sha256 b34a2ee823dbed3c; drop-in folders: 
+  bootc-fetch-apply-updates.service: present, sha256 178ec6595447d766; drop-in folders: 
+  uupd.timer: present, sha256 d1f519b2dc21763d; drop-in folders: 
+  bootc-fetch-apply-updates.timer: present, sha256 e8b264d65f017dae; drop-in folders: 
+  rpm-ostreed-automatic.timer: present, sha256 21f3737d1577b80a; drop-in folders: usr/lib/systemd/system/rpm-ostreed-automatic.timer.d 
+  timers switched on: rpm-ostree-countme.timer uupd.timer 
+  presets naming them: enable systemd-sysupdate-notify-bootctl.socket;enable rpm-ostree-countme.timer;# Enable  kernel-bootcfg-boot-successful.service;enable kernel-bootcfg-boot-successful.service;
+  ExecStart of uupd.service: ExecStart=/usr/bin/uupd --log-level=debug --json
+  uupd config: <old-desktop>/etc/uupd: config.json  <old-desktop>/usr/lib/uupd: config.json 
+--- <new-desktop>
+  uupd.service: present, sha256 d54182f8eb699709; drop-in folders: 
+  uupd-manual.service: present, sha256 8ea79c658455a8c5; drop-in folders: 
+  rpm-ostreed.service: present, sha256 b34a2ee823dbed3c; drop-in folders: 
+  bootc-fetch-apply-updates.service: present, sha256 178ec6595447d766; drop-in folders: 
+  uupd.timer: present, sha256 d1f519b2dc21763d; drop-in folders: 
+  bootc-fetch-apply-updates.timer: present, sha256 e8b264d65f017dae; drop-in folders: 
+  rpm-ostreed-automatic.timer: present, sha256 21f3737d1577b80a; drop-in folders: usr/lib/systemd/system/rpm-ostreed-automatic.timer.d 
+  timers switched on: rpm-ostree-countme.timer uupd.timer 
+  presets naming them: enable systemd-sysupdate-notify-bootctl.socket;enable rpm-ostree-countme.timer;# Enable  kernel-bootcfg-boot-successful.service;enable kernel-bootcfg-boot-successful.service;
+  ExecStart of uupd.service: ExecStart=/usr/bin/uupd --log-level=debug --json
+  uupd config: <new-desktop>/usr/lib/uupd: config.json config.json.rpmnew 
+--- <old-nvidia>
+  uupd.service: present, sha256 d54182f8eb699709; drop-in folders: 
+  uupd-manual.service: present, sha256 06924bfdb1a60408; drop-in folders: 
+  rpm-ostreed.service: present, sha256 b34a2ee823dbed3c; drop-in folders: 
+  bootc-fetch-apply-updates.service: present, sha256 178ec6595447d766; drop-in folders: 
+  uupd.timer: present, sha256 d1f519b2dc21763d; drop-in folders: 
+  bootc-fetch-apply-updates.timer: present, sha256 e8b264d65f017dae; drop-in folders: 
+  rpm-ostreed-automatic.timer: present, sha256 21f3737d1577b80a; drop-in folders: usr/lib/systemd/system/rpm-ostreed-automatic.timer.d 
+  timers switched on: rpm-ostree-countme.timer uupd.timer 
+  presets naming them: enable rpm-ostree-countme.timer;# Enable  kernel-bootcfg-boot-successful.service;enable kernel-bootcfg-boot-successful.service;enable systemd-sysupdate-notify-bootctl.socket;
+  ExecStart of uupd.service: ExecStart=/usr/bin/uupd --log-level=debug --json
+  uupd config: <old-nvidia>/etc/uupd: config.json  <old-nvidia>/usr/lib/uupd: config.json 
+--- <new-nvidia>
+  uupd.service: present, sha256 d54182f8eb699709; drop-in folders: 
+  uupd-manual.service: present, sha256 8ea79c658455a8c5; drop-in folders: 
+  rpm-ostreed.service: present, sha256 b34a2ee823dbed3c; drop-in folders: 
+  bootc-fetch-apply-updates.service: present, sha256 178ec6595447d766; drop-in folders: 
+  uupd.timer: present, sha256 d1f519b2dc21763d; drop-in folders: 
+  bootc-fetch-apply-updates.timer: present, sha256 e8b264d65f017dae; drop-in folders: 
+  rpm-ostreed-automatic.timer: present, sha256 21f3737d1577b80a; drop-in folders: usr/lib/systemd/system/rpm-ostreed-automatic.timer.d 
+  timers switched on: rpm-ostree-countme.timer uupd.timer 
+  presets naming them: enable rpm-ostree-countme.timer;# Enable  kernel-bootcfg-boot-successful.service;enable kernel-bootcfg-boot-successful.service;enable systemd-sysupdate-notify-bootctl.socket;
+  ExecStart of uupd.service: ExecStart=/usr/bin/uupd --log-level=debug --json
+  uupd config: <new-nvidia>/usr/lib/uupd: config.json config.json.rpmnew 
+
+=================== 6c. uupd (the daily update that TGOS's drop-ins steer) and Bazzite's updater: versions, flags, effective configuration (inside a container of each)
+--- <old-desktop>
+  $ rpm -q uupd bazzite-updater
+  uupd-1.5.9-1.fc45.x86_64
+  bazzite-updater-1.2.1-1.fc45.x86_64
+  (exit status 0)
+  $ uupd --version
+  uupd version 1.5.9
+  (exit status 0)
+  $ uupd --help | sed -n '/^Flags:/,$p'
+  Flags:
+        --apply                      Reboot if there's an update to the image
+        --ci                         Makes some modifications to behavior if is running in CI
+        --config string              Config file path (default "/etc/uupd/config.json")
+        --disable-module-brew        Disable the Brew update module
+        --disable-module-distrobox   Disable the Distrobox update module
+        --disable-module-flatpak     Disable the Flatpak module
+        --disable-module-fwupd       Disable the fwupd firmware update module (default true)
+        --disable-module-system      Disable the System module
+        --disable-progress           Disable the GUI progress indicator, automatically disabled when loglevel is debug or in JSON (default true)
+    -n, --dry-run                    Do a dry run
+    -f, --force                      Force system update without update checks
+    -h, --help                       help for uupd
+        --hw-check                   Enable hardware checks before updates (useful for running auto updates)
+        --json                       Print logs as json
+        --log-file string            File where user-facing logs will be written to (default "-")
+        --log-level string           Log level for user-facing logs (default "info")
+        --quiet                      Make logs quiet
+    -v, --verbose                    Display command outputs after run
+        --version                    version for uupd
+  
+  Use "uupd [command] --help" for more information about a command.
+  $ uupd config-dump
+  {
+      "checks": {
+          "hardware": {
+              "bat-min-percent": 20,
+              "cpu-max-percent": 50,
+              "enable": true,
+              "mem-max-percent": 90,
+              "net-max-bytes": 700000
+          }
+      },
+      "modules": {
+          "brew": {
+              "cellar": "/home/linuxbrew/.linuxbrew/Cellar",
+              "disable": false,
+              "path": "/home/linuxbrew/.linuxbrew/bin/brew",
+              "prefix": "/home/linuxbrew/.linuxbrew",
+              "repository": "/home/linuxbrew/.linuxbrew/Homebrew"
+          },
+          "distrobox": {
+              "binary-path": "/usr/bin/distrobox",
+              "disable": true
+          },
+          "flatpak": {
+              "binary-path": "/usr/bin/flatpak",
+              "disable": false
+          },
+          "fwupd": {
+              "binary-path": "/usr/bin/fwupdmgr",
+              "disable": true
+          },
+          "system": {
+              "bootc-binary": "/usr/bin/bootc",
+              "disable": false,
+              "rpm-ostree-binary": "/usr/bin/rpm-ostree",
+              "skopeo-binary": "/usr/bin/skopeo"
+          }
+      }
+  }
+  (exit status 0)
+  $ ls -la /etc/uupd /usr/lib/uupd
+  /etc/uupd:
+  total 16
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+  drwxr-xr-x 1 root root 4096 Dec 10 18:51 ..
+  -rw-r--r-- 1 root root   88 Jan  1  1970 config.json
+  
+  /usr/lib/uupd:
+  total 12
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+  -rw-r--r-- 1 root root  598 Jan  1  1970 config.json
+  (exit status 0)
+  >>> etc/uupd/config.json (sha256 c5c384f4159393c1)
+  | {
+  |     "modules": {
+  |         "distrobox": {
+  |             "disable": true
+  |         }
+  |     }
+  | }
+  >>> usr/lib/uupd/config.json (sha256 bd6f8131fc6d912e)
+  | {
+  |     "checks": {
+  |         "hardware": {
+  |             "enable": true,
+  |             "bat-min-percent": 20,
+  |             "cpu-max-percent": 50,
+  |             "mem-max-percent": 90,
+  |             "net-max-bytes": 700000
+  |         }
+  |     },
+  |     "modules": {
+  |         "brew": {
+  |             "disable": false
+  |         },
+  |         "distrobox": {
+  |             "disable": false
+  |         },
+  |         "flatpak": {
+  |             "disable": false
+  |         },
+  |         "fwupd": {
+  |             "disable": true,
+  |             "binary-path": "/usr/bin/fwupdmgr"
+  |         },
+  |         "system": {
+  |             "disable": false
+  |         }
+  |     }
+  | }
+--- <new-desktop>
+  $ rpm -q uupd bazzite-updater
+  uupd-1.5.10-1.fc45.x86_64
+  bazzite-updater-1.3.0-1.fc45.x86_64
+  (exit status 0)
+  $ uupd --version
+  uupd version 1.5.10
+  (exit status 0)
+  $ uupd --help | sed -n '/^Flags:/,$p'
+  Flags:
+        --apply                      Reboot if there's an update to the image
+        --ci                         Makes some modifications to behavior if is running in CI
+        --config string              Config file path (default "/etc/uupd/config.json")
+        --disable-module-brew        Disable the Brew update module
+        --disable-module-distrobox   Disable the Distrobox update module
+        --disable-module-flatpak     Disable the Flatpak module
+        --disable-module-fwupd       Disable the fwupd firmware update module (default true)
+        --disable-module-system      Disable the System module
+        --disable-progress           Disable the GUI progress indicator, automatically disabled when loglevel is debug or in JSON (default true)
+    -n, --dry-run                    Do a dry run
+    -f, --force                      Force system update without update checks
+    -h, --help                       help for uupd
+        --hw-check                   Enable hardware checks before updates (useful for running auto updates)
+        --json                       Print logs as json
+        --log-file string            File where user-facing logs will be written to (default "-")
+        --log-level string           Log level for user-facing logs (default "info")
+        --quiet                      Make logs quiet
+    -v, --verbose                    Display command outputs after run
+        --version                    version for uupd
+  
+  Use "uupd [command] --help" for more information about a command.
+  $ uupd config-dump
+  {
+      "checks": {
+          "hardware": {
+              "bat-min-percent": 20,
+              "cpu-max-percent": 50,
+              "enable": true,
+              "mem-max-percent": 90,
+              "net-max-bytes": 700000
+          }
+      },
+      "modules": {
+          "brew": {
+              "cellar": "/home/linuxbrew/.linuxbrew/Cellar",
+              "disable": false,
+              "path": "/home/linuxbrew/.linuxbrew/bin/brew",
+              "prefix": "/home/linuxbrew/.linuxbrew",
+              "repository": "/home/linuxbrew/.linuxbrew/Homebrew"
+          },
+          "distrobox": {
+              "binary-path": "/usr/bin/distrobox",
+              "disable": true
+          },
+          "flatpak": {
+              "binary-path": "/usr/bin/flatpak",
+              "disable": false
+          },
+          "fwupd": {
+              "binary-path": "/usr/bin/fwupdmgr",
+              "disable": true
+          },
+          "system": {
+              "bootc-binary": "/usr/bin/bootc",
+              "disable": false,
+              "notify-staged": false,
+              "notify-staged-interval-hours": 6,
+              "rpm-ostree-binary": "/usr/bin/rpm-ostree",
+              "skopeo-binary": "/usr/bin/skopeo"
+          }
+      }
+  }
+  (exit status 0)
+  $ ls -la /etc/uupd /usr/lib/uupd
+  ls: cannot access '/etc/uupd': No such file or directory
+  /usr/lib/uupd:
+  total 20
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+  -rw-r--r-- 1 root root   88 Jan  1  1970 config.json
+  -rw-r--r-- 1 root root  681 Jan  1  1970 config.json.rpmnew
+  (exit status 2)
+  >>> usr/lib/uupd/config.json (sha256 c5c384f4159393c1)
+  | {
+  |     "modules": {
+  |         "distrobox": {
+  |             "disable": true
+  |         }
+  |     }
+  | }
+  >>> usr/lib/uupd/config.json.rpmnew (sha256 230b7e55f7953cfa)
+  | {
+  |     "checks": {
+  |         "hardware": {
+  |             "enable": true,
+  |             "bat-min-percent": 20,
+  |             "cpu-max-percent": 50,
+  |             "mem-max-percent": 90,
+  |             "net-max-bytes": 700000
+  |         }
+  |     },
+  |     "modules": {
+  |         "brew": {
+  |             "disable": false
+  |         },
+  |         "distrobox": {
+  |             "disable": false
+  |         },
+  |         "flatpak": {
+  |             "disable": false
+  |         },
+  |         "fwupd": {
+  |             "disable": true,
+  |             "binary-path": "/usr/bin/fwupdmgr"
+  |         },
+  |         "system": {
+  |             "disable": false,
+  |             "notify-staged": false,
+  |             "notify-staged-interval-hours": 6
+  |         }
+  |     }
+  | }
+--- <old-nvidia>
+  $ rpm -q uupd bazzite-updater
+  uupd-1.5.9-1.fc45.x86_64
+  bazzite-updater-1.2.1-1.fc45.x86_64
+  (exit status 0)
+  $ uupd --version
+  uupd version 1.5.9
+  (exit status 0)
+  $ uupd --help | sed -n '/^Flags:/,$p'
+  Flags:
+        --apply                      Reboot if there's an update to the image
+        --ci                         Makes some modifications to behavior if is running in CI
+        --config string              Config file path (default "/etc/uupd/config.json")
+        --disable-module-brew        Disable the Brew update module
+        --disable-module-distrobox   Disable the Distrobox update module
+        --disable-module-flatpak     Disable the Flatpak module
+        --disable-module-fwupd       Disable the fwupd firmware update module (default true)
+        --disable-module-system      Disable the System module
+        --disable-progress           Disable the GUI progress indicator, automatically disabled when loglevel is debug or in JSON (default true)
+    -n, --dry-run                    Do a dry run
+    -f, --force                      Force system update without update checks
+    -h, --help                       help for uupd
+        --hw-check                   Enable hardware checks before updates (useful for running auto updates)
+        --json                       Print logs as json
+        --log-file string            File where user-facing logs will be written to (default "-")
+        --log-level string           Log level for user-facing logs (default "info")
+        --quiet                      Make logs quiet
+    -v, --verbose                    Display command outputs after run
+        --version                    version for uupd
+  
+  Use "uupd [command] --help" for more information about a command.
+  $ uupd config-dump
+  {
+      "checks": {
+          "hardware": {
+              "bat-min-percent": 20,
+              "cpu-max-percent": 50,
+              "enable": true,
+              "mem-max-percent": 90,
+              "net-max-bytes": 700000
+          }
+      },
+      "modules": {
+          "brew": {
+              "cellar": "/home/linuxbrew/.linuxbrew/Cellar",
+              "disable": false,
+              "path": "/home/linuxbrew/.linuxbrew/bin/brew",
+              "prefix": "/home/linuxbrew/.linuxbrew",
+              "repository": "/home/linuxbrew/.linuxbrew/Homebrew"
+          },
+          "distrobox": {
+              "binary-path": "/usr/bin/distrobox",
+              "disable": true
+          },
+          "flatpak": {
+              "binary-path": "/usr/bin/flatpak",
+              "disable": false
+          },
+          "fwupd": {
+              "binary-path": "/usr/bin/fwupdmgr",
+              "disable": true
+          },
+          "system": {
+              "bootc-binary": "/usr/bin/bootc",
+              "disable": false,
+              "rpm-ostree-binary": "/usr/bin/rpm-ostree",
+              "skopeo-binary": "/usr/bin/skopeo"
+          }
+      }
+  }
+  (exit status 0)
+  $ ls -la /etc/uupd /usr/lib/uupd
+  /etc/uupd:
+  total 16
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+  drwxr-xr-x 1 root root 4096 Dec 10 18:51 ..
+  -rw-r--r-- 1 root root   88 Jan  1  1970 config.json
+  
+  /usr/lib/uupd:
+  total 12
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+  -rw-r--r-- 1 root root  598 Jan  1  1970 config.json
+  (exit status 0)
+  >>> etc/uupd/config.json (sha256 c5c384f4159393c1)
+  | {
+  |     "modules": {
+  |         "distrobox": {
+  |             "disable": true
+  |         }
+  |     }
+  | }
+  >>> usr/lib/uupd/config.json (sha256 bd6f8131fc6d912e)
+  | {
+  |     "checks": {
+  |         "hardware": {
+  |             "enable": true,
+  |             "bat-min-percent": 20,
+  |             "cpu-max-percent": 50,
+  |             "mem-max-percent": 90,
+  |             "net-max-bytes": 700000
+  |         }
+  |     },
+  |     "modules": {
+  |         "brew": {
+  |             "disable": false
+  |         },
+  |         "distrobox": {
+  |             "disable": false
+  |         },
+  |         "flatpak": {
+  |             "disable": false
+  |         },
+  |         "fwupd": {
+  |             "disable": true,
+  |             "binary-path": "/usr/bin/fwupdmgr"
+  |         },
+  |         "system": {
+  |             "disable": false
+  |         }
+  |     }
+  | }
+--- <new-nvidia>
+  $ rpm -q uupd bazzite-updater
+  uupd-1.5.10-1.fc45.x86_64
+  bazzite-updater-1.3.0-1.fc45.x86_64
+  (exit status 0)
+  $ uupd --version
+  uupd version 1.5.10
+  (exit status 0)
+  $ uupd --help | sed -n '/^Flags:/,$p'
+  Flags:
+        --apply                      Reboot if there's an update to the image
+        --ci                         Makes some modifications to behavior if is running in CI
+        --config string              Config file path (default "/etc/uupd/config.json")
+        --disable-module-brew        Disable the Brew update module
+        --disable-module-distrobox   Disable the Distrobox update module
+        --disable-module-flatpak     Disable the Flatpak module
+        --disable-module-fwupd       Disable the fwupd firmware update module (default true)
+        --disable-module-system      Disable the System module
+        --disable-progress           Disable the GUI progress indicator, automatically disabled when loglevel is debug or in JSON (default true)
+    -n, --dry-run                    Do a dry run
+    -f, --force                      Force system update without update checks
+    -h, --help                       help for uupd
+        --hw-check                   Enable hardware checks before updates (useful for running auto updates)
+        --json                       Print logs as json
+        --log-file string            File where user-facing logs will be written to (default "-")
+        --log-level string           Log level for user-facing logs (default "info")
+        --quiet                      Make logs quiet
+    -v, --verbose                    Display command outputs after run
+        --version                    version for uupd
+  
+  Use "uupd [command] --help" for more information about a command.
+  $ uupd config-dump
+  {
+      "checks": {
+          "hardware": {
+              "bat-min-percent": 20,
+              "cpu-max-percent": 50,
+              "enable": true,
+              "mem-max-percent": 90,
+              "net-max-bytes": 700000
+          }
+      },
+      "modules": {
+          "brew": {
+              "cellar": "/home/linuxbrew/.linuxbrew/Cellar",
+              "disable": false,
+              "path": "/home/linuxbrew/.linuxbrew/bin/brew",
+              "prefix": "/home/linuxbrew/.linuxbrew",
+              "repository": "/home/linuxbrew/.linuxbrew/Homebrew"
+          },
+          "distrobox": {
+              "binary-path": "/usr/bin/distrobox",
+              "disable": true
+          },
+          "flatpak": {
+              "binary-path": "/usr/bin/flatpak",
+              "disable": false
+          },
+          "fwupd": {
+              "binary-path": "/usr/bin/fwupdmgr",
+              "disable": true
+          },
+          "system": {
+              "bootc-binary": "/usr/bin/bootc",
+              "disable": false,
+              "notify-staged": false,
+              "notify-staged-interval-hours": 6,
+              "rpm-ostree-binary": "/usr/bin/rpm-ostree",
+              "skopeo-binary": "/usr/bin/skopeo"
+          }
+      }
+  }
+  (exit status 0)
+  $ ls -la /etc/uupd /usr/lib/uupd
+  ls: cannot access '/etc/uupd': No such file or directory
+  /usr/lib/uupd:
+  total 20
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+  -rw-r--r-- 1 root root   88 Jan  1  1970 config.json
+  -rw-r--r-- 1 root root  681 Jan  1  1970 config.json.rpmnew
+  (exit status 2)
+  >>> usr/lib/uupd/config.json (sha256 c5c384f4159393c1)
+  | {
+  |     "modules": {
+  |         "distrobox": {
+  |             "disable": true
+  |         }
+  |     }
+  | }
+  >>> usr/lib/uupd/config.json.rpmnew (sha256 230b7e55f7953cfa)
+  | {
+  |     "checks": {
+  |         "hardware": {
+  |             "enable": true,
+  |             "bat-min-percent": 20,
+  |             "cpu-max-percent": 50,
+  |             "mem-max-percent": 90,
+  |             "net-max-bytes": 700000
+  |         }
+  |     },
+  |     "modules": {
+  |         "brew": {
+  |             "disable": false
+  |         },
+  |         "distrobox": {
+  |             "disable": false
+  |         },
+  |         "flatpak": {
+  |             "disable": false
+  |         },
+  |         "fwupd": {
+  |             "disable": true,
+  |             "binary-path": "/usr/bin/fwupdmgr"
+  |         },
+  |         "system": {
+  |             "disable": false,
+  |             "notify-staged": false,
+  |             "notify-staged-interval-hours": 6
+  |         }
+  |     }
+  | }
+--- what the two programs say about rollback, rebase, switch, bootc and rpm-ostree, old -> new desktop
+    uupd (Go: one long string table): grep -aoE '.{0,50}(rollback|rebase|bootc (upgrade|switch|rollback)|rpm-ostree (upgrade|rebase|rollback|deploy)|ostree admin|--apply).{0,50}'
+    bazzite-updater (Qt: ASCII and UTF-16 strings): { strings -a -n 3; strings -a -n 3 -el; } | grep -iE 'rpm-ostree|bootc|rebase|rollback|reset|uninstall|layered|remove (all|selected)|switch|brh|helper|kargs'
+      | grep -vE '^\*N|QmlCacheGeneratedCode|^_ZN'   (generated QML and library symbol names left out)
+  usr/bin/uupd: 3 -> 3 matching strings; in both:
+      = go-pretty/v6/progress.(*Progress).renderTrackersScrollback.github.com/jedib0t/go-pretty/v6/progress.(*Progre
+      = ition)..renderContextCancelMutex..renderTrackersScrollback..sortTrackersForRendering..*progress.sortByIndexD
+      = ue to RF-kill2220446049250313080847263336181640625rpm-ostree upgrade --check failed: %wcouldn't unmarshal skopeo inspe
+  only old (-) / only new (+):
+  usr/bin/bazzite-updater: 66 -> 102 matching strings; in both:
+      =         switch (buttonId) {
+      = %1 Layered package
+      = %1 Layered packages
+      = *ZN11RebaseModel9runRebaseE7QString8QJSValueEUlN8QProcess12ProcessErrorEE_
+      = *ZN11RebaseModel9runRebaseE7QString8QJSValueEUliE_
+      = *ZN17OtherUtilsBackend13rollbackImageE8QJSValueEUlN8QProcess12ProcessErrorEE_
+      = *ZN17OtherUtilsBackend13rollbackImageE8QJSValueEUliE_
+      = /qt/qml/io/github/rfrench3/bazzite_updater/RebasePage.qml
+      = 11RebaseModel
+      = AppState.rollbackRunning
+      = Close layered packages view
+      = Confirm rebase
+      = Enable the system rebase page
+      = FC.FormSwitchDelegate
+      = Failed to open rebase-targets.json
+      = Initiate Rollback
+      = No system rollback command is defined.
+      = Performs the configured system rollback command.
+      = QPlatformDialogHelper*
+      = QPlatformDialogHelper::StandardButtons
+      = Rebase
+      = Rebase Helper
+      = Rebase errored with ProcessError 
+      = Rebase failed with exit code 
+      = RebaseModel
+      = RebaseModel*
+      = RebaseModel.consoleModel
+      = RebaseModel.filtered
+      = RebasePage 254.0 RebasePage.qml
+      = RebasePage.qml
+      = Rollback Failed.
+      = Rollback Last Update
+      = Rollback Started
+      = Rollback Succeeded!
+      = Rollback program was not found or failed to start.
+      = System Rollback Command
+      = The rebase failed. Check the console for more information.
+      = The rebase has failed. Read the above output for more details.
+      = The rebase succeeded! Restart to apply changes.
+      = You cannot use --update and --rollback at the same time.
+      = You may need to input your password multiple times to proceed. If you rebase to a tag with a date or version, you will not get system-level security and feature updates until you return to a base tag.
+      = __layeredCount
+      = bazzite-updater/rebase-targets.json
+      = bootc
+      = bootc switch --enforce-container-sigpolicy %1
+      = bootc-status-json
+      = expression for __layeredCount
+      = layeredPackages
+      = layeredPackagesInfo
+      = rebaseDialog
+      = rebaseRunning
+      = rebaseRunningChanged
+      = rebaseTargets
+      = rollback
+      = rollbackBusyIndicator
+      = rollbackConfirm
+      = rollbackFC
+      = rollbackImage
+      = rollbackRunning
+      = rollbackRunningChanged
+  only old (-) / only new (+):
+      + *ZN17OtherUtilsBackend14rpmOstreeResetE8QJSValueEUlN8QProcess12ProcessErrorEE_
+      + *ZN17OtherUtilsBackend14rpmOstreeResetE8QJSValueEUliE_
+      + /qt/qml/io/github/rfrench3/bazzite_updater/FCLayeredPackages.qml
+      + <FCLayeredPackages.qml
+      + Active Layered Packages (%1):
+      + Active layered packages are present on your running system, while Staged layered packages will become active only after you reboot. The controls apply to Staged layered packages.
+      + Certain features, such as managing layered packages and rebasing, require your password and are only available in desktop mode. Please open Bazzite Updater in desktop mode to access these features.
+      + Displayed when a list of layered packages is empty
+      + FCLayeredPackages
+      + FCLayeredPackages 254.0 FCLayeredPackages.qml
+      + If layered packages caused updates to fail, you should now be able to update successfully.
+      + If those layered packages caused updates to fail, you should now be able to update successfully.
+      - Layered Packages (%1):
+      + Layered Packages
+      + Remove all layered packages
+      + Remove selected packages
+      + Removing layered packages failed. Check console for more details.
+      + Staged Layered Packages (%1):
+      + The following layered packages are preventing the system update from succeeding: %1
+      - View layered packages (%1)
+      + View layered packages
+      + currentLayered
+      + expression for currentLayered
+      + expression for onRpmOstreeResetClicked
+      + expression for onTargetLayeredChanged
+      + expression for stagedLayered
+      + expression for targetLayered
+      + layeredPackagesFC
+      + onRpmOstreeResetClicked
+      + onTargetLayeredChanged
+      + reset
+      + resetCompleted
+      + resetRunning
+      + resetRunningChanged
+      + rpm-ostree failed to start or was not found.
+      + rpm-ostree was not found or failed to start.
+      + rpmOstreeReset
+      + rpmOstreeResetClicked
+      + stagedLayered
+      + targetLayered
+
+=================== 6d. the other build steps that read the base: branding.py on a copy of os-release, and build.sh's runtime NEED list
+$ python3 -B -I /srv/tgos-lab/repo/image/build/branding.py --os-release /srv/tgos-lab/base-compare-0.1.8/os-release-old-desktop --tgos-version 0.1.8 --image-version 45.x-tgos.0.1.8 --base-image ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d --build-id compare --info-out /srv/tgos-lab/base-compare-0.1.8/image-info-old-desktop.json
+  <old-desktop>: exit status 0; VERSION="45.x-tgos.0.1.8 (Bazzite 45.20261125, Kinoite)" BUILD_ID="TGOS 0.1.8 compare on Bazzite Stable (F45.20261125)" TGOS_BASE_VERSION="45.20261125"  
+$ python3 -B -I /srv/tgos-lab/repo/image/build/branding.py --os-release /srv/tgos-lab/base-compare-0.1.8/os-release-new-desktop --tgos-version 0.1.8 --image-version 45.x-tgos.0.1.8 --base-image ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f --build-id compare --info-out /srv/tgos-lab/base-compare-0.1.8/image-info-new-desktop.json
+  <new-desktop>: exit status 0; VERSION="45.x-tgos.0.1.8 (Bazzite 45.20261207, Kinoite)" BUILD_ID="TGOS 0.1.8 compare on Bazzite Stable (F45.20261207)" TGOS_BASE_VERSION="45.20261207"  
+$ python3 -B -I /srv/tgos-lab/repo/image/build/branding.py --os-release /srv/tgos-lab/base-compare-0.1.8/os-release-old-nvidia --tgos-version 0.1.8 --image-version 45.x-tgos.0.1.8 --base-image ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89 --build-id compare --info-out /srv/tgos-lab/base-compare-0.1.8/image-info-old-nvidia.json
+  <old-nvidia>: exit status 0; VERSION="45.x-tgos.0.1.8 (Bazzite 45.20261125, Kinoite)" BUILD_ID="TGOS 0.1.8 compare on Bazzite Stable (F45.20261125)" TGOS_BASE_VERSION="45.20261125"  
+$ python3 -B -I /srv/tgos-lab/repo/image/build/branding.py --os-release /srv/tgos-lab/base-compare-0.1.8/os-release-new-nvidia --tgos-version 0.1.8 --image-version 45.x-tgos.0.1.8 --base-image ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 --build-id compare --info-out /srv/tgos-lab/base-compare-0.1.8/image-info-new-nvidia.json
+  <new-nvidia>: exit status 0; VERSION="45.x-tgos.0.1.8 (Bazzite 45.20261207, Kinoite)" BUILD_ID="TGOS 0.1.8 compare on Bazzite Stable (F45.20261207)" TGOS_BASE_VERSION="45.20261207"  
+--- image/build/build.sh NEED list, in the package list of each base (logs/compare/rpm-NAME.txt):
+  <old-desktop>: python3=0:3.15.2-1.fc45 python3-cryptography=0:50.0.0-1.fc45 python3-pyyaml=0:6.0.3-6.fc45 tpm2-tools=0:5.8-1.fc45 mokutil=2:0.7.2-7.fc45 grub2-tools=1:2.12-83.fc45 grub2-tools-minimal=1:2.12-83.fc45 util-linux=0:2.42.4-1.fc45 systemd=0:262.1-1.fc45
+  <new-desktop>: python3=0:3.15.2-1.fc45 python3-cryptography=0:50.0.0-1.fc45 python3-pyyaml=0:6.0.3-6.fc45 tpm2-tools=0:5.8-1.fc45 mokutil=2:0.7.2-7.fc45 grub2-tools=1:2.12-83.fc45 grub2-tools-minimal=1:2.12-83.fc45 util-linux=0:2.42.4-1.fc45 systemd=0:262.2-1.fc45
+  <old-nvidia>: python3=0:3.15.2-1.fc45 python3-cryptography=0:50.0.0-1.fc45 python3-pyyaml=0:6.0.3-6.fc45 tpm2-tools=0:5.8-1.fc45 mokutil=2:0.7.2-7.fc45 grub2-tools=1:2.12-83.fc45 grub2-tools-minimal=1:2.12-83.fc45 util-linux=0:2.42.4-1.fc45 systemd=0:262.1-1.fc45
+  <new-nvidia>: python3=0:3.15.2-1.fc45 python3-cryptography=0:50.0.0-1.fc45 python3-pyyaml=0:6.0.3-6.fc45 tpm2-tools=0:5.8-1.fc45 mokutil=2:0.7.2-7.fc45 grub2-tools=1:2.12-83.fc45 grub2-tools-minimal=1:2.12-83.fc45 util-linux=0:2.42.4-1.fc45 systemd=0:262.2-1.fc45
+
+=================== 6e. update-source.py and rollback-check.py on each base (bazzite_sim.py, run with the base's own python3 inside a container of the base)
+$ podman run --rm --pull=never --network=none -v /srv/tgos-lab/repo:/repo:ro --entrypoint python3 ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d -B -I /repo/evidence/M4/0.1.8/base/tools/compare/bazzite_sim.py /var/tmp/tgos-sim old-desktop=/
+# bazzite_sim.py with /usr/sbin/python3 3.15.2; repo /repo; update-source.json namespace ghcr.io/mattgrass2001-bit
+
+=================== old-desktop
+a) rollback-check.py KNOWN recipes in this base:
+   usr/share/ublue-os/just/60-custom.just (tgos-updates): file absent here
+   usr/share/ublue-os/just/40-nvidia.just: file sha256 415ccdabdad24a9c; recipe toggle-nvk: body sha256 7a065db428bbbd9f, 20 lines
+   usr/share/ublue-os/just/92-bazzite-verify.just: file sha256 b78338b2865cc235; recipe verify-image: body sha256 8dbf644596125d8b, 43 lines
+   places that run rpm-ostree rollback/rebase/deploy, bootc rollback/switch, ostree admin deploy/set-default (folders of rollback-check.SCAN):
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rebase`
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rollback`
+     usr/bin/brh: `rpm-ostree rebase`
+     usr/bin/brh: `rpm-ostree rollback`
+     usr/share/ublue-os/just/40-nvidia.just (recipe toggle-nvk): `rpm-ostree rebase`  [KNOWN: stays in the PC's own namespace, where TGOS's rule requires the signature (second review, GH-4)]
+     usr/share/ublue-os/just/92-bazzite-verify.just (recipe verify-image): `rpm-ostree rebase`  [KNOWN: acts only on unverified ghcr.io/ublue-os origins, which no TGOS has (third review)]
+b) the Bazzite Portal:
+   usr/share/applications/io.github.ublue_os.yafti_gtk.desktop: Exec=yafti_gtk.py /usr/share/yafti/yafti.yml
+c) update-source.py on copies (TGOS's files laid over the base first, as in build.sh):
+   without_rebase(config.ini): ok, 2 line(s) changed: 'systemRollbackCommand=bazzite-rollback-helper rollback -y' -> 'systemRollbackCommand='; 'enabled=true' -> 'enabled=false'
+   with_rules(policy.json): ok, rules for 5 docker scopes before, 6 after; default [{'type': 'reject'}]
+   tgos_tips: 4 line(s) replaced or removed
+   tgos_motd: 2 image line(s) of ['template.md', 'template.sv.md'] changed
+     template.md:2: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+     template.sv.md:3: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+d) rollback-check.py:
+   on the bare base: 9 finding(s)
+     usr/bin/bazzite-rollback-helper runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/bin/brh runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/bin/bazzite-rollback-helper is not TGOS's file
+     usr/share/ublue-os/motd/template.md:2 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/template.sv.md:3 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/tips/10-ublue.md:3 sends people to Bazzite's way back: *Update break something?* You can roll back and pin the previous release or rebase by buil
+     usr/share/ublue-os/motd/tips/20-bazzite.md:9 sends people to Bazzite's way back: The `bazzite-rollback-helper` command can guide you for rolling back or rebasing to older 
+     usr/share/ublue-os/motd/tips/sv/10-ublue.md:3 sends people to Bazzite's way back: *Orsakade en uppdatering problem?* Du kan återgå till och låsa den föregående utgåvan elle
+     usr/share/ublue-os/motd/tips/sv/20-bazzite.md:9 sends people to Bazzite's way back: Kommandot `bazzite-rollback-helper` vägleder dig när du vill återgå till eller byta basavb
+   on the copy with TGOS's files and update-source.py's changes (what the build checks): 0 finding(s)
+(exit status 0)
+$ podman run --rm --pull=never --network=none -v /srv/tgos-lab/repo:/repo:ro --entrypoint python3 ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f -B -I /repo/evidence/M4/0.1.8/base/tools/compare/bazzite_sim.py /var/tmp/tgos-sim new-desktop=/
+# bazzite_sim.py with /usr/sbin/python3 3.15.2; repo /repo; update-source.json namespace ghcr.io/mattgrass2001-bit
+
+=================== new-desktop
+a) rollback-check.py KNOWN recipes in this base:
+   usr/share/ublue-os/just/60-custom.just (tgos-updates): file absent here
+   usr/share/ublue-os/just/40-nvidia.just: file sha256 415ccdabdad24a9c; recipe toggle-nvk: body sha256 7a065db428bbbd9f, 20 lines
+   usr/share/ublue-os/just/92-bazzite-verify.just: file sha256 b78338b2865cc235; recipe verify-image: body sha256 8dbf644596125d8b, 43 lines
+   places that run rpm-ostree rollback/rebase/deploy, bootc rollback/switch, ostree admin deploy/set-default (folders of rollback-check.SCAN):
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rebase`
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rollback`
+     usr/bin/brh: `rpm-ostree rebase`
+     usr/bin/brh: `rpm-ostree rollback`
+     usr/share/ublue-os/just/40-nvidia.just (recipe toggle-nvk): `rpm-ostree rebase`  [KNOWN: stays in the PC's own namespace, where TGOS's rule requires the signature (second review, GH-4)]
+     usr/share/ublue-os/just/92-bazzite-verify.just (recipe verify-image): `rpm-ostree rebase`  [KNOWN: acts only on unverified ghcr.io/ublue-os origins, which no TGOS has (third review)]
+b) the Bazzite Portal:
+   usr/share/applications/io.github.ublue_os.yafti_gtk.desktop: Exec=yafti_gtk.py /usr/share/yafti/yafti.yml
+c) update-source.py on copies (TGOS's files laid over the base first, as in build.sh):
+   without_rebase(config.ini): ok, 2 line(s) changed: 'systemRollbackCommand=bazzite-rollback-helper rollback -y' -> 'systemRollbackCommand='; 'enabled=true' -> 'enabled=false'
+   with_rules(policy.json): ok, rules for 5 docker scopes before, 6 after; default [{'type': 'reject'}]
+   tgos_tips: 4 line(s) replaced or removed
+   tgos_motd: 2 image line(s) of ['template.md', 'template.sv.md'] changed
+     template.md:2: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+     template.sv.md:3: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+d) rollback-check.py:
+   on the bare base: 9 finding(s)
+     usr/bin/bazzite-rollback-helper runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/bin/brh runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/bin/bazzite-rollback-helper is not TGOS's file
+     usr/share/ublue-os/motd/template.md:2 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/template.sv.md:3 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/tips/10-ublue.md:3 sends people to Bazzite's way back: *Update break something?* You can roll back and pin the previous release or rebase by buil
+     usr/share/ublue-os/motd/tips/20-bazzite.md:9 sends people to Bazzite's way back: The `bazzite-rollback-helper` command can guide you for rolling back or rebasing to older 
+     usr/share/ublue-os/motd/tips/sv/10-ublue.md:3 sends people to Bazzite's way back: *Orsakade en uppdatering problem?* Du kan återgå till och låsa den föregående utgåvan elle
+     usr/share/ublue-os/motd/tips/sv/20-bazzite.md:9 sends people to Bazzite's way back: Kommandot `bazzite-rollback-helper` vägleder dig när du vill återgå till eller byta basavb
+   on the copy with TGOS's files and update-source.py's changes (what the build checks): 0 finding(s)
+(exit status 0)
+$ podman run --rm --pull=never --network=none -v /srv/tgos-lab/repo:/repo:ro --entrypoint python3 ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89 -B -I /repo/evidence/M4/0.1.8/base/tools/compare/bazzite_sim.py /var/tmp/tgos-sim old-nvidia=/
+# bazzite_sim.py with /usr/sbin/python3 3.15.2; repo /repo; update-source.json namespace ghcr.io/mattgrass2001-bit
+
+=================== old-nvidia
+a) rollback-check.py KNOWN recipes in this base:
+   usr/share/ublue-os/just/60-custom.just (tgos-updates): file absent here
+   usr/share/ublue-os/just/40-nvidia.just: file sha256 415ccdabdad24a9c; recipe toggle-nvk: body sha256 7a065db428bbbd9f, 20 lines
+   usr/share/ublue-os/just/92-bazzite-verify.just: file sha256 b78338b2865cc235; recipe verify-image: body sha256 8dbf644596125d8b, 43 lines
+   places that run rpm-ostree rollback/rebase/deploy, bootc rollback/switch, ostree admin deploy/set-default (folders of rollback-check.SCAN):
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rebase`
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rollback`
+     usr/bin/brh: `rpm-ostree rebase`
+     usr/bin/brh: `rpm-ostree rollback`
+     usr/share/ublue-os/just/40-nvidia.just (recipe toggle-nvk): `rpm-ostree rebase`  [KNOWN: stays in the PC's own namespace, where TGOS's rule requires the signature (second review, GH-4)]
+     usr/share/ublue-os/just/92-bazzite-verify.just (recipe verify-image): `rpm-ostree rebase`  [KNOWN: acts only on unverified ghcr.io/ublue-os origins, which no TGOS has (third review)]
+b) the Bazzite Portal:
+   usr/share/applications/io.github.ublue_os.yafti_gtk.desktop: Exec=yafti_gtk.py /usr/share/yafti/yafti.yml
+c) update-source.py on copies (TGOS's files laid over the base first, as in build.sh):
+   without_rebase(config.ini): ok, 2 line(s) changed: 'systemRollbackCommand=bazzite-rollback-helper rollback -y' -> 'systemRollbackCommand='; 'enabled=true' -> 'enabled=false'
+   with_rules(policy.json): ok, rules for 5 docker scopes before, 6 after; default [{'type': 'reject'}]
+   tgos_tips: 4 line(s) replaced or removed
+   tgos_motd: 2 image line(s) of ['template.md', 'template.sv.md'] changed
+     template.md:2: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+     template.sv.md:3: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+d) rollback-check.py:
+   on the bare base: 9 finding(s)
+     usr/bin/bazzite-rollback-helper runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/bin/brh runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/bin/bazzite-rollback-helper is not TGOS's file
+     usr/share/ublue-os/motd/template.md:2 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/template.sv.md:3 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/tips/10-ublue.md:3 sends people to Bazzite's way back: *Update break something?* You can roll back and pin the previous release or rebase by buil
+     usr/share/ublue-os/motd/tips/20-bazzite.md:9 sends people to Bazzite's way back: The `bazzite-rollback-helper` command can guide you for rolling back or rebasing to older 
+     usr/share/ublue-os/motd/tips/sv/10-ublue.md:3 sends people to Bazzite's way back: *Orsakade en uppdatering problem?* Du kan återgå till och låsa den föregående utgåvan elle
+     usr/share/ublue-os/motd/tips/sv/20-bazzite.md:9 sends people to Bazzite's way back: Kommandot `bazzite-rollback-helper` vägleder dig när du vill återgå till eller byta basavb
+   on the copy with TGOS's files and update-source.py's changes (what the build checks): 0 finding(s)
+(exit status 0)
+$ podman run --rm --pull=never --network=none -v /srv/tgos-lab/repo:/repo:ro --entrypoint python3 ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 -B -I /repo/evidence/M4/0.1.8/base/tools/compare/bazzite_sim.py /var/tmp/tgos-sim new-nvidia=/
+# bazzite_sim.py with /usr/sbin/python3 3.15.2; repo /repo; update-source.json namespace ghcr.io/mattgrass2001-bit
+
+=================== new-nvidia
+a) rollback-check.py KNOWN recipes in this base:
+   usr/share/ublue-os/just/60-custom.just (tgos-updates): file absent here
+   usr/share/ublue-os/just/40-nvidia.just: file sha256 415ccdabdad24a9c; recipe toggle-nvk: body sha256 7a065db428bbbd9f, 20 lines
+   usr/share/ublue-os/just/92-bazzite-verify.just: file sha256 b78338b2865cc235; recipe verify-image: body sha256 8dbf644596125d8b, 43 lines
+   places that run rpm-ostree rollback/rebase/deploy, bootc rollback/switch, ostree admin deploy/set-default (folders of rollback-check.SCAN):
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rebase`
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rollback`
+     usr/bin/brh: `rpm-ostree rebase`
+     usr/bin/brh: `rpm-ostree rollback`
+     usr/share/ublue-os/just/40-nvidia.just (recipe toggle-nvk): `rpm-ostree rebase`  [KNOWN: stays in the PC's own namespace, where TGOS's rule requires the signature (second review, GH-4)]
+     usr/share/ublue-os/just/92-bazzite-verify.just (recipe verify-image): `rpm-ostree rebase`  [KNOWN: acts only on unverified ghcr.io/ublue-os origins, which no TGOS has (third review)]
+b) the Bazzite Portal:
+   usr/share/applications/io.github.ublue_os.yafti_gtk.desktop: Exec=yafti_gtk.py /usr/share/yafti/yafti.yml
+c) update-source.py on copies (TGOS's files laid over the base first, as in build.sh):
+   without_rebase(config.ini): ok, 2 line(s) changed: 'systemRollbackCommand=bazzite-rollback-helper rollback -y' -> 'systemRollbackCommand='; 'enabled=true' -> 'enabled=false'
+   with_rules(policy.json): ok, rules for 5 docker scopes before, 6 after; default [{'type': 'reject'}]
+   tgos_tips: 4 line(s) replaced or removed
+   tgos_motd: 2 image line(s) of ['template.md', 'template.sv.md'] changed
+     template.md:2: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+     template.sv.md:3: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+d) rollback-check.py:
+   on the bare base: 9 finding(s)
+     usr/bin/bazzite-rollback-helper runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/bin/brh runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/bin/bazzite-rollback-helper is not TGOS's file
+     usr/share/ublue-os/motd/template.md:2 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/template.sv.md:3 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/tips/10-ublue.md:3 sends people to Bazzite's way back: *Update break something?* You can roll back and pin the previous release or rebase by buil
+     usr/share/ublue-os/motd/tips/20-bazzite.md:9 sends people to Bazzite's way back: The `bazzite-rollback-helper` command can guide you for rolling back or rebasing to older 
+     usr/share/ublue-os/motd/tips/sv/10-ublue.md:3 sends people to Bazzite's way back: *Orsakade en uppdatering problem?* Du kan återgå till och låsa den föregående utgåvan elle
+     usr/share/ublue-os/motd/tips/sv/20-bazzite.md:9 sends people to Bazzite's way back: Kommandot `bazzite-rollback-helper` vägleder dig när du vill återgå till eller byta basavb
+   on the copy with TGOS's files and update-source.py's changes (what the build checks): 0 finding(s)
+(exit status 0)
