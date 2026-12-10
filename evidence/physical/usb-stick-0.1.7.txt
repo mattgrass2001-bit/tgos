@@ -1,0 +1,49 @@
+# The USB stick for the move to a Linux machine (2026-12-10, development PC, Windows): the TGOS 0.1.7 installer plus a data partition,
+# written and read back with tools/write-usb.ps1. PHYSICAL as far as the stick goes. No PC has been started from it yet.
+#
+# What the stick holds (an 8,339,259,392-byte image, SHA-256 21f4517fac4f50bd2dacfa8ed06f1626d289a0fcd2c058795d6923bf784868a4):
+#   partitions 1 and 2: the 0.1.7 installer, release/tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso (SHA-256 67f807a8...), at the start of the stick
+#   partition 3 "TGOS-DATA", FAT32, 2 GiB from sector 12093440: the hand-off files (START-HERE.md, a git bundle of the repository, the project's
+#     CLAUDE.md, the assistant's memory and plans, lab notes; 19 files with their SHA256SUMS). No private keys.
+# Built by the steps of usb-stick-0.1.7-build.sh (that run used fixed paths; same steps, same start sector). Its output:
+#   GPT after: 1 ISO9660 64-12051639, 2 EFI System 12051640-12092599, 3 TGOS-DATA 12093440-16287552; sgdisk -v: "No problems found"
+#   files on the data partition: 20 (with SHA256SUMS), all checksums OK; fsck.vfat: 26 files, 30478/523236 clusters
+#   media check of the untouched ISO: "It is OK to use this media."; with the third partition: "It is not recommended to use this media."
+#     (implantisomd5's checksum covers the partition tables), so the checksum was implanted again (implantisomd5 --force):
+#   media check after: "It is OK to use this media."
+#   boot code (bytes 0-439) unchanged: yes
+#   bytes of the ISO region that differ from the release ISO: 66 in the system area (partition tables, sectors 0-63) and 83 in the
+#     primary volume descriptor (sector 16: the implanted checksum). Nothing else: every file of the installer and both boot partitions
+#     are byte for byte those of the release ISO.
+# Boot test of the image before writing (VIRTUAL): a throw-away VM with OVMF Secure Boot (Microsoft's keys only) and a vTPM, the image as a USB
+#   stick: the installer's boot menu came up ("Install TGOS 45", "Test this media & install TGOS 45", "Troubleshooting"); with "Test this media"
+#   the installer's journal says "Starting checkisomd5@dev-sda.service - Media check on /dev/sda..." and "Finished ... Media check on /dev/sda."
+#   (7.8 s), and the installer's welcome page "WELCOME TO TGOS 45." followed. The VM was deleted afterwards.
+# After the write, Windows shows partition 3 as a healthy FAT32 volume TGOS-DATA, all 19 listed files match SHA256SUMS on the stick, and the git
+#   bundle verifies ("The bundle records a complete history") and clones (e78ac13, tags v0.1.6 and v0.1.7).
+#
+# The tool's log, unchanged except that the stick's serial number is cut to its last four characters (times local, CST):
+﻿
+[14:01:03] target: disk 2 'General USB Flash Disk' serial ...097F, 31054725120 bytes, sector 512
+[14:01:03] source: C:\Users\user\AppData\Local\Temp\claude\s\163163605145\scratchpad\stick\tgos-0.1.7-stick.img, 8339259392 bytes
+[14:01:10] the ISO file has the expected SHA-256 21f4517fac4f50bd2dacfa8ed06f1626d289a0fcd2c058795d6923bf784868a4
+[14:01:10] removing the old partitions of disk 2
+[14:01:15] written 0% (5 MiB, 4.0 MiB/s)
+[14:02:06] written 10% (797 MiB, 15.6 MiB/s)
+[14:03:02] written 20% (1,593 MiB, 14.9 MiB/s)
+[14:04:00] written 30% (2,389 MiB, 14.5 MiB/s)
+[14:04:56] written 40% (3,185 MiB, 14.4 MiB/s)
+[14:05:54] written 50% (3,977 MiB, 14.3 MiB/s)
+[14:06:50] written 60% (4,773 MiB, 14.2 MiB/s)
+[14:07:48] written 70% (5,569 MiB, 14.2 MiB/s)
+[14:08:46] written 80% (6,365 MiB, 14.1 MiB/s)
+[14:09:43] written 90% (7,161 MiB, 14.1 MiB/s)
+[14:10:39] written 100% (7,953 MiB, 14.1 MiB/s)
+[14:10:39] all 8,339,259,392 bytes written in 564 s, flushed
+[14:10:39] reading the drive back
+[14:12:02] read back 25%
+[14:13:26] read back 50%
+[14:14:49] read back 75%
+[14:16:17] read back 100%
+[14:16:17] the first 8339259392 bytes of the drive have SHA-256 21f4517fac4f50bd2dacfa8ed06f1626d289a0fcd2c058795d6923bf784868a4, identical to the ISO
+[14:16:18] RESULT: PASS
