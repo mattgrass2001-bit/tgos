@@ -254,26 +254,33 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
 - [x] **M8** Documentation: threat model, install/recovery, vendor submission (draft, **not sent**: the project lead's
   decision), [final report](docs/final-report.md), moved to 0.1.5.
 
-## 5a. Status (2026-12-09 22:25 CST)
+## 5a. Status (2026-12-10 00:10 CST)
 
-- **0.1.5 is finished** (E-052); its ISO and checksum are in `release/`. The project is on GitHub (`mattgrass2001-bit/tgos`, private).
-- **In work: 0.1.6, updates from GitHub.** The project lead agreed to a public, signed image and to signing keys. NOTHING IS PUBLISHED YET. Done: address, two public keys and the rule in the image, installer part, the workflow
-  `.github/workflows/image.yml`, the secret `TGOS_SIGNING_KEY`. Private keys: lab `/srv/tgos-lab/keys/updates` and a folder of the project lead outside the project (the spare must go offline: the project lead's step). GitHub's tool is `C:/tgos-lab/tools/gh/bin/gh.exe` (signed in).
-- **GitHub's build is bit-identical to the lab's** (tgos `sha256:fe101be7...`, nvidia `sha256:a6a6b341...` for commit c9b1382): the base is named by digest only, and the build context gets the same modes and, since adcc0e1, the same file times (the repro check now starts from times a month older and still gives the same id).
-- **Three reviews of the update path, all findings worked in** (commits adcc0e1, 420a383 and 5e17e86; record [evidence/fixes/updates/review-0.1.6.md](evidence/fixes/updates/review-0.1.6.md)). 1,614 unit tests and 32 benchmark tests pass.
-  The third review's two important findings changed the image: HOLD-NOOP (hold did nothing when the running entry already followed the address; now `bootc rollback`, judged by the order, tested with the real bootc and ostree) and the Bazzite Portal's rollback and rebase (TGOS's own `bazzite-rollback-helper`).
-- **Windows Update restarted the PC at 01:29 and 01:33** and stopped a run (memory note `windows-update-night-restarts`): automatic restarts happen only between 1 and 7 AM. Since then `--start-at` starts the lab registry and the frozen verifier itself.
-  Earlier runs of 0.1.6 (00:51, 01:14, the rehearsal of 08:24-09:29) tested images that changed afterwards; their evidence is in `/srv/tgos-lab/old-evidence/`.
-- **Release run of 0.1.6 from step 1 running since 22:20** (commit 5e17e86, `/srv/tgos-lab/release-0.1.6.log`), and a **fourth review** of that commit (workflow `wf_62dc09e4-4a8`).
-  **GitHub's trial build of the same commit is bit-identical to the lab's images of this run** (run 48471839540, 2026-12-09 22:25 to 22:44; nothing uploaded): tgos `sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e`,
-  tgos-nvidia `sha256:c688e5b281e9a2061b1992f59b6fd6c2001cb604639d03184ae04c4e76a9a074` (lab image ids `9f848e62...` and `0dab1859...`). Step 6 must record exactly these two digests.
-  Until `v0.1.6` is tagged, nothing under `image/`, `src/`, `data/` or `packaging/`, and neither `lab/image-build.sh`, `lab/lib.sh` nor `lab/bases.sh`, may change: GitHub must rebuild exactly what the lab tested.
-  `README.md` is changed but not committed: it cites the GitHub update test's log, which exists only after publication.
+- **TGOS 0.1.6 passed its whole release run** (2026-12-09 22:20 to 23:45, commit 5e17e86, [summary](evidence/M5/0.1.6/summary.txt), [log](evidence/M5/0.1.6/release-run.log)): 1,646 unit tests, update from 0.1.5 with
+  rollback and roll-forward, refusals, automatic fallback, runtime enforcement, security suite 30 of 30 executable, leaving TGOS, NVIDIA image, ISOs, installation (met_on_virtual_tpm, updates signed from GitHub's address), Proton, dashboard.
+  `release/tested-images.json`: tgos `sha256:6f0df29a...`, tgos-nvidia `sha256:c688e5b2...`, the same as GitHub's trial build of that commit (run 48471839540).
+- **Publication of 0.1.6 is under way.** Tag `v0.1.6` is at fc33963 (moved once: the first run for 07ced61 was cancelled before it signed anything, see the next point); GitHub's run 48484054212 builds, compares, uploads and signs.
+  NOT DONE YET: the sign job has never passed on GitHub; the packages are private until the project lead makes them public (`tgos`, `tgos-nvidia`, `tgos-dev`, `tgos-nvidia-dev`); then the manual run with version 0.1.6 moves `stable`;
+  then `lab/github-update-test.sh /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.5-x86_64-LAB-unattended.iso`.
+- **The first real signing run failed in its own check**, on the developer build (run 48478738243): `skopeo copy ... oci:` cannot store signatures ("Pushing signatures for OCI images is not supported"), which the unit tests' stand-in for skopeo could
+  not know. Fixed in `.github/scripts/registry.sh` (`--remove-signatures`; the rule is still checked on the image that is read). **`lab/github-scripts-test.sh`** now runs the signing and stable scripts with the real skopeo of the tools image against a
+  throw-away registry ([30 facts](evidence/M4/0.1.6/github-scripts.txt)).
+- **A USB stick with the 0.1.6 pre-release installer was written for the project lead** (2026-12-09 23:36, their request): ISO `tgos-45.20261125-tgos.0.1.6-x86_64-installer.iso` of this release run (SHA-256 `50fd4453b49b577116db5f3612c9ce3222694be1d8744c7699a020445cccd1af`,
+  6,191,775,744 bytes, image `sha256:6f0df29a...`), written with `tools/write-usb.ps1` (on the developer branch) and read back: identical. A copy is in `C:\tgos-lab\prerelease\`. No physical PC has run it yet.
+- **Developer branch (the project lead's request of 2026-12-09):** git branch `dev` on GitHub (local branch `next`, worktree in the session scratchpad `lead/tgos-next`). Every push builds both images and publishes them, signed, untested, as
+  `tgos-dev:latest` and `tgos-nvidia-dev:latest` (workflow job `dev`). The key is the same as for tested versions; repositories of their own and `matchRepository` keep a developer build away from PCs on the tested versions
+  (tried with the real skopeo: a developer build copied to `tgos:...` with its signature is refused). `ujust tgos-updates dev` follows them (from 0.1.7 on; on 0.1.6: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest`).
+  The branch is 0.1.7 in the making: all findings of the fourth review (record on that branch), the helper tested with the real bootc/ostree/rpm-ostree in every release build (`lab/image-helper-test.sh`, 85 facts). Run 48484399802 builds 6a2dccd.
+  Rule from now on: every change lands on `dev` first; `main` gets what passed a release run, and a tag.
+- **Fourth review of 0.1.6:** no finding lets an unsigned or untested image in; one rare state was rated important by a sceptic (the helper's advice `rpm-ostree rollback` with a pinned third version). 0.1.6 is published with these as known issues;
+  all are fixed on `dev`. A fifth review (workflow `wf_b486cb84-5cb`) breaks the helper on purpose to see whether the new helper test notices, and reads `lab/github-update-test.sh` before its first real run.
+- **Windows Update restarted the PC at 01:29 on 9 December** and stopped a run (memory note `windows-update-night-restarts`): automatic restarts happen only between 1 and 7 AM; check for a pending restart before long runs.
 - **Next, in order:**
-  1. when the run passes: commit `release/tested-images.json` and the evidence; check that `evidence/M5/0.1.6/release-test-passed.txt` names the ids in `evidence/M4/0.1.6/release.txt`;
-  2. `git tag v0.1.6`, push it; GitHub builds, compares and signs `:0.1.6`; the project lead makes BOTH packages public (`tgos` and `tgos-nvidia`); run the workflow by hand with version 0.1.6;
-  3. `lab/github-update-test.sh /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.5-x86_64-LAB-unattended.iso`: a real update 0.1.5 -> 0.1.6 from GitHub, a wrong key refused, hold (also HOLD-NOOP after a restart), the daily updater (RESULT line at the end);
-  4. the new ISO into `release/` (0.1.5 out), a short installation by hand; E-054; README, final report, brief coverage, requirements matrix (UPD-1), vendor submission and physical validation moved to 0.1.6.
+  1. GitHub's sign job for v0.1.6 passes; tell the project lead the four package links; after they are public, run the workflow by hand with version 0.1.6;
+  2. `lab/github-update-test.sh` (see above), with the findings of the fifth review worked in first;
+  3. the 0.1.6 ISO and its checksum into `release/` (0.1.5 out), a short installation by hand from it (also: the password dialog of `ujust tgos-updates hold`, the Bazzite Portal's rollback action, the updater app without a rollback card);
+  4. E-054; README (changed, not committed: it cites the GitHub update test's log), final report, brief coverage, requirements matrix (UPD-1), vendor submission and physical validation moved to 0.1.6;
+  5. 0.1.7 from `dev`: a full release run, then merge into `main`, tag, publish; the first real update that reaches an installed PC by itself. Candidate after that: the newer Bazzite base (45.20261207, kernel 7.3.6).
 - **After that:** the first start on a real PC ([physical-validation.md](docs/physical-validation.md)). `tools/check-windows-pc.py` finds nothing against it on the development PC.
 - **Lab memory limit (2026-12-07, the user's request: the PC is also used for gaming).** WSL is capped at 8 GB in `%USERPROFILE%\.wslconfig` (was 20 GB; the earlier file is kept next to it). `lab/vm-start.sh` keeps all running VMs within about 6.2 GB.
 
