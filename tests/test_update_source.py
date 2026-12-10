@@ -544,3 +544,14 @@ def test_the_test_of_the_real_way_judges_what_it_sees():
     assert 'already follows $HOLD' in t                                                                              # HOLD-NOOP in a real VM
     install = (REPO / "lab/image-install-test.sh").read_text()
     assert '|| echo "update rules: none in this version"' in install
+
+
+def test_the_check_after_signing_runs_with_the_real_tools_in_the_lab():
+    """The first real run on GitHub (2026-12-09, the developer build) signed the images and then failed in its own check: skopeo cannot write a signature into an OCI
+    folder ("Pushing signatures for OCI images is not supported"), and the stand-in for skopeo in these unit tests could not know that. lab/github-scripts-test.sh runs
+    the scripts with the real skopeo of the tools image against a throw-away registry."""
+    reg = (GITHUB / "scripts/registry.sh").read_text()
+    assert re.search(r'skopeo --policy /keys/policy\.json copy [^\n]*--remove-signatures [^\n]*"oci:/oci/check:', reg)
+    test = (REPO / "lab/github-scripts-test.sh").read_text()
+    assert "tools sign-in-container.sh" in test and "tools stable-in-container.sh" in test and '--entrypoint bash "$TOOLS" /run.sh' in test
+    assert "is refused there" in test and "failed == 0 && okn >= min" in test

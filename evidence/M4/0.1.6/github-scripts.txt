@@ -1,0 +1,79 @@
+# The signing and publishing scripts of /srv/tgos-lab/repo/.github/scripts with the real skopeo of the tools image, against a throw-away registry, 2026-12-09T23:59:22-06:00
+# lab/github-scripts-test.sh; VIRTUAL lab, no GitHub; tools image ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+2026/12/09 23:59:26 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+2026/12/09 23:59:26 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+
+=================== sign: the first version (no version before it)
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 signed (sha256:0910c70c5df68c2450ea97655c85ee77ac92be75d8433d21e93cd8cc6d6720f9)
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is accepted by a PC with 0.1.7
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is refused with another key
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 signed (sha256:f9126205a41a767a212b90d7a24dbed5d67a9b7ed6b6e155a0e593f691b2ca39)
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is accepted by a PC with 0.1.7
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is refused with another key
++++ ok: the signing step (status 0)
++++ ok: tgos:0.1.7 is the tested digest
++++ ok: tgos-nvidia:0.1.7 is the tested digest
++++ ok: its own check accepts the signature
++++ ok: and refuses another key, for both images
++++ ok: one signature is stored next to the image
++++ ok: a PC with the keys of this version loads tgos:0.1.7
++++ ok: a PC that knows only the spare key refuses it: Error: Source image rejected: cryptographic signature verification failed: invalid signatu
++++ ok: (the unsigned upload has the same digest, so the same signature counts for it)
++++ ok: signing moved no stable
+
+=================== sign: with a version before it whose keys are the same
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 signed (sha256:0910c70c5df68c2450ea97655c85ee77ac92be75d8433d21e93cd8cc6d6720f9)
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is accepted by a PC with 0.1.7
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is accepted by a PC with 0.1.6
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is refused with another key
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 signed (sha256:f9126205a41a767a212b90d7a24dbed5d67a9b7ed6b6e155a0e593f691b2ca39)
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is accepted by a PC with 0.1.7
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is accepted by a PC with 0.1.6
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is refused with another key
++++ ok: the signing step (status 0)
++++ ok: it checks like a PC with the version before
+
+=================== sign: refusals
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 signed (sha256:0910c70c5df68c2450ea97655c85ee77ac92be75d8433d21e93cd8cc6d6720f9)
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is accepted by a PC with 0.1.7
+    | Error: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature; cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature; cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is refused by every PC that runs 0.1.6, because it does not know the key. Sign it with a key that 0.1.6 ships
++++ ok: a key that the version before does not know (status 1)
++++ ok: and it says why
+2026/12/09 23:59:32 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+2026/12/09 23:59:32 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+    | 127.0.0.1:5077/somebody/tgos:0.1.9 signed (sha256:180fa096aa788d6fcb11670b7d53d01d989898cc9368d3ab89b7e1ec41e8156b)
+    | Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+    | 127.0.0.1:5077/somebody/tgos:0.1.9 is refused by the keys that this version ships: is the secret another key?
++++ ok: a secret that is none of the keys in the image (status 1)
++++ ok: and it says why
++++ ok: no PC accepts what the wrong key signed: Error: Source image rejected: cryptographic signature verification failed: invalid signatu
+    | 127.0.0.1:5077/somebody/tgos: the uploaded image is not the tested one
++++ ok: an upload that is not the tested digest (status 1)
++++ ok: and it says why
++++ ok: nothing was published as 0.1.8
+
+=================== stable: give 0.1.7 to all PCs
+    | 127.0.0.1:5077/somebody/tgos: nothing -> 0.1.7 is possible
+    | 127.0.0.1:5077/somebody/tgos-nvidia: nothing -> 0.1.7 is possible
+    | 127.0.0.1:5077/somebody/tgos:stable is now 0.1.7
+    | 127.0.0.1:5077/somebody/tgos-nvidia:stable is now 0.1.7
++++ ok: the step that moves stable (status 0)
++++ ok: tgos:stable is 0.1.7
++++ ok: tgos-nvidia:stable is 0.1.7
++++ ok: a PC loads tgos:stable
+    | 127.0.0.1:5077/somebody/tgos: 0.1.7 -> 0.1.7 is possible
+    | 127.0.0.1:5077/somebody/tgos-nvidia: 0.1.7 -> 0.1.7 is possible
+    | 127.0.0.1:5077/somebody/tgos:stable is now 0.1.7
+    | 127.0.0.1:5077/somebody/tgos-nvidia:stable is now 0.1.7
++++ ok: the same again, now that stable exists (status 0)
++++ ok: it checks with the keys of the version that is on stable now
+    | Error: parsing image name "docker://127.0.0.1:5077/somebody/tgos:0.1.8": reading manifest 0.1.8 in 127.0.0.1:5077/somebody/tgos: manifest unknown
+    | PCs cannot read 127.0.0.1:5077/somebody/tgos: the package is still private, or the version was never published.
+    | On GitHub open the package, 'Package settings', 'Change visibility', 'Public'. Then run this again.
++++ ok: a version that was never published (status 1)
++++ ok: and stable stays where it was
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is not the tested image (sha256:0910c70c5df68c2450ea97655c85ee77ac92be75d8433d21e93cd8cc6d6720f9)
++++ ok: a published version that is not the tested digest (status 1)
++++ ok: and it says why
+RESULT: PASS (30 facts)
