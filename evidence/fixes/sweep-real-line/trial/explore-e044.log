@@ -1,0 +1,131 @@
+X: cmdline: console=ttyS0,115200 quiet loglevel=1 panic=-1 rdinit=/init tgos.mode=protected lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 lsm.debug
+X: lsm: lockdown,capability,yama,selinux,bpf,landlock,ima,evm
+X: securityfs:
+total 0
+drwxr-xr-x    3 0        0                0 Dec 10 16:03 [1;34m.[m
+drwxr-xr-x   19 0        0                0 Dec 10 16:03 [1;34m..[m
+lr--r--r--    1 0        0                0 Dec 10 16:03 [1;36mevm[m -> [0;0mintegrity/evm/evm[m
+lr--r--r--    1 0        0                0 Dec 10 16:03 [1;36mima[m -> [1;34mintegrity/ima[m
+drwxr-xr-x    4 0        0                0 Dec 10 16:03 [1;34mintegrity[m
+-rw-r--r--    1 0        0                0 Dec 10 16:03 [0;0mlockdown[m
+-r--r--r--    1 0        0                0 Dec 10 16:03 [0;0mlsm[m
+X: ipe:
+ls: /sys/kernel/security/ipe: No such file or directory
+X: integrity:
+/sys/kernel/security/integrity:
+total 0
+drwxr-xr-x    4 0        0                0 Dec 10 16:03 .
+drwxr-xr-x    3 0        0                0 Dec 10 16:03 ..
+drwxr-xr-x    2 0        0                0 Dec 10 16:03 evm
+drwxr-xr-x    2 0        0                0 Dec 10 16:03 ima
+
+/sys/kernel/security/integrity/evm:
+total 0
+drwxr-xr-x    2 0        0                0 Dec 10 16:03 .
+drwxr-xr-x    4 0        0                0 Dec 10 16:03 ..
+-rw-rw----    1 0        0                0 Dec 10 16:03 evm
+
+/sys/kernel/security/integrity/ima:
+total 0
+drwxr-xr-x    2 0        0                0 Dec 10 16:03 .
+drwxr-xr-x    4 0        0                0 Dec 10 16:03 ..
+lr--r--r--    1 0        0                0 Dec 10 16:03 ascii_runtime_measurements -> ascii_runtime_measurements_sha1
+-rw-rw----    1 0        0                0 Dec 10 16:03 ascii_runtime_measurements_sha1
+-rw-rw----    1 0        0                0 Dec 10 16:03 ascii_runtime_measurements_sha1_staged
+lr--r--r--    1 0        0                0 Dec 10 16:03 ascii_runtime_measurements_staged -> ascii_runtime_measurements_sha1_staged
+lr--r--r--    1 0        0                0 Dec 10 16:03 binary_runtime_measurements -> binary_runtime_measurements_sha1
+-rw-rw----    1 0        0                0 Dec 10 16:03 binary_runtime_measurements_sha1
+-rw-rw----    1 0        0                0 Dec 10 16:03 binary_runtime_measurements_sha1_staged
+lr--r--r--    1 0        0                0 Dec 10 16:03 binary_runtime_measurements_staged -> binary_runtime_measurements_sha1_staged
+-rw-------    1 0        0                0 Dec 10 16:03 policy
+-r--r-----    1 0        0                0 Dec 10 16:03 runtime_measurements_count
+-r--r-----    1 0        0                0 Dec 10 16:03 violations
+X: evm = 0
+X: ima count = 1
+X: ima list:
+10 0adefe762c149c7cec19da62f0da1297fcfbffff ima-ng sha256:0000000000000000000000000000000000000000000000000000000000000000 boot_aggregate
+X: ima policy:
+X: yama/ptrace_scope = 1
+X: kptr_restrict = 0
+X: dmesg_restrict = 1
+X: unprivileged_bpf_disabled = 2
+X: perf_event_paranoid = 2
+X: kexec_load_disabled = 1
+X: randomize_va_space = 2
+X: dmesg:
+[    0.000000] Command line: console=ttyS0,115200 quiet loglevel=1 panic=-1 rdinit=/init tgos.mode=protected lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 lsm.debug
+[    0.000000] Kernel is locked down from command line; see man kernel_lockdown.7
+[    0.024901] Kernel command line: console=ttyS0,115200 quiet loglevel=1 panic=-1 rdinit=/init tgos.mode=protected lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 lsm.debug
+[    0.068191] Spectre V2 : Enabling IBPB for BPF
+[    0.080104] LSM: available LSMs: lockdown(E),capability,selinux,tomoyo,apparmor,yama,bpf,landlock,ipe,ima,evm
+[    0.080110] LSM: built-in LSM config: yama,integrity,selinux,bpf,landlock,ipe
+[    0.080111] LSM: legacy LSM parameter: (null)
+[    0.080112] LSM: boot LSM parameter: lockdown,capability,yama,selinux,bpf,landlock,ima,evm
+[    0.080112] LSM: enabled LSM early:lockdown
+[    0.080112] LSM: enabling LSM first:capability
+[    0.080113] LSM: enabling LSM cmdline:yama
+[    0.080114] LSM: select exclusive LSM cmdline:selinux
+[    0.080114] LSM: enabling LSM cmdline:selinux
+[    0.080115] LSM: enabling LSM cmdline:bpf
+[    0.080115] LSM: enabling LSM cmdline:landlock
+[    0.080116] LSM: enabling LSM last:ima
+[    0.080117] LSM: enabling LSM last:evm
+[    0.080117] LSM: skip disabled LSM cmdline:tomoyo
+[    0.080117] LSM: skip disabled LSM cmdline:apparmor
+[    0.080118] LSM: skip disabled LSM cmdline:ipe
+[    0.080118] LSM: blob(cred) size 35
+[    0.080119] LSM: blob(file) size 48
+[    0.080119] LSM: blob(backing_file) size 16
+[    0.080119] LSM: blob(ib) size 4
+[    0.080120] LSM: blob(inode) size 120
+[    0.080120] LSM: blob(ipc) size 8
+[    0.080120] LSM: blob(key) size 4
+[    0.080120] LSM: blob(msg_msg)_size 4
+[    0.080121] LSM: blob(sock) size 32
+[    0.080121] LSM: blob(superblock) size 80
+[    0.080121] LSM: blob(perf_event) size 4
+[    0.080122] LSM: blob(task) size 112
+[    0.080122] LSM: blob(tun_dev) size 4
+[    0.080122] LSM: blob(xattr) count 9
+[    0.080122] LSM: blob(bdev) size 0
+[    0.080123] LSM: blob(bpf_map) size 12
+[    0.080123] LSM: blob(bpf_prog) size 12
+[    0.080123] LSM: blob(bpf_token) size 12
+[    0.080133] LSM: initializing capability
+[    0.080148] LSM: initializing yama
+[    0.080148] Yama: becoming mindful.
+[    0.080150] LSM: initializing selinux
+[    0.080151] SELinux:  Initializing.
+[    0.080252] LSM: initializing bpf
+[    0.080309] LSM support for eBPF active
+[    0.080310] LSM: initializing landlock
+[    0.080323] landlock: Up and running.
+[    0.080323] LSM: initializing ima
+[    0.080330] LSM: initializing evm
+[    0.086053] LSM: running lockdown core initcall
+[    0.257803] Trying to unpack rootfs image as initramfs...
+[    0.263275] LSM: running selinux device initcall
+[    0.263548] integrity: Platform Keyring initialized
+[    0.263550] integrity: Machine keyring initialized
+[    0.284167] device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+[    0.295691] LSM: running ima late initcall
+[    0.295693] ima: No TPM chip found, activating TPM-bypass!
+[    0.295986] ima: Allocated hash algorithm: sha256
+[    0.296270] ima: No architecture policies found
+[    0.296280] LSM: running evm late initcall
+[    0.296280] evm: Initialising EVM extended attributes:
+[    0.296280] evm: security.selinux
+[    0.296281] evm: security.SMACK64 (disabled)
+[    0.296281] evm: security.SMACK64EXEC (disabled)
+[    0.296281] evm: security.SMACK64TRANSMUTE (disabled)
+[    0.296282] evm: security.SMACK64MMAP (disabled)
+[    0.296282] evm: security.apparmor
+[    0.296282] evm: security.ima
+[    0.296282] evm: security.capability
+[    0.296282] evm: HMAC attrs: 0x1
+[    0.314060] Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7
+[    0.314124] LSM: all enabled LSMs fully activated
+[    0.634378] Freeing unused kernel image (initmem) memory: 5424K
+[    0.634733] Freeing unused kernel image (text/rodata gap) memory: 1444K
+[    0.634981] Freeing unused kernel image (rodata/data gap) memory: 1028K
+[    0.713617] reboot: Restarting system

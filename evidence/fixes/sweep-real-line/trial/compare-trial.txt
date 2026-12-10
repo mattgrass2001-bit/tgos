@@ -1,0 +1,89 @@
+# compare.py: the real-line sweep against E-044 (fixture: tests/fixtures/kernel/param-effects-7.3.5-ogc3.1.fc45.x86_64.tsv)
+
+######## real-line-trial-limit8-intel.json (real line) against evidence/fixes/round4c/lead/param_sweep-intel.json (E-044), --iommu intel
+real line:   lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+E-044 line:  tgos.mode=protected lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1
+words: 8 in the real-line run (0 extra), 4471 in E-044's, 8 in both
+baseline states that differ: lsm: +ipe
+states only the real-line probe reads: ptrace_scope=1, kptr_restrict=1, dmesg_restrict=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, ipe_fs=enforce new_policy policies success_audit, ipe_enforce=1, ipe_success_audit=0, ipe_policies=none, evm=0, ima_count=1
+states only E-044's probe reads: none
+
+== (a) loses a protection on the real line, not on E-044's line: 0 (0 of them only in states E-044's probe did not read)
+
+== (b) loses a protection on E-044's line, not on the real line: 0
+
+== (a2) loses a protection on both lines, but not the same: 0
+
+== (c) FINDINGS: loses a protection on the real line, and neither K-6 nor IO-1 rejects it there: 0 (0 with no decision on record: none)
+
+== (c2) changes a state judge() cannot rank, and neither K-6 nor IO-1 rejects it: 0
+
+== starts on one line and not on the other: 0
+
+== K-6/IO-1 decide differently on the two lines: 0
+
+== words of the real-line run that E-044 did not boot: 0
+
+######## real-line-trial-lsm-yama-intel.json (real line) against evidence/fixes/round4c/lead/param_sweep-intel.json (E-044), --iommu intel
+real line:   lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+E-044 line:  tgos.mode=protected lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1
+words: 1 in the real-line run (0 extra), 4471 in E-044's, 1 in both
+baseline states that differ: lsm: +ipe
+states only the real-line probe reads: ptrace_scope=1, kptr_restrict=1, dmesg_restrict=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, ipe_fs=enforce new_policy policies success_audit, ipe_enforce=1, ipe_success_audit=0, ipe_policies=none, evm=0, ima_count=1
+states only E-044's probe reads: none
+
+== (a) loses a protection on the real line, not on E-044's line: 0 (0 of them only in states E-044's probe did not read)
+
+== (b) loses a protection on E-044's line, not on the real line: 0
+
+== (a2) loses a protection on both lines, but not the same: 1
+  lsm=yama   K-6/IO-1 here: -
+      LOSES: lsm: -selinux,-bpf,-landlock,-ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+
+== (c) FINDINGS: loses a protection on the real line, and neither K-6 nor IO-1 rejects it there: 1 (0 with no decision on record: none)
+  lsm=yama   K-6/IO-1 here: -
+      LOSES: lsm: -selinux,-bpf,-landlock,-ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+
+== (c2) changes a state judge() cannot rank, and neither K-6 nor IO-1 rejects it: 0
+
+== starts on one line and not on the other: 0
+
+== K-6/IO-1 decide differently on the two lines: 0
+
+== words of the real-line run that E-044 did not boot: 0
+
+######## real-line-trial-ptrace0-intel.json (real line) against evidence/fixes/round4c/lead/param_sweep-intel.json (E-044), --iommu intel
+real line:   lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+E-044 line:  tgos.mode=protected lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1
+words: 1 in the real-line run (1 extra), 4471 in E-044's, 0 in both
+baseline states that differ: lsm: +ipe
+states only the real-line probe reads: ptrace_scope=1, kptr_restrict=1, dmesg_restrict=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, ipe_fs=enforce new_policy policies success_audit, ipe_enforce=1, ipe_success_audit=0, ipe_policies=none, evm=0, ima_count=1
+states only E-044's probe reads: none
+
+== (a) loses a protection on the real line, not on E-044's line: 0 (0 of them only in states E-044's probe did not read)
+
+== (b) loses a protection on E-044's line, not on the real line: 0
+
+== (a2) loses a protection on both lines, but not the same: 0
+
+== (c) FINDINGS: loses a protection on the real line, and neither K-6 nor IO-1 rejects it there: 1 (0 with no decision on record: none)
+  sysctl.kernel.yama.ptrace_scope=0 [+]   K-6/IO-1 here: -
+      LOSES: ptrace_scope: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+
+== (c2) changes a state judge() cannot rank, and neither K-6 nor IO-1 rejects it: 0
+
+== starts on one line and not on the other: 0
+
+== K-6/IO-1 decide differently on the two lines: 0
+
+== words of the real-line run that E-044 did not boot: 1
+  sysctl.kernel.yama.ptrace_scope=0 [+]: loses, K-6/IO-1 -
+

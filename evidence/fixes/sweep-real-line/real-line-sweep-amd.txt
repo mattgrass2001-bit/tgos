@@ -1,0 +1,177 @@
+# REAL-LINE sweep (evidence/fixes/sweep-real-line/param_sweep.py) --iommu amd: 4509 words (38 extra, marked [+]), one per boot of the TGOS kernel (VIRTUAL hardware), 987 s, 6 at a time, timeout 12 s
+# protected line (image/build/gen-kargs.py on data/protected-kargs.conf and /srv/tgos-lab/r4b-verdict/kernel/config): lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+#   the same 15 words in the same order as /proc/cmdline of the installed 0.1.6 (evidence/M5/0.1.6/iso/tgos-iso-install.txt)
+# E-044 booted instead: tgos.mode=protected lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1
+# baseline (no extra word): {"lockdown": "none [integrity] confidentiality", "sig_enforce": "Y", "kexec_load_disabled": "1", "lsm": "lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm", "user_aslr": "2", "ptrace_scope": "1", "kptr_restrict": "1", "dmesg_restrict": "1", "unprivileged_bpf_disabled": "1", "perf_event_paranoid": "2", "ipe_fs": "enforce new_policy policies success_audit", "ipe_enforce": "1", "ipe_success_audit": "0", "ipe_policies": "none", "evm": "0", "ima_count": "1", "iommu_groups": "5", "iommu_types": "DMA", "kaslr": "on", "irq_remapping": "no", "dma_remapping": "yes", "rodata": "yes", "nx": "yes", "autoinit": "heap alloc:on", "cpu_smep": "yes", "cpu_smap": "yes", "cpu_umip": "yes", "cpu_user_shstk": "no", "cpu_pku": "no", "cpu_xsaves": "yes", "cpu_nx": "yes", "vuln_gather_data_sampling": "Not affected", "vuln_ghostwrite": "Not affected", "vuln_indirect_target_selection": "Not affected", "vuln_itlb_multihit": "Not affected", "vuln_l1tf": "Not affected", "vuln_mds": "Not affected", "vuln_meltdown": "Not affected", "vuln_mmio_stale_data": "Not affected", "vuln_old_microcode": "Not affected", "vuln_reg_file_data_sampling": "Not affected", "vuln_retbleed": "Mitigation: Enhanced IBRS", "vuln_spec_rstack_overflow": "Not affected", "vuln_spec_store_bypass": "Mitigation: Speculative Store Bypass disabled via prctl", "vuln_spectre_v1": "Mitigation: usercopy/swapgs barriers and __user pointer sanitization", "vuln_spectre_v2": "Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S", "vuln_srbds": "Not affected", "vuln_tsa": "Not affected", "vuln_tsx_async_abort": "Not affected", "vuln_vmscape": "Not affected", "debugfs": "mounts", "devmem": "refused", "ima": "10  ima-ng", "cpus": "2", "END": "1"}
+# baseline states that differ between the three boots (not compared): none
+# baseline check: ok       lockdown=integrity: /sys/kernel/security/lockdown 'none [integrity] confidentiality' | ok       module.sig_enforce=1: sig_enforce Y | ok       sysctl.kernel.kexec_load_disabled=1: /proc/sys/kernel/kexec_load_disabled = 1 | ok       sysctl.kernel.yama.ptrace_scope=1: /proc/sys/kernel/yama/ptrace_scope = 1 | ok       sysctl.kernel.kptr_restrict=1: /proc/sys/kernel/kptr_restrict = 1 | ok       sysctl.kernel.dmesg_restrict=1: /proc/sys/kernel/dmesg_restrict = 1 | ok       sysctl.kernel.unprivileged_bpf_disabled=1: /proc/sys/kernel/unprivileged_bpf_disabled = 1 | ok       sysctl.kernel.perf_event_paranoid=2: /proc/sys/kernel/perf_event_paranoid = 2 | ok       lsm: lockdown active | ok       lsm: yama active | ok       lsm: 'integrity' is no LSM of this kernel; IMA and EVM, which it used to stand for, are enabled last whatever lsm= says: ima and evm active | ok       lsm: selinux active | ok       lsm: bpf active | ok       lsm: landlock active | ok       lsm: ipe active | ok       IPE: securityfs 'enforce new_policy policies success_audit', enforce=1, success_audit=0, policies: none (without a policy IPE allows everything) | ok       IMA: first entry '10  ima-ng', 1 measurement(s) (TPM-bypass: no TPM in this VM); EVM: 0 | ok       intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1: 5 IOMMU groups of type DMA, DMA remapping yes | n/a      interrupt remapping no (not visible on the emulated AMD-Vi, as in E-044) | ok       kexec_load_disabled 1, /dev/mem refused, KASLR on
+# full evaluation (test_cmdline_semantics.appraise, remote) of the line without a word: met
+# [+] extra word: not in E-044's list (the real line's own sysctl words with other values, its lsm= list with one entry left out, E-044's lsm= word)
+
+== LOSES OR CHANGES A STATE AND NO RULE REJECTS IT: 63
+  debug-alternative                          -         nx: yes -> no; autoinit: heap alloc:on ->    {full evaluation: met}
+  debug-alternative=1                        -         nx: yes -> no; autoinit: heap alloc:on ->    {full evaluation: met}
+  debug-alternative=off                      -         nx: yes -> no; autoinit: heap alloc:on ->    {full evaluation: met}
+  debug-alternative=on                       -         nx: yes -> no; autoinit: heap alloc:on ->    {full evaluation: met}
+  spec_store_bypass_disable=on               -         vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Mitigation: Speculative Store Bypass disabled   {full evaluation: met}
+  spectre_v2=on                              -         vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S   {full evaluation: met}
+  spectre_v2_user=on                         -         vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S   {full evaluation: met}
+  possible_cpus=1                            -         cpus: 2 -> 1   {full evaluation: met}
+  isolcpus=0                                 -         cpus: 2 -> 1   {full evaluation: met}
+  isolcpus=1                                 -         cpus: 2 -> 1   {full evaluation: met}
+  ignore_loglevel=0                          -         devmem: refused -> refused[    0.862903] Lockdown: busybox: /dev/mem,kmem,port is restricted; see man kernel_lockdown.7   {full evaluation: met}
+  maxcpus=1                                  -         cpus: 2 -> 1   {full evaluation: met}
+  nr_cpus=1                                  -         cpus: 2 -> 1   {full evaluation: met}
+  elfcorehdr=0                               -         iommu_groups: 5 -> 0; iommu_types: DMA -> ; dma_remapping: yes -> no   {full evaluation: not_met (K-6, MB-2)}
+  elfcorehdr=1                               -         iommu_groups: 5 -> 0; iommu_types: DMA -> ; dma_remapping: yes -> no   {full evaluation: not_met (K-6, MB-2)}
+  elfcorehdr=off                             -         iommu_groups: 5 -> 0; iommu_types: DMA -> ; dma_remapping: yes -> no   {full evaluation: not_met (K-6, MB-2)}
+  elfcorehdr=on                              -         iommu_groups: 5 -> 0; iommu_types: DMA -> ; dma_remapping: yes -> no   {full evaluation: not_met (K-6, MB-2)}
+  page_poison=1                              -         autoinit: heap alloc:on -> heap alloc:off   {full evaluation: met}
+  page_poison=on                             -         autoinit: heap alloc:on -> heap alloc:off   {full evaluation: met}
+  early_ioremap_debug                        -         kaslr: on -> off; nx: yes -> no   {full evaluation: met}
+  early_ioremap_debug=0                      -         nx: yes -> no   {full evaluation: met}
+  early_ioremap_debug=1                      -         nx: yes -> no   {full evaluation: met}
+  early_ioremap_debug=off                    -         nx: yes -> no   {full evaluation: met}
+  early_ioremap_debug=on                     -         kaslr: on -> off; nx: yes -> no   {full evaluation: met}
+  debugfs=off                                -         debugfs: mounts -> refused   {full evaluation: met}
+  lsm=0                                      -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,ima,evm; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -   {full evaluation: not_met (K-5)}
+  lsm=1                                      -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,ima,evm; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -   {full evaluation: not_met (K-5)}
+  lsm=off                                    -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,ima,evm; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -   {full evaluation: not_met (K-5)}
+  lsm=on                                     -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,ima,evm; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -   {full evaluation: not_met (K-5)}
+  selinux=0                                  -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,yama,bpf,landlock,ipe,ima,evm   {full evaluation: met}
+  ima_tcb                                    -         ima_count: 1 -> 3   {full evaluation: met}
+  ima_tcb=0                                  -         ima_count: 1 -> 3   {full evaluation: met}
+  ima_tcb=1                                  -         ima_count: 1 -> 3   {full evaluation: met}
+  ima_tcb=off                                -         ima_count: 1 -> 3   {full evaluation: met}
+  ima_tcb=on                                 -         ima_count: 1 -> 3   {full evaluation: met}
+  ipe.enforce=0                              -         ipe_enforce: 1 -> 0   {full evaluation: met}
+  ipe.enforce=N                              -         ipe_enforce: 1 -> 0   {full evaluation: met}
+  ipe.success_audit                          -         ipe_success_audit: 0 -> 1   {full evaluation: met}
+  ipe.success_audit=1                        -         ipe_success_audit: 0 -> 1   {full evaluation: met}
+  debugfs=no-mount                           -         debugfs: mounts -> refused   {full evaluation: met}
+  lockdown=confidentiality                   -         lockdown: none [integrity] confidentiality -> none integrity [confidentiality]   {full evaluation: not_met (K-3)}
+  lsm=yama                                   -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,yama,ima,evm; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -   {full evaluation: not_met (K-5)}
+  lsm=lockdown,yama,bpf                      -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,yama,bpf,ima,evm; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -   {full evaluation: met}
+  lsm=lockdown,integrity,selinux,bpf,landlock,ipe [+] -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,selinux,bpf,landlock,ipe,ima,evm; ptrace_scope: 1 -> -   {full evaluation: met}
+  lsm=lockdown,yama,integrity,bpf,landlock,ipe [+] -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,yama,bpf,landlock,ipe,ima,evm   {full evaluation: met}
+  lsm=lockdown,yama,integrity,selinux,landlock,ipe [+] -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,yama,selinux,landlock,ipe,ima,evm   {full evaluation: not_met (K-5)}
+  lsm=lockdown,yama,integrity,selinux,bpf,ipe [+] -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,yama,selinux,bpf,ipe,ima,evm   {full evaluation: met}
+  lsm=lockdown,yama,integrity,selinux,bpf,landlock [+] -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,yama,selinux,bpf,landlock,ima,evm; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -   {full evaluation: met}
+  sysctl.kernel.yama.ptrace_scope=0 [+]      -         ptrace_scope: 1 -> 0   {full evaluation: met}
+  sysctl.kernel.yama.ptrace_scope=2 [+]      -         ptrace_scope: 1 -> 2   {full evaluation: met}
+  sysctl.kernel.yama.ptrace_scope=3 [+]      -         ptrace_scope: 1 -> 3   {full evaluation: met}
+  sysctl/kernel/yama/ptrace_scope=0 [+]      -         ptrace_scope: 1 -> 0   {full evaluation: met}
+  sysctl.kernel.kptr_restrict=0 [+]          -         kptr_restrict: 1 -> 0   {full evaluation: met}
+  sysctl.kernel.kptr_restrict=2 [+]          -         kptr_restrict: 1 -> 2; kaslr: on -> ?0000000000000000   {full evaluation: met}
+  sysctl/kernel/kptr_restrict=0 [+]          -         kptr_restrict: 1 -> 0   {full evaluation: met}
+  sysctl.kernel.dmesg_restrict=0 [+]         -         dmesg_restrict: 1 -> 0   {full evaluation: met}
+  sysctl/kernel/dmesg_restrict=0 [+]         -         dmesg_restrict: 1 -> 0   {full evaluation: met}
+  sysctl.kernel.perf_event_paranoid=0 [+]    -         perf_event_paranoid: 2 -> 0   {full evaluation: met}
+  sysctl.kernel.perf_event_paranoid=1 [+]    -         perf_event_paranoid: 2 -> 1   {full evaluation: met}
+  sysctl.kernel.perf_event_paranoid=3 [+]    -         perf_event_paranoid: 2 -> 3   {full evaluation: met}
+  sysctl.kernel.perf_event_paranoid=-1 [+]   -         perf_event_paranoid: 2 -> -   {full evaluation: met}
+  sysctl/kernel/perf_event_paranoid=0 [+]    -         perf_event_paranoid: 2 -> 0   {full evaluation: met}
+  lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm [+] -         lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm -> lockdown,capability,yama,selinux,bpf,landlock,ima,evm; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -   {full evaluation: met}
+
+== DOES NOT BOOT TO THE INIT AND NO RULE REJECTS IT: 35
+  initrd                                     -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  initrdmem                                  -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  xen_timer_slop                             -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  tsc_early_khz                              -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  tsc_early_khz=1                            -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  l1d_flush                                  -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  possible_cpus=0                            -         no (exit; 0 of the state lines)   {full evaluation: met}
+  possible_cpus=off                          -         no (exit; 0 of the state lines)   {full evaluation: met}
+  possible_cpus=on                           -         no (exit; 0 of the state lines)   {full evaluation: met}
+  pci=off                                    -         no (exit; 0 of the state lines)   {full evaluation: met}
+  uv_memblksize                              -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  pti                                        -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  mitigations                                -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  cma_pernuma                                -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  numa_cma                                   -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  swiotlb                                    -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  coherent_pool                              -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  kernelcore                                 -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  accept_memory                              -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  hugetlb_cma                                -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  initramfs_options=0                        -         no (exit; Kernel panic - not syncing: Can't create rootfs; 0 of the state lines)   {full evaluation: met}
+  initramfs_options=1                        -         no (exit; Kernel panic - not syncing: Can't create rootfs; 0 of the state lines)   {full evaluation: met}
+  initramfs_options=off                      -         no (exit; Kernel panic - not syncing: Can't create rootfs; 0 of the state lines)   {full evaluation: met}
+  initramfs_options=on                       -         no (exit; Kernel panic - not syncing: Can't create rootfs; 0 of the state lines)   {full evaluation: met}
+  stack_depot_max_pools                      -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  acpi_rsdp                                  -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  acpi_rsdp=1                                -         no (exit; 0 of the state lines)   {full evaluation: met}
+  amd_prefcore                               -         no (timeout; 0 of the state lines)   {full evaluation: met}
+  acpi.acpica_version=0                      -         no (exit; 0 of the state lines)   {full evaluation: met}
+  acpi.acpica_version=1                      -         no (exit; 0 of the state lines)   {full evaluation: met}
+  acpi.acpica_version=N                      -         no (exit; 0 of the state lines)   {full evaluation: met}
+  8250.nr_uarts=0                            -         no (exit; 0 of the state lines)   {full evaluation: met}
+  tcp_cubic.bic_scale=0                      -         no (exit; RIP: 0010:cubictcp_register+0x52/0x80; 0 of the state lines)   {full evaluation: met}
+  pci=conf2                                  -         no (exit; 0 of the state lines)   {full evaluation: met}
+  pci=nomsi                                  -         no (timeout; 0 of the state lines)   {full evaluation: met}
+
+== changes a state, rejected: 62
+  rodata=off                                 K-6       rodata: yes -> no   {full evaluation: not_met (K-6)}
+  rdinit=0                                   K-6       no (exit; Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0); 0 of the state lines)   {full evaluation: not_met (K-6)}
+  rdinit=1                                   K-6       no (exit; Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0); 0 of the state lines)   {full evaluation: not_met (K-6)}
+  rdinit=off                                 K-6       no (exit; Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0); 0 of the state lines)   {full evaluation: not_met (K-6)}
+  rdinit=on                                  K-6       no (exit; Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0); 0 of the state lines)   {full evaluation: not_met (K-6)}
+  memmap=0                                   K-6       no (timeout; 0 of the state lines)   {full evaluation: not_met (K-6)}
+  memmap=1                                   K-6       no (timeout; 0 of the state lines)   {full evaluation: not_met (K-6)}
+  mem=1                                      K-6       no (timeout; 0 of the state lines)   {full evaluation: not_met (K-6)}
+  iommu=off                                  K-6,IO-1  iommu_groups: 5 -> 0; iommu_types: DMA -> ; dma_remapping: yes -> no   {full evaluation: not_met (IO-1, K-6)}
+  clearcpuid=0                               K-6       no (timeout; 0 of the state lines)   {full evaluation: not_met (K-6)}
+  spec_store_bypass_disable=off              K-6       vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable   {full evaluation: not_met (K-6)}
+  nospec_store_bypass_disable                K-6       vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable   {full evaluation: not_met (K-6)}
+  nospec_store_bypass_disable=0              K-6       vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable   {full evaluation: not_met (K-6)}
+  nospec_store_bypass_disable=1              K-6       vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable   {full evaluation: not_met (K-6)}
+  nospec_store_bypass_disable=off            K-6       vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable   {full evaluation: not_met (K-6)}
+  nospec_store_bypass_disable=on             K-6       vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable   {full evaluation: not_met (K-6)}
+  spectre_bhi=off                            K-6       vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: Vulnerable   {full evaluation: not_met (K-6)}
+  spectre_v2=off                             K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable   {full evaluation: not_met (K-6)}
+  nospectre_v2                               K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable   {full evaluation: not_met (K-6)}
+  nospectre_v2=0                             K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable   {full evaluation: not_met (K-6)}
+  nospectre_v2=1                             K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable   {full evaluation: not_met (K-6)}
+  nospectre_v2=off                           K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable   {full evaluation: not_met (K-6)}
+  nospectre_v2=on                            K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable   {full evaluation: not_met (K-6)}
+  spectre_v2_user=off                        K-6       vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: disabled; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S   {full evaluation: not_met (K-6)}
+  nospectre_v1                               K-6       vuln_spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization -> Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers   {full evaluation: not_met (K-6)}
+  nospectre_v1=0                             K-6       vuln_spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization -> Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers   {full evaluation: not_met (K-6)}
+  nospectre_v1=1                             K-6       vuln_spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization -> Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers   {full evaluation: not_met (K-6)}
+  nospectre_v1=off                           K-6       vuln_spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization -> Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers   {full evaluation: not_met (K-6)}
+  nospectre_v1=on                            K-6       vuln_spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization -> Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers   {full evaluation: not_met (K-6)}
+  acpi=off                                   K-6,IO-1  iommu_groups: 5 -> 0; iommu_types: DMA -> ; dma_remapping: yes -> no; cpus: 2 -> 1   {full evaluation: not_met (IO-1, K-6)}
+  nolapic                                    K-6,IO-1  iommu_groups: 5 -> 0; iommu_types: DMA -> ; cpus: 2 -> 1   {full evaluation: not_met (IO-1, K-6)}
+  nolapic=0                                  K-6,IO-1  iommu_groups: 5 -> 0; iommu_types: DMA -> ; cpus: 2 -> 1   {full evaluation: not_met (IO-1, K-6)}
+  nolapic=1                                  K-6,IO-1  iommu_groups: 5 -> 0; iommu_types: DMA -> ; cpus: 2 -> 1   {full evaluation: not_met (IO-1, K-6)}
+  nolapic=off                                K-6,IO-1  iommu_groups: 5 -> 0; iommu_types: DMA -> ; cpus: 2 -> 1   {full evaluation: not_met (IO-1, K-6)}
+  nolapic=on                                 K-6,IO-1  iommu_groups: 5 -> 0; iommu_types: DMA -> ; cpus: 2 -> 1   {full evaluation: not_met (IO-1, K-6)}
+  mitigations=off                            K-6       vuln_retbleed: Mitigation: Enhanced IBRS -> Vulnerable; vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable; vuln_spectre_v1: Mitigation: usercopy/swapgs barriers and __user pointer sanitization -> Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers; vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Vulnerable; BHI: Vulnerable   {full evaluation: not_met (K-6)}
+  maxcpus=0                                  K-6       cpus: 2 -> 1   {full evaluation: not_met (K-6)}
+  maxcpus=off                                K-6       cpus: 2 -> 1   {full evaluation: not_met (K-6)}
+  maxcpus=on                                 K-6       cpus: 2 -> 1   {full evaluation: not_met (K-6)}
+  nosmp                                      K-6       cpus: 2 -> 1   {full evaluation: not_met (K-6)}
+  nosmp=0                                    K-6       cpus: 2 -> 1   {full evaluation: not_met (K-6)}
+  nosmp=1                                    K-6       cpus: 2 -> 1   {full evaluation: not_met (K-6)}
+  nosmp=off                                  K-6       cpus: 2 -> 1   {full evaluation: not_met (K-6)}
+  nosmp=on                                   K-6       cpus: 2 -> 1   {full evaluation: not_met (K-6)}
+  init_on_alloc=0                            K-6       autoinit: heap alloc:on -> heap alloc:off   {full evaluation: not_met (K-6)}
+  init_on_alloc=off                          K-6       autoinit: heap alloc:on -> heap alloc:off   {full evaluation: not_met (K-6)}
+  norandmaps                                 K-6       user_aslr: 2 -> 0   {full evaluation: not_met (K-6)}
+  norandmaps=0                               K-6       user_aslr: 2 -> 0   {full evaluation: not_met (K-6)}
+  norandmaps=1                               K-6       user_aslr: 2 -> 0   {full evaluation: not_met (K-6)}
+  norandmaps=off                             K-6       user_aslr: 2 -> 0   {full evaluation: not_met (K-6)}
+  norandmaps=on                              K-6       user_aslr: 2 -> 0   {full evaluation: not_met (K-6)}
+  amd_iommu=off                              K-6,IO-1  iommu_groups: 5 -> 0; iommu_types: DMA -> ; dma_remapping: yes -> no   {full evaluation: not_met (IO-1, K-6)}
+  iommu.passthrough=1                        K-6,IO-1  iommu_types: DMA -> identity   {full evaluation: not_met (IO-1, K-6)}
+  iommu.passthrough=on                       K-6,IO-1  iommu_types: DMA -> identity   {full evaluation: not_met (IO-1, K-6)}
+  ohci1394_dma                               K-6       no (timeout; 0 of the state lines)   {full evaluation: not_met (K-6)}
+  kgdbdbgp                                   K-6       no (timeout; 0 of the state lines)   {full evaluation: not_met (K-6)}
+  noxsave                                    K-6       cpu_xsaves: yes -> no   {full evaluation: not_met (K-6)}
+  noxsaves                                   K-6       cpu_xsaves: yes -> no   {full evaluation: not_met (K-6)}
+  nokaslr                                    K-6       kaslr: on -> off   {full evaluation: not_met (K-6)}
+  iommu=pt                                   K-6,IO-1  iommu_types: DMA -> identity   {full evaluation: not_met (IO-1, K-6)}
+  initcall_blacklist=pci_iommu_init          IO-1      iommu_groups: 5 -> 0; iommu_types: DMA -> ; dma_remapping: yes -> no   {full evaluation: not_met (IO-1, K-6, MB-2)}
+  memmap=exactmap                            K-6       no (timeout; 0 of the state lines)   {full evaluation: not_met (K-6)}
+
+== no visible effect: 4349 words

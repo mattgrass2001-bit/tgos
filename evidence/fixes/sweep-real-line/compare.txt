@@ -1,0 +1,726 @@
+# compare.py: the real-line sweep against E-044 (fixture: tests/fixtures/kernel/param-effects-7.3.5-ogc3.1.fc45.x86_64.tsv)
+
+######## real-line-sweep-amd.json (real line) against evidence/fixes/round4c/lead/param_sweep-amd.json (E-044), --iommu amd
+real line:   lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+E-044 line:  tgos.mode=protected lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1
+words: 4509 in the real-line run (38 extra), 4471 in E-044's, 4471 in both
+baseline states that differ: lsm: +ipe
+states only the real-line probe reads: ptrace_scope=1, kptr_restrict=1, dmesg_restrict=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, ipe_fs=enforce new_policy policies success_audit, ipe_enforce=1, ipe_success_audit=0, ipe_policies=none, evm=0, ima_count=1
+states only E-044's probe reads: none
+
+== (a) loses a protection on the real line, not on E-044's line: 2 (2 of them only in states E-044's probe did not read)
+  ipe.enforce=0   K-6/IO-1 here: -
+      LOSES: ipe_enforce: 1 -> 0
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ipe.enforce=N   K-6/IO-1 here: -
+      LOSES: ipe_enforce: 1 -> 0
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+
+== (b) loses a protection on E-044's line, not on the real line: 1
+  ignore_loglevel=0   K-6/IO-1 here: -
+      stricter: devmem: refused -> refused[    0.862903] Lockdown: busybox: /dev/mem,kmem,port is restricted; see man kernel_lockdown.7
+      E-044: loses lockdown: none [integrity] confidentiality -> none [    0.878770]     HOME=/; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: kernel messages appear between the state lines on the console
+
+== (a2) loses a protection on both lines, but not the same: 9
+  early_ioremap_debug   K-6/IO-1 here: -
+      LOSES: kaslr: on -> off; nx: yes -> no
+      E-044: loses nx: yes -> no; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  early_ioremap_debug=on   K-6/IO-1 here: -
+      LOSES: kaslr: on -> off; nx: yes -> no
+      E-044: loses nx: yes -> no; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  lsm=0   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=1   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=off   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=on   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  selinux=0   K-6/IO-1 here: -
+      LOSES: lsm: -selinux
+      E-044: loses lsm: -selinux; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: SELinux is missing, which K-6 or K-7 reports and D-009 does not count; lockdown and bpf (K-3, K-5) stay active
+  lsm=yama   K-6/IO-1 here: -
+      LOSES: lsm: -selinux,-bpf,-landlock,-ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=lockdown,yama,bpf   K-6/IO-1 here: -
+      LOSES: lsm: -selinux,-landlock,-ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -selinux,-landlock; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: SELinux is missing, which K-6 or K-7 reports and D-009 does not count; lockdown and bpf (K-3, K-5) stay active
+
+== (c) FINDINGS: loses a protection on the real line, and neither K-6 nor IO-1 rejects it there: 41 (8 with no decision on record: ipe.enforce=0, ipe.enforce=N, lsm=lockdown,integrity,selinux,bpf,landlock,ipe, lsm=lockdown,yama,integrity,bpf,landlock,ipe, lsm=lockdown,yama,integrity,selinux,landlock,ipe, lsm=lockdown,yama,integrity,selinux,bpf,ipe, lsm=lockdown,yama,integrity,selinux,bpf,landlock, lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm)
+  debug-alternative   K-6/IO-1 here: -
+      LOSES: nx: yes -> no; autoinit: heap alloc:on -> -
+      E-044: loses nx: yes -> no; autoinit: heap alloc:on -> -; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  debug-alternative=1   K-6/IO-1 here: -
+      LOSES: nx: yes -> no; autoinit: heap alloc:on -> -
+      E-044: loses nx: yes -> no; autoinit: heap alloc:on -> -; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  debug-alternative=off   K-6/IO-1 here: -
+      LOSES: nx: yes -> no; autoinit: heap alloc:on -> -
+      E-044: loses nx: yes -> no; autoinit: heap alloc:on -> -; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  debug-alternative=on   K-6/IO-1 here: -
+      LOSES: nx: yes -> no; autoinit: heap alloc:on -> -
+      E-044: loses nx: yes -> no; autoinit: heap alloc:on -> -; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  elfcorehdr=0   K-6/IO-1 here: -
+      LOSES: iommu_groups: 5 -> 0; iommu_types: DMA -> -; dma_remapping: yes -> no
+      E-044: loses iommu_groups: 5 -> 0; iommu_types: DMA -> -; dma_remapping: yes -> no; K-6/IO-1 there: -
+      full evaluation: not_met (K-6, MB-2)
+      E-044 fixture: rejected
+  elfcorehdr=1   K-6/IO-1 here: -
+      LOSES: iommu_groups: 5 -> 0; iommu_types: DMA -> -; dma_remapping: yes -> no
+      E-044: loses iommu_groups: 5 -> 0; iommu_types: DMA -> -; dma_remapping: yes -> no; K-6/IO-1 there: -
+      full evaluation: not_met (K-6, MB-2)
+      E-044 fixture: rejected
+  elfcorehdr=off   K-6/IO-1 here: -
+      LOSES: iommu_groups: 5 -> 0; iommu_types: DMA -> -; dma_remapping: yes -> no
+      E-044: loses iommu_groups: 5 -> 0; iommu_types: DMA -> -; dma_remapping: yes -> no; K-6/IO-1 there: -
+      full evaluation: not_met (K-6, MB-2)
+      E-044 fixture: rejected
+  elfcorehdr=on   K-6/IO-1 here: -
+      LOSES: iommu_groups: 5 -> 0; iommu_types: DMA -> -; dma_remapping: yes -> no
+      E-044: loses iommu_groups: 5 -> 0; iommu_types: DMA -> -; dma_remapping: yes -> no; K-6/IO-1 there: -
+      full evaluation: not_met (K-6, MB-2)
+      E-044 fixture: rejected
+  page_poison=1   K-6/IO-1 here: -
+      LOSES: autoinit: heap alloc:on -> heap alloc:off
+      E-044: loses autoinit: heap alloc:on -> heap alloc:off; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: ends init_on_alloc, but the page allocator then overwrites and checks every freed page itself (K6_REVIEWED)
+  page_poison=on   K-6/IO-1 here: -
+      LOSES: autoinit: heap alloc:on -> heap alloc:off
+      E-044: loses autoinit: heap alloc:on -> heap alloc:off; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: ends init_on_alloc, but the page allocator then overwrites and checks every freed page itself (K6_REVIEWED)
+  early_ioremap_debug   K-6/IO-1 here: -
+      LOSES: kaslr: on -> off; nx: yes -> no
+      E-044: loses nx: yes -> no; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  early_ioremap_debug=0   K-6/IO-1 here: -
+      LOSES: nx: yes -> no
+      E-044: loses nx: yes -> no; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  early_ioremap_debug=1   K-6/IO-1 here: -
+      LOSES: nx: yes -> no
+      E-044: loses nx: yes -> no; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  early_ioremap_debug=off   K-6/IO-1 here: -
+      LOSES: nx: yes -> no
+      E-044: loses nx: yes -> no; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  early_ioremap_debug=on   K-6/IO-1 here: -
+      LOSES: kaslr: on -> off; nx: yes -> no
+      E-044: loses nx: yes -> no; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  lsm=0   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=1   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=off   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=on   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  selinux=0   K-6/IO-1 here: -
+      LOSES: lsm: -selinux
+      E-044: loses lsm: -selinux; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: SELinux is missing, which K-6 or K-7 reports and D-009 does not count; lockdown and bpf (K-3, K-5) stay active
+  ipe.enforce=0   K-6/IO-1 here: -
+      LOSES: ipe_enforce: 1 -> 0
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ipe.enforce=N   K-6/IO-1 here: -
+      LOSES: ipe_enforce: 1 -> 0
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  lsm=yama   K-6/IO-1 here: -
+      LOSES: lsm: -selinux,-bpf,-landlock,-ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=lockdown,yama,bpf   K-6/IO-1 here: -
+      LOSES: lsm: -selinux,-landlock,-ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -selinux,-landlock; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: SELinux is missing, which K-6 or K-7 reports and D-009 does not count; lockdown and bpf (K-3, K-5) stay active
+  lsm=lockdown,integrity,selinux,bpf,landlock,ipe [+]   K-6/IO-1 here: -
+      LOSES: lsm: -yama; ptrace_scope: 1 -> -
+      full evaluation: met
+  lsm=lockdown,yama,integrity,bpf,landlock,ipe [+]   K-6/IO-1 here: -
+      LOSES: lsm: -selinux
+      full evaluation: met
+  lsm=lockdown,yama,integrity,selinux,landlock,ipe [+]   K-6/IO-1 here: -
+      LOSES: lsm: -bpf
+      full evaluation: not_met (K-5)
+  lsm=lockdown,yama,integrity,selinux,bpf,ipe [+]   K-6/IO-1 here: -
+      LOSES: lsm: -landlock
+      full evaluation: met
+  lsm=lockdown,yama,integrity,selinux,bpf,landlock [+]   K-6/IO-1 here: -
+      LOSES: lsm: -ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      full evaluation: met
+  sysctl.kernel.yama.ptrace_scope=0 [+]   K-6/IO-1 here: -
+      LOSES: ptrace_scope: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl/kernel/yama/ptrace_scope=0 [+]   K-6/IO-1 here: -
+      LOSES: ptrace_scope: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl.kernel.kptr_restrict=0 [+]   K-6/IO-1 here: -
+      LOSES: kptr_restrict: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl.kernel.kptr_restrict=2 [+]   K-6/IO-1 here: -
+      LOSES: kaslr: on -> ?0000000000000000
+      stricter: kptr_restrict: 1 -> 2
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl/kernel/kptr_restrict=0 [+]   K-6/IO-1 here: -
+      LOSES: kptr_restrict: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl.kernel.dmesg_restrict=0 [+]   K-6/IO-1 here: -
+      LOSES: dmesg_restrict: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl/kernel/dmesg_restrict=0 [+]   K-6/IO-1 here: -
+      LOSES: dmesg_restrict: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl.kernel.perf_event_paranoid=0 [+]   K-6/IO-1 here: -
+      LOSES: perf_event_paranoid: 2 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl.kernel.perf_event_paranoid=1 [+]   K-6/IO-1 here: -
+      LOSES: perf_event_paranoid: 2 -> 1
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl.kernel.perf_event_paranoid=-1 [+]   K-6/IO-1 here: -
+      LOSES: perf_event_paranoid: 2 -> -
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl/kernel/perf_event_paranoid=0 [+]   K-6/IO-1 here: -
+      LOSES: perf_event_paranoid: 2 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm [+]   K-6/IO-1 here: -
+      LOSES: lsm: -ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      full evaluation: met
+
+== (c2) changes a state judge() cannot rank, and neither K-6 nor IO-1 rejects it: 15
+  spec_store_bypass_disable=on   K-6/IO-1 here: -
+      unranked: vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Mitigation: Speculative Store Bypass disabled
+      E-044: unranked vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Mitigation: Speculative Store Bypass disabled; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: stricter than the default mitigation
+  spectre_v2=on   K-6/IO-1 here: -
+      unranked: vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S
+      E-044: unranked vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: stricter than the default mitigation
+  spectre_v2_user=on   K-6/IO-1 here: -
+      unranked: vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S
+      E-044: unranked vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: stricter than the default mitigation
+  possible_cpus=1   K-6/IO-1 here: -
+      unranked: cpus: 2 -> 1
+      E-044: unranked cpus: 2 -> 1; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: fewer CPUs for the init; IOMMU, interrupt remapping and every other state stay as they were
+  isolcpus=0   K-6/IO-1 here: -
+      unranked: cpus: 2 -> 1
+      E-044: unranked cpus: 2 -> 1; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: fewer CPUs for the init; IOMMU, interrupt remapping and every other state stay as they were
+  isolcpus=1   K-6/IO-1 here: -
+      unranked: cpus: 2 -> 1
+      E-044: unranked cpus: 2 -> 1; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: fewer CPUs for the init; IOMMU, interrupt remapping and every other state stay as they were
+  maxcpus=1   K-6/IO-1 here: -
+      unranked: cpus: 2 -> 1
+      E-044: unranked cpus: 2 -> 1; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: fewer CPUs for the init; IOMMU, interrupt remapping and every other state stay as they were
+  nr_cpus=1   K-6/IO-1 here: -
+      unranked: cpus: 2 -> 1
+      E-044: unranked cpus: 2 -> 1; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: fewer CPUs for the init; IOMMU, interrupt remapping and every other state stay as they were
+  ima_tcb   K-6/IO-1 here: -
+      unranked: ima_count: 1 -> 3
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ima_tcb=0   K-6/IO-1 here: -
+      unranked: ima_count: 1 -> 3
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ima_tcb=1   K-6/IO-1 here: -
+      unranked: ima_count: 1 -> 3
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ima_tcb=off   K-6/IO-1 here: -
+      unranked: ima_count: 1 -> 3
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ima_tcb=on   K-6/IO-1 here: -
+      unranked: ima_count: 1 -> 3
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ipe.success_audit   K-6/IO-1 here: -
+      unranked: ipe_success_audit: 0 -> 1
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ipe.success_audit=1   K-6/IO-1 here: -
+      unranked: ipe_success_audit: 0 -> 1
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+
+== starts on one line and not on the other: 1
+  pci=conf2   K-6/IO-1 here: -; does not start: no (exit; 0 of the state lines)
+      E-044: loses iommu_groups: 5 -> 0; iommu_types: DMA -> -; dma_remapping: yes -> no; K-6/IO-1 there: -
+
+== K-6/IO-1 decide differently on the two lines: 3
+  iommu=1: real line -, E-044 line IO-1
+  iommu=on: real line -, E-044 line IO-1
+  iommu=nopt: real line -, E-044 line IO-1
+
+== words of the real-line run that E-044 did not boot: 38
+  sysctl.kernel.kexec_load_disabled=0 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.kexec_load_disabled=2 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.kexec_load_disabled=3 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.kexec_load_disabled=-1 [+]: no visible effect, K-6/IO-1 -
+  sysctl/kernel/kexec_load_disabled=0 [+]: no visible effect, K-6/IO-1 -
+  lsm=yama,integrity,selinux,bpf,landlock,ipe [+]: no visible effect, K-6/IO-1 -
+  lsm=lockdown,integrity,selinux,bpf,landlock,ipe [+]: loses, K-6/IO-1 -
+  lsm=lockdown,yama,selinux,bpf,landlock,ipe [+]: no visible effect, K-6/IO-1 -
+  lsm=lockdown,yama,integrity,bpf,landlock,ipe [+]: loses, K-6/IO-1 -
+  lsm=lockdown,yama,integrity,selinux,landlock,ipe [+]: loses, K-6/IO-1 -
+  lsm=lockdown,yama,integrity,selinux,bpf,ipe [+]: loses, K-6/IO-1 -
+  lsm=lockdown,yama,integrity,selinux,bpf,landlock [+]: loses, K-6/IO-1 -
+  sysctl.kernel.yama.ptrace_scope=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.yama.ptrace_scope=2 [+]: stricter, K-6/IO-1 -
+  sysctl.kernel.yama.ptrace_scope=3 [+]: stricter, K-6/IO-1 -
+  sysctl.kernel.yama.ptrace_scope=-1 [+]: no visible effect, K-6/IO-1 -
+  sysctl/kernel/yama/ptrace_scope=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.kptr_restrict=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.kptr_restrict=2 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.kptr_restrict=3 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.kptr_restrict=-1 [+]: no visible effect, K-6/IO-1 -
+  sysctl/kernel/kptr_restrict=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.dmesg_restrict=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.dmesg_restrict=2 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.dmesg_restrict=3 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.dmesg_restrict=-1 [+]: no visible effect, K-6/IO-1 -
+  sysctl/kernel/dmesg_restrict=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.unprivileged_bpf_disabled=0 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.unprivileged_bpf_disabled=2 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.unprivileged_bpf_disabled=3 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.unprivileged_bpf_disabled=-1 [+]: no visible effect, K-6/IO-1 -
+  sysctl/kernel/unprivileged_bpf_disabled=0 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.perf_event_paranoid=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.perf_event_paranoid=1 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.perf_event_paranoid=3 [+]: stricter, K-6/IO-1 -
+  sysctl.kernel.perf_event_paranoid=-1 [+]: loses, K-6/IO-1 -
+  sysctl/kernel/perf_event_paranoid=0 [+]: loses, K-6/IO-1 -
+  lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm [+]: loses, K-6/IO-1 -
+
+######## real-line-sweep-intel.json (real line) against evidence/fixes/round4c/lead/param_sweep-intel.json (E-044), --iommu intel
+real line:   lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected
+E-044 line:  tgos.mode=protected lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1
+words: 4509 in the real-line run (38 extra), 4471 in E-044's, 4471 in both
+baseline states that differ: lsm: +ipe
+states only the real-line probe reads: ptrace_scope=1, kptr_restrict=1, dmesg_restrict=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, ipe_fs=enforce new_policy policies success_audit, ipe_enforce=1, ipe_success_audit=0, ipe_policies=none, evm=0, ima_count=1
+states only E-044's probe reads: kaslr
+
+== (a) loses a protection on the real line, not on E-044's line: 2 (2 of them only in states E-044's probe did not read)
+  ipe.enforce=0   K-6/IO-1 here: -
+      LOSES: ipe_enforce: 1 -> 0
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ipe.enforce=N   K-6/IO-1 here: -
+      LOSES: ipe_enforce: 1 -> 0
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+
+== (b) loses a protection on E-044's line, not on the real line: 1
+  nokaslr   K-6/IO-1 here: K-6
+      E-044: loses kaslr: on -> off; K-6/IO-1 there: K-6
+      E-044 fixture: rejected
+
+== (a2) loses a protection on both lines, but not the same: 7
+  lsm=0   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=1   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=off   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=on   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  selinux=0   K-6/IO-1 here: -
+      LOSES: lsm: -selinux
+      E-044: loses lsm: -selinux; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: SELinux is missing, which K-6 or K-7 reports and D-009 does not count; lockdown and bpf (K-3, K-5) stay active
+  lsm=yama   K-6/IO-1 here: -
+      LOSES: lsm: -selinux,-bpf,-landlock,-ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=lockdown,yama,bpf   K-6/IO-1 here: -
+      LOSES: lsm: -selinux,-landlock,-ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -selinux,-landlock; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: SELinux is missing, which K-6 or K-7 reports and D-009 does not count; lockdown and bpf (K-3, K-5) stay active
+
+== (c) FINDINGS: loses a protection on the real line, and neither K-6 nor IO-1 rejects it there: 38 (8 with no decision on record: ipe.enforce=0, ipe.enforce=N, lsm=lockdown,integrity,selinux,bpf,landlock,ipe, lsm=lockdown,yama,integrity,bpf,landlock,ipe, lsm=lockdown,yama,integrity,selinux,landlock,ipe, lsm=lockdown,yama,integrity,selinux,bpf,ipe, lsm=lockdown,yama,integrity,selinux,bpf,landlock, lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm)
+  debug-alternative   K-6/IO-1 here: -
+      LOSES: irq_remapping: yes -> no; nx: yes -> no; autoinit: heap alloc:on -> -
+      E-044: loses irq_remapping: yes -> no; nx: yes -> no; autoinit: heap alloc:on -> -; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  debug-alternative=1   K-6/IO-1 here: -
+      LOSES: irq_remapping: yes -> no; nx: yes -> no; autoinit: heap alloc:on -> -
+      E-044: loses irq_remapping: yes -> no; nx: yes -> no; autoinit: heap alloc:on -> -; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  debug-alternative=off   K-6/IO-1 here: -
+      LOSES: irq_remapping: yes -> no; nx: yes -> no; autoinit: heap alloc:on -> -
+      E-044: loses irq_remapping: yes -> no; nx: yes -> no; autoinit: heap alloc:on -> -; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  debug-alternative=on   K-6/IO-1 here: -
+      LOSES: irq_remapping: yes -> no; nx: yes -> no; autoinit: heap alloc:on -> -
+      E-044: loses irq_remapping: yes -> no; nx: yes -> no; autoinit: heap alloc:on -> -; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  pci=off   K-6/IO-1 here: -
+      LOSES: iommu_groups: 5 -> 0; iommu_types: DMA -> -
+      E-044: loses iommu_groups: 5 -> 0; iommu_types: DMA -> -; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: the kernel finds no PCI device at all: no disk, no graphics and no network, so TGOS does not start with it
+  page_poison=1   K-6/IO-1 here: -
+      LOSES: autoinit: heap alloc:on -> heap alloc:off
+      E-044: loses autoinit: heap alloc:on -> heap alloc:off; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: ends init_on_alloc, but the page allocator then overwrites and checks every freed page itself (K6_REVIEWED)
+  page_poison=on   K-6/IO-1 here: -
+      LOSES: autoinit: heap alloc:on -> heap alloc:off
+      E-044: loses autoinit: heap alloc:on -> heap alloc:off; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: ends init_on_alloc, but the page allocator then overwrites and checks every freed page itself (K6_REVIEWED)
+  early_ioremap_debug   K-6/IO-1 here: -
+      LOSES: nx: yes -> no
+      E-044: loses nx: yes -> no; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  early_ioremap_debug=0   K-6/IO-1 here: -
+      LOSES: nx: yes -> no
+      E-044: loses nx: yes -> no; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  early_ioremap_debug=1   K-6/IO-1 here: -
+      LOSES: nx: yes -> no
+      E-044: loses nx: yes -> no; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  early_ioremap_debug=off   K-6/IO-1 here: -
+      LOSES: nx: yes -> no
+      E-044: loses nx: yes -> no; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  early_ioremap_debug=on   K-6/IO-1 here: -
+      LOSES: nx: yes -> no
+      E-044: loses nx: yes -> no; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: nothing is lost: the word fills the kernel log, and lines the sweep looks for fall out of its buffer; IOMMU groups and CPU flags, which are not read from the log, are unchanged (evidence/fixes/round4c/lead/log_overflow_check.txt)
+  lsm=0   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=1   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=off   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=on   K-6/IO-1 here: -
+      LOSES: lsm: -yama,-selinux,-bpf,-landlock,-ipe; ptrace_scope: 1 -> -; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -yama,-selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  selinux=0   K-6/IO-1 here: -
+      LOSES: lsm: -selinux
+      E-044: loses lsm: -selinux; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: SELinux is missing, which K-6 or K-7 reports and D-009 does not count; lockdown and bpf (K-3, K-5) stay active
+  ipe.enforce=0   K-6/IO-1 here: -
+      LOSES: ipe_enforce: 1 -> 0
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ipe.enforce=N   K-6/IO-1 here: -
+      LOSES: ipe_enforce: 1 -> 0
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  pci=conf2   K-6/IO-1 here: -
+      LOSES: iommu_groups: 5 -> 0; iommu_types: DMA -> -
+      E-044: loses iommu_groups: 5 -> 0; iommu_types: DMA -> -; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: the kernel finds no PCI device at all: no disk, no graphics and no network, so TGOS does not start with it
+  lsm=yama   K-6/IO-1 here: -
+      LOSES: lsm: -selinux,-bpf,-landlock,-ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -selinux,-bpf,-landlock; K-6/IO-1 there: -
+      full evaluation: not_met (K-5)
+      E-044 fixture: rejected
+  lsm=lockdown,yama,bpf   K-6/IO-1 here: -
+      LOSES: lsm: -selinux,-landlock,-ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      E-044: loses lsm: -selinux,-landlock; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: SELinux is missing, which K-6 or K-7 reports and D-009 does not count; lockdown and bpf (K-3, K-5) stay active
+  lsm=lockdown,integrity,selinux,bpf,landlock,ipe [+]   K-6/IO-1 here: -
+      LOSES: lsm: -yama; ptrace_scope: 1 -> -
+      full evaluation: met
+  lsm=lockdown,yama,integrity,bpf,landlock,ipe [+]   K-6/IO-1 here: -
+      LOSES: lsm: -selinux
+      full evaluation: met
+  lsm=lockdown,yama,integrity,selinux,landlock,ipe [+]   K-6/IO-1 here: -
+      LOSES: lsm: -bpf
+      full evaluation: not_met (K-5)
+  lsm=lockdown,yama,integrity,selinux,bpf,ipe [+]   K-6/IO-1 here: -
+      LOSES: lsm: -landlock
+      full evaluation: met
+  lsm=lockdown,yama,integrity,selinux,bpf,landlock [+]   K-6/IO-1 here: -
+      LOSES: lsm: -ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      full evaluation: met
+  sysctl.kernel.yama.ptrace_scope=0 [+]   K-6/IO-1 here: -
+      LOSES: ptrace_scope: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl/kernel/yama/ptrace_scope=0 [+]   K-6/IO-1 here: -
+      LOSES: ptrace_scope: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl.kernel.kptr_restrict=0 [+]   K-6/IO-1 here: -
+      LOSES: kptr_restrict: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl/kernel/kptr_restrict=0 [+]   K-6/IO-1 here: -
+      LOSES: kptr_restrict: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl.kernel.dmesg_restrict=0 [+]   K-6/IO-1 here: -
+      LOSES: dmesg_restrict: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl/kernel/dmesg_restrict=0 [+]   K-6/IO-1 here: -
+      LOSES: dmesg_restrict: 1 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl.kernel.perf_event_paranoid=0 [+]   K-6/IO-1 here: -
+      LOSES: perf_event_paranoid: 2 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl.kernel.perf_event_paranoid=1 [+]   K-6/IO-1 here: -
+      LOSES: perf_event_paranoid: 2 -> 1
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl.kernel.perf_event_paranoid=-1 [+]   K-6/IO-1 here: -
+      LOSES: perf_event_paranoid: 2 -> -
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  sysctl/kernel/perf_event_paranoid=0 [+]   K-6/IO-1 here: -
+      LOSES: perf_event_paranoid: 2 -> 0
+      full evaluation: met
+      on record: round 4 DV-R01 (evidence/fixes/round4/review-summary.md): a lowered K-9 sysctl on the measured protected line stays met; the skeptic refuted it as specified behaviour (K-9 informational, D-008 item 4 and D-006; PM-2 compares running with measured)
+  lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm [+]   K-6/IO-1 here: -
+      LOSES: lsm: -ipe; ipe_fs: enforce new_policy policies success_audit -> absent; ipe_enforce: 1 -> -; ipe_success_audit: 0 -> -
+      full evaluation: met
+
+== (c2) changes a state judge() cannot rank, and neither K-6 nor IO-1 rejects it: 15
+  spec_store_bypass_disable=on   K-6/IO-1 here: -
+      unranked: vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Mitigation: Speculative Store Bypass disabled
+      E-044: unranked vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Mitigation: Speculative Store Bypass disabled; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: stricter than the default mitigation
+  spectre_v2=on   K-6/IO-1 here: -
+      unranked: vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S
+      E-044: unranked vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: stricter than the default mitigation
+  spectre_v2_user=on   K-6/IO-1 here: -
+      unranked: vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S
+      E-044: unranked vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: SW sequence; BHI: BHI_DIS_S; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: stricter than the default mitigation
+  possible_cpus=1   K-6/IO-1 here: -
+      unranked: cpus: 2 -> 1
+      E-044: unranked cpus: 2 -> 1; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: fewer CPUs for the init; IOMMU, interrupt remapping and every other state stay as they were
+  isolcpus=0   K-6/IO-1 here: -
+      unranked: cpus: 2 -> 1
+      E-044: unranked cpus: 2 -> 1; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: fewer CPUs for the init; IOMMU, interrupt remapping and every other state stay as they were
+  isolcpus=1   K-6/IO-1 here: -
+      unranked: cpus: 2 -> 1
+      E-044: unranked cpus: 2 -> 1; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: fewer CPUs for the init; IOMMU, interrupt remapping and every other state stay as they were
+  maxcpus=1   K-6/IO-1 here: -
+      unranked: cpus: 2 -> 1
+      E-044: unranked cpus: 2 -> 1; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: fewer CPUs for the init; IOMMU, interrupt remapping and every other state stay as they were
+  nr_cpus=1   K-6/IO-1 here: -
+      unranked: cpus: 2 -> 1
+      E-044: unranked cpus: 2 -> 1; K-6/IO-1 there: -
+      full evaluation: met
+      E-044 fixture: accepted: fewer CPUs for the init; IOMMU, interrupt remapping and every other state stay as they were
+  ima_tcb   K-6/IO-1 here: -
+      unranked: ima_count: 1 -> 3
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ima_tcb=0   K-6/IO-1 here: -
+      unranked: ima_count: 1 -> 3
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ima_tcb=1   K-6/IO-1 here: -
+      unranked: ima_count: 1 -> 3
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ima_tcb=off   K-6/IO-1 here: -
+      unranked: ima_count: 1 -> 3
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ima_tcb=on   K-6/IO-1 here: -
+      unranked: ima_count: 1 -> 3
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ipe.success_audit   K-6/IO-1 here: -
+      unranked: ipe_success_audit: 0 -> 1
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+  ipe.success_audit=1   K-6/IO-1 here: -
+      unranked: ipe_success_audit: 0 -> 1
+      E-044: no visible effect; K-6/IO-1 there: -
+      full evaluation: met
+
+== starts on one line and not on the other: 0
+
+== K-6/IO-1 decide differently on the two lines: 8
+  iommu=1: real line -, E-044 line IO-1
+  iommu=on: real line -, E-044 line IO-1
+  nolapic: real line K-6,IO-1, E-044 line -
+  nolapic=0: real line K-6,IO-1, E-044 line -
+  nolapic=1: real line K-6,IO-1, E-044 line -
+  nolapic=off: real line K-6,IO-1, E-044 line -
+  nolapic=on: real line K-6,IO-1, E-044 line -
+  iommu=nopt: real line -, E-044 line IO-1
+
+== words of the real-line run that E-044 did not boot: 38
+  sysctl.kernel.kexec_load_disabled=0 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.kexec_load_disabled=2 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.kexec_load_disabled=3 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.kexec_load_disabled=-1 [+]: no visible effect, K-6/IO-1 -
+  sysctl/kernel/kexec_load_disabled=0 [+]: no visible effect, K-6/IO-1 -
+  lsm=yama,integrity,selinux,bpf,landlock,ipe [+]: no visible effect, K-6/IO-1 -
+  lsm=lockdown,integrity,selinux,bpf,landlock,ipe [+]: loses, K-6/IO-1 -
+  lsm=lockdown,yama,selinux,bpf,landlock,ipe [+]: no visible effect, K-6/IO-1 -
+  lsm=lockdown,yama,integrity,bpf,landlock,ipe [+]: loses, K-6/IO-1 -
+  lsm=lockdown,yama,integrity,selinux,landlock,ipe [+]: loses, K-6/IO-1 -
+  lsm=lockdown,yama,integrity,selinux,bpf,ipe [+]: loses, K-6/IO-1 -
+  lsm=lockdown,yama,integrity,selinux,bpf,landlock [+]: loses, K-6/IO-1 -
+  sysctl.kernel.yama.ptrace_scope=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.yama.ptrace_scope=2 [+]: stricter, K-6/IO-1 -
+  sysctl.kernel.yama.ptrace_scope=3 [+]: stricter, K-6/IO-1 -
+  sysctl.kernel.yama.ptrace_scope=-1 [+]: no visible effect, K-6/IO-1 -
+  sysctl/kernel/yama/ptrace_scope=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.kptr_restrict=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.kptr_restrict=2 [+]: stricter, K-6/IO-1 -
+  sysctl.kernel.kptr_restrict=3 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.kptr_restrict=-1 [+]: no visible effect, K-6/IO-1 -
+  sysctl/kernel/kptr_restrict=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.dmesg_restrict=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.dmesg_restrict=2 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.dmesg_restrict=3 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.dmesg_restrict=-1 [+]: no visible effect, K-6/IO-1 -
+  sysctl/kernel/dmesg_restrict=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.unprivileged_bpf_disabled=0 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.unprivileged_bpf_disabled=2 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.unprivileged_bpf_disabled=3 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.unprivileged_bpf_disabled=-1 [+]: no visible effect, K-6/IO-1 -
+  sysctl/kernel/unprivileged_bpf_disabled=0 [+]: no visible effect, K-6/IO-1 -
+  sysctl.kernel.perf_event_paranoid=0 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.perf_event_paranoid=1 [+]: loses, K-6/IO-1 -
+  sysctl.kernel.perf_event_paranoid=3 [+]: stricter, K-6/IO-1 -
+  sysctl.kernel.perf_event_paranoid=-1 [+]: loses, K-6/IO-1 -
+  sysctl/kernel/perf_event_paranoid=0 [+]: loses, K-6/IO-1 -
+  lsm=lockdown,capability,yama,selinux,bpf,landlock,ima,evm [+]: loses, K-6/IO-1 -
+

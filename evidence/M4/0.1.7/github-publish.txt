@@ -1,0 +1,64 @@
+# TGOS 0.1.7 on GitHub: what the workflow .github/workflows/image.yml built, compared, signed, checked and gave to all PCs (2026-12-10)
+# Lines taken from the job logs of the three runs (gh run view RUN --log), with their times (UTC). Nothing was typed in by hand.
+
+## Run 48595610499: tag v0.1.7 at commit 09bf0bb (https://github.com/mattgrass2001-bit/tgos/actions/runs/48595610499), conclusion: FAILURE, nothing signed or published
+## Both images were built again and were identical to the tested ones, but the upload step put them at the DEVELOPER address (tgos-dev, tgos-nvidia-dev):
+## its SUFFIX was "${{ github.ref_type == 'tag' && '' || '-dev' }}", and an empty string counts as false in GitHub's expressions. The sign job found nothing at
+## the address of the tested versions and refused. Fixed in b6a30b4 (the workflow, and a unit test that evaluates its expressions); the tag v0.1.7 was then moved
+## to b6a30b4, as v0.1.6 had been moved after its cancelled run. The two unsigned uploads (tgos-dev:build-48595610499, tgos-nvidia-dev:build-48595610499)
+## stay in the developer packages without a signature: no PC accepts them, and no address that a PC follows names them.
+
+job 'build tgos':
+  2026-12-10T16:47:26Z  - built on GitHub: `sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822`
+  2026-12-10T16:47:26Z  - tested in the lab: `sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822`
+  2026-12-10T16:47:26Z  - **identical**
+  2026-12-10T16:48:05Z  uploaded ghcr.io/mattgrass2001-bit/tgos-dev:build-48595610499
+
+job 'build tgos-nvidia':
+  2026-12-10T16:47:38Z  - built on GitHub: `sha256:aa0e9781e7fe7ab8e62a85df2de97b495fa03e8e26dd2779e44d0120fcae5177`
+  2026-12-10T16:47:38Z  - tested in the lab: `sha256:aa0e9781e7fe7ab8e62a85df2de97b495fa03e8e26dd2779e44d0120fcae5177`
+  2026-12-10T16:47:38Z  - **identical**
+  2026-12-10T16:48:11Z  uploaded ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:build-48595610499
+
+job 'sign and publish':
+  2026-12-10T16:51:57Z  Error: parsing image name "docker://ghcr.io/mattgrass2001-bit/tgos:build-48595610499": reading manifest build-48595610499 in ghcr.io/mattgrass2001-bit/tgos: manifest unknown
+  2026-12-10T16:51:57Z  ghcr.io/mattgrass2001-bit/tgos: the uploaded image is not the tested one
+
+## Run 48599177880: tag v0.1.7 at commit b6a30b4 (https://github.com/mattgrass2001-bit/tgos/actions/runs/48599177880), conclusion: success
+## b6a30b4 differs from 09bf0bb only in .github/workflows/image.yml and tests/test_update_source.py: nothing that goes into the images.
+
+job 'build tgos':
+  2026-12-10T16:57:38Z  HEAD is now at b6a30b4 A release tag uploads to the address of the tested versions again
+  2026-12-10T17:04:25Z  - built on GitHub: `sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822`
+  2026-12-10T17:04:25Z  - tested in the lab: `sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822`
+  2026-12-10T17:04:25Z  - **identical**
+  2026-12-10T17:05:01Z  uploaded ghcr.io/mattgrass2001-bit/tgos:build-48599177880
+
+job 'build tgos-nvidia':
+  2026-12-10T17:05:38Z  - built on GitHub: `sha256:aa0e9781e7fe7ab8e62a85df2de97b495fa03e8e26dd2779e44d0120fcae5177`
+  2026-12-10T17:05:38Z  - tested in the lab: `sha256:aa0e9781e7fe7ab8e62a85df2de97b495fa03e8e26dd2779e44d0120fcae5177`
+  2026-12-10T17:05:38Z  - **identical**
+  2026-12-10T17:06:25Z  uploaded ghcr.io/mattgrass2001-bit/tgos-nvidia:build-48599177880
+
+job 'sign and publish':
+  2026-12-10T17:11:48Z  ghcr.io/mattgrass2001-bit/tgos:0.1.7 signed (sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822)
+  2026-12-10T17:12:26Z  ghcr.io/mattgrass2001-bit/tgos:0.1.7 is accepted by a PC with 0.1.7
+  2026-12-10T17:12:27Z  ghcr.io/mattgrass2001-bit/tgos:0.1.7 is accepted by a PC with 0.1.6
+  2026-12-10T17:12:28Z  ghcr.io/mattgrass2001-bit/tgos:0.1.7 is refused with another key
+  2026-12-10T17:12:40Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.7 signed (sha256:aa0e9781e7fe7ab8e62a85df2de97b495fa03e8e26dd2779e44d0120fcae5177)
+  2026-12-10T17:12:54Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.7 is accepted by a PC with 0.1.7
+  2026-12-10T17:12:55Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.7 is accepted by a PC with 0.1.6
+  2026-12-10T17:12:56Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.7 is refused with another key
+
+## Run 48602246947: manual run "give 0.1.7 to all PCs" on main at b6a30b4 (https://github.com/mattgrass2001-bit/tgos/actions/runs/48602246947), conclusion: success
+## A line "... 0.1.6 -> 0.1.7 is possible" is printed only when, for that image, a PC WITHOUT a login could read :0.1.7, it is the digest of release/tested-images.json,
+## its signature is accepted with the keys of 0.1.7, and it is accepted with the keys of the version that 'stable' gave until then (0.1.6). 'stable' is moved only
+## after both images passed.
+
+job 'give 0.1.7 to all PCs':
+  2026-12-10T17:22:56Z  ghcr.io/mattgrass2001-bit/tgos: 0.1.6 -> 0.1.7 is possible
+  2026-12-10T17:23:11Z  ghcr.io/mattgrass2001-bit/tgos-nvidia: 0.1.6 -> 0.1.7 is possible
+  2026-12-10T17:23:18Z  ghcr.io/mattgrass2001-bit/tgos:stable is now 0.1.7
+  2026-12-10T17:23:24Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:stable is now 0.1.7
+## Read back without a login at 17:23:52Z by the first step of lab/github-update-test.sh --by-itself (evidence/M5/0.1.7/github-update.txt): tgos:stable is
+## sha256:2f3b5121..., tgos-nvidia:stable is sha256:aa0e9781..., the digests that passed the release test.
