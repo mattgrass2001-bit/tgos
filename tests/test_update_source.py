@@ -215,12 +215,19 @@ def test_the_updater_follows_the_systems_rule_and_not_one_in_roots_home(unit):
 
 
 @linux
-@pytest.mark.parametrize("bootc, rc, says", [("works", 0, "stays as the previous version"), ("complains", 0, "stays as the previous version"),
-                                             ("refuses", 1, "The order did not change. If the other version has changes from rpm-ostree, run: sudo rpm-ostree rollback")])
-def test_the_helper_judges_bootc_rollback_by_the_order(tmp_path, bootc, rc, says):
-    """bootc 1.17.1 changes the order and then reports "Updating storage root mtime: ... No such file or directory" when /sysroot/ostree/bootc is missing (found with the
-    real bootc in a container, lead/rollback-dir.out); it refuses when the other version has local rpm-ostree changes. The order decides what the helper says."""
-    test_the_helper_for_updates(tmp_path, "hold", "desktop", HELD_FROM_MENU, "y\n", rc, ROLLBACK if rc == 0 else None, [says], [SWITCH], bootc=bootc)
+@pytest.mark.parametrize("tool, rc, says", [("works", 0, "stays as the previous version"), ("complains", 0, "stays as the previous version"),
+                                            ("refuses", 1, "The order did not change (see the message above).")])
+def test_the_helper_judges_the_change_of_order_by_the_order(tmp_path, tool, rc, says):
+    """A tool can change the order and still report an error (bootc 1.17.1 did, when /sysroot/ostree/bootc was missing), or be refused (a cancelled password dialog). The
+    order decides what the helper says. It uses `ostree admin set-default`: `bootc rollback` refuses when the other version has local rpm-ostree changes, and the
+    `rpm-ostree rollback` that the helper once advised puts a third version first if there is one (fourth review, tried with the real programs)."""
+    test_the_helper_for_updates(tmp_path, "hold", "desktop", HELD_FROM_MENU, "y\n", rc, FIRST if rc == 0 else None, [says], [SWITCH], tool=tool)
+
+
+@linux
+def test_a_switch_that_loads_nothing_asks_for_no_restart(tmp_path):
+    """Fourth review: "Restart the computer now." after bootc's "Image specification is unchanged." sent people into a restart for nothing."""
+    test_the_helper_for_updates(tmp_path, "", "desktop", NORMAL, "", 0, SWITCH + "tgos:stable", ["Nothing had to be loaded, and no restart is needed."], ["Restart the computer now."], tool="unchanged")
 
 
 # --- Bazzite's rollback and rebase helper (third review, F1 and F2) ---------------------------------------------------------------------------------------------------------------
@@ -390,7 +397,8 @@ NORMAL = [dep(V6, "tgos:stable", booted=True), dep(V5, "tgos:stable")]
 DIGEST = "sha256:" + "d" * 64
 ON_DEV = [dep(V7, "tgos-dev:latest", booted=True, digest=DIGEST), dep(V6, "tgos:stable")]                # a PC that follows the developer builds
 DEV_ASKS = "before any test has run on them"
-SWITCH, ROLLBACK = "AS ROOT: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/", "AS ROOT: bootc rollback"
+SWITCH, FIRST = "AS ROOT: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/", "AS ROOT: ostree admin set-default 1"
+GOES = "The next restart removes: "
 ASKED = "Without hold, the next start would run "
 
 
@@ -399,36 +407,46 @@ ASKED = "Without hold, the next start would run "
     # follow, change the image, hold: nothing to ask
     ("", "desktop", NORMAL, "", 0, SWITCH + "tgos:stable", [], [ASKED, "local changes"]),
     ("", "nvidia-open", NORMAL, "", 0, SWITCH + "tgos-nvidia:stable", [], [ASKED]),
-    ("nvidia", "desktop", NORMAL, "", 0, SWITCH + "tgos-nvidia:stable", [], [ASKED, ROLLBACK]),
+    ("nvidia", "desktop", NORMAL, "", 0, SWITCH + "tgos-nvidia:stable", [], [ASKED, FIRST]),
     ("desktop", "nvidia-open", NORMAL, "", 0, SWITCH + "tgos:stable", [], [ASKED]),
-    ("hold", "desktop", NORMAL, "", 0, SWITCH + "tgos:0.1.6", ["stays on version 0.1.6"], [ASKED]),
-    ("hold", "nvidia-open", NORMAL, "", 0, SWITCH + "tgos-nvidia:0.1.6", ["stays on version 0.1.6"], [ASKED]),
+    ("hold", "desktop", [dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:0.1.6", ["stays on version 0.1.6", "Restart the computer now."], [ASKED, GOES]),
+    # hold in the newest version: the restart removes the previous one, so it asks, and says what to do if the running version is the bad one (fourth review, REV4-R2)
+    ("hold", "desktop", NORMAL, "y\n", 0, SWITCH + "tgos:0.1.6", [GOES + named(V5, "tgos:stable") + ".", "answer no: start the previous version from the boot menu", "stays on version 0.1.6"], [ASKED]),
+    ("hold", "desktop", NORMAL, "n\n", 1, None, [GOES, "Nothing changed."], []),
+    ("hold", "desktop", NORMAL, "", 1, None, ["Nothing changed."], []),
+    ("hold", "nvidia-open", NORMAL, "y\n", 0, SWITCH + "tgos-nvidia:0.1.6", ["stays on version 0.1.6"], [ASKED]),
+    ("hold", "desktop", [dep(V6, "tgos:stable", booted=True), dep(V5, "tgos:stable", pinned=True)], "", 0, SWITCH + "tgos:0.1.6", [], [GOES]),      # a pinned one stays: nothing to ask
+    # "nvidia" and "desktop" on a held PC keep the version; from a held entry started from the boot menu, "desktop" really changes back (fourth review, REV4-R1)
+    ("nvidia", "desktop", [dep(V6, "tgos:0.1.6", booted=True)], "", 0, SWITCH + "tgos-nvidia:0.1.6", ["stays on version 0.1.6"], []),
+    ("desktop", "desktop", [dep(V7, "tgos-nvidia:stable"), dep(V6, "tgos:0.1.6", booted=True)], "y\n", 0, FIRST,
+     ["already follows ghcr.io/mattgrass2001-bit/tgos:0.1.6", "stays on version 0.1.6", "no restart is needed"], [SWITCH]),
+    ("nvidia", "desktop", [dep(V7, "tgos-dev@" + "sha256:" + "d" * 64, booted=True, digest="sha256:" + "d" * 64)], "", 0, SWITCH + "tgos-nvidia-dev:latest", ["so the hold ends"], ["stays on"]),
     # hold while another version would start next: the guide's way (boot menu), or the trap of the second review (hold in the bad version after a rollback)
     ("hold", "desktop", QUEUED, "", 1, None, [f"You run version {named(V6, 'tgos:stable')}. {ASKED}version {named(V7, 'tgos:stable')}.",
                                              f"The next restart removes: {named(V7, 'tgos:stable')}.", "Nothing changed."], []),
     ("hold", "desktop", QUEUED, "n\n", 1, None, ["Nothing changed."], []),
-    ("hold", "desktop", QUEUED, "y\n", 0, SWITCH + "tgos:0.1.6", [ASKED, "stays on version 0.1.6"], ["Nothing changed", ROLLBACK]),
+    ("hold", "desktop", QUEUED, "y\n", 0, SWITCH + "tgos:0.1.6", [ASKED, "stays on version 0.1.6"], ["Nothing changed", FIRST]),
     # an update is loaded for the next start (HOLD-STAGED): the question names it, and a pinned version is not removed (HOLD-MESSAGE)
     ("hold", "desktop", [dep(V7, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True), dep(V5, "tgos:stable", pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6",
      [f"{ASKED}the loaded update {named(V7, 'tgos:stable')}.", f"The next restart removes: {named(V7, 'tgos:stable')}."], [named(V5, "tgos:stable")]),
     # the same image loaded again with a new origin (hold twice before the restart): nothing to ask
     ("hold", "desktop", [dep(V6, "tgos:0.1.6", staged=True), dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:0.1.6", [], [ASKED]),
     # the running version already follows the address (HOLD-NOOP): bootc switch would change nothing, so the running one becomes the next start
-    ("hold", "desktop", HELD_FROM_MENU, "y\n", 0, ROLLBACK, [f"already follows ghcr.io/mattgrass2001-bit/tgos:0.1.6. The next start would run version {named(V7, 'tgos:stable')}.",
+    ("hold", "desktop", HELD_FROM_MENU, "y\n", 0, FIRST, [f"already follows ghcr.io/mattgrass2001-bit/tgos:0.1.6. The next start would run version {named(V7, 'tgos:stable')}.",
                                                              "stays as the previous version", "stays on version 0.1.6"], [SWITCH]),
     ("hold", "desktop", HELD_FROM_MENU, "n\n", 1, None, ["Nothing changed."], [SWITCH]),
-    ("desktop", "desktop", [dep(V6, "tgos-nvidia:stable"), dep(V6, "tgos:stable", booted=True)], "", 0, ROLLBACK,
+    ("desktop", "desktop", [dep(V6, "tgos-nvidia:stable"), dep(V6, "tgos:stable", booted=True)], "", 0, FIRST,
      [f"{named(V6, 'tgos-nvidia:stable')} stays as the previous version"], [SWITCH, "Nothing changed"]),
     # "desktop" on a desktop PC whose other entry is another version of the same image: nothing to roll back, that is the updater's business (own reading, 2026-12-09)
-    ("desktop", "desktop", QUEUED, "", 0, SWITCH + "tgos:stable", [], [ROLLBACK, ASKED, "already follows"]),
-    ("nvidia", "nvidia-open", [dep(V7, "tgos-nvidia:stable"), dep(V6, "tgos-nvidia:stable", booted=True)], "", 0, SWITCH + "tgos-nvidia:stable", [], [ROLLBACK]),
+    ("desktop", "desktop", QUEUED, "", 0, SWITCH + "tgos:stable", [], [FIRST, ASKED, "already follows"]),
+    ("nvidia", "nvidia-open", [dep(V7, "tgos-nvidia:stable"), dep(V6, "tgos-nvidia:stable", booted=True)], "", 0, SWITCH + "tgos-nvidia:stable", [], [FIRST]),
     # a change of the same version is loaded for the next start (a kernel parameter): the switch would drop it without a trace, so it has to start first
     ("hold", "desktop", [dep(V6, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "y\n", 1, None, ["Restart the computer first", "rpm-ostree cleanup -p"], [ASKED]),
     ("nvidia", "desktop", [dep(V6, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "", 1, None, ["Restart the computer first"], []),
     ("", "desktop", [dep(V6, "tgos:0.1.6", staged=True), dep(V6, "tgos:0.1.6", booted=True)], "", 1, None, ["Restart the computer first"], []),            # held PC, "follow again"
     ("", "desktop", [dep(V6, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:stable", [], ["Restart the computer first"]),  # bootc changes nothing here
     # the plain helper never rolls back: following new versions is what the default entry does
-    ("", "desktop", QUEUED, "", 0, SWITCH + "tgos:stable", [], [ASKED, ROLLBACK]),
+    ("", "desktop", QUEUED, "", 0, SWITCH + "tgos:stable", [], [ASKED, FIRST]),
     # local rpm-ostree changes, in the running version or loaded for the next start (PC-4, UY-8, PENDING-CHANGES)
     ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_packages=["cowsay"]), dep(V5, "tgos:stable", requested_packages=["earlier"])], "y\n", 0,
      SWITCH + "tgos:stable", ["local changes made with rpm-ostree: cowsay"], ["earlier"]),
@@ -437,44 +455,49 @@ ASKED = "Without hold, the next start would run "
     ("nvidia", "desktop", [dep(V6, "tgos:stable", staged=True, checksum="with-vlc", requested_packages=["vlc"]), dep(V6, "tgos:stable", booted=True)], "n\n", 0, None,
      ["local changes", "vlc", "Nothing changed."], ["Restart the computer first"]),
     ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, requested_base_removals=["firefox"])], "n\n", 0, None, ["removed: firefox"], []),
-    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_base_remote_replacements=["mesa-26.1"])], "n\n", 0, None, ["replaced: mesa-26.1"], []),
-    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_modules=["nodejs:24"])], "n\n", 0, None, ["nodejs:24"], []),
+    # rpm-ostree 2026.3 gives remote replacements as pairs of a source and its packages, and local ones as names (read from the real daemon in the fourth review)
+    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_base_remote_replacements=[["repo=updates-testing", ["mesa-va-drivers", "mesa-vulkan-drivers"]]])], "n\n", 0, None,
+     ["replaced from repo=updates-testing: mesa-va-drivers mesa-vulkan-drivers"], ['["']),
+    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_base_local_replacements=["mesa-26.1-1.fc45.x86_64"])], "n\n", 0, None, ["replaced: mesa-26.1-1.fc45.x86_64"], []),
     ("", "desktop", [dep(V6, "tgos:stable", booted=True, regenerate_initramfs=True)], "n\n", 0, None, ["initramfs settings"], []),
     ("", "desktop", [dep(V6, "tgos:stable", booted=True, regenerate_initramfs=False, requested_packages=[])], "", 0, SWITCH + "tgos:stable", [], ["local changes"]),
     ("other", "desktop", NORMAL, "", 2, None, ["usage"], []),
     # the developer builds: a question first, then the repositories of their own; a PC stays there for "hold", "nvidia" and "desktop", and no word brings the tested versions back
-    ("dev", "desktop", NORMAL, "y\n", 0, SWITCH + "tgos-dev:latest", [DEV_ASKS, "brings the tested versions back"], [ROLLBACK, "stays on"]),
+    ("dev", "desktop", NORMAL, "y\n", 0, SWITCH + "tgos-dev:latest", [DEV_ASKS, "brings the tested versions back"], [FIRST, "stays on"]),
     ("dev", "nvidia-open", [dep(V6, "tgos-nvidia:stable", booted=True)], "y\n", 0, SWITCH + "tgos-nvidia-dev:latest", [DEV_ASKS], []),
     ("dev", "desktop", NORMAL, "n\n", 1, None, [DEV_ASKS, "Nothing changed."], []),
     ("dev", "desktop", NORMAL, "", 1, None, ["Nothing changed."], []),
     ("dev", "desktop", ON_DEV, "", 0, SWITCH + "tgos-dev:latest", [], [DEV_ASKS]),
-    ("hold", "desktop", ON_DEV, "", 0, SWITCH + "tgos-dev@" + DIGEST, ["stays on this developer build until you run: ujust tgos-updates dev"], [DEV_ASKS, "stays on version"]),
+    ("hold", "desktop", ON_DEV, "y\n", 0, SWITCH + "tgos-dev@" + DIGEST, [GOES, "stays on this developer build until you run: ujust tgos-updates dev"], [DEV_ASKS, "stays on version"]),
     ("hold", "desktop", [dep(V7, "tgos-dev:latest", booted=True), dep(V6, "tgos:stable")], "", 1, None, ["cannot be held"], []),                   # no digest in the status
-    ("hold", "desktop", [dep(V6, "tgos:stable"), dep(V7, "tgos-dev@" + DIGEST, booted=True, digest=DIGEST)], "y\n", 0, ROLLBACK,
+    ("hold", "desktop", [dep(V6, "tgos:stable"), dep(V7, "tgos-dev@" + DIGEST, booted=True, digest=DIGEST)], "y\n", 0, FIRST,
      ["already follows ghcr.io/mattgrass2001-bit/tgos-dev@" + DIGEST, "stays on this developer build"], [SWITCH]),                                  # HOLD-NOOP for a held developer build
     ("nvidia", "desktop", ON_DEV, "", 0, SWITCH + "tgos-nvidia-dev:latest", [], [DEV_ASKS]),
     ("desktop", "nvidia-open", [dep(V7, "tgos-nvidia-dev:latest", booted=True, digest=DIGEST)], "", 0, SWITCH + "tgos-dev:latest", [], [DEV_ASKS]),
     ("", "desktop", ON_DEV, "", 0, SWITCH + "tgos:stable", [], [DEV_ASKS, "stays on"]),
     ("", "nvidia-open", [dep(V7, "tgos-nvidia-dev@" + DIGEST, booted=True, digest=DIGEST)], "", 0, SWITCH + "tgos-nvidia:stable", [], []),
 ])
-def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer, rc, want, says, never, bootc="works"):
+def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer, rc, want, says, never, tool="works"):
     """`ujust tgos-updates`: "hold" is the way to stay on an older version. After a plain `bootc rollback` the updater installs the bad version again the next day (review PC-2, UY-1).
-    "hold" keeps the running version. When the next start would run another one, a loaded update included, the helper names both and asks, because the next restart removes the
-    others that are not pinned (second and third review). When the running version already follows the address, `bootc switch` changes nothing; then `bootc rollback` makes it the
-    next start (third review, HOLD-NOOP). `bootc switch` drops every local rpm-ostree change, so the helper names them and asks (PC-4, UY-8)."""
+    "hold" keeps the running version, and the next restart removes the others that are not pinned: if another version goes, the helper names it and asks (second to fourth
+    review). When the running version already follows the address, `bootc switch` changes nothing; then the helper puts the running entry first (third review, HOLD-NOOP).
+    `bootc switch` drops every local rpm-ostree change, so the helper names them and asks (PC-4, UY-8). TOOL says what the stand-in for the privileged command does."""
     body = (FILES / "usr/share/ublue-os/just/60-custom.just").read_text().split('\ntgos-updates WHAT="":\n', 1)[1].split("\n\n", 1)[0]
     (tmp_path / "info.json").write_text(json.dumps({"variant": variant, "tgos_version": "0.1.6"}))
     (tmp_path / "status.json").write_text(json.dumps({"deployments": deployments, "transaction": None}))
-    after = [d for d in deployments if d["booted"]] + [d for d in deployments if not d["booted"]]                   # what `bootc rollback` leaves: the running one first
+    after = [d for d in deployments if d["booted"]] + [d for d in deployments if not d["booted"]]                   # what `ostree admin set-default` leaves: the running one first
     (tmp_path / "after.json").write_text(json.dumps({"deployments": after, "transaction": None}))
+    loaded = [{"version": "loaded", "checksum": "loaded", "booted": False, "staged": True}] + [d for d in deployments if not d["staged"]]    # what `bootc switch` leaves
+    (tmp_path / "loaded.json").write_text(json.dumps({"deployments": loaded, "transaction": None}))
     for a, b in (("{{ WHAT }}", argument), ("/usr/share/tgos/image-info.json", f"'{tmp_path}/info.json'"), ("/usr/lib/tgos/data/update-source.json", f"'{REPO}/data/update-source.json'")):
         assert body.count(a) == 1
         body = body.replace(a, b)
     (tmp_path / "recipe").write_text("\n".join(line.removeprefix("    ") for line in body.splitlines()) + "\n")
     (tmp_path / "bin").mkdir()
-    rollback = {"works": f"touch '{tmp_path}/rolled'; exit 0", "complains": f"touch '{tmp_path}/rolled'; exit 1", "refuses": "exit 1"}[bootc]
-    for name, text in (("pkexec", f'echo "AS ROOT: $*"\nif [ "$2" = rollback ]; then {rollback}; fi'),
-                       ("rpm-ostree", f"if [ -e '{tmp_path}/rolled' ]; then cat '{tmp_path}/after.json'; else cat '{tmp_path}/status.json'; fi")):
+    first = {"works": f"touch '{tmp_path}/first'; exit 0", "complains": f"touch '{tmp_path}/first'; exit 1", "refuses": "exit 1", "unchanged": "exit 0"}[tool]
+    switch = "exit 0" if tool == "unchanged" else f"touch '{tmp_path}/loaded'; exit 0"
+    for name, text in (("pkexec", f'echo "AS ROOT: $*"\nif [ "$1" = ostree ]; then {first}; fi\nif [ "$1" = env ]; then {switch}; fi'),
+                       ("rpm-ostree", f"for f in first loaded; do if [ -e '{tmp_path}'/$f ]; then cat '{tmp_path}'/$f.json 2>/dev/null || cat '{tmp_path}/after.json'; exit 0; fi; done; cat '{tmp_path}/status.json'")):
         (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{text}\n")
         (tmp_path / "bin" / name).chmod(0o755)
     r = subprocess.run(["bash", str(tmp_path / "recipe")], input=answer, capture_output=True, text=True, env=dict(os.environ, PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"))
@@ -482,9 +505,11 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
     assert r.returncode == rc, out + r.stderr
     assert all(t in out for t in says) and not any(t in out for t in never), out
     if want is None:
-        assert (ROLLBACK not in out and "bootc switch" not in out) or bootc == "refuses", out
+        assert ("ostree admin set-default" not in out and "bootc switch" not in out) or tool == "refuses", out
     else:
         assert want + ("\n" if want.startswith(SWITCH) else "") in out and out.count("AS ROOT") == 1, out
+        if tool == "works":                                                                                         # a restart is asked for exactly when something was loaded
+            assert ("Restart the computer now." in out) is want.startswith(SWITCH) and ("no restart is needed" in out) is (want == FIRST), out
 
 
 # --- the tested images ------------------------------------------------------------------------------------------------------------------------------------------------------

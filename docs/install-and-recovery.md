@@ -348,12 +348,15 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
 - **A new version causes trouble:** in this order: start the previous version from the boot menu (the entries with
   `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version
   again the next day; `sudo bootc rollback` alone does not last for the same reason, and neither Bazzite's updater app nor the
-  Bazzite Portal rolls back in TGOS (both point here). `hold` makes the version you run the next start and keeps it. If the
-  next start would run another version, a loaded update included, it names both and asks first, because the restart removes
-  the other one (pinned versions stay): answer no if you are in the bad version. If the version you run was held before, the
-  other one stays as the previous version.
+  Bazzite Portal rolls back in TGOS (both point here). `hold` makes the version you run the next start and keeps it. The
+  restart after it removes every other version that is not pinned, so if another version would go, hold names it and asks
+  first: **answer no if the version you run is the bad one**, start the previous version from the boot menu, and run hold
+  there. (Since 0.1.7 it also asks when you run it in the newest version; 0.1.6 asks only if the next start would be another
+  version.) If the version you run was held before, the other one stays as the previous version.
 - **If the NVIDIA image does not start** after `ujust tgos-updates nvidia`: choose the previous entry in the boot menu, run
-  `ujust tgos-updates desktop`, and restart.
+  `ujust tgos-updates desktop`, and restart. Since 0.1.7 `nvidia` and `desktop` keep a hold: a PC that is held on a version
+  stays on that version of the other image. In 0.1.6 they end the hold and follow the newest version: go back from a failed
+  NVIDIA image there with `ujust tgos-updates hold` in the previous entry instead of `desktop`.
 - **When the project gives an older version back to all PCs**, because a new one was bad, it arrives the next day like an
   update. Two kinds of PC need a hand. One that has already loaded the bad version but not restarted starts it once; run
   `sudo rpm-ostree cleanup -p` before restarting, which removes the loaded update. One with local rpm-ostree changes (see
@@ -364,7 +367,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   trigger that check: a black screen or a hang is not counted. Choose the previous version in the boot menu then (§7,
   [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `hold` as above. After
   the automatic way back, too, the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
-  version that came back (it asks nothing there) and restart.
+  version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
+  answer yes there, because the version you run is the good one.
 - **A PC with 0.1.5** does not know the address or the key yet. Run once
   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable` and restart. This one download is
   protected by HTTPS only; every later one must be signed. Packages from `rpm-ostree install` are not taken along: note them

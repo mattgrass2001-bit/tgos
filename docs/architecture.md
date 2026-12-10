@@ -333,9 +333,12 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   boot menu). Since 0.1.6 Bazzite's updater (`uupd`, daily) runs `bootc upgrade`, which stages the newest signed image again
   after a rollback; `ujust tgos-updates hold` pins the running version instead. When the next start would run another
   version, a loaded update included, it names both and asks, because the restart removes it (pinned ones stay); when the
-  running version already follows that address, `bootc switch` would change nothing, so it runs `bootc rollback`, which makes
-  the running version the next start. Bazzite's "Rollback Last Update" card is hidden, and TGOS replaces Bazzite's rollback
-  and rebase helper (`brh`, also used by the Bazzite Portal) by one that explains this way and stops.
+  running version already follows that address, `bootc switch` would change nothing, so it puts the running entry first
+  (0.1.6: `bootc rollback`; since 0.1.7 `ostree admin set-default`, which also works when the other version has local
+  rpm-ostree changes or a third version exists). Bazzite's "Rollback Last Update" card is hidden, and TGOS replaces Bazzite's
+  rollback and rebase helper (`brh`, also used by the Bazzite Portal) by one that explains this way and stops. Since the
+  developer branch (2026-12-09) there is a second channel: every change of the branch `dev` is built by GitHub and published,
+  untested, as `tgos-dev:latest`; `ujust tgos-updates dev` follows it (threat model §4.6 says what keeps it from other PCs).
 - **Protected parameters survive updates** because they ship in `/usr/lib/bootc/kargs.d/` inside the image
   (decision D-003), not in a host-side GRUB edit that an update could drop. `rpm-ostree rebase` does not read that
   directory, so switch images with `bootc switch`.

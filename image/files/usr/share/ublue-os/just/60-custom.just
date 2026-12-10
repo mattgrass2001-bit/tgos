@@ -63,8 +63,13 @@ tgos-updates WHAT="":
                   pin=$(jq -er 'first(.deployments[] | select(.booted)) | ."container-image-reference-digest"' <<<"$status") \
                       || { echo "rpm-ostree does not name the digest of the running build: it cannot be held."; exit 1; }
               else tag=$(jq -er .tgos_version "$info"); fi ;;
-        nvidia) image=nvidia-open ;;
-        desktop) image=desktop ;;
+        nvidia|desktop)
+            [[ $what == nvidia ]] && image=nvidia-open || image=desktop
+            # A PC that is held on a tested version stays on that version of the other image (both images are published under every version number).
+            # A held developer build has no such twin: there the hold ends, and the helper says so.
+            held=$(sed -nE 's|.*:([0-9]+\.[0-9]+\.[0-9]+)$|\1|p' <<<"$running")
+            [[ $channel != tested || -z $held ]] || tag=$held
+            [[ $channel != dev || $running != *@sha256:* ]] || echo "The developer build you run was held. The other image has no build under the same name, so the hold ends: this PC will follow its newest developer build." ;;
         *) echo "usage: ujust tgos-updates [hold|dev|nvidia|desktop]"; exit 2 ;;
     esac
     if [[ $channel == dev ]]; then
@@ -81,7 +86,7 @@ tgos-updates WHAT="":
     # The first deployment starts next: a loaded (staged) update, a version that `bootc rollback` queued, or the default entry when the
     # running one was started once from the boot menu. Versions are named with their image, so desktop and NVIDIA can be told apart.
     q() { jq -r --arg o "ostree-image-signed:docker://$src" --argjson hold "$([[ -n $hold ]] && echo true || echo false)" 'def ref: ."container-image-reference" // "";
-        def name: (.version // "unknown") + " (" + ((."container-image-reference" // "local packages") | sub("^ostree-[a-z-]+:(docker://)?"; "")) + ")";
+        def name: (.version // "unknown") + " (" + ((."container-image-reference" // .origin // "no container image") | sub("^ostree-[a-z-]+:(docker://)?"; "")) + ")";
         first(.deployments[] | select(.booted)) as $b | .deployments[0] as $n | '"$1" <<<"$status"; }
     now=$(q '$b | name')
     if [[ -n $what && $(q 'if ($n.booted | not) and $n.staged != true and ($b | ref) == $o and ($hold or ($n | ref) != $o) then "same" else "" end') == same ]]; then
@@ -92,13 +97,15 @@ tgos-updates WHAT="":
         other=$(q '$n | name')
         echo "You run version $now, which already follows $src. The next start would run version $other."
         [[ -z $hold ]] || ask "Make $now the next start, and keep it?"
-        # bootc can change the order and still report an error (for example when its storage folder /sysroot/ostree/bootc is missing): judge by the order.
-        SHELL=/usr/bin/bash pkexec bootc rollback || true
+        # ostree itself puts the running entry first. `bootc rollback` refuses when the other version has changes from rpm-ostree, and `rpm-ostree rollback` would
+        # put the entry AFTER the running one first, which is a third version if there is one (fourth review, with the real programs). Judge by the order.
+        SHELL=/usr/bin/bash pkexec ostree admin set-default "$(jq -r '[.deployments[] | .booted] | index(true)' <<<"$status")" || true
         if [[ $(rpm-ostree status --json | jq -r '.deployments[0].booted') != true ]]; then
-            echo "The order did not change. If the other version has changes from rpm-ostree, run: sudo rpm-ostree rollback"
+            echo "The order did not change (see the message above)."
             exit 1
         fi
         echo "$now starts next; $other stays as the previous version."
+        loaded=false
     else
         # A change of this same version that is loaded for the next start (a kernel parameter from `rpm-ostree kargs` or from
         # `ujust tgos-restore-parameters`) would be replaced by the switch without a trace: it has to start first.
@@ -108,17 +115,20 @@ tgos-updates WHAT="":
             exit 1
         fi
         next=$(q 'if $n.checksum == $b.checksum then "" elif $n.staged == true then "the loaded update " + ($n | name) else "version " + ($n | name) end')
-        if [[ -n $hold && -n $next ]]; then
-            # "hold" keeps the running version; the next start must not throw away another one without a question.
-            echo "You run version $now. Without hold, the next start would run $next."
-            echo "hold keeps the version you run now. The next restart removes: $(q '[.deployments[] | select((.booted or .pinned == true) | not) | name] | join(", ")')."
+        # "hold" keeps the running version, and the next restart removes every other one that is not pinned: never without a question, if another version goes.
+        gone=$(q '[.deployments[] | select((.booted or .pinned == true) | not) | select(.checksum != $b.checksum) | name] | unique | join(", ")')
+        if [[ -n $hold && ( -n $next || -n $gone ) ]]; then
+            [[ -z $next ]] || echo "You run version $now. Without hold, the next start would run $next."
+            echo "hold keeps the version you run now${gone:+. The next restart removes: $gone}."
+            [[ -n $next ]] || echo "If $now is the version that causes trouble, answer no: start the previous version from the boot menu (ostree:1) and run hold there."
             ask "Keep $now?"
         fi
         # `bootc switch` writes a new origin with nothing but the image: every local rpm-ostree change, also one loaded for the next start, is dropped.
         added=$(q '[.deployments[] | select(.booted or .staged == true) | (."requested-packages" // [])[], (."requested-local-packages" // [])[],
             (."requested-local-fileoverride-packages" // [])[], ((."requested-base-removals" // [])[] | "removed: \(.)"),
-            ((."requested-base-local-replacements" // [])[] | "replaced: \(.)"), ((."requested-base-remote-replacements" // [])[] | "replaced: \(.)"),
-            (."requested-modules" // [])[], (if ."regenerate-initramfs" then "initramfs settings" else empty end),
+            ((."requested-base-local-replacements" // [])[] | "replaced: \(.)"),
+            ((."requested-base-remote-replacements" // [])[] | if type == "array" then "replaced from \(.[0]): \(.[1] | join(" "))" else "replaced: \(.)" end),
+            (if ."regenerate-initramfs" then "initramfs settings" else empty end),
             (if (."initramfs-etc" // []) != [] then "initramfs files" else empty end)] | map(tostring) | unique | join(", ")')
         if [[ -n $added ]]; then
             echo "This PC has local changes made with rpm-ostree: $added"
@@ -129,10 +139,11 @@ tgos-updates WHAT="":
         echo "Updates come from $src and must be signed with TGOS's key."
         # The rule is the one in /etc, which tgos-update-rule.service keeps right, also if root has a policy.json of its own in its home.
         SHELL=/usr/bin/bash pkexec env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy "$src"
+        loaded=$(rpm-ostree status --json | jq -r '.deployments[0].staged == true')
     fi
     [[ -z $tag ]] || echo "This PC stays on version $tag until you run: ujust tgos-updates"
     [[ -z $pin ]] || echo "This PC stays on this developer build until you run: ujust tgos-updates dev"
-    echo "Restart the computer now."
+    if [[ $loaded == true ]]; then echo "Restart the computer now."; else echo "Nothing had to be loaded, and no restart is needed."; fi
 
 # Download Epic's official Epic Games Launcher AppImage (Fortnite on Linux uses EAC Linux v2) into ~/Applications
 [group("gaming")]

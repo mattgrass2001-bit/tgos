@@ -184,10 +184,11 @@ Details that matter:
   (`release/tested-images.json`). The ISO contains the same image, with the same digest. `tgos-update-rule.service` puts the rule back at
   every start if an older, changed `policy.json` has survived an update (bootc's "signed" mark in the origin does not check it).
   `ujust tgos-updates hold` keeps a PC on its version: without that the updater installs a version that was taken back again the next
-  day. When the next start would run another version, a loaded update included, it names both and asks, because the restart removes it;
-  when the running version already follows that address it makes it the next start with `bootc rollback` (a switch would change
-  nothing). Like every change of the address it names local rpm-ostree changes first, also those loaded for the next start, because
-  `bootc switch` drops them. `/usr/bin/bazzite-rollback-helper` (`brh`, `bruh`, the Bazzite Portal's "Rollback" and "Move to the ...
+  day. The restart after it removes every other version that is not pinned: if another version would go, it names it and asks. When
+  the running version already follows that address it puts the running entry first with `ostree admin set-default` (a switch would
+  change nothing; `bootc rollback` refuses if the other version has local changes). `nvidia` and `desktop` keep a hold. Like every
+  change of the address it names local rpm-ostree changes first, also those loaded for the next start, because `bootc switch` drops
+  them; a change of the same version that is loaded for the next start (a kernel parameter) has to start first. `/usr/bin/bazzite-rollback-helper` (`brh`, `bruh`, the Bazzite Portal's "Rollback" and "Move to the ...
   update track") is TGOS's own: it explains this way and stops, because Bazzite's rolls back for one day only and rebases to stock
   Bazzite. A build check (`build/rollback-check.py`) stops the build if anything else in the image rolls back, rebases or switches, and
   Bazzite's terminal tips about going back are replaced. Every service that loads system images (Bazzite's updater, rpm-ostree's daemon,
