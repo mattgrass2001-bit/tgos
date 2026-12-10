@@ -184,9 +184,19 @@ separately, most recently [0.1.5 to 0.1.6](../evidence/M5/0.1.6/update-0.1.5-to-
 registry and key). A system installed from a 0.1.6 ISO follows GitHub's registry instead
 (`ghcr.io/mattgrass2001-bit/tgos:stable`; shown for the lab's unattended installation,
 [log](../evidence/M5/0.1.6/iso/tgos-iso-install.txt), and for the delivered ISO installed by hand in a VM,
-[record](../evidence/M5/0.1.6/by-hand/README.md)). A real update from there is not shown yet (2026-12-10): 0.1.6 is
-signed on GitHub ([record](../evidence/M4/0.1.6/github-publish.txt)), but the packages are not public yet.
-DEVELOPMENT.md section 5a says where the publication stands;
+[record](../evidence/M5/0.1.6/by-hand/README.md)). 0.1.6 is signed on GitHub
+([record](../evidence/M4/0.1.6/github-publish.txt)). On 2026-12-10 the packages were made public and `stable` was set to
+0.1.6 (the record's last section). The first real update from GitHub's registry passed the same day, in a lab VM
+(VIRTUAL, commands over ssh as root): 0.1.5, installed from its lab ISO, was switched once to `stable` and loaded 0.1.6
+(0.1.5 does not know TGOS's key, so only HTTPS protected this one download). After the restart 0.1.6 followed `stable`
+under its signature rule, and a signature that matches no key of the PC was refused (30 checks passed,
+[log](../evidence/M5/0.1.6/github-update.txt), DEVELOPMENT.md E-056). Then the hand-installed 0.1.6 was used by hand
+again, with the packages public (VIRTUAL, mouse and keyboard only; the operator was the project's AI assistant, not
+a human tester; [record](../evidence/M5/0.1.6/by-hand-public/README.md)). In its desktop, `ujust tgos-updates hold`
+and its end (`ujust tgos-updates`) worked, each with the desktop's password window. The updater app's "Start update"
+asked `stable` on GitHub, found nothing new and ended with exit code 0. Not shown yet: a new version that an installed
+PC finds by itself with its daily update (that needs a version newer than 0.1.6), the NVIDIA image loaded from GitHub,
+and a version taken back on GitHub. DEVELOPMENT.md section 5a says where the publication stands;
 [install-and-recovery.md](install-and-recovery.md) §6 describes the update path and the known issues of 0.1.6, and
 [architecture.md](architecture.md) §7 lists the limits that stay.
 

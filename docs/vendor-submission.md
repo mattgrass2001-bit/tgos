@@ -71,19 +71,41 @@ A system installed from the 0.1.6 ISO is set to take its updates from GitHub's r
   ([release/tested-images.json](../release/tested-images.json)). GitHub's builds of the 0.1.6 source had these digests
   (§10). On 2026-12-10 its run for the tag `v0.1.6` signed both images as `0.1.6`. The job's own check accepted them
   with the keys that 0.1.6 ships and refused another key
-  ([lines from GitHub's job logs](../evidence/M4/0.1.6/github-publish.txt)). No PC has loaded them yet (below). The
+  ([lines from GitHub's job logs](../evidence/M4/0.1.6/github-publish.txt)). Since then a lab VM has loaded the desktop
+  image from GitHub; the NVIDIA image has not been loaded from there (below). The
   builds of the developer branch are the exception: they are signed with the same key before any test, under
   repositories of their own (`tgos-dev`, `tgos-nvidia-dev`). A signature counts only for the repository it names, so a
   PC that follows `tgos:stable` does not accept them (no evidence file of 0.1.6 shows it).
-- **Shown so far, in the lab (virtual) and without GitHub.** With the lab's own registry and key: an unsigned image and
+- **Shown first, in the lab (virtual) and without GitHub.** With the lab's own registry and key: an unsigned image and
   an image signed with another key were refused as updates by a VM that still ran 0.1.5, after the test had installed a
   signature rule for the lab registry ([judgement](../evidence/M5/0.1.6/judged-negative.txt),
   [log](../evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt)). The signed update from 0.1.5 to 0.1.6 was accepted, and the
   rule that 0.1.6 ships was in place after it (same log). The scripts that sign and publish ran with the real skopeo
   against a throw-away registry, with test images and test keys ([log](../evidence/M4/0.1.6/github-scripts.txt)).
-- **Not shown yet: a real update from GitHub's registry**, judged by the rule and the keys that the image ships. On
-  2026-12-10 the publication of 0.1.6 was still under way: the signed packages were not public and the tag `stable` did
-  not exist, so no PC could load them. [DEVELOPMENT.md](../DEVELOPMENT.md) section 5a says where it stands.
+- **A real update from GitHub's registry, in the lab (virtual).** Later on 2026-12-10 the project lead made the
+  packages on GitHub's registry public. A manual run on GitHub then set `stable` to 0.1.6 for both images, but only
+  after it had checked each image like a PC: readable without a login, the digest that passed the release test, and a
+  signature accepted with the keys of 0.1.6 ([lines from GitHub's job logs](../evidence/M4/0.1.6/github-publish.txt),
+  last section). A lab VM with 0.1.5, installed from its unattended lab ISO, was then switched once to
+  `ghcr.io/mattgrass2001-bit/tgos:stable` and loaded 0.1.6 from GitHub (`sha256:6f0df29a…`, the image that passed the
+  release test). 0.1.5 does not know TGOS's key, so this one download was protected by HTTPS only (§9). After the
+  restart 0.1.6 ran with the rule that it ships in force, and the local verdict was `met_on_virtual_tpm`. Bazzite's
+  updater service, started by hand, asked GitHub, found nothing new, and its own `bootc upgrade` accepted the image
+  under the rule. A signature that matches no key of the PC was refused
+  ("cryptographic signature verification failed"; for the try, the PC's two public keys were replaced by another key),
+  and nothing waited for the next start. 30 checks passed ([log](../evidence/M5/0.1.6/github-update.txt), E-056). This
+  used GitHub's real registry, signature and keys, but in a VM, and the commands were given over ssh as root, not by a
+  person in the desktop. Afterwards the project's AI assistant (not a human tester) used the desktop of another VM with
+  mouse and keyboard: the one in which the delivered ISO of 0.1.6 had been installed by hand (§3). There
+  `ujust tgos-updates hold` made the PC follow `ghcr.io/mattgrass2001-bit/tgos:0.1.6`, and the plain
+  `ujust tgos-updates` made it follow `stable` again; each asked for the password in the desktop's password window.
+  In Bazzite's updater app, "Start update" asked for no password. The app then asked GitHub for `tgos:stable`, found
+  nothing new (there is no version after 0.1.6 yet) and ended with exit code 0
+  ([record](../evidence/M5/0.1.6/by-hand-public/README.md), E-056).
+- **Not shown yet:** a newer version that an installed PC finds and loads under the rule by itself, with its daily
+  update (that needs a version after 0.1.6 on `stable`, planned with 0.1.7); the NVIDIA image loaded from GitHub; a
+  version taken back on GitHub; any of it on a physical PC. [DEVELOPMENT.md](../DEVELOPMENT.md) section 5a says where
+  it stands.
 - **Not attested.** The PC checks the signature when it loads an update. A verifier does not see that check and still
   cannot tell which image ran (§5.1). The limits of the update path are in §9.
 
@@ -350,7 +372,8 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   lost its boot entries, when shim's fallback program recreates them (from the source, not tested). Troubleshooting or
   performance parameters such as `mitigations=off`, `memmap=` or `iommu=pt` fail on purpose, and `tgos status` names
   the word to remove.
-- **Updates.** A real update from GitHub's registry is not shown yet (§2). These limits stay
+- **Updates.** A real update from GitHub's registry, from 0.1.5 to 0.1.6, passed in a lab VM (§2). Not shown yet: a
+  newer version that an installed PC finds by itself with its daily update. These limits stay
   ([threat-model.md](threat-model.md) §4.6 and R8):
   - An older signed version is accepted. That is also the way to take a bad version back.
   - Both private keys are still on the development PC, and the main key is also a secret of the GitHub repository, where

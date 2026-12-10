@@ -284,8 +284,18 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.6 installation has t
    ended with the registry's "unauthorized", because the packages on GitHub were still private; nothing changed (E-055,
    [record](../evidence/M5/0.1.6/by-hand/README.md)). In the same session the Bazzite Portal's "Rollback to the prior Bazzite
    deployment" and "Move to the stable update track" opened a terminal with TGOS's explanation; nothing was rebased, and the PC
-   did not restart. Bazzite's updater app had no "Rollback Last Update" card and no Rebase page. On 2026-12-10 a real update from GitHub's registry is not shown yet: the
-   packages are not public yet (DEVELOPMENT.md §5a says where the publication stands). If a parameter you just added is the cause, both
+   did not restart. Bazzite's updater app had no "Rollback Last Update" card and no Rebase page. Later on 2026-12-10 the packages
+   were made public, and TGOS's tag `stable` was set to 0.1.6. Then a real update from GitHub's registry, 0.1.5 to 0.1.6, passed
+   in a VM, with the commands given over ssh as root (E-056, 30 checks, [log](../evidence/M5/0.1.6/github-update.txt)). In that
+   test `hold` made the PC follow `ghcr.io/mattgrass2001-bit/tgos:0.1.6` instead of `stable`. After a restart into that version
+   and a `bootc rollback`, `hold` again made the running version the next start. `ujust tgos-updates` without `hold` ended the
+   hold. That test did not run `hold` in an older version started from the boot menu, the case of this step.
+   Afterwards `hold` and its end were tried by hand again in the desktop of the 0.1.6 VM above, now with the public packages.
+   Each time the desktop's password window named the `bootc switch` command. After the password, `hold` queued
+   `ghcr.io/mattgrass2001-bit/tgos:0.1.6` for the next start; `ujust tgos-updates` ended the hold and queued `stable` again
+   (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md); the operator was again the project's AI assistant, not a
+   human tester). That VM had only 0.1.6, so this was not the case of this step either. Not shown yet: a new version that an
+   installed PC finds on GitHub by itself with its daily update (that needs a version newer than 0.1.6; DEVELOPMENT.md §5a). If a parameter you just added is the cause, both
    entries are the same version: there `sudo bootc rollback` lasts, and `hold` is not needed.
 3. **If Secure Boot refuses the kernel** (after a firmware reset, for example), enroll the Universal Blue key again. General
    mode does not help, because it uses the same kernel. The steps are in

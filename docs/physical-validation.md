@@ -13,7 +13,7 @@ without explicit permission).
 | Intel desktop, PTT (On-Die CA) | Core Ultra 200S / Z890 | ODCA chain stored in TPM NV; Intel VT-d |
 | AMD desktop, fTPM | Ryzen 9000 / X870 | AMD fTPM roots (Microsoft TrustedTpm), AMD-Vi, `amd_iommu=force_isolation`; with integrated graphics also the GPU's IOMMU group |
 | Discrete TPM | Infineon SLB or Nuvoton NPCT module | dTPM bus-interposer class threat (threat model), NV-stored EK cert |
-| NVIDIA dGPU | RTX 40/50 series, with the NVIDIA-open image (`tgos-nvidia`). It has no ISO: install the desktop image, then run `ujust tgos-updates nvidia` and restart; it changes to the signed NVIDIA image on GitHub (not Bazzite's `ujust toggle-nvk`; [install-and-recovery.md §6](install-and-recovery.md#6-updates)). This change is not shown yet; it works only once the packages on GitHub are public (step 2) | Universal-Blue-signed NVIDIA modules under protected mode |
+| NVIDIA dGPU | RTX 40/50 series, with the NVIDIA-open image (`tgos-nvidia`). It has no ISO: install the desktop image, then run `ujust tgos-updates nvidia` and restart; it changes to the signed NVIDIA image on GitHub (not Bazzite's `ujust toggle-nvk`; [install-and-recovery.md §6](install-and-recovery.md#6-updates)). This change is not shown yet; the packages on GitHub have been public since 2026-12-10 (step 2) | Universal-Blue-signed NVIDIA modules under protected mode |
 | Handheld (optional) | AMD handheld (non-Steam Deck) | IOMMU exemption. Handhelds are not a target yet (D-006); remote attestation never grants the exemption |
 
 ## Procedure per machine
@@ -28,12 +28,23 @@ without explicit permission).
    No PC has been started from it yet.
    Since 0.1.6 an installed TGOS looks at `ghcr.io/mattgrass2001-bit/tgos:stable` once a day and takes a new version only
    with a signature of one of the project's two update keys. These keys are for update images only: they are not in the boot
-   chain, which is unchanged. **Not shown yet: a real update from GitHub's registry.** On 2026-12-10 the packages are not
-   public yet; DEVELOPMENT.md section 5a says where the publication stands. To test one version from start to end, run
+   chain, which is unchanged. The packages on GitHub have been public since 2026-12-10, and `stable` is 0.1.6 for the
+   desktop and the NVIDIA image ([record](../evidence/M4/0.1.6/github-publish.txt), last section); DEVELOPMENT.md section 5a
+   says where the publication stands. A real update from GitHub's registry has been shown in a lab VM, with commands given
+   over ssh: 0.1.5 to 0.1.6. After it, the virtual PC accepted the signature from GitHub with the project's keys, and a
+   signature that matches no key of the PC was refused; all 30 checks passed ([VIRTUAL](../evidence/M5/0.1.6/github-update.txt)).
+   **Not shown yet: a new version that an installed PC finds by itself with its daily update** (that needs a version newer
+   than 0.1.6). To test one version from start to end, run
    `ujust tgos-updates hold` after the first login and record `sudo bootc status`; `ujust tgos-updates` ends the hold.
-   `hold` and `nvidia` load from GitHub's registry too, so they work only once the packages there are public; neither is shown
-   there yet. When 0.1.6 was installed and used by hand in the lab, the packages were still private: `hold` ended with the
+   `hold` and `nvidia` load from GitHub's registry too. In that lab VM `hold` worked, run as root over ssh;
+   `nvidia` is not shown with GitHub yet.
+   When 0.1.6 was installed and used by hand in the lab, the packages were still private: `hold` ended with the
    registry's "unauthorized" and changed nothing ([VIRTUAL](../evidence/M5/0.1.6/by-hand/README.md)).
+   After the packages were made public, the same installation was used by hand again, and `hold` worked in its desktop.
+   The desktop's password window named the `bootc switch` command; after the password the virtual PC followed
+   `ghcr.io/mattgrass2001-bit/tgos:0.1.6`. `ujust tgos-updates` asked for the password the same way and ended the hold:
+   the virtual PC followed `stable` again ([VIRTUAL](../evidence/M5/0.1.6/by-hand-public/README.md)). Both times the
+   operator was the project's AI assistant, not a human tester. A physical PC is still untested.
    0.1.6 has known issues in this helper ([install-and-recovery.md §6](install-and-recovery.md#6-updates)). One
    matters here: `nvidia` ends a hold without saying so. On the NVIDIA machine, change the image first and run `hold` after
    the restart.

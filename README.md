@@ -22,9 +22,20 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   ones, signed them and checked them like a PC does: accepted with the keys of 0.1.6, refused with another key
   ([log](evidence/M4/0.1.6/github-publish.txt)); and
   the scripts that sign and publish ran with the real tools against a test registry
-  ([log](evidence/M4/0.1.6/github-scripts.txt)). **Not shown yet: a real update from GitHub's registry**
-  (`lab/github-update-test.sh`); the signed images are not public yet (DEVELOPMENT.md section 5a says where the publication
-  stands). 0.1.6 has known issues in the helper `ujust tgos-updates` and three wrong or unclear texts on the screen
+  ([log](evidence/M4/0.1.6/github-scripts.txt)). The signed images have been public since 2026-12-10, and `stable` is
+  0.1.6: the run that set it had first checked both images like a PC, without a login
+  ([log](evidence/M4/0.1.6/github-publish.txt), last section). Then a real update from GitHub's registry passed in a lab VM,
+  with commands over ssh as root (`lab/github-update-test.sh`, 30 checks, [log](evidence/M5/0.1.6/github-update.txt)):
+  0.1.5 loaded 0.1.6 from GitHub with one `bootc switch` (0.1.5 does not know TGOS's key yet, so that one download was
+  protected by HTTPS only); after the restart 0.1.6 followed `stable` under the signature rule and refused a signature
+  that matches no key of the PC; `hold` and Bazzite's updater passed their checks too. Afterwards both were also tried
+  in the desktop of the VM where 0.1.6 had been installed by hand: mouse and keyboard on the VM's screen, by the
+  project's AI assistant, not a human tester ([record](evidence/M5/0.1.6/by-hand-public/README.md)). `hold` and its
+  end worked, each with the desktop's password window. The updater app's "Start update" asked GitHub's `stable` and
+  found nothing new, as `stable` is the 0.1.6 that the PC already runs. **Not shown yet: a new version that
+  an installed PC finds by itself with its daily update** (that needs a version newer than 0.1.6, planned with 0.1.7).
+  Also not shown: the NVIDIA image loaded from GitHub and a version taken back on GitHub (DEVELOPMENT.md section 5a says where the
+  publication stands). 0.1.6 has known issues in the helper `ujust tgos-updates` and three wrong or unclear texts on the screen
   (DEVELOPMENT.md E-054 and E-055): [install-and-recovery.md §6](docs/install-and-recovery.md#6-updates), which also says
   how to stay on a version or go back.
 - **No physical PC has run TGOS.** Two results come from real hardware, both from one Windows PC: the certificate chain of its TPM
@@ -36,8 +47,8 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   that has not been sent.
 - **No game has been tested on it.** Fortnite has not been started on TGOS. Only Direct3D test programs ran, also under
   Proton, in a VM without a graphics card ([docs/performance.md](docs/performance.md) §5).
-- **The installer is not published.** Only the updates are meant to be public, and their images on GitHub are not public
-  yet (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO is in `release/` of the original
+- **The installer is not published.** Only the updates are meant to be public, and their images on GitHub have been
+  public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO is in `release/` of the original
   project folder. If your copy does not have it, [build it](#build-a-release-lab). The project has no licence yet.
 
 ## What it consists of
@@ -59,8 +70,9 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   has one signature rule for the project's namespace with two public keys
   ([unattended installation in a VM](evidence/M5/0.1.6/iso/tgos-iso-install.txt), [image/](image/README.md)). They are
   TGOS's own keys for update images only; they are not in the boot chain, which is unchanged. There is no fixed schedule: a
-  security fix of Bazzite reaches TGOS only when the project publishes a version with it. Not shown yet: a real update from
-  GitHub's registry (see the first section; DEVELOPMENT.md section 5a says where the publication stands).
+  security fix of Bazzite reaches TGOS only when the project publishes a version with it. A real update from GitHub's
+  registry, 0.1.5 to 0.1.6, passed in a lab VM; not shown yet: a new version that an installed PC finds by itself
+  (see the first section; DEVELOPMENT.md section 5a says where the publication stands).
 
 ## Where to start
 

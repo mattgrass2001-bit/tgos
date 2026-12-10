@@ -2,11 +2,12 @@
 
 > **Development build. No physical PC has run TGOS yet** ([physical-validation.md](physical-validation.md)). Everything below
 > was exercised only on **virtual hardware** in the lab (QEMU/KVM, OVMF Secure Boot, swtpm vTPM). Steps that have not been
-> run anywhere are marked **[UNTESTED]**. The tests of version 0.1.6 are in DEVELOPMENT.md E-054 and E-055 (numbers such as
+> run anywhere are marked **[UNTESTED]**. The tests of version 0.1.6 are in DEVELOPMENT.md E-054 to E-056 (numbers such as
 > E-054 and D-006 are entries in that file); the steps that a person does with mouse and keyboard were done that way with
-> 0.1.4 and 0.1.5, whose installer is built the same way, and the installation and the first start again with 0.1.6 (E-051,
-> E-052, E-055; records with pictures: [0.1.4](../evidence/M5/0.1.4/by-hand/README.md),
-> [0.1.5](../evidence/M5/0.1.5/by-hand/README.md), [0.1.6](../evidence/M5/0.1.6/by-hand/README.md)).
+> 0.1.4 and 0.1.5, whose installer is built the same way, and the installation, the first start, `hold` and the updater app
+> again with 0.1.6 (E-051, E-052, E-055, E-056; records with pictures: [0.1.4](../evidence/M5/0.1.4/by-hand/README.md),
+> [0.1.5](../evidence/M5/0.1.5/by-hand/README.md), [0.1.6](../evidence/M5/0.1.6/by-hand/README.md),
+> [0.1.6 after the publication](../evidence/M5/0.1.6/by-hand-public/README.md)).
 
 **To try TGOS on a spare PC, read sections 1 to 3. Section 7 is for problems.** Read section 2 to its end before you begin,
 and keep this guide open on another device, because the PC itself is busy then. The links called "picture" show the real
@@ -20,8 +21,8 @@ It adds no signing keys of its own to that boot chain. Since 0.1.6 the project h
 signatures of its update images (§6).
 
 **Only the updates are meant to be public, not the installer.** Since 0.1.6 an installed TGOS looks once a day for a new
-version and accepts it only with the project's signature (§6; the update images are signed on GitHub, and DEVELOPMENT.md
-section 5a says whether they are public yet). But security fixes arrive only when this small project publishes a new
+version and accepts it only with the project's signature (§6; the update images are signed on GitHub and have been public
+since 10 December 2026). But security fixes arrive only when this small project publishes a new
 version: a fix of Bazzite can take weeks. Use TGOS for tests, not as your everyday PC. The ISO, the file you install from,
 is in the folder `release/` of the original project folder; it is too big for GitHub. If your copy does not have it, build
 it ([README.md](../README.md#build-a-release-lab)).
@@ -419,9 +420,27 @@ back by itself ([log](../evidence/M5/0.1.6/fallback.txt)). The scripts that sign
 against a test registry ([log](../evidence/M4/0.1.6/github-scripts.txt)). GitHub then signed both images of 0.1.6, which are
 identical to the tested ones, and checked them like a PC does ([record](../evidence/M4/0.1.6/github-publish.txt)); the virtual
 PC installed by hand from the delivered ISO follows `ghcr.io/mattgrass2001-bit/tgos:stable` and has the digest that GitHub
-signed ([picture](../evidence/M5/0.1.6/by-hand/16-update-helper-source-and-password-window.png)). A real update from GitHub's
-registry is tested with `lab/github-update-test.sh` once 0.1.6 is published. On 10 December 2026 that is not shown yet, and
-the images under `ghcr.io/mattgrass2001-bit` are not public yet: DEVELOPMENT.md section 5a says where the publication stands.
+signed ([picture](../evidence/M5/0.1.6/by-hand/16-update-helper-source-and-password-window.png)). On 10 December 2026 the
+images under `ghcr.io/mattgrass2001-bit` were made public. A manual run on GitHub then checked both images again like a PC
+(readable without a login, the digest that passed the release test, a signature accepted with the keys of 0.1.6), and only
+then set their tag `stable` to 0.1.6 ([record](../evidence/M4/0.1.6/github-publish.txt), last section). After that,
+`lab/github-update-test.sh` ran the first real update from GitHub's registry in a VM: 30 checks passed
+([log](../evidence/M5/0.1.6/github-update.txt), E-056). 0.1.5 was installed from its unattended lab ISO
+([log](../evidence/M5/0.1.6/github-update/tgos-iso-install.txt)), switched once to `stable` as described above, and loaded
+from GitHub the image that passed the release test. After the restart 0.1.6 ran and followed `stable`, the rule for signed
+updates was in force, and the verdict was `met_on_virtual_tpm`. A signature that matches no key of the PC was refused, and
+nothing waited for the next start (for the try, the two public keys on the PC were replaced by another key and put back
+afterwards). `hold` named both versions and asked; with the answer no it changed nothing. A later `hold` made the PC follow
+`:0.1.6`, and the plain `ujust tgos-updates` ended the hold. Bazzite's updater, started with a command, asked GitHub and
+found nothing new. The test gave its commands over ssh as root, not in the desktop. Afterwards, in the desktop of the
+virtual PC that was installed by hand from the delivered ISO, `hold`, its end and Bazzite's updater app were used with mouse
+and keyboard; the operator was the project's AI assistant, not a human tester
+([record](../evidence/M5/0.1.6/by-hand-public/README.md), E-056). `hold` and the plain `ujust tgos-updates` each showed the
+desktop's password window, which names the command. After the password, `hold` made the PC follow `:0.1.6`, and the plain
+helper made it follow `stable` again. The "Start update" button of the updater app needed no password; it asked GitHub and
+found nothing new, as there was no version newer than 0.1.6. On that PC the daily update was switched on, but it had not run
+yet. Not shown yet: a new version that an installed PC finds by itself with its daily update (that needs a version newer
+than 0.1.6), the NVIDIA image loaded from GitHub, a version taken back on GitHub, and anything on a physical PC.
 
 **Known issues of 0.1.6** (found by the fourth review after its release run began; all are fixed in the next version):
 `hold` run in the newest version asks nothing, and the restart then removes the previous version; `nvidia` and `desktop` end a
@@ -441,10 +460,12 @@ unclear; they change nothing about what is installed or what an update must carr
 `ghcr.io/ublue-os/bazzite:stable` as the image, but TGOS does not get its updates there: `rpm-ostree status` shows the real
 address ([picture](../evidence/M5/0.1.6/by-hand/14-terminal-banner-names-bazzite.png)). Bazzite's updater app calls the
 image "bazzite:stable" and gives 25 November 2026, the date of the Bazzite base, as the last update
-([picture](../evidence/M5/0.1.6/by-hand/26-updater-app-names-bazzite-and-the-base-date.png)). That date is a limit of the
-display, kept on purpose: the image's own date stays that of its Bazzite base, because with it a PC with local rpm-ostree
-changes can follow a version that is taken back within one base (above). When the registry refuses, for example while the
-images are not public, nothing is changed, but the helper only passes on bootc's long message, which ends in "unauthorized"
+([picture](../evidence/M5/0.1.6/by-hand/26-updater-app-names-bazzite-and-the-base-date.png)), but its "Start update" looks
+at the real address ([picture](../evidence/M5/0.1.6/by-hand-public/10-updater-system-part-asked-github.png)). That date is a
+limit of the display, kept on purpose: the image's own date stays that of its Bazzite base, because with it a PC with local rpm-ostree
+changes can follow a version that is taken back within one base (above). When the registry refuses, for example for a version
+that is not published or no longer is, nothing is changed, but the helper only passes on bootc's long message. Before the
+images were made public, `hold` ended that way, with a message that ends in "unauthorized"
 ([picture](../evidence/M5/0.1.6/by-hand/18-hold-before-the-packages-are-public.png)). And, known since the fourth review, the
 plain helper says "Restart the computer now." also when nothing was loaded
 ([picture](../evidence/M5/0.1.6/by-hand/17-update-helper-nothing-to-load.png)).

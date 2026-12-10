@@ -22,7 +22,9 @@ project with it point by point.
    - a signed update from 0.1.5, a rollback and a roll-forward keep Protected Gaming Mode ([log](../evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt)). Unsigned and foreign-signed
      images are refused where a signature rule covers their address. In this test the lab adds such a rule for its own registry, with a lab key, and the system that refuses them is the one before the update, still on 0.1.5. New in 0.1.6: the image ships
      a rule of its own for the project's namespace on GitHub's registry, with two update keys of TGOS, and that rule is in the system's policy after the update and after an
-     installation. The update keys sign update images only; they are not in the boot chain. **A real update from GitHub's registry is not shown yet** (§7);
+     installation. The update keys sign update images only; they are not in the boot chain. **A real update from GitHub's registry passed as well** (E-056, [log](../evidence/M5/0.1.6/github-update.txt)):
+     0.1.5 loaded the tested 0.1.6 from GitHub; 0.1.6 then accepted GitHub's signature under its rule and refused a signature that matches no key of the PC. A new version that an
+     installed PC finds by itself is not shown yet (§7);
    - an installation ends in the same protected state, with Secure Boot on and the real key confirmation. Without a person: from a separate lab ISO of 0.1.6, in German
      ([judgement](../evidence/M5/0.1.6/iso/judged-install.txt)); the installed system has the project's address on GitHub's registry as its update source. By hand with mouse
      and keyboard: from the delivered ISO of 0.1.5, attached to the VM as a USB stick, in English with a German keyboard and an encrypted disk
@@ -58,11 +60,11 @@ project with it point by point.
 | Threat model | [threat-model.md](threat-model.md) | Current: threats per component, residual risks R1-R14; since 0.1.6 with the update keys and the GitHub account (its §4.6 and R8) |
 | Game compatibility matrix | [game-compatibility-matrix.md](game-compatibility-matrix.md), from `data/games/games.yaml` | 43 titles, none run on TGOS: 0 fully verified, 21 platform requirements satisfied, 7 pending publisher authorization, 13 blocked by proprietary OS dependencies, 2 not tested. Of the 21, only Fortnite has published platform security requirements; the other 20 run through Proton or a native client and publish none, so their status says nothing about TGOS's protections |
 | Performance benchmarks | [performance.md](performance.md), `bench/` | Fedora prototype and TGOS 0.1.1, VIRTUAL, no GPU (§5) |
-| Install and recovery instructions | [install-and-recovery.md](install-and-recovery.md) | Current. Most steps were done by hand in a VM, with 0.1.4 and 0.1.5, and corrected by what the screens showed; what nobody has tried is marked `[UNTESTED]`. Its §6 on updates was rewritten for 0.1.6. On 0.1.6, key enrollment, boot menu, passphrase and login were done by hand again and work as the instructions say (E-055). The helper `ujust tgos-updates` was run by hand while the packages were private: it loaded nothing, and `hold` ended with the registry's "unauthorized". An update and a `hold` that works have not been done by hand, and the release run does not use the helper (§7); the section says what the lab tested and names the known issues of 0.1.6 |
+| Install and recovery instructions | [install-and-recovery.md](install-and-recovery.md) | Current. Most steps were done by hand in a VM, with 0.1.4 and 0.1.5, and corrected by what the screens showed; what nobody has tried is marked `[UNTESTED]`. Its §6 on updates was rewritten for 0.1.6. On 0.1.6, key enrollment, boot menu, passphrase and login were done by hand again and work as the instructions say (E-055). The helper `ujust tgos-updates` was run by hand while the packages were private: it loaded nothing, and `hold` ended with the registry's "unauthorized". The packages were made public later that day; a lab test with commands over ssh then showed a real update from GitHub's registry and a `hold` that works (E-056). After that, `hold` and its end worked by hand in the desktop of the 0.1.6 installed from the delivered ISO, each with the desktop's password window, and the updater app's "Start update" asked GitHub and found nothing new: there is no version newer than 0.1.6 ([record](../evidence/M5/0.1.6/by-hand-public/README.md)). The release run does not use the helper (§7); the section says what the lab tested and names the known issues of 0.1.6 |
 | Check of a PC before the installation | [`tools/check-windows-pc.py`](../tools/check-windows-pc.py) | Read-only, runs on Windows without administrator rights. On the one physical PC it has run on it finds nothing to change ([result](../evidence/physical/windows-precheck.md)) |
 | Documented blockers | §4; [requirements-matrix.md](requirements-matrix.md) (89 rows; all but one optional Windows feature are classified) | Current |
 | Submission to anti-cheat vendors | [vendor-submission.md](vendor-submission.md) | Draft. **Not sent**: that is the project lead's decision |
-| Development log | [DEVELOPMENT.md](../DEVELOPMENT.md) | Decisions D-001..D-009, experiments E-001..E-055, failures included |
+| Development log | [DEVELOPMENT.md](../DEVELOPMENT.md) | Decisions D-001..D-009, experiments E-001..E-056, failures included |
 
 ## 3. EAC Linux v2 requirements on TGOS
 
@@ -111,13 +113,16 @@ every item above.
   hardware, and the live relay of an attestation is a known limit of TPM attestation.
 - **Release test:** signed update, refusal of unsigned and foreign-signed images, rollback, roll-forward, runtime enforcement, leaving TGOS, NVIDIA image without a GPU; new in 0.1.5: an update that fails its health check, and coming back from Bazzite; new in 0.1.6: after the update and after the roll-forward the image's own signature rule must be in the system's policy. Recorded by
   `lab/release-test.sh`, judged by `lab/release_judge.py`. 0.1.2: E-045, 0.1.3: E-048, 0.1.4: E-050, 0.1.5: E-052, 0.1.6: E-054 ([summary](../evidence/M5/0.1.6/summary.txt)). The images of this test come from a lab registry, and its TGOS versions are signed with a lab key.
-  For 0.1.6 the scripts that sign and publish on GitHub also ran in the lab, with the real skopeo against a throw-away registry, with test images and test keys ([30 facts](../evidence/M4/0.1.6/github-scripts.txt)). A real update from GitHub's registry is not shown yet (§7).
+  For 0.1.6 the scripts that sign and publish on GitHub also ran in the lab, with the real skopeo against a throw-away registry, with test images and test keys ([30 facts](../evidence/M4/0.1.6/github-scripts.txt)). After the publication, a real update from GitHub's registry passed in a lab VM: `lab/github-update-test.sh`, 30 checks (E-056, [log](../evidence/M5/0.1.6/github-update.txt), §7).
 - **Installation:** from the unattended lab ISO onto an empty disk with Secure Boot on, including the MokManager step a user has to confirm (0.1.0: E-030, 0.1.2: E-046, 0.1.3: E-048, 0.1.4: E-050, 0.1.5 in German: E-052, 0.1.6 in German: E-054).
   The installed 0.1.6 has `ghcr.io/mattgrass2001-bit/tgos:stable` as its update source and the signature rule in its policy ([log](../evidence/M5/0.1.6/iso/tgos-iso-install.txt)).
 - **Tried by hand:** TGOS installed and used with mouse and keyboard through a VM's screen: three installations with 0.1.4, two from the delivered ISO and one from a test ISO with language screens (E-051), one from the delivered ISO of 0.1.5 (E-052), and one from the delivered ISO of 0.1.6 (E-055). It found what no automatic test had shown: **on a system that was not set up in English
   TGOS judged itself NOT MET**, because a service recognised the kernel's refusal by its English text; an installer without a choice of language, keyboard and time zone; a boot menu of one second; and advice that could not help.
   On 0.1.6 ([record](../evidence/M5/0.1.6/by-hand/README.md)) it showed `met_on_virtual_tpm`, the update source on GitHub's registry with the digest that GitHub signed, and that Bazzite's own
   rollback and rebase actions are off or explain the TGOS way; it found three texts on the screen that are wrong or unclear (§7). It did not show an update or a `hold` that works: the packages were still private.
+  They were made public later that day, and a lab test with commands over ssh then showed both (E-056, §7). After that, `hold` and its end worked by hand in the desktop of the 0.1.6
+  installed from the delivered ISO, each with the desktop's password window, and the updater app's "Start update" asked GitHub and found nothing new: there is no version newer than 0.1.6
+  (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md)).
 - **Ordinary honest machines:** because the lab's machines had been too much alike to show this, five reviewers looked for more ordinary configurations that TGOS would treat wrongly, each checked by a skeptic ([results](../evidence/fixes/hands-on/honest-machines.md)).
   17 of 22 situations were confirmed, none as common as the language bug. For 12 of them 0.1.5 changes the program, the installer or the advice; the other 5 are only documented.
   One stays NOT MET although the PC is honest: a firmware that writes an incomplete log (R13).
@@ -174,15 +179,24 @@ every item above.
 - **What boots is not pinned.** Neither the initrd nor the kernel version is compared with a reference value, so an old but validly signed kernel is accepted.
   Root can also change the initrd, which nothing signs, and the verdict stays met. User space and `/etc` are not measured (R10).
 - **A remote verifier sees requests, not states.** Whether the IOMMU, the BPF LSM and the runtime enforcement are really active is reported by the machine itself. Such facts can add a failure, never prove a pass.
-- **Updates from GitHub are built in, but a real one is not shown yet.** Since 0.1.6 an installed system follows `ghcr.io/mattgrass2001-bit/tgos:stable`; the installer writes that address.
+- **Updates from GitHub are built in. A real one is shown in a VM, but not yet a new version that a PC finds by itself.** Since 0.1.6 an installed system follows `ghcr.io/mattgrass2001-bit/tgos:stable`; the installer writes that address.
   The image ships a rule that accepts an image of the namespace `ghcr.io/mattgrass2001-bit` only with a signature of one of two keys, a main key and a spare, and a service puts the rule
   back at every start. The two keys are TGOS's own keys for update images. They are not in the boot chain, which is unchanged. For a tested version the workflow on GitHub signs an image
   only if GitHub's own build has the digest that passed the lab's release run (`release/tested-images.json`). Shown in the lab: the update, the refusals and the way back with a lab registry
   and a lab key, and the signing scripts with the real skopeo against a throw-away registry (§5). Shown on GitHub on 2026-12-10: the workflow's build for the tag `v0.1.6` has both tested digests, and
   its sign job signed both images as `0.1.6`; by the job's own check the keys that 0.1.6 ships accept the signatures and another key does not
-  ([lines from the job logs](../evidence/M4/0.1.6/github-publish.txt)). **Not shown yet: a real update from GitHub's registry.** No installed system has loaded an image from
-  there, or had to refuse one. The packages are not public yet.
-  **Until the publication is finished, a PC installed from the ISO gets no updates, security fixes included.** [DEVELOPMENT.md](../DEVELOPMENT.md) §5a says where the publication stands.
+  ([lines from the job logs](../evidence/M4/0.1.6/github-publish.txt)). Later that day the project lead made the packages public, and a manual run set `stable` to 0.1.6 only after it had
+  checked both images like a PC: readable without a login, the tested digest, and a signature accepted with the keys of 0.1.6 ([same record](../evidence/M4/0.1.6/github-publish.txt), last section).
+  So an installed 0.1.6 now finds an update source that answers. **A real update from GitHub's registry passed** in a lab VM (VIRTUAL, but GitHub's real registry, signature and keys):
+  30 checks ([log](../evidence/M5/0.1.6/github-update.txt), E-056). 0.1.5, installed from its lab ISO, switched once to the published address and loaded the tested image; after the restart
+  0.1.6 ran, followed `stable` under the signature rule, and its local status was `met_on_virtual_tpm`. A signature that matches no key of the PC was refused, and nothing waited for the
+  next start (for the try, the PC's two public keys were replaced by another key). `hold` with the answer no changed nothing; with yes the PC followed `:0.1.6`, and the plain helper ended
+  the hold. Bazzite's updater (uupd), started with a command, asked GitHub and found nothing new. All commands were given over ssh as root, not in the desktop. After this test,
+  `hold` and its end worked by hand in the desktop of the 0.1.6 installed from the delivered ISO, in another VM, each with the desktop's password window. The updater app's "Start update"
+  there ran without a password, asked GitHub and found nothing new, and the daily update is on in that system. "By hand" was the project's AI assistant, not a human tester
+  (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md)). **Not shown yet:** a new version that an installed PC finds by itself with its daily update (it needs a version
+  newer than 0.1.6 on `stable`, planned with 0.1.7), the NVIDIA image loaded from GitHub, a version taken back on GitHub, and anything on a physical PC.
+  [DEVELOPMENT.md](../DEVELOPMENT.md) §5a says where the publication stands.
   It also describes the developer branch, new on 2026-12-09 and not part of 0.1.6: its builds are for a test PC and are signed without a test, under names of their own
   (`tgos-dev`, `tgos-nvidia-dev`). The installer ISO is not published.
 - **Limits of the update path** ([install-and-recovery.md §6](install-and-recovery.md#6-updates), [threat-model.md](threat-model.md) §4.6 and R8):
@@ -197,6 +211,9 @@ every item above.
     within one base ([DEVELOPMENT.md](../DEVELOPMENT.md) §5a).
   - Only a failed start-up health check triggers the automatic way back. A hang or a black screen does not.
   - Both private keys are still on the development PC. The spare belongs offline; moving it is the project lead's step.
+  - The public history of the repository holds no private key, access token or lab password ([check](../evidence/M4/0.1.6/public-repository-check.txt)). But GitHub's protections for the
+    public repository are off: secret scanning and push protection, private vulnerability reporting, rules for `main` and the release tags. The key that GitHub's workflow signs with is a
+    repository secret, which any workflow that someone with push rights adds could read. These are the project lead's settings ([DEVELOPMENT.md](../DEVELOPMENT.md) §6).
   - There is no fixed schedule: Bazzite's security fixes reach TGOS only when the project publishes a version. Bazzite's stable is already 45.20261207 with kernel 7.3.6 ([DEVELOPMENT.md](../DEVELOPMENT.md) §5a); TGOS 0.1.6 is built on 45.20261125 with kernel 7.3.5.
   - 0.1.6 has known issues in the helper `ujust tgos-updates`, found by the fourth review after the release run had begun ([record](../evidence/fixes/updates/review-0.1.6.md)). They are fixed on the developer branch for 0.1.7.
     The fifth review found one more (E-055): the plain `ujust tgos-updates` does nothing when the running version was started from the boot menu and already follows the tested versions, so the
@@ -206,15 +223,16 @@ every item above.
     25 November 2026, as the last update; and when the registry refuses, the helper passes on the registry's long message and says nothing in plain words. The fifth review's finding, the
     greeting and the plain words are being fixed on the developer branch for 0.1.7. The date is the base's on purpose (see above), and the name "bazzite:stable" belongs to the names and logos
     below. None of these issues lets an unsigned or untested image in.
-    The release run does not use this helper. It ran in unit tests, with the real bootc, ostree and rpm-ostree in the reviewers' containers, and by hand in a VM before the packages were public (§5);
-    `lab/github-update-test.sh` will use it in a VM.
+    The release run does not use this helper. It ran in unit tests, with the real bootc, ostree and rpm-ostree in the reviewers' containers, by hand in a VM before and after the packages were made public (§5),
+    and with commands over ssh in a VM after the publication, in `lab/github-update-test.sh` (E-056).
 - **Names and logos.** The installer shows Fedora's logo, and the start screen, the desktop and its welcome window are Bazzite's, with links to Bazzite's support. That has to be settled before TGOS is given to other people.
 - Open risks: [threat-model.md](threat-model.md) §5. Expect false failures on real firmware (R13).
 
 ## 8. Next steps (in order)
 
-1. **Finish the publication of the signed images** (under way, [DEVELOPMENT.md](../DEVELOPMENT.md) §5a): the packages public and `stable` set, then a real update from GitHub's registry in the lab
-   (`lab/github-update-test.sh`), then 0.1.7 from the developer branch with the fixes for the known issues of 0.1.6. Moving the spare key offline is the project lead's step. Reference values for kernel and
+1. **Release 0.1.7, the first new version that an installed PC can find by itself** ([DEVELOPMENT.md](../DEVELOPMENT.md) §5a): its release run from the developer branch, with the fixes for
+   the known issues of 0.1.6, then `stable` = 0.1.7, and in the lab an installed 0.1.6 that finds it with its daily update. The publication of 0.1.6 is done: the packages are public, `stable`
+   is 0.1.6, and a real update from GitHub's registry passed in the lab (E-056). Moving the spare key offline is the project lead's step. Reference values for kernel and
    initrd per release (R10) are still to do.
 2. **Physical validation** on at least three machines (first `tools/check-windows-pc.py` on Windows, which needs no installation), following [physical-validation.md](physical-validation.md): Intel PTT, AMD fTPM, a discrete TPM, with AMD and NVIDIA
    graphics cards.
