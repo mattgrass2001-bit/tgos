@@ -361,6 +361,22 @@ def test_bazzites_tips_about_going_back_become_tgos_tip(tmp_path):
     assert (tips / "sv/10-ublue.md").read_text() == TIPS_SV[0] + "\n" and "ujust tgos-updates hold" in us.TGOS_TIP and "\n" not in us.TGOS_TIP
 
 
+@linux
+def test_the_greeting_names_tgos_and_not_bazzites_address(tmp_path):
+    """Hands-on session of 0.1.6 (E-055): Bazzite's greeting in every new terminal named `ghcr.io/ublue-os/bazzite:stable` as the image, which is not where TGOS's updates come
+    from. The build gives it TGOS's version and the helper, in every language, and the build check stops a later Bazzite whose greeting names its image again."""
+    root = bazzite_root(tmp_path)
+    motd = root / "usr/share/ublue-os/motd"
+    (motd / "template.md").write_text("# Welcome to Bazzite\n\U000f12e9 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`\n\U000f07c0 `${MOTD_GREENBOOT}`\n")
+    (motd / "template.sv.md").write_text("# Välkommen till Bazzite\n\n\U000f12e9 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`\n")
+    assert len(rc.check(root)) == 2
+    assert us.tgos_motd(motd, "0.1.7") == 2 and us.tgos_motd(motd, "0.1.7") == 0 and rc.check(root) == []
+    assert (motd / "template.md").read_text().splitlines()[1] == "\U000f12e9 `TGOS 0.1.7` · updates: `ujust tgos-updates`"
+    assert "${MOTD_GREENBOOT}" in (motd / "template.md").read_text() and "MOTD_IMAGE" not in (motd / "template.sv.md").read_text()
+    with pytest.raises(SystemExit):
+        us.tgos_motd(motd, "0.1.7; rm -rf /")
+
+
 def test_the_build_runs_the_check_after_tgos_files_are_in_place():
     build = (REPO / "image/build/build.sh").read_text()
     assert build.index('install -m "$mode" "$CTX/image/files/$f"') < build.index('python3 "$CTX/image/build/update-source.py"') < build.index('python3 "$CTX/image/build/rollback-check.py"\n')
@@ -445,8 +461,19 @@ ASKED = "Without hold, the next start would run "
     ("nvidia", "desktop", [dep(V6, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "", 1, None, ["Restart the computer first"], []),
     ("", "desktop", [dep(V6, "tgos:0.1.6", staged=True), dep(V6, "tgos:0.1.6", booted=True)], "", 1, None, ["Restart the computer first"], []),            # held PC, "follow again"
     ("", "desktop", [dep(V6, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:stable", [], ["Restart the computer first"]),  # bootc changes nothing here
-    # the plain helper never rolls back: following new versions is what the default entry does
+    # the plain helper leaves two versions of one address alone: following new versions is what the default entry does
     ("", "desktop", QUEUED, "", 0, SWITCH + "tgos:stable", [], [ASKED, FIRST]),
+    # but when the running version follows the tested versions and ANOTHER address would start next, it puts the running one first: the tested version from the boot menu
+    # after a bad developer build, and the newer version from the boot menu on a held PC (fifth review, R5M-01: `bootc switch` changes nothing there)
+    ("", "desktop", [dep(V7, "tgos-dev:latest"), dep(V6, "tgos:stable", booted=True)], "", 0, FIRST, ["already follows ghcr.io/mattgrass2001-bit/tgos:stable", "stays as the previous version"], [SWITCH]),
+    ("", "desktop", [dep(V5, "tgos:0.1.5"), dep(V6, "tgos:stable", booted=True)], "", 0, FIRST, ["stays as the previous version", "no restart is needed"], [SWITCH, "stays on version"]),
+    # the running entry is not always the second one: a pinned version between (fifth review, R5M-05 and HARN-5)
+    ("hold", "desktop", [dep(V7, "tgos:stable"), dep(V5, "tgos:stable", pinned=True), dep(V6, "tgos:0.1.6", booted=True)], "y\n", 0, "AS ROOT: ostree admin set-default 2",
+     ["stays as the previous version"], [SWITCH]),
+    # two developer builds have one version number: the question names them by the start of their digest (fifth review, HARN-2)
+    ("hold", "desktop", [dep(V7, "tgos-dev:latest", checksum="newer", digest="sha256:" + "b" * 64), dep(V7, "tgos-dev:latest", booted=True, checksum="older", digest=DIGEST)], "y\n", 0,
+     SWITCH + "tgos-dev@" + DIGEST, [ASKED + "version " + V7 + " (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build bbbbbbbbbbbb)",
+                                     "You run version " + V7 + " (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build dddddddddddd)"], []),
     # local rpm-ostree changes, in the running version or loaded for the next start (PC-4, UY-8, PENDING-CHANGES)
     ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_packages=["cowsay"]), dep(V5, "tgos:stable", requested_packages=["earlier"])], "y\n", 0,
      SWITCH + "tgos:stable", ["local changes made with rpm-ostree: cowsay"], ["earlier"]),
@@ -494,8 +521,9 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
         body = body.replace(a, b)
     (tmp_path / "recipe").write_text("\n".join(line.removeprefix("    ") for line in body.splitlines()) + "\n")
     (tmp_path / "bin").mkdir()
-    first = {"works": f"touch '{tmp_path}/first'; exit 0", "complains": f"touch '{tmp_path}/first'; exit 1", "refuses": "exit 1", "unchanged": "exit 0"}[tool]
-    switch = "exit 0" if tool == "unchanged" else f"touch '{tmp_path}/loaded'; exit 0"
+    first = {"works": f"touch '{tmp_path}/first'; exit 0", "complains": f"touch '{tmp_path}/first'; exit 1", "refuses": "exit 1", "unchanged": "exit 0", "cancelled": "exit 126"}[tool]
+    switch = {"unchanged": "exit 0", "refuses": "echo 'error: Switching: unauthorized'; exit 1",
+              "cancelled": "echo 'Error executing command as another user: Request dismissed'; exit 126"}.get(tool, f"touch '{tmp_path}/loaded'; exit 0")
     for name, text in (("pkexec", f'echo "AS ROOT: $*"\nif [ "$1" = ostree ]; then {first}; fi\nif [ "$1" = env ]; then {switch}; fi'),
                        ("rpm-ostree", f"for f in first loaded; do if [ -e '{tmp_path}'/$f ]; then cat '{tmp_path}'/$f.json 2>/dev/null || cat '{tmp_path}/after.json'; exit 0; fi; done; cat '{tmp_path}/status.json'")):
         (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{text}\n")
@@ -505,11 +533,21 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
     assert r.returncode == rc, out + r.stderr
     assert all(t in out for t in says) and not any(t in out for t in never), out
     if want is None:
-        assert ("ostree admin set-default" not in out and "bootc switch" not in out) or tool == "refuses", out
+        assert ("ostree admin set-default" not in out and "bootc switch" not in out) or tool in ("refuses", "cancelled"), out
     else:
         assert want + ("\n" if want.startswith(SWITCH) else "") in out and out.count("AS ROOT") == 1, out
         if tool == "works":                                                                                         # a restart is asked for exactly when something was loaded
-            assert ("Restart the computer now." in out) is want.startswith(SWITCH) and ("no restart is needed" in out) is (want == FIRST), out
+            assert ("Restart the computer now." in out) is want.startswith(SWITCH) and ("no restart is needed" in out) is (not want.startswith(SWITCH)), out
+
+
+@linux
+@pytest.mark.parametrize("tool, rc, word", [("refuses", 1, "hold"), ("refuses", 1, ""), ("refuses", 1, "nvidia"), ("cancelled", 126, "hold"), ("cancelled", 126, "dev")])
+def test_a_switch_that_fails_is_not_called_done(tmp_path, tool, rc, word):
+    """Fifth review, R5M-02: no test let the privileged command fail, so a helper that calls a failed switch done would have passed. And the hands-on session of 0.1.6: before the
+    packages were public, `hold` passed on bootc's long message and said nothing in plain words. Now: one plain sentence, the command's own status, and no word of success."""
+    done = ["stays on version", "stays on this developer build", "Restart the computer now.", "no restart is needed", "starts next"]
+    test_the_helper_for_updates(tmp_path, word, "desktop", NORMAL if word != "hold" else [dep(V6, "tgos:stable", booted=True)], "y\n", rc, None,
+                                ["Nothing changed. The message above says why."], done, tool=tool)
 
 
 # --- the tested images ------------------------------------------------------------------------------------------------------------------------------------------------------

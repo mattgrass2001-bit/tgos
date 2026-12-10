@@ -47,7 +47,9 @@ tgos-updates WHAT="":
     data=/usr/lib/tgos/data/update-source.json
     image=$(jq -er .variant "$info")
     status=$(rpm-ostree status --json)
-    ask() { read -rp "$1 [y/N] " answer || answer=""; [[ ${answer,,} == y* ]] || { echo "Nothing changed."; exit 1; }; }
+    # The question is printed also when the answer comes from a pipe, and the answer after it, so that a log shows what was asked (fifth review, HARN-11).
+    reply() { printf '%s [y/N] ' "$1"; read -r answer || answer=""; [[ -t 0 ]] || echo "$answer"; [[ ${answer,,} == y* ]]; }
+    ask() { reply "$1" || { echo "Nothing changed."; exit 1; }; }
     # Two channels: the tested versions, and the builds that GitHub makes from every change of the developer branch before any test has run
     # on them ("dev", in repositories of their own). A PC stays in its channel for "hold", "nvidia" and "desktop"; no word means the tested versions.
     running=$(jq -r 'first(.deployments[] | select(.booted)) | ."container-image-reference" // ""' <<<"$status")
@@ -84,16 +86,20 @@ tgos-updates WHAT="":
         ask "Follow the developer builds?"
     fi
     # The first deployment starts next: a loaded (staged) update, a version that `bootc rollback` queued, or the default entry when the
-    # running one was started once from the boot menu. Versions are named with their image, so desktop and NVIDIA can be told apart.
+    # running one was started once from the boot menu. Versions are named with their image, so desktop and NVIDIA can be told apart, and
+    # developer builds also with the start of their digest: every build of the developer branch has the same version number (fifth review, HARN-2).
     q() { jq -r --arg o "ostree-image-signed:docker://$src" --argjson hold "$([[ -n $hold ]] && echo true || echo false)" 'def ref: ."container-image-reference" // "";
-        def name: (.version // "unknown") + " (" + ((."container-image-reference" // .origin // "no container image") | sub("^ostree-[a-z-]+:(docker://)?"; "")) + ")";
+        def name: (.version // "unknown") + " (" + ((."container-image-reference" // .origin // "no container image") | sub("^ostree-[a-z-]+:(docker://)?"; ""))
+            + (if (ref | test("-dev:")) then ", build " + ((."container-image-reference-digest" // "sha256:unknown") | .[7:19]) else "" end) + ")";
         first(.deployments[] | select(.booted)) as $b | .deployments[0] as $n | '"$1" <<<"$status"; }
     now=$(q '$b | name')
-    if [[ -n $what && $(q 'if ($n.booted | not) and $n.staged != true and ($b | ref) == $o and ($hold or ($n | ref) != $o) then "same" else "" end') == same ]]; then
-        # The running version already follows that address (it was held before, or it is the image asked for), so `bootc switch`
+    if [[ $(q 'if ($n.booted | not) and $n.staged != true and ($b | ref) == $o and ($hold or ($n | ref) != $o) then "same" else "" end') == same ]]; then
+        # The running version already follows that address (it was held before, or it is the image or channel asked for), so `bootc switch`
         # would change nothing, and the other version would start again. Make the running one the next start: that lasts, because
-        # the updater finds the running image at that address. The other version stays as the previous one. For "nvidia" and "desktop"
-        # only if the other one is another image: two versions of the same image are the updater's business, and "hold" is the way to keep one.
+        # the updater finds the running image at that address. The other version stays as the previous one. Without "hold" only if the
+        # other one follows another address (the other image, a developer build, a held version): two versions at one address are the
+        # updater's business, and "hold" is the way to keep one. Also with no word (fifth review, R5M-01): the tested version started from
+        # the boot menu after a bad developer build, or the newer version started from the boot menu on a held PC.
         other=$(q '$n | name')
         echo "You run version $now, which already follows $src. The next start would run version $other."
         [[ -z $hold ]] || ask "Make $now the next start, and keep it?"
@@ -133,12 +139,16 @@ tgos-updates WHAT="":
         if [[ -n $added ]]; then
             echo "This PC has local changes made with rpm-ostree: $added"
             echo "They are not taken along. Make them again after the restart."
-            read -rp "Continue? [y/N] " answer || answer=""
-            [[ ${answer,,} == y* ]] || { echo "Nothing changed."; exit 0; }
+            reply "Continue?" || { echo "Nothing changed."; exit 0; }
         fi
         echo "Updates come from $src and must be signed with TGOS's key."
         # The rule is the one in /etc, which tgos-update-rule.service keeps right, also if root has a policy.json of its own in its home.
-        SHELL=/usr/bin/bash pkexec env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy "$src"
+        SHELL=/usr/bin/bash pkexec env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy "$src" || {
+            rc=$?
+            echo "Nothing changed. The message above says why. Usual reasons: no internet connection; \"unauthorized\" or \"manifest unknown\""
+            echo "(this version is not published, or not any more); a signature that TGOS's rule refuses; a password window that was closed."
+            exit "$rc"
+        }
         loaded=$(rpm-ostree status --json | jq -r '.deployments[0].staged == true')
     fi
     [[ -z $tag ]] || echo "This PC stays on version $tag until you run: ujust tgos-updates"

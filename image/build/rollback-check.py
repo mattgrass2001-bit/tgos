@@ -88,6 +88,10 @@ def check(root: Path) -> list[str]:
         rest = [line.strip() for line in joined(text).splitlines() if line.strip() and not line.strip().startswith("#")]
         if not all(re.fullmatch(r'(if \[\[ "\$1" == "moment" \]\]; then|fi|exit|exec bazzite-rollback-helper( rollback)? "\$@")', line) for line in rest):
             found.append("usr/bin/bruh does more than start bazzite-rollback-helper: read it")
+    for t in sorted((root / "usr/share/ublue-os/motd").glob("template*.md")):                       # the greeting must not name Bazzite's image as the source (E-055)
+        for n, line in enumerate((text_of(t) or "").splitlines(), 1):
+            if "MOTD_IMAGE_NAME" in line or "ghcr.io/ublue-os" in line:
+                found.append(f"{t.relative_to(root).as_posix()}:{n} names Bazzite's image in the greeting: {line[:90]}")
     for tip in sorted((root / "usr/share/ublue-os/motd/tips").rglob("*.md")):
         for n, line in enumerate((text_of(tip) or "").splitlines(), 1):
             if TIP.search(line) and "ujust tgos-updates" not in line:

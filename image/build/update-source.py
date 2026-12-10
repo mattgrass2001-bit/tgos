@@ -9,6 +9,8 @@
   * Two pages of Bazzite's graphical updater are switched off. The "Rebase Helper" takes TGOS for Bazzite: "an older version" there would replace TGOS by stock Bazzite.
     "Rollback Last Update" only swaps two versions, and the updater installs the newer one again the next day; the guide says to use `ujust tgos-updates hold`.
   * Bazzite's terminal tips (one is shown in every new terminal) that describe Bazzite's way back get TGOS's tip instead.
+  * Bazzite's greeting in a new terminal named `ghcr.io/ublue-os/bazzite:stable` as the image, which is not where TGOS's updates come from: it names TGOS's version and the
+    helper instead (hands-on session of 0.1.6, E-055). The rest of the greeting is Bazzite's (DEVELOPMENT.md section 6, names and logos).
 """
 import argparse
 import json
@@ -73,6 +75,24 @@ def tgos_tips(tips: Path) -> int:
     return n
 
 
+IMAGE_LINE = re.compile(r"`\$\{MOTD_IMAGE_NAME\}[^`]*`")
+
+
+def tgos_motd(motd: Path, version: str) -> int:
+    """The image line of the greeting's templates (template.md and its translations): TGOS's version and the helper instead of Bazzite's image address. Returns the
+    number of lines that changed."""
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise SystemExit(f"update-source: {version!r} is not a TGOS version")
+    n = 0
+    for f in sorted(motd.glob("template*.md")):
+        lines = f.read_text().splitlines()
+        out = [IMAGE_LINE.sub(f"`TGOS {version}` · updates: `ujust tgos-updates`", line) for line in lines]
+        n += sum(a != b for a, b in zip(lines, out))
+        if out != lines:
+            f.write_text("\n".join(out) + "\n")
+    return n
+
+
 def with_rules(policy: dict, src: dict) -> dict:
     """POLICY plus the rule for the namespace of SRC. Every other rule stays as it is."""
     if policy.get("default") != [{"type": "reject"}]:
@@ -118,9 +138,11 @@ def main() -> int:
     changed = tgos_tips(tips) if tips.is_dir() else 0
     info = at("/usr/share/tgos/image-info.json")
     doc = json.loads(info.read_text()) | {"variant": a.variant, "update_source": f"{src[a.variant]}:{src['tag']}"}
+    motd = at("/usr/share/ublue-os/motd")
+    greeting = tgos_motd(motd, doc["tgos_version"]) if motd.is_dir() else 0
     info.write_text(json.dumps(doc, indent=2) + "\n")
     print("updates from", doc["update_source"], "and every image under", src["namespace"], "signed with one of", *src["keys"])
-    print(changed, "of Bazzite's terminal tips about going back replaced or removed")
+    print(changed, "of Bazzite's terminal tips about going back replaced or removed;", greeting, "image line(s) of the greeting name TGOS")
     return 0
 
 
