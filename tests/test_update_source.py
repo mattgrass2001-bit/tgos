@@ -800,9 +800,17 @@ def test_the_release_build_runs_the_helper_against_the_real_programs():
     assert build.index('"$REPO/lab/image-helper-test.sh" "localhost/tgos:$VER" --out "$EV/helper.txt"') < build.index("publishing to $REG")
     assert "the update helper did not pass with the real programs" in build
     scenarios = re.search(r"^SCENARIOS=\((.*)\)$", test, re.M)[1].split()
-    assert scenarios == re.findall(r"^([a-z]+)\)  # ", harness, re.M) and len(scenarios) == 8 and "--network=none --memory=300m" in test
-    assert int(re.search(r"^MIN=(\d+)$", test, re.M)[1]) >= 85 and "failed == 0 && ended == ${#SCENARIOS[@]} && ok >= MIN" in test
+    assert scenarios == re.findall(r"^([\w-]+)\)  # ", harness, re.M) and len(scenarios) == 28 and "--network=none --memory=300m" in test   # every scenario runs
+    # fifth review: a number of facts for each scenario, not one total (HARN-9); a scenario that hangs is ended by podman (HARN-6); a try does not replace the evidence of
+    # a release, and its RESULT line says that it is not one (HARN-7); a build that stops leaves no record of a finished one (HARN-8)
+    mins = re.findall(r"\[([\w-]+)\]=(\d+)", re.search(r"^declare -A MIN=\(\n(.*?)\n\)$", test, re.M | re.S)[1])
+    assert [s for s, _ in mins] == scenarios and min(int(n) for _, n in mins) >= 3 and sum(int(n) for _, n in mins) >= 241
+    assert "(( BAD[$s] == 0 && END[$s] == 1 && OK[$s] >= min ))" in test and "podman run --rm -i --timeout 900 " in test
+    assert 'OUT="$LAB_ROOT/build/helper-try.txt"' in test and "not a release result" in test
+    assert build.index('rm -f "$EV/release.txt"') < build.index('log "unit tests"')
     assert harness.count("expect_") >= 55 and 'rpm-ostree start-daemon' in harness and "insecureAcceptAnything" in harness     # the real daemon; signatures are not this test's subject
+    # the recipe runs as a normal user, and the stand-in for pkexec gives the command a new environment and can refuse (HARN-3, R5M-02, R5M-03)
+    assert "setpriv --reuid 1000" in harness and "env -i PATH=" in harness and "/var/tmp/w/refuse" in harness
 
 
 def test_the_test_of_the_real_way_judges_what_it_sees():

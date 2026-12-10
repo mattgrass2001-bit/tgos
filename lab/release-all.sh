@@ -5,7 +5,8 @@
 #
 #   --from SNAPSHOT    snapshot of tgos-dev with the previous version, e.g. m6-protected-0.1.2 (needed for steps 1 and 2)
 #   --start-at STEP    continue an interrupted release of the same version at step 2, 3, 4 or 5. Only without a new build: after a change under image/, src/, data/ or
-#                      packaging/, or to lab/image-build.sh, lab/lib.sh or lab/bases.sh (GitHub's build runs them too), start again at step 1. Steps 3 to 6 run only on
+#                      packaging/, or to lab/image-build.sh, lab/lib.sh or lab/bases.sh (GitHub's build runs them too), or to the helper's test (lab/helper-harness.sh,
+#                      lab/image-helper-test.sh, which step 1 runs), start again at step 1. Steps 3 to 6 run only on
 #                      the images that passed step 2 (evidence/M5/VERSION/release-test-passed.txt).
 #
 # The version comes from src/tgos/__init__.py. Steps, with their evidence:
@@ -48,6 +49,7 @@ same_as_built() {
     [[ "$id" == "$reg" ]] && grep -q "localhost/$n:$VER id $id " "$REPO/evidence/M4/$VER/release.txt" \
       || die "localhost/$n:$VER is not the image of step 1 (built again, or the lab registry has another one): start again at step 1"
   done
+  grep -q '^RESULT: PASS' "$REPO/evidence/M4/$VER/helper.txt" || die "the helper's test of step 1 has not passed (evidence/M4/$VER/helper.txt): start again at step 1"   # fifth review, HARN-8
 }
 same_as_tested() {
   same_as_built

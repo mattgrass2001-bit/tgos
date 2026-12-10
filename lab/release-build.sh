@@ -38,6 +38,8 @@ grep -qx "ARG TGOS_VERSION=$VER" "$REPO/image/Containerfile" \
   || die "image/Containerfile does not say 'ARG TGOS_VERSION=$VER' ($(grep -E '^ARG TGOS_VERSION' "$REPO/image/Containerfile"))"
 EV="$REPO/evidence/M4/$VER"
 mkdir -p "$EV"
+# release.txt is written at the end: a build that stops at a step must not leave the record of an earlier build that finished (fifth review, HARN-8)
+rm -f "$EV/release.txt"
 curl -fs "http://$REG/v2/" >/dev/null || die "the lab registry is not running (lab/image-update-test.sh registry)"
 quiet() { grep -v "INFO Not using native diff" || true; }
 
