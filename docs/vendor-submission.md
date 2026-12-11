@@ -371,7 +371,8 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
     - `ptrace_scope=2` breaks Wine's cross-process memory APIs, so TGOS uses 1 (tested:
       [performance.md](performance.md) F1).
     - `lockdown=confidentiality` removes `bpf_probe_read_kernel`, which libbpf CO-RE programs use, so integrity is the
-      right level (from the kernel source).
+      right level (from the kernel source). The check in Epic's own launcher does not accept `confidentiality` either
+      ([record](../evidence/M7/eac/launcher-check/README.md), E-068).
 
 ## 7. Requests to Epic
 
@@ -380,7 +381,11 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
    keys?
 2. **Self-test.** A published evidence profile, or a conformance test, would let maintainers catch regressions
    before players do. Useful contents: PCR selection, banks, accepted event types, how the protected command line
-   is located, EK roots and AK policy, and SBAT/dbx minimums.
+   is located, EK roots and AK policy, and SBAT/dbx minimums. The readiness check in Epic's launcher already names what
+   is missing on a PC; in our lab it agreed with TGOS's check in 17 of 19 setups (E-068,
+   [record](../evidence/M7/eac/launcher-check/README.md)). The other two are questions. With a Machine Owner Key enrolled that is on
+   nobody's list, the launcher finds nothing missing, although the FAQ asks for well-known keys only; and a TPM with SHA-1 registers
+   only passes too. Are these judged later, by the service or on the server?
 3. **System service requirements.** In our lab the EAC service (0.1.7) installed on TGOS 0.1.0 through its
    systemd-sysext path. Started by hand in Protected Gaming Mode, it ran as root (`unconfined_service_t`) without
    `CAP_SYS_RAWIO`, which TGOS removes in protected mode (E-031; not repeated since). We could not test a protected
@@ -428,7 +433,8 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   Epic account. Epic's verdict on a TGOS machine has never been observed. What was run on the PC above, in Protected Gaming
   Mode ([record](../evidence/physical/games-2026-12-11.md), E-065):
   - Epic's launcher 0.133.0 for Linux, for 75 seconds, without an account and without installing anything. Its own check says
-    "EAC readiness checked: 0 failing". There is no counter-check yet with a system that lacks something.
+    "EAC readiness checked: 0 failing". In lab VMs the same launcher named what was missing wherever something that it looks at
+    was missing ([record](../evidence/M7/eac/launcher-check/README.md), E-068).
   - EAC through Proton, the older way, in a free game (Goose Goose Duck): loaded, joined an online room for seconds, no violation.
   - BattlEye in the native client of Unturned, against a server of our own: connected for almost 15 minutes, no kick.
 - **Honest boots can fail.** A GRUB build that is not listed yet fails MB-2 and K-1. So can one boot after the firmware

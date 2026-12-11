@@ -1,0 +1,8 @@
+# protected: TGOS 0.1.7 in Protected Gaming Mode
+system: TGOS 45, 45.20261125-tgos.0.1.7, kernel 7.3.5-ogc3.1.fc45.x86_64
+command line: rw boot=UUID=df9f3ea2-98e5-4d50-923c-7c21fa11ef16 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 bluetooth.disable_ertm=1
+lockdown: none [integrity] confidentiality | lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm | kexec_load_disabled: 1 | tainted: 4096
+IOMMU groups:  6 DMA  | TPM: /sys/class/tpm/tpm0 pcr-sha1 pcr-sha256 
+Secure Boot: SecureBoot enabled  | enrolled keys: 2
+2026-12-11T08:16:27.648527Z DEBUG eglv2_lib::compat::eac_readiness: src/compat/eac_readiness.rs:109: EAC readiness checked: 0 failing ([]) category=Compat.EacReadinessChecked count=0 duration_ms=4
+tgos status: met_on_virtual_tpm

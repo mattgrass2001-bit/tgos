@@ -56,7 +56,8 @@ The measured command line of an installed 0.1.7 system and the enforcement it pr
 Lockdown has a stronger *confidentiality* level. TGOS uses **integrity** deliberately: confidentiality withdraws
 `bpf_probe_read_kernel`, which libbpf's `BPF_CORE_READ` depends on, and therefore most eBPF programs, very likely EAC's
 own ([research/R6 §F1.3](../research/R6-kernel-security.md), [research/R1 §2.7](../research/R1-eac-linux-v2.md)). Epic
-specifies integrity; the community tool EacReadyChecker fails confidentiality.
+specifies integrity; the check in Epic's own launcher ([record](../evidence/M7/eac/launcher-check/README.md), E-068) and the
+community tool EacReadyChecker both fail confidentiality.
 
 ### 1.2 What the verdict counts
 
@@ -174,8 +175,8 @@ modes (E-040, TGOS 0.1.1, software rendering). On 0.1.7 they also run in both mo
 Runtime container (E-057, software rendering, [protected](../evidence/M7/proton-tgos-0.1.7/protected.txt),
 [General](../evidence/M7/proton-tgos-0.1.7/general.txt), [performance.md §5](performance.md)). The kernel accepts the NVIDIA
 driver's signature in protected mode (E-057, no GPU in the VM, [log](../evidence/M5/0.1.7/nvidia-open.txt)). The Steam client starts in protected mode and shows its sign-in window
-(E-051, TGOS 0.1.4); nobody signed in. Two games have run with their
-anti-cheat in this mode on a real PC, none for a whole match ([record](../evidence/physical/games-2026-12-11.md), E-065); see the
+(E-051, TGOS 0.1.4). On a real PC it was used signed in, and two games have run there with their
+anti-cheat in this mode, none for a whole match ([record](../evidence/physical/games-2026-12-11.md), E-065); see the
 [game compatibility matrix](game-compatibility-matrix.md).
 On the one physical PC a Radeon RX 9070 XT draws the desktop with acceleration (E-064, [record](../evidence/physical/first-start-2026-12-10.md)); no other real GPU has been tested.
 

@@ -145,7 +145,7 @@ The categories combine. A requirement can be a deficiency that TGOS fixes *and* 
 
 ### 4.2 Platform certification
 
-- **Epic:** the criteria for listing a distribution key are unpublished (shim-review? HSM? SBAT? security-update SLA? kernel configuration?). So are the handheld definition, APU iGPU treatment, VM/ARM64 scope and whether kexec-less kernels or implicit lockdown pass.
+- **Epic:** the criteria for listing a distribution key are unpublished (shim-review? HSM? SBAT? security-update SLA? kernel configuration?). So are the handheld definition, APU iGPU treatment, VM/ARM64 scope and whether kexec-less kernels or implicit lockdown pass. (Since 2026-12-11: the local check in Epic's launcher does not accept implicit lockdown, [E-068](../evidence/M7/eac/launcher-check/README.md). What decides when a game starts is still unknown.)
 - **Other vendors:** support lists name Windows versions only. A Linux profile would need certifying as a platform — and, for HVCI-requiring vendors, a decision to accept its absence.
 
 ### 4.3 Signing-key recognition
@@ -248,7 +248,7 @@ TGOS supplies the measured, compliant platform and honest self-checks; Epic supp
 ### 6.1 For Epic (linux-gaming@epicgames.com), in priority order
 
 1. Does a derived image that ships an upstream-signed shim, boot loader, kernel and modules unchanged (Universal Blue) qualify under that owner's entry? Is any OS-identity check made, or only key checks? Which Universal Blue certificates are listed?
-2. What exactly is checked for lockdown, kexec, IOMMU and LSM: exact command-line tokens, or also implicit Secure Boot lockdown, build-time configuration, or a kernel built without kexec? Is confidentiality mode acceptable? Must `lsm=` list `lockdown` and `bpf`?
+2. What exactly is checked for lockdown, kexec, IOMMU and LSM: exact command-line tokens, or also implicit Secure Boot lockdown, build-time configuration, or a kernel built without kexec? Is confidentiality mode acceptable? Must `lsm=` list `lockdown` and `bpf`? *(2026-12-11, for the local check in Epic's launcher only: it wants the tokens; implicit lockdown, confidentiality and kexec switched off at run time do not pass; an `lsm=` list without `bpf` fails. [E-068](../evidence/M7/eac/launcher-check/README.md))*
 3. Attestation format: which PCRs and banks are quoted; which EK root CAs are accepted (discrete TPM, AMD fTPM, Intel PTT, Pluton); how the AK is provisioned; how freshness and session binding work; which logs are consumed (firmware log only, systemd's log, IMA); are systemd's os-separator and phase extensions tolerated?
 4. Are Microsoft UEFI CA 2023 and Microsoft Option ROM UEFI CA 2023 authorities in PCR 7 accepted?
 5. Module signers: are in-kernel ephemeral keys and embedded per-build certificates fine; which NVIDIA signers are acceptable (distro build key, Canonical's module key, NVIDIA's own)?

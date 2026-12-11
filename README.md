@@ -76,7 +76,8 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 - **Two games with an anti-cheat have run on it, and nobody has played a whole match yet** ([record](evidence/physical/games-2026-12-11.md),
   DEVELOPMENT.md E-065; that PC, Protected Gaming Mode). Easy Anti-Cheat loaded through Proton and let the player into an
   online room (Goose Goose Duck, seconds only); BattlEye kept the native client of Unturned connected to a server of our own
-  for almost 15 minutes. Epic's launcher for Linux finds nothing missing on the PC, but Fortnite has not been started. So no
+  for almost 15 minutes. Epic's launcher for Linux finds nothing missing on the PC (in lab VMs it names what is missing,
+  [record](evidence/M7/eac/launcher-check/README.md)), but Fortnite has not been started. So no
   game is called verified ([matrix](docs/game-compatibility-matrix.md)).
 - **The installer is not published.** Only the updates are meant to be public, and their images on GitHub have been
   public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO of 0.1.7,

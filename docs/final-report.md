@@ -193,7 +193,7 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
   - The ISO of 0.1.7 stops if the EFI partition it shares still holds the GRUB file of an old Linux. The way out is in [install-and-recovery.md §7](install-and-recovery.md#7-recovery).
 - **No whole match was played.** On that PC two games ran with their anti-cheat in Protected Gaming Mode (PHYSICAL, E-065, [record](../evidence/physical/games-2026-12-11.md)): Goose Goose Duck (Easy
   Anti-Cheat through Proton) joined an online room for at most 33 seconds, and the native client of Unturned stayed connected for 14 minutes and 45 seconds to a server of our own with BattlEye,
-  without a player. No violation and no kick. Epic's launcher says "EAC readiness checked: 0 failing"; Fortnite was not started. The lab's VMs cannot do this: they have no graphics card, and the EAC
+  without a player. No violation and no kick. Epic's launcher says "EAC readiness checked: 0 failing" (in lab VMs the same launcher names what is missing, E-068, [record](../evidence/M7/eac/launcher-check/README.md)); Fortnite was not started. The lab's VMs cannot do this: they have no graphics card, and the EAC
   client does not support virtual machines ([requirements-matrix.md](requirements-matrix.md), EAC-PLAT). Nothing in the matrix is `fully_verified`.
 - The verifier is TGOS's own development verifier, not fit for a public service. Its verdicts are not anti-cheat decisions, and no vendor has accepted TGOS.
 - **K-6 is a reject list.** The sweep covers the parameters of this kernel, one at a time, in a few spellings, on a lab CPU. A combination, or a word of a later kernel, can still

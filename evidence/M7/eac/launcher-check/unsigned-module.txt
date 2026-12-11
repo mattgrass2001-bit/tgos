@@ -1,0 +1,8 @@
+# unsigned-module: as before, with an unsigned kernel module loaded
+system: Fedora Linux 45, kernel 7.2.11-300.fc45.x86_64
+command line: no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=off
+lockdown: [none] integrity confidentiality | lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm | kexec_load_disabled: 0 | tainted: 12288
+IOMMU groups:  | TPM: /sys/class/tpm/tpm0 pcr-sha1 pcr-sha256 
+Secure Boot: SecureBoot disabled Platform is in Setup Mode  | enrolled keys: 1 | BTF: /sys/kernel/btf/vmlinux
+2026-12-11T09:13:33.571161Z DEBUG eglv2_lib::compat::eac_readiness: src/compat/eac_readiness.rs:109: EAC readiness checked: 7 failing ([SecureBoot, SetupMode, Lockdown, ModuleSignatures, KexecEnabled, IommuDisabled, IommuPassthrough]) category=Compat.EacReadinessChecked count=7 duration_ms=4
+tgos status: not_met: MB-2, SB-1, SB-2, K-1, K-2, K-3, K-4, IO-1

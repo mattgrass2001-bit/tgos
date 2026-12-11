@@ -1,0 +1,8 @@
+# general: TGOS 0.1.7 in General (developer) mode
+system: TGOS 45, 45.20261125-tgos.0.1.7, kernel 7.3.5-ogc3.1.fc45.x86_64
+command line: rw boot=UUID=df9f3ea2-98e5-4d50-923c-7c21fa11ef16 console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tgos.mode=general
+lockdown: [none] integrity confidentiality | lsm: lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm | kexec_load_disabled: 0 | tainted: 4096
+IOMMU groups:  | TPM: /sys/class/tpm/tpm0 pcr-sha1 pcr-sha256 
+Secure Boot: SecureBoot enabled  | enrolled keys: 2
+2026-12-11T08:17:14.387470Z DEBUG eglv2_lib::compat::eac_readiness: src/compat/eac_readiness.rs:109: EAC readiness checked: 4 failing ([Lockdown, KexecEnabled, IommuDisabled, IommuPassthrough]) category=Compat.EacReadinessChecked count=4 duration_ms=4
+tgos status: not_met: K-3, K-4, IO-1
