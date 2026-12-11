@@ -127,7 +127,7 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 | [src/tgos/](src/tgos) | Agent, verifier, policy engine, TPM/event-log parsers, collectors, dashboard, mode/boot-entry tools |
 | [data/](data) | Protected kernel parameters, well-known Secure Boot keys, shim/GRUB reference digests, TPM manufacturer roots, the update source, game matrix data |
 | [image/](image), [packaging/](packaging) | bootc Containerfile, build and installer configuration; dashboard packaging |
-| [lab/](lab) | WSL2 + QEMU/KVM + OVMF Secure Boot + swtpm lab: VM lifecycle, snapshots, verifier, image and ISO builds, release build and test |
+| [lab/](lab) | The test lab, in one container: QEMU/KVM with OVMF Secure Boot and software TPMs; VM lifecycle, snapshots, verifier, image and ISO builds, release build and test; tests with real games |
 | [.github/](.github) | The workflow and scripts for publishing on GitHub: build both images again, compare their digests with `release/tested-images.json`, sign them, move `stable` (where the publication stands: DEVELOPMENT.md section 5a) |
 | [tests/](tests) | Unit tests and the [security suite](tests/system/securitysuite) (35 system tests; [0.1.7 report](evidence/M6/tgos-dev-0.1.7/security-report.md): 30 pass, 5 cannot be run in a VM lab) |
 | [bench/](bench) | Compatibility and performance test framework |
@@ -135,15 +135,17 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 | [evidence/](evidence) | Raw outputs behind the claims |
 
 ## Quick start (lab)
-You need Fedora 45 with systemd and `/dev/kvm`. The project uses a WSL2 distro named `tgos-lab` (DEVELOPMENT.md E-003, E-004);
-its files are in `/srv/tgos-lab` ([lab/lib.sh](lab/lib.sh)). There is no setup script. These packages provide what the lab
-scripts call. The list comes from the existing lab; setting up an empty one with it is **[UNTESTED]**:
+The lab is one container with Fedora 45 and every program that the scripts need. Nothing is installed on the PC, which may run TGOS
+itself: it stays in Protected Gaming Mode. You need Linux with `/dev/kvm` and podman, 16 GB of memory, and 20 GB of disk space for
+this example (200 GB to build images). What the container can reach on the PC, and what it cannot: [record](evidence/fixes/real-pc/lab/README.md).
 ```
-dnf install qemu-kvm qemu-img swtpm swtpm-tools edk2-ovmf xorriso socat openssh-clients openssl gnupg2 file rsync podman skopeo \
-    python3-virt-firmware python3-cryptography python3-pyyaml python3-pytest mingw64-gcc
+mkdir ~/tgos-lab                               # for all lab data, on ext4, xfs or btrfs
+sudo lab/host-container.sh build
+sudo LAB_MIN_FREE_GB=20 lab/host-container.sh start ~/tgos-lab
+sudo lab/host-container.sh run bash            # a root shell in the lab, in this repository
 ```
-Run the rest as root, from the repository root. It runs the TGOS tools on a stock Fedora VM, not the TGOS image, so the
-expected verdict is `NOT_MET`:
+In that shell the lab's data is in `/srv/tgos-lab`. The next commands run the TGOS tools on a stock Fedora VM, not the TGOS image,
+so the expected verdict is `NOT_MET`. In an empty lab they took two minutes ([log](evidence/fixes/real-pc/lab/quick-start.txt)):
 ```
 bash lab/fetch-images.sh                       # verified Fedora 45 cloud images
 bash lab/vm-create.sh demo --base Fedora-Cloud-Base-Generic-45-1.4.x86_64.qcow2 --cloud-init
@@ -155,7 +157,8 @@ bash lab/vm-ssh.sh demo "sudo tgos status; sudo tgos attest --verifier http://10
 ```
 The scripts stop with an `error:` line if a program, image or VM is missing. The VM's console log is
 `/srv/tgos-lab/vms/demo/logs/serial.log`. To clean up, run `bash lab/vm-stop.sh demo` and delete `/srv/tgos-lab/vms/demo`;
-`vm-create.sh` refuses a name that exists. Unit tests: `PYTHONPATH=src python3 -m pytest -q tests/ bench/tests/`.
+`vm-create.sh` refuses a name that exists. Unit tests: `PYTHONPATH=src python3 -m pytest -q tests/ bench/tests/`, for four of them
+first `bash lab/host-container/test-files.sh`. Back on the PC, `sudo lab/host-container.sh stop` removes the container and keeps the data.
 
 ## Build a release (lab)
 **The scripts replace old evidence.** `lab/image-build.sh` and `lab/image-iso.sh` write to `evidence/M4` unless you pass

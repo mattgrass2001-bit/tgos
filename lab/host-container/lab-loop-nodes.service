@@ -1,0 +1,11 @@
+[Unit]
+Description=Device nodes for loop devices and their partitions in the lab container
+DefaultDependencies=no
+Before=sysinit.target
+
+[Service]
+ExecStart=/usr/local/libexec/lab-loop-nodes
+Restart=always
+
+[Install]
+WantedBy=sysinit.target

@@ -195,7 +195,7 @@ A second start, General mode, the negative tests and other kinds of PC are missi
 
 | Brief | Where | Status |
 |---|---|---|
-| Use an appropriate virtualization platform | QEMU/KVM in WSL2 ([DEVELOPMENT.md](../DEVELOPMENT.md) D-001, E-004) | done |
+| Use an appropriate virtualization platform | QEMU/KVM, until 0.1.7 in WSL2 ([DEVELOPMENT.md](../DEVELOPMENT.md) D-001, E-004), since then in a container on a PC with TGOS ([record](../evidence/fixes/real-pc/lab/README.md)) | done |
 | UEFI firmware | OVMF, [vm-create.sh](../lab/vm-create.sh) | done |
 | Secure Boot support | On with Microsoft's keys during the [installation](../evidence/M5/0.1.7/iso/tgos-iso-install.txt) | done |
 | Virtual TPM 2.0 | swtpm with a certificate of the lab's own CA ([installation log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)) | done |

@@ -39,7 +39,7 @@ line; the lab prototype's general entry has no marker and counts as general) and
 ### 2.1 Lab VM (how the smoke round was produced)
 
 ```sh
-# inside the tgos-lab WSL distro, as root, from the repo root
+# in the lab (sudo lab/host-container.sh run bash), as root, from the repo root
 bash bench/lab-prepare.sh bench-fc45 --recreate          # Fedora 45 Cloud Generic + cloud-init, SB + vTPM + vIOMMU,
                                                         # bench packages, lab Protected Gaming Mode entry, tgos CLI
 lab/vm-ssh.sh bench-fc45 'bash ~/tgos-bench/bench/guest/fetch_upstream.sh vkd3d-proton'   # pinned, SHA-256 checked

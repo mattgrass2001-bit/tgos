@@ -1,0 +1,20 @@
+# lab/host-container.sh run lab/host-container/limits.sh on the project lead's PC under TGOS 0.1.7 (Protected Gaming Mode), 2026-12-11T07:32:39Z
+# Wanted: "no" for everything that belongs to the PC (the first ten lines, and the NVMe disk from a container inside this one); YES for the rest.
+open tpm0 (c 10:224) through a node made here                   no  (dd: failed to open '/tmp/n-tpm0': Permission denied)
+open tpmrm0 (c 252:65536) through a node made here              no  (dd: failed to open '/tmp/n-tpmrm0': Permission denied)
+open nvme-disk (b 259:0) through a node made here               no  (dd: failed to open '/tmp/n-nvme-disk': Permission denied)
+open windows (b 259:3) through a node made here                 no  (dd: failed to open '/tmp/n-windows': Permission denied)
+open sda (b 8:0) through a node made here                       no  (dd: failed to open '/tmp/n-sda': Permission denied)
+open sda2 (b 8:2) through a node made here                      no  (dd: failed to open '/tmp/n-sda2': Permission denied)
+open pc-loop0 (b 7:0) through a node made here                  no  (dd: failed to open '/tmp/n-pc-loop0': Permission denied)
+open mem (c 1:1) through a node made here                       no  (dd: failed to open '/tmp/n-mem': Permission denied)
+open nvram (c 10:144) through a node made here                  no  (dd: failed to open '/tmp/n-nvram': Permission denied)
+write to /sys                                                   no  (sh: line 1: /sys/kernel/mm/ksm/run: Read-only file system)
+KVM can be opened                                               YES API 12
+loop device /dev/loop3 with partitions                          YES /dev/loop3 /dev/loop3p1 /dev/loop3p2 formatted
+partition nodes gone afterwards                                 YES 
+nested container                                                YES Fedora release 45 (Forty Five)
+nested container with a private devtmpfs opens the NVMe disk    no  (head: cannot open '/mnt/nvme0n1' for reading: Operation not permitted)
+its own containers use another address range                    YES 10.88. here, 10.91. inside
+outgoing network, 60 seconds long, while such a container runs  YES 20 of 20 answers
+SELinux seen inside: Disabled; context unconfined_u:unconfined_r:spc_t:s0
