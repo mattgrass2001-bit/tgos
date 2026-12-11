@@ -1,0 +1,6 @@
+# The signature on the attestation result, checked on the original before the copy next to this file was cleaned (PHYSICAL, 2026-12-11 00:24 CST, 10 minutes valid).
+$ sudo tgos attest --verifier http://127.0.0.1:8080 --verifier-key <public_key> --json > attest-protected.json; echo "exit $?"
+exit 0
+$ tgos verify-result attest-protected.json --public-key <public_key>; echo "exit $?"
+signature valid (pinned verifier key); valid until 2026-12-11 06:34:02 UTC (599 s left by this machine's clock)
+exit 0

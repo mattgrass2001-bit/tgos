@@ -1,0 +1,56 @@
+# Lines of this PC's journal and of the installer's log that the record first-start-2026-12-10.md rests on (PHYSICAL). Selected, otherwise as they are, cut at 260 characters.
+
+## 1. The boot splash and the first status check (seconds since the kernel started; plymouth-start.service's main process is PID 737)
+[    3.965484] bazzite systemd[1]: Starting plymouth-start.service - Show Plymouth Boot Screen...
+[    4.002343] bazzite systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+[   11.863500] bazzite systemd[1]: Starting plymouth-quit-wait.service - Hold until boot process finishes up...
+[   11.864033] bazzite systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+[   11.887256] bazzite systemd[1]: Finished plymouth-quit-wait.service - Hold until boot process finishes up.
+[   11.887545] bazzite systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+[   11.897503] bazzite systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+[   12.107261] bazzite tgos-dashboard-helper[3718]: wrote /run/tgos/status.json: EAC v2 local verdict not_met
+[   12.119242] bazzite systemd[1]: tgos-status.service: Deactivated successfully.
+[   12.119441] bazzite systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+[ 2908.350269] bazzite systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+[ 2908.620413] bazzite tgos-dashboard-helper[75615]: wrote /run/tgos/status.json: EAC v2 local verdict met
+[ 2908.638410] bazzite systemd[1]: tgos-status.service: Deactivated successfully.
+[ 2908.638687] bazzite systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+# systemctl show plymouth-start.service -p ExecMainPID -p ExecMainExitTimestampMonotonic (microseconds)
+ExecMainExitTimestampMonotonic=12078217
+ExecMainPID=737
+
+## 2. The clock at the first start: the chip held UTC, /etc/adjtime (written by the installer) says local time
+# tail -1 /etc/adjtime: LOCAL
+[    3.668298] bazzite kernel: PM: RTC time: 05:30:03, date: 2026-12-11
+[    3.689503] bazzite kernel: rtc_cmos rtc_cmos: setting system clock to 2026-12-11T05:30:06 UTC (1796967006)
+[    7.585755] bazzite systemd[1]: RTC configured in localtime, applying delta of -360 minutes to system time.
+[21620.004369] bazzite chronyd[2750]: System clock wrong by -21600.161917 seconds
+[   19.842499] bazzite chronyd[2750]: System clock was stepped by -21600.161917 seconds
+
+## 3. The clock in the installer (its own log, /var/log/anaconda/journal.log of the installed system; the time jumps when chronyd corrects it)
+Dec 10 22:32:28 fedora kernel: PM: RTC time: 22:32:23, date: 2026-12-10
+Dec 10 22:32:28 fedora kernel: rtc_cmos rtc_cmos: setting system clock to 2026-12-10T22:32:26 UTC (1796941946)
+Dec 10 22:33:03 fedora anaconda[2750]: program: Running... systemctl start chronyd
+Dec 10 22:33:07 fedora chronyd[3221]: System clock wrong by 21599.529425 seconds
+Dec 11 04:33:06 fedora chronyd[3221]: System clock was stepped by 21599.529425 seconds
+Dec 11 04:33:08 fedora anaconda[2750]: program: Running... hwclock --hctosys --localtime
+Dec 11 04:33:09 fedora anaconda[2750]: program: Return code of hwclock: 0
+Dec 11 04:43:54 fedora org.fedoraproject.Anaconda.Modules.Timezone[2865]: INFO:program:Running... hwclock --systohc --local
+Dec 11 04:43:55 fedora org.fedoraproject.Anaconda.Modules.Timezone[2865]: DEBUG:program:Return code of hwclock: 0
+# chrony's settings in this image, the same file as Fedora's: 23:rtcsync
+
+## 4. The update started by hand in the updater app
+Dec 10 23:31:43 bazzite systemd[1]: Starting uupd-manual.service - Universal Blue Update Oneshot Service - Manual Activation...
+Dec 10 23:31:44 bazzite bootc[6989]: Fetching ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+Dec 10 23:31:45 bazzite bootc[7054]: Fetching ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+Dec 10 23:31:46 bazzite bootc[7054]: Pulling new image: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+Dec 10 23:32:08 bazzite bootc[7054]: Starting syncfs for system repo
+Dec 10 23:32:08 bazzite bootc[7054]: Completed syncfs() for system repo in 657 ms
+Dec 10 23:32:10 bazzite bootc[7054]: Successfully imported image: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+Dec 10 23:32:17 bazzite systemd[1]: uupd-manual.service: Deactivated successfully.
+Dec 10 23:32:17 bazzite systemd[1]: Finished uupd-manual.service - Universal Blue Update Oneshot Service - Manual Activation.
+Dec 10 23:32:17 bazzite systemd[1]: uupd-manual.service: Consumed 22.362s CPU time over 34.163s wall clock time, 813.5M memory peak.
+Dec 10 23:31:45 bazzite uupd[6972]: {"level":"DEBUG","msg":"Executed update check","module":"system","output":"Update available for: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable\n  Version: 45.20261125-tgos.0.1.7\n  Digest: sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822\nTotal new layers: 258   Size: 4.9 GB\nRemoved layers:   0     Size: 0 bytes\nAdded layers:     0     
+Dec 10 23:31:45 bazzite uupd[6972]: {"level":"DEBUG","msg":"Executing update","module":"system","cli":["/usr/bin/bootc","upgrade","--quiet","--progress-fd","3"]}
+Dec 10 23:32:10 bazzite uupd[6972]: {"level":"INFO","msg":"System module has completed.","module":"system","status":"finished","exit_code":0,"output":"System module has completed."}
+Dec 10 23:32:17 bazzite uupd[6972]: {"level":"INFO","msg":"Updates Completed Successfully"}

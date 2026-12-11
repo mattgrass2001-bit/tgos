@@ -1,0 +1,2 @@
+capbnd=000001fffffdffff
+write=refused group=0 error=Permission denied

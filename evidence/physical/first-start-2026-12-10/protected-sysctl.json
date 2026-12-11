@@ -1,0 +1,58 @@
+{
+  "schema": "tgos-protected-sysctl/1",
+  "time": 1796988613,
+  "boot_id": "8a460a01-7eb6-4754-a260-011069c67fe9",
+  "applied": [
+    {
+      "sysctl": "kernel.kexec_load_disabled",
+      "measured": "1",
+      "before": "1",
+      "after": "1"
+    },
+    {
+      "sysctl": "kernel.yama.ptrace_scope",
+      "measured": "1",
+      "before": "0",
+      "after": "1"
+    },
+    {
+      "sysctl": "kernel.kptr_restrict",
+      "measured": "1",
+      "before": "1",
+      "after": "1"
+    },
+    {
+      "sysctl": "kernel.dmesg_restrict",
+      "measured": "1",
+      "before": "1",
+      "after": "1"
+    },
+    {
+      "sysctl": "kernel.unprivileged_bpf_disabled",
+      "measured": "1",
+      "before": "1",
+      "after": "1"
+    },
+    {
+      "sysctl": "kernel.perf_event_paranoid",
+      "measured": "2",
+      "before": "2",
+      "after": "2"
+    }
+  ],
+  "errors": [],
+  "sysctl_d": {
+    "path": "/run/sysctl.d/99-tgos-protected.conf",
+    "written": true,
+    "keys": [
+      "kernel.kexec_load_disabled",
+      "kernel.yama.ptrace_scope",
+      "kernel.kptr_restrict",
+      "kernel.dmesg_restrict",
+      "kernel.unprivileged_bpf_disabled",
+      "kernel.perf_event_paranoid"
+    ],
+    "error": null
+  },
+  "result": "ok"
+}
