@@ -7,7 +7,8 @@ usage: python3 bench/gen_game_matrix.py [--games data/games/games.yaml] [--envs 
 
 Validation rules (errors abort): required fields present; status is one of the five categories; profile is null or a
 defined profile; fully_verified only with an `evidence` list of existing repo paths; every non-fully_verified entry
-has a non-empty blocker; at least one http(s) source; ids unique; last_reviewed is a date.
+has a non-empty blocker; at least one http(s) source; ids unique; last_reviewed is a date; every entry of `runs` (what TGOS itself has run)
+names date, where (PHYSICAL or VIRTUAL), result and an existing evidence file.
 """
 from __future__ import annotations
 
@@ -23,9 +24,10 @@ REPO = Path(__file__).resolve().parent.parent
 SCHEMA = "tgos-games/1"
 STATUSES = OrderedDict([
     ("fully_verified", ("Fully verified",
-                        "TGOS ran the title end-to-end - install, launch, anti-cheat initialised, an "
-                        "anti-cheat-protected online session joined - in Protected Gaming Mode, with saved "
-                        "evidence. An executable that merely launches never qualifies.")),
+                        "TGOS ran the title end-to-end - install, launch, anti-cheat initialised, a whole match "
+                        "played in an anti-cheat-protected online session - in Protected Gaming Mode, with saved "
+                        "evidence. An executable that merely launches never qualifies, and neither does a room "
+                        "that was joined for seconds.")),
     ("platform_requirements_satisfied", ("Platform requirements satisfied",
                                          "The publisher has enabled a Linux path for the title's anti-cheat (native client or "
                                          "Proton runtime, confirmed by a primary source such as Valve's SteamOS rating) and TGOS "
@@ -80,6 +82,11 @@ def validate(doc: dict) -> list[str]:
                 errs.append(f"{where}: fully_verified needs an evidence list of existing repo paths")
         elif not str(g.get("blocker") or "").strip():
             errs.append(f"{where}: blocker text required unless fully_verified")
+        for r in g.get("runs") or []:
+            ev = str((r if isinstance(r, dict) else {}).get("evidence") or "")
+            if not isinstance(r, dict) or not isinstance(r.get("date"), dt.date) or not str(r.get("where") or "").startswith(("PHYSICAL", "VIRTUAL")) \
+                    or not str(r.get("result") or "").strip() or not ev or not (REPO / ev).is_file():
+                errs.append(f"{where}: a run needs date, where (PHYSICAL or VIRTUAL ...), result and an existing evidence file")
         if not any(str(s).startswith(("https://", "http://")) for s in g.get("sources") or []):
             errs.append(f"{where}: at least one http(s) source required")
         if not isinstance(g.get("last_reviewed"), dt.date):
@@ -132,10 +139,12 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
         "**platform security deficiency** and **publisher authorization** - and it never treats an executable that "
         "launches as a supported game.",
         "",
-        "> **Nothing here is fully verified.** No title has been run end-to-end on TGOS: the lab has no GPU, no game "
-        "accounts or purchases, and commercial anti-cheat services cannot be exercised there. TGOS's Protected Gaming "
-        "Mode has been shown to meet the EAC Linux v2 platform checks only on VIRTUAL hardware (OVMF + swtpm, "
-        "`met_on_virtual_tpm`, DEVELOPMENT.md, latest release test). A Valve SteamOS/Steam Deck rating is evidence about a title's Linux "
+        "> **Nothing here is fully verified.** No title has been played for a whole match on TGOS. So far "
+        f"{sum(1 for g in games if g.get('runs') and g.get('profile') != 'eac-linux-v2')} titles have been run with their anti-cheat on one "
+        "physical PC ([below](#run-on-tgos)); the lab's VMs have no graphics card and cannot do that. TGOS's Protected Gaming "
+        "Mode meets the EAC Linux v2 platform checks on that PC (`met`, DEVELOPMENT.md E-064) and on the lab's VIRTUAL TPMs "
+        "(`met_on_virtual_tpm`), as TGOS's own verifier judges them; Epic's servers have not judged a TGOS PC. "
+        "A Valve SteamOS/Steam Deck rating is evidence about a title's Linux "
         "anti-cheat path on Valve's hardware, not proof that it works on TGOS.",
         "",
         "## Summary",
@@ -150,13 +159,20 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
         out.append(f"- **{label}** (`{st}`): {text}")
     out += ["",
             "What \"TGOS meets the platform requirements\" rests on: for `eac-linux-v2`, every check that counts in TGOS's EAC v2 "
-            "verdict (TGOS's 12 checks for Epic's published requirements, K-6 and PM-2), met in Protected Gaming Mode in the lab on a VIRTUAL TPM "
-            "only (DEVELOPMENT.md, latest release test). For `proton-runtime` and "
+            "verdict (TGOS's 12 checks for Epic's published requirements, K-6 and PM-2), met in Protected Gaming Mode on one physical PC "
+            "(DEVELOPMENT.md E-064) and in the lab on a VIRTUAL TPM (latest release test). For `proton-runtime` and "
             "`native-linux` no vendor publishes platform requirements, so TGOS checks the preconditions the Proton path "
             "itself needs, in Protected Gaming Mode: unprivileged user namespaces (pressure-vessel), `/dev/ntsync`, Wine's "
             "cross-process memory access under Yama `ptrace_scope=1`, and Direct3D 9-12 with pixel read-back through the real "
             "Proton stack (Steam Linux Runtime, Proton's Wine, DXVK, VKD3D-Proton: DEVELOPMENT.md, latest release test) - see "
             "docs/performance.md (lab VM, VIRTUAL; software rendering)."]
+    ran = sorted(((r, g) for g in games for r in g.get("runs") or []), key=lambda x: (str(x[0]["date"]), x[1]["title"].lower()))
+    if ran:
+        out += ["", "## Run on TGOS", "",
+                "What TGOS itself has run. A run does not change a title's status; only a whole match in a protected session does.", "",
+                "| Date | Title | Where | What happened | Evidence |", "|---|---|---|---|---|"]
+        out += [f"| {r['date']} | {md_escape(g['title'])} ({ac_label(g['anti_cheat'])}) | {md_escape(r['where'])} | {md_escape(r['result'])} | "
+                f"[record](../{r['evidence']}) |" for r, g in ran]
     out += ["", "## Requirement profiles", "",
             "A profile lists the TGOS checks (see `tgos status`) that the title's Linux anti-cheat path requires. "
             "`null` = no Linux path exists.", "",
@@ -164,7 +180,7 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
     for pid, p in profiles.items():
         out.append(f"| `{pid}` | {md_escape(p['title'])} | {', '.join(p['checks']) or 'none published'} |")
     out += ["", "## Matrix", "",
-            "| Title | Publisher | Anti-cheat | Linux path profile | Valve rating (2026-12-02) | Status |",
+            "| Title | Publisher | Anti-cheat | Linux path profile | Valve rating (on the title's review date) | Status |",
             "|---|---|---|---|---|---|"]
     order = {s: i for i, s in enumerate(STATUSES)}
     for g in sorted(games, key=lambda g: (order[g["status"]], g["title"].lower())):
@@ -194,7 +210,7 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
             "that step - doing so would be circumvention.",
             "- **platform_requirements_satisfied -> fully_verified**: a TGOS maintainer with a legitimately owned copy "
             "and account runs the title end-to-end on physical TGOS hardware in Protected Gaming Mode (install, "
-            "launch, anti-cheat initialised, protected online session joined), records the evidence listed in "
+            "launch, anti-cheat initialised, a whole match in a protected online session), records the evidence listed in "
             "docs/performance.md (physical protocol), and adds an `evidence:` list to the YAML entry.",
             "- **blocked_proprietary_os_dependency**: only the vendor can change this (a Linux-native component and a "
             "Linux-aware attestation verifier, as Epic did with EAC Linux v2).",

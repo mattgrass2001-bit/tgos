@@ -1,11 +1,15 @@
 # Installing, updating and recovering TGOS
 
-> **Development build. No physical PC has run TGOS yet** ([physical-validation.md](physical-validation.md)). Everything below
+> **Development build. Only one physical PC has run TGOS so far** ([physical-validation.md](physical-validation.md)): 0.1.7,
+> installed by hand next to Windows, in one start ([record](../evidence/physical/first-start-2026-12-10.md)).
+> Unless it says otherwise, everything below
 > was exercised only on **virtual hardware** in the lab (QEMU/KVM, OVMF Secure Boot, swtpm vTPM). Steps that have not been
-> run anywhere are marked **[UNTESTED]**. The tests of version 0.1.7, the current one, are in DEVELOPMENT.md E-057 and E-059
+> run anywhere are marked **[UNTESTED]**. The tests of version 0.1.7, the current one, are in DEVELOPMENT.md E-057, E-059
+> and E-062 to E-064
 > (numbers such as E-057 and D-006 are entries in that file), those of 0.1.6 in E-054 to E-056. The steps that a person does
 > with mouse and keyboard were done that way with 0.1.4 and 0.1.5, and the installation, the first start, `hold` and the
-> updater app again with 0.1.6, but not with 0.1.7, whose installer is built the same way (E-051, E-052, E-055, E-056; records
+> updater app again with 0.1.6; with 0.1.7 the installation, the first start and the updater app, on the physical PC
+> (E-051, E-052, E-055, E-056, E-062 to E-064; records
 > with pictures: [0.1.4](../evidence/M5/0.1.4/by-hand/README.md), [0.1.5](../evidence/M5/0.1.5/by-hand/README.md),
 > [0.1.6](../evidence/M5/0.1.6/by-hand/README.md), [0.1.6 after the publication](../evidence/M5/0.1.6/by-hand-public/README.md)).
 
@@ -64,7 +68,7 @@ which is what TGOS's most important check depends on. On the PC this project is 
 | TPM 2.0, a security chip that is often part of the processor | It records what the PC starts, and TGOS checks this record (measured boot and attestation) | "fTPM" (AMD), "PTT" (Intel) or "Security Device", enabled; if there is a choice of PCR banks: SHA-256 |
 | IOMMU, which limits the memory that a device can reach | DMA protection: no device reads the memory on its own (EAC v2 requirement 5) | "VT-d" (Intel) or "IOMMU"/"AMD-Vi" (AMD); "Kernel DMA Protection" on if offered |
 | 64 GB+ disk | Bazzite's root file system needs at least 40 GiB | - |
-| AMD or Intel graphics | The ISO is made for them. No real graphics card has run TGOS yet **[UNTESTED]** | - |
+| AMD or Intel graphics | The ISO is made for them. On the first real PC a Radeon RX 9070 XT draws the desktop, and the Intel graphics has its driver ([record](../evidence/physical/first-start-2026-12-10.md), E-064). Everything else is **[UNTESTED]** | - |
 
 - **NVIDIA graphics: take another PC for a first try.** There is an NVIDIA-open image (`tgos-nvidia`, for Turing or newer:
   GTX 16, RTX 20 and later), but no installer ISO of it. Install the desktop image, run `ujust tgos-updates nvidia` in a
@@ -84,25 +88,31 @@ which is what TGOS's most important check depends on. On the PC this project is 
 - **Starting Windows afterwards:** TGOS's boot menu does not list Windows. Make TGOS the first entry in the firmware's boot
   order (it may be called "Bazzite" there) and use the one-time boot menu when you want Windows, not the other way round: a
   start of TGOS through the firmware's menu can fail the check MB-2 (§7) **[UNTESTED]**.
-- **Another Fedora-based Linux** (Fedora, Bazzite, Nobara, Silverblue and others): do not put TGOS next to it on the same
-  disk. Both use the folder `EFI/fedora` on the EFI partition, from which the firmware starts them. TGOS's installation
-  replaces the files in it, and the other system then no longer starts. Use a separate disk. Windows has a folder of its own.
+- **Another Linux:** do not put TGOS next to it on the same disk. The installer of 0.1.7 stops with an error, after it has
+  changed the disk, when any folder except `BOOT` on the EFI partition, from which the firmware starts the systems, holds the
+  GRUB file (`grub.cfg`) of another Linux ([§7](#7-recovery), E-062). A Fedora-based Linux (Fedora, Bazzite, Nobara, Silverblue
+  and others) even uses the same folder there as TGOS, `EFI/fedora`: if TGOS replaced it, the other system would no longer
+  start. Use a separate disk. Windows has a folder of its own.
 
 ## 2. Install from the ISO
 
-> **The installation erases the disk you choose.** If Windows is on it, you can get it back only by installing it again. Use
+> **The installation erases the disk you choose,** unless TGOS goes into empty space on it (step 4, "Next to Windows on the same
+> disk"). An erased Windows comes back only by installing it again. Use
 > a spare PC. Back up what you need, and unplug disks that must not be touched. Step 5 enrolls a Secure Boot key in the PC's
 > firmware storage.
 
 This section was done by hand in the lab with the delivered ISO of 0.1.5, on a virtual PC with two disks that had Windows
 partitions on them, and again with the delivered ISO of 0.1.6, on an empty disk next to a disk with the partitions that
 Windows 11 makes ([record](../evidence/M5/0.1.6/by-hand/README.md), E-055). Both times the disk that was not chosen stayed
-as it was, bit by bit. The ISO of 0.1.7 is built the same way, but it was not installed by hand. Its unattended lab variant
+as it was, bit by bit. 0.1.7 was installed by hand on a real PC, from a USB stick with the files of the ISO
+([log](../evidence/physical/usb-stick-0.1.7.txt)), next to Windows on the same disk. The first try stopped at the boot files of
+an old Linux ([record](../evidence/physical/first-install-2026-12-10.md), E-062; §7). The second went through, and TGOS started once
+the key of step 5 was confirmed ([record](../evidence/physical/first-start-2026-12-10.md), E-063, E-064).
+The unattended lab variant of 0.1.7
 was installed, in a VM and without a person ([judgement](../evidence/M5/0.1.7/iso/judged-install.txt),
-[log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt), E-057). The delivered ISO of 0.1.6 was written to one real stick,
-which was read back and is identical ([log](../evidence/physical/usb-stick-0.1.6.txt), DEVELOPMENT.md E-054); a system
-installed from that stick follows `stable` and is offered 0.1.7 by its daily update (shown in a VM with the lab variant of
-that ISO, §6). Starting a real PC from a stick is **[UNTESTED]**. Set up the firmware (§1) first.
+[log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt), E-057). A system installed from the ISO of 0.1.6
+follows `stable` and is offered 0.1.7 by its daily update (shown in a VM with the lab variant of
+that ISO, §6). Set up the firmware (§1) first.
 
 1. **Check the file.** The 0.1.7 ISO is `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (6.19 GB) in the folder
    `release/`, with its SHA-256, a checksum, in a file next to it. On Windows, open the folder `release` in File Explorer,
@@ -153,14 +163,19 @@ that ISO, §6). Starting a real PC from a stick is **[UNTESTED]**. Set up the fi
        touched.
      - **Next to Windows on the same disk:** only if the disk has 64 GB or more of unallocated space (in Windows: Disk Management,
        "Shrink Volume"; back up first). Mark that disk, leave "Automatic" and press **Done**: TGOS takes the empty space. **No window about
-       missing space may come up. If one does, press Cancel: "Delete all" would delete Windows.** Tried in a VM with the unattended lab
-       installer: Windows' files and partitions stayed as they were ([log](../evidence/M5/0.1.7/beside-windows/clean.txt), E-062).
+       missing space may come up. If one does, press Cancel: "Delete all" would delete Windows.** Done by hand on a real PC:
+       the installer used only the empty space, and Windows still started afterwards
+       ([record](../evidence/physical/first-install-2026-12-10.md), E-062, E-063). In a VM, with the unattended lab
+       installer, Windows' files and partitions stayed as they were ([log](../evidence/M5/0.1.7/beside-windows/clean.txt), E-062).
+       **If a Linux was on this PC before, remove its boot files first** ([§7](#7-recovery), row
+       *Bootloader write config*): the installer of 0.1.7 stops at them, after it has changed the disk.
      - Leave "Automatic" selected. "Custom" is for experts (end of this section).
      - **"Encrypt my data"** is optional and works. After **Done** you choose a passphrase
        ([picture](../evidence/M5/0.1.5/by-hand/10-passphrase.png)), and the PC asks for it at every start. The warning in that window means that only
        the first layout of the page **Keyboard** works there. Without the passphrase your files are lost. The verdict of §3 is
        the same (E-052).
-     - **If something is already on the disk,** for example Windows, **Done** opens a window that says that there is not enough
+     - **If the disk is full and everything on it may be erased,** for example an old Windows with all its files,
+       **Done** opens a window that says that there is not enough
        space ([picture](../evidence/M5/0.1.5/by-hand/11-installation-options.png)). Press **Reclaim space**. The next window shows what is on this disk
        ([picture](../evidence/M5/0.1.5/by-hand/12-delete-all-lists-only-this-disk.png)): press **Delete all**, then **Reclaim space**.
      - These windows say that about 600 MiB are enough. That is wrong: TGOS needs a disk of 64 GB or more (§1). With too little
@@ -174,7 +189,8 @@ that ISO, §6). Starting a real PC from a stick is **[UNTESTED]**. Set up the fi
    - Press **Begin Installation**. **Nothing is written to a disk before that, and nothing is asked after it:** what you marked
      with "Delete all" is then gone. The installation took 10 to 14 minutes in the lab. **The progress bar stands still at
      about 10 % for nearly all of that time** ([picture](../evidence/M5/0.1.4/by-hand/05-installer-progress-stands-still.png)).
-   - If the installer stops with an error, the disk has already been changed: note the message and install again.
+   - If the installer stops with an error, the disk has already been changed: note the message, look for it in
+     [§7](#7-recovery), and install again.
    - Wait for "Complete!", press **Reboot System**, and remove the stick when the screen goes dark. **Stay at the PC: the
      next screen needs you.**
 5. **Confirm the key. Do not just press Enter here.** The restart shows a blue screen
@@ -247,11 +263,14 @@ The result of `tgos status` is near its end, after "EAC Linux v2 platform requir
 ([picture](../evidence/M5/0.1.4/by-hand/45-encrypted-system-met-on-virtual-tpm.png)): `MET` (exit code 0),
 `MET_ON_VIRTUAL_TPM` (3, in a virtual machine) or `NOT_MET` (1) with the short names of the failed checks, such as SB-1.
 Under each failed check, an arrow shows what to do; `[WARN]` is only a hint. All exit codes are in
-[protected-gaming-mode.md §7](protected-gaming-mode.md#exit-codes). On a physical PC the expected result is `MET`
-**[UNTESTED]**.
+[protected-gaming-mode.md §7](protected-gaming-mode.md#exit-codes). On a physical PC the expected result is `MET`;
+the first one gave it ([output](../evidence/physical/first-start-2026-12-10/tgos-status.txt), E-064).
 
 **If it says `NOT_MET`,** look up the names in [§7](#7-recovery). The usual causes are:
 
+- Only PM-2 fails in the dashboard: TGOS checks itself once during the start, and that check can come a moment before the boot
+  splash ends, as on the first real PC ([record](../evidence/physical/first-start-2026-12-10.md), E-064). Check again with the
+  button with the two arrows.
 - The PC is in General mode, which never meets the requirements (§5).
 - A firmware setting (§1), or an extra Secure Boot key ([§7.3](#73-removing-an-extra-secure-boot-key-sb-3)).
 - A kernel parameter that you added, for example from a tuning guide. Parameters such as `mitigations=off`, `nokaslr`,
@@ -265,7 +284,11 @@ installed system is an unchanged TGOS: an older kernel with a valid signature pa
 together with the kernel) and the system files are not compared with a reference ([threat-model.md R10](threat-model.md)).
 
 **The clock.** Windows keeps the PC's hardware clock on local time, Linux prefers UTC. If the installer finds a Windows (NTFS)
-partition on one of the disks, it leaves the clock on local time. Otherwise it sets it to UTC. Two cases need a command:
+partition on one of the disks, it sets TGOS to local time. Otherwise it sets it to UTC. **The installer of 0.1.7 can leave the
+clock in UTC all the same:** Windows then shows a wrong time, off by the difference between your time zone and UTC (six hours
+ahead on the first real PC). Start TGOS once with a network connection: it corrects the clock, which is then on local time, as
+Windows expects
+([record](../evidence/physical/first-start-2026-12-10.md), E-064). Two cases need a command:
 
 - **Windows stays on the PC, but its disk was unplugged during the installation,** or Windows shows a wrong time after you have
   used TGOS: `sudo timedatectl set-local-rtc 1`.
@@ -278,8 +301,9 @@ result is UNAUTHENTICATED (exit code 5). The verifier keeps all evidence it rece
 
 ## 4. Fortnite and other EAC Linux v2 games
 
-**Fortnite and its launcher have not been run on TGOS.** The lab has no GPU, no Epic account and only a virtual TPM
-([threat-model.md R11](threat-model.md)). Epic's list of supported systems does not name TGOS.
+**Fortnite has not been run on TGOS yet** ([threat-model.md R11](threat-model.md)). Epic's launcher was started once on a real PC
+with TGOS, without an account: its own check found nothing missing ([record](../evidence/physical/games-2026-12-11.md), E-065).
+Epic's list of supported systems does not name TGOS.
 
 Epic's player guide tells Bazzite users to add four kernel parameters:
 `lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1`. **Protected Gaming Mode already
@@ -475,8 +499,10 @@ loaded, and no restart is needed." On the same VM, now on 0.1.7, `ujust tgos-upd
 of 0.1.7 from GitHub (2.0 GB) under the rule. After the restart it ran with the tested digest, the kernel accepted the
 driver's signature in Protected Gaming Mode (the VM has no NVIDIA card), and the verdict was `met_on_virtual_tpm`;
 `ujust tgos-updates desktop` brought the desktop image back. 17 checks passed ([log](../evidence/M5/0.1.7/github-nvidia.txt),
-E-059). Not shown yet: the daily update started by its timer at 4 in the morning, an NVIDIA card, a version taken back on
-GitHub, 0.1.7 installed or used by hand, and anything on a physical PC.
+E-059). On the first real PC the updater app's "Start update" asked GitHub, accepted the signed image and found the version that
+already runs ([record](../evidence/physical/first-start-2026-12-10.md), E-064).
+Not shown yet: the daily update started by its timer at 4 in the morning, an NVIDIA card, a version taken back on
+GitHub, `hold` used by hand in 0.1.7, and a change of version on a physical PC.
 
 **Issues of 0.1.6, fixed in 0.1.7** (found by the fourth review after the release run of 0.1.6 began;
 [record](../evidence/fixes/updates/review-0.1.6.md)). A PC with 0.1.6 that follows `stable` loads 0.1.7 with its daily update
@@ -503,7 +529,7 @@ wrong or unclear; they change nothing about what is installed or what an update 
 address ([picture](../evidence/M5/0.1.6/by-hand/14-terminal-banner-names-bazzite.png)). 0.1.7 changes the greeting when its
 image is built, so that it no longer names Bazzite's image, and the build stops if it does again (the record of the reviews,
 last row; the changed files under `/usr/share/ublue-os/motd` are in this
-[list](../evidence/M4/0.1.7/desktop/image-diff-vs-bazzite.txt)). Nobody has looked at it in a terminal of 0.1.7 yet. When the
+[list](../evidence/M4/0.1.7/desktop/image-diff-vs-bazzite.txt)). No record shows it on a screen yet. When the
 registry refuses, for example for a version that is not published or no longer is, nothing is changed, but the helper of
 0.1.6 only passes on bootc's long message. Before the images were made public, `hold` ended that way, with a message that
 ends in "unauthorized" ([picture](../evidence/M5/0.1.6/by-hand/18-hold-before-the-packages-are-public.png)). When a switch
@@ -535,7 +561,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | A kernel parameter you added | **Choose the previous entry** (`ostree:1`) in the boot menu, then run `sudo bootc rollback` and restart. Here that lasts, because both entries are the same version; `hold` would also stop all updates. Or remove the parameter: `sudo rpm-ostree kargs --delete=NAME=VALUE`. |
 | The installer's screen stays black | **In the menu of the stick, choose "Troubleshooting" and then "Install TGOS 45 in basic graphics mode"** **[UNTESTED]**. |
 | Messages such as *GPU failed to initialize* while the stick starts | **Ignore them if the installer's pages appear.** The installer has no firmware for AMD and Intel graphics cards and uses a simple screen; the installed TGOS has the firmware (E-062). |
-| The installer stops with *Bootloader write config: grub2-mkconfig: Child process exited with code 1* | **Remove the boot files of an old Linux, then install again.** The boot partition that TGOS shares with Windows still holds them ([what happened](../evidence/physical/first-install-2026-12-10.md)). Only if no other Linux on this PC is in use: in Windows, open a terminal as administrator and run `mountvol S: /S`, `dir S:\EFI`, then for a folder of the old Linux, for example `fedora`, `rmdir /s S:\EFI\fedora`, and `mountvol S: /D`. Leave `Microsoft` and `Boot` alone. Delete the two partitions of the failed installation in Disk Management (about 2 GB and the rest of the space, without a drive letter), so that the space is empty again. |
+| The installer stops with *Bootloader write config: grub2-mkconfig: Child process exited with code 1* | **Remove the boot files of an old Linux, then install again.** The boot partition that TGOS shares with Windows still holds them ([what happened](../evidence/physical/first-install-2026-12-10.md)). Only if no other Linux on this PC is in use: in Windows, open a terminal as administrator and run `mountvol S: /S`, `dir S:\EFI`, then for a folder of the old Linux, for example `fedora`, `cmd /c rmdir /s S:\EFI\fedora` (answer `Y`), and `mountvol S: /D` **[UNTESTED]**. Leave `Microsoft` and `Boot` alone. Delete the two partitions of the failed installation in Disk Management (about 2 GB and the rest of the space, without a drive letter), so that the space is empty again. |
 | Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. |
 | Nothing boots | **Boot the installer USB and reinstall.** This erases the disk you choose, with your files. Custom partitioning can keep `/home` if `/` and `/boot` are formatted (end of §2) **[UNTESTED]**. |
 

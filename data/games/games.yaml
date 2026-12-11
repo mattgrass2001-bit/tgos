@@ -2,10 +2,10 @@
 # Rendered to docs/game-compatibility-matrix.md by bench/gen_game_matrix.py; read by the security dashboard.
 #
 # Status categories (exactly one per game):
-#   fully_verified                    TGOS ran the title end-to-end (install, launch, anti-cheat initialised, joined an
+#   fully_verified                    TGOS ran the title end-to-end (install, launch, anti-cheat initialised, a whole match played in an
 #                                     anti-cheat-protected online session) in Protected Gaming Mode, with saved evidence.
-#                                     "The executable launches" is never sufficient. No title meets this today: the lab
-#                                     cannot run commercial anti-cheat games (no game accounts/purchases, no GPU).
+#                                     "The executable launches" is never sufficient, and neither is a room that was joined for
+#                                     seconds. No title meets this today. What was really run so far stands in the field `runs`.
 #   platform_requirements_satisfied   The publisher HAS enabled a Linux path for the title's anti-cheat (Proton runtime or
 #                                     native client, confirmed by a primary source) and TGOS meets every platform
 #                                     requirement that path publishes. Not run end-to-end by TGOS.
@@ -18,7 +18,8 @@
 # Fields: id, title, publisher, anti_cheat (ids as in the dashboard), profile (requirement profile below, or null when
 # no Linux path exists), status, blocker (precise blocker text), sources (URLs, primary first), last_reviewed.
 # Optional extension fields (ignored by the dashboard): steam_appid, valve (Valve's SteamOS / Steam Deck rating and
-# reason token as fetched by bench/valve_compat.py; raw responses in evidence/M7/sources/valve/), linux_path.
+# reason token as fetched by bench/valve_compat.py; raw responses in evidence/M7/sources/valve/), linux_path, runs (what TGOS itself has
+# run of the title: date, where, result, evidence; a run does not change the status, only a whole protected match does).
 # A Valve rating is evidence about the anti-cheat's Linux path on Valve's hardware, never proof that a title works on TGOS.
 schema: tgos-games/1
 profiles:
@@ -41,7 +42,12 @@ games:
     anti_cheat: [easy-anti-cheat, battleye]
     profile: eac-linux-v2
     status: platform_requirements_satisfied
-    blocker: "Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own development verifier finds every counted check met in the lab, on a VIRTUAL TPM only (met_on_virtual_tpm, DEVELOPMENT.md, latest release test). Not run end-to-end: no physical TGOS machine and no game account in the lab; Epic's server-side attestation verdict for a TGOS machine has not been observed; the anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr) and starts in Protected Gaming Mode without CAP_SYS_RAWIO (lab, install-only, E-031), but its behaviour during a protected game session is untested."
+    blocker: "Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own development verifier finds every counted check met on one physical PC with its real TPM (met, DEVELOPMENT.md E-064) and in the lab on a virtual one (met_on_virtual_tpm). On that PC Epic's launcher for Linux finds nothing missing either ('EAC readiness checked: 0 failing', its own local check, 2026-12-11, E-065). Not run: that needs a person with an Epic account; Epic's server-side attestation verdict for a TGOS machine has not been observed; the anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr) and starts in Protected Gaming Mode without CAP_SYS_RAWIO (lab, install-only, E-031), but its behaviour during a protected game session is untested."
+    runs:
+      - date: 2026-12-11
+        where: "PHYSICAL, TGOS 0.1.7, Protected Gaming Mode"
+        result: "Not the game: only Epic's launcher, for 75 seconds and without an account. Its own check of the PC for EAC Linux v2 found nothing missing."
+        evidence: evidence/physical/games-2026-12-11.md
     sources:
       - "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta"
       - "https://www.easy.ac/support/articles#linux-setup"
@@ -55,13 +61,32 @@ games:
     anti_cheat: [easy-anti-cheat]
     profile: eac-linux-v2
     status: pending_publisher_authorization
-    blocker: "Facepunch discontinued the native Linux client in 2019 and has not enabled EAC for Proton, citing cheat developers exploiting the Linux platform ('Don't expect to see Proton support in the near future', October 2022). Valve rates Rust Unsupported on SteamOS/Steam Deck with token UnsupportedAntiCheatConfiguration (per-title anti-cheat configuration missing). EAC offers Linux paths (legacy Proton module, or v2, whose platform checks Protected Gaming Mode meets in the lab on a virtual TPM); enabling one is Facepunch's decision."
+    blocker: "Facepunch discontinued the native Linux client in 2019 and has not enabled EAC for Proton, citing cheat developers exploiting the Linux platform ('Don't expect to see Proton support in the near future', October 2022). Valve rates Rust Unsupported on SteamOS/Steam Deck with token UnsupportedAntiCheatConfiguration (per-title anti-cheat configuration missing). EAC offers Linux paths (legacy Proton module, or v2, whose platform checks Protected Gaming Mode meets: DEVELOPMENT.md E-064); enabling one is Facepunch's decision."
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=252490&l=english"
       - "https://www.gamingonlinux.com/2022/10/facepunch-put-out-a-fresh-statement-on-rust-for-steam-deck-linux/"
     last_reviewed: 2026-12-02
     steam_appid: 252490
     valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheatConfiguration}
+  - id: goose-goose-duck
+    title: "Goose Goose Duck"
+    publisher: "Gaggle Studios"
+    anti_cheat: [easy-anti-cheat]
+    profile: proton-runtime
+    status: platform_requirements_satisfied
+    blocker: "Run on a physical TGOS PC, but not yet a whole match: EAC's Linux module loaded in both runs, and the game joined one room in an EAC session, for at most 33 seconds. Linux path: EAC enabled for Proton by the publisher; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-11)."
+    runs:
+      - date: 2026-12-11
+        where: "PHYSICAL, TGOS 0.1.7, Protected Gaming Mode, Proton Experimental"
+        result: "Easy Anti-Cheat loaded in both runs; in the second the game joined an online room in an EAC session and left it after at most 33 seconds because the game was closed. No violation, no kick."
+        evidence: evidence/physical/games-2026-12-11.md
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1568590&l=english"
+      - "https://store.steampowered.com/app/1568590/"
+    last_reviewed: 2026-12-11
+    steam_appid: 1568590
+    valve: {steamos: playable, deck: verified}
+    linux_path: "Proton + EAC's Linux module"
   - id: dead-by-daylight
     title: "Dead by Daylight"
     publisher: "Behaviour Interactive"
@@ -295,6 +320,26 @@ games:
     last_reviewed: 2026-12-02
     steam_appid: 3240220
     valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheatConfiguration}
+  - id: unturned
+    title: "Unturned"
+    publisher: "Smartly Dressed Games"
+    anti_cheat: [battleye, vac]
+    profile: native-linux
+    status: platform_requirements_satisfied
+    blocker: "Run on a physical TGOS PC, but nobody played and the server was TGOS's own: BattlEye loaded on both sides and the client stayed connected for 14 minutes and 45 seconds. Linux path: native Linux client with BattlEye's library for Linux; Valve rates it Playable on Steam Deck, Steam Machine and SteamOS (2026-12-11). Other people's servers set their own rules."
+    runs:
+      - date: 2026-12-11
+        where: "PHYSICAL, TGOS 0.1.7, Protected Gaming Mode, native client"
+        result: "BattlEye 1.249 in the client and 1.218 in our own server: accepted by the server, connected for 14 minutes and 45 seconds, no kick. Nobody played."
+        evidence: evidence/physical/games-2026-12-11.md
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=304930&l=english"
+      - "https://store.steampowered.com/app/304930/"
+      - "https://docs.smartlydressedgames.com/en/stable/servers/server-hosting.html"
+    last_reviewed: 2026-12-11
+    steam_appid: 304930
+    valve: {steamos: playable, deck: playable}
+    linux_path: "Native Linux client with BattlEye"
   - id: escape-from-tarkov
     title: "Escape from Tarkov"
     publisher: "Battlestate Games"

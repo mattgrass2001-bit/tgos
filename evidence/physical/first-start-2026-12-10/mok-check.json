@@ -1,0 +1,21 @@
+{
+  "schema": "tgos-mok-check/1",
+  "time": 1796988613,
+  "source": "/sys/firmware/efi/mok-variables/MokListRT",
+  "moks": [
+    {
+      "subject": "CN=fedoraca,OU=Fedora Secure Boot CA 20200709,O=Red Hat\\, Inc.,L=Cambridge,ST=Massachusetts,C=US",
+      "spki_sha256": "a4dd15ca4435f5d222d4e0aa149561b71aaa6ee5b09b810613914900508a176c",
+      "well_known": true,
+      "well_known_id": "fedora-secure-boot-ca-20200709"
+    },
+    {
+      "subject": "1.2.840.113549.1.9.1=security@universal-blue.org,CN=ublue kernel,OU=kernel signing,O=Universal Blue",
+      "spki_sha256": "d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9",
+      "well_known": true,
+      "well_known_id": "universal-blue-ksign-20240711"
+    }
+  ],
+  "not_well_known": [],
+  "result": "ok"
+}

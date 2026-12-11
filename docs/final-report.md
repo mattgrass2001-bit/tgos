@@ -1,21 +1,22 @@
 # TGOS (Trusted Gaming OS): project report
 
-**Date:** 2026-12-10. **Version:** TGOS 0.1.7 (release run on 2026-12-10, E-057): 0.1.6 plus the fixes of the fourth and fifth reviews of the update path and of the sessions by hand on 0.1.6, most of them in the helper `ujust tgos-updates`. The helper can now also follow the untested developer builds (`ujust tgos-updates dev`, after a question). Same Bazzite base as 0.1.6. 0.1.6 (E-054) had added the parts for updates from GitHub to 0.1.5. The boot chain, the verifier, the policy checks and the dashboard are unchanged since 0.1.5. **Scope:** the [brief](project-brief.md) "Develop a Trusted Gaming Linux Distribution". [brief-coverage.md](brief-coverage.md) compares the
+**Date:** 2026-12-11. **Version:** TGOS 0.1.7 (release run on 2026-12-10, E-057): 0.1.6 plus the fixes of the fourth and fifth reviews of the update path and of the sessions by hand on 0.1.6, most of them in the helper `ujust tgos-updates`. The helper can now also follow the untested developer builds (`ujust tgos-updates dev`, after a question). Same Bazzite base as 0.1.6. 0.1.6 (E-054) had added the parts for updates from GitHub to 0.1.5. The boot chain, the verifier, the policy checks and the dashboard are unchanged since 0.1.5. **Scope:** the [brief](project-brief.md) "Develop a Trusted Gaming Linux Distribution". [brief-coverage.md](brief-coverage.md) compares the
 project with it point by point.
 
 **How to read it.** Results point to evidence in this repository, by a link or by number. "E-0xx" is a row in the development log,
 [DEVELOPMENT.md](../DEVELOPMENT.md). "VIRTUAL" means QEMU/KVM, OVMF Secure Boot, an swtpm virtual TPM and an emulated IOMMU in the lab.
-**No physical PC has run TGOS yet.** That is the largest gap, and §8 says how to close it.
+"PHYSICAL" means a real PC. **Only one has run TGOS, the project lead's, in one start of 0.1.7** (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). §7 says what is still open, and §8 how to close it.
 
 ## 1. Bottom line
 
-1. **On virtual hardware, a Linux distribution meets the eight platform requirements Epic has published for EAC Linux v2, judged by TGOS's own
+1. **On virtual hardware and on one physical PC, a Linux distribution meets the eight platform requirements Epic has published for EAC Linux v2, judged by TGOS's own
    checks, with keys whose owners are on Epic's list.** TGOS does it by default and adds no signing key of its own to the boot path; the user confirms
    Universal Blue's key once. Epic names key owners, not certificates, and has not confirmed that a derived image like TGOS counts.
+   On the physical PC the local status and an attestation signed by its Intel TPM, judged by the development verifier on that same PC, say `met` (PHYSICAL, E-064, [record](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of TGOS (§7).
    TGOS is Bazzite (bootc image, Universal-Blue-signed kernel, Microsoft → Fedora shim → Fedora GRUB) with one structural change: **Protected Gaming Mode is the default boot.** Every required kernel
    parameter is on the command line that GRUB measures into the TPM (PCR 8). A separate **General (developer) mode** stays available, and the
    measurements tell the two apart.
-2. **This was shown on the real TGOS image, on virtual hardware** (0.1.7: E-057, unless a line names an older version):
+2. **The details were shown on the real TGOS image, on virtual hardware** (0.1.7: E-057, unless a line names an older version):
    - local status and signed remote attestation report `met_on_virtual_tpm`, the best verdict that TGOS's verifier gives a virtual TPM;
    - General mode is `not_met`, and so is each manipulated boot of the security suite that weakens a protection. An added `lockdown=none`, which the
      kernel ignores, only gives a warning (N-04). All 30 tests that a VM lab can run pass;
@@ -30,7 +31,7 @@ project with it point by point.
      ([judgement](../evidence/M5/0.1.7/iso/judged-install.txt)); the installed system has the project's address on GitHub's registry as its update source. By hand with mouse
      and keyboard: from the delivered ISO of 0.1.5, attached to the VM as a USB stick, in English with a German keyboard and an encrypted disk
      ([record](../evidence/M5/0.1.5/by-hand/README.md)), and from the delivered ISO of 0.1.6 in the same way, with a US keyboard (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md));
-     that system follows the same address and has the digest that GitHub signed. The ISO of 0.1.7 was not installed by hand. "By hand" was the project's AI assistant, not a human tester;
+     that system follows the same address and has the digest that GitHub signed. The ISO of 0.1.7 was not installed by hand in a VM. "By hand" was the project's AI assistant, not a human tester; on the physical PC the project lead, a human, installed 0.1.7 (E-063);
    - a new version that fails its health check is replaced by the previous one without anybody doing anything (greenboot, from Bazzite). The lab made the check fail on purpose ([log](../evidence/M5/0.1.7/fallback.txt));
    - Bazzite's own EAC Linux v2 check, `ujust check-anticheat`, which this project did not write, passes all of its 10 checks on TGOS 0.1.4 (E-051, not repeated on 0.1.5, 0.1.6 or 0.1.7). It does not say that the TPM is virtual;
    - a real Proton stack (GE-Proton in Valve's Steam Linux Runtime, with its own Wine, DXVK and VKD3D-Proton) runs small Direct3D 9 to 12 test programs
@@ -51,38 +52,41 @@ project with it point by point.
 
 | Deliverable | Where | Status |
 |---|---|---|
-| Bootable installation ISO | `release/tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso`, built by `lab/image-iso.sh`; the ISO of 0.1.6 stays in `release/` too. Git holds only their checksum files | 0.1.7: 6,191,775,744 bytes, SHA-256 `67f807a8fa13ebdc7b2e9fbe46440724b9bdb14be0df88c06d8fd4807a860aa9` ([record](../evidence/M4/0.1.7/iso/artifacts.txt)). All 1,023 RPMs in the ISO build's cache carry a valid signature of the Fedora 45 key ([check](../evidence/M4/0.1.7/iso/installer-rpm-signatures.txt)). It is built the same way as the ISO of 0.1.6. The lab installed its unattended variant, without a person ([judgement](../evidence/M5/0.1.7/iso/judged-install.txt)). The ISO of 0.1.7 itself was not installed by hand and not written to a USB stick. 0.1.6: 6,191,775,744 bytes, SHA-256 `50fd4453b49b577116db5f3612c9ce3222694be1d8744c7699a020445cccd1af` ([record](../evidence/M4/0.1.6/iso/artifacts.txt)). The ISO of 0.1.5 was installed by hand in a VM with two disks: it ticks no disk by itself if there are several, and the disk that was not chosen stayed as it was, bit by bit (E-052). The ISO of 0.1.6 is built the same way, with one more installer step that writes the update source. It was installed by hand too, in a VM with an empty disk and a disk with Windows partitions (no Windows on it): the installer ticked neither disk, and the other disk was unchanged, bit by bit, after the installation and after the first start (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)). The ISO of 0.1.6 was written to one real USB stick and read back, identical bit by bit (E-054, [log](../evidence/physical/usb-stick-0.1.6.txt)). No physical PC has started either ISO. There is no ISO of the NVIDIA image |
+| Bootable installation ISO | `release/tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso`, built by `lab/image-iso.sh`; the ISO of 0.1.6 stays in `release/` too. Git holds only their checksum files | 0.1.7: 6,191,775,744 bytes, SHA-256 `67f807a8fa13ebdc7b2e9fbe46440724b9bdb14be0df88c06d8fd4807a860aa9` ([record](../evidence/M4/0.1.7/iso/artifacts.txt)). All 1,023 RPMs in the ISO build's cache carry a valid signature of the Fedora 45 key ([check](../evidence/M4/0.1.7/iso/installer-rpm-signatures.txt)). It is built the same way as the ISO of 0.1.6. The lab installed its unattended variant, without a person ([judgement](../evidence/M5/0.1.7/iso/judged-install.txt)). The ISO of 0.1.7 itself was not installed by hand in a VM. A USB stick with its installer and a data partition was written and read back ([log](../evidence/physical/usb-stick-0.1.7.txt)), and from it the project lead installed 0.1.7 on a real PC, next to Windows (PHYSICAL): the first try stopped at the GRUB file of an old Linux (E-062, [record](../evidence/physical/first-install-2026-12-10.md)), the second went through (E-063). 0.1.6: 6,191,775,744 bytes, SHA-256 `50fd4453b49b577116db5f3612c9ce3222694be1d8744c7699a020445cccd1af` ([record](../evidence/M4/0.1.6/iso/artifacts.txt)). The ISO of 0.1.5 was installed by hand in a VM with two disks: it ticks no disk by itself if there are several, and the disk that was not chosen stayed as it was, bit by bit (E-052). The ISO of 0.1.6 is built the same way, with one more installer step that writes the update source. It was installed by hand too, in a VM with an empty disk and a disk with Windows partitions (no Windows on it): the installer ticked neither disk, and the other disk was unchanged, bit by bit, after the installation and after the first start (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)). The ISO of 0.1.6 was written to one real USB stick and read back, identical bit by bit (E-054, [log](../evidence/physical/usb-stick-0.1.6.txt)). No physical PC has started the ISO of 0.1.6. There is no ISO of the NVIDIA image |
 | Complete source repository | this repository ([README.md](../README.md)) | Attester, verifier, policy, dashboard, image, installer, lab, bench, tests and, since 0.1.6, the GitHub workflow that builds the update images, compares them with the tested ones and signs them. It has no licence yet: that is the project lead's decision |
 | Reproducible build | `lab/image-build.sh` (no network, base pinned by digest, `--repro-check`) | Desktop image: a rebuild without cache on the same machine, from a build context with other file times, gives the identical image ID ([evidence](../evidence/M4/0.1.7/desktop/reproducibility.txt), 0.1.7). On another machine: both of GitHub's runs for the tag `v0.1.7` built both images with the digests that the lab's release run had recorded in `release/tested-images.json` ([lines from the job logs](../evidence/M4/0.1.7/github-publish.txt), E-059); for 0.1.6, GitHub's trial build (run 48471839540) and its build for the tag `v0.1.6` did the same (E-054, [lines from the job logs](../evidence/M4/0.1.6/github-publish.txt)). The ISOs are not bit-reproducible (Fedora's live repositories, random file-system IDs) |
 | VM test environment | `lab/` (WSL2, QEMU/KVM, OVMF Secure Boot, swtpm with EK certificates, emulated VT-d, snapshots, MokManager automation) | Working. `lab/release-all.sh` runs a whole release without a person: 0.1.4 in 70 minutes (E-050), 0.1.5 in 88, 0.1.6 in 85 ([log](../evidence/M5/0.1.6/release-run.log)), 0.1.7 in 81, with 16 GB of memory for the lab ([log](../evidence/M5/0.1.7/release-run.log), E-057). The run of 0.1.5 stopped once, because other work in the lab had used up its memory, and was continued at the same step; its delivered ISO was built again after that run (E-052). Before the run of 0.1.6 that passed, three runs were stopped because a review had changed the image, and one because Windows Update restarted the PC (E-054). `lab/vm-display.py` operates a VM's screen with mouse and keyboard |
 | Automated security validation | `tests/system/securitysuite` (35 system tests), `tests/` (unit tests) and, since 0.1.7, `lab/image-helper-test.sh` | 30 system tests pass on 0.1.7, the other 5 cannot run in a VM lab ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md), E-057); 1,717 unit tests pass, 1 is skipped ([log](../evidence/M4/0.1.7/unit-tests.txt)); the helper `ujust tgos-updates` with the real bootc, ostree and rpm-ostree daemon: 241 facts in 28 scenarios ([log](../evidence/M4/0.1.7/helper.txt)) |
 | Security dashboard | `src/tgos/dashboard` (GTK4/libadwaita) with a root helper service, in the image | Runs on the image. Pictures of [Protected Gaming Mode](../evidence/dashboard/screens/tgos-0.1.7-protected/light/overview-full.png) and [General mode](../evidence/dashboard/screens/tgos-0.1.7-general/light/overview-full.png) on 0.1.7. Used by hand on the desktop, with its restart buttons, on 0.1.4 (E-051) |
-| Architecture documentation | [architecture.md](architecture.md), [protected-gaming-mode.md](protected-gaming-mode.md), [attestation-protocol.md](attestation-protocol.md) | Current; audited against code and evidence for 0.1.2 and 0.1.3 (§5), then moved to 0.1.5 and, with the update path, to 0.1.6 |
+| Architecture documentation | [architecture.md](architecture.md), [protected-gaming-mode.md](protected-gaming-mode.md), [attestation-protocol.md](attestation-protocol.md) | Current; audited against code and evidence for 0.1.2 and 0.1.3 (§5), then moved to 0.1.5, with the update path to 0.1.6, and to 0.1.7 with the results of the first real PC |
 | Threat model | [threat-model.md](threat-model.md) | Current: threats per component, residual risks R1-R14; since 0.1.6 with the update keys and the GitHub account (its §4.6 and R8) |
-| Game compatibility matrix | [game-compatibility-matrix.md](game-compatibility-matrix.md), from `data/games/games.yaml` | 43 titles, none run on TGOS: 0 fully verified, 21 platform requirements satisfied, 7 pending publisher authorization, 13 blocked by proprietary OS dependencies, 2 not tested. Of the 21, only Fortnite has published platform security requirements; the other 20 run through Proton or a native client and publish none, so their status says nothing about TGOS's protections |
+| Game compatibility matrix | [game-compatibility-matrix.md](game-compatibility-matrix.md), from `data/games/games.yaml` | 45 titles, two of them run on TGOS with their anti-cheat, none for a whole match: 0 fully verified, 23 platform requirements satisfied, 7 pending publisher authorization, 13 blocked by proprietary OS dependencies, 2 not tested. Of the 23, only Fortnite has published platform security requirements; the other 22 run through Proton or a native client and publish none, so their status says nothing about TGOS's protections |
 | Performance benchmarks | [performance.md](performance.md), `bench/` | Fedora prototype and TGOS 0.1.1, VIRTUAL, no GPU (§5) |
-| Install and recovery instructions | [install-and-recovery.md](install-and-recovery.md) | Current. Most steps were done by hand in a VM, with 0.1.4 and 0.1.5, and corrected by what the screens showed; what nobody has tried is marked `[UNTESTED]`. Its §6 on updates was rewritten for 0.1.6. On 0.1.6, key enrollment, boot menu, passphrase and login were done by hand again and work as the instructions say (E-055). The helper `ujust tgos-updates` was run by hand while the packages were private: it loaded nothing, and `hold` ended with the registry's "unauthorized". The packages were made public later that day; a lab test with commands over ssh then showed a real update from GitHub's registry and a `hold` that works (E-056). After that, `hold` and its end worked by hand in the desktop of the 0.1.6 installed from the delivered ISO, each with the desktop's password window, and the updater app's "Start update" asked GitHub and found nothing new: at that time there was no version newer than 0.1.6 ([record](../evidence/M5/0.1.6/by-hand-public/README.md)). 0.1.7 was not tried by hand. The release run of 0.1.6 did not use the helper; the release build of 0.1.7 runs it with the real programs (§5, §7). The section says what the lab tested, and names the known issues of 0.1.6 with the way out on a PC that still runs it |
+| Install and recovery instructions | [install-and-recovery.md](install-and-recovery.md) | Current. Most steps were done by hand in a VM, with 0.1.4 and 0.1.5, and corrected by what the screens showed; what nobody has tried is marked `[UNTESTED]`. Its §6 on updates was rewritten for 0.1.6. On 0.1.6, key enrollment, boot menu, passphrase and login were done by hand again and work as the instructions say (E-055). The helper `ujust tgos-updates` was run by hand while the packages were private: it loaded nothing, and `hold` ended with the registry's "unauthorized". The packages were made public later that day; a lab test with commands over ssh then showed a real update from GitHub's registry and a `hold` that works (E-056). After that, `hold` and its end worked by hand in the desktop of the 0.1.6 installed from the delivered ISO, each with the desktop's password window, and the updater app's "Start update" asked GitHub and found nothing new: at that time there was no version newer than 0.1.6 ([record](../evidence/M5/0.1.6/by-hand-public/README.md)). 0.1.7 was not tried by hand in a VM. On a real PC the project lead installed it, confirmed the key and started it (PHYSICAL, E-062 to E-064). The first installation stopped at an old Linux's GRUB file, and the first start at the missing kernel key; both are in the guide's recovery table. The release run of 0.1.6 did not use the helper; the release build of 0.1.7 runs it with the real programs (§5, §7). The section says what the lab tested, and names the known issues of 0.1.6 with the way out on a PC that still runs it |
 | Check of a PC before the installation | [`tools/check-windows-pc.py`](../tools/check-windows-pc.py) | Read-only, runs on Windows without administrator rights. On the one physical PC it has run on it finds nothing to change ([result](../evidence/physical/windows-precheck.md)) |
 | Documented blockers | §4; [requirements-matrix.md](requirements-matrix.md) (89 rows; all but one optional Windows feature are classified) | Current |
 | Submission to anti-cheat vendors | [vendor-submission.md](vendor-submission.md) | Draft. **Not sent**: that is the project lead's decision |
-| Development log | [DEVELOPMENT.md](../DEVELOPMENT.md) | Decisions D-001..D-009, experiments E-001..E-059, failures included |
+| Development log | [DEVELOPMENT.md](../DEVELOPMENT.md) | Decisions D-001..D-009, experiments E-001..E-064, failures included |
 
 ## 3. EAC Linux v2 requirements on TGOS
 
-| # | Requirement | How TGOS meets it | Lab result (VIRTUAL) | On a physical PC |
+| # | Requirement | How TGOS meets it | Lab result (VIRTUAL) | On one physical PC (PHYSICAL) |
 |---|---|---|---|---|
-| 1 | Kernel and modules signed with well-known keys | Bazzite's Universal-Blue-signed kernel, unchanged (the build compares the boot files). Out-of-tree modules, the NVIDIA ones included, carry the same key (E-027, E-041); in-tree modules are signed with the key built into that kernel | pass (K-1, K-2, SB-2) | untested |
-| 2 | TPM 2.0 | The verifier classifies the EK certificate chain as physical, virtual or untrusted, and proves that the signing key lives in that TPM (credential activation) | warning: virtual, as designed (TPM-1) | only the EK certificate chain of one Intel PTT (E-015) |
-| 3 | Secure Boot, only well-known keys | Factory keys; the installer queues only the Universal Blue key; SB-3 binds the enrolled keys to PCR 14 | pass (SB-1..SB-3) | untested |
-| 4 | Measured boot | Firmware log, GRUB's measurements in PCR 8 and 9, IMA's seal over the boot registers, reference lists for shim and GRUB | pass (MB-1, MB-2) | only that TGOS's parser gets from the firmware log of one Windows PC exactly the values in its TPM (E-053) |
-| 5 | IOMMU on, no passthrough | `intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma`, and a runtime lock against changing a device group's IOMMU domain type | pass (IO-1, IO-2); the downgrade as root is refused (N-11) | untested |
-| 6 | `lockdown=integrity` at boot | measured parameter | pass (K-3) | untested |
-| 7 | kexec disabled at boot | `sysctl.kernel.kexec_load_disabled=1` | pass (K-4) | untested |
-| 8 | BPF LSM active | measured `lsm=` list with `bpf` | pass (K-5) | untested |
+| 1 | Kernel and modules signed with well-known keys | Bazzite's Universal-Blue-signed kernel, unchanged (the build compares the boot files). Out-of-tree modules, the NVIDIA ones included, carry the same key (E-027, E-041); in-tree modules are signed with the key built into that kernel | pass (K-1, K-2, SB-2) | pass (K-1, K-2, SB-2) |
+| 2 | TPM 2.0 | The verifier classifies the EK certificate chain as physical, virtual or untrusted, and proves that the signing key lives in that TPM (credential activation) | warning: virtual, as designed (TPM-1) | pass (TPM-1): an Intel PTT, `hardware_trust: physical` in the attestation |
+| 3 | Secure Boot, only well-known keys | Factory keys; the installer queues only the Universal Blue key; SB-3 binds the enrolled keys to PCR 14 | pass (SB-1..SB-3) | pass (SB-1..SB-3) |
+| 4 | Measured boot | Firmware log, GRUB's measurements in PCR 8 and 9, IMA's seal over the boot registers, reference lists for shim and GRUB | pass (MB-1, MB-2) | pass (MB-1, MB-2) |
+| 5 | IOMMU on, no passthrough | `intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma`, and a runtime lock against changing a device group's IOMMU domain type | pass (IO-1, IO-2); the downgrade as root is refused (N-11) | pass (IO-1, IO-2), all 30 groups translated; N-11 was not run |
+| 6 | `lockdown=integrity` at boot | measured parameter | pass (K-3) | pass (K-3) |
+| 7 | kexec disabled at boot | `sysctl.kernel.kexec_load_disabled=1` | pass (K-4) | pass (K-4) |
+| 8 | BPF LSM active | measured `lsm=` list with `bpf` | pass (K-5) | pass (K-5) |
+
+The last column is the project lead's PC after the login, in one start of 0.1.7 ([status](../evidence/physical/first-start-2026-12-10/tgos-status.txt), [attestation](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json), E-064).
+The negative tests were not run there.
 
 TGOS counts two things on top of Epic's list (decision D-009): no weakening or boot-controlling word on the measured command line (K-6), and, on
 its own protected boots, runtime enforcement (PM-2). Without them, root could add `init=/bin/sh` to the genuine protected entry and still "meet"
-every item above.
+every item above. On the physical PC both pass too, but PM-2 had failed in the check during the start (§7).
 
 ## 4. Blockers, classified (brief §1)
 
@@ -125,7 +129,8 @@ every item above.
   rollback and rebase actions are off or explain the TGOS way; it found three texts on the screen that are wrong or unclear (§7). It did not show an update or a `hold` that works: the packages were still private.
   They were made public later that day, and a lab test with commands over ssh then showed both (E-056, §7). After that, `hold` and its end worked by hand in the desktop of the 0.1.6
   installed from the delivered ISO, each with the desktop's password window, and the updater app's "Start update" asked GitHub and found nothing new: at that time there was no version newer than 0.1.6
-  (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md)). 0.1.7 was not tried by hand.
+  (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md)). 0.1.7 was not tried by hand in a VM. The project lead, a human, installed it on their own PC next to Windows and started it
+  (PHYSICAL, E-062 to E-064, [record](../evidence/physical/first-start-2026-12-10.md)). That showed faults that no VM had shown (§7).
 - **Ordinary honest machines:** because the lab's machines had been too much alike to show this, five reviewers looked for more ordinary configurations that TGOS would treat wrongly, each checked by a skeptic ([results](../evidence/fixes/hands-on/honest-machines.md)).
   17 of 22 situations were confirmed, none as common as the language bug. For 12 of them 0.1.5 changes the program, the installer or the advice; the other 5 are only documented.
   One stays NOT MET although the PC is honest: a firmware that writes an incomplete log (R13).
@@ -175,17 +180,27 @@ every item above.
 
 ## 7. Honest limits
 
-- Everything is VIRTUAL except two results from one Windows PC: the EK certificate chain of its Intel PTT (E-015), and that TGOS's parser gets from its firmware log exactly the values in its TPM (E-053).
-  One more thing is physical since 0.1.6: a USB stick with the 0.1.6 installer was written on the development PC and read back, identical bit by bit (E-054, [log](../evidence/physical/usb-stick-0.1.6.txt)). No PC has been started from it.
-- No game was played: the lab has no GPU and no accounts, and the EAC client does not support virtual machines ([requirements-matrix.md](requirements-matrix.md),
-  EAC-PLAT). Epic's side can only be tested on a physical PC. Nothing in the matrix is `fully_verified`.
+- Everything is VIRTUAL except what one PC has shown: the project lead's, on which TGOS is also developed (Gigabyte Z890, Intel PTT, a Radeon and Intel graphics). Read under Windows: the EK certificate chain of its TPM (E-015), and that TGOS's parser gets from its firmware log exactly the values in that TPM (E-053).
+  Written there and read back, identical bit by bit: a USB stick with the installer of 0.1.6 (E-054, [log](../evidence/physical/usb-stick-0.1.6.txt)), then of 0.1.7 ([log](../evidence/physical/usb-stick-0.1.7.txt)).
+  Installed from it next to Windows and started once: 0.1.7, which is `met` there, locally and in an attestation by the real TPM (E-062 to E-064, [record](../evidence/physical/first-start-2026-12-10.md)).
+  **Not shown on real hardware:** a second start, General mode and the negative tests; a change of version; AMD fTPM, a discrete TPM, an NVIDIA card or any other PC; a verifier on a separate machine (it ran on the same PC).
+  Every essential device of that PC has its driver, and the Radeon draws the desktop with acceleration. That is not a test of every function.
+- **Faults that the real PC showed, to be fixed in the next version** (E-062 to E-064):
+  - The status check that runs during the start said `not_met` (PM-2), because the boot splash had not ended yet. The same check after the login said `met`.
+  - Next to Windows the installer leaves the PC's clock chip in UTC, so Windows was six hours ahead.
+  - The password of the kernel key is not on the screen that asks for it, and the only ways back to that screen are turning Secure Boot off or using another system.
+  - The ISO of 0.1.7 stops if the EFI partition it shares still holds the GRUB file of an old Linux. The way out is in [install-and-recovery.md §7](install-and-recovery.md#7-recovery).
+- **No whole match was played.** On that PC two games ran with their anti-cheat in Protected Gaming Mode (PHYSICAL, E-065, [record](../evidence/physical/games-2026-12-11.md)): Goose Goose Duck (Easy
+  Anti-Cheat through Proton) joined an online room for at most 33 seconds, and the native client of Unturned stayed connected for 14 minutes and 45 seconds to a server of our own with BattlEye,
+  without a player. No violation and no kick. Epic's launcher says "EAC readiness checked: 0 failing"; Fortnite was not started. The lab's VMs cannot do this: they have no graphics card, and the EAC
+  client does not support virtual machines ([requirements-matrix.md](requirements-matrix.md), EAC-PLAT). Nothing in the matrix is `fully_verified`.
 - The verifier is TGOS's own development verifier, not fit for a public service. Its verdicts are not anti-cheat decisions, and no vendor has accepted TGOS.
 - **K-6 is a reject list.** The sweep covers the parameters of this kernel, one at a time, in a few spellings, on a lab CPU. A combination, or a word of a later kernel, can still
   slip through.
 - **What boots is not pinned.** Neither the initrd nor the kernel version is compared with a reference value, so an old but validly signed kernel is accepted.
   Root can also change the initrd, which nothing signs, and the verdict stays met. User space and `/etc` are not measured (R10).
 - **A remote verifier sees requests, not states.** Whether the IOMMU, the BPF LSM and the runtime enforcement are really active is reported by the machine itself. Such facts can add a failure, never prove a pass.
-- **Updates from GitHub are built in, and in a VM an installed 0.1.6 found 0.1.7 by itself. No physical PC has done this.** Since 0.1.6 an installed system follows `ghcr.io/mattgrass2001-bit/tgos:stable`; the installer writes that address.
+- **Updates from GitHub are built in, and in a VM an installed 0.1.6 found 0.1.7 by itself. No physical PC has changed its version yet.** Since 0.1.6 an installed system follows `ghcr.io/mattgrass2001-bit/tgos:stable`; the installer writes that address.
   The image ships a rule that accepts an image of the namespace `ghcr.io/mattgrass2001-bit` only with a signature of one of two keys, a main key and a spare, and a service puts the rule
   back at every start. The two keys are TGOS's own keys for update images. They are not in the boot chain, which is unchanged. For a tested version the workflow on GitHub signs an image
   only if GitHub's own build has the digest that passed the lab's release run (`release/tested-images.json`). Shown in the lab: the update, the refusals and the way back with a lab registry
@@ -215,7 +230,8 @@ every item above.
   17 checks ([log](../evidence/M5/0.1.7/github-nvidia.txt), E-059). The NVIDIA image ran with the tested digest, and its verdict was `met_on_virtual_tpm`, locally and remotely.
   The VM has no NVIDIA card: the kernel accepted the driver's signature, the driver stopped with "No such device", and systemd said "degraded", because `nvidia-cdi-refresh` fails
   without a card, as in the release test. **Not shown yet:** the timer itself starting the daily update at 04:00, the NVIDIA image with an NVIDIA card, a version taken back on GitHub,
-  0.1.7 installed or used by hand, and anything on a physical PC.
+  the helper of 0.1.7 run by hand, and a change of version on a physical PC. There the updater app's "Start update" has asked GitHub, accepted the signed image and found the version that
+  already runs (PHYSICAL, E-064, [journal](../evidence/physical/first-start-2026-12-10/journal.txt), part 4).
   [DEVELOPMENT.md](../DEVELOPMENT.md) §5a says where the publication stands.
   It also describes the developer branch, new on 2026-12-09, from which 0.1.7 came: its builds are for a test PC and are signed without a test, under names of their own
   (`tgos-dev`, `tgos-nvidia-dev`). The installer ISO is not published.
@@ -231,9 +247,9 @@ every item above.
     within one base ([DEVELOPMENT.md](../DEVELOPMENT.md) §5a).
   - Only a failed start-up health check triggers the automatic way back. A hang or a black screen does not.
   - Both private keys are still on the development PC. The spare belongs offline; moving it is the project lead's step.
-  - After the repository became public, a check of its whole history (34 commits then) found no private key, access token or lab password ([check](../evidence/M4/0.1.6/public-repository-check.txt)). But GitHub's protections for the
-    public repository are off: secret scanning and push protection, private vulnerability reporting, rules for `main` and the release tags. The key that GitHub's workflow signs with is a
-    repository secret, which any workflow that someone with push rights adds could read. These are the project lead's settings ([DEVELOPMENT.md](../DEVELOPMENT.md) §6).
+  - After the repository became public, a check of its whole history (34 commits then) found no private key, access token or lab password ([check](../evidence/M4/0.1.6/public-repository-check.txt)). GitHub's protections for the
+    public repository are on since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)): secret scanning and push protection, private vulnerability reporting, rules for `main` and the version tags.
+    Still open: the key that GitHub's workflow signs with is a repository secret, which any workflow that someone with push rights adds could read ([DEVELOPMENT.md](../DEVELOPMENT.md) §6).
   - There is no fixed schedule: Bazzite's security fixes reach TGOS only when the project publishes a version. Bazzite's stable is already 45.20261207 with kernel 7.3.6 ([DEVELOPMENT.md](../DEVELOPMENT.md) §5a); TGOS 0.1.7, like 0.1.6, is built on 45.20261125 with kernel 7.3.5.
   - **Issues of 0.1.6, fixed in 0.1.7** (E-057, [record](../evidence/fixes/updates/review-0.1.6.md)). In the helper `ujust tgos-updates`, the fourth review found that `hold` in the newest
     version asked nothing, that `nvidia` and `desktop` ended a hold without a word, that the helper said "Restart the computer now." also when nothing was loaded, and one piece
@@ -256,12 +272,12 @@ every item above.
 ## 8. Next steps (in order)
 
 1. **0.1.8 on the newer Bazzite base** (45.20261207, kernel 7.3.6; [DEVELOPMENT.md](../DEVELOPMENT.md) §5a): new kernel tables and a new parameter sweep for 7.3.6 on TGOS's real
-   protected line (E-058), and the checks of shim, GRUB and Universal Blue's keys for that base. 0.1.7 is done: tested, signed on GitHub, `stable` since 2026-12-10, and found by an installed 0.1.6
+   protected line (E-058), the checks of shim, GRUB and Universal Blue's keys for that base, and the fixes for the faults that the real PC showed (§7). 0.1.7 is done: tested, signed on GitHub, `stable` since 2026-12-10, and found by an installed 0.1.6
    by itself in the lab (E-057, E-059). Moving the spare key offline is the project lead's step. Reference values for kernel and
    initrd per release (R10) are still to do.
 2. **Physical validation** on at least three machines (first `tools/check-windows-pc.py` on Windows, which needs no installation), following [physical-validation.md](physical-validation.md): Intel PTT, AMD fTPM, a discrete TPM, with AMD and NVIDIA
-   graphics cards. The USB stick has the installer of 0.1.6. A PC installed from it follows `stable`, so its daily update offers it the version on `stable`, now 0.1.7 (shown in a VM
-   with the lab ISO of 0.1.6, E-059; not on a physical PC).
+   graphics cards. The first one, the project lead's PC (Intel PTT, a Radeon), runs 0.1.7 and is `met` (PHYSICAL, E-064); General mode and the negative tests are still to be done there. The others are missing.
+   The USB stick has the installer of 0.1.7 ([log](../evidence/physical/usb-stick-0.1.7.txt)).
 3. **Send the vendor submission** to Epic (linux-gaming@epicgames.com) after a review, with a licence for the repository chosen first. Both are the project lead's decisions.
-4. **Fortnite end to end** on a physical TGOS machine with an Epic account: the first `fully_verified` row.
+4. **A whole match with an anti-cheat** on a physical TGOS machine: one full round of Goose Goose Duck would be the first `fully_verified` row. The one that matters for EAC Linux v2 is Fortnite, which needs somebody with an Epic account.
 5. **Upstream proposals:** a lockdown gate for changing IOMMU domain types (R2), and a measured "IOMMU active" event.

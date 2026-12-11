@@ -1,4 +1,4 @@
-# Officially available anti-cheat test environments and what access they need (reviewed 2026-12-02).
+# Officially available anti-cheat test environments and what access they need (reviewed 2026-12-02; Unturned and the runs of 2026-12-11 added).
 # Rendered into docs/game-compatibility-matrix.md by bench/gen_game_matrix.py. No account was created for TGOS
 # (project rule); items that need one are marked pending.
 intro: >-
@@ -30,8 +30,8 @@ environments:
     vendor: "Epic Games"
     offers: "Published requirements (eight items) and an Epic-maintained list of well-known signing-key owners. Live since 2026-12-02 for Fortnite (beta, Proton via the Epic Games Launcher). A public player guide gives per-distribution kernel parameters (Bazzite, Fedora, Debian/Ubuntu); Epic publishes the system-service installer (easyanticheat_eos_setup) for sandboxed launchers."
     access: "Players: any Epic account, the Epic Games Launcher (AppImage on Fedora-family systems) and Fortnite. Developers: EAC v2 for other games only after the Fortnite pilot; no public SDK or test service. Distribution maintainers: linux-gaming@epicgames.com."
-    tgos_status: "Reachable for an end-to-end test on a physical TGOS machine with an Epic account (Fortnite is free); not exercised in the lab (no account, no GPU, VIRTUAL TPM). Contacting Epic is for the project lead."
-    notes: "TGOS validated the published platform requirements with its own development verifier, on virtual hardware only (Protected Gaming Mode: met_on_virtual_tpm, DEVELOPMENT.md, latest release test). That is evidence about the platform, not an Epic acceptance decision: Epic's verdict is computed server-side and has not been observed for a TGOS machine. TGOS relies on Universal Blue/Fedora keys, which are on Epic's list, and adds no keys of its own."
+    tgos_status: "Reachable for an end-to-end test on a physical TGOS machine with an Epic account (Fortnite is free); that PC exists since 2026-12-10, and Epic's launcher finds nothing missing on it (its own local check, DEVELOPMENT.md E-065); the game itself has not been started. Contacting Epic is for the project lead."
+    notes: "TGOS validated the published platform requirements with its own development verifier, on one physical PC (met, DEVELOPMENT.md E-064) and in the lab (met_on_virtual_tpm). That is evidence about the platform, not an Epic acceptance decision: Epic's verdict is computed server-side and has not been observed for a TGOS machine. TGOS relies on Universal Blue/Fedora keys, which are on Epic's list, and adds no keys of its own."
     sources:
       - "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta"
       - "https://www.easy.ac/support/articles#linux-setup"
@@ -50,11 +50,20 @@ environments:
     vendor: "Valve"
     offers: "Steam tools 'Proton EasyAntiCheat Runtime' and 'Proton BattlEye Runtime' (bridge libraries loaded through PROTON_EAC_RUNTIME / PROTON_BATTLEYE_RUNTIME); Steamworks guidance for testing a game under Proton (a Linux machine with Steam, or a developer kit), debugging and profiling tools."
     access: "Any Steam account owning an enabled game receives the runtimes; testing one's own game needs a Steamworks partner account."
-    tgos_status: "Available to Steam users, not exercised in the lab (no Steam account or game purchases); TGOS's Bazzite base ships native Steam"
+    tgos_status: "EAC through Proton Experimental ran on a physical TGOS PC on 2026-12-11 with a free game (Goose Goose Duck, DEVELOPMENT.md E-065); BattlEye through Proton has not been run. TGOS's Bazzite base ships native Steam"
     notes: "Valve recommends user-space anti-cheat and states that kernel-space solutions 'are not currently supported and are not recommended' under Proton. The EAC runtime's Steam app id was not verified in this review."
     sources:
       - "https://partner.steamgames.com/doc/steamhardware/proton?l=english"
       - "https://github.com/ValveSoftware/wine/blob/957ac7cfa4f533fe995b3cccdddf9646b25f16f0/dlls/ntdll/unix/loader.c"
+  - name: "Unturned: one's own server with BattlEye, and the game's native Linux client"
+    vendor: "Smartly Dressed Games / BattlEye Innovations, through Steam"
+    offers: "The dedicated server (Steam app 1110390) for Linux runs with BattlEye and VAC switched on; the free game's native Linux client loads BattlEye's library for Linux and joins by server code through Steam's network. Real BattlEye code on both sides, and nobody else is involved."
+    access: "None for the server (Valve's SteamCMD downloads it without an account); a Steam account for the client."
+    tgos_status: "Done on 2026-12-11 on a physical TGOS PC in Protected Gaming Mode: connected for 14 minutes and 45 seconds, no kick (DEVELOPMENT.md E-065, scripts in lab/games)"
+    notes: "Shows that BattlEye's Linux client and server work with TGOS's protections. It says nothing about a title whose publisher has not enabled Linux, and nothing about BattlEye under Proton."
+    sources:
+      - "https://docs.smartlydressedgames.com/en/stable/servers/server-hosting.html"
+      - "https://store.steampowered.com/app/304930/"
   - name: "Microsoft Azure Attestation (TPM attestation service used by Call of Duty RICOCHET)"
     vendor: "Microsoft"
     offers: "A cloud attestation service whose TPM protocol documents Linux evidence (TCG event logs, IMA logs) next to Windows evidence."
@@ -69,18 +78,18 @@ environments:
     offers: "No Linux client, Linux SDK or Linux test environment is offered; all require Windows kernel drivers (and Windows Secure Boot/TPM/VBS states)."
     access: "None for Linux."
     tgos_status: "Not available"
-    notes: "Riot (2024) named missing boot-state and kernel-module attestation as the reason for refusing Linux. Protected Gaming Mode plus remote attestation is designed to supply boot-state attestation (demonstrated so far only on a virtual TPM); per-module runtime measurement (an IMA-style log) is not part of it yet. Any change is the vendors' decision."
+    notes: "Riot (2024) named missing boot-state and kernel-module attestation as the reason for refusing Linux. Protected Gaming Mode plus remote attestation is designed to supply boot-state attestation (demonstrated on virtual TPMs and on the TPM of one physical PC, DEVELOPMENT.md E-064); per-module runtime measurement (an IMA-style log) is not part of it yet. Any change is the vendors' decision."
     sources:
       - "https://www.leagueoflegends.com/en-us/news/dev/dev-vanguard-x-lol/"
       - "https://support.faceit.com/hc/en-us/articles/9394666828188-What-is-FACEIT-Anti-cheat-and-how-does-it-work"
       - "https://support.activision.com/articles/trusted-platform-module-and-secure-boot"
 conclusion: >-
-  No vendor offers a public, account-free environment that exercises anti-cheat enforcement on Linux. Since
-  2026-12-02 the closest thing is Fortnite itself: a free game whose EAC Linux v2 checks run for any player with an
-  Epic account, on physical hardware (the lab cannot: VIRTUAL TPM, no GPU, no account). Every other way to run real
-  anti-cheat client code on TGOS needs a developer or publisher relationship (EOS organization with the Anti-Cheat
-  agreement, BattlEye license, Steamworks partner) and, for server-side requirement enforcement, a paid EOS
-  enterprise agreement. Without those, TGOS can (1) reproduce the published EAC Linux v2 platform checks with
-  its own verifier (DEVELOPMENT.md, latest release test), (2) verify the Wine/Proton/DXVK/VKD3D-Proton software path and the boot-mode
-  effects on it with bench/ (evidence/M7), and (3) prepare the end-to-end protocol in docs/performance.md for the
-  day a maintainer with such agreements can run it.
+  No vendor offers a public, account-free environment that exercises anti-cheat enforcement on Linux, and the lab's VMs cannot
+  stand in for one (VIRTUAL TPM, no graphics card). What a player can do on a physical PC with a free account: run BattlEye against
+  one's own Unturned server and EAC through Proton in a free game (both done on 2026-12-11, DEVELOPMENT.md E-065), and start
+  Fortnite, the only game whose EAC Linux v2 checks the platform itself (needs an Epic account, not done). Testing one's own game, and
+  server-side requirement enforcement, need a developer or publisher relationship (EOS organization with the Anti-Cheat
+  agreement, BattlEye license, Steamworks partner, a paid EOS enterprise agreement). Without those, TGOS can also (1) reproduce the
+  published EAC Linux v2 platform checks with its own verifier (DEVELOPMENT.md E-064 and the latest release test), (2) verify the
+  Wine/Proton/DXVK/VKD3D-Proton software path and the boot-mode effects on it with bench/ (evidence/M7), and (3) follow the
+  end-to-end protocol in docs/performance.md for a whole match.

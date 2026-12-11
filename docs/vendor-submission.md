@@ -3,15 +3,17 @@
 **To:** Epic Games, Easy Anti-Cheat Linux v2 team (linux-gaming@epicgames.com). Sections 8 and 9 address
 BattlEye, Valve, Activision (RICOCHET), Riot, FACEIT and EA.
 **From:** the TGOS project, a development-stage distribution derived from Bazzite (Universal Blue).
-**Date:** 2026-12-10, for TGOS 0.1.7. **Status of this document:** a draft for the project lead to review and send.
+**Date:** 2026-12-11, for TGOS 0.1.7. **Status of this document:** a draft for the project lead to review and send.
 Nothing has been sent to any vendor, and no vendor has accepted or reviewed TGOS.
 **Links** point to files in the TGOS repository, and "E-0xx" is a row in its [DEVELOPMENT.md](../DEVELOPMENT.md). The
 repository has been public since 2026-12-10 ([github.com/mattgrass2001-bit/tgos](https://github.com/mattgrass2001-bit/tgos)), but it has no licence yet.
 
 > **What this submission claims, and what it does not.** TGOS has met every published EAC Linux v2 platform
-> requirement **in a lab on virtual hardware only** (QEMU/KVM, OVMF Secure Boot, swtpm vTPM, emulated IOMMU), as
+> requirement **in a lab on virtual hardware** (QEMU/KVM, OVMF Secure Boot, swtpm vTPM, emulated IOMMU) **and in one
+> start of one physical PC** ([record](../evidence/physical/first-start-2026-12-10.md), E-064), as
 > judged by TGOS's own development verifier. On a virtual TPM that verifier never says more than
-> `met_on_virtual_tpm`. Nothing here is an Epic decision. No physical PC has run TGOS. TGOS does not circumvent,
+> `met_on_virtual_tpm`. For the physical PC it said `met`, but it ran on that same PC, and the status check that TGOS
+> runs during the start had said `not_met` (§9). Nothing here is an Epic decision. TGOS does not circumvent,
 > patch, wrap or imitate any anti-cheat component, and it never conceals virtualization.
 
 ## 1. Summary
@@ -137,7 +139,9 @@ A system installed from the ISO of 0.1.6 or 0.1.7 is set to take its updates fro
   `ujust tgos-updates desktop` brought the desktop image back. 17 checks passed
   ([log](../evidence/M5/0.1.7/github-nvidia.txt), E-059).
 - **Not shown yet:** the daily update started by its timer at 04:00 (the test started the service at once); a version
-  taken back on GitHub; an NVIDIA card; any of it on a physical PC. [DEVELOPMENT.md](../DEVELOPMENT.md) section 5a
+  taken back on GitHub; an NVIDIA card; a change of version on a physical PC. There the updater app's "Start update"
+  has only asked GitHub, accepted the signed image and found the version that already ran
+  ([record](../evidence/physical/first-start-2026-12-10.md), E-064). [DEVELOPMENT.md](../DEVELOPMENT.md) section 5a
   says where it stands.
 - **Not attested.** The PC checks the signature when it loads an update. A verifier does not see that check and still
   cannot tell which image ran (§5.1). The limits of the update path are in §9.
@@ -189,7 +193,8 @@ Lab evidence for the 0.1.7 image (all virtual, E-057):
 - The delivered installer ISO of 0.1.5, used with mouse and keyboard by the project's AI assistant, on an encrypted
   disk: `met_on_virtual_tpm` locally ([record](../evidence/M5/0.1.5/by-hand/README.md)). The delivered ISO of 0.1.6 was
   installed and used the same way, with the same result (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)).
-  The installer ISO of 0.1.7 is built the same way, but it was not installed by hand.
+  The installer ISO of 0.1.7 is built the same way. In the lab it was not installed by hand; the project lead did that
+  on a physical PC (§9).
 - An update that failed its health check at four starts was replaced by the old version without a person
   ([log](../evidence/M5/0.1.7/fallback.txt)).
 - Bazzite's own EAC Linux v2 check, `ujust check-anticheat`, which this project did not write, passed 10 of 10 on the
@@ -224,11 +229,13 @@ Results are Ed25519-signed, carry `expires_at`, and are authenticated against a 
 development tool, not a production service: it keeps every appraised evidence body on disk, has no CPU limit per
 client address, and two client addresses together can occupy all its connections (threat-model §4.5).
 
-Two results are physical, both from one PC. The first is EK provenance. On the development host, which runs Windows, the RSA and ECC EK certificates
+Three results about this evidence are physical, all from one PC. The first is EK provenance. On the development host, under Windows, the RSA and ECC EK certificates
 of an Intel PTT were read and chain through Intel's on-die CA to the Intel ODCA roots in Microsoft's signed
 `TrustedTpm.cab` package ([evidence](../evidence/physical/intel-ptt-ek-chain.md)). The second is the firmware's log: TGOS's replay of the log of a
-Windows start equals the TPM's values in PCR 0 to 14 ([evidence](../evidence/physical/windows-precheck.md), E-053). Measured boot of TGOS on a physical
-PC is untested. TGOS will align its evidence format with Epic's if Epic publishes it.
+Windows start equals the TPM's values in PCR 0 to 14 ([evidence](../evidence/physical/windows-precheck.md), E-053). The third is TGOS itself: in the one
+start of 0.1.7 on that PC, the verifier, with only the TPM makers' roots and `--require-physical`, judged the PC's attestation `met`, with
+`hardware_trust: physical` ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The verifier ran on that PC too, so this shows the path
+from the TPM to the verdict, not a judgement by a separate machine (§9). TGOS will align its evidence format with Epic's if Epic publishes it.
 
 ### 5.1 What this evidence does not prove
 
@@ -397,15 +404,29 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 
 ## 9. Validation status and limits
 
-- **Virtual only.** Every boot result above comes from QEMU/KVM, and every attestation from OVMF + swtpm (the parameter
-  sweeps and the single-word boots of finding 9 ran without EFI and without a TPM). Physical measured boot, real-firmware
-  quirks (threat-model R13) and physical TPM attestation are untested.
-  [physical-validation.md](physical-validation.md) is the protocol.
-- **No NVIDIA or AMD hardware.** The NVIDIA-open image boots protected and the kernel accepts the driver's Universal
-  Blue signature, but the lab has no GPU ([log](../evidence/M5/0.1.7/nvidia-open.txt)).
-- **No end-to-end game run.** The lab has no game accounts. Fortnite on TGOS is `platform_requirements_satisfied`, not
-  `fully_verified` ([game-compatibility-matrix.md](game-compatibility-matrix.md)). Epic's verdict on a TGOS machine has
-  never been observed.
+- **Virtual, except one start of one physical PC.** Every other boot result above comes from QEMU/KVM, and every other
+  attestation from OVMF + swtpm (the parameter sweeps and the single-word boots of finding 9 ran without EFI and without
+  a TPM). On 2026-12-10 the project lead installed TGOS 0.1.7 by hand, at the second try (E-062, E-063), next to Windows
+  on a PC with a Gigabyte Z890 board, Intel PTT and Secure Boot on, and started it. In that start `sudo tgos status` said
+  `met` (all 14 counted checks pass), and so did the attestation of §5
+  ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The limits of this result:
+  - The verifier ran on the same PC. No separate machine has judged it.
+  - The status check that TGOS runs during the start said `not_met`: PM-2 failed, because the boot splash had not ended
+    yet; the other 13 counted checks passed. This race is a fault of TGOS, to be fixed in the next version. Repeated
+    after the login, the same check passed.
+  - Not tested on a physical PC: a second start, General mode, the negative tests, other firmware (threat-model R13), an
+    AMD fTPM and a discrete TPM. [physical-validation.md](physical-validation.md) is the protocol.
+- **No NVIDIA card and no AMD CPU.** The NVIDIA-open image boots protected and the kernel accepts the driver's Universal
+  Blue signature, but the lab has no GPU ([log](../evidence/M5/0.1.7/nvidia-open.txt)). The only real graphics card that
+  has drawn the TGOS desktop is the Radeon RX 9070 XT of the PC above (E-064).
+- **No end-to-end game run.** Fortnite on TGOS is `platform_requirements_satisfied`, not `fully_verified`
+  ([game-compatibility-matrix.md](game-compatibility-matrix.md)): it has not been started, because that needs somebody with an
+  Epic account. Epic's verdict on a TGOS machine has never been observed. What was run on the PC above, in Protected Gaming
+  Mode ([record](../evidence/physical/games-2026-12-11.md), E-065):
+  - Epic's launcher 0.133.0 for Linux, for 75 seconds, without an account and without installing anything. Its own check says
+    "EAC readiness checked: 0 failing". There is no counter-check yet with a system that lacks something.
+  - EAC through Proton, the older way, in a free game (Goose Goose Duck): loaded, joined an online room for seconds, no violation.
+  - BattlEye in the native client of Unturned, against a server of our own: connected for almost 15 minutes, no kick.
 - **Honest boots can fail.** A GRUB build that is not listed yet fails MB-2 and K-1. So can one boot after the firmware
   lost its boot entries, when shim's fallback program recreates them (from the source, not tested). Troubleshooting or
   performance parameters such as `mitigations=off`, `memmap=` or `iommu=pt` fail on purpose, and `tgos status` names
@@ -413,13 +434,13 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 - **Updates.** A real update from GitHub's registry, from 0.1.5 to 0.1.6, passed in a lab VM. Then an installed 0.1.6
   found 0.1.7 by itself with its daily update service, and on 0.1.7 the helper loaded the NVIDIA image from GitHub,
   also in a lab VM (§2). Not shown yet: the daily timer at 04:00 itself, a version taken back on GitHub, an NVIDIA card,
-  and any of it on a physical PC. These limits stay ([threat-model.md](threat-model.md) §4.6 and R8):
+  and a change of version on a physical PC (§2). These limits stay ([threat-model.md](threat-model.md) §4.6 and R8):
   - An older signed version is accepted. That is also the way to take a bad version back.
   - Both private keys are still on the development PC, and the main key is also a secret of the GitHub repository, where
     the signing job uses it. The spare belongs offline; moving it there is the project lead's step. GitHub's protections
-    for the public repository are off: secret scanning and push protection, private vulnerability reporting, and rules
-    for `main` and the release tags. Any workflow that someone with push rights adds could read the main key
-    ([check](../evidence/M4/0.1.6/public-repository-check.txt), DEVELOPMENT.md section 6).
+    for the public repository are on since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)): secret
+    scanning and push protection, private vulnerability reporting, and rules for `main` and the version tags. Any workflow
+    that someone with push rights adds could still read the main key (DEVELOPMENT.md section 6).
   - There is no fixed schedule. Bazzite's security fixes reach TGOS only when the project publishes a version, and
     Bazzite's stable is already at 45.20261207 with kernel 7.3.6 (DEVELOPMENT.md section 5a).
   - The first change from 0.1.5 to the published address is protected by HTTPS only, because 0.1.5 does not know the

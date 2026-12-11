@@ -1,0 +1,69 @@
+# Goose Goose Duck (Steam 1568590, build 25688746) with Easy Anti-Cheat through Proton, PHYSICAL, 2026-12-11, played by the project lead.
+# Lines from the game's and the anti-cheat's own logs, with their line numbers. Times are UTC (CST is six hours behind). <...> marks what was cut: ids, room code, addresses.
+# Proton Experimental (Steam build 27123350, "experimental-11.0-100"), Radeon RX 9070 XT, TGOS 0.1.7 in Protected Gaming Mode.
+
+## EAC setup before the first run (service.log)
+    1: [EAC Setup] [380] [06:09:06:690] [Info] Process started, running as admin: true.
+    2: [EAC Setup] [380] [06:09:06:690] [Info] Started with 'install 75ae519171904d40b767b1547dd91c37'.
+    3: [EAC Setup] [380] [06:09:16:693] [Info] Argument handling done, requested action: 1.
+    4: [EAC Setup] [380] [06:09:16:705] [Info] Operation 1 completed successfully.
+
+## Run 1, 00:09:19 to 00:10:47 CST: EAC's launcher
+   17: [06:09:19:916] [Windows] [EAC Bootstrapper] [Info] System name: 'linux64'.
+   18: [06:09:19:916] [Windows] [EAC Bootstrapper] [Info] Loader initializing with bootstrapper version 1.9.3, architecture: x86-64.
+   20: [06:09:19:919] [Windows] [EAC Bootstrapper] [Info] [Connection] Connecting to URL: https://modules-cdn.eac-prod.on.epicgames.com/modules/75ae519171904d40b767b1547dd91c37/d569cc9d3e0945e9b7e5bb508c3dbc73/linux64
+   21: [06:09:20:226] [Windows] [EAC Bootstrapper] [Info] [Connection] Connect result: No error (0) Response Code: 200 Destination IP: <cut>
+   22: [06:09:20:235] [Windows] [EAC Bootstrapper] [Info] Starting Wine module mapping, Wine version: 11.0.
+   23: [06:09:21:653] [Windows] [EAC Bootstrapper] [Info] Launcher finished with: 301, 'Easy Anti-Cheat successfully loaded in-game'.
+   24: [06:09:21:653] [Windows] [EAC Bootstrapper] [Info] Successfully initialized the Easy Anti-Cheat module, waiting for game window to become visible.
+   26: [06:09:21:673] [Windows] [EAC Bootstrapper] [Info] Downloaded 9681573 bytes in 314 ms (30110.38 KB/s).
+   28: [06:10:47:132] [Windows] [EAC Bootstrapper] [Info] Terminating with: 0.
+
+## Run 1: the game (Player-prev.log): the main menu, no room
+    9:     Version:  Direct3D 11.0 [level 11.1]
+   10:     Renderer: AMD Radeon RX 9070 XT (RADV GFX1201) (ID=0x7550)
+ 1021: [12/11/2026 6:10 AM] {Info} - State has changed from Authenticating to DisconnectingFromNameServer
+ 1026: [12/11/2026 6:10 AM] {Info} - State has changed from Authenticating to ConnectedToMasterServer
+ 1029: [12/11/2026 6:10 AM] {Info} - [AntiCheatClient] EOS_AntiCheatClient_AddNotifyClientIntegrityViolated bound with NotificationId=[32]
+ 1030: [12/11/2026 6:10 AM] {Info} - [AntiCheatClient] AddNotifyMessageToServer bound with NotificationId=[33]
+ 1426: EAC has been closed: Success
+ 1466: EAC has been closed: Success
+ 1506: [12/11/2026 6:10 AM] {Info} - State has changed from ConnectedToMasterServer to Disconnecting
+ 1507: [12/11/2026 6:10 AM] {Info} - State has changed from Disconnecting to Disconnected
+ 1508: [12/11/2026 6:10 AM] {Warn} - Disconnected for reason: ApplicationQuit
+
+## Run 2, 00:10:56 to 00:11:33 CST: EAC's launcher
+   17: [06:10:56:200] [Windows] [EAC Bootstrapper] [Info] System name: 'linux64'.
+   18: [06:10:56:200] [Windows] [EAC Bootstrapper] [Info] Loader initializing with bootstrapper version 1.9.3, architecture: x86-64.
+   20: [06:10:56:223] [Windows] [EAC Bootstrapper] [Info] [Connection] Connecting to URL: https://modules-cdn.eac-prod.on.epicgames.com/modules/75ae519171904d40b767b1547dd91c37/d569cc9d3e0945e9b7e5bb508c3dbc73/linux64
+   21: [06:10:56:342] [Windows] [EAC Bootstrapper] [Info] [Connection] Connect result: No error (0) Response Code: 304 Destination IP: <cut>
+   22: [06:10:56:342] [Windows] [EAC Bootstrapper] [Info] No update needed.
+   23: [06:10:56:356] [Windows] [EAC Bootstrapper] [Info] Starting Wine module mapping, Wine version: 11.0.
+   24: [06:10:57:021] [Windows] [EAC Bootstrapper] [Info] Launcher finished with: 301, 'Easy Anti-Cheat successfully loaded in-game'.
+   25: [06:10:57:021] [Windows] [EAC Bootstrapper] [Info] Successfully initialized the Easy Anti-Cheat module, waiting for game window to become visible.
+   27: [06:10:57:042] [Windows] [EAC Bootstrapper] [Info] Downloaded 1 bytes in 146 ms (0.01 KB/s).
+   29: [06:11:33:005] [Windows] [EAC Bootstrapper] [Info] Terminating with: 0.
+
+## Run 2: the game (Player.log): a room, protected by EAC
+    9:     Version:  Direct3D 11.0 [level 11.1]
+   10:     Renderer: AMD Radeon RX 9070 XT (RADV GFX1201) (ID=0x7550)
+  805: [12/11/2026 6:11 AM] {Info} - State has changed from Authenticating to DisconnectingFromNameServer
+  810: [12/11/2026 6:11 AM] {Info} - [AntiCheatClient] EOS_AntiCheatClient_AddNotifyClientIntegrityViolated bound with NotificationId=[32]
+  811: [12/11/2026 6:11 AM] {Info} - [AntiCheatClient] AddNotifyMessageToServer bound with NotificationId=[33]
+  814: [12/11/2026 6:11 AM] {Info} - State has changed from Authenticating to ConnectedToMasterServer
+  817: [12/11/2026 6:11 AM] {Info} - State has changed from ConnectedToMasterServer to Disconnecting
+  821: [12/11/2026 6:11 AM] {Info} - State has changed from Authenticating to DisconnectingFromNameServer
+  825: [12/11/2026 6:11 AM] {Info} - State has changed from Authenticating to ConnectedToMasterServer
+  828: [12/11/2026 6:11 AM] {Info} - State has changed from Joining to DisconnectingFromMasterserver
+  832: [12/11/2026 6:11 AM] {Info} - State has changed from Joining to Joined
+  833: [12/11/2026 6:11 AM] {Info} - [AntiCheatClient] [BeginSession-003] Mode: 1
+  834: [12/11/2026 6:11 AM] {Info} - Entered EOS session
+  835: [12/11/2026 6:11 AM] {Info} - Joined a room
+  995: Loaded navmesh for map JungleTemple
+ 1178: [PhotonVoice]: Joined Channel: <room code>
+ 1206: EAC has been closed: Success
+ 1246: EAC has been closed: Success
+ 1286: [12/11/2026 6:11 AM] {Info} - State has changed from Joined to Disconnecting
+ 1287: [12/11/2026 6:11 AM] {Info} - Left a room
+ 1288: [12/11/2026 6:11 AM] {Info} - State has changed from Disconnecting to Disconnected
+ 1289: [12/11/2026 6:11 AM] {Warn} - Disconnected for reason: ApplicationQuit

@@ -1,6 +1,7 @@
 # TGOS compatibility and performance testing
 
-Status: framework complete. Every result comes from a **VIRTUAL** lab machine, and nothing in this document is a
+Status: framework complete. Every result comes from a **VIRTUAL** lab machine, except the time of one start of a real PC
+(end of §4), and nothing in this document is a
 performance claim about physical hardware. Milestone M7. Raw results live in `evidence/M7/`:
 
 - Fedora 45 prototype, 2026-12-02 (lab clock 2026-12-03): a smoke round (`run-20261202-r2`, §4) and a storage/network
@@ -134,7 +135,8 @@ The VM cannot measure input-to-photon latency (no display, no GPU). On hardware:
 - **Memory overhead:** after each boot, `systemctl is-system-running --wait`, then 30 s idle; `/proc/meminfo` and
   the IOMMU-related slab caches. One sample per boot, boots from the boot area.
 - **Boot:** wall time from `systemctl reboot` to SSH answering with a new boot id (includes firmware and GRUB),
-  `systemd-analyze time` (kernel/initrd/userspace; firmware/loader times are not reported through GRUB), failed
+  `systemd-analyze time` (kernel/initrd/userspace; the lab's VMs report no firmware and loader times, the first real PC did:
+  end of §4), failed
   units, journal errors, kernel-log and serial-console signatures (panic, oops, call traces, emergency mode,
   GRUB errors, Secure Boot violations, IOMMU faults, hung tasks).
 - **Graphics / DX:** lab results come from Mesa's lavapipe (Vulkan) and llvmpipe (OpenGL) - CPU rendering. They prove
@@ -202,9 +204,14 @@ at 04:00; the operator started it at once over ssh instead of waiting). It loade
 After the restart 0.1.7 followed `stable` under its rule, and the verdict was met on a virtual TPM (33 checks passed,
 [log](../evidence/M5/0.1.7/github-update.txt)). On that PC, `ujust tgos-updates nvidia` then loaded the NVIDIA image of
 0.1.7 from GitHub under the rule, and `ujust tgos-updates desktop` brought the desktop image back (VIRTUAL, over ssh as
-root, no NVIDIA card in the VM; 17 checks passed, [log](../evidence/M5/0.1.7/github-nvidia.txt)). Not shown yet: the
-timer itself starting the update at 04:00, 0.1.7 installed or used by hand, an NVIDIA GPU, a version taken back on
-GitHub, and anything on a physical PC. DEVELOPMENT.md section 5a says where the publication stands;
+root, no NVIDIA card in the VM; 17 checks passed, [log](../evidence/M5/0.1.7/github-nvidia.txt)). On the first real PC
+(PHYSICAL, DEVELOPMENT.md E-062 to E-064, [record](../evidence/physical/first-start-2026-12-10.md)) 0.1.7 was installed by hand,
+and the updater app's "Start update" asked `stable` on GitHub and found the version that already runs. That PC's one start so far,
+in Protected Gaming Mode, took 38.525 s by `systemd-analyze`: firmware 13.817, boot loader 5.997, kernel 3.540, initrd 3.605,
+userspace 11.565 ([log](../evidence/physical/first-start-2026-12-10/system.txt)). It is no comparison of the modes: General
+mode was not started there, and the bench was not run. Not shown yet: the
+timer itself starting the update at 04:00, an NVIDIA GPU, a version taken back on
+GitHub, and a change of version on a physical PC. DEVELOPMENT.md section 5a says where the publication stands;
 [install-and-recovery.md](install-and-recovery.md) §6 describes the update path, the known issues of 0.1.6 and which of
 them 0.1.7 fixes, and [architecture.md](architecture.md) §7 lists the limits that stay.
 
@@ -305,8 +312,11 @@ the CPU, so this shows that the stack works, not how fast it is.
 **The Steam client** was started by hand on 0.1.4 in Protected Gaming Mode (VIRTUAL, E-051). It downloaded its files and
 showed its sign-in window ([picture](../evidence/M5/0.1.4/by-hand/22-steam-client-sign-in-window.png)). No account was used.
 
-**Not run:** anything in Steam after the sign-in window, Valve's own Proton build, the anti-cheat bridges (`PROTON_EAC_RUNTIME`,
-`PROTON_BATTLEYE_RUNTIME`, which are Steam tools), and any game. For a physical machine, `bench/guest/proton_dx.py` can
+**On a physical PC** two games ran with their anti-cheat on 0.1.7 in Protected Gaming Mode: one through Steam and Valve's Proton
+Experimental (Easy Anti-Cheat), one with its native Linux client (BattlEye) ([record](../evidence/physical/games-2026-12-11.md), E-065). Nothing was
+measured there.
+
+**Not run:** BattlEye through Proton (`PROTON_BATTLEYE_RUNTIME`, a Steam tool), Fortnite, and any measurement in a game. For a physical machine, `bench/guest/proton_dx.py` can
 run the same tests in the desktop session; that has not been tried.
 
 ## 6. Findings from building and running the bench (lab, VIRTUAL)
