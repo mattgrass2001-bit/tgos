@@ -24,7 +24,9 @@ on **virtual** hardware (QEMU/KVM, OVMF, swtpm, emulated IOMMU), unless it says 
 PC. From its Windows: the EK certificate chain of its Intel PTT (E-015), and its firmware log, which TGOS's parser
 replays to the TPM's values (E-053). From TGOS 0.1.7, installed next to that Windows: in one protected start TGOS's
 own check says `met`, locally after the login and in an attestation signed by the real TPM, with the verifier on the same
-PC ([record](../evidence/physical/first-start-2026-12-10.md), E-064). None of the attacks below was tried on a physical PC.
+PC ([record](../evidence/physical/first-start-2026-12-10.md), E-064). In the same start the attacks on the attestation that need
+no restart were repeated there: foreign keys, old, late and changed evidence, a forged result. The real TPM or the verifier
+refused each of them ([record](../evidence/physical/security-2026-12-11.md), E-067). No other attack below was tried on a physical PC.
 
 ---
 
@@ -369,7 +371,8 @@ for Flatpak launchers). Tested install-only on TGOS 0.1.0 in Protected Gaming Mo
 `unconfined_service_t` without `CAP_SYS_RAWIO` (TGOS's drop applies) with no error or denial, and Epic's uninstaller
 removes its units and the system extension (the rest of the disk was not searched). Still untested: what it does while a protected game runs (loading Epic's eBPF programs; whether
 it needs `CAP_SYS_RAWIO` then) and Epic's server verdict. That needs a physical machine and an Epic account. On the first physical PC
-Epic's launcher found nothing missing in its own check, and two other anti-cheats, EAC through Proton and BattlEye, ran there without a violation or a kick
+Epic's launcher found nothing missing in its own check (in lab VMs the same check names what is missing, but it does not look at the
+enrolled keys: [record](../evidence/M7/eac/launcher-check/README.md), E-068), and two other anti-cheats, EAC through Proton and BattlEye, ran there without a violation or a kick
 ([record](../evidence/physical/games-2026-12-11.md), E-065); neither uses this service. Two
 consequences for TGOS's own model: the service is a root, unconfined, vendor-controlled component (TGOS never
 patches, wraps or redistributes it), and a sysext is a second way to overlay `/usr` at runtime (R10).

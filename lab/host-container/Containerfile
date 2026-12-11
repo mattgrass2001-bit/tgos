@@ -1,0 +1,28 @@
+# The TGOS lab as one container with systemd (Fedora 45): every program that lab/*.sh and the tests need. Built and started by lab/host-container.sh.
+FROM registry.fedoraproject.org/fedora:45
+RUN dnf -y install --setopt=install_weak_deps=False --setopt=tsflags=nodocs \
+      systemd systemd-container dbus-broker util-linux util-linux-script procps-ng iproute iputils hostname which findutils diffutils patch file less tar gzip xz zstd bzip2 cpio rsync jq bc \
+      git curl wget2 openssl openssh-clients gnupg2 rpm rpm-sign fedora-gpg-keys distribution-gpg-keys ca-certificates \
+      podman skopeo buildah crun netavark aardvark-dns passt containers-common fuse-overlayfs nftables \
+      qemu-system-x86 qemu-img swtpm swtpm-tools edk2-ovmf python3-virt-firmware tpm2-tools socat nmap-ncat tcpdump \
+      xorriso isomd5sum mtools dosfstools ntfs-3g ntfsprogs gdisk parted btrfs-progs xfsprogs e2fsprogs squashfs-tools cryptsetup veritysetup kmod mokutil sbsigntools pesign efitools \
+      python3 python3-pytest python3-cryptography python3-pyyaml python3-gobject gtk4 libadwaita python3-kickstart python3-pillow python3-dnf python3-rpm \
+      gcc make mingw64-gcc ostree bootc rpm-ostree polkit ShellCheck expect ImageMagick grub2-tools grub2-tools-minimal glibc-langpack-de \
+  && dnf clean all
+# These would act on the PC that the container runs on, whose kernel it shares: its settings (sysctl), modules, devices, audit, clock and TPM. The lab needs none of them.
+RUN systemctl mask \
+      systemd-sysctl.service systemd-modules-load.service systemd-binfmt.service proc-sys-fs-binfmt_misc.automount proc-sys-fs-binfmt_misc.mount \
+      systemd-udevd.service systemd-udevd-control.socket systemd-udevd-kernel.socket systemd-udev-trigger.service systemd-udev-settle.service systemd-hwdb-update.service \
+      systemd-tmpfiles-setup-dev.service systemd-tmpfiles-setup-dev-early.service kmod-static-nodes.service systemd-journald-audit.socket \
+      systemd-tpm2-setup.service systemd-tpm2-setup-early.service systemd-pcrmachine.service systemd-pcrproduct.service systemd-pcrphase.service systemd-pcrphase-sysinit.service systemd-pcrextend.socket systemd-pcrlock-make-policy.service \
+      systemd-rfkill.socket systemd-timesyncd.service systemd-timedated.service systemd-pstore.service systemd-random-seed.service systemd-boot-update.service systemd-boot-random-seed.service \
+      systemd-networkd.service systemd-networkd-wait-online.service systemd-resolved.service systemd-oomd.service systemd-oomd.socket systemd-homed.service systemd-logind.service systemd-vconsole-setup.service \
+      dev-hugepages.mount sys-kernel-debug.mount sys-kernel-tracing.mount sys-kernel-config.mount sys-fs-fuse-connections.mount \
+      bootc-fetch-apply-updates.timer rpm-ostreed-automatic.timer dnf5-automatic.timer getty.target console-getty.service
+# Containers inside this one need another address range than this one itself (podman's default for both is 10.88.0.0/16): otherwise the gateway's address exists twice as soon as
+# one runs, this container no longer answers the PC's ARP requests, and its network fails for minutes at a time.
+RUN mkdir -p /etc/containers/containers.conf.d && printf '[network]\ndefault_subnet = "10.91.0.0/16"\n' >/etc/containers/containers.conf.d/10-tgos-lab.conf
+COPY loop-nodes.sh /usr/local/libexec/lab-loop-nodes
+COPY lab-loop-nodes.service /etc/systemd/system/lab-loop-nodes.service
+RUN chmod 0755 /usr/local/libexec/lab-loop-nodes && systemctl enable lab-loop-nodes.service
+CMD ["/sbin/init"]

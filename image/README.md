@@ -13,8 +13,8 @@ installer configuration.
 
 ## Build
 
-All commands run as root inside the `tgos-lab` WSL distro (or any Fedora host with rootful podman), from the repo
-root.
+All commands run as root in the lab (`sudo lab/host-container.sh run bash`, [README.md](../README.md#quick-start-lab)) or on any Fedora
+host with rootful podman, from the repo root.
 
 ```sh
 lab/image-build.sh [--repro-check]          # -> localhost/tgos:dev, evidence in evidence/M4/

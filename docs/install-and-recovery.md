@@ -303,6 +303,8 @@ result is UNAUTHENTICATED (exit code 5). The verifier keeps all evidence it rece
 
 **Fortnite has not been run on TGOS yet** ([threat-model.md R11](threat-model.md)). Epic's launcher was started once on a real PC
 with TGOS, without an account: its own check found nothing missing ([record](../evidence/physical/games-2026-12-11.md), E-065).
+In General mode the same check names four things (`Lockdown`, `KexecEnabled`, `IommuDisabled`, `IommuPassthrough`; seen in a lab VM,
+[record](../evidence/M7/eac/launcher-check/README.md), E-068): restart the PC, and it is in Protected Gaming Mode again.
 Epic's list of supported systems does not name TGOS.
 
 Epic's player guide tells Bazzite users to add four kernel parameters:

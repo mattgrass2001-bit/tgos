@@ -63,9 +63,11 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   without that file, went through, and TGOS started once the kernel key had been confirmed. On that PC `sudo tgos status`
   says `met`, and so does an attestation signed by its real TPM, judged by the development verifier on the same PC
   ([record](evidence/physical/first-start-2026-12-10.md)). The check that runs during the start said `not_met`, because it
-  came before the boot splash had ended: a fault of TGOS, to be fixed in the next version. Not shown: a second start and
-  what needs one (General mode, the negative tests, a change of version), and any other PC (an AMD processor, a separate
-  TPM chip, an NVIDIA card). Two earlier results come from the same PC's Windows: the certificate chain of its TPM
+  came before the boot splash had ended: a fault of TGOS, to be fixed in the next version. Attacks on the attestation
+  that need no restart (another TPM's keys, old or changed evidence, a forged result) were tried there with the real TPM,
+  and each was refused ([record](evidence/physical/security-2026-12-11.md), E-067). Not shown: a second start and
+  what needs one (General mode, the other negative tests, a change of version), and any other PC (an AMD processor, a
+  separate TPM chip, an NVIDIA card). Two earlier results come from the same PC's Windows: the certificate chain of its TPM
   validates ([evidence](evidence/physical/intel-ptt-ek-chain.md)), and TGOS reads the log of its firmware correctly
   ([evidence](evidence/physical/windows-precheck.md)).
 - **No anti-cheat vendor has accepted or reviewed it.** The verifier in this repository is a development verifier, not fit
@@ -74,7 +76,8 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 - **Two games with an anti-cheat have run on it, and nobody has played a whole match yet** ([record](evidence/physical/games-2026-12-11.md),
   DEVELOPMENT.md E-065; that PC, Protected Gaming Mode). Easy Anti-Cheat loaded through Proton and let the player into an
   online room (Goose Goose Duck, seconds only); BattlEye kept the native client of Unturned connected to a server of our own
-  for almost 15 minutes. Epic's launcher for Linux finds nothing missing on the PC, but Fortnite has not been started. So no
+  for almost 15 minutes. Epic's launcher for Linux finds nothing missing on the PC (in lab VMs it names what is missing,
+  [record](evidence/M7/eac/launcher-check/README.md)), but Fortnite has not been started. So no
   game is called verified ([matrix](docs/game-compatibility-matrix.md)).
 - **The installer is not published.** Only the updates are meant to be public, and their images on GitHub have been
   public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO of 0.1.7,
@@ -127,7 +130,7 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 | [src/tgos/](src/tgos) | Agent, verifier, policy engine, TPM/event-log parsers, collectors, dashboard, mode/boot-entry tools |
 | [data/](data) | Protected kernel parameters, well-known Secure Boot keys, shim/GRUB reference digests, TPM manufacturer roots, the update source, game matrix data |
 | [image/](image), [packaging/](packaging) | bootc Containerfile, build and installer configuration; dashboard packaging |
-| [lab/](lab) | WSL2 + QEMU/KVM + OVMF Secure Boot + swtpm lab: VM lifecycle, snapshots, verifier, image and ISO builds, release build and test |
+| [lab/](lab) | The test lab, in one container: QEMU/KVM with OVMF Secure Boot and software TPMs; VM lifecycle, snapshots, verifier, image and ISO builds, release build and test; tests with real games |
 | [.github/](.github) | The workflow and scripts for publishing on GitHub: build both images again, compare their digests with `release/tested-images.json`, sign them, move `stable` (where the publication stands: DEVELOPMENT.md section 5a) |
 | [tests/](tests) | Unit tests and the [security suite](tests/system/securitysuite) (35 system tests; [0.1.7 report](evidence/M6/tgos-dev-0.1.7/security-report.md): 30 pass, 5 cannot be run in a VM lab) |
 | [bench/](bench) | Compatibility and performance test framework |
@@ -135,15 +138,17 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 | [evidence/](evidence) | Raw outputs behind the claims |
 
 ## Quick start (lab)
-You need Fedora 45 with systemd and `/dev/kvm`. The project uses a WSL2 distro named `tgos-lab` (DEVELOPMENT.md E-003, E-004);
-its files are in `/srv/tgos-lab` ([lab/lib.sh](lab/lib.sh)). There is no setup script. These packages provide what the lab
-scripts call. The list comes from the existing lab; setting up an empty one with it is **[UNTESTED]**:
+The lab is one container with Fedora 45 and every program that the scripts need. Nothing is installed on the PC, which may run TGOS
+itself: it stays in Protected Gaming Mode. You need Linux with `/dev/kvm` and podman, 16 GB of memory, and 20 GB of disk space for
+this example (200 GB to build images). What the container can reach on the PC, and what it cannot: [record](evidence/fixes/real-pc/lab/README.md).
 ```
-dnf install qemu-kvm qemu-img swtpm swtpm-tools edk2-ovmf xorriso socat openssh-clients openssl gnupg2 file rsync podman skopeo \
-    python3-virt-firmware python3-cryptography python3-pyyaml python3-pytest mingw64-gcc
+mkdir ~/tgos-lab                               # for all lab data, on ext4, xfs or btrfs
+sudo lab/host-container.sh build
+sudo LAB_MIN_FREE_GB=20 lab/host-container.sh start ~/tgos-lab
+sudo lab/host-container.sh run bash            # a root shell in the lab, in this repository
 ```
-Run the rest as root, from the repository root. It runs the TGOS tools on a stock Fedora VM, not the TGOS image, so the
-expected verdict is `NOT_MET`:
+In that shell the lab's data is in `/srv/tgos-lab`. The next commands run the TGOS tools on a stock Fedora VM, not the TGOS image,
+so the expected verdict is `NOT_MET`. In an empty lab they took two minutes ([log](evidence/fixes/real-pc/lab/quick-start.txt)):
 ```
 bash lab/fetch-images.sh                       # verified Fedora 45 cloud images
 bash lab/vm-create.sh demo --base Fedora-Cloud-Base-Generic-45-1.4.x86_64.qcow2 --cloud-init
@@ -155,7 +160,8 @@ bash lab/vm-ssh.sh demo "sudo tgos status; sudo tgos attest --verifier http://10
 ```
 The scripts stop with an `error:` line if a program, image or VM is missing. The VM's console log is
 `/srv/tgos-lab/vms/demo/logs/serial.log`. To clean up, run `bash lab/vm-stop.sh demo` and delete `/srv/tgos-lab/vms/demo`;
-`vm-create.sh` refuses a name that exists. Unit tests: `PYTHONPATH=src python3 -m pytest -q tests/ bench/tests/`.
+`vm-create.sh` refuses a name that exists. Unit tests: `PYTHONPATH=src python3 -m pytest -q tests/ bench/tests/`, for four of them
+first `bash lab/host-container/test-files.sh`. Back on the PC, `sudo lab/host-container.sh stop` removes the container and keeps the data.
 
 ## Build a release (lab)
 **The scripts replace old evidence.** `lab/image-build.sh` and `lab/image-iso.sh` write to `evidence/M4` unless you pass

@@ -103,9 +103,23 @@ def tpm(args: list[str], w: Path, check: bool = True) -> subprocess.CompletedPro
     return p
 
 
-def open_session(verifier: str, ek_pub: bytes, ek_cert: bytes | None, ak_pub: bytes, label: str) -> dict | None:
+def under_ek(w: Path, *args: str) -> subprocess.CompletedProcess:
+    """One TPM command that the EK's policy has to allow. Its session never stays in the TPM, whatever happens."""
+    tpm(["tpm2_startauthsession", "--policy-session", "-S", "s.ctx"], w)
+    try:
+        tpm(["tpm2_policysecret", "-S", "s.ctx", "-c", "e"], w)
+        return tpm([*args, "-P", "session:s.ctx"], w, check=False)
+    finally:
+        tpm(["tpm2_flushcontext", "s.ctx"], w, check=False)
+
+
+def open_session(verifier: str, ek_pub: bytes, ek_cert: bytes | None, ak_pub: bytes, label: str,
+                 w: Path | None = None) -> dict | None:
+    """With `w` (this TPM's own certificate) the issuing certificates that the TPM stores are sent too, as the real
+    agent does: those of Intel's firmware TPM exist nowhere else. Never with another TPM's certificate."""
+    chain = A.read_ek_chain(w) if w else []
     status, sess = post(f"{verifier}/v1/sessions", {"ek_public": b64(ek_pub), "ek_certificate": b64(ek_cert),
-                                                     "ak_public": b64(ak_pub)})
+                                                     "ek_chain": [b64(c) for c in chain], "ak_public": b64(ak_pub)})
     record(f"{label}: create session", status, {k: v for k, v in sess.items() if k != "credential"})
     return sess if status == 200 else None
 
@@ -145,7 +159,7 @@ def honest_round(verifier: str, w: Path, label: str, mutate=None, pcrs: tuple[in
                  out: Path | None = None) -> tuple[int, dict, dict]:
     """One protocol round with the real TPM; `mutate(evidence_dict)` tampers with the body before submission."""
     ek_pub, ek_cert, ak_pub = A.prepare_keys(w)
-    sess = open_session(verifier, ek_pub, ek_cert, ak_pub, label)
+    sess = open_session(verifier, ek_pub, ek_cert, ak_pub, label, w)
     if sess is None:
         return 0, {}, {}
     secret = A.activate(w, unb64(sess["credential"]))
@@ -224,7 +238,7 @@ def sc_replay(a, w, out):
     ek_pub, ek_cert, ak_pub = A.prepare_keys(w)
     for label, rewrite in (("replay B: old evidence (old session_id inside) to a NEW session", False),
                            ("replay C: old evidence with session_id rewritten to a NEW session", True)):
-        sess = open_session(a.verifier, ek_pub, ek_cert, ak_pub, label)
+        sess = open_session(a.verifier, ek_pub, ek_cert, ak_pub, label, w)
         if sess is None:
             continue
         body = dict(old)
@@ -308,23 +322,16 @@ def sc_reduced_pcrs(a, w, out):
 def sc_foreign_ak(a, w, out):
     ek_pub, ek_cert, ak_pub = A.prepare_keys(w)
     f_pub, f_priv = Path(a.ak_pub).read_bytes(), Path(a.ak_priv).read_bytes()
-    sess = open_session(a.verifier, ek_pub, ek_cert, f_pub, "foreign AK")
+    sess = open_session(a.verifier, ek_pub, ek_cert, f_pub, "foreign AK", w)
     if sess is None:
         return
     (w / "f.pub").write_bytes(f_pub)
     (w / "f.priv").write_bytes(f_priv)
     (w / "cred.blob").write_bytes(unb64(sess["credential"]))
-    tpm(["tpm2_startauthsession", "--policy-session", "-S", "s.ctx"], w)
-    tpm(["tpm2_policysecret", "-S", "s.ctx", "-c", "e"], w)
-    p = tpm(["tpm2_load", "-C", "ek.ctx", "-u", "f.pub", "-r", "f.priv", "-c", "f.ctx", "-P", "session:s.ctx"], w, check=False)
-    tpm(["tpm2_flushcontext", "s.ctx"], w, check=False)
+    p = under_ek(w, "tpm2_load", "-C", "ek.ctx", "-u", "f.pub", "-r", "f.priv", "-c", "f.ctx")
     record("foreign AK: load the other TPM's AK private blob under this TPM's EK", None, None,
            rc=p.returncode, stderr=p.stderr.decode(errors="replace").strip()[-400:])
-    tpm(["tpm2_startauthsession", "--policy-session", "-S", "s.ctx"], w)
-    tpm(["tpm2_policysecret", "-S", "s.ctx", "-c", "e"], w)
-    p = tpm(["tpm2_activatecredential", "-c", "ak.ctx", "-C", "ek.ctx", "-i", "cred.blob", "-o", "secret.bin",
-             "-P", "session:s.ctx"], w, check=False)
-    tpm(["tpm2_flushcontext", "s.ctx"], w, check=False)
+    p = under_ek(w, "tpm2_activatecredential", "-c", "ak.ctx", "-C", "ek.ctx", "-i", "cred.blob", "-o", "secret.bin")
     record("foreign AK: ActivateCredential with this TPM's own AK instead", None, None,
            rc=p.returncode, stderr=p.stderr.decode(errors="replace").strip()[-400:])
     # Without the secret the nonce is unknown: guess one and submit a quote signed by the local AK, once declaring
@@ -333,7 +340,7 @@ def sc_foreign_ak(a, w, out):
     ev = build_evidence(w, sess["session_id"], ek_pub, ek_cert, f_pub, nonce)
     status, res = post(f"{a.verifier}/v1/sessions/{sess['session_id']}/evidence", json.loads(ev.to_json()))
     record("foreign AK: submit a local-AK quote (guessed nonce) declaring the session's foreign AK", status, res)
-    sess = open_session(a.verifier, ek_pub, ek_cert, f_pub, "foreign AK, second session")
+    sess = open_session(a.verifier, ek_pub, ek_cert, f_pub, "foreign AK, second session", w)
     if sess is None:
         return
     nonce = derive_nonce(sess["session_id"], secrets.token_bytes(32))
@@ -349,11 +356,7 @@ def sc_foreign_ek(a, w, out):
     if sess is None:
         return
     (w / "cred.blob").write_bytes(unb64(sess["credential"]))
-    tpm(["tpm2_startauthsession", "--policy-session", "-S", "s.ctx"], w)
-    tpm(["tpm2_policysecret", "-S", "s.ctx", "-c", "e"], w)
-    p = tpm(["tpm2_activatecredential", "-c", "ak.ctx", "-C", "ek.ctx", "-i", "cred.blob", "-o", "secret.bin",
-             "-P", "session:s.ctx"], w, check=False)
-    tpm(["tpm2_flushcontext", "s.ctx"], w, check=False)
+    p = under_ek(w, "tpm2_activatecredential", "-c", "ak.ctx", "-C", "ek.ctx", "-i", "cred.blob", "-o", "secret.bin")
     record("foreign EK: ActivateCredential of a credential made for the other TPM's EK", None, None,
            rc=p.returncode, stderr=p.stderr.decode(errors="replace").strip()[-400:])
     nonce = derive_nonce(sess["session_id"], secrets.token_bytes(32))
@@ -365,7 +368,7 @@ def sc_foreign_ek(a, w, out):
 def sc_prepare_session(a, w, out):
     """Build correct evidence for a fresh session and save it WITHOUT submitting (the host decides when)."""
     ek_pub, ek_cert, ak_pub = A.prepare_keys(w)
-    sess = open_session(a.verifier, ek_pub, ek_cert, ak_pub, "prepared session")
+    sess = open_session(a.verifier, ek_pub, ek_cert, ak_pub, "prepared session", w)
     if sess is None:
         return
     secret = A.activate(w, unb64(sess["credential"]))
