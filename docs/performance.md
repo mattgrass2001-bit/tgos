@@ -209,9 +209,8 @@ root, no NVIDIA card in the VM; 17 checks passed, [log](../evidence/M5/0.1.7/git
 and the updater app's "Start update" asked `stable` on GitHub and found the version that already runs. That PC's one start so far,
 in Protected Gaming Mode, took 38.525 s by `systemd-analyze`: firmware 13.817, boot loader 5.997, kernel 3.540, initrd 3.605,
 userspace 11.565 ([log](../evidence/physical/first-start-2026-12-10/system.txt)). It is no comparison of the modes: General
-mode was not started there, and the bench was not run. Not shown yet: the
-timer itself starting the update at 04:00, an NVIDIA GPU, a version taken back on
-GitHub, and a change of version on a physical PC. DEVELOPMENT.md section 5a says where the publication stands;
+mode was not started there, and the bench was not run. Not shown yet:
+an NVIDIA GPU, a version taken back on GitHub, and a change of version on a physical PC. DEVELOPMENT.md section 5a says where the publication stands;
 [install-and-recovery.md](install-and-recovery.md) §6 describes the update path, the known issues of 0.1.6 and which of
 them 0.1.7 fixes, and [architecture.md](architecture.md) §7 lists the limits that stay.
 

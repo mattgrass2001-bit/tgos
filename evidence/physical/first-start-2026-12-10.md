@@ -47,8 +47,9 @@ local time, as Windows expects. That the kernel did the overwriting follows from
 
 ## What this does not show
 
-- A second start, General mode, or the tests that need a restart ([physical-validation.md](../../docs/physical-validation.md), steps 5 and 6).
-- A change of version on real hardware, or an update that the timer started by itself at 04:00.
+- A second start, General mode, or the tests that need a restart ([physical-validation.md](../../docs/physical-validation.md), step 6).
+- A change of version on real hardware. (The daily update that its timer starts by itself ran in the night after, at 04:11 on 11 December: it asked GitHub under the signature rule and found no newer
+  version, [log](first-start-2026-12-10/update-by-timer.txt), E-069.)
 - Another PC: AMD, a separate TPM chip, an NVIDIA card.
 - What Easy Anti-Cheat or any other anti-cheat decides. `met` is TGOS's own check of Epic's published list.
 

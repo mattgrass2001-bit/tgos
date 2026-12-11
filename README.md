@@ -45,8 +45,9 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   project's AI assistant, not a human tester ([record](evidence/M5/0.1.6/by-hand-public/README.md)). `hold` and its end
   worked, each with the desktop's password window; "Start update" asked GitHub's `stable` and found nothing new, as
   `stable` was then the 0.1.6 that the PC ran.
-  Not shown: the timer itself starting the daily update at 04:00, the NVIDIA image on a real NVIDIA card, and a version
-  taken back on GitHub (DEVELOPMENT.md section 5a says where the publication stands). 0.1.6 had known issues in the helper
+  On the first real PC the timer started the daily update by itself, and it found nothing newer
+  ([log](evidence/physical/first-start-2026-12-10/update-by-timer.txt)).
+  Not shown: a change of version on a real PC, the NVIDIA image on a real NVIDIA card, and a version taken back on GitHub (DEVELOPMENT.md section 5a says where the publication stands). 0.1.6 had known issues in the helper
   `ujust tgos-updates` and three wrong or unclear texts on the screen (DEVELOPMENT.md E-054 and E-055). 0.1.7 fixes the
   helper's issues: the plain helper did nothing in a tested version started from the boot menu, `hold` in the newest
   version asked nothing, `nvidia` and `desktop` ended a hold, one piece of advice in a rare state was wrong, and "Restart

@@ -1,0 +1,43 @@
+# The first daily update that uupd.timer started by itself on the real PC (PHYSICAL, 2026-12-11, TGOS 0.1.7, the same start as the other files here).
+# Four packages that the image already holds had been requested with 'rpm-ostree install curl gnupg2 binutils tar' and wait for the next restart. That makes the system
+# 'incompatible' for bootc, so uupd works with rpm-ostree, under the same signature rule (ostree-image-signed).
+# journalctl -u uupd.service -S 04:05 -o short-iso; the user's name is replaced, the lines of Homebrew about itself are left out.
+2026-12-11T04:11:11-06:00 bazzite systemd[1]: Starting uupd.service - Universal Blue Update Oneshot Service...
+2026-12-11T04:11:11-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Waiting for network connectivity"}
+2026-12-11T04:11:16-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Hardware checks passed"}
+2026-12-11T04:11:16-06:00 bazzite uupd[1045965]: {"level":"DEBUG","msg":"Using rpm-ostree fallback as system driver"}
+2026-12-11T04:11:25-06:00 bazzite uupd[1045965]: {"level":"DEBUG","msg":"rpm-ostree --check reported no updates, verifying via skopeo","module":"system"}
+2026-12-11T04:11:27-06:00 bazzite uupd[1045965]: {"level":"DEBUG","msg":"Executed skopeo fallback check","module":"system","update":false}
+2026-12-11T04:11:27-06:00 bazzite uupd[1045965]: {"level":"DEBUG","msg":"System Updater module status","enabled":true,"disabled_by_config":false,"driver_enabled":true,"update_available":false}
+2026-12-11T04:11:27-06:00 bazzite uupd[1045965]: {"level":"DEBUG","msg":"System update check reported no updates, running the system update to verify","module":"system"}
+2026-12-11T04:11:27-06:00 bazzite uupd[1045965]: {"level":"DEBUG","msg":"System module","module":"system","module_configuration":{"Title":"System","Description":"rpm-ostree","Enabled":true,"MultiUser":false,"DryRun":false,"UserDescription":null}}
+2026-12-11T04:11:27-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Updating","module":"system","status":"starting","output":"System module is starting.","title":"System","description":"rpm-ostree","progress":0,"total":4,"step_progress":0,"overall":0}
+2026-12-11T04:11:27-06:00 bazzite uupd[1045965]: {"level":"DEBUG","msg":"Executing update","module":"system","cli":["/usr/bin/rpm-ostree","upgrade"]}
+2026-12-11T04:11:27-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Pulling manifest: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable"}
+2026-12-11T04:11:29-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Inactive requests:"}
+2026-12-11T04:11:29-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  binutils (already provided by binutils-2.47-1.fc45.x86_64)"}
+2026-12-11T04:11:29-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  gnupg2 (already provided by gnupg2-2.4.9-18.fc45.x86_64)"}
+2026-12-11T04:11:29-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  tar (already provided by tar-2:1.35-10.fc45.x86_64)"}
+2026-12-11T04:11:29-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  curl (already provided by curl-8.21.0-9.fc45.x86_64)"}
+2026-12-11T04:11:29-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"No upgrade available."}
+2026-12-11T04:11:29-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"System module has completed.","module":"system","status":"finished","exit_code":0,"output":"System module has completed."}
+2026-12-11T04:11:29-06:00 bazzite uupd[1045965]: {"level":"DEBUG","msg":"Brew module","module":"brew","module_configuration":{"Title":"Brew","Description":"CLI Apps","Enabled":true,"MultiUser":false,"DryRun":false,"UserDescription":null}}
+2026-12-11T04:11:29-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Updating","module":"brew","status":"starting","output":"Brew module is starting.","title":"Brew","description":"CLI Apps","progress":1,"total":4,"step_progress":0,"overall":25}
+2026-12-11T04:11:31-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"brew","status":"running","output":"Already up-to-date."}
+2026-12-11T04:11:31-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Brew module has completed.","module":"brew","status":"finished","exit_code":0,"output":"Brew module has completed."}
+2026-12-11T04:11:31-06:00 bazzite uupd[1045965]: {"level":"DEBUG","msg":"Flatpak module","module":"flatpak","module_configuration":{"Title":"Flatpak","Description":"System Apps","Enabled":true,"MultiUser":true,"DryRun":false,"UserDescription":"Apps for User:"}}
+2026-12-11T04:11:31-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Updating","module":"flatpak","status":"starting","output":"Flatpak module is starting.","title":"Flatpak","description":"System Apps","progress":2,"total":4,"step_progress":0,"overall":50}
+2026-12-11T04:11:31-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"flatpak","status":"running","output":""}
+2026-12-11T04:11:31-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"flatpak","status":"running","output":"Nothing to update."}
+2026-12-11T04:11:31-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Updating","module":"flatpak","status":"running","output":"Updating Flatpak (Apps for User: USER)","title":"Flatpak","description":"Apps for User: USER","progress":2,"total":4,"step_progress":0,"overall":50}
+2026-12-11T04:11:32-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"flatpak","status":"running","output":""}
+2026-12-11T04:11:32-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"flatpak","status":"running","output":"Nothing to update."}
+2026-12-11T04:11:32-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Command output","module":"flatpak","status":"running","output":"Nothing unused to uninstall"}
+2026-12-11T04:11:32-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Flatpak module has completed.","module":"flatpak","status":"finished","exit_code":0,"output":"Flatpak module has completed."}
+2026-12-11T04:11:32-06:00 bazzite uupd[1045965]: {"level":"INFO","msg":"Updates Completed Successfully"}
+2026-12-11T04:11:32-06:00 bazzite systemd[1]: uupd.service: Deactivated successfully.
+2026-12-11T04:11:32-06:00 bazzite systemd[1]: Finished uupd.service - Universal Blue Update Oneshot Service.
+
+# systemctl list-timers uupd.timer, afterwards
+NEXT                        LEFT LAST                         PASSED UNIT       ACTIVATES
+Sat 2026-12-12 04:06:02 CST  23h Fri 2026-12-11 04:11:11 CST 53s ago uupd.timer uupd.service

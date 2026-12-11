@@ -138,10 +138,10 @@ A system installed from the ISO of 0.1.6 or 0.1.7 is set to take its updates fro
   reported the state "degraded". The verdict was `met_on_virtual_tpm` locally and remotely. Then
   `ujust tgos-updates desktop` brought the desktop image back. 17 checks passed
   ([log](../evidence/M5/0.1.7/github-nvidia.txt), E-059).
-- **Not shown yet:** the daily update started by its timer at 04:00 (the test started the service at once); a version
-  taken back on GitHub; an NVIDIA card; a change of version on a physical PC. There the updater app's "Start update"
-  has only asked GitHub, accepted the signed image and found the version that already ran
-  ([record](../evidence/physical/first-start-2026-12-10.md), E-064). [DEVELOPMENT.md](../DEVELOPMENT.md) section 5a
+- **Not shown yet:** a version taken back on GitHub; an NVIDIA card; a change of version on a physical PC. There the
+  updater app's "Start update" ([record](../evidence/physical/first-start-2026-12-10.md), E-064) and the daily update,
+  started by its timer ([log](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069), have only asked GitHub,
+  accepted the signed image and found the version that already ran. [DEVELOPMENT.md](../DEVELOPMENT.md) section 5a
   says where it stands.
 - **Not attested.** The PC checks the signature when it loads an update. A verifier does not see that check and still
   cannot tell which image ran (§5.1). The limits of the update path are in §9.
@@ -443,7 +443,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   the word to remove.
 - **Updates.** A real update from GitHub's registry, from 0.1.5 to 0.1.6, passed in a lab VM. Then an installed 0.1.6
   found 0.1.7 by itself with its daily update service, and on 0.1.7 the helper loaded the NVIDIA image from GitHub,
-  also in a lab VM (§2). Not shown yet: the daily timer at 04:00 itself, a version taken back on GitHub, an NVIDIA card,
+  also in a lab VM (§2). Not shown yet: a version taken back on GitHub, an NVIDIA card,
   and a change of version on a physical PC (§2). These limits stay ([threat-model.md](threat-model.md) §4.6 and R8):
   - An older signed version is accepted. That is also the way to take a bad version back.
   - Both private keys are still on the development PC, and the main key is also a secret of the GitHub repository, where
