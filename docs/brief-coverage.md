@@ -23,7 +23,8 @@ not installed that way. On 2026-12-10 the project lead, a human, installed it on
 Each bullet or requirement of the brief has one row. Only two lists share a row: the six steps of section 9 and the five categories of section 7.
 
 PHYSICAL means one real PC, the project lead's: the installation of 0.1.7 and one start of it ([E-064](../evidence/physical/first-start-2026-12-10.md)). After the login all 14 checks that count passed there.
-A second start, General mode, the negative tests and other kinds of PC are missing, so no row is "done" for physical hardware.
+The attacks on the attestation that need no restart were refused there too ([E-067](../evidence/physical/security-2026-12-11.md)).
+A second start, General mode, the negative tests that need a restart and other kinds of PC are missing, so no row is "done" for physical hardware.
 
 ## Summary
 
@@ -40,7 +41,8 @@ A second start, General mode, the negative tests and other kinds of PC are missi
 1. **Only one physical PC has run TGOS, in one start.** The brief asks for physical TPM support, IOMMU protection and trust in the platform. On the project
    lead's PC (Intel PTT, a Radeon and Intel graphics) TGOS's own check and an attestation signed by the real TPM say `met`
    ([E-064](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of TGOS that is still to be fixed.
-   Not shown on real hardware: a second start, General mode, the negative tests, an AMD or discrete TPM, an NVIDIA card, and a verifier on a separate
+   Attacks on the attestation that need no restart were refused there as well ([E-067](../evidence/physical/security-2026-12-11.md)).
+   Not shown on real hardware: a second start, General mode, the negative tests that need a restart, an AMD or discrete TPM, an NVIDIA card, and a verifier on a separate
    machine. Needed: more test machines and the rest of [physical-validation.md](physical-validation.md).
 2. **No whole match has been played, and no vendor has accepted TGOS.** On that PC Easy Anti-Cheat (Goose Goose Duck, through Proton) let the player into an online
    room for seconds, and BattlEye (Unturned, native, against a server of our own) stayed connected for almost 15 minutes ([E-065](../evidence/physical/games-2026-12-11.md)). Fortnite needs

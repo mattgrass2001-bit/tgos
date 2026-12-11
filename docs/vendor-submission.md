@@ -414,8 +414,12 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   - The status check that TGOS runs during the start said `not_met`: PM-2 failed, because the boot splash had not ended
     yet; the other 13 counted checks passed. This race is a fault of TGOS, to be fixed in the next version. Repeated
     after the login, the same check passed.
-  - Not tested on a physical PC: a second start, General mode, the negative tests, other firmware (threat-model R13), an
-    AMD fTPM and a discrete TPM. [physical-validation.md](physical-validation.md) is the protocol.
+  - Attacks on the attestation that need no restart were repeated there with the real TPM: another TPM's keys, old, late and
+    changed evidence, hidden keys, a forged result. Each was refused, by the TPM or by the verifier
+    ([record](../evidence/physical/security-2026-12-11.md), E-067).
+  - Not tested on a physical PC: a second start, General mode, the negative tests that need a restart, the kernel's refusal of
+    foreign modules, other firmware (threat-model R13), an AMD fTPM and a discrete TPM.
+    [physical-validation.md](physical-validation.md) is the protocol.
 - **No NVIDIA card and no AMD CPU.** The NVIDIA-open image boots protected and the kernel accepts the driver's Universal
   Blue signature, but the lab has no GPU ([log](../evidence/M5/0.1.7/nvidia-open.txt)). The only real graphics card that
   has drawn the TGOS desktop is the Radeon RX 9070 XT of the PC above (E-064).

@@ -183,7 +183,8 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
 - Everything is VIRTUAL except what one PC has shown: the project lead's, on which TGOS is also developed (Gigabyte Z890, Intel PTT, a Radeon and Intel graphics). Read under Windows: the EK certificate chain of its TPM (E-015), and that TGOS's parser gets from its firmware log exactly the values in that TPM (E-053).
   Written there and read back, identical bit by bit: a USB stick with the installer of 0.1.6 (E-054, [log](../evidence/physical/usb-stick-0.1.6.txt)), then of 0.1.7 ([log](../evidence/physical/usb-stick-0.1.7.txt)).
   Installed from it next to Windows and started once: 0.1.7, which is `met` there, locally and in an attestation by the real TPM (E-062 to E-064, [record](../evidence/physical/first-start-2026-12-10.md)).
-  **Not shown on real hardware:** a second start, General mode and the negative tests; a change of version; AMD fTPM, a discrete TPM, an NVIDIA card or any other PC; a verifier on a separate machine (it ran on the same PC).
+  In the same start the attacks on the attestation that need no restart were repeated with the real TPM; each was refused (E-067, [record](../evidence/physical/security-2026-12-11.md)).
+  **Not shown on real hardware:** a second start, General mode and the negative tests that need a restart; a change of version; AMD fTPM, a discrete TPM, an NVIDIA card or any other PC; a verifier on a separate machine (it ran on the same PC).
   Every essential device of that PC has its driver, and the Radeon draws the desktop with acceleration. That is not a test of every function.
 - **Faults that the real PC showed, to be fixed in the next version** (E-062 to E-064):
   - The status check that runs during the start said `not_met` (PM-2), because the boot splash had not ended yet. The same check after the login said `met`.
@@ -276,7 +277,7 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
    by itself in the lab (E-057, E-059). Moving the spare key offline is the project lead's step. Reference values for kernel and
    initrd per release (R10) are still to do.
 2. **Physical validation** on at least three machines (first `tools/check-windows-pc.py` on Windows, which needs no installation), following [physical-validation.md](physical-validation.md): Intel PTT, AMD fTPM, a discrete TPM, with AMD and NVIDIA
-   graphics cards. The first one, the project lead's PC (Intel PTT, a Radeon), runs 0.1.7 and is `met` (PHYSICAL, E-064); General mode and the negative tests are still to be done there. The others are missing.
+   graphics cards. The first one, the project lead's PC (Intel PTT, a Radeon), runs 0.1.7 and is `met` (PHYSICAL, E-064), and the attacks that need no restart were refused (E-067); General mode and the tests that need a restart are still to be done there. The others are missing.
    The USB stick has the installer of 0.1.7 ([log](../evidence/physical/usb-stick-0.1.7.txt)).
 3. **Send the vendor submission** to Epic (linux-gaming@epicgames.com) after a review, with a licence for the repository chosen first. Both are the project lead's decisions.
 4. **A whole match with an anti-cheat** on a physical TGOS machine: one full round of Goose Goose Duck would be the first `fully_verified` row. The one that matters for EAC Linux v2 is Fortnite, which needs somebody with an Epic account.

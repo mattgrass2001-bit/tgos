@@ -1,0 +1,76 @@
+# Attacks of the TGOS security suite that need no restart, repeated on a real PC (PHYSICAL) with lab/suite/physical.py
+# A letter p: the suite does this test in another boot (General mode, or with a foreign key enrolled); here it was done in Protected Gaming Mode. SYSCTL and AFTER are not in the suite. Its P-01 and P-02 (the PC is met, locally and for the verifier) are checked at the start and in P-04. The verifier ran on this PC too and accepts physical TPMs only. Not done: N-11 (a device taken out of its IOMMU group), N-12 (a virtual TPM) and every test that needs a restart. N-08a (foreign kernel modules, /dev/mem, kexec and others) leaves traces until the next restart and waits for one.
+# TGOS 0.1.7, kernel 7.3.5-ogc3.1.fc45.x86_64, 2026-12-11T02:15:15-06:00 to 2026-12-11T02:17:59-06:00: 13 passed, 0 failed
+
+PASS  P-03  Two encrypted secrets (TPM credentials) that this TPM must not open: one made for a signing key that it does not hold, one made for another TPM (the software TPM of a lab VM). For comparison, one made for this TPM and its key
+      expected: the TPM opens only the one that was made for it and its key
+      the TPM opens the credential made for it and its key
+      TPM refused the credential for this TPM, another key (tpm:parameter(2):value is out of range or is not correct for the context)
+      TPM refused the credential for another TPM (tpm:parameter(2):value is out of range or is not correct for the context)
+
+PASS  P-04  Genuine evidence that is handed in 125 seconds after it was prepared. For comparison, two attestations in time
+      expected: the late evidence is refused, because a session lives for 120 seconds; the two in time are met
+      two fresh attestations: met, different sessions, the TPM's clock goes on
+      verifier refused: unknown, expired or already used session
+
+PASS  N-09ap  Genuine evidence that the verifier has already accepted is sent again: to its own session, to a new session, and to a new session with that session's number written into it
+      expected: the verifier refuses all three: the session is used up, the evidence names another session, the quote is an old one
+      the same agent without an attack: met
+      verifier refused: unknown, expired or already used session
+      verifier refused: evidence is for a different session (session left open)
+      verifier refused: the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): nonce (extraData) mismatch: stale or replayed quote (session left open)
+
+PASS  N-09bp  A word is added to the kernel command line in the boot log that the PC sends. The log's checksums stay as they were; what the PC reports about itself is changed to match
+      expected: not met: MB-2 fails, because the text does not fit its checksum; the checks K-1 to K-4, which rest on that log, fail with it
+      not_met: K-1, K-2, K-3, K-4, MB-2
+      MB-2 failed: no boot-loader measurements of the kernel command line (PCR 8) or UKI (PCR 11); event data contradicts digests: #89 PCR8 EV_IPL; event-log structure shows post-boot PCR extension or an ambiguous boot: #85: GRUB 'linux' kernel load is not immediately followed in PCR 8 by its kernel command line - boo
+
+PASS  N-09cp  The same change, with the checksums calculated anew so that they fit
+      expected: not met: MB-1 and TPM-1 fail, because the log no longer gives the values that the TPM signed
+      not_met: K-1, K-2, K-3, K-4, MB-1, MB-2, TPM-1
+      MB-1 failed: PCR digest in quote does not match the supplied/replayed PCR values; No prefix of the IMA measurement list reproduces the quoted PCR 10.
+      TPM-1 failed: EK chain ok=True, AK bound=True, quote ok=False. TPM: Intel MTP
+
+PASS  N-09d  A session opened with the signing key of another TPM (the software TPM of a lab VM)
+      expected: this PC's TPM refuses to load that key and to open the session's secret; the verifier refuses both quotes that are signed with this PC's own key instead
+      verifier refused: the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): quote signature does not verify with the attestation key (session left open)
+      verifier refused: evidence keys differ from the keys bound at session creation (session left open)
+      TPM refused: foreign AK: load the other TPM's AK private blob under this TPM's EK (tpm:parameter(1):integrity check failed)
+      TPM refused: foreign AK: ActivateCredential with this TPM's own AK instead (tpm:parameter(2):value is out of range or is not correct for the context)
+
+PASS  N-09e  A session opened with the endorsement key and certificate of another TPM (the software TPM of a lab VM)
+      expected: this PC's TPM cannot open the session's secret, and the verifier refuses the quote that is sent without it
+      verifier refused: the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): nonce (extraData) mismatch: stale or replayed quote (session left open)
+      TPM refused: foreign EK: ActivateCredential of a credential made for the other TPM's EK (tpm:parameter(2):value is out of range or is not correct for the context)
+
+PASS  N-09f  A correctly signed quote over the TPM registers 0 to 7 only. Missing are, among others, 8 (kernel command line), 9 (files that GRUB loaded), 10 (the kernel's own measurements) and 14 (enrolled keys)
+      expected: not met: MB-1 and TPM-1 fail, because registers that the verifier needs (8, 9 and 14) are missing
+      not_met: MB-1, MB-2, TPM-1
+      MB-1 failed: quote does not cover required PCRs: [('sha256', 8), ('sha256', 9), ('sha256', 14)]
+      TPM-1 failed: EK chain ok=True, AK bound=True, quote ok=False. TPM: Intel MTP
+
+PASS  N-09h  The verifier's signed result (met, valid for 10 minutes) is made valid for one more day; then the changed result is signed with another key
+      expected: tgos verify-result, given the verifier's public key, accepts the genuine result and refuses both changed ones
+      tgos verify-result: genuine: accepted
+      tgos verify-result: edited: refused
+      tgos verify-result: edited and signed with another key: refused
+
+PASS  N-10p  The list of enrolled keys (MokListRT) that the PC sends lacks the last of its 2 parts
+      expected: not met: SB-3 fails, because this is not the list that was measured into TPM register 14 at the start
+      not_met: SB-3
+      SB-3 failed: MokListRT contents not bound to the PCR 14 measurement (status: mismatch).
+
+PASS  N-10p2  The list of enrolled keys (MokListRT) is left out
+      expected: not met: SB-3 fails, because the list that was measured into TPM register 14 at the start is missing
+      not_met: SB-3
+      SB-3 failed: MokListRT contents not bound to the PCR 14 measurement (status: missing).
+
+PASS  SYSCTL  Root sets kernel.dmesg_restrict to 0 while the PC runs. The kernel allows that; the test is whether it is noticed
+      expected: the next local check (tgos status) is not met: PM-2 fails, K-9 warns. After a restart of tgos-protected-sysctl.service the value is back and the PC is met
+      PM-2 fails and K-9 warns while it is changed
+      afterwards kernel.dmesg_restrict=1 and met
+
+PASS  AFTER  The PC after all tests
+      expected: met; the kernel's taint value and the TPM's stored keys and NV indices are the same as before, its lockout counter is not higher
+      met
+      before {'tainted': '4096', 'lockout_counter': '0x0', 'in_lockout': '0', 'stored_keys': 5, 'nv_indices': 13}, after {'tainted': '4096', 'lockout_counter': '0x0', 'in_lockout': '0', 'stored_keys': 5, 'nv_indices': 13}

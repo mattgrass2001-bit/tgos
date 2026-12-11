@@ -106,7 +106,24 @@ without explicit permission. For that first PC the project lead gave it.
 5. **General mode.** `sudo tgos mode general --reboot`; repeat 3-4 with other file names. Expected: `not_met`, exit code 1;
    locally K-3, K-4 and IO-1 fail; remotely K-2 fails too and K-5 is unknown. PM-2 is `n/a`. The next reboot is protected
    again.
-6. **Negative tests.** Run them by hand; physical-only items are marked *. The automated suite (`tests/system`) drives lab
+6. **Negative tests.** First the ones that need no restart, with the test machine's own TPM. On the test machine, in Protected
+   Gaming Mode, with every game closed, in a copy of this repository:
+   ```
+   sudo python3 -B lab/suite/physical.py --out ~/tgos-security
+   ```
+   It takes three minutes: foreign keys, old, late and changed evidence, a forged result, and a sysctl that root changes.
+   Expected: `0 failed`. It has passed on the first PC ([PHYSICAL](../evidence/physical/security-2026-12-11.md), E-067).
+   Publish only `summary.txt` and `summary.json`: the folder `raw` beside them holds the TPM's certificate.
+
+   **Right before a restart,** with Steam closed too, the test of the kernel itself: foreign modules, `/dev/mem`, a CPU
+   register, kexec. Give it a new folder.
+   ```
+   sudo python3 -B lab/suite/physical.py --out ~/tgos-security-kernel --only N-08a
+   ```
+   The kernel must refuse everything, but it keeps the names of the refused modules in its list of measured files until it is
+   restarted, and nobody knows what an anti-cheat makes of that. So start no game in between. This one is still to be run.
+
+   **The rest by hand;** physical-only items are marked *. The automated suite (`tests/system`) drives lab
    VMs only, but its [0.1.7 report](../evidence/M6/tgos-dev-0.1.7/security-report.md) shows the expected outcome of most of
    them. Undo each change before the next test.
    - Firmware and keys: Secure Boot off; TPM disabled in firmware; IOMMU disabled in firmware*; a rogue MOK enrolled via
@@ -114,10 +131,8 @@ without explicit permission. For that first PC the project lead gave it.
    - Measured parameters: `sudo rpm-ostree kargs --append=iommu=pt` and reboot (IO-1 and K-6 fail); the same with
      `mitigations=off` (K-6 fails). Undo with `--delete=` and reboot.
    - Runtime enforcement: `sudo systemctl mask tgos-protected-hardening.service` and reboot (PM-2 fails; undo with `unmask`
-     and reboot); `sudo sysctl kernel.dmesg_restrict=0` (PM-2 fails, K-9 warns; undo with
-     `sudo systemctl restart tgos-protected-sysctl.service`).
-   - Attacks: kexec from General mode into a protected command line; unsigned module load, `/dev/mem` and MSR writes in
-     protected mode; evidence replay and tampering against the verifier.
+     and reboot).
+   - Attack: kexec from General mode into a protected command line.
 7. **DMA** (*, requires equipment such as a PCIe DMA test card under a lab safety plan): in protected mode, attempt reads of
    a test process's memory; expected: IOMMU faults logged (`dmesg | grep -i DMAR`/`AMD-Vi`), no data returned. Record as
    "not executed" if the equipment is unavailable — never infer the result.

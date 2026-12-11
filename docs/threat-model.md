@@ -24,7 +24,9 @@ on **virtual** hardware (QEMU/KVM, OVMF, swtpm, emulated IOMMU), unless it says 
 PC. From its Windows: the EK certificate chain of its Intel PTT (E-015), and its firmware log, which TGOS's parser
 replays to the TPM's values (E-053). From TGOS 0.1.7, installed next to that Windows: in one protected start TGOS's
 own check says `met`, locally after the login and in an attestation signed by the real TPM, with the verifier on the same
-PC ([record](../evidence/physical/first-start-2026-12-10.md), E-064). None of the attacks below was tried on a physical PC.
+PC ([record](../evidence/physical/first-start-2026-12-10.md), E-064). In the same start the attacks on the attestation that need
+no restart were repeated there: foreign keys, old, late and changed evidence, a forged result. The real TPM or the verifier
+refused each of them ([record](../evidence/physical/security-2026-12-11.md), E-067). No other attack below was tried on a physical PC.
 
 ---
 
