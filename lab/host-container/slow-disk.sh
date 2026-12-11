@@ -7,9 +7,12 @@
 #
 # The two files belong together: what is in CACHE is missing in IMAGE until "down". Never mount IMAGE alone. The disk that holds IMAGE may be NTFS (mount -t ntfs3 -o sparse).
 #
-# Two settings make the difference on a hard disk (measured 2026-12-11 while images were built: 8 to 45 MB/s before, 90 to 128 MB/s after):
+# Three settings make the difference on a hard disk (measured 2026-12-11 while images were built: with the first two 90 to 128 MB/s instead of 8 to 45; with the third 44 MB/s
+# instead of 4 while bootc wrote many small files):
 #   pause_writeback 0    by default the cache stops emptying itself while anything is written past it. Under load it fills up once and then stays full.
 #   mq-deadline, no wbt  the kernel takes a loop device for an SSD and lets only a few writes wait in its queue, so nothing can be sorted or joined.
+#   write through        programs that ask for a flush after every small file no longer wait for it (6 ms each). The cache still writes its own state down every second.
+#                        THE PRICE: a power failure can cost the last writes and in the worst case the lab's file system. Keep nothing there that cannot be made again.
 set -euo pipefail
 NAME=${LAB_DISK_NAME:-tgos-lab}
 die() { echo "error: $*" >&2; exit 1; }
@@ -24,6 +27,7 @@ attach() {  # IMAGE CACHE: sets IMG and CAC to their loop devices and makes /dev
   modprobe dm-writecache
   dmsetup create "$NAME" --table "0 $(blockdev --getsz "$IMG") writecache s $IMG $CAC 4096 6 high_watermark 60 low_watermark 50 pause_writeback 0" \
     || { losetup -d "$IMG" "$CAC"; die "the kernel does not accept the two files"; }
+  echo "write through" >"/sys/block/$(basename "$(readlink -f "/dev/mapper/$NAME")")/queue/write_cache"
 }
 detach() {  # writes everything back first; on an error everything stays as it is
   local devs; devs=$(dmsetup deps -o devname "$NAME" | grep -oE 'loop[0-9]+')
