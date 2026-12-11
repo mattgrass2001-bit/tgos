@@ -319,7 +319,7 @@
     "boot_id": "8a460a01-7eb6-4754-a260-011069c67fe9",
     "boot_time": 1796988603,
     "tpm_clock": {
-      "reset_count": 151,
+      "reset_count": "(cut)",
       "restart_count": 0
     },
     "tpm_clock_error": "",

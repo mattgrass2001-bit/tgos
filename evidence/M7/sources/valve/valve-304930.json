@@ -1,0 +1,111 @@
+{
+  "fetched_utc": "2026-12-11T07:06:42+00:00",
+  "compat_url": "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=304930&l=english",
+  "details_url": "https://store.steampowered.com/api/appdetails?appids=304930&filters=basic",
+  "store_url": "https://store.steampowered.com/app/304930/?l=english&cc=us",
+  "summary": {
+    "appid": 304930,
+    "name": "Unturned",
+    "deck": {
+      "category": "playable",
+      "tokens": [
+        "DefaultControllerConfigNotFullyFunctional",
+        "ControllerGlyphsDoNotMatchDeckDevice",
+        "InterfaceTextIsNotLegible",
+        "DefaultConfigurationIsPerformant",
+        "ExternalControllersNotSupportedPrimaryPlayer"
+      ]
+    },
+    "steamos": {
+      "category": "playable",
+      "tokens": [
+        "GameStartupFunctional",
+        "DefaultControllerConfigNotFullyFunctional",
+        "ExternalControllersNotSupportedPrimaryPlayer"
+      ]
+    },
+    "machine": {
+      "category": "playable",
+      "tokens": [
+        "DefaultControllerConfigNotFullyFunctional",
+        "ControllerGlyphsDoNotMatchDevice",
+        "DefaultConfigurationIsPerformant"
+      ]
+    },
+    "frame": {
+      "category": "None",
+      "tokens": []
+    },
+    "store_anticheat_disclosure": [
+      {
+        "kind": "Uses Kernel Level Anti-Cheat",
+        "names": [
+          "BattlEye"
+        ]
+      }
+    ]
+  },
+  "compat_raw": {
+    "success": 1,
+    "results": {
+      "appid": 304930,
+      "resolved_category": 2,
+      "resolved_items": [
+        {
+          "display_type": 3,
+          "loc_token": "#SteamDeckVerified_TestResult_DefaultControllerConfigNotFullyFunctional"
+        },
+        {
+          "display_type": 3,
+          "loc_token": "#SteamDeckVerified_TestResult_ControllerGlyphsDoNotMatchDeckDevice"
+        },
+        {
+          "display_type": 3,
+          "loc_token": "#SteamDeckVerified_TestResult_InterfaceTextIsNotLegible"
+        },
+        {
+          "display_type": 4,
+          "loc_token": "#SteamDeckVerified_TestResult_DefaultConfigurationIsPerformant"
+        },
+        {
+          "display_type": 1,
+          "loc_token": "#SteamDeckVerified_TestResult_ExternalControllersNotSupportedPrimaryPlayer"
+        }
+      ],
+      "steam_deck_blog_url": "",
+      "search_id": null,
+      "steamos_resolved_category": 2,
+      "steamos_resolved_items": [
+        {
+          "display_type": 3,
+          "loc_token": "#SteamOS_TestResult_GameStartupFunctional"
+        },
+        {
+          "display_type": 1,
+          "loc_token": "#SteamOS_TestResult_DefaultControllerConfigNotFullyFunctional"
+        },
+        {
+          "display_type": 1,
+          "loc_token": "#SteamOS_TestResult_ExternalControllersNotSupportedPrimaryPlayer"
+        }
+      ],
+      "machine_resolved_category": 2,
+      "machine_resolved_items": [
+        {
+          "display_type": 3,
+          "loc_token": "#SteamMachine_TestResult_DefaultControllerConfigNotFullyFunctional"
+        },
+        {
+          "display_type": 3,
+          "loc_token": "#SteamMachine_TestResult_ControllerGlyphsDoNotMatchDevice"
+        },
+        {
+          "display_type": 4,
+          "loc_token": "#SteamMachine_TestResult_DefaultConfigurationIsPerformant"
+        }
+      ],
+      "frame_resolved_category": null,
+      "frame_resolved_items": []
+    }
+  }
+}

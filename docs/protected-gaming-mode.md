@@ -9,12 +9,15 @@ Players: read §3 (what stops working, and which kernel parameters of your own m
 §6 (recovery). §1, §2 and §7 explain every parameter and restriction for maintainers. The restrictions were checked
 against the kernel sources in [research/R6](../research/R6-kernel-security.md).
 
-> **Everything was validated on virtual hardware only.** TGOS 0.1.7 in Protected Gaming Mode gets `met_on_virtual_tpm`,
+> **Validated on virtual hardware. On physical hardware, one start of one PC is shown.** In a VM, TGOS 0.1.7 in Protected Gaming Mode gets `met_on_virtual_tpm`,
 > the best possible result on a virtual TPM, from its local check and from remote attestation (DEVELOPMENT.md E-057, also
 > for a system installed from the unattended lab ISO, [judgement](../evidence/M5/0.1.7/iso/judged-install.txt)). A 0.1.5 system installed by hand from the delivered ISO gets it from
 > its local check (E-052). So does a 0.1.6 system installed by hand from the delivered ISO (E-055,
 > [record](../evidence/M5/0.1.6/by-hand/README.md)). Both times the operator was the project's AI assistant, not a human
-> tester. 0.1.7 was not installed by hand. No physical PC has run TGOS. The check is TGOS's own; Epic decides for itself.
+> tester. On the physical PC (Intel PTT) the project lead, a human, installed 0.1.7 by hand next to Windows. There the local check after the login
+> gives `met`, and so does an attestation signed by the real TPM, with the verifier on the same PC (E-064, [record](../evidence/physical/first-start-2026-12-10.md)).
+> All other tests in this document, General mode and going back included, ran on virtual hardware only, unless the text names the physical PC.
+> The check is TGOS's own; Epic decides for itself.
 
 ---
 
@@ -114,7 +117,9 @@ most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 **How you see that the enforcement runs.** Check PM-2 of `tgos status` looks at the running system: the lock of this boot
 is active, neither `tgos-protected-hardening` nor `tgos-protected-sysctl` is masked or failed, no process from before the
 lock still holds the capability, and the measured sysctl values are unchanged. The boot splash holds the capability until
-the login screen appears, so run `tgos status` after logging in. A masked unit gives `NOT_MET` **[VERIFIED, virtual]**
+the login screen appears, so run `tgos status` after logging in. TGOS's own check during the start can come too early: on the one
+physical PC it said `NOT_MET` because of the splash, and the dashboard shows that until the next check. To be fixed in the next
+version (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). A masked unit gives `NOT_MET` **[VERIFIED, virtual]**
 ([evidence](../evidence/M5/0.1.7/runtime-checks.txt), step a1). In remote attestation these facts are only what the
 machine reports about itself: they can add a failure, but they never prove that the enforcement is in force.
 
@@ -169,7 +174,10 @@ modes (E-040, TGOS 0.1.1, software rendering). On 0.1.7 they also run in both mo
 Runtime container (E-057, software rendering, [protected](../evidence/M7/proton-tgos-0.1.7/protected.txt),
 [General](../evidence/M7/proton-tgos-0.1.7/general.txt), [performance.md §5](performance.md)). The kernel accepts the NVIDIA
 driver's signature in protected mode (E-057, no GPU in the VM, [log](../evidence/M5/0.1.7/nvidia-open.txt)). The Steam client starts in protected mode and shows its sign-in window
-(E-051, TGOS 0.1.4); nobody signed in. No game and no real GPU has been tested; see the [game compatibility matrix](game-compatibility-matrix.md).
+(E-051, TGOS 0.1.4); nobody signed in. Two games have run with their
+anti-cheat in this mode on a real PC, none for a whole match ([record](../evidence/physical/games-2026-12-11.md), E-065); see the
+[game compatibility matrix](game-compatibility-matrix.md).
+On the one physical PC a Radeon RX 9070 XT draws the desktop with acceleration (E-064, [record](../evidence/physical/first-start-2026-12-10.md)); no other real GPU has been tested.
 
 ### 3.3 Your own kernel parameters that make the verdict fail
 
@@ -314,7 +322,7 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    the boot menu either. On the same VM the lab then ran `ujust tgos-updates nvidia`: the NVIDIA image of 0.1.7 came from
    GitHub, and `ujust tgos-updates desktop` brought the desktop image back (E-059, 17 checks,
    [log](../evidence/M5/0.1.7/github-nvidia.txt); no NVIDIA card in the VM). Not shown yet: the timer starting that service
-   at 04:00, a version taken back on GitHub, an NVIDIA GPU, 0.1.7 used by hand, and anything on a physical PC. If a parameter you just added is the cause, both
+   at 04:00, a version taken back on GitHub, an NVIDIA GPU, `hold` by hand in 0.1.7, and going back or any other change of version on a physical PC (there the updater app has only found the version that already runs, E-064, [record](../evidence/physical/first-start-2026-12-10.md)). If a parameter you just added is the cause, both
    entries are the same version: there `sudo bootc rollback` lasts, and `hold` is not needed.
 3. **If Secure Boot refuses the kernel** (after a firmware reset, for example), enroll the Universal Blue key again. General
    mode does not help, because it uses the same kernel. The steps are in

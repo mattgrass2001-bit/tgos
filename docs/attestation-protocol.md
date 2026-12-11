@@ -12,8 +12,10 @@ semantics. It is written from the code of TGOS 0.1.5; TGOS 0.1.6 and 0.1.7 did n
 
 **Status:** the protocol is **[VERIFIED against a genuine (virtual) TPM]** end-to-end: credential activation
 cross-checked against a real swtpm (DEVELOPMENT.md E-009), and full remote attestation of the TGOS 0.1.7 image with the
-0.1.7 verifier (E-057). All attestations to date used a **virtual** TPM and are labelled so. On physical
-hardware only two parts were checked, on one Windows PC with Intel PTT: the EK certificate chain (E-015), and the replay of
+0.1.7 verifier (E-057). All attestations in the lab used a **virtual** TPM and are labelled so. One PC with a **physical**
+TPM (Intel PTT) has been attested while it ran TGOS 0.1.7: `met`, `hardware_trust` `physical`. The verifier ran on the same
+PC (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). Before that, two parts had been checked from the same
+PC's Windows: the EK certificate chain (E-015), and the replay of
 the firmware's event log, which equals the TPM's PCR values (E-053). Neither is an attestation of TGOS.
 
 The verifier is explicitly a **development** verifier (decision D-004). Its results are **not** an Epic / Easy

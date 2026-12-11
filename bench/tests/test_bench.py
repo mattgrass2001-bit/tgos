@@ -108,7 +108,7 @@ def test_games_yaml_is_valid_and_has_coverage():
     acs = {a for g in games for a in g["anti_cheat"]}
     for needed in ("easy-anti-cheat", "battleye", "ricochet", "vanguard", "faceit", "javelin", "gameguard", "xigncode"):
         assert needed in acs, needed
-    # project rule: nothing is fully verified without end-to-end evidence (none exists in the lab)
+    # project rule: nothing is fully verified without a whole match in a protected session (none was played so far)
     assert not [g for g in games if g["status"] == "fully_verified"]
 
 
@@ -128,6 +128,11 @@ def test_dashboard_profile_contract():
     (lambda g: g.update(sources=["evidence/x"]), "http(s) source"),
     (lambda g: g.update(last_reviewed="yesterday"), "last_reviewed"),
     (lambda g: g.pop("publisher"), "missing publisher"),
+    (lambda g: g.update(runs=[{"date": "2026-12-11", "where": "PHYSICAL", "result": "x", "evidence": "README.md"}]), "a run needs"),
+    (lambda g: g["runs"][0].update(where="on a PC"), "a run needs"),
+    (lambda g: g["runs"][0].update(result=" "), "a run needs"),
+    (lambda g: g["runs"][0].update(evidence="evidence/physical/no-such-file.md"), "a run needs"),
+    (lambda g: g.update(runs=["yesterday"]), "a run needs"),
 ])
 def test_validation_rejects_bad_entries(mutate, needle):
     doc = load_games()
@@ -135,6 +140,21 @@ def test_validation_rejects_bad_entries(mutate, needle):
     mutate(bad["games"][0])
     errs = ggm.validate(bad)
     assert any(needle in e for e in errs), errs
+
+
+def test_runs_are_shown_and_do_not_change_the_status():
+    doc = load_games()
+    ran = [g for g in doc["games"] if g.get("runs")]
+    assert {g["id"] for g in ran} >= {"goose-goose-duck", "unturned"} and all(g["status"] != "fully_verified" for g in ran)
+    md = ggm.render(doc, None, "data/games/games.yaml")
+    table = md[md.index("## Run on TGOS"):md.index("## Requirement profiles")]
+    for g in ran:
+        for r in g["runs"]:
+            assert f"| {r['date']} | {g['title']} (" in table and r["evidence"] in table
+    bare = copy.deepcopy(doc)
+    for g in bare["games"]:
+        g.pop("runs", None)
+    assert "## Run on TGOS" not in ggm.render(bare, None, "data/games/games.yaml")
 
 
 def test_blocked_titles_have_no_linux_profile():

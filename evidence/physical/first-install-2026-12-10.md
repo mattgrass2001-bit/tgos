@@ -4,7 +4,7 @@ The project lead started the 0.1.7 stick on their own PC (Gigabyte Z890, Radeon 
 unallocated space on the Samsung NVMe disk, next to Windows 11, not on the separate disk that the instructions named. Source: the lead's report, a photo of the screen
 (not published), and a read-only look at the disk from Windows afterwards.
 
-**What worked (the first physical results of the project):** the stick started in UEFI mode, the installer's graphical pages worked on this PC, automatic partitioning used the free
+**What worked (the first results of TGOS's installer on a real PC):** the stick started in UEFI mode, the installer's graphical pages worked on this PC, automatic partitioning used the free
 space and left every Windows partition alone, and the image was copied (10.4 GB).
 
 **Where it stopped (20:07 to about 20:20 CST), from the photo:**
@@ -25,11 +25,13 @@ work in the installer (ostree v2026.4, `ostree-bootloader-grub2.c`; the same cau
 
 **The graphics messages.** The lead also saw errors such as "GPU failed to initialize" while the stick started. The installer (Fedora's own environment) contains the amdgpu, i915 and xe drivers but
 none of their firmware (0 files each in its install.img), so they give up and the simple screen of the firmware stays in use. They did not stop the installation. The installed TGOS has the
-firmware ([check](../handoff/hardware-support-0.1.7.txt)); whether the drivers work on this PC shows only at its first start.
+firmware ([check](../handoff/hardware-support-0.1.7.txt)), and at its first start both graphics chips had their drivers and the Radeon drew the desktop with acceleration
+([record](first-start-2026-12-10.md)).
 
 **Cleaned up on the PC, at the lead's request** ("so that all that is there is windows, and the empty space is ready for the TGOS install"), by a script that three reviewers had checked, after two
 backups (raw image of the EFI partition, both copies of the partition table, boot entries): the older Linux's 17 files, its entry "Fedora" in the firmware, and the two partitions of the failed
 installation (made at 20:07, last mounted on `/mnt/sysimage/boot`, label `tgos_fedora`). The fallback loader is Windows' boot manager again. Checked afterwards: four Windows partitions at
 their old places, 158.8 GB unallocated, Windows' boot files unchanged, Windows Boot Manager alone in the boot list.
 
-**Not shown yet:** a TGOS that starts on real hardware.
+**How it went on:** the same evening a second installation on this PC went through, but its first start stopped at the missing kernel key ([DEVELOPMENT.md](../../DEVELOPMENT.md) E-063). After
+the key was enrolled, TGOS started at 23:30 CST, and `sudo tgos status` said `met` ([record](first-start-2026-12-10.md), E-064).

@@ -6,20 +6,20 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 
 ## What version 0.1.7 is, and is not
 
-- **It is a research prototype that works on virtual hardware.** Its release run tried signed updates, rollback, the way
+- **It is a research prototype, tested mostly on virtual hardware.** Its release run tried signed updates, rollback, the way
   back to stock Bazzite, an unattended installation from its ISO and the dashboard in VMs with a *virtual* TPM, and every
   step passed. The result is `met_on_virtual_tpm`:
   no check that counts fails, but the TPM is virtual and proves nothing about real hardware
   ([summary](evidence/M5/0.1.7/summary.txt), [installation](evidence/M5/0.1.7/iso/judged-install.txt), DEVELOPMENT.md E-057). The installer ISO, the desktop and the
   boot menu were tried by hand with 0.1.4, 0.1.5 and 0.1.6: mouse and keyboard on a VM's screen, by the project's AI
   assistant (records with pictures: [0.1.4](evidence/M5/0.1.4/by-hand/README.md), [0.1.5](evidence/M5/0.1.5/by-hand/README.md),
-  [0.1.6](evidence/M5/0.1.6/by-hand/README.md)). 0.1.7 was not installed by hand and not written to a USB stick; its
-  installer ISO is built the same way as 0.1.6's.
+  [0.1.6](evidence/M5/0.1.6/by-hand/README.md)). 0.1.7 was installed by hand only on a physical PC (DEVELOPMENT.md E-063,
+  below); its installer ISO is built the same way as 0.1.6's.
 - **It is made to update itself from GitHub, signed.** Once a day an installed TGOS looks at
   `ghcr.io/mattgrass2001-bit/tgos:stable` and takes a new version only with the project's signature. GitHub signs an image
   for that address only if its own build is bit-identical to the one that passed the lab's release test. That is the rule of
-  the project's workflow; GitHub's protections for the public repository are off, and a workflow that someone with push
-  rights adds could read the signing key (DEVELOPMENT.md section 6). Shown so far: the
+  the project's workflow. GitHub's protections for the public repository are on since 2026-12-11 ([state](evidence/M4/0.1.7/github-protections-2026-12-11.txt)), but a workflow
+  that someone with push rights adds could still read the signing key (DEVELOPMENT.md section 6). Shown so far: the
   update, the refusal of unsigned and foreign-signed images and the way back, with the lab's own registry and key
   ([log](evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt)); GitHub built both images of 0.1.7 again, bit-identical to the tested
   ones, signed them and checked them like a PC does: accepted by a PC with 0.1.7 and by one with 0.1.6, refused with another
@@ -57,15 +57,25 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   Fedora's and Bazzite's names, and gives the date of the Bazzite base as the last update, on purpose (DEVELOPMENT.md
   sections 5a and 6). For a PC that still runs 0.1.6, [install-and-recovery.md §6](docs/install-and-recovery.md#6-updates)
   gives the way out, and also says how to stay on a version or go back.
-- **No physical PC has run TGOS.** Two results come from real hardware, both from one Windows PC: the certificate chain of its TPM
+- **Only one physical PC has run it, in one start so far** (2026-12-10, DEVELOPMENT.md E-062 to E-064). The project lead
+  installed 0.1.7 there by hand, next to Windows, from a USB stick ([log](evidence/physical/usb-stick-0.1.7.txt)). The
+  first try stopped at an old Linux's GRUB file ([record](evidence/physical/first-install-2026-12-10.md)); the second,
+  without that file, went through, and TGOS started once the kernel key had been confirmed. On that PC `sudo tgos status`
+  says `met`, and so does an attestation signed by its real TPM, judged by the development verifier on the same PC
+  ([record](evidence/physical/first-start-2026-12-10.md)). The check that runs during the start said `not_met`, because it
+  came before the boot splash had ended: a fault of TGOS, to be fixed in the next version. Not shown: a second start and
+  what needs one (General mode, the negative tests, a change of version), and any other PC (an AMD processor, a separate
+  TPM chip, an NVIDIA card). Two earlier results come from the same PC's Windows: the certificate chain of its TPM
   validates ([evidence](evidence/physical/intel-ptt-ek-chain.md)), and TGOS reads the log of its firmware correctly
-  ([evidence](evidence/physical/windows-precheck.md)). One USB stick with the 0.1.6 installer was written and read back
-  ([log](evidence/physical/usb-stick-0.1.6.txt)); no PC has been started from it yet.
+  ([evidence](evidence/physical/windows-precheck.md)).
 - **No anti-cheat vendor has accepted or reviewed it.** The verifier in this repository is a development verifier, not fit
   for a public service ([limits](docs/threat-model.md)), and the [vendor submission](docs/vendor-submission.md) is a draft
   that has not been sent.
-- **No game has been tested on it.** Fortnite has not been started on TGOS. Only Direct3D test programs ran, also under
-  Proton, in a VM without a graphics card ([docs/performance.md](docs/performance.md) §5).
+- **Two games with an anti-cheat have run on it, and nobody has played a whole match yet** ([record](evidence/physical/games-2026-12-11.md),
+  DEVELOPMENT.md E-065; that PC, Protected Gaming Mode). Easy Anti-Cheat loaded through Proton and let the player into an
+  online room (Goose Goose Duck, seconds only); BattlEye kept the native client of Unturned connected to a server of our own
+  for almost 15 minutes. Epic's launcher for Linux finds nothing missing on the PC, but Fortnite has not been started. So no
+  game is called verified ([matrix](docs/game-compatibility-matrix.md)).
 - **The installer is not published.** Only the updates are meant to be public, and their images on GitHub have been
   public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO of 0.1.7,
   `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (SHA-256 `67f807a8fa13ebdc7b2e9fbe46440724b9bdb14be0df88c06d8fd4807a860aa9`,

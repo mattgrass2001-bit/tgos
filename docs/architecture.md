@@ -8,11 +8,12 @@ impersonating Windows, and never by fabricating attestation.
 
 This document describes TGOS 0.1.7 as built in the code and lab, and distinguishes throughout:
 
-- **[VERIFIED]** implemented and demonstrated with saved lab evidence (path cited);
+- **[VERIFIED]** implemented and demonstrated with saved evidence (path cited);
 - **[IMPLEMENTED]** in the code/tests but not yet demonstrated end-to-end on the target image;
 - **[PLANNED]** designed, not yet built.
 
-It is a design document, not a marketing document. Where a claim is virtual-hardware-only, it says so. 0.1.6 added
+It is a design document, not a marketing document. Where a claim rests on virtual hardware, it says so; **[VERIFIED, physical]**
+marks what the only physical PC so far has shown (DEVELOPMENT.md E-062 to E-064). 0.1.6 added
 updates from GitHub (§7). 0.1.7 is 0.1.6 plus the fixes from the reviews of the update path and from the hands-on sessions,
 and `ujust tgos-updates dev` for the developer builds, on the same Bazzite base (DEVELOPMENT.md E-057). Its images are
 signed on GitHub and public, and `stable` has been 0.1.7 since 2026-12-10. In a lab VM, a 0.1.6 installed from its lab
@@ -249,6 +250,8 @@ flowchart TB
 | **`bootentries` / `mode`** — General-entry generator, mode switch | [mode.py](../src/tgos/mode.py), [bootentries.py](../src/tgos/bootentries.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-051, E-052, E-054) |
 | **Protected-mode runtime units** — IOMMU domain-type lock, measured-sysctl re-apply, MOK hygiene check | `image/files/usr/libexec/tgos/*` | **[VERIFIED, virtual]** (E-022, E-028, E-029, E-052, E-054) |
 
+On one physical PC the collectors, the agent, the verifier and the runtime units worked too **[VERIFIED, physical]** (E-064, §9).
+
 The verifier and dashboard run the **same** `policy/checks.py`, so local self-check and remote attestation agree
 on what each requirement means; only the *basis* differs. Locally the running system may confirm what was measured.
 Remotely such facts are attester-reported: they can add a failure, and a pass that uses them says so. The verifier is
@@ -373,7 +376,9 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   the answer no changed nothing; `hold` made the PC follow `tgos:0.1.7`, and in the held version after a `bootc rollback` it
   made the running version the next start; the plain helper ended the hold; and Bazzite's updater, started by hand, found
   nothing newer. There the plain helper, on a PC that already follows `stable`, said "Nothing had to be loaded, and no
-  restart is needed." (0.1.6 said "Restart the computer now."). 0.1.7 has not been used by hand.
+  restart is needed." (0.1.6 said "Restart the computer now."). By hand in the desktop, only the updater app's "Start update"
+  is shown on 0.1.7: on a physical PC it asked `tgos:stable`, accepted the signed image and found the version that already
+  runs **[VERIFIED, physical]** (E-064, [record](../evidence/physical/first-start-2026-12-10.md)).
   The helper had known issues in 0.1.6, fixed in 0.1.7 (E-057, [record](../evidence/fixes/updates/review-0.1.6.md),
   [helper test](../evidence/M4/0.1.7/helper.txt)): `hold` in the newest version asked nothing; `nvidia` and `desktop`
   ended a hold; one piece of advice was wrong in a rare state; the plain `ujust tgos-updates` did nothing when the running
@@ -449,7 +454,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   tested digest (`sha256:aa0e9781…`), its five NVIDIA modules are signed by Universal Blue, and the verdict was
   `met_on_virtual_tpm` locally and remotely; `ujust tgos-updates desktop` brought the desktop image back. The VM has no
   NVIDIA card, so the driver stopped with "No such device". Not shown yet: the timer itself starting the update at 04:00,
-  an NVIDIA GPU, a version taken back on GitHub, and anything on a physical PC. DEVELOPMENT.md section 5a says where the
+  an NVIDIA GPU, a version taken back on GitHub, and a change of version on a physical PC. DEVELOPMENT.md section 5a says where the
   publication stands.
 - **Installer** — the delivered ISO is made by bootc-image-builder and finished by
   [lab/iso-interactive-finish.sh](../lab/iso-interactive-finish.sh). Without that step Anaconda takes itself for an automatic
@@ -462,8 +467,13 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   `sudo tgos status` said `met_on_virtual_tpm`, the update source is `ghcr.io/mattgrass2001-bit/tgos:stable`, and the installed
   image has the digest that GitHub signed **[VERIFIED, virtual]** (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)).
   The 0.1.7 ISO is built the same way ([artifacts](../evidence/M4/0.1.7/iso/artifacts.txt),
-  [finishing step](../evidence/M4/0.1.7/iso/iso-interactive-finish.txt)); it was not installed by hand and not written to a
-  USB stick. The lab installed the unattended variant of 0.1.7 without a person, in German and with the real MokManager step:
+  [finishing step](../evidence/M4/0.1.7/iso/iso-interactive-finish.txt)). The project lead installed it by hand on a physical
+  PC, next to Windows, from a USB stick ([log](../evidence/physical/usb-stick-0.1.7.txt)). The first try stopped at an old
+  Linux's GRUB file on the EFI partition that TGOS shares with Windows (E-062,
+  [record](../evidence/physical/first-install-2026-12-10.md)); the fix, `image/installer/shared-efi.ks`, is not in the 0.1.7
+  ISO. The second, without that file, went through, and TGOS started once the kernel key was enrolled
+  **[VERIFIED, physical]** (E-063, E-064).
+  The lab installed the unattended variant of 0.1.7 without a person, in German and with the real MokManager step:
   `met_on_virtual_tpm` locally and remotely **[VERIFIED, virtual]** (E-057,
   [judgement](../evidence/M5/0.1.7/iso/judged-install.txt), [log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)). Both
   hands-on sessions (0.1.5 and 0.1.6) were run by the project's AI assistant with mouse and keyboard, not by a human tester.
@@ -486,9 +496,9 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   is the project lead's step ([threat-model.md](threat-model.md) §4.6 and R8 also say what a stolen key can do). The
   repository has been public since 2026-12-10. Its history holds no private key
   ([check](../evidence/M4/0.1.6/public-repository-check.txt)), but the signing key on GitHub is a repository secret that any
-  workflow added by someone with push rights can read, and GitHub's protections for the repository (secret scanning and push
-  protection, private vulnerability reporting, rules for `main` and the release tags) are off: open items of the project lead
-  (DEVELOPMENT.md section 6). There is no
+  workflow added by someone with push rights can read: an open item (DEVELOPMENT.md section 6). GitHub's protections for the
+  repository (secret scanning and push protection, private vulnerability reporting, rules for `main` and the version tags) are on
+  since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)). There is no
   fixed schedule: Bazzite's security fixes reach a TGOS PC only when the project publishes a version with them. On 2026-12-10
   Bazzite's stable is already 45.20261207 with kernel 7.3.6 (DEVELOPMENT.md section 5a); 0.1.7, like 0.1.6, is built on
   45.20261125 (§2).
@@ -594,9 +604,12 @@ the attester. They can add a failure, but they never prove enforcement: the veri
 a lying attester can report "ok", and for one that reports nothing (an agent before 0.1.2, for example) PM-2 is n/a and
 does not stop the verdict.
 
-**Everything above is virtual-TPM only.** On a physical TPM the same boot should earn `met`, but no physical PC has run
-TGOS yet: the lab has no spare machine, and the Windows host's firmware must not be modified (DEVELOPMENT.md §6). The
-protocol for that test is [physical-validation.md](physical-validation.md).
+**The results in the table above are virtual-TPM only.** On a physical TPM the same boot earned `met`: one PC (Intel PTT),
+one start **[VERIFIED, physical]** (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). All 14 counted checks pass
+there, in `tgos status` and in `tgos attest` with `hardware_trust` `physical`; the verifier ran on the same PC. The check that
+runs during the start said `not_met`, because PM-2 found the boot splash still running: a fault of TGOS, to be fixed in the
+next version. Not shown yet: a second start, General mode, the negative tests, and any other PC (AMD fTPM, a discrete TPM,
+an NVIDIA card). The protocol for those tests is [physical-validation.md](physical-validation.md).
 
 ---
 

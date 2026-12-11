@@ -28,6 +28,7 @@ Boot0004* Windows Boot Manager	HD(1,GPT,(cut),0x800,0x32000)/\EFI\Microsoft\Boot
 ## Start (systemd-analyze; systemctl is-system-running; failed units)
 Startup finished in 13.817s (firmware) + 5.997s (loader) + 3.540s (kernel) + 3.605s (initrd) + 11.565s (userspace) = 38.525s 
 graphical.target reached after 11.564s in userspace.
+# journalctl --list-boots, 2026-12-11 01:19 CST: one start only, since Thu 2026-12-10 23:30:07 CST
 running
 0
 
@@ -41,6 +42,7 @@ DMAR faults in the kernel log: 0
     Accelerated: yes
 OpenGL vendor string: AMD
 OpenGL renderer string: AMD Radeon RX 9070 XT (radeonsi, gfx1201, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)
+# read again on 2026-12-11 at 01:19 CST, same start (eglinfo -B, vulkaninfo --summary), for the Radeon: OpenGL core profile version 4.6 (Mesa 26.3.1), Vulkan apiVersion 1.4.363 (RADV)
 deviceType         = PHYSICAL_DEVICE_TYPE_DISCRETE_GPU
 deviceName         = AMD Radeon RX 9070 XT (RADV GFX1201)
 driverInfo         = Mesa 26.3.1

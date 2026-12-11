@@ -26,6 +26,7 @@ ExecMainPID=737
 [    7.585755] bazzite systemd[1]: RTC configured in localtime, applying delta of -360 minutes to system time.
 [21620.004369] bazzite chronyd[2750]: System clock wrong by -21600.161917 seconds
 [   19.842499] bazzite chronyd[2750]: System clock was stepped by -21600.161917 seconds
+# read afterwards (timedatectl, 2026-12-11 01:19:17 CST, same start): RTC time: Fri 2026-12-11 01:19:17; System clock synchronized: yes; RTC in local TZ: yes
 
 ## 3. The clock in the installer (its own log, /var/log/anaconda/journal.log of the installed system; the time jumps when chronyd corrects it)
 Dec 10 22:32:28 fedora kernel: PM: RTC time: 22:32:23, date: 2026-12-10

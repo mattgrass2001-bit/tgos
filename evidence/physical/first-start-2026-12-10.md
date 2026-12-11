@@ -16,8 +16,8 @@ installed TGOS, read its journal, its state files and the installer's log, and r
 These are the project's first `met` and the first attestation signed by a physical TPM. Before, every `met` was `met_on_virtual_tpm`.
 
 **What the attestation adds.** The verifier trusts only the TPM makers' roots ([data/tpm-roots](../../data/tpm-roots)). The TPM's certificate leads through Intel's on-die authorities to
-Intel's *ODCA CA2 CSME Intermediate CA*, the TPM proved that it holds the attestation key, and its quote covers PCR 0 to 9 and 14, which the event log replays exactly. The verifier ran on the
-same PC, as a normal user: this shows the path from the chip to the verdict, not a judgement by a separate machine. SELinux, the sysctls, the CPU's protections and "not a virtual machine" stay
+Intel's *ODCA CA2 CSME Intermediate CA*, the TPM proved that it holds the attestation key, and its quote covers PCR 0 to 15. The event log replays 0 to 9 and 14 exactly, and the kernel's IMA list replays PCR 10. The verifier ran on the
+same PC, as a normal user: this shows the path from the chip to the verdict, not a judgement by a separate machine. SELinux, the sysctls, the CPU's protections, "not a virtual machine" and "the running kernel matches the measured boot" (MB-3) stay
 `unknown` in a remote result by design, because no TPM can vouch for them.
 
 ## What worked
@@ -35,14 +35,14 @@ same PC, as a normal user: this shows the path from the chip to the verdict, not
 
 **1. The status check of the start says `not_met` although nothing is wrong.** PM-2 wants no process left that can still change an IOMMU group. The boot splash (`plymouthd`) is such a process
 until it ends. TGOS's check waits for `plymouth-quit-wait.service`, but that service ended at 11.887 s, the check began at 11.898 s, and `plymouthd` ended at 12.078 s: 181 ms too late
-([journal, part 1](first-start-2026-12-10/journal.txt)). In the VMs the gap was about 1 ms and never showed
+([journal, part 1](first-start-2026-12-10/journal.txt)). In a lab VM the gap was 0 to 1 ms in six starts and 33 ms in one ([log](../fixes/round4b/protocol/dvr07_live.txt)), and with today's unit it never showed
 ([honest-machines.md](../fixes/hands-on/honest-machines.md) had named it as an open point). The dashboard shows this result until the next check: it starts one by itself only if the result is older than 15 minutes or the clock
 was set back, otherwise it takes "Refresh". Nothing is less protected meanwhile: the splash is gone a moment later, and the same check then passes.
 
 **2. The clock was six hours ahead, in Windows and at the first start of TGOS.** The installer found Windows and treated the PC's clock chip as Windows does, as local time: it wrote `LOCAL` into `/etc/adjtime` and, as one of
 its last steps, the local time into the chip (`hwclock --systohc --local`). But its time service was still running, and with chrony's `rtcsync` the kernel writes the time into the chip
-again and again, in UTC, because the installer's own system has no `/etc/adjtime`. At its first start TGOS found UTC in the chip, took it for local time and was six hours ahead for 20 seconds, until the
-network time corrected it ([journal, parts 2 and 3](first-start-2026-12-10/journal.txt)). The first status check lies in those 20 seconds: its time stamp says 05:30. Read afterwards, the chip holds
+again and again, in UTC, because the installer's own system had taken the chip for UTC when it started. At its first start TGOS found UTC in the chip, took it for local time and was six hours ahead for 12 seconds (7.6 to 19.8 s after the kernel's start), until the
+network time corrected it ([journal, parts 2 and 3](first-start-2026-12-10/journal.txt)). The first status check lies in those 12 seconds: its time stamp says 05:30. Read afterwards, the chip holds
 local time, as Windows expects. That the kernel did the overwriting follows from the log, the chip's content and the kernel's source; it was not watched happening.
 
 ## What this does not show
