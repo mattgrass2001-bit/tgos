@@ -78,8 +78,9 @@ which is what TGOS's most important check depends on. On the PC this project is 
 
 **If another system stays on the PC:**
 
-- **Windows:** give TGOS a disk of its own, because the installation erases the disk you choose (§2). If you unplug the disk
-  with Windows for the installation, set the clock afterwards ([§3](#3-check-what-you-got), "The clock").
+- **Windows:** a disk of its own for TGOS is the simplest. TGOS can also go into empty (unallocated) space on Windows' own disk,
+  64 GB or more: §2 step 4, "Next to Windows on the same disk". If you unplug the disk with Windows for the installation, set
+  the clock afterwards ([§3](#3-check-what-you-got), "The clock").
 - **Starting Windows afterwards:** TGOS's boot menu does not list Windows. Make TGOS the first entry in the firmware's boot
   order (it may be called "Bazzite" there) and use the one-time boot menu when you want Windows, not the other way round: a
   start of TGOS through the firmware's menu can fail the check MB-2 (§7) **[UNTESTED]**.
@@ -150,6 +151,10 @@ that ISO, §6). Starting a real PC from a stick is **[UNTESTED]**. Set up the fi
        PC has one disk, it is marked already. If it has several, none is marked at first: click the one for TGOS. A click on a
        marked disk takes the mark away again. Check the name and the size of the marked disk. Disks without a mark are not
        touched.
+     - **Next to Windows on the same disk:** only if the disk has 64 GB or more of unallocated space (in Windows: Disk Management,
+       "Shrink Volume"; back up first). Mark that disk, leave "Automatic" and press **Done**: TGOS takes the empty space. **No window about
+       missing space may come up. If one does, press Cancel: "Delete all" would delete Windows.** Tried in a VM with the unattended lab
+       installer: Windows' files and partitions stayed as they were ([log](../evidence/M5/0.1.7/beside-windows/clean.txt), E-062).
      - Leave "Automatic" selected. "Custom" is for experts (end of this section).
      - **"Encrypt my data"** is optional and works. After **Done** you choose a passphrase
        ([picture](../evidence/M5/0.1.5/by-hand/10-passphrase.png)), and the PC asks for it at every start. The warning in that window means that only
@@ -529,6 +534,8 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | An update broke something | **Choose the previous version** (the previous deployment, `ostree:1`) in the boot menu. That is for one start. To stay on it, run `ujust tgos-updates hold` and restart; `ujust tgos-updates` later follows new versions again (§6). |
 | A kernel parameter you added | **Choose the previous entry** (`ostree:1`) in the boot menu, then run `sudo bootc rollback` and restart. Here that lasts, because both entries are the same version; `hold` would also stop all updates. Or remove the parameter: `sudo rpm-ostree kargs --delete=NAME=VALUE`. |
 | The installer's screen stays black | **In the menu of the stick, choose "Troubleshooting" and then "Install TGOS 45 in basic graphics mode"** **[UNTESTED]**. |
+| Messages such as *GPU failed to initialize* while the stick starts | **Ignore them if the installer's pages appear.** The installer has no firmware for AMD and Intel graphics cards and uses a simple screen; the installed TGOS has the firmware (E-062). |
+| The installer stops with *Bootloader write config: grub2-mkconfig: Child process exited with code 1* | **Remove the boot files of an old Linux, then install again.** The boot partition that TGOS shares with Windows still holds them ([what happened](../evidence/physical/first-install-2026-12-10.md)). Only if no other Linux on this PC is in use: in Windows, open a terminal as administrator and run `mountvol S: /S`, `dir S:\EFI`, then for a folder of the old Linux, for example `fedora`, `rmdir /s S:\EFI\fedora`, and `mountvol S: /D`. Leave `Microsoft` and `Boot` alone. Delete the two partitions of the failed installation in Disk Management (about 2 GB and the rest of the space, without a drive letter), so that the space is empty again. |
 | Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. |
 | Nothing boots | **Boot the installer USB and reinstall.** This erases the disk you choose, with your files. Custom partitioning can keep `/home` if `/` and `/boot` are formatted (end of §2) **[UNTESTED]**. |
 

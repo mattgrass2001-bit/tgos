@@ -1,0 +1,46 @@
+=================== [02:41:46Z] tgos-oldesp: a disk like the PC's: EFI partition (stale), MSR, Windows, 100 GB free, recovery
+EFI folders: Boot fedora Microsoft | grub.cfg of another Linux: 1 | 51 MB free
+   1            2048          206847   100.0 MiB   EF00  
+   2          206848          239615   16.0 MiB    0C01  
+   3          239616        17016831   8.0 GiB     0700  
+   4       232935424       234880990   950.0 MiB   2700  
+
+=================== [02:41:52Z] tgos-oldesp: the installer: tgos-45.20261125-tgos.0.1.7-x86_64-LAB-unattended.iso, changed to keep all partitions and use the free space
+[lab 20:42:07] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 20:42:07] created VM tgos-oldesp at /srv/tgos-lab/vms/tgos-oldesp (ssh port 2229)
+
+=================== [02:42:07Z] tgos-oldesp: installation
+[lab 20:42:07] started tgos-oldesp (pid 1588; 3072 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2229)
+the installer ended after 1231s
+The command 'ostree container image deploy --sysroot=/mnt/sysimage --image=/run/install/repo/container --transport=oci' exited with the code 1:
+error: Performing deployment: Bootloader write config: grub2-mkconfig: Child process exited with code 1
+pyanaconda.modules.common.errors.installation.PayloadInstallationError: The command 'ostree container image deploy --sysroot=/mnt/sysimage --image=/run/install/repo/container --transport=oci' exited with the code 1:
+/tmp/anaconda.log:error: Performing deployment: Bootloader write config: grub2-mkconfig: Child process exited with code 1
+/tmp/anaconda.log:pyanaconda.modules.common.errors.installation.PayloadInstallationError: The command 'ostree container image deploy --sysroot=/mnt/sysimage --image=/run/install/repo/container --transport=oci' exited wit
+LAB-ONERROR
+NAME     SIZE FSTYPE   PARTLABEL            MOUNTPOINTS
+loop0  996.2M squashfs                      /run/rootfsbase
+sr0      5.8G iso9660                       /run/install/repo
+zram0    2.8G swap                          [SWAP]
+vda      112G                               
+|-vda1   100M vfat     EFI System Partition /mnt/sysroot/boot/efi
+|                                           /mnt/sysimage/boot/efi
+|-vda2    16M                               
+|-vda3     8G ntfs                          
+|-vda4   950M ntfs                          
+|-vda5     2G ext4                          /mnt/sysroot/boot
+|                                           /mnt/sysimage/boot
+`-vda6   101G btrfs                         /mnt/sysroot/home
+                                            /mnt/sysroot
+                                            /mnt/sysimage/home
+                                            /mnt/sysimage
+/tmp/anaconda.log:02:43:27,915 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=['Ihre /boot/efi-Partition ist kleiner als 500 MiB, dies ist weni
+/tmp/anaconda.log:error: Performing deployment: Bootloader write config: grub2-mkconfig: Child process exited with code 1
+/tmp/anaconda.log:    return self._handle_method_error(error)
+/tmp/anaconda.log:  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 509, in _handle_method_error
+/tmp/anaconda.log:pyanaconda.modules.common.errors.installation.PayloadInstallationError: The command 'ostree container image deploy --sysroot=/mnt/sysimage --image=/run/install/repo/container --trans
+/tmp/anaconda.log:error: Performing deployment: Bootloader write config: grub2-mkconfig: Child process exited with code 1
+LAB-ONERROR-END
+INSTALLATION: FAILED
+
+[exited with code 0]

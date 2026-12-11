@@ -146,6 +146,33 @@ def test_the_installer_asks_for_language_keyboard_and_time_zone(tmp_path):
     assert r.returncode == 0, r.stderr
     cfg = tomllib.loads((tmp_path / "cfg.toml").read_text(encoding="utf-8"))["customizations"]["installer"]
     assert {m.rsplit(".", 1)[1] for m in cfg["modules"]["enable"]} == {"Localization", "Timezone"}
-    for f in ("protected-kargs.ks", "interactive.ks"):
+    for f in ("shared-efi.ks", "protected-kargs.ks", "interactive.ks"):
         assert (ks / f).read_text(encoding="utf-8").strip() in cfg["kickstart"]["contents"], f
     assert (tmp_path / "ev" / "bib-config-interactive.toml").read_bytes() == (tmp_path / "cfg.toml").read_bytes()
+
+
+def test_a_dead_linux_on_the_boot_partition_does_not_stop_the_installation_and_a_living_one_does(tmp_path):
+    """E-062: the first installation on a real PC stopped because the EFI partition still held grub.cfg of a Linux that was gone. The kickstart section itself runs here, with
+    stand-ins for blkid and ostree."""
+    ks = (REPO / "image/installer/shared-efi.ks").read_text(encoding="utf-8")
+    script = ks[ks.index("\nset -eu\n"):ks.index("\n%end")].replace("/mnt/sysimage", str(tmp_path / "sys"))
+    assert ks.count("%pre-install --erroronfail") == 1
+    fedora, b = tmp_path / "sys/boot/efi/EFI/fedora", tmp_path / "bin"
+    fedora.mkdir(parents=True); b.mkdir()
+    (b / "ostree").write_text('#!/bin/sh\necho "$@" >>"$LOG"\ncase "$*" in *" get "*) echo none;; esac\n')
+    (b / "blkid").write_text('#!/bin/sh\n[ "$2" = "$LIVING" ] && echo /dev/sdx2\n')
+    for f in b.iterdir():
+        f.chmod(0o755)
+    uuid = "d308be2a-9e6e-48f9-a852-ce281c53a2d1"
+
+    def run(living=""):
+        log = tmp_path / "log"; log.write_text("")
+        r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={"PATH": f"{b}:/usr/bin:/bin", "LOG": str(log), "LIVING": living})
+        return r, log.read_text()
+    r, log = run()                                                                  # only Windows' files: nothing to say about another Linux
+    assert r.returncode == 0 and "config --repo=" in log and "set sysroot.bootloader none" in log and "no longer on this PC" not in r.stdout
+    (fedora / "bootuuid.cfg").write_text(f'set BOOT_UUID="{uuid}"\n')
+    r, log = run()
+    assert r.returncode == 0 and f"no longer on this PC ({uuid})" in r.stdout and "set sysroot.bootloader none" in log
+    r, log = run(living=uuid)
+    assert r.returncode == 1 and "another Linux on this PC (/dev/sdx2)" in r.stdout and log == ""      # stopped before anything was changed
