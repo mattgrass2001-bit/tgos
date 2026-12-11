@@ -314,7 +314,7 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
   explain the TGOS way instead of deleting protected words, and let the build check find recipes that delete them; decide `virtio_mmio.device` and `quiet rhgb`;
   pin the desktop base in one place and check the base's signature when it is pulled; the kernel tables and the sweep on the real line (E-058) for 7.3.6.
 - **After that:** the first start on a real PC ([physical-validation.md](docs/physical-validation.md)). `tools/check-windows-pc.py` finds nothing against it on the development PC.
-- **For the project lead:** back up both signing keys to an offline stick and remove them from this PC, which is now also the TGOS development PC (the folder "TGOS signing keys" in the Windows user folder, and a copy in the old WSL lab; the stick's START-HERE.md, steps 0 and 7); never rename or delete the GitHub account (the update address is built
+- **For the project lead:** back up both signing keys to an offline stick and remove them from this PC, which is now also the TGOS development PC (the folder "TGOS signing keys" in the Windows user folder; the old WSL lab's copy was overwritten and deleted on 2026-12-10 at the lead's request, after a check that the folder holds the same keys; the stick's START-HERE.md, steps 0 and 7); never rename or delete the GitHub account (the update address is built
   into every installed system); the licence; Fedora's and Bazzite's names and logos in the image, which matter now that the packages are public; GitHub's protections for the public
   repository (section 6).
 - **Lab:** WSL is capped at 8 GB in `%USERPROFILE%\.wslconfig` (the PC is also used for gaming; `lab/vm-start.sh` keeps all running VMs within about 6.2 GB). On 2026-12-10 the
