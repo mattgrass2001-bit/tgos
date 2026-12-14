@@ -1,0 +1,114 @@
+"""The page between "Reboot System" and the restart: the question of the blue screen, and the answers (see org_tgos_kernel_key/kernel_key.py).
+
+The installation is finished and good when this page comes, so nothing here may spoil it: no request, no page; a fault in here, no page; nobody there, the PC restarts after a while.
+Anaconda 45.30 cannot skip the last page of its list (it looks for one more), so the page is always made and leaves by itself when there is nothing to say."""
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+
+from org_tgos_kernel_key import kernel_key as facts  # noqa: E402
+from pyanaconda.anaconda_loggers import get_module_logger  # noqa: E402
+from pyanaconda.flags import flags  # noqa: E402
+from pyanaconda.ui.gui.hubs.summary import SummaryHub  # noqa: E402
+from pyanaconda.ui.gui.spokes import StandaloneSpoke  # noqa: E402
+from pyanaconda.ui.gui.utils import really_hide  # noqa: E402
+
+__all__ = ["KernelKeySpoke"]
+log = get_module_logger(__name__)
+
+MINUTES = 30        # then the PC restarts by itself
+SECONDS = 5         # so long the button is off: it is where "Reboot System" was, and a double click there would jump over this page
+
+CSS = """
+#tgos-kernel-key label {{ font-size: {px}px; }}
+#tgos-kernel-key .big {{ font-size: {big}px; font-weight: bold; }}
+#tgos-kernel-key .blue {{ background: #000098; border-radius: 6px; padding: {px}px; }}
+#tgos-kernel-key .blue label {{ color: white; }}
+#tgos-kernel-key .blue .head {{ color: #b8c4ff; }}
+#tgos-kernel-key .answer {{ font-family: monospace; font-size: {big}px; font-weight: bold; }}
+#tgos-kernel-key .blue .password {{ color: #ffe066; }}
+#tgos-kernel-key .small {{ font-size: {small}px; }}
+"""
+
+
+class KernelKeySpoke(StandaloneSpoke):
+    builderObjects = ["kernelKeyWindow"]
+    mainWidgetName = "kernelKeyWindow"
+    uiFile = "kernel_key.glade"
+    # An installation with a kickstart file of one's own has nobody who reads: there the page is not in Anaconda's list at all.
+    postForHub = None if flags.automatedInstall else SummaryHub
+    priority = 100                              # after Anaconda's page with the progress bar and "Reboot System" (0)
+
+    @staticmethod
+    def get_screen_id():
+        return "tgos-kernel-key"
+
+    def apply(self):
+        """Nothing to save."""
+
+    def refresh(self):
+        super().refresh()
+        shown = False
+        try:
+            if facts.key_is_queued():
+                self._fill()
+                shown = True
+        except Exception:  # pylint: disable=broad-except
+            log.exception("TGOS: the page about the kernel key has a fault; going on without it")
+        log.info("TGOS: page about the kernel key: %s", "shown" if shown else "nothing to say")
+        if shown:
+            GLib.timeout_add_seconds(SECONDS, self._button_on)
+            GLib.timeout_add_seconds(MINUTES * 60, self._leave)
+        else:
+            GLib.idle_add(self._leave)          # not from here: Anaconda takes the click only from the page that it shows
+
+    def _button_on(self):
+        self.window.set_may_continue(True)
+        return GLib.SOURCE_REMOVE
+
+    def _leave(self):
+        self.window.set_may_continue(True)
+        self.window.emit("continue-clicked")
+        return GLib.SOURCE_REMOVE
+
+    def _fill(self):
+        really_hide(self.window.get_quit_button())
+        self.window.get_continue_button().set_label("_Restart now")
+        self.window.set_may_continue(False)
+        self.window.set_property("window-name", "ONE QUESTION AFTER THE RESTART")
+
+        # Large enough to read from a chair on every screen: the size of the words follows the size of the screen.
+        width, height = self.main_window.get_size()
+        px = max(13, round(22 * min(width / 1280, height / 800)))
+        style = Gtk.CssProvider()
+        style.load_from_data(CSS.format(px=px, big=round(px * 1.35), small=round(px * 0.8)).encode())
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), style, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+
+        page = self.builder.get_object("kernelKey-action_area")
+        page.set_spacing(px)
+        page.pack_start(self._label("TGOS is installed. When the PC restarts, a blue screen asks whether it may trust the key that signs the TGOS kernel. "
+                                    "TGOS starts only after these answers:"), False, False, 0)
+        steps = Gtk.Grid(column_spacing=px * 2, row_spacing=round(px * 0.6))
+        steps.get_style_context().add_class("blue")
+        steps.attach(self._label("The blue screen says", "head"), 1, 0, 1, 1)
+        steps.attach(self._label("Your answer", "head"), 2, 0, 1, 1)
+        for number, (says, answer) in enumerate(facts.STEPS, 1):
+            steps.attach(self._label(str(number)), 0, number, 1, 1)
+            steps.attach(self._label(says), 1, number, 1, 1)
+            steps.attach(self._label(answer, "answer", "password" if answer == facts.PASSWORD else "answer"), 2, number, 1, 1)
+        steps.foreach(lambda label: label.set_valign(Gtk.Align.BASELINE))
+        page.pack_start(steps, False, False, 0)
+        page.pack_start(self._label(facts.HOW), False, False, 0)
+        page.pack_start(self._label("Write this down now, or take a photo of this screen.", "big"), False, False, 0)
+        page.pack_end(self._label(f"If nobody presses the button, the PC restarts by itself after {MINUTES} minutes.", "small"), False, False, 0)
+        page.show_all()
+
+    @staticmethod
+    def _label(text, *styles):
+        label = Gtk.Label(label=text, xalign=0, wrap=True)
+        for style in styles:
+            label.get_style_context().add_class(style)
+        return label

@@ -1,0 +1,101 @@
+# 2026-12-11T09:02:17Z VIRTUAL: containers of localhost/tgos:0.1.7 (fee3ac3cc4b3); Bazzite's file: kargs = ["quiet rhgb"]
+##### flow A,K,L, first line like iso; bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 
+installed: A
+   line: rhgb quiet root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 1x  rhgb: 1x  words of TGOS: 15 of 15  other words more than once: 
+after bootc upgrade to K
+   line: rhgb quiet root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 1x  rhgb: 1x  words of TGOS: 15 of 15  other words more than once: 
+after bootc upgrade to L
+   line: root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 0x  rhgb: 0x  words of TGOS: 15 of 15  other words more than once: 
+##### end
+##### flow A,K,L, first line like disk; bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 
+installed: A
+   line: root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 0x  rhgb: 0x  words of TGOS: 15 of 15  other words more than once: 
+after bootc upgrade to K
+   line: root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected quiet rhgb 
+   quiet: 1x  rhgb: 1x  words of TGOS: 15 of 15  other words more than once: 
+after bootc upgrade to L
+   line: root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 0x  rhgb: 0x  words of TGOS: 15 of 15  other words more than once: 
+##### end
+##### flow A,R,L, first line like iso; bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 
+installed: A
+   line: rhgb quiet root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 1x  rhgb: 1x  words of TGOS: 15 of 15  other words more than once: 
+after bootc upgrade to R
+   line: rhgb quiet root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 1x  rhgb: 1x  words of TGOS: 15 of 15  other words more than once: 
+after bootc upgrade to L
+   line: rhgb quiet root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 1x  rhgb: 1x  words of TGOS: 15 of 15  other words more than once: 
+##### end
+##### flow A,R,L, first line like disk; bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 
+installed: A
+   line: root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 0x  rhgb: 0x  words of TGOS: 15 of 15  other words more than once: 
+after bootc upgrade to R
+   line: root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 0x  rhgb: 0x  words of TGOS: 15 of 15  other words more than once: 
+after bootc upgrade to L
+   line: root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 0x  rhgb: 0x  words of TGOS: 15 of 15  other words more than once: 
+##### end
+##### flow B,>K, first line like iso; bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 
+installed: B
+   line: rhgb quiet root=UUID=0123 rootflags=subvol=root rw 
+   quiet: 1x  rhgb: 1x  words of TGOS: 0 of 15  other words more than once: 
+after bootc switch to K
+   line: rhgb quiet root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 1x  rhgb: 1x  words of TGOS: 15 of 15  other words more than once: 
+##### end
+##### flow B,>R, first line like iso; bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 
+installed: B
+   line: rhgb quiet root=UUID=0123 rootflags=subvol=root rw 
+   quiet: 1x  rhgb: 1x  words of TGOS: 0 of 15  other words more than once: 
+after bootc switch to R
+   line: root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 0x  rhgb: 0x  words of TGOS: 15 of 15  other words more than once: 
+##### end
+##### flow B,>K, first line like disk; bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 
+installed: B
+   line: root=UUID=0123 rootflags=subvol=root rw 
+   quiet: 0x  rhgb: 0x  words of TGOS: 0 of 15  other words more than once: 
+after bootc switch to K
+   line: root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 0x  rhgb: 0x  words of TGOS: 15 of 15  other words more than once: 
+##### end
+##### flow B,>R, first line like disk; bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 
+installed: B
+   line: root=UUID=0123 rootflags=subvol=root rw 
+   quiet: 0x  rhgb: 0x  words of TGOS: 0 of 15  other words more than once: 
+after bootc switch to R
+   line: root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 0x  rhgb: 0x  words of TGOS: 15 of 15  other words more than once: 
+##### end
+##### flow K,>B, first line like iso; bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 
+installed: K
+   line: rhgb quiet root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 1x  rhgb: 1x  words of TGOS: 15 of 15  other words more than once: 
+after bootc switch to B
+   line: rhgb quiet root=UUID=0123 rootflags=subvol=root rw 
+   quiet: 1x  rhgb: 1x  words of TGOS: 0 of 15  other words more than once: 
+##### end
+##### flow R,>B, first line like iso; bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 
+installed: R
+   line: rhgb quiet root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 1x  rhgb: 1x  words of TGOS: 15 of 15  other words more than once: 
+after bootc switch to B
+   line: rhgb quiet root=UUID=0123 rootflags=subvol=root rw 
+   quiet: 1x  rhgb: 1x  words of TGOS: 0 of 15  other words more than once: 
+##### end
+##### flow R,>B, first line like disk; bootc-1.17.1-1.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 
+installed: R
+   line: root=UUID=0123 rootflags=subvol=root rw lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+   quiet: 0x  rhgb: 0x  words of TGOS: 15 of 15  other words more than once: 
+after bootc switch to B
+   line: root=UUID=0123 rootflags=subvol=root rw quiet rhgb 
+   quiet: 1x  rhgb: 1x  words of TGOS: 0 of 15  other words more than once: 
+##### end

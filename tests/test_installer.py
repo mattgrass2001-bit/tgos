@@ -1,0 +1,456 @@
+"""What the installer does beyond Anaconda: the PC's clock chip, the key of the TGOS kernel as a file, the password that a user needs, and the page that says what the blue screen will ask.
+The kickstart sections run here themselves, taken from the text that lab/image-iso.sh gives to bootc-image-builder, with stand-ins for the programs that would touch the PC. The pages run
+with stand-ins for Anaconda and GTK; what they look like is in evidence/fixes/real-pc/installer."""
+from __future__ import annotations
+
+import configparser
+import importlib.util
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import tomllib
+import types
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from unittest import mock
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+KS = REPO / "image/installer"
+PRODUCT = KS / "product"
+ADDON = PRODUCT / "usr/share/anaconda/addons/org_tgos_kernel_key"
+PASSWORD_PAGE = PRODUCT / "usr/share/anaconda/addons/org_tgos_user_password/tui/spokes/user_password.py"
+CHICAGO = Path("/usr/share/zoneinfo/America/Chicago")
+
+
+def kickstart(tmp: Path, kind: str) -> str:
+    """The kickstart text of one of the two installers, made by the script's own functions."""
+    src = (REPO / "lab/image-iso.sh").read_text(encoding="utf-8")
+    part = src[src.index("write_cfg() {"):src.index("make_qcow2_cfg() {")]
+    setup = ('set -eu\ndie() { echo "$1" >&2; exit 1; }\nensure_lab_key() { :; }\nKS="$1"; O="$2"; OUT=$O; LAB_KEYS=$O; EVID=$O/ev; mkdir -p "$EVID"; echo key >"$O/lab_ed25519.pub"\n'
+             'openssl() { echo hash; }\nINTERACTIVE_CFG=$O/interactive.toml; UNATTENDED_CFG=$O/unattended.toml\n')
+    r = subprocess.run(["bash", "-c", setup + part + f"\nmake_{kind}_cfg\n", "bash", str(KS), str(tmp)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return tomllib.loads((tmp / f"{kind}.toml").read_text(encoding="utf-8"))["customizations"]["installer"]["kickstart"]["contents"]
+
+
+def sections(text: str, head: str) -> list[tuple[str, str]]:
+    """(options, script) of every %pre, %post ... section, in order."""
+    return [(m[1].strip(), m[2]) for m in re.finditer(rf"(?ms)^%{head}\b(?!-)([^\n]*)\n(.*?)^%end$", text)]
+
+
+# --- the clock chip ---------------------------------------------------------------------------------------------------------------------------------------------------------
+
+# Programs that the installer's system has (install.img of the 0.1.7 medium, Fedora 45). Many of Fedora's everyday programs are missing there, `timeout` and `cmp` for example.
+REAL_PROGRAMS = ("cat", "cut", "grep", "readlink", "sed")
+UPTIME = 400                                                                                                             # the PC has been on for so many seconds
+STAND_INS = {
+    # The chip is two files, as the kernel shows it. hwclock without a time zone in its environment takes UTC for local time, like in the installer. And as long as the kernel is in its sync
+    # mode ("synced"), it writes UTC over whatever hwclock has written.
+    "hwclock": '''#!/usr/bin/bash
+echo "hwclock TZ=${TZ:-} $*" >>"$T/log"
+[[ ! -e "$T/broken-chip" ]] || { echo "hwclock: ioctl(RTC_SET_TIME) failed" >&2; exit 1; }
+[[ " $* " == *" --utc "* ]] && TZ=UTC0
+write() { date "$@" +%F >"$T/rtc0/date"; date "$@" +%T >"$T/rtc0/time"; }
+export TZ=${TZ:-UTC0}; write
+[[ ! -e "$T/synced" ]] || write -u
+''',
+    # The installer's clock is the test's own clock plus the seconds in "clock".
+    "date": '''#!/usr/bin/bash
+now=$(( $(/usr/bin/date +%s) + $(/usr/bin/cat "$T/clock") ))
+if [[ "$1" == -s ]]; then
+  echo "date $*" >>"$T/log"; /usr/bin/rm -f "$T/synced"; to=${2#@}; echo $(( ${to%.*} - now + $(/usr/bin/cat "$T/clock") )) >"$T/clock"
+elif [[ " $* " == *" -d "* || " $* " == *" -r "* ]]; then exec /usr/bin/date "$@"
+else exec /usr/bin/date -d "@$now" "$@"; fi
+''',
+    "chronyc": '''#!/usr/bin/bash
+[[ -e "$T/chronyd" ]] || { echo "506 Cannot talk to daemon"; exit 1; }
+printf 'Reference ID    : C0A80001 (192.168.0.1)\\nStratum         : 3\\nLeap status     : %s\\n' "$(/usr/bin/cat "$T/chronyd")"
+''',
+    "systemctl": '''#!/usr/bin/bash
+echo "systemctl $*" >>"$T/log"; [[ "$*" != "stop chronyd" ]] || /usr/bin/rm -f "$T/chronyd"
+'''}
+
+
+class Pc:
+    """The installer's world: the new system under sysroot, the chip, the kernel's and chronyd's state."""
+
+    def __init__(self, tmp: Path, text: str, windows: bool):
+        self.t, self.text = tmp, text
+        for d in ("bin", "rtc0", "sysroot/etc", "sysroot/root", "etc"):
+            (tmp / d).mkdir(parents=True)
+        for name, code in STAND_INS.items():
+            (tmp / "bin" / name).write_text(code)
+            (tmp / "bin" / name).chmod(0o755)
+        for name in REAL_PROGRAMS:
+            (tmp / "bin" / name).symlink_to(shutil.which(name))
+        (tmp / "sysroot/usr").symlink_to("/usr")
+        (tmp / "sysroot/etc/localtime").symlink_to("../usr/share/zoneinfo/America/Chicago")
+        (tmp / "sysroot/etc/adjtime").write_text("0.0 0 0.0\n0\n" + ("LOCAL\n" if windows else "UTC\n"))
+        (tmp / "clock").write_text("0\n")
+        (tmp / "uptime").write_text(f"{UPTIME}.25 1600.00\n")
+        (tmp / "buildstamp").write_text("[Main]\nproduct = TGOS\n")
+        os.utime(tmp / "buildstamp", (1, time.time() - 30 * 86400))                                                      # the medium is a month old
+        (tmp / "etc/chrony.conf").write_text("pool 2.fedora.pool.ntp.org iburst\ndriftfile /var/lib/chrony/drift\nmakestep 1.0 3\nrtcsync\nntsdumpdir /var/lib/chrony\n")
+
+    def set_clock(self, seconds: int):
+        """The installer's clock is this much ahead of the real time."""
+        (self.t / "clock").write_text(f"{seconds}\n")
+
+    def run(self, script: str) -> subprocess.CompletedProcess:
+        for old, new in (("/mnt/sysroot", "/sysroot"), ("/sys/class/rtc", ""), ("/run/tgos-clock-at-start", "/clock-at-start"), ("/etc/chrony.conf", "/etc/chrony.conf"),
+                         ("/.buildstamp", "/buildstamp"), ("/proc/uptime", "/uptime")):
+            script = script.replace(old, f"{self.t}{new}")
+        # "bash --posix": what /bin/sh is in the installer (Fedora), also if the tests run on a system with another sh.
+        r = subprocess.run([shutil.which("bash"), "--posix", "-c", script], capture_output=True, text=True, env={"PATH": f"{self.t}/bin", "T": str(self.t)})
+        assert "command not found" not in r.stderr, r.stderr
+        return r
+
+    def start(self):
+        for _, script in sections(self.text, "pre"):
+            assert self.run(script).returncode == 0
+
+    def finish(self) -> str:
+        """Anaconda's own last step for the clock (hwclock --systohc --local or --utc, without a time zone), then the sections that run outside of the new system."""
+        local = (self.t / "sysroot/etc/adjtime").read_text().endswith("LOCAL\n")
+        assert self.run("hwclock --systohc " + ("--local" if local else "--utc")).returncode in (0, 1)
+        out = ""
+        for options, script in sections(self.text, "post"):
+            if "--nochroot" in options:
+                r = self.run(script)
+                assert r.returncode == 0 and "--erroronfail" not in options, (options, r.stderr)                          # a wrong clock never stops an installation
+                out += r.stdout + r.stderr
+        return out
+
+    def chip(self) -> int:
+        """What the chip says, as seconds since 1970 if it were UTC, minus the real time: 0 = the chip is in UTC, -21600 or -18000 = it is in Chicago's time."""
+        said = " ".join((self.t / "rtc0" / f).read_text().strip() for f in ("date", "time"))
+        return round((int(subprocess.run(["date", "-u", "-d", said, "+%s"], capture_output=True, text=True, check=True).stdout) - time.time()) / 60) * 60
+
+    def log(self) -> str:
+        return (self.t / "log").read_text()
+
+
+def chicago() -> int:
+    r = subprocess.run(["date", "+%::z"], capture_output=True, text=True, check=True, env={"TZ": f":{CHICAGO}", "PATH": "/usr/bin:/bin"}).stdout.strip()
+    h, m, _ = map(int, r[1:].split(":"))
+    return (-1 if r[0] == "-" else 1) * (h * 3600 + m * 60)
+
+
+needs_zones = pytest.mark.skipif(not CHICAGO.exists(), reason="needs the time zones of the system (tzdata)")
+
+
+@needs_zones
+@pytest.mark.parametrize("kind", ["interactive", "unattended"])
+def test_windows_finds_its_local_time_in_the_chip_after_an_installation_with_network(tmp_path, kind):
+    """E-064: the chip was in UTC, while /etc/adjtime said LOCAL. The kernel's sync mode is on here, and it writes UTC over everything until the clock has been set once."""
+    pc = Pc(tmp_path, kickstart(tmp_path, kind), windows=True)
+    pc.start()
+    (tmp_path / "chronyd").write_text("Normal")
+    (tmp_path / "synced").touch()
+    said = pc.finish()
+    assert pc.chip() == chicago() != 0, said
+    assert "it comes from the network" in said and "as the new system expects it" in said and "America/Chicago" in said
+    assert not (tmp_path / "chronyd").exists() and not (tmp_path / "synced").exists()                                    # nobody writes the chip afterwards
+    logs = [re.search(r"--log=\S*/([\w-]+)\.log", options)[1] for options, _ in sections(pc.text, "post")]
+    assert logs.index("tgos-ks-clock") < logs.index("tgos-ks-protected-kargs")                                           # a section that stops the installation finds the chip right already
+    assert re.search(r"(?s)stop chronyd.*date -s.*hwclock TZ=:\S+/etc/localtime ", pc.log())                             # in this order
+
+
+@needs_zones
+def test_without_windows_the_chip_is_in_utc(tmp_path):
+    pc = Pc(tmp_path, kickstart(tmp_path, "interactive"), windows=False)
+    pc.start()
+    (tmp_path / "chronyd").write_text("Normal")
+    (tmp_path / "synced").touch()
+    said = pc.finish()
+    assert pc.chip() == 0 and "for UTC" in said and "as the new system expects it" in said
+
+
+@needs_zones
+@pytest.mark.parametrize("new_medium", [False, True])
+def test_with_windows_and_without_network_the_chip_goes_on_as_windows_left_it(tmp_path, new_medium):
+    """Nobody knows the right time then: the installer's clock is the chip's local time, taken for UTC. Written "as local time" it would be wrong twice. And with a medium that is only some
+    hours old, Anaconda thinks that the clock is too old and puts it forward to the time when the medium was made."""
+    pc = Pc(tmp_path, kickstart(tmp_path, "interactive"), windows=True)
+    pc.set_clock(chicago())                                                                                              # the kernel has read the chip
+    pc.start()
+    (tmp_path / "chronyd").write_text("Not synchronised")
+    if new_medium:
+        made = time.time() - 7200
+        os.utime(tmp_path / "buildstamp", (1, made))
+        pc.set_clock(-7200 + UPTIME - 90)                                                                                # Anaconda did it when the PC had been on for 90 seconds
+    said = pc.finish()
+    assert pc.chip() == chicago() and "nobody knows" in said and "as the new system expects it" in said, said
+
+
+@needs_zones
+def test_a_clock_that_was_set_by_hand_counts_as_right(tmp_path):
+    pc = Pc(tmp_path, kickstart(tmp_path, "interactive"), windows=True)
+    pc.set_clock(chicago())
+    pc.start()
+    pc.set_clock(0)
+    said = pc.finish()
+    assert pc.chip() == chicago() and "somebody has set it" in said
+
+
+@needs_zones
+def test_a_chip_that_cannot_be_set_does_not_stop_the_installation(tmp_path):
+    pc = Pc(tmp_path, kickstart(tmp_path, "interactive"), windows=True)
+    pc.start()
+    (tmp_path / "chronyd").write_text("Normal")
+    pc.run("hwclock --systohc --utc")
+    (tmp_path / "broken-chip").touch()
+    said = pc.finish()
+    assert "WARNING: the clock chip could not be set" in said and "ioctl(RTC_SET_TIME) failed" in said
+
+
+@pytest.mark.parametrize("kind", ["interactive", "unattended"])
+def test_the_kernel_stays_out_of_the_chip_from_the_start_on(tmp_path, kind):
+    """Starting the installer and quitting it changed Windows' clock: the kernel wrote UTC as soon as chronyd had an answer. chronyd must not switch that on."""
+    pc = Pc(tmp_path, kickstart(tmp_path, kind), windows=True)
+    before = (tmp_path / "etc/chrony.conf").read_text()
+    pc.start()
+    after = (tmp_path / "etc/chrony.conf").read_text()
+    assert not re.search(r"(?m)^\s*rtcsync", after) and "\nmakestep 1.0 -1\n" in after
+    assert after.replace("#rtcsync", "rtcsync").replace("makestep 1.0 -1", "makestep 1.0 3") == before                   # and nothing else changes
+    (tmp_path / "etc/chrony.conf").unlink()
+    pc.start()                                                                                                           # no such file: the installer starts all the same
+
+
+# --- the key as a file on the EFI partition ---------------------------------------------------------------------------------------------------------------------------------
+
+def key_file(tmp: Path, mounted=True) -> tuple[subprocess.CompletedProcess, Path]:
+    """Runs the sections of the interactive installer that have to do with the file."""
+    efi = tmp / "boot/efi"
+    efi.mkdir(parents=True, exist_ok=True)
+    (tmp / "bin").mkdir(exist_ok=True)
+    (tmp / "bin/mountpoint").write_text(f"#!/bin/sh\n[ \"$*\" = '-q {efi}' ] && exit {0 if mounted else 32}\necho unexpected; exit 99\n")
+    (tmp / "bin/mountpoint").chmod(0o755)
+    found = [(o, s) for o, s in sections(kickstart(tmp, "interactive"), "post") if "TGOS-KERNEL-KEY.cer" in s]
+    assert len(found) == 1 and "--erroronfail" not in found[0][0] and "--nochroot" not in found[0][0]
+    script = found[0][1].replace("/etc/pki/akmods/certs", str(tmp)).replace("/boot/efi", str(efi))
+    return subprocess.run(["sh", "-c", script], capture_output=True, text=True, env={"PATH": f"{tmp}/bin:/usr/bin:/bin"}), efi / "TGOS-KERNEL-KEY.cer"
+
+
+def test_the_kernel_key_lies_on_the_efi_partition(tmp_path):
+    (tmp_path / "akmods-ublue.der").write_bytes(b"\x30\x82certificate")
+    for before in (None, b"an older key", b"\x30\x82certificate"):
+        f = tmp_path / "boot/efi/TGOS-KERNEL-KEY.cer"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.unlink(missing_ok=True)
+        if before is not None:
+            f.write_bytes(before)
+            os.utime(f, (1, 1))
+        r, _ = key_file(tmp_path)
+        assert r.returncode == 0 and f.read_bytes() == b"\x30\x82certificate" and "is on the EFI partition as TGOS-KERNEL-KEY.cer" in r.stdout, r.stderr
+        assert [p.name for p in f.parent.iterdir()] == [f.name]                                                          # no temporary file is left
+        assert (f.stat().st_mtime == 1) is (before == b"\x30\x82certificate")                                            # the right file is not written again
+
+
+def test_a_missing_key_or_efi_partition_only_gives_a_message(tmp_path):
+    r, f = key_file(tmp_path)
+    assert r.returncode == 0 and "WARNING" in r.stdout and not f.exists()
+    (tmp_path / "akmods-ublue.der").write_bytes(b"key")
+    r, f = key_file(tmp_path, mounted=False)
+    assert r.returncode == 0 and "no EFI partition" in r.stdout and not f.exists()                                       # not into the folder below the mount point
+
+
+# --- the desktop ------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("kind", ["interactive", "unattended"])
+def test_the_new_system_starts_its_desktop_also_after_an_installation_in_text_mode(tmp_path, kind):
+    """Anaconda gives a system that was installed in text mode or over RDP a text login, unless the kickstart asks for the desktop."""
+    commands = [c for c in re.sub(r"(?ms)^%(pre|pre-install|post)\b.*?^%end$", "", kickstart(tmp_path, kind)).splitlines() if c and not c.startswith("#")]
+    assert commands.count("xconfig --startxonboot") == 1 and "skipx" not in commands
+    assert kind == "unattended" or len(commands) == 1                                                                    # the interactive installer gets no other answer from us
+
+
+# --- a user needs a password ------------------------------------------------------------------------------------------------------------------------------------------------
+
+def test_no_user_without_a_password():
+    """With "empty" in the rule for users, Anaconda's page has a switch for an administrator without a password, and the first person on a real PC could have used it."""
+    c = configparser.ConfigParser()
+    files = sorted((PRODUCT / "etc/anaconda/conf.d").iterdir())
+    assert [f.suffix for f in files] == [".conf"] and c.read(files)                                                      # Anaconda reads only *.conf
+    rules = dict(re.fullmatch(r"(\w+) \((.*)\)", line).groups() for line in c["User Interface"]["password_policies"].strip().splitlines())
+    assert set(rules) == {"root", "user", "luks"}                                                                        # the line replaces Anaconda's as a whole: a missing name would have no rule
+    for words in rules.values():
+        assert re.fullmatch(r"quality \d+, length (\d+)", words) and int(words.rsplit(" ", 1)[1]) >= 6, words
+
+
+# --- the pages that tell what the blue screen will ask ----------------------------------------------------------------------------------------------------------------------
+
+def load(path: Path, name: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    with mock.patch.object(sys, "dont_write_bytecode", True):
+        spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def facts():
+    return load(ADDON / "kernel_key.py", "facts")
+
+
+def test_the_page_names_the_password_that_the_installer_gives(facts):
+    given = re.findall(r"printf '(\w+)\\n(\w+)\\n' \| mokutil --import", (KS / "interactive.ks").read_text(encoding="utf-8"))
+    assert given == [(facts.PASSWORD, facts.PASSWORD)] and ("Password:", facts.PASSWORD) in facts.STEPS
+    guide = [line for line in (REPO / "docs/install-and-recovery.md").read_text(encoding="utf-8").splitlines() if line.lstrip().startswith("| ")]
+    for says, answer in facts.STEPS:                                                                                     # the guide has the same table
+        assert any(f"| {says} |" in line and f"**{answer}**" in line.replace("`", "") for line in guide), (says, answer)
+
+
+def test_the_page_comes_only_if_our_key_waits_for_an_answer(facts, tmp_path):
+    root, efi = tmp_path / "sysroot", tmp_path / "efivars"
+    (root / facts.KEY).parent.mkdir(parents=True)
+    efi.mkdir()
+    queued = lambda: facts.key_is_queued(str(root), str(efi))                                                            # noqa: E731
+    assert not queued()                                                                                                  # no request, no key
+    (efi / facts.MOK_NEW).write_bytes(b"\x07\0\0\0" + b"\xa1Y\xc0\xa5" + b"somebody else's certificate")
+    assert not queued()                                                                                                  # a request, but the key cannot be read
+    (root / facts.KEY).write_bytes(b"\x30\x82 the kernel key")
+    assert not queued()                                                                                                  # another key waits, with a password that we do not know
+    (efi / facts.MOK_NEW).write_bytes(b"\x07\0\0\0" + b"\xa1Y\xc0\xa5" + b"\x30\x82 the kernel key")
+    assert queued()
+    assert not facts.secure_boot(str(efi))
+    for value, on in ((b"\x06\0\0\0\x01", True), (b"\x06\0\0\0\x00", False), (b"", False)):
+        (efi / facts.SECURE_BOOT).write_bytes(value)
+        assert facts.secure_boot(str(efi)) is on
+
+
+class Anaconda:
+    """Stand-ins for what the pages import. Anaconda's own way through its pages is in ui/gui/__init__.py: it takes "continue-clicked" only from the page that it shows."""
+
+    def __init__(self, facts, automatic=False):
+        self.timers, self.idle = {}, []
+        self.window, self.builder = mock.Mock(), mock.Mock()
+        self.flags = types.SimpleNamespace(automatedInstall=automatic, ksprompt=True)
+        self.gtk = mock.MagicMock()
+        glib = types.SimpleNamespace(SOURCE_REMOVE=False, idle_add=self.idle.append, timeout_add_seconds=self.timers.__setitem__)
+        outer = self
+
+        class StandaloneSpoke:
+            window, builder, main_window = outer.window, outer.builder, mock.Mock(get_size=lambda: (1920, 1080))
+
+            def __init__(self, *args):
+                self.closed, self.drawn = False, 0
+
+            def initialize(self):
+                pass
+
+            def refresh(self, args=None):
+                pass
+
+            def close(self):
+                self.closed = True
+
+            def show_all(self):
+                self.drawn += 1
+        self.modules = modules = {"gi": types.SimpleNamespace(require_version=lambda *a: None), "gi.repository": types.SimpleNamespace(GLib=glib, Gtk=self.gtk, Gdk=mock.MagicMock()),
+                   "org_tgos_kernel_key": types.SimpleNamespace(kernel_key=facts), "pyanaconda.anaconda_loggers": types.SimpleNamespace(get_module_logger=mock.Mock()),
+                   "pyanaconda.flags": types.SimpleNamespace(flags=self.flags), "pyanaconda.ui.gui.utils": types.SimpleNamespace(really_hide=mock.Mock())}
+        for ui in ("gui", "tui"):
+            modules |= {f"pyanaconda.ui.{ui}.hubs.summary": types.SimpleNamespace(SummaryHub="hub"),
+                        f"pyanaconda.ui.{ui}.spokes": types.SimpleNamespace(StandaloneSpoke=StandaloneSpoke, StandaloneTUISpoke=StandaloneSpoke)}
+        self.users, self.saved, self.typed = [], [], []
+        dialog = lambda title, policy: mock.Mock(run=lambda: self.typed.pop(0))                                          # noqa: E731
+        states = {name: name for name in ("PROCESSED", "PROCESSED_AND_CLOSE", "PROCESSED_AND_REDRAW", "DISCARDED")}
+        modules |= {"simpleline.render.prompt": types.SimpleNamespace(Prompt=mock.Mock(ENTER="ENTER", QUIT="q", side_effect=lambda text: text)),
+                    "simpleline.render.screen": types.SimpleNamespace(InputState=types.SimpleNamespace(**states)),
+                    "simpleline.render.widgets": types.SimpleNamespace(TextWidget=lambda text: text),
+                    "pyanaconda.core.constants": types.SimpleNamespace(PASSWORD_POLICY_USER="user"),
+                    "pyanaconda.modules.common.constants.services": types.SimpleNamespace(USERS=mock.Mock()),
+                    "pyanaconda.ui.lib.users": types.SimpleNamespace(get_user_list=lambda proxy: self.users, set_user_list=lambda proxy, users: self.saved.append(users)),
+                    "pyanaconda.ui.tui.tuiobject": types.SimpleNamespace(PasswordDialog=dialog)}
+
+    def page(self, ui: str, file: Path | None = None):
+        with mock.patch.dict(sys.modules, self.modules):
+            return load(file or ADDON / ui / "spokes/kernel_key.py", f"{ui}_page")
+
+
+@pytest.mark.parametrize("queued, fault, shown", [(True, False, True), (False, False, False), (True, True, False)])
+def test_the_page_never_holds_up_a_finished_installation(facts, monkeypatch, queued, fault, shown):
+    """Shown: it goes on by itself after a while. Not shown (no request, or a fault in the page): it goes on at once, but not before Anaconda has made it the current page."""
+    monkeypatch.setattr(facts, "key_is_queued", lambda: queued)
+    a = Anaconda(facts)
+    module = a.page("gui")
+    page = module.KernelKeySpoke(None, None, None)
+    if fault:
+        monkeypatch.setattr(a.gtk, "Grid", mock.Mock(side_effect=RuntimeError("no such widget")))
+    page.initialize()
+    page.refresh()
+    assert a.window.emit.mock_calls == []
+    if shown:
+        assert a.window.set_may_continue.mock_calls == [mock.call(False)]                                                # a double click on "Reboot System" does not jump over the page
+        assert a.idle == [] and sorted(a.timers) == [module.SECONDS, module.MINUTES * 60] and 2 <= module.SECONDS <= 10 and 10 <= module.MINUTES <= 60
+        assert a.timers[module.SECONDS]() is False and a.window.set_may_continue.call_args == mock.call(True)
+        words = " ".join(c.kwargs["label"] for c in a.gtk.Label.call_args_list)
+        assert all(says in words and answer in words for says, answer in facts.STEPS) and facts.HOW in words
+        leave = a.timers[module.MINUTES * 60]
+    else:
+        assert a.timers == {} and len(a.idle) == 1
+        leave = a.idle[0]
+    a.window.reset_mock()
+    assert leave() is False                                                                                              # once, not again and again
+    assert a.window.mock_calls == [mock.call.set_may_continue(True), mock.call.emit("continue-clicked")]
+
+
+def test_the_page_comes_after_the_installation_and_its_layout_has_what_the_code_uses(facts):
+    page = Anaconda(facts).page("gui").KernelKeySpoke
+    assert page.postForHub == "hub" and page.priority > 0                                                                # Anaconda's page with "Reboot System" has 0
+    assert not Anaconda(facts, automatic=True).page("gui").KernelKeySpoke.postForHub                                     # a kickstart file answers everything: nobody is there
+    tree = ET.parse(ADDON / "gui/spokes" / page.uiFile)
+    ids = {o.get("id"): o.get("class") for o in tree.iter("object")}
+    assert ids[page.mainWidgetName] == "AnacondaStandaloneWindow" and page.builderObjects == [page.mainWidgetName]
+    used = re.findall(r'get_object\("([^"]+)"\)', (ADDON / "gui/spokes/kernel_key.py").read_text(encoding="utf-8"))
+    assert used and all(i in ids for i in used)
+    name = next(o for o in tree.iter("object") if o.get("id") == used[0]).findtext("property[@name='name']")
+    assert name and f"#{name} label" in (ADDON / "gui/spokes/kernel_key.py").read_text(encoding="utf-8")                 # the style sheet finds its box
+
+
+@pytest.mark.parametrize("secure_boot, automatic, ksprompt, skipped", [(True, False, True, False), (False, False, True, True), (True, True, True, True), (True, False, False, True)])
+def test_text_mode_says_it_before_the_installation_and_never_waits_without_a_person(facts, monkeypatch, secure_boot, automatic, ksprompt, skipped):
+    monkeypatch.setattr(facts, "secure_boot", lambda: secure_boot)
+    a = Anaconda(facts, automatic=automatic)
+    a.flags.ksprompt = ksprompt
+    page = a.page("tui").KernelKeySpoke(None, None, None)
+    assert page.priority < 0 and page.postForHub == "hub"                                                                # Anaconda's page that installs has 0, and nothing follows it
+    assert page.completed is skipped
+    page.refresh()
+    words = a.window.add.call_args.args[0]
+    assert all(says in words and answer in words for says, answer in facts.STEPS) and facts.HOW in words
+    assert page.input(None, "") == "PROCESSED_AND_CLOSE" and page.input(None, "q") == "q"                                # "q" leaves the installer, as on Anaconda's pages
+    assert page.input(None, "x") == "DISCARDED"                                                                          # no other word starts the installation
+
+
+def test_text_mode_asks_for_a_missing_password_before_the_installation(facts):
+    """Anaconda's text page for the user does not look at our rule: "Use password" can be switched off there, and nobody would ask again."""
+    a = Anaconda(facts)
+    module = a.page("tui", PASSWORD_PAGE)
+    page = module.UserPasswordSpoke(None, None, None)
+    assert page.postForHub == "hub" and page.priority < a.page("tui").KernelKeySpoke.priority < 0 and not page.completed
+    user = types.SimpleNamespace(name="anna", password="", is_crypted=False)
+    a.users = [user]
+    page.refresh()
+    page.show_all()
+    assert page.input_required and not page.closed and page.drawn == 1 and "anna" in a.window.add.call_args.args[0]
+    assert page.input(None, "c") == "DISCARDED" and page.input(None, "q") == "q" and user.password == ""                 # no way around the question, only out of the installer
+    for typed in (None, ""):                                                                                             # two different words; nothing
+        a.typed = [typed]
+        assert page.input(None, "") == "PROCESSED_AND_REDRAW" and user.password == "" and not user.is_crypted
+        page.refresh()
+        assert page.input_required and not page.closed
+    a.typed = ["$y$hash"]
+    assert page.input(None, "") == "PROCESSED_AND_REDRAW" and a.saved[-1] == [user] and (user.password, user.is_crypted) == ("$y$hash", True)
+    page.refresh()
+    page.show_all()
+    assert page.closed and not page.input_required and page.drawn == 1                                                   # nothing to ask: the page leaves by itself, unseen
+    for automatic, ksprompt in ((True, True), (False, False)):                                                           # nobody is there to answer
+        a.flags.automatedInstall, a.flags.ksprompt = automatic, ksprompt
+        assert page.completed

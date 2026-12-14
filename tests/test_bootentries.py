@@ -1,7 +1,12 @@
 """tgos.bootentries: General (developer) mode GRUB entries derived from ostree BLS entries (D-003)."""
 from __future__ import annotations
 
+import errno
+import json
 import os
+import re
+import shlex
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -22,6 +27,7 @@ CSUM0 = "a1" * 32
 CSUM1 = "b2" * 32
 COMMIT0 = "c3" * 32
 COMMIT1 = "d4" * 32
+KEY_ID = "tgos-enroll-key"                        # the block's last entry: the way back to shim's key screen (0.1.8)
 KVER0 = "7.3.5-ogc3.1.fc45.x86_64"
 KVER1 = "7.3.2-ogc1.1.fc45.x86_64"
 
@@ -107,7 +113,7 @@ def test_regenerate_creates_block_with_general_entries(system):
     cfg = (boot / "grub2" / "custom.cfg").read_text()
     assert cfg.startswith(be.BEGIN_MARK) and cfg.rstrip().endswith(be.END_MARK)
     ids = be.block_entry_ids(cfg)
-    assert [i for i, _ in ids] == ["tgos-general-0", "tgos-general-1"]          # default first, rollback second
+    assert [i for i, _ in ids] == ["tgos-general-0", "tgos-general-1", KEY_ID]  # default first, rollback second
     assert ids[0][1] == "TGOS 45.20261125-tgos.0.1.0 (ostree:0) - General (developer) mode"
     g0, g1 = res.general
     assert g0["source"] == "ostree-2.conf" and g1["source"] == "ostree-1.conf"
@@ -124,7 +130,7 @@ def test_regenerate_creates_block_with_general_entries(system):
     assert f"\tinitrd ($root)/ostree/default-{CSUM0}/initramfs-{KVER0}.img" in cfg
     assert 'set default="${next_entry}"' in cfg and "save_env next_entry" in cfg
     assert cfg.count("{") == cfg.count("}")                    # menuentry blocks and ${var} references balanced
-    assert cfg.count("\nmenuentry ") == 2 and cfg.count("\n}\n") == 2
+    assert cfg.count("\nmenuentry ") == 3 and cfg.count("\n}\n") == 3
     assert [d["tgos_deployment"] for d in res.deployments] == [True, True]
 
 
@@ -168,7 +174,7 @@ def test_preserves_foreign_content_and_replaces_stale_block(system):
     res = regen(system)
     assert res.changed
     text = cfg.read_text()
-    assert [i for i, _ in be.block_entry_ids(text)] == ["tgos-general-0", "tgos-general-1", "tgos-general-2"]
+    assert [i for i, _ in be.block_entry_ids(text)] == ["tgos-general-0", "tgos-general-1", "tgos-general-2", KEY_ID]
     assert "TGOS 45.20261202-tgos.0.1.1 (ostree:0) - General" in text
     assert text.startswith(head) and text.endswith(tail)
 
@@ -240,7 +246,7 @@ def test_unresolvable_deployments_get_no_entry_and_none_resolvable_changes_nothi
     res = regen(system)
     assert [g["id"] for g in res.general] == ["tgos-general-0"]
     assert any(n.startswith("ostree-1.conf (") and "cannot tell" in n for n in res.notes)
-    assert [i for i, _ in be.block_entry_ids(cfg.read_text())] == ["tgos-general-0"]
+    assert [i for i, _ in be.block_entry_ids(cfg.read_text())] == ["tgos-general-0", KEY_ID]
     assert [d["tgos_deployment"] for d in res.deployments] == [True, None]
     # no deployment resolvable: error, file untouched
     cfg.write_bytes(before)
@@ -399,7 +405,7 @@ def test_custom_cfg_is_valid_grub_script(system):
     good = subprocess.run([check, str(cfg)], capture_output=True, text=True)
     assert good.returncode == 0, good.stdout + good.stderr
     broken = cfg.parent / "broken.cfg"
-    broken.write_text(cfg.read_text().rsplit("}", 1)[0])           # drop the last closing brace
+    broken.write_text("\n".join(cfg.read_text().rsplit("\n}\n", 1)))       # drop the last entry's closing brace
     bad = subprocess.run([check, str(broken)], capture_output=True, text=True)
     assert bad.returncode != 0
     unguarded = cfg.parent / "unguarded.cfg"
@@ -447,7 +453,7 @@ def test_leaving_tgos_removes_the_block_and_writes_no_entry_for_the_stock_deploy
     leave_tgos(system)                                     # the state its shutdown unit finds after finalization
     res = regen(system)
     assert res.changed and res.block_removed and res.general == [] and cfg.read_text() == "# mine\n"
-    assert [e["id"] for e in res.removed] == ["tgos-general-0", "tgos-general-1"]
+    assert [e["id"] for e in res.removed] == ["tgos-general-0", "tgos-general-1", KEY_ID]
     assert [(d["tgos_deployment"], d["general_id"]) for d in res.deployments] == [(False, None), (True, None)]
     assert any(n.startswith("ostree-2.conf (Bazzite (ostree:0))") and "not a TGOS deployment" in n for n in res.notes)
     assert any(n.startswith("ostree-1.conf (TGOS") and "the default deployment (Bazzite (ostree:0)) is not a TGOS "
@@ -495,7 +501,7 @@ def test_block_removed_when_no_deployment_is_tgos_rest_byte_for_byte(system):
     leave_tgos(system, rollback_is_tgos=False)
     res = regen(system)
     assert res.changed and res.block_removed and res.general == [] and res.block == ""
-    assert [e["id"] for e in res.removed] == ["tgos-general-0", "tgos-general-1"]
+    assert [e["id"] for e in res.removed] == ["tgos-general-0", "tgos-general-1", KEY_ID]
     assert cfg.read_bytes() == head + tail
     st = be.status(*system)
     assert st["tgos_deployments"] == 0 and not st["block_present"] and st["up_to_date"]
@@ -526,14 +532,14 @@ def test_each_menuentry_is_guarded_by_a_file_test_on_its_kernel(system):
     boot, _, _ = system
     res = regen(system)
     lines = (boot / "grub2" / "custom.cfg").read_text().splitlines()
-    starts = [n for n, line in enumerate(lines) if line.startswith("menuentry ")]
+    starts = [n for n, line in enumerate(lines) if line.startswith("menuentry ") and " --id tgos-general-" in line]
     assert len(starts) == 2
     for n, g in zip(starts, res.general):
         assert lines[n - 1] == f"if [ -f ($root){g['linux']} ]; then"
         close = lines.index("}", n)
         assert lines[close + 1] == "fi"
         assert lines[n + 4] == f"\tlinux ($root){g['linux']} {g['options']}"
-    assert lines.count("fi") == 4                              # the two guards, the next_entry block and the menu time
+    assert lines.count("fi") == 6                              # next_entry, menu time, two guards, key entry, fallback
 
 
 def test_guarded_menuentry_text_is_what_grub_measured_before(system):
@@ -619,15 +625,13 @@ def test_bootentries_remove_cli(system, monkeypatch, capsys):
 
 
 def test_bootentries_remove_json(system, monkeypatch, capsys):
-    import json
-
     boot, _, _ = system
     regen(system)
     monkeypatch.setattr(be.os, "geteuid", lambda: 0)
     monkeypatch.setattr(be, "is_readonly", lambda p: False)
     assert be.main(["remove", "--json", "--boot", str(boot)]) == 0
     doc = json.loads(capsys.readouterr().out)
-    assert doc["block_removed"] and [e["id"] for e in doc["removed"]] == ["tgos-general-0", "tgos-general-1"]
+    assert doc["block_removed"] and [e["id"] for e in doc["removed"]] == ["tgos-general-0", "tgos-general-1", KEY_ID]
     assert (boot / "grub2" / "custom.cfg").read_bytes() == b""
 
 
@@ -640,3 +644,357 @@ def test_regenerate_keeps_crlf_and_non_utf8_content_outside_the_block(system):
     cfg.write_bytes(own)
     regen(system)
     assert cfg.read_bytes().startswith(own + be.BEGIN_MARK.encode())
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# 0.1.8: the way back to the key screen (DEVELOPMENT.md E-063, evidence/fixes/real-pc/menu). A PC that does not trust the
+# TGOS kernel's key cannot start TGOS; the block's last entry leads to shim's MokManager and is GRUB's fallback.
+# --------------------------------------------------------------------------------------------------------------------
+KEY_FILE = "TGOS-KERNEL-KEY.cer"                  # the installer writes the same name (image/installer)
+
+
+def der(body: bytes) -> bytes:
+    """The outside of a DER certificate, which is all that is looked at: SEQUENCE, two-byte length, content."""
+    return b"\x30\x82" + len(body).to_bytes(2, "big") + body
+
+
+CERT, OTHER_CERT = der(b"ublue kernel " * 100), der(b"the key after the next " * 60)
+
+
+def put_cert(root: Path, data: bytes, rel: str = "usr/etc") -> Path:
+    f = root / rel / "pki/akmods/certs/akmods-ublue.der"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(data)
+    return f
+
+
+@pytest.fixture
+def esp(system, monkeypatch):
+    """The EFI partition of the fake system, shared with Windows, mounted at /boot/efi; the image's certificate."""
+    boot, sysroot, _ = system
+    d = boot / "efi"
+    for name in ("EFI/fedora/mmx64.efi", "EFI/fedora/grubx64.efi", "EFI/Microsoft/Boot/bootmgfw.efi"):
+        (d / name).parent.mkdir(parents=True, exist_ok=True)
+        (d / name).write_bytes(name.encode())
+    real = os.path.ismount
+    monkeypatch.setattr(os.path, "ismount", lambda p: str(p) == str(d) or real(p))
+    put_cert(sysroot / "ostree/deploy/default/deploy" / f"{COMMIT0}.0", CERT)
+    return d
+
+
+def tree(d: Path) -> dict[str, bytes]:
+    return {str(f.relative_to(d)): f.read_bytes() for f in sorted(d.rglob("*")) if f.is_file()}
+
+
+def key_part(system) -> list[str]:
+    """The lines of custom.cfg that belong to the key entry."""
+    lines = (system[0] / "grub2" / "custom.cfg").read_text().splitlines()
+    start = next((n for n, line in enumerate(lines) if line.startswith("if ") and "lockdown" in line), None)
+    assert start is not None, "the block has no key entry"
+    return lines[start:lines.index(be.END_MARK)]
+
+
+def in_bash(system, tail: str, **env) -> str:
+    """The key entry's part run by bash, in which its `if`, `[ ... ]`, `!` and `until` mean the same as in GRUB (tests/
+    test_hands_on.py does that too). Only a menuentry and `set name=value` are written differently there."""
+    part = "\n".join(key_part(system))
+    part, n = re.subn(r"^menuentry '[^']*' --id tgos-enroll-key \{$", "offered=yes\ntgos_enroll_key() {", part, flags=re.M)
+    assert n == 1
+    part = re.sub(r"^(\s*)set (\w+=)", r"\1\2", part, flags=re.M)
+    out = subprocess.run(["bash", "-c", f"offered=no\n{part}\n{tail}"], capture_output=True, text=True,
+                         env={"PATH": os.environ["PATH"], **env})
+    assert out.returncode == 0 and not out.stderr, out.stderr
+    return out.stdout
+
+
+def test_key_entry_comes_last_is_never_the_default_and_asks_for_a_grub_password(system):
+    regen(system)
+    cfg = (system[0] / "grub2" / "custom.cfg").read_text()
+    ids = be.block_entry_ids(cfg)
+    assert ids[-1][0] == KEY_ID and [i for i, _ in ids].count(KEY_ID) == 1
+    assert re.findall(r"set default=(.*)", cfg) == ['"${next_entry}"']           # only what somebody asked for once
+    heads = {line.split(" --id ")[1].split()[0]: line for line in cfg.splitlines() if line.startswith("menuentry ")}
+    # With superusers set GRUB lets anybody start an --unrestricted entry: that must not include trusting a new key.
+    assert "--unrestricted" not in heads[KEY_ID] and "--users" not in heads[KEY_ID]
+    assert "--unrestricted" in heads["tgos-general-0"]
+
+
+def test_key_entry_says_what_to_do_on_one_screen(system):
+    """What MokManager shows (shim 16.1; pictures in evidence/fixes/real-pc/menu) in the order in which it comes."""
+    regen(system)
+    cfg = (system[0] / "grub2" / "custom.cfg").read_text()
+    title = be.block_entry_ids(cfg)[-1][1]
+    assert "bad shim signature" in title and len(title) <= 74 and title.isascii()     # what an 80-column menu shows
+    said = [shlex.split(line)[1:] for line in key_part(system) if line.startswith("\techo")]
+    said = [words[0] if words else "" for words in said]
+    assert all(len(t) <= 79 and t.isascii() for t in said), said
+    assert len(said) <= 25 - 10 - 1, len(said)                 # GRUB's error messages stay visible above it, the cursor below
+    text = "\n".join(said)
+    steps = ['"bad shim signature"', "press any key within 10 seconds", "Enroll key from disk", f"The disk with {KEY_FILE}",
+             f"4. {KEY_FILE}", "Continue", "Yes", "Reboot", "Another error, or the same one again", "another entry", "Press Esc"]
+    assert [text.index(t) for t in steps] == sorted(text.index(t) for t in steps)
+
+
+@pytest.mark.parametrize("env, gone, offered, fallback", [
+    ({"lockdown": "y", "fw_path": "ESP/EFI/fedora"}, None, "yes", KEY_ID),
+    ({"lockdown": "y", "cmdpath": "ESP/EFI/fedora"}, None, "yes", KEY_ID),                  # upstream GRUB's name for it
+    ({"lockdown": "y", "fw_path": "ESP/EFI/fedora", "fallback": "1"}, None, "yes", "1"),    # somebody's own setting stays
+    ({"fw_path": "ESP/EFI/fedora"}, None, "no", ""),                                        # Secure Boot off
+    ({"lockdown": "y", "fw_path": "ESP/EFI/fedora"}, KEY_FILE, "no", ""),
+    ({"lockdown": "y", "fw_path": "ESP/EFI/fedora"}, "EFI/fedora/mmx64.efi", "no", ""),
+    ({"lockdown": "y"}, None, "no", ""),                                                    # GRUB's folder is not known
+])
+def test_key_entry_and_fallback_only_where_they_help(system, esp, env, gone, offered, fallback):
+    regen(system)
+    if gone:
+        (esp / gone).unlink()
+    env = {k: v.replace("ESP", str(esp)) for k, v in env.items()}
+    assert in_bash(system, 'echo "$offered,$fallback"', **env).strip() == f"{offered},{fallback}"
+
+
+@pytest.mark.parametrize("sleeps, fails, expected", [
+    ("0", "", ["sleep 3600"]),                                                              # nobody there: menu again
+    ("1 0", "", ["sleep 3600", "sleep 1", "chainloader", "boot", "reboot"]),
+    ("1 1 1 0", "", ["sleep 3600", "sleep 1", "sleep 1", "sleep 1", "chainloader", "boot", "reboot"]),   # impatient fingers
+    ("1 0", "chainloader", ["sleep 3600", "sleep 1", "chainloader"]),                       # the error stays readable
+    ("1 0", "boot", ["sleep 3600", "sleep 1", "chainloader", "boot"]),
+])
+def test_key_entry_waits_for_esc_and_ends_in_a_restart(system, esp, sleeps, fails, expected):
+    """GRUB's `sleep --interruptible` returns 1 when Esc was pressed. MokManager comes back when nothing was changed in it:
+    such a start has measured another program after GRUB and must not go on to TGOS."""
+    regen(system)
+    tail = f"""
+        results=({sleeps}); fails="{fails}"; log() {{ echo "@$*"; [ "${{1}}" != "$fails" ]; }}
+        sleep() {{ [ "$1" = --interruptible ] || exit 3; echo "@sleep $2"; local r=${{results[0]}}; results=("${{results[@]:1}}"); return $r; }}
+        chainloader() {{ [ "$1" = "{esp}/EFI/fedora/mmx64.efi" ] || exit 4; log chainloader; }}; boot() {{ log boot; }}; reboot() {{ log reboot; }}
+        tgos_enroll_key"""
+    out = in_bash(system, tail, lockdown="y", fw_path=f"{esp}/EFI/fedora")
+    assert re.findall(r"@(.*)", out) == expected
+
+
+# --- the key file on the EFI partition -----------------------------------------------------------------------------------
+def test_key_file_is_written_once_kept_equal_and_nothing_else_is_touched(system, esp):
+    boot, sysroot, root = system
+    before = tree(esp)
+    res = regen(system)
+    f = esp / KEY_FILE
+    assert f.is_file() and f.read_bytes() == CERT and res.key_file["state"] == "written"
+    assert tree(esp) == {**before, KEY_FILE: CERT}
+    st = f.stat()
+    assert regen(system).key_file["state"] == "current"
+    assert (f.stat().st_ino, f.stat().st_mtime_ns) == (st.st_ino, st.st_mtime_ns)          # equal: not written again
+    f.write_bytes(CERT[:-1])
+    assert regen(system).key_file["state"] == "written" and tree(esp) == {**before, KEY_FILE: CERT}
+    # an update whose kernel is signed with another key was finalized: the next start needs that one, not the running image's
+    put_cert(root, CERT, "etc")
+    add_deployment(sysroot, "e5" * 32, "f6" * 32, PROTECTED)
+    put_cert(sysroot / "ostree/deploy/default/deploy" / f"{'f6' * 32}.0", OTHER_CERT)
+    (boot / "loader.1" / "entries" / "ostree-3.conf").write_text(
+        bls("TGOS 45.20261210-tgos.0.1.8 (ostree:0)", "3", "e5" * 32, KVER0,
+            f"{BASE_OPTS} ostree=/ostree/boot.1/default/{'e5' * 32}/0 " + " ".join(PROTECTED)))
+    regen(system)
+    assert f.read_bytes() == OTHER_CERT
+
+
+def test_key_file_comes_from_the_image_before_etc_and_must_be_a_certificate(system, esp):
+    _, sysroot, root = system
+    dep = sysroot / "ostree/deploy/default/deploy" / f"{COMMIT0}.0"
+    put_cert(dep, OTHER_CERT, "etc")                           # changed on this PC: not the key of the image's kernel
+    regen(system)
+    assert (esp / KEY_FILE).read_bytes() == CERT
+    put_cert(dep, b"-----BEGIN CERTIFICATE-----\n")            # MokManager refuses it ("Not a DER encoding X509 certificate")
+    regen(system)
+    assert (esp / KEY_FILE).read_bytes() == OTHER_CERT          # then /etc, as before ostree moved it
+    put_cert(dep, b"", "etc")
+    put_cert(root, CERT, "etc")                                # then the running system
+    regen(system)
+    assert (esp / KEY_FILE).read_bytes() == CERT
+
+
+def _no_partition(system, esp, monkeypatch):
+    monkeypatch.setattr(os.path, "ismount", lambda p: False)
+
+
+def _read_only(system, esp, monkeypatch):
+    real = be.is_readonly
+    monkeypatch.setattr(be, "is_readonly", lambda p: Path(p) == esp or real(p))
+
+
+def _full(system, esp, monkeypatch):
+    real = os.fsync
+
+    def fsync(fd):
+        if KEY_FILE.split(".")[0] in os.readlink(f"/proc/self/fd/{fd}"):
+            raise OSError(errno.ENOSPC, "No space left on device")
+        real(fd)
+    monkeypatch.setattr(os, "fsync", fsync)
+
+
+def _damaged(system, esp, monkeypatch):
+    real = Path.read_bytes
+
+    def read_bytes(self):
+        if self.name == KEY_FILE:
+            raise OSError(errno.EIO, "Input/output error")
+        return real(self)
+    monkeypatch.setattr(Path, "read_bytes", read_bytes)
+
+
+def _no_certificate(system, esp, monkeypatch):
+    (system[1] / "ostree/deploy/default/deploy" / f"{COMMIT0}.0" / "usr/etc/pki/akmods/certs/akmods-ublue.der").unlink()
+    real = be._key_roots                                       # nor has the running system: "/" has one where the tests run on TGOS itself
+    monkeypatch.setattr(be, "_key_roots", lambda deps, running_root: real(deps, system[2]))
+
+
+@pytest.mark.parametrize("older", [False, True], ids=["no file yet", "an older file"])
+@pytest.mark.parametrize("trouble, says", [
+    (_no_partition, ""),                                       # a PC without one (BIOS): not worth a line at every start
+    (_read_only, "read-only"), (_full, "No space left"), (_damaged, "Input/output error"),
+    (_no_certificate, "no usable certificate")], ids=lambda v: getattr(v, "__name__", " ").strip("_"))
+def test_a_key_file_that_cannot_be_written_never_fails_the_service(system, esp, monkeypatch, capsys, trouble, says, older):
+    """The units run `tgos bootentries regenerate --quiet`: exit 0, General entries written, the journal says why, and the
+    EFI partition is exactly as it was (no half-written or temporary file next to Windows' own)."""
+    boot, sysroot, _ = system
+    if older:
+        (esp / KEY_FILE).write_bytes(OTHER_CERT)
+    before = tree(esp)
+    trouble(system, esp, monkeypatch)
+    monkeypatch.setattr(be.os, "geteuid", lambda: 0)
+    assert be.main(["regenerate", "--quiet", "--boot", str(boot), "--sysroot", str(sysroot)]) == 0
+    out = capsys.readouterr().out
+    assert "tgos-general-0 <-" in out and (f"{esp / KEY_FILE}: NOT WRITTEN" in out) == bool(says) and says in out, out
+    monkeypatch.undo()
+    assert tree(esp) == before
+    assert "--id tgos-general-0 " in (boot / "grub2" / "custom.cfg").read_text()
+
+
+def test_key_file_in_the_journal_status_and_dry_run(system, esp, monkeypatch, capsys):
+    boot, sysroot, root = system
+    where = ["--boot", str(boot), "--sysroot", str(sysroot)]
+    monkeypatch.setattr(be.os, "geteuid", lambda: 0)
+    assert be.main(["regenerate", "--dry-run", *where]) == 0 and not (esp / KEY_FILE).exists()
+    assert f"{esp / KEY_FILE}: MISSING" in capsys.readouterr().err
+    assert be.main(["regenerate", "--quiet", *where]) == 0
+    assert f"{esp / KEY_FILE}: written" in capsys.readouterr().out
+    assert be.main(["regenerate", "--quiet", *where]) == 0 and capsys.readouterr().out == ""    # nothing to say
+    assert be.main(["status", *where]) == 0
+    out = capsys.readouterr().out
+    assert f"  {KEY_ID}: " in out and f"{esp / KEY_FILE}: up to date" in out
+    # a missing or other file is reported, but it is not a stale block; the General entries stay the only General entries
+    (esp / KEY_FILE).write_bytes(OTHER_CERT)
+    assert be.main(["status", *where]) == 0 and "DIFFERENT" in capsys.readouterr().out
+    st = be.status(boot, sysroot, root)
+    assert [e["id"] for e in st["general_entries"]] == ["tgos-general-0", "tgos-general-1"]
+    assert st["key_entry"] and st["key_file"]["state"] == "different" and st["up_to_date"]
+    assert (esp / KEY_FILE).read_bytes() == OTHER_CERT
+    assert be.main(["regenerate", "--json", *where]) == 0
+    assert json.loads(capsys.readouterr().out)["key_file"]["state"] == "written"
+
+
+def test_key_file_stays_when_the_block_goes(system, esp, monkeypatch):
+    """After `bootc switch` to stock Bazzite or `tgos bootentries remove`: a public certificate, and Bazzite's kernel is
+    signed with the same key. Without a TGOS block nothing is written either."""
+    boot, sysroot, _ = system
+    regen(system)
+    (esp / KEY_FILE).write_bytes(OTHER_CERT)
+    leave_tgos(system)
+    res = regen(system)
+    assert res.block_removed and res.key_file is None and (esp / KEY_FILE).read_bytes() == OTHER_CERT
+    monkeypatch.setattr(be, "is_readonly", lambda p: False)
+    be.remove(boot)
+    assert (esp / KEY_FILE).read_bytes() == OTHER_CERT
+
+
+@pytest.mark.parametrize("unit", ["tgos-bootentries.service", "tgos-bootentries-finalize.service"])
+def test_units_wait_for_the_efi_partition_but_do_not_need_it(unit):
+    """At shutdown only this keeps /boot/efi mounted until the unit has run; Requires would stop the unit on a PC whose EFI
+    partition cannot be mounted, and the General entries with it."""
+    text = (Path(__file__).resolve().parents[1] / "image/files/usr/lib/systemd/system" / unit).read_text()
+    keys = dict(line.split("=", 1) for line in text.splitlines() if "MountsFor=" in line and not line.startswith("#"))
+    assert keys["WantsMountsFor"].split() == ["/boot/efi"] and sorted(keys["RequiresMountsFor"].split()) == ["/boot", "/sysroot"]
+
+
+# --- what GRUB measures --------------------------------------------------------------------------------------------------
+def grub_measures(part: list[str], **env) -> list[str]:
+    """What GRUB puts into PCR 8 when it reads these lines and every condition is true: each command as its words joined by
+    single spaces, without quotes and with variables replaced; a menuentry with its body as it stands."""
+    out, n = [], 0
+    while n < len(part):
+        line = part[n].strip()
+        if line.startswith("menuentry "):
+            end = part.index("}", n)
+            out.append(" ".join(shlex.split(line[:-1])) + " " + "\n".join(["{", *part[n + 1:end], "}"]))
+            n = end
+        elif line and line != "fi" and not line.startswith("#"):
+            words = shlex.split(line[3:].removesuffix("; then") if line.startswith("if ") else line)
+            out.append(" ".join(re.sub(r"\$\{(\w+)\}", lambda m: env.get(m.group(1), ""), w) for w in words))
+        n += 1
+    return out
+
+
+GRUB_ENV = {"lockdown": "y", "fw_path": "(hd0,gpt2)/EFI/fedora"}
+
+
+def test_what_the_key_entry_adds_to_pcr8(system):
+    """Four events on an ordinary boot, none of which opens a file."""
+    regen(system)
+    test, entry, empty, fallback = grub_measures(key_part(system), **GRUB_ENV)
+    assert test == ("[ y = y -a -f (hd0,gpt2)/EFI/fedora/mmx64.efi -a -f "
+                    f"(hd0,gpt2)/EFI/fedora/../../{KEY_FILE} ]")
+    assert entry.startswith("menuentry TGOS does not start: bad shim signature? ") and f" --id {KEY_ID} {{\n\techo '" in entry
+    assert entry.endswith("\n}") and (empty, fallback) == ("[ -z  ]", f"set fallback={KEY_ID}")
+
+
+@pytest.fixture(scope="module")
+def vfy(tmp_path_factory):
+    import test_ima_seal as S
+    from tgos.tpm import ekcert
+    from tgos.verifier.service import Verifier
+
+    work = tmp_path_factory.mktemp("bootentries")
+    tpm, trust = S.SimTPM(work), ekcert.TrustStore()
+    trust.add_file(tpm.ca_path, "virtual", label="tgos-test-anchor")
+    return tpm, Verifier(trust, S.WK, work / "state")
+
+
+def boot_log(vm: str, commands: list[str], pcr4: list[bytes] = ()) -> bytes:
+    """The genuine boot `vm` with more GRUB commands at the end of custom.cfg, where the key entry's part stands."""
+    import test_ima_seal as S
+    from tgos.eventlog import tcg
+
+    raw = S.raw_log(vm)
+    last = max(e.index for e in tcg.parse(raw).by_pcr(8) if e.text().startswith("grub_cmd: menuentry "))
+    new = b"".join(S.tcg_event(8, tcg.EV_IPL, b"grub_cmd: " + c.encode() + b"\x00", c.encode()) for c in commands)
+    return S.rewrite(raw, insert_before={last + 1: new + b"".join(pcr4)})
+
+
+@pytest.mark.parametrize("vm, state", [("tgos-dev-protected", "met_on_virtual_tpm"), ("tgos-dev-general", "not_met")])
+def test_the_new_lines_change_no_verdict(system, vfy, vm, state):
+    """The genuine TGOS boots with the new lines measured (Secure Boot on and off): the REAL Verifier gives every check the
+    result it gives the genuine log."""
+    import test_bootpath_r4 as B
+    import test_ima_seal as S
+
+    regen(system)
+    lines = grub_measures(key_part(system), **GRUB_ENV)
+    control = B.honest(vfy, vm, S.raw_log(vm))
+    assert B.verdict(control)["state"] == state
+    for new in (lines, lines[:1]):                               # offered; not offered: only the test itself is measured
+        log = boot_log(vm, new)
+        assert len(log) > len(S.raw_log(vm)) and not B.interp(log).anomalies
+        res = B.honest(vfy, vm, log)
+        assert B.same_verdict(res, control)
+        assert {c["id"]: c["status"] for c in res["checks"]} == {c["id"]: c["status"] for c in control["checks"]}
+
+
+def test_a_boot_that_ran_the_key_entry_is_still_refused(system, vfy):
+    """The policy stays as strict as it was: GRUB started another program (PCR 8: chainloader, PCR 4: MokManager after GRUB).
+    The entry ends in a restart, so no honest PC gets here."""
+    import test_bootpath_r4 as B
+
+    regen(system)
+    lines = grub_measures(key_part(system), **GRUB_ENV)
+    ran = lines + ["sleep --interruptible 3600", "sleep --interruptible 1", "chainloader (hd0,gpt2)/EFI/fedora/mmx64.efi"]
+    mokmanager = B.app(B.image_event("\\EFI\\fedora\\mmx64.efi"), B.MM)
+    for commands, pcr4 in ((ran, [mokmanager]), (ran, []), (lines, [mokmanager])):
+        assert B.verdict(B.honest(vfy, "tgos-dev-protected", boot_log("tgos-dev-protected", commands, pcr4)))["state"] == "not_met"

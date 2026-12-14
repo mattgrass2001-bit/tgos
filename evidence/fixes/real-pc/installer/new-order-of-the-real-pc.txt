@@ -1,0 +1,40 @@
+# VIRTUAL. On the real PC chronyd had set the clock BEFORE Anaconda set it from the chip. Played by hand in the running, changed installer: `hwclock --hctosys --localtime` two minutes after
+# chronyd's first correction. The clock falls back to the chip's local time, and chronyd corrects it again after three minutes, because clock.ks lets it (`makestep 1.0 -1`).
+before: 2026-12-11T09:06:04Z
+hwclock rc=0; clock now: 2026-12-11T03:06:04Z
+2026-12-11T03:06:09Z Leap status     : Not synchronised
+2026-12-11T03:06:14Z Leap status     : Not synchronised
+2026-12-11T03:06:19Z Leap status     : Not synchronised
+2026-12-11T03:06:24Z Leap status     : Not synchronised
+2026-12-11T03:06:29Z Leap status     : Not synchronised
+2026-12-11T03:06:34Z Leap status     : Not synchronised
+2026-12-11T03:06:39Z Leap status     : Not synchronised
+2026-12-11T03:06:44Z Leap status     : Not synchronised
+2026-12-11T03:06:49Z Leap status     : Not synchronised
+2026-12-11T03:06:54Z Leap status     : Not synchronised
+2026-12-11T03:06:59Z Leap status     : Not synchronised
+2026-12-11T03:07:04Z Leap status     : Not synchronised
+Dec 11 07:59:11.793913 fedora chronyd[2564]: Selected source (a server of 2.fedora.pool.ntp.org)
+Dec 11 07:59:11.793934 fedora chronyd[2564]: System clock wrong by 4002.050837 seconds
+Dec 11 09:05:53.844786 fedora chronyd[2564]: System clock was stepped by 4002.050837 seconds
+Dec 11 09:05:53.844847 fedora chronyd[2564]: System clock TAI offset set to 37 seconds
+Dec 11 03:06:06.840220 fedora chronyd[2564]: Backward time jump detected!
+Dec 11 03:06:06.840238 fedora chronyd[2564]: Can't synchronise: no selectable sources (0 unreachable sources)
+03:07:04
+2026-12-11T09:09:08Z
+System time     : 0.000000000 seconds slow of NTP time
+Last offset     : -21601.052734375 seconds
+Leap status     : Normal
+MS Name/IP address         Stratum Poll Reach LastRx Last sample               
+===============================================================================
+^* (a server)                    2   6   177     1   -530us[-21601s] +/-   30ms
+^? (a server)                   2   6    17    58  +2889us[-21601s] +/-   55ms
+^+ (a server)                   3   6   177     1   +796us[-21601s] +/-   39ms
+^? (a server)                     1   6    76   131   +965us[-21601s] +/-   27ms
+Dec 11 03:06:06.840220 fedora chronyd[2564]: Backward time jump detected!
+Dec 11 03:06:06.840238 fedora chronyd[2564]: Can't synchronise: no selectable sources (0 unreachable sources)
+Dec 11 03:09:06.519593 fedora chronyd[2564]: Selected source (a server of 2.fedora.pool.ntp.org)
+Dec 11 03:09:06.519611 fedora chronyd[2564]: System clock wrong by 21601.053492 seconds
+Dec 11 09:09:07.573122 fedora chronyd[2564]: System clock was stepped by 21601.053492 seconds
+03:09:07
+adjtimex state (5 = not synchronised): 5

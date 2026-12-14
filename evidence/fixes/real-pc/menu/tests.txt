@@ -1,0 +1,132 @@
+TGOS 0.1.8, section menu: tests of src/tgos/bootentries.py and its two units (2026-12-11, in the lab container). sha256 of the tested files:
+7c56838d39bbb8e6f7b0fa94f66c7dc83a4168a2c68c87a01bc355180ee203a2  src/tgos/bootentries.py
+2db7993b52b107ed44fc457269883866118a602ca856b69b54bdf76e41b16e54  tests/test_bootentries.py
+513a43eb1caf2a0174a6f9dd7adfbfcce9f6ad64f62152c62e48c91530c71365  image/files/usr/lib/systemd/system/tgos-bootentries.service
+1db901901e4585bfcd5f9dfa3380575951d5b24e6a288ad5ffff58b836191860  image/files/usr/lib/systemd/system/tgos-bootentries-finalize.service
+
+== 1. tests/test_bootentries.py with the new code
+71 passed in 0.55s
+
+== 2. the same test file with the code and the units of 0.1.7: 39 fail
+   (of the 32 that pass, 30 are older tests; the two cases without an EFI partition guard what has not changed, see 3.)
+FAILED tests/test_bootentries.py::test_regenerate_creates_block_with_general_entries
+FAILED tests/test_bootentries.py::test_preserves_foreign_content_and_replaces_stale_block
+FAILED tests/test_bootentries.py::test_unresolvable_deployments_get_no_entry_and_none_resolvable_changes_nothing
+FAILED tests/test_bootentries.py::test_leaving_tgos_removes_the_block_and_writes_no_entry_for_the_stock_deployment
+FAILED tests/test_bootentries.py::test_block_removed_when_no_deployment_is_tgos_rest_byte_for_byte
+FAILED tests/test_bootentries.py::test_each_menuentry_is_guarded_by_a_file_test_on_its_kernel
+FAILED tests/test_bootentries.py::test_bootentries_remove_json - AssertionErr...
+FAILED tests/test_bootentries.py::test_key_entry_comes_last_is_never_the_default_and_asks_for_a_grub_password
+FAILED tests/test_bootentries.py::test_key_entry_says_what_to_do_on_one_screen
+FAILED tests/test_bootentries.py::test_key_entry_and_fallback_only_where_they_help[env0-None-yes-tgos-enroll-key]
+FAILED tests/test_bootentries.py::test_key_entry_and_fallback_only_where_they_help[env1-None-yes-tgos-enroll-key]
+FAILED tests/test_bootentries.py::test_key_entry_and_fallback_only_where_they_help[env2-None-yes-1]
+FAILED tests/test_bootentries.py::test_key_entry_and_fallback_only_where_they_help[env3-None-no-]
+FAILED tests/test_bootentries.py::test_key_entry_and_fallback_only_where_they_help[env4-TGOS-KERNEL-KEY.cer-no-]
+FAILED tests/test_bootentries.py::test_key_entry_and_fallback_only_where_they_help[env5-EFI/fedora/mmx64.efi-no-]
+FAILED tests/test_bootentries.py::test_key_entry_and_fallback_only_where_they_help[env6-None-no-]
+FAILED tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[0--expected0]
+FAILED tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[1 0--expected1]
+FAILED tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[1 1 1 0--expected2]
+FAILED tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[1 0-chainloader-expected3]
+FAILED tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[1 0-boot-expected4]
+FAILED tests/test_bootentries.py::test_key_file_is_written_once_kept_equal_and_nothing_else_is_touched
+FAILED tests/test_bootentries.py::test_key_file_comes_from_the_image_before_etc_and_must_be_a_certificate
+FAILED tests/test_bootentries.py::test_a_key_file_that_cannot_be_written_never_fails_the_service[read_only- -no file yet]
+FAILED tests/test_bootentries.py::test_a_key_file_that_cannot_be_written_never_fails_the_service[read_only- -an older file]
+FAILED tests/test_bootentries.py::test_a_key_file_that_cannot_be_written_never_fails_the_service[full- -no file yet]
+FAILED tests/test_bootentries.py::test_a_key_file_that_cannot_be_written_never_fails_the_service[full- -an older file]
+FAILED tests/test_bootentries.py::test_a_key_file_that_cannot_be_written_never_fails_the_service[damaged- -no file yet]
+FAILED tests/test_bootentries.py::test_a_key_file_that_cannot_be_written_never_fails_the_service[damaged- -an older file]
+FAILED tests/test_bootentries.py::test_a_key_file_that_cannot_be_written_never_fails_the_service[no_certificate- -no file yet]
+FAILED tests/test_bootentries.py::test_a_key_file_that_cannot_be_written_never_fails_the_service[no_certificate- -an older file]
+FAILED tests/test_bootentries.py::test_key_file_in_the_journal_status_and_dry_run
+FAILED tests/test_bootentries.py::test_key_file_stays_when_the_block_goes - A...
+FAILED tests/test_bootentries.py::test_units_wait_for_the_efi_partition_but_do_not_need_it[tgos-bootentries.service]
+FAILED tests/test_bootentries.py::test_units_wait_for_the_efi_partition_but_do_not_need_it[tgos-bootentries-finalize.service]
+FAILED tests/test_bootentries.py::test_what_the_key_entry_adds_to_pcr8 - Asse...
+FAILED tests/test_bootentries.py::test_the_new_lines_change_no_verdict[tgos-dev-protected-met_on_virtual_tpm]
+FAILED tests/test_bootentries.py::test_the_new_lines_change_no_verdict[tgos-dev-general-not_met]
+FAILED tests/test_bootentries.py::test_a_boot_that_ran_the_key_entry_is_still_refused
+39 failed, 32 passed in 1.04s
+
+== 3. one fault at a time put into the new code (tools/mutations.py): every one is caught
+caught  the entry is --unrestricted (open in spite of a GRUB password): test_key_entry_and_fallback_only_where_they_help, test_key_entry_comes_last_is_never_the_default_and_asks_for_a_grub_password, test_key_entry_waits_for_esc_and_ends_in_a_restart, test_what_the_key_entry_adds_to_pcr8
+caught  offered without Secure Boot: test_a_boot_that_ran_the_key_entry_is_still_refused, test_key_entry_and_fallback_only_where_they_help, test_key_entry_says_what_to_do_on_one_screen, test_key_entry_waits_for_esc_and_ends_in_a_restart, test_the_new_lines_change_no_verdict, test_what_the_key_entry_adds_to_pcr8
+caught  offered without the key file: test_key_entry_and_fallback_only_where_they_help, test_what_the_key_entry_adds_to_pcr8
+caught  offered without MokManager: test_key_entry_and_fallback_only_where_they_help, test_what_the_key_entry_adds_to_pcr8
+caught  only upstream's variable (empty in Fedora's GRUB): test_key_entry_and_fallback_only_where_they_help, test_key_entry_waits_for_esc_and_ends_in_a_restart, test_what_the_key_entry_adds_to_pcr8
+caught  somebody's own fallback is overwritten: test_key_entry_and_fallback_only_where_they_help
+caught  no restart after MokManager: test_key_entry_waits_for_esc_and_ends_in_a_restart
+caught  restart although MokManager could not be started: test_key_entry_waits_for_esc_and_ends_in_a_restart
+caught  a second Esc is not waited for: test_key_entry_waits_for_esc_and_ends_in_a_restart
+caught  time over starts MokManager: test_custom_cfg_is_valid_grub_script, test_key_entry_waits_for_esc_and_ends_in_a_restart
+caught  a text line is too long: test_key_entry_says_what_to_do_on_one_screen
+caught  two more lines: GRUB's error scrolls off an 80x25 screen: test_key_entry_says_what_to_do_on_one_screen
+caught  the steps in another order: test_key_entry_says_what_to_do_on_one_screen
+caught  the file is written into /boot without an EFI partition: test_a_key_file_that_cannot_be_written_never_fails_the_service
+caught  a read-only partition is not respected: test_a_key_file_that_cannot_be_written_never_fails_the_service
+caught  the temporary file stays after an error: test_a_key_file_that_cannot_be_written_never_fails_the_service
+caught  written again although equal: test_key_file_in_the_journal_status_and_dry_run, test_key_file_is_written_once_kept_equal_and_nothing_else_is_touched
+caught  the old file is lost when the disk is full: test_a_key_file_that_cannot_be_written_never_fails_the_service, test_key_file_in_the_journal_status_and_dry_run, test_key_file_is_written_once_kept_equal_and_nothing_else_is_touched
+caught  an error fails the service: test_a_key_file_that_cannot_be_written_never_fails_the_service
+caught  /etc before the image's own copy: test_key_file_comes_from_the_image_before_etc_and_must_be_a_certificate
+caught  anything counts as a certificate: test_key_file_comes_from_the_image_before_etc_and_must_be_a_certificate
+caught  the running image's key instead of the next start's: test_a_key_file_that_cannot_be_written_never_fails_the_service, test_key_entry_and_fallback_only_where_they_help, test_key_entry_waits_for_esc_and_ends_in_a_restart, test_key_file_comes_from_the_image_before_etc_and_must_be_a_certificate, test_key_file_in_the_journal_status_and_dry_run, test_key_file_is_written_once_kept_equal_and_nothing_else_is_touched
+caught  the key file is written without a TGOS block: test_key_file_stays_when_the_block_goes
+caught  dry run writes: test_key_file_in_the_journal_status_and_dry_run
+caught  the key entry counts as a General entry: test_key_file_in_the_journal_status_and_dry_run, test_status_reports_staleness
+caught  nothing in the journal when it was not written: test_a_key_file_that_cannot_be_written_never_fails_the_service
+caught  unit: Requires instead of Wants: test_units_wait_for_the_efi_partition_but_do_not_need_it
+unchanged copy: 71 passed in 0.58s
+
+== 4. and 5. inside the images, with their own Python, GRUB parser and systemd (the work tree is mounted read-only)
+The block and three copies with a fault put in go through grub2-script-check; the control of systemd-analyze verify is a unit with an unknown key.
+The first time two cases failed in the images: "no usable certificate anywhere" expected that the PC that runs the tests has none, and an image has one at /. The test was wrong, not the
+program; it is corrected, and all results in this file are those of the corrected test.
+######## localhost/tgos:0.1.8-wip
+IMAGE_VERSION="45.20261207-tgos.0.1.8"
+systemd-262.2-1.fc45.x86_64 grub2-tools-minimal-2.12-83.fc45.x86_64 python3-3.15.2-1.fc45.x86_64 shim-x64-16.1-7.x86_64 
+== the program in the image is the one of the work tree
+same file
+same file: tgos-bootentries.service
+same file: tgos-bootentries-finalize.service
+== GRUB's parser
+block: rc=0 
+no-brace: rc=1 error: ../grub-core/script/lexer.c:grub_script_yyerror:352:syntax error.
+no-fi: rc=1 error: ../grub-core/script/lexer.c:grub_script_yyerror:352:syntax error.
+no-done: rc=1 error: ../grub-core/script/lexer.c:grub_script_yyerror:352:syntax error.
+== tests/test_bootentries.py
+.......................................................................  [100%]
+71 passed in 0.66s
+== systemd-analyze verify
+tgos-bootentries.service: rc=0 
+tgos-bootentries-finalize.service: rc=0 
+control, a wrong key: /run/t/tgos-bootentries.service:12: Unknown key 'WantsMountsForX' in section [Unit], ignoring.
+######## localhost/tgos:0.1.7
+IMAGE_VERSION="45.20261125-tgos.0.1.7"
+systemd-262.1-1.fc45.x86_64 grub2-tools-minimal-2.12-83.fc45.x86_64 python3-3.15.2-1.fc45.x86_64 shim-x64-16.1-7.x86_64 
+== the program in the image is the one of the work tree
+/usr/lib/tgos/src/tgos/bootentries.py /w/src/tgos/bootentries.py differ: char 5091, line 54
+/usr/lib/systemd/system/tgos-bootentries.service /w/image/files/usr/lib/systemd/system/tgos-bootentries.service differ: char 441, line 6
+/usr/lib/systemd/system/tgos-bootentries-finalize.service /w/image/files/usr/lib/systemd/system/tgos-bootentries-finalize.service differ: char 1262, line 15
+== GRUB's parser
+block: rc=0 
+no-brace: rc=1 error: ../grub-core/script/lexer.c:grub_script_yyerror:352:syntax error.
+no-fi: rc=1 error: ../grub-core/script/lexer.c:grub_script_yyerror:352:syntax error.
+no-done: rc=1 error: ../grub-core/script/lexer.c:grub_script_yyerror:352:syntax error.
+== tests/test_bootentries.py
+.......................................................................  [100%]
+71 passed in 1.38s
+== systemd-analyze verify
+tgos-bootentries.service: rc=0 
+tgos-bootentries-finalize.service: rc=0 
+control, a wrong key: /run/t/tgos-bootentries.service:12: Unknown key 'WantsMountsForX' in section [Unit], ignoring.
+
+== 6. all unit tests of the tree (with the other sections' work in progress, 10:40 UTC)
+1918 passed, 4 skipped in 58.47s
+
+== 7. a rollback: 0.1.7's program on a custom.cfg that the new one has written, and the other way round
+the new file has the key entry: True | 0.1.7's has not: True
+0.1.7 changes the file of 0.1.8: True | it is then exactly the file of 0.1.7: True
+0.1.8 changes it again: True | it is then exactly the file of 0.1.8: True | the owner's lines are there: True

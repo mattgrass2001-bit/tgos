@@ -448,7 +448,7 @@ NO_ISOLATION = [a for a in PROTECTED_ARGV if a != "amd_iommu=force_isolation"]
 
 @pytest.mark.parametrize("mode", ["local", "remote"])
 @pytest.mark.parametrize("release, exempt", [
-    ("7.3.5-ogc3.1.fc45.x86_64", False), ("6.17.9-300.fc43.x86_64", False), ("", False),
+    ("7.3.5-ogc3.1.fc45.x86_64", False), ("7.3.6-ogc4.1.fc45.x86_64", False), ("6.17.9-300.fc43.x86_64", False), ("", False),
     ("7.4.0-200.fc45.x86_64", True), ("7.10.1", True), ("8.0.0", True)])
 def test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel(mode, release, exempt):
     """Linux up to 7.3 gives PASID-capable devices an identity domain, and amd_iommu=force_isolation (TGOS's protected line)
@@ -462,7 +462,7 @@ def test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel(mode, rele
         assert c["IO-1"].evidence["amd_apu_igpu_exempt"] == []
 
 
-@pytest.mark.parametrize("release", ["7.3.5-ogc3.1.fc45.x86_64", "7.4.0-200.fc45.x86_64"])
+@pytest.mark.parametrize("release", ["7.3.5-ogc3.1.fc45.x86_64", "7.3.6-ogc4.1.fc45.x86_64", "7.4.0-200.fc45.x86_64"])
 def test_dv_r08_without_force_isolation_the_exemption_stays_and_names_the_real_mechanism(release):
     _, c, v = cs.appraise(NO_ISOLATION, "remote", **dict(cs.amd_runtime(cs._igpu()), kernel_release=release))
     assert c["IO-1"].status == PASS and v["state"] == "met"

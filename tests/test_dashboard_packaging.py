@@ -97,7 +97,8 @@ def unit_entries(path: Path) -> dict[str, dict[str, list[str]]]:
 def test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth(dest):
     """Review DV-R07: plymouthd starts in the initrd, before Protected Gaming Mode drops CAP_SYS_RAWIO, and holds it until
     the splash ends, so PM-2 rightly fails while it runs: the boot snapshot is ordered after the units that end the splash
-    (plymouth-quit.service) and that wait for plymouthd to be gone (plymouth-quit-wait.service). Ordering ONLY: a
+    (plymouth-quit.service) and that wait until plymouthd closes its connections (plymouth-quit-wait.service). The process
+    itself ends a little later, and the helper waits for that (test_dashboard_helper.py; E-064). Ordering ONLY: a
     requirement on a plymouth unit would fail or pull in plymouth where it is absent. And no Before=: a unit that the end
     of the splash waits for must never wait for the snapshot (only multi-user.target does, by default, and it waits for
     both plymouth units anyway). Unit ordering in the TGOS image, and live boots with, without and with a disabled
@@ -112,6 +113,13 @@ def test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth(de
     assert unit["Service"]["Type"] == ["oneshot"] and unit["Install"]["WantedBy"] == ["multi-user.target"]
     attest = unit_entries(dest / "usr/lib/systemd/system/tgos-attest.service")
     assert not any("plymouth" in v for vals in attest["Unit"].values() for v in vals)   # on demand, after login
+
+
+def test_the_helpers_own_wait_fits_into_the_time_limit_of_the_unit(dest):
+    """A unit that is stopped at its time limit leaves no snapshot at all. The measurement itself needs time too."""
+    from tgos.dashboard import helper
+    limit, = unit_entries(dest / "usr/lib/systemd/system/tgos-status.service")["Service"]["TimeoutStartSec"]
+    assert 0 < helper.WAIT_LIMIT <= int(limit) / 4
 
 
 def test_polkit_action_and_rule(dest):

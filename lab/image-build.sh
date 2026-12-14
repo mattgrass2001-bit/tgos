@@ -6,14 +6,16 @@
 #                      [--base REF@sha256:DIGEST --variant desktop|nvidia-open]   (the base must be pinned by digest)
 #
 # 1. syncs the build context (image/, src/tgos, data/, packaging/) from the repo to $LAB_ROOT/build/ctx
-#    (Linux filesystem: podman build contexts on /mnt/c are slow); refuses CRLF line endings in scripts/units
+#    (Linux filesystem: podman build contexts on /mnt/c are slow); refuses CRLF line endings in scripts/units;
+#    brings in the base (lab/bases.sh), which must have Universal Blue's signature: nothing is built without it
 # 2. podman build --network=none (the build must not need the network) with a fixed SOURCE_DATE_EPOCH (base image
 #    creation time) and --rewrite-timestamp, so equal inputs should give an equal image digest (--repro-check
 #    rebuilds with --no-cache under a second tag and compares the image ids)
 # 3. records digest, size, labels, `bootc container lint`, the generated kargs.d file, os-release, the TGOS
 #    payload and the file-level diff against the Bazzite base under evidence/M4/
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-need podman tar sha256sum
+source "$REPO/lab/bases.sh"
+need podman skopeo tar sha256sum
 
 TAG=localhost/tgos:dev
 BUILD_ID="dev-$(date -u +%Y%m%d)"
@@ -21,7 +23,7 @@ NO_CACHE=()
 EVIDENCE_ONLY=0
 REPRO=0
 EVID="$REPO/evidence/M4"
-BASE_IMAGE=ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+BASE_IMAGE="$DESKTOP_BASE"
 VARIANT=desktop
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -60,18 +62,17 @@ CTX_DIGEST=$(sha256sum "$BUILD/ctx.sha256" | cut -d' ' -f1)
 
 TGOS_VERSION=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$CTX/src/tgos/__init__.py")
 [[ -n "$TGOS_VERSION" ]] || die "cannot read tgos __version__"
-podman image exists "$BASE_IMAGE" || podman pull "$BASE_IMAGE"
+checked_base "$BASE_IMAGE" || die "the base did not pass the check of its signature (see above): nothing is built"
 # buildah writes the NAME under which it finds the base image into the result (history, annotation). If this machine also knows the base under a tag such as ":stable", the digest
 # of the result would differ from that of any other machine, and GitHub could not arrive at the tested one. So the base must have no name here except its digest.
 if [[ "$(podman image inspect "$BASE_IMAGE" --format '{{len .RepoTags}}')" != 0 ]]; then
   log "removing the tags of the base image in this storage: $(podman image inspect "$BASE_IMAGE" --format '{{.RepoTags}}')"
-  podman untag "$BASE_IMAGE"; podman pull --quiet "$BASE_IMAGE" >/dev/null
+  podman untag "$BASE_IMAGE"; checked_base "$BASE_IMAGE" || die "the base did not pass the check of its signature (see above): nothing is built"
 fi
 [[ "$(podman image inspect "$BASE_IMAGE" --format '{{len .RepoTags}}')" == 0 ]] || die "the base image still has a tag in this storage"
 BAZZITE_VERSION=$(podman image inspect "$BASE_IMAGE" --format '{{ index .Labels "org.opencontainers.image.version" }}')
 IMAGE_VERSION="${BAZZITE_VERSION}-tgos.${TGOS_VERSION}"
 CREATED=$(podman image inspect "$BASE_IMAGE" --format '{{ index .Labels "org.opencontainers.image.created" }}')
-[[ "$BASE_IMAGE" == *@sha256:* ]] || die "--base must be pinned by digest (REF@sha256:...)"
 BASE_NAME=${BASE_IMAGE%@*}; BASE_DIGEST=${BASE_IMAGE#*@}
 BASE_REVISION=$(podman image inspect "$BASE_IMAGE" --format '{{ index .Labels "org.opencontainers.image.revision" }}')
 SDE=$(date -u -d "$CREATED" +%s)
@@ -121,6 +122,7 @@ SIZE=$(podman image inspect "$TAG" --format '{{.Size}}')
   echo "size (bytes):      $SIZE"
   echo "build seconds:     $secs"
   echo "base image:        $BASE_IMAGE (Bazzite $BAZZITE_VERSION, created $CREATED)"
+  echo "base signature:    Universal Blue's, checked in this run (lab/bases.sh)"
   echo "tgos version:      $TGOS_VERSION   image version: $IMAGE_VERSION   build id: $BUILD_ID"
   echo "SOURCE_DATE_EPOCH: $SDE (--rewrite-timestamp)"
   echo "context digest:    $CTX_DIGEST (sha256 of the sorted per-file sha256 list, $BUILD/ctx.sha256)"

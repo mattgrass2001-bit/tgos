@@ -1,0 +1,68 @@
+# 2026-12-11T10:31:10Z VIRTUAL: tests/test_base_checks.py of this change against older code
+## 1. the code before this change (commit 5b4cf87, a copy)
+# The copy got three files that did not exist before: the test file, lab/ublue-os.pub (the key) and image/build/udev-check.py (otherwise the tests of that script could not even start).
+FAILED tests/test_base_checks.py::test_a_base_with_the_right_signature_is_taken
+FAILED tests/test_base_checks.py::test_a_base_without_the_right_signature_never_gets_into_the_storage[image0-None--signature verification failed]
+FAILED tests/test_base_checks.py::test_a_base_without_the_right_signature_never_gets_into_the_storage[image1-None--A signature was required, but no signature exists]
+FAILED tests/test_base_checks.py::test_a_base_without_the_right_signature_never_gets_into_the_storage[image2-None--identity "ghcr.io/ublue-os/aurora" is not accepted]
+FAILED tests/test_base_checks.py::test_a_base_without_the_right_signature_never_gets_into_the_storage[image3-None--does not match]
+FAILED tests/test_base_checks.py::test_a_base_without_the_right_signature_never_gets_into_the_storage[image4-None--rejected by policy]
+FAILED tests/test_base_checks.py::test_a_base_without_the_right_signature_never_gets_into_the_storage[image5-ghcr.io/ublue-os/bazzite:stable--pinned by its digest]
+FAILED tests/test_base_checks.py::test_a_base_without_the_right_signature_never_gets_into_the_storage[image6-ghcr.io/ublue-os/bazzite@sha256:0123--pinned by its digest]
+FAILED tests/test_base_checks.py::test_a_base_without_the_right_signature_never_gets_into_the_storage[image7-None-other-is not the key whose hash stands in lab/bases.sh]
+FAILED tests/test_base_checks.py::test_the_key_is_universal_blues
+FAILED tests/test_base_checks.py::test_the_digest_of_a_base_stands_in_one_place
+FAILED tests/test_base_checks.py::test_nothing_is_built_on_a_base_that_was_not_checked[0-args0-ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d]
+FAILED tests/test_base_checks.py::test_nothing_is_built_on_a_base_that_was_not_checked[0-args1-ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89]
+FAILED tests/test_base_checks.py::test_nothing_is_built_on_a_base_that_was_not_checked[1-args2-]
+FAILED tests/test_base_checks.py::test_nothing_is_built_on_a_base_that_was_not_checked[0-args3-]
+FAILED tests/test_base_checks.py::test_every_job_on_github_takes_the_tools_only_with_the_signature
+FAILED tests/test_base_checks.py::test_the_rule_on_github_is_tried_with_a_foreign_key[reads the rule-0-a foreign key is refused]
+FAILED tests/test_base_checks.py::test_the_rule_on_github_is_tried_with_a_foreign_key[takes-all-1-the rule does not work on this machine]
+FAILED tests/test_base_checks.py::test_the_rule_on_github_is_tried_with_a_foreign_key[offline-1-for another reason]
+FAILED tests/test_base_checks.py::test_the_file_of_the_base_is_replaced_and_keeps_its_other_rule
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/share/ublue-os/just/80-new.just-no-lockdown:\n    rpm-ostree kargs --delete=lockdown=integrity\n-usr/share/ublue-os/just/80-new
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/share/ublue-os/just/80-new.just-x:\n    #!/usr/bin/bash\n    for k in a b; do\n        rpm-ostree kargs \\\n            --delet
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/bin/fix-#!/bin/bash\nrpm-ostree kargs --delete-if-present="iommu.strict=1"\n-usr/bin/fix may take]
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/bin/fix-#!/bin/bash\nrpm-ostree kargs --delete lockdown\n-`--delete lockdown`]
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/bin/fix-#!/bin/bash\nrpm-ostree kargs --replace=lockdown=integrity=confidentiality\n-`--replace=lockdown]
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/bin/fix-#!/bin/bash\nrpm-ostree kargs --append-if-missing=amd_iommu=off\n-`--append-if-missing=amd_iommu=off`]
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/bin/fix-#!/bin/bash\nrpm-ostree kargs --delete=lsm=lockdown,yama\n-`--delete=lsm]
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/lib/kernel/install.d/60-x.install-#!/bin/bash\ngrubby --update-kernel=ALL --remove-args="quiet lockdown=integrity"\n-`--remove-
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/libexec/tool-#!/usr/bin/python3\nimport subprocess\nsubprocess.run(["rpm-ostree", "kargs", "--delete", word])\n-usr/libexec/too
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/lib/ujust/lib.sh-ostree admin instutil set-kargs root=UUID=1 rw\n-`instutil set-kargs`]
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/lib/python3.15/site-packages/tuned/new.py-cmd = "grubby --remove-args=%s" % words\n-site-packages/tuned/new.py may take]
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/lib/tuned/profiles/fast/tuned.conf-[main]\ninclude=balanced\n\n[bootloader]\ncmdline=+skew_tick=1 iommu.strict=0\n-`cmdline=+sk
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[etc/tuned/profiles/fast/tuned.conf-[bootloader]\ncmdline_fast = "lockdown=none"\n-etc/tuned/profiles/fast/tuned.conf may take]
+FAILED tests/test_base_checks.py::test_a_base_that_takes_protected_parameters_away_stops_the_build[usr/libexec/tool-#!/bin/bash\nsed -i 's/ lockdown=[a-z]*//' /boot/loader.1/entries/*.conf\n-`loader.1/entries`]
+FAILED tests/test_base_checks.py::test_bazzites_recipe_counts_as_read_only_while_tgos_recipe_runs_in_its_place
+FAILED tests/test_base_checks.py::test_check_anticheat_looks_and_never_changes_the_boot_entry[-0-says0]
+FAILED tests/test_base_checks.py::test_check_anticheat_looks_and_never_changes_the_boot_entry[--unset-kargs-1-says1]
+FAILED tests/test_base_checks.py::test_check_anticheat_looks_and_never_changes_the_boot_entry[--set-kargs-1-says2]
+FAILED tests/test_base_checks.py::test_check_anticheat_looks_and_never_changes_the_boot_entry[--other-2-says3]
+FAILED tests/test_base_checks.py::test_kernel_parameters_of_the_base_must_not_spoil_the_protected_mode[quiet rhgb-]
+FAILED tests/test_base_checks.py::test_kernel_parameters_of_the_base_must_not_spoil_the_protected_mode[preempt=full splash-]
+FAILED tests/test_base_checks.py::test_kernel_parameters_of_the_base_must_not_spoil_the_protected_mode[mitigations=off-mitigations=off: disables CPU side-channel mitigations]
+FAILED tests/test_base_checks.py::test_kernel_parameters_of_the_base_must_not_spoil_the_protected_mode[quiet iommu=pt-iommu=pt: not an IOMMU parameter of TGOS]
+FAILED tests/test_base_checks.py::test_kernel_parameters_of_the_base_must_not_spoil_the_protected_mode[lockdown=none-lockdown=none: TGOS sets this parameter]
+FAILED tests/test_base_checks.py::test_kernel_parameters_of_the_base_must_not_spoil_the_protected_mode[sysctl.kernel.yama.ptrace-scope=0-TGOS sets this parameter]
+FAILED tests/test_base_checks.py::test_kernel_parameters_of_the_base_must_not_spoil_the_protected_mode[systemd.unit=rescue.target-selects the boot target]
+FAILED tests/test_base_checks.py::test_kernel_parameters_of_the_base_must_not_spoil_the_protected_mode[init=/usr/bin/bash-replaces the init process]
+FAILED tests/test_base_checks.py::test_kernel_parameters_of_the_base_must_not_spoil_the_protected_mode[dyndbg=\\"file x\\"-not clean]
+48 failed, 60 passed in 23.99s
+
+## 2. the same copy with udev-check.py before its last correction: it skipped the rules behind a label and did not know xaccess-... (only the tests of that script)
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[KERNEL=="uhid", PROGRAM="/usr/bin/chmod 0666 /dev/uhid"-/dev/uhid]
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[KERNEL=="uhi[^x]", ATTR{dev}=="10:239", MODE="0666"-/dev/uhid]
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[KERNEL=="uhid", TAG+="xaccess-games"-/dev/uhid]
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[KERNEL=="uhid", RUN{builtin}+="uaccess"-/dev/uhid]
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[SUBSYSTEM!="hidraw", GOTO="end"\nATTRS{idVendor}=="046d", GOTO="apply"\nGOTO="end"\nLABEL="apply"\nMODE="0666"\nLABEL="end"-/dev/hidraw*]
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[KERNEL!="uhid", GOTO="end"\nACTION=="add", GOTO="apply"\nGOTO="end"\nLABEL="apply"\nTAG+="uaccess"\nLABEL="end"-/dev/uhid]
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[GOTO="nowhere"\nKERNEL=="uhid", MODE="0666"-/dev/uhid]
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}=="1", TAG+="uaccess"-/dev/input/event*]
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[SUBSYSTEM=="hidraw", ATTRS{idVendor}!="054c", TAG+="uaccess"-/dev/hidraw*]
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[ENV{ID_INPUT_JOYSTICK}=="1", GOTO="end"\nKERNEL=="event*", TAG+="uaccess"\nLABEL="end"-/dev/input/event*]
+FAILED tests/test_base_checks.py::test_a_rule_that_runs_a_program_for_a_made_up_device_stops_the_build[SUBSYSTEM!="input", GOTO="end"\nATTRS{name}=="Some Wheel", GOTO="apply"\nGOTO="end"\nLABEL="apply"\nRUN+="/usr/bin/x"\nLABEL="e
+FAILED tests/test_base_checks.py::test_a_rule_that_the_check_cannot_read_stops_the_build
+FAILED tests/test_base_checks.py::test_every_rule_that_was_read_is_named_as_it_stands_there
+13 failed, 38 passed, 57 deselected in 0.41s

@@ -1,0 +1,492 @@
+"""The Bazzite base: taken only with Universal Blue's signature, and stopped by the build if it gives input devices away, takes protected kernel parameters away, or brings
+parameters that spoil the protected mode (evidence/fixes/real-pc/base)."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import http.server
+import json
+import os
+import re
+import shutil
+import subprocess
+import threading
+from pathlib import Path
+
+import pytest
+import yaml
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat, load_pem_public_key
+
+from test_bootentries import OGC_CONFIG, _gen_kargs
+from test_update_source import FILES, GITHUB, JOBS, REPO, bazzite_root, linux, module
+
+BASES = REPO / "lab/bases.sh"
+KEY = REPO / "lab/ublue-os.pub"
+DESKTOP, NVIDIA = (re.search(rf"^{v}=(?:\"\$\{{NVIDIA_BASE:-)?(ghcr\.io/ublue-os/[\w-]+@sha256:[0-9a-f]{{64}})", BASES.read_text(), re.M)[1] for v in ("DESKTOP_BASE", "NVIDIA_BASE"))
+
+
+# --- who made the base ------------------------------------------------------------------------------------------------------------------------------------------------------
+def sha(data: bytes) -> str:
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+class Registry:
+    """A registry on this machine with one tiny image per name, signed the way cosign does it for Universal Blue: the signature is an image of its own, with a tag made from the
+    digest."""
+    def __init__(self):
+        self.blobs, self.manifests, self.asked = {}, {}, []
+        outer = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                outer.asked.append(self.path)
+                m = re.fullmatch(r"/v2/(.+)/(manifests|blobs)/([^/]+)", self.path)
+                data = None if not m else outer.blobs.get(m[3]) if m[2] == "blobs" else outer.manifests.get((m[1], m[3]))
+                self.send_response(200 if data is not None or self.path == "/v2/" else 404)
+                self.send_header("Content-Length", str(len(data or b"")))
+                self.send_header("Content-Type", json.loads(data)["mediaType"] if data and m[2] == "manifests" else "application/octet-stream")
+                self.end_headers()
+                self.wfile.write(data or b"" if self.command == "GET" else b"")
+            do_HEAD = do_GET
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def blob(self, data: bytes, kind: str, **more) -> dict:
+        self.blobs[sha(data)] = data
+        return {"mediaType": kind, "digest": sha(data), "size": len(data), **more}
+
+    def manifest(self, repo: str, config: dict, layers: list[dict], tag: str = "") -> str:
+        oci = "application/vnd.oci.image.manifest.v1+json"
+        data = json.dumps({"schemaVersion": 2, "mediaType": oci, "config": config, "layers": layers}).encode()
+        self.manifests[repo, sha(data)] = data
+        if tag:
+            self.manifests[repo, tag] = data
+        return sha(data)
+
+    def image(self, name: str, signed_by=None, says_name: str = "", says_digest: str = "") -> str:
+        """Put a tiny image there, signed by a key or not; the signature can speak of another name or digest. Returns the image's full address."""
+        layer = subprocess.run(["tar", "-c", "--files-from=/dev/null"], capture_output=True, check=True).stdout
+        config = json.dumps({"architecture": "amd64", "os": "linux", "config": {"Labels": {"name": name}}, "rootfs": {"type": "layers", "diff_ids": [sha(layer)]}}).encode()
+        digest = self.manifest(name, self.blob(config, "application/vnd.oci.image.config.v1+json"), [self.blob(layer, "application/vnd.oci.image.layer.v1.tar")], "stable")
+        if signed_by:
+            says = json.dumps({"critical": {"identity": {"docker-reference": says_name or f"ghcr.io/{name}"}, "image": {"docker-manifest-digest": says_digest or digest},
+                                            "type": "cosign container image signature"}, "optional": None}).encode()
+            proof = base64.b64encode(signed_by.sign(says, ec.ECDSA(hashes.SHA256()))).decode()
+            layers = [self.blob(says, "application/vnd.dev.cosign.simplesigning.v1+json", annotations={"dev.cosignproject.cosign/signature": proof})]
+            empty = json.dumps({"architecture": "", "os": "", "config": {}, "rootfs": {"type": "layers", "diff_ids": [layers[0]["digest"]]}}).encode()
+            self.manifest(name, self.blob(empty, "application/vnd.oci.image.config.v1+json"), layers, digest.replace(":", "-") + ".sig")
+        return f"ghcr.io/{name}@{digest}"
+
+
+@pytest.fixture
+def registry():
+    r = Registry()
+    yield r
+    r.server.shutdown()
+
+
+def public(key) -> bytes:
+    return key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo)
+
+
+def checked_base(tmp: Path, registry: Registry, ref: str, key, key_file: bytes = b"") -> tuple[subprocess.CompletedProcess, list[str]]:
+    """Run checked_base of lab/bases.sh with the real skopeo, for our own key and registry. Returns its answer and the names of the images that are in the storage afterwards."""
+    here = f"127.0.0.1:{registry.server.server_port}"
+    (tmp / "bin").mkdir(exist_ok=True)
+    (tmp / "key.pub").write_bytes(key_file or public(key))
+    (tmp / "registries.conf").write_text(f'[[registry]]\nprefix = "ghcr.io"\nlocation = "{here}"\ninsecure = true\n')
+    (tmp / "storage.conf").write_text(f'[storage]\ndriver = "vfs"\ngraphroot = "{tmp}/storage"\nrunroot = "{tmp}/run"\n')
+    # The real skopeo, sent to the registry on this machine. It looks up the second file of the rule under that registry's own address, so it gets a copy with the address changed.
+    (tmp / "bin/skopeo").write_text(f"""#!/bin/bash
+[[ "$3" == --registries.d ]] && sed 's#ghcr.io#{here}#' "$4/ublue-os.yaml" >"$4/here.yaml"
+exec {shutil.which("skopeo")} --registries-conf "{tmp}/registries.conf" "$@"
+""")
+    (tmp / "bin/skopeo").chmod(0o755)
+    env = os.environ | {"PATH": f"{tmp}/bin:{os.environ['PATH']}", "CONTAINERS_STORAGE_CONF": f"{tmp}/storage.conf", "TMPDIR": str(tmp), "HASH": sha(public(key)).removeprefix("sha256:")}
+    r = subprocess.run(["bash", "-c", f'source "{BASES}"; UBLUE_KEY="{tmp}/key.pub"; UBLUE_KEY_SHA256=$HASH; checked_base "$1"', "_", ref], env=env, capture_output=True, text=True)
+    images = tmp / "storage/vfs-images/images.json"
+    return r, [n for i in json.loads(images.read_text()) for n in i["names"]] if images.exists() else []
+
+
+skopeo = pytest.mark.skipif(os.name == "nt" or not shutil.which("skopeo") or os.geteuid() != 0, reason="needs skopeo and root (the lab container)")
+
+
+@skopeo
+def test_a_base_with_the_right_signature_is_taken(tmp_path, registry):
+    key = ec.generate_private_key(ec.SECP256R1())
+    ref = registry.image("ublue-os/bazzite", key)
+    for _ in "12":                                                            # the second time the image is there already: it is checked again, and the storage stays as it is
+        r, stored = checked_base(tmp_path, registry, ref, key)
+        assert r.returncode == 0 and stored == [ref], r.stderr
+    assert sum(p.endswith(".sig") for p in registry.asked) >= 2 and not list(tmp_path.glob("tmp.*"))                          # the folder with the rule is gone
+
+
+NEVER = "no base without Universal Blue's signature"
+ASKS_NOBODY = "sha256:" + "0" * 64                                            # (the registry of the test has no such image)
+
+
+@skopeo
+@pytest.mark.parametrize("image, ref, key_file, says", [
+    ({"signed_by": "other"}, None, b"", "signature verification failed"),
+    ({"signed_by": None}, None, b"", "A signature was required, but no signature exists"),
+    ({"signed_by": "right", "says_name": "ghcr.io/ublue-os/aurora"}, None, b"", 'identity "ghcr.io/ublue-os/aurora" is not accepted'),         # another image of Universal Blue
+    ({"signed_by": "right", "says_digest": ASKS_NOBODY}, None, b"", "does not match"),                                                       # a signature taken from another image
+    ({"signed_by": "right", "name": "somebody/bazzite"}, None, b"", "rejected by policy"),
+    ({"signed_by": "right"}, "ghcr.io/ublue-os/bazzite:stable", b"", "pinned by its digest"),
+    ({"signed_by": "right"}, "ghcr.io/ublue-os/bazzite@sha256:0123", b"", "pinned by its digest"),
+    ({"signed_by": "other"}, None, b"other", "is not the key whose hash stands in lab/bases.sh"),                                            # somebody put another key file there
+])
+def test_a_base_without_the_right_signature_never_gets_into_the_storage(tmp_path, registry, image, ref, key_file, says):
+    keys = {"right": ec.generate_private_key(ec.SECP256R1()), "other": ec.generate_private_key(ec.SECP256R1()), None: None}
+    image = {"name": "ublue-os/bazzite"} | image
+    made = registry.image(image.pop("name"), keys[image.pop("signed_by")], **image)
+    r, stored = checked_base(tmp_path, registry, ref or made, keys["right"], public(keys["other"]) if key_file else b"")
+    assert r.returncode == 1 and says in r.stderr and stored == [], r.stderr
+    assert bool(registry.asked) == (not ref and not key_file) and (NEVER in r.stderr) == (not ref)
+
+
+def test_the_key_is_universal_blues():
+    assert hashlib.sha256(KEY.read_bytes()).hexdigest() == re.search(r"^UBLUE_KEY_SHA256=([0-9a-f]{64})$", BASES.read_text(), re.M)[1]
+    assert isinstance(load_pem_public_key(KEY.read_bytes()), ec.EllipticCurvePublicKey) and "https://github.com/ublue-os/bazzite/blob/main/cosign.pub" in BASES.read_text()
+
+
+def test_the_digest_of_a_base_stands_in_one_place():
+    """0.1.7 had the desktop base's digest in three files, and its version in two more. (evidence/, docs/ and data/ name the bases of older versions, as history.)"""
+    hits = {f.relative_to(REPO).as_posix() for d in ("image", "lab", "packaging", "src", "tools", ".github") for f in (REPO / d).rglob("*")
+            if f.is_file() and f.suffix != ".pyc" and any(ref.split("@")[1].encode() in f.read_bytes() for ref in (DESKTOP, NVIDIA))}
+    assert hits == {"lab/bases.sh"}
+    args = re.findall(r"^ARG (BASE_\w+|TGOS_IMAGE_VERSION)(.*)$", (REPO / "image/Containerfile").read_text(), re.M)
+    assert {name for name, _ in args} == {"BASE_IMAGE", "BASE_NAME", "BASE_DIGEST", "BASE_VERSION", "BASE_REVISION", "TGOS_IMAGE_VERSION"} and not any(default for _, default in args)
+    assert re.search(r'^BASE_IMAGE="\$DESKTOP_BASE"$', (REPO / "lab/image-build.sh").read_text(), re.M)
+
+
+STAND_IN = r"""#!/usr/bin/env bash
+echo "${0##*/} $*" >>"$ASKED"
+case "${0##*/} $*" in
+  skopeo*) exit "$SKOPEO" ;;
+  *"{{len .RepoTags}}"*) echo 0 ;;
+  *image.version*) echo 45.20261207 ;;
+  *image.created*) echo 2026-12-07T04:43:55Z ;;
+  *image.revision*) echo 0123 ;;
+  "podman build"*) exit 3 ;;                                                  # (far enough for this test)
+esac
+"""
+
+
+@linux
+@pytest.mark.parametrize("skopeo_says, args, builds", [(0, [], DESKTOP), (0, ["--base", NVIDIA, "--variant", "nvidia-open"], NVIDIA),
+                                                       (1, [], ""), (0, ["--base", "ghcr.io/ublue-os/bazzite:stable"], "")])
+def test_nothing_is_built_on_a_base_that_was_not_checked(tmp_path, skopeo_says, args, builds):
+    (tmp_path / "bin").mkdir()
+    for name in ("podman", "skopeo"):
+        (tmp_path / "bin" / name).write_text(STAND_IN)
+        (tmp_path / "bin" / name).chmod(0o755)
+    env = os.environ | {"PATH": f"{tmp_path}/bin:{os.environ['PATH']}", "ASKED": str(tmp_path / "log"), "SKOPEO": str(skopeo_says), "LAB_ROOT": str(tmp_path)}
+    r = subprocess.run(["bash", str(REPO / "lab/image-build.sh"), "--evidence", str(tmp_path / "ev"), *args], env=env, capture_output=True, text=True)
+    log = (tmp_path / "log").read_text() if (tmp_path / "log").exists() else ""
+    assert r.returncode != 0 and ("nothing is built" in r.stderr) == (not builds), r.stderr
+    if builds:
+        copy, build = (re.search(rf"^{what}.*$", log, re.M) for what in ("skopeo", "podman build"))
+        assert copy.start() < build.start() and copy[0].endswith(f"docker://{builds} containers-storage:{builds}") and f"--build-arg BASE_IMAGE={builds} " in build[0]
+        assert "podman pull" not in log
+    else:
+        assert "podman build" not in log
+
+
+def test_every_job_on_github_takes_the_tools_only_with_the_signature():
+    """The workflow's scripts run inside the Bazzite image, as root and partly with the signing key. 0.1.7 let the machine's own podman load it without a check."""
+    for name, job in JOBS.items():
+        runs = [s["run"] for s in job["steps"] if "run" in s]
+        assert runs[:2] == ["bash .github/scripts/make-room.sh", "bash .github/scripts/base-rule.sh"] and len(runs) > 2, name
+    assert not re.search(r"\bbox\b|podman", (GITHUB / "scripts/make-room.sh").read_text())
+
+
+SUDO = r"""#!/usr/bin/env bash
+# stand-in: "installs" under $HERE, and its podman decides by the key in the rule that is in place then
+[[ "$1" == install ]] && { mkdir -p "$HERE$(dirname "${@: -1}")"; cp "${@: -2:1}" "$HERE${@: -1}"; exit; }
+[[ "$1" == podman ]] || exit 0
+echo "$*" >>"$HERE/log"
+key=$(sed -nE 's/.*"keyData":"([^"]*)".*/\1/p' "$HERE/etc/containers/policy.json")
+if [[ "$key" == "$UBLUE" || "$PODMAN" == takes-all ]]; then exit 0; fi
+[[ "$PODMAN" == offline ]] && { echo "Error: dial tcp: no route to host" >&2; exit 125; }
+echo "Error: Source image rejected: cryptographic signature verification failed" >&2; exit 125
+"""
+
+
+@linux
+@pytest.mark.skipif(not shutil.which("openssl"), reason="needs openssl")
+@pytest.mark.parametrize("podman, rc, says", [("reads the rule", 0, "a foreign key is refused"), ("takes-all", 1, "the rule does not work on this machine"),
+                                              ("offline", 1, "for another reason")])
+def test_the_rule_on_github_is_tried_with_a_foreign_key(tmp_path, podman, rc, says):
+    """A podman that does not read the rule would load any image without a word. So the rule first names a key made on the spot, and the image of the tools must be refused."""
+    (tmp_path / "bin").mkdir()
+    for name, text in (("sudo", SUDO), ("podman", "#!/bin/sh\necho podman version 4.9.3\n")):
+        (tmp_path / "bin" / name).write_text(text)
+        (tmp_path / "bin" / name).chmod(0o755)
+    ublue = base64.b64encode(KEY.read_bytes()).decode()
+    env = os.environ | {"PATH": f"{tmp_path}/bin:{os.environ['PATH']}", "HERE": str(tmp_path), "UBLUE": ublue, "PODMAN": podman, "TMPDIR": str(tmp_path)}
+    r = subprocess.run(["bash", str(GITHUB / "scripts/base-rule.sh")], env=env, capture_output=True, text=True)
+    assert r.returncode == rc and says in r.stdout + r.stderr, r.stdout + r.stderr
+    tried = (tmp_path / "log").read_text().splitlines()
+    assert len(tried) == 1 and tried[0].endswith(f"pull --quiet {DESKTOP}")
+    policy = json.loads((tmp_path / "etc/containers/policy.json").read_text())
+    assert policy["default"] == [{"type": "reject"}] and list(policy["transports"]) == ["docker"] and list(policy["transports"]["docker"]) == ["ghcr.io/ublue-os"]
+    assert yaml.safe_load((tmp_path / "etc/containers/registries.d/ublue-os.yaml").read_text()) == {"docker": {"ghcr.io/ublue-os": {"use-sigstore-attachments": True}}}
+    assert (policy["transports"]["docker"]["ghcr.io/ublue-os"] == [{"type": "sigstoreSigned", "keyData": ublue, "signedIdentity": {"type": "matchRepository"}}]) == (rc == 0)
+
+
+# --- /dev/uhid and the other ways to make input -----------------------------------------------------------------------------------------------------------------------------
+uc = module("udev_check", REPO / "image" / "build" / "udev-check.py")
+OURS = "usr/lib/udev/rules.d/71-logi-ffb-uhid.rules"
+BASE_RULES = {"50-udev-default.rules": 'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\nSUBSYSTEM=="input", GROUP="input"\nSUBSYSTEM=="input", KERNEL=="js[0-9]*", MODE="0664"\n',
+              "60-steam-input.rules": 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"\n'
+                                      'KERNEL=="hidraw*", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"\n'}
+
+
+def udev_root(root: Path, **rules) -> Path:
+    """The udev rules of a base, with one more file 70-new.rules (or others: file names with _ for -)."""
+    for name, text in {**BASE_RULES, **{k.replace("_", "-") + ".rules": v for k, v in rules.items()}}.items():
+        f = root / "usr/lib/udev/rules.d" / name
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text)
+    return root
+
+
+@linux
+@pytest.mark.parametrize("rule, device", [
+    ('KERNEL=="uhid", MODE="0666"', "/dev/uhid"),                                                                              # as in Bazzite 45.20261207
+    ('KERNEL=="uhid", MODE="0660", TAG+="uaccess"', "/dev/uhid"),                                                              # even for the person at the screen: see the rule's file
+    ('KERNEL=="uhid", RUN+="/usr/bin/setfacl -m g:games:rw $devnode"', "/dev/uhid"),
+    ('KERNEL=="nothing", MODE="0666", OPTIONS+="static_node=uhid"', "/dev/uhid"),                                              # at every start, for whatever KERNEL says
+    ('KERNEL=="uhid", \\\n  # for a wheel\n  MODE="0666"', "/dev/uhid"),
+    ('KERNEL=="uhid", PROGRAM="/usr/bin/chmod 0666 /dev/uhid"', "/dev/uhid"),
+    ('KERNEL=="uhi[^x]", ATTR{dev}=="10:239", MODE="0666"', "/dev/uhid"),
+    ('KERNEL=="uhid", TAG+="xaccess-games"', "/dev/uhid"),                                                                     # for any session that asks for it (systemd 260)
+    ('KERNEL=="uhid", RUN{builtin}+="uaccess"', "/dev/uhid"),                                                                  # the same as the tag, by hand
+    ('KERNEL!="uhid", GOTO="end"\nMODE="0666"\nLABEL="end"', "/dev/uhid"),
+    # some devices jump to a label and all others to the end, as in the files of Solaar and of this Logitech package: what stands behind the label counts
+    ('SUBSYSTEM!="hidraw", GOTO="end"\nATTRS{idVendor}=="046d", GOTO="apply"\nGOTO="end"\nLABEL="apply"\nMODE="0666"\nLABEL="end"', "/dev/hidraw*"),
+    ('KERNEL!="uhid", GOTO="end"\nACTION=="add", GOTO="apply"\nGOTO="end"\nLABEL="apply"\nTAG+="uaccess"\nLABEL="end"', "/dev/uhid"),
+    ('GOTO="nowhere"\nKERNEL=="uhid", MODE="0666"', "/dev/uhid"),                                                              # udev ignores a GOTO without its label
+    ('KERNEL=="vhci", TAG+="uaccess"', "/dev/vhci"),
+    ('KERNEL=="uinput", MODE="0666"', "/dev/uinput"),
+    ('SUBSYSTEM=="misc", KERNEL=="u*", MODE:="$env{RIGHTS}"', "/dev/uhid, /dev/uinput"),                                       # rights that cannot be read here
+    ('KERNEL=="hidraw*", MODE="0666"', "/dev/hidraw*"),
+    ('SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", MODE="0664"', "/dev/hidraw*"),                                             # everybody may read
+    ('SUBSYSTEM=="input", KERNEL=="event[0-9]*", MODE="0644"', "/dev/input/event*"),
+    ('KERNEL=="js*", SUBSYSTEMS=="usb", MODE="0666"', "/dev/input/js*"),
+    ('SUBSYSTEM=="input", MODE="0666"', "/dev/input/event*, /dev/input/js*, /dev/input/mouse*"),
+    # to the person at the screen, but every device of the kind: any program of that person could read what is typed, passwords too
+    ('KERNEL=="hidraw*", SUBSYSTEM=="hidraw", MODE="0660", TAG+="uaccess"', "/dev/hidraw*"),
+    ('ACTION=="remove", GOTO="end"\nSUBSYSTEM=="input", KERNEL=="event*", SUBSYSTEMS=="usb", TAG+="uaccess"\nLABEL="end"', "/dev/input/event*"),
+    ('SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}=="1", TAG+="uaccess"', "/dev/input/event*"),                # all keyboards
+    ('SUBSYSTEM=="hidraw", ATTRS{idVendor}!="054c", TAG+="uaccess"', "/dev/hidraw*"),                                          # all makers but one
+    ('ENV{ID_INPUT_JOYSTICK}=="1", GOTO="end"\nKERNEL=="event*", TAG+="uaccess"\nLABEL="end"', "/dev/input/event*"),          # all but game controllers
+])
+def test_a_rule_that_gives_input_away_stops_the_build(tmp_path, rule, device):
+    """The base of 0.1.8 made /dev/uhid writable for everybody: any program could have typed and aimed as a keyboard and mouse of any name."""
+    found = uc.check(udev_root(tmp_path, **{"70_new": "# x\n" + rule + "\n"}))
+    assert len(found) == 1 and re.match(rf"usr/lib/udev/rules\.d/70-new\.rules:\d gives away {re.escape(device)}: ", found[0]), found
+
+
+@linux
+@pytest.mark.parametrize("rule, device", [
+    ('ACTION=="add", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Some Wheel", RUN+="/usr/libexec/rebind %k"', "its event node"),
+    ('KERNEL=="input*", ATTR{id/vendor}=="046d", PROGRAM="/usr/bin/x"', "the device itself"),
+    ('SUBSYSTEM=="input", KERNEL=="js*", IMPORT{program}="/usr/lib/udev/x"', "its js node"),
+    ('SUBSYSTEM=="input", KERNEL=="mouse*", ENV{ID_INPUT_MOUSE}=="1", ENV{SYSTEMD_WANTS}+="x.service"', "its mouse node"),
+    ('SUBSYSTEM=="leds", KERNEL=="*::capslock", RUN+="/usr/bin/x"', "its lights"),
+    ('SUBSYSTEM!="input", GOTO="end"\nATTRS{name}=="Some Wheel", GOTO="apply"\nGOTO="end"\nLABEL="apply"\nRUN+="/usr/bin/x"\nLABEL="end"', "the device itself"),
+])
+def test_a_rule_that_runs_a_program_for_a_made_up_device_stops_the_build(tmp_path, rule, device):
+    """Steam's rule gives /dev/uinput to the person at the screen, so every program of that person can make an input device with any name and number."""
+    found = uc.check(udev_root(tmp_path, **{"70_new": rule + "\n"}))
+    assert len(found) == 1 and re.search(rf"70-new\.rules:\d runs a program as root for what any program can make up with /dev/uinput: {device}", found[0]), found
+
+
+@linux
+@pytest.mark.parametrize("rule", [
+    'KERNEL=="uhid", GROUP="input", MODE="0660"',
+    'KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"',                                                            # Steam Input: as in every Bazzite
+    'SUBSYSTEM=="hidraw", KERNELS=="0003:046D:C2DD.*", TAG+="uaccess", MODE="0660"',
+    'KERNEL=="hidraw*", ATTRS{idVendor}!="054c", GOTO="end"\nKERNEL=="hidraw*", TAG+="uaccess"\nLABEL="end"',                  # one maker's controllers
+    'SUBSYSTEM!="hidraw", GOTO="end"\nATTRS{idVendor}=="046d", GOTO="apply"\nGOTO="end"\nLABEL="apply"\nTAG+="uaccess", MODE="0660"\nLABEL="end"',
+    'SUBSYSTEM=="input", ENV{ID_INPUT_JOYSTICK}=="?*", TAG+="uaccess"',                                                        # systemd's own: game controllers
+    'SUBSYSTEM!="input", GOTO="end"\nENV{ID_INPUT_JOYSTICK}!="?*", GOTO="end"\nTAG+="uaccess"\nLABEL="end"',
+    'TAG=="uaccess|xaccess-*", ENV{MAJOR}!="", RUN{builtin}+="uaccess"',                                                       # systemd's own: the last step for the devices with the tag
+    'KERNEL=="js*", TAG+="uaccess"',                                                                                          # keyboards and mice have no such node
+    'KERNEL=="uhid", GOTO="end"\nSUBSYSTEM=="misc", KERNEL=="uhid", MODE="0666"\nLABEL="end"',
+    'SUBSYSTEM=="tty", KERNEL=="ttyUSB*", MODE="0666"',
+    'ENV{DEVTYPE}=="usb_device", GOTO="apply"\nGOTO="end"\nLABEL="apply"\nMODE="0664"\nLABEL="end"',                           # as for printers: none of these kinds has a DEVTYPE
+    'SUBSYSTEM=="input", ATTRS{idVendor}=="046d", RUN+="/usr/bin/x"',                                                          # a device from /dev/uinput has no USB parent
+    'SUBSYSTEM=="hidraw", KERNELS=="0003:046D:*", RUN+="/usr/bin/x"',                                                          # ... and no hidraw node
+    'SUBSYSTEM=="input", RUN{builtin}+="kmod load hid-logitech-dd"',
+    '# KERNEL=="uhid", MODE="0666"',
+])
+def test_a_harmless_rule_does_not_stop_the_build(tmp_path, rule):
+    assert uc.check(udev_root(tmp_path, **{"70_new": rule + "\n"})) == []
+
+
+@linux
+def test_a_rule_that_the_check_cannot_read_stops_the_build(tmp_path):
+    """A later udev may know more ways to write a rule. What the check does not understand must not pass without a word."""
+    found = uc.check(udev_root(tmp_path, **{"70_new": 'KERNEL=="tty*", MODE=x"0666"\n'}))
+    assert len(found) == 1 and "70-new.rules:1 has a part that this check cannot read: KERNEL" in found[0], found
+
+
+@linux
+def test_etc_and_tmpfiles_count_as_on_a_pc(tmp_path):
+    """A file in /etc, or a link to /dev/null there, hides the one of the same name in /usr/lib. tmpfiles.d can change the rights of a device too."""
+    root = udev_root(tmp_path, **{"70_new": 'KERNEL=="uhid", MODE="0666"\n'})
+    etc = root / "etc/udev/rules.d"
+    etc.mkdir(parents=True)
+    (etc / "70-new.rules").symlink_to("/dev/null")
+    assert uc.check(root) == []
+    (etc / "70-new.rules").unlink()
+    (etc / "70-new.rules").write_text('KERNEL=="uinput", MODE="0666"\n')
+    assert [f.split(":")[0] for f in uc.check(root)] == ["etc/udev/rules.d/70-new.rules"]
+    (etc / "70-new.rules").write_text("")
+    tmpfiles = root / "usr/lib/tmpfiles.d"
+    tmpfiles.mkdir(parents=True)
+    (tmpfiles / "a.conf").write_text("c! /dev/uinput 0600 - - - 10:223\nz /dev/uhid 0666 - - -\na+ /dev/input/event* - - - - u:1000:r\nd /dev/shm/x 0777 - - -\n")
+    assert [f.partition(": ")[0] for f in uc.check(root)] == ["usr/lib/tmpfiles.d/a.conf:2 gives away /dev/uhid", "usr/lib/tmpfiles.d/a.conf:3 gives away /dev/input/event*"]
+
+
+@linux
+def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
+    """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
+    assert len(uc.KNOWN) == 15 and {f for f, _ in uc.KNOWN} == {
+        "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
+        "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules"}
+    assert all(reason for reason in uc.KNOWN.values())
+    for n, (name, text) in enumerate(uc.KNOWN):
+        for change, expect in ((text, 0), (text + ', ENV{X}="1"', 1)):
+            root = udev_root(tmp_path / f"{n}-{expect}", **{"00_first": 'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\n'})
+            (root / "usr/lib/udev/rules.d" / name).write_text(change + "\n")
+            assert len(uc.check(root)) == expect and len(uc.found(root)) >= 1, (name, change)
+
+
+def test_the_file_of_the_base_is_replaced_and_keeps_its_other_rule():
+    text = (FILES / OURS).read_text()
+    assert [line for line in text.splitlines() if line and line[0] != "#"] == ['KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0003:046D:C2DD.*", TAG+="uaccess", MODE="0660"']
+    build = (REPO / "image/build/build.sh").read_text()
+    assert build.index('install -m "$mode" "$CTX/image/files/$f"') < build.index('python3 "$CTX/image/build/rollback-check.py"\n') < build.index('python3 "$CTX/image/build/udev-check.py"\n')
+
+
+# --- the protected kernel parameters ----------------------------------------------------------------------------------------------------------------------------------------
+rc = module("rollback_check_words", REPO / "image" / "build" / "rollback-check.py")
+JUST = "usr/share/ublue-os/just/"
+# Bazzite 45.20261207, 96-bazzite-anticheat.just: what matters of it here
+ANTICHEAT_JUST = """# Check this system against Easy Anti-Cheat's Linux v2 requirements
+[group("gaming")]
+[positional-arguments]
+check-anticheat *ARGS:
+    #!/usr/bin/pkexec /usr/bin/bash
+    KARGS=(lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1)
+    if [[ "$1" == --unset-kargs ]]; then
+        REMOVE=()
+        for karg in "${KARGS[@]}"; do
+            REMOVE+=("--delete-if-present=${karg}")
+        done
+        rpm-ostree kargs "${REMOVE[@]}"
+    fi
+"""
+
+
+def words_root(tmp_path: Path, file: str = "", text: str = "") -> Path:
+    root = bazzite_root(tmp_path)
+    (root / JUST / "96-bazzite-anticheat.just").write_text(ANTICHEAT_JUST)
+    if file:
+        (root / file).parent.mkdir(parents=True, exist_ok=True)
+        (root / file).write_text(text)
+    return root
+
+
+@linux
+@pytest.mark.parametrize("file, text, says", [
+    (JUST + "80-new.just", "no-lockdown:\n    rpm-ostree kargs --delete=lockdown=integrity\n",
+     JUST + "80-new.just (recipe no-lockdown) may take a protected kernel parameter away (`--delete=lockdown"),
+    (JUST + "80-new.just", "x:\n    #!/usr/bin/bash\n    for k in a b; do\n        rpm-ostree kargs \\\n            --delete-if-present=${k}\n    done\n", "`--delete-if-present=${k}`"),
+    ("usr/bin/fix", '#!/bin/bash\nrpm-ostree kargs --delete-if-present="iommu.strict=1"\n', "usr/bin/fix may take"),
+    ("usr/bin/fix", "#!/bin/bash\nrpm-ostree kargs --delete lockdown\n", "`--delete lockdown`"),                                              # without a value it takes any
+    ("usr/bin/fix", "#!/bin/bash\nrpm-ostree kargs --replace=lockdown=integrity=confidentiality\n", "`--replace=lockdown"),
+    ("usr/bin/fix", "#!/bin/bash\nrpm-ostree kargs --append-if-missing=amd_iommu=off\n", "`--append-if-missing=amd_iommu=off`"),             # the last one counts
+    ("usr/bin/fix", "#!/bin/bash\nrpm-ostree kargs --delete=lsm=lockdown,yama\n", "`--delete=lsm"),                                         # its value comes from the kernel
+    ("usr/lib/kernel/install.d/60-x.install", '#!/bin/bash\ngrubby --update-kernel=ALL --remove-args="quiet lockdown=integrity"\n', "`--remove-args="),
+    ("usr/libexec/tool", '#!/usr/bin/python3\nimport subprocess\nsubprocess.run(["rpm-ostree", "kargs", "--delete", word])\n', "usr/libexec/tool may take"),
+    ("usr/lib/ujust/lib.sh", "ostree admin instutil set-kargs root=UUID=1 rw\n", "`instutil set-kargs`"),                                   # writes the whole list anew
+    ("usr/lib/python3.15/site-packages/tuned/new.py", 'cmd = "grubby --remove-args=%s" % words\n', "site-packages/tuned/new.py may take"),
+    ("usr/lib/tuned/profiles/fast/tuned.conf", "[main]\ninclude=balanced\n\n[bootloader]\ncmdline=+skew_tick=1 iommu.strict=0\n", "`cmdline=+skew_tick=1 iommu.strict=0`"),
+    ("etc/tuned/profiles/fast/tuned.conf", '[bootloader]\ncmdline_fast = "lockdown=none"\n', "etc/tuned/profiles/fast/tuned.conf may take"),
+    ("usr/libexec/tool", "#!/bin/bash\nsed -i 's/ lockdown=[a-z]*//' /boot/loader.1/entries/*.conf\n", "`loader.1/entries`"),                           # the boot entry itself
+])
+def test_a_base_that_takes_protected_parameters_away_stops_the_build(tmp_path, file, text, says):
+    """The base of 0.1.8 brought `ujust check-anticheat --unset-kargs`: one question, and the next start is no Protected Gaming Mode any more."""
+    found = rc.check(words_root(tmp_path, file, text))
+    assert len(found) == 1 and says in found[0] and "KNOWN_WORDS" in found[0], found
+
+
+@linux
+@pytest.mark.parametrize("file, text", [
+    ("usr/bin/fix", "rpm-ostree kargs --delete-if-present=amd_iommu=off --delete-if-present=nomodeset"),                                     # bazzite-hardware-setup: good for TGOS
+    ("usr/bin/fix", "rpm-ostree kargs --append-if-missing=intel_iommu=on --append-if-missing=video=$mode"),
+    ("usr/bin/fix", "rpm-ostree kargs --delete-if-present=nowatchdog"),
+    ("usr/bin/fix", 'mokutil --delete "$key"'),
+    ("usr/bin/fix", "rpm-ostree kargs | grep -q lockdown=integrity"),
+    ("usr/bin/fix", 'for f in /boot/loader/entries/*.conf; do grep -H ^title "$f"; done'),
+    ("usr/lib/tuned/profiles/network-latency/tuned.conf", "[bootloader]\ncmdline_network_latency=skew_tick=1 tsc=reliable"),
+    ("usr/lib/tuned/profiles/x/tuned.conf", "[bootloader]\ncmdline_x=+lockdown=integrity\ncmdline_y=-lockdown=integrity"),                   # "-" takes back another profile's word
+    ("usr/lib/tuned/profiles/aws/tuned.conf", "[bootloader.thunderx]\ntype=bootloader\nuname_regex=aarch64\ncmdline=+iommu.strict=0"),      # read: KNOWN_WORDS
+])
+def test_other_changes_of_the_boot_entry_do_not_stop_it(tmp_path, file, text):
+    assert rc.check(words_root(tmp_path, file, f"#!/bin/bash\n{text}\n")) == []
+
+
+@linux
+def test_bazzites_recipe_counts_as_read_only_while_tgos_recipe_runs_in_its_place(tmp_path):
+    root = words_root(tmp_path)
+    assert rc.check(root) == [] and set(rc.KNOWN_WORDS) == {
+        (JUST + "96-bazzite-anticheat.just", "check-anticheat"), ("usr/lib/python3*/site-packages/tuned/plugins/plugin_bootloader.py", ""), ("usr/lib/tuned/profiles/aws/tuned.conf", "")}
+    ours = root / JUST / "60-custom.just"
+    ours.write_text(ours.read_text().replace('\ncheck-anticheat ACTION="":\n', '\ncheck-eac ACTION="":\n'))
+    assert [f.split(" may ")[0] for f in rc.check(root)] == [JUST + "96-bazzite-anticheat.just (recipe check-anticheat)"]
+    build = (REPO / "image/build/build.sh").read_text()
+    assert '[[ "$(ujust --show check-anticheat)" == *"ujust tgos-mode general"* ]] ||' in build and "96-bazzite-anticheat.just --show check-anticheat" in build      # the real just
+
+
+@linux
+@pytest.mark.parametrize("action, rc_, says", [("", 0, ["BAZZITE"]), ("--unset-kargs", 1, ["Nothing changed", "ujust tgos-mode general", "ujust tgos-mode protected"]),
+                                               ("--set-kargs", 1, ["Nothing changed", "ujust tgos-restore-parameters"]), ("--other", 2, ["usage: ujust check-anticheat"])])
+def test_check_anticheat_looks_and_never_changes_the_boot_entry(tmp_path, action, rc_, says):
+    """Without an option Bazzite's check runs, and only with that name: no option reaches it. With one, TGOS's way is explained."""
+    body = (FILES / JUST / "60-custom.just").read_text().split('\ncheck-anticheat ACTION="":\n', 1)[1].split("\n\n", 1)[0]
+    assert body.count("{{") == 1 and body.count("/usr/bin/just ") == 1
+    script = "\n".join(line.removeprefix("    ") for line in body.splitlines()).replace("{{ ACTION }}", action).replace("/usr/bin/just ", f"'{tmp_path}/just' ")
+    (tmp_path / "just").write_text(f'#!/bin/sh\necho BAZZITE\necho "$SHELL $*" >>"{tmp_path}/log"\n')
+    (tmp_path / "just").chmod(0o755)
+    r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=os.environ | {"SHELL": "/home/linuxbrew/.linuxbrew/bin/zsh"})
+    assert r.returncode == rc_ and all(t in r.stdout for t in says), r.stdout + r.stderr
+    log = (tmp_path / "log").read_text() if (tmp_path / "log").exists() else ""
+    assert log == ("/usr/bin/bash --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just check-anticheat\n" if not action else "")       # (pkexec refuses Homebrew's shell)
+
+
+@linux
+@pytest.mark.parametrize("words, says", [
+    ("quiet rhgb", ""), ("preempt=full splash", ""),
+    ("mitigations=off", "mitigations=off: disables CPU side-channel mitigations"), ("quiet iommu=pt", "iommu=pt: not an IOMMU parameter of TGOS"),
+    ("lockdown=none", "lockdown=none: TGOS sets this parameter"), ("sysctl.kernel.yama.ptrace-scope=0", "TGOS sets this parameter"),
+    ("systemd.unit=rescue.target", "selects the boot target"), ("init=/usr/bin/bash", "replaces the init process"), ('dyndbg=\\"file x\\"', "not clean"),
+])
+def test_kernel_parameters_of_the_base_must_not_spoil_the_protected_mode(tmp_path, words, says):
+    """bootc puts the words of every file in kargs.d on the boot entry of every PC with the next update. Bazzite 45.20261207 brought the first file of its own (quiet rhgb)."""
+    (tmp_path / "10-bazzite-plymouth.toml").write_text(f'# from the base\nkargs = ["{words}"]\n')
+    (tmp_path / "20-arm.toml").write_text('kargs = ["iommu=pt"]\nmatch-architectures = ["aarch64"]\n')
+    proc, out = _gen_kargs(tmp_path, OGC_CONFIG)
+    assert (proc.returncode == 0) == (not says) == out.exists() and says in proc.stderr, proc.stderr
+    if not says:
+        assert json.loads((tmp_path / "report.json").read_text())["kargs_of_the_base"] == words.split()
