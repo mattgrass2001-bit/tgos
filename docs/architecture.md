@@ -453,7 +453,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   **[VERIFIED, virtual]** (E-059, [17 checks](../evidence/M5/0.1.7/github-nvidia.txt)). After the restart it ran with the
   tested digest (`sha256:aa0e9781…`), its five NVIDIA modules are signed by Universal Blue, and the verdict was
   `met_on_virtual_tpm` locally and remotely; `ujust tgos-updates desktop` brought the desktop image back. The VM has no
-  NVIDIA card, so the driver stopped with "No such device". Not shown yet: the timer itself starting the update at 04:00,
+  NVIDIA card, so the driver stopped with "No such device". Not shown yet:
   an NVIDIA GPU, a version taken back on GitHub, and a change of version on a physical PC. DEVELOPMENT.md section 5a says where the
   publication stands.
 - **Installer** — the delivered ISO is made by bootc-image-builder and finished by

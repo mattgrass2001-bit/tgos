@@ -502,9 +502,9 @@ of 0.1.7 from GitHub (2.0 GB) under the rule. After the restart it ran with the 
 driver's signature in Protected Gaming Mode (the VM has no NVIDIA card), and the verdict was `met_on_virtual_tpm`;
 `ujust tgos-updates desktop` brought the desktop image back. 17 checks passed ([log](../evidence/M5/0.1.7/github-nvidia.txt),
 E-059). On the first real PC the updater app's "Start update" asked GitHub, accepted the signed image and found the version that
-already runs ([record](../evidence/physical/first-start-2026-12-10.md), E-064).
-Not shown yet: the daily update started by its timer at 4 in the morning, an NVIDIA card, a version taken back on
-GitHub, `hold` used by hand in 0.1.7, and a change of version on a physical PC.
+already runs ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The daily update, started by its timer the next morning, found
+the same ([log](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069).
+Not shown yet: an NVIDIA card, a version taken back on GitHub, `hold` used by hand in 0.1.7, and a change of version on a physical PC.
 
 **Issues of 0.1.6, fixed in 0.1.7** (found by the fourth review after the release run of 0.1.6 began;
 [record](../evidence/fixes/updates/review-0.1.6.md)). A PC with 0.1.6 that follows `stable` loads 0.1.7 with its daily update

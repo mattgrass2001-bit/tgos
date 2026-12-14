@@ -230,9 +230,9 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
   `ujust tgos-updates nvidia` (also over ssh as root) loaded the NVIDIA image of 0.1.7 from GitHub under the rule, and `ujust tgos-updates desktop` brought the desktop image back:
   17 checks ([log](../evidence/M5/0.1.7/github-nvidia.txt), E-059). The NVIDIA image ran with the tested digest, and its verdict was `met_on_virtual_tpm`, locally and remotely.
   The VM has no NVIDIA card: the kernel accepted the driver's signature, the driver stopped with "No such device", and systemd said "degraded", because `nvidia-cdi-refresh` fails
-  without a card, as in the release test. **Not shown yet:** the timer itself starting the daily update at 04:00, the NVIDIA image with an NVIDIA card, a version taken back on GitHub,
+  without a card, as in the release test. **Not shown yet:** the NVIDIA image with an NVIDIA card, a version taken back on GitHub,
   the helper of 0.1.7 run by hand, and a change of version on a physical PC. There the updater app's "Start update" has asked GitHub, accepted the signed image and found the version that
-  already runs (PHYSICAL, E-064, [journal](../evidence/physical/first-start-2026-12-10/journal.txt), part 4).
+  already runs (PHYSICAL, E-064, [journal](../evidence/physical/first-start-2026-12-10/journal.txt), part 4), and so has the daily update, started by its own timer (E-069, [log](../evidence/physical/first-start-2026-12-10/update-by-timer.txt)).
   [DEVELOPMENT.md](../DEVELOPMENT.md) §5a says where the publication stands.
   It also describes the developer branch, new on 2026-12-09, from which 0.1.7 came: its builds are for a test PC and are signed without a test, under names of their own
   (`tgos-dev`, `tgos-nvidia-dev`). The installer ISO is not published.

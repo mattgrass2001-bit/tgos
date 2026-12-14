@@ -322,8 +322,8 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    timer at 04:00. `hold` and its end worked there as in E-056; that test did not run `hold` in an older version started from
    the boot menu either. On the same VM the lab then ran `ujust tgos-updates nvidia`: the NVIDIA image of 0.1.7 came from
    GitHub, and `ujust tgos-updates desktop` brought the desktop image back (E-059, 17 checks,
-   [log](../evidence/M5/0.1.7/github-nvidia.txt); no NVIDIA card in the VM). Not shown yet: the timer starting that service
-   at 04:00, a version taken back on GitHub, an NVIDIA GPU, `hold` by hand in 0.1.7, and going back or any other change of version on a physical PC (there the updater app has only found the version that already runs, E-064, [record](../evidence/physical/first-start-2026-12-10.md)). If a parameter you just added is the cause, both
+   [log](../evidence/M5/0.1.7/github-nvidia.txt); no NVIDIA card in the VM). Not shown yet: a version taken
+   back on GitHub, an NVIDIA GPU, `hold` by hand in 0.1.7, and going back or any other change of version on a physical PC (there the updater app and the daily update, started by its timer, have only found the version that already runs, E-064 and E-069, [record](../evidence/physical/first-start-2026-12-10.md)). If a parameter you just added is the cause, both
    entries are the same version: there `sudo bootc rollback` lasts, and `hold` is not needed.
 3. **If Secure Boot refuses the kernel** (after a firmware reset, for example), enroll the Universal Blue key again. General
    mode does not help, because it uses the same kernel. The steps are in
