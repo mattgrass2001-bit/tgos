@@ -2,8 +2,8 @@
 
 Only one physical PC has run TGOS so far, in one start: the PC this project is developed on, with Intel PTT (the first class
 below). 0.1.7 was installed on it by hand, next to Windows. Step 3 gave `met` there, and so did step 4, but with the verifier
-on the same PC instead of a second machine. Steps 5 to 8 were not run, so this PC is not "physically validated" yet
-([evidence](../evidence/physical/first-start-2026-12-10.md), DEVELOPMENT.md E-062 to E-064).
+on the same PC instead of a second machine. Step 5 passed on it. Steps 6 to 8 were not run, so this PC is not "physically validated" yet
+([evidence](../evidence/physical/first-start-2026-12-10.md), DEVELOPMENT.md E-062 to E-064, E-067).
 Every lab result uses OVMF, swtpm and an emulated IOMMU (virtual) and is labelled
 as such. Two links had been validated on the same PC before, under Windows: the EK certificate chain of its Intel PTT
 ([evidence](../evidence/physical/intel-ptt-ek-chain.md)), and that TGOS's parser gets from the log of its firmware exactly the values in its TPM
@@ -44,9 +44,10 @@ without explicit permission. For that first PC the project lead gave it.
    restart 0.1.7 ran and followed `stable`, and `tgos status` said met on a virtual TPM; all 33 checks passed
    ([VIRTUAL](../evidence/M5/0.1.7/github-update.txt)). The lab started that service at once over ssh
    (`sudo systemctl start uupd.service`) instead of waiting for its timer at 04:00.
-   **Not shown yet: the daily update started by its own timer, a version taken back on GitHub, and a change of version on a physical PC.**
+   **Not shown yet: a version taken back on GitHub, and a change of version on a physical PC.**
    On the first physical PC the updater app's "Start update" asked GitHub, accepted the signed image and found the version that
-   already runs ([PHYSICAL](../evidence/physical/first-start-2026-12-10.md), E-064).
+   already runs ([PHYSICAL](../evidence/physical/first-start-2026-12-10.md), E-064), and so did the daily update, started by its own timer
+   ([PHYSICAL](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069).
    To test one version from start to end, run `ujust tgos-updates hold` once the machine runs 0.1.7
    and record `sudo bootc status`; `ujust tgos-updates` ends the hold.
    `hold` and `nvidia` load from GitHub's registry too. In both lab VMs `hold` worked, run as root over ssh. In the second
@@ -103,10 +104,7 @@ without explicit permission. For that first PC the project lead gave it.
      service, so the test machine needs internet access. `ONLINE_EK_CERT=no` in `/etc/tgos/attestation.conf` stops that.
    - Stop the verifier after the test. It is a development tool without the limits a public service needs, and it keeps
      its private key and all evidence, with the TPM's certificate, in its state directory: keep that outside this repository.
-5. **General mode.** `sudo tgos mode general --reboot`; repeat 3-4 with other file names. Expected: `not_met`, exit code 1;
-   locally K-3, K-4 and IO-1 fail; remotely K-2 fails too and K-5 is unknown. PM-2 is `n/a`. The next reboot is protected
-   again.
-6. **Negative tests.** First the ones that need no restart, with the test machine's own TPM. On the test machine, in Protected
+5. **Attacks on the attestation,** with the test machine's own TPM and without a restart. On the test machine, in Protected
    Gaming Mode, with every game closed, in a copy of this repository:
    ```
    sudo python3 -B lab/suite/physical.py --out ~/tgos-security
@@ -114,25 +112,39 @@ without explicit permission. For that first PC the project lead gave it.
    It takes three minutes: foreign keys, old, late and changed evidence, a forged result, and a sysctl that root changes.
    Expected: `0 failed`. It has passed on the first PC ([PHYSICAL](../evidence/physical/security-2026-12-11.md), E-067).
    Publish only `summary.txt` and `summary.json`: the folder `raw` beside them holds the TPM's certificate.
-
-   **Right before a restart,** with Steam closed too, the test of the kernel itself: foreign modules, `/dev/mem`, a CPU
-   register, kexec. Give it a new folder.
+6. **The tests that need a restart.** Most of them are one command, again in Protected Gaming Mode. Save your work and close
+   every program first, Steam too. Then, in a terminal (Konsole), from a fresh copy of this repository:
    ```
-   sudo python3 -B lab/suite/physical.py --out ~/tgos-security-kernel --only N-08a
+   git clone https://github.com/mattgrass2001-bit/tgos tgos-tests
+   cd tgos-tests
+   sudo python3 -B lab/suite/physical_restarts.py
    ```
-   The kernel must refuse everything, but it keeps the names of the refused modules in its list of measured files until it is
-   restarted, and nobody knows what an anti-cheat makes of that. So start no game in between. This one is still to be run.
+   It asks once. Then the PC restarts seven times by itself, in about 15 minutes.
+   - After each start the login screen appears. Until the tests are done it answers even the right password with "Login
+     Failed"; that is normal. **They are done when you can log in again.** The result:
+     `cat /var/lib/tgos-restart-tests/summary.txt`. Expected: `0 failed`. Publish only the two files `summary.*`, not the folder `raw`.
+   - If a start hangs (nothing happens for five minutes), hold the power button until the PC is off and switch it on again: the
+     tests go on, and that start counts as failed. If the login is still refused an hour after the beginning, restart the PC
+     once more: the tests then end by themselves.
 
-   **The rest by hand;** physical-only items are marked *. The automated suite (`tests/system`) drives lab
-   VMs only, but its [0.1.7 report](../evidence/M6/tgos-dev-0.1.7/security-report.md) shows the expected outcome of most of
-   them. Undo each change before the next test.
-   - Firmware and keys: Secure Boot off; TPM disabled in firmware; IOMMU disabled in firmware*; a rogue MOK enrolled via
-     MokManager* (afterwards remove it with `sudo mokutil --delete <key file>` and confirm in MokManager).
-   - Measured parameters: `sudo rpm-ostree kargs --append=iommu=pt` and reboot (IO-1 and K-6 fail); the same with
-     `mitigations=off` (K-6 fails). Undo with `--delete=` and reboot.
-   - Runtime enforcement: `sudo systemctl mask tgos-protected-hardening.service` and reboot (PM-2 fails; undo with `unmask`
-     and reboot).
-   - Attack: kexec from General mode into a protected command line.
+   What it does:
+   - Before the first restart it attacks the kernel: foreign modules, `/dev/mem`, a CPU register, kexec. All of it must be
+     refused. (The kernel lists the names of refused modules among its measured files until it is restarted, and nobody knows
+     what an anti-cheat makes of that. So this comes right before a restart.)
+   - Then each start has one change, and the local check and an attestation must both name it: General mode (K-3, K-4 and
+     IO-1 fail), `iommu=pt` (IO-1, K-6), `intel_iommu=on` taken out (IO-1), `mitigations=off` (K-6), and TGOS's hardening
+     service switched off (PM-2). In two of these starts the PC also lies about itself. The first and the last start are
+     ordinary ones and must be `met`.
+   - The boot menu takes each change once, and the ordinary entry stays the first one. So nothing stays, and after a changed
+     start comes an ordinary one, whatever happens.
+
+   So far it has run in a lab VM only.
+
+   **By hand, at the screen** (* not possible in a lab VM): Secure Boot off; the TPM or the IOMMU* switched off in the firmware; a foreign key enrolled in MokManager* (afterwards remove it
+   with `sudo mokutil --delete <key file>` and confirm in MokManager); kexec from General mode into a protected kernel command line (a graphics card may hang then). The
+   [0.1.7 report](../evidence/M6/tgos-dev-0.1.7/security-report.md) of the lab's suite shows the expected outcome of most of them. Undo each change before the next test.
+   **Not on a PC that also has Windows:** after a change of Secure Boot or the TPM, Windows may ask for the recovery key of its encrypted disk, and a TPM that is switched off in the
+   firmware can lose the keys it holds for Windows.
 7. **DMA** (*, requires equipment such as a PCIe DMA test card under a lab safety plan): in protected mode, attempt reads of
    a test process's memory; expected: IOMMU faults logged (`dmesg | grep -i DMAR`/`AMD-Vi`), no data returned. Record as
    "not executed" if the equipment is unavailable — never infer the result.
@@ -187,4 +199,5 @@ For each machine store the JSON outputs, `/proc/cmdline`, firmware/BIOS settings
 `tpm2_getcap properties-fixed`, the EK chain subjects (not the EK certificate itself — it is a unique device identifier —
 and not the verifier's state directory), and the signed attestation result. A signed result is valid for 10 minutes; check
 it within that time with `tgos verify-result attest-protected.json --public-key <public_key>` (exit code 0) and store the
-output. A machine is "physically validated" only when steps 3-6 pass with evidence.
+output. A machine is "physically validated" only when steps 3-6 pass with evidence. On a PC that also has Windows, step 6 is
+done without the tests by hand, and the record says so.
