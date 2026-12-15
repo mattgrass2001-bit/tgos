@@ -1,0 +1,18 @@
+# Installer F1: the prover's planted fault (clock.ks line 48 without --localtime: 'TZ=$ZONE hwclock --noadjfile --systohc'). UNIT, 2026-12-15, no VM.
+# The old tests (edd09dc: the stand-in for hwclock writes the chip whatever it is given) and the new tests (the stand-in refuses
+# what util-linux refuses). The real hwclock refuses that call: fixes/hwclock-util-linux.txt. Last, the new tests on the unchanged clock.ks.
+# Command in each tree: PYTHONPATH=src python -m pytest -q -rfs -p no:cacheprovider tests/test_installer.py
+
+== planted fault, old tests (edd09dc's tests/test_installer.py)
+25 passed
+
+== planted fault, new tests
+FAILED tests/test_installer.py::test_windows_finds_its_local_time_in_the_chip_after_an_installation_with_network[interactive]
+FAILED tests/test_installer.py::test_windows_finds_its_local_time_in_the_chip_after_an_installation_with_network[unattended]
+FAILED tests/test_installer.py::test_with_windows_and_without_network_the_chip_goes_on_as_windows_left_it[True]
+FAILED tests/test_installer.py::test_a_clock_that_was_set_by_hand_counts_as_right
+FAILED tests/test_installer.py::test_a_chip_that_cannot_be_set_does_not_stop_the_installation
+5 failed, 35 passed
+
+== the fixed tree, clock.ks unchanged: 48:  TZ=$ZONE hwclock --noadjfile --localtime --systohc
+40 passed

@@ -51,10 +51,39 @@ UPTIME = 400                                                                    
 STAND_INS = {
     # The chip is two files, as the kernel shows it. hwclock without a time zone in its environment takes UTC for local time, like in the installer. And as long as the kernel is in its sync
     # mode ("synced"), it writes UTC over whatever hwclock has written.
+    # It refuses what util-linux 2.39's hwclock refuses (sys-utils/hwclock.c; its messages): an unknown option, two functions, --utc with --localtime, and --noadjfile without --utc or
+    # --localtime or with --adjfile or --update-drift. A long option may be cut short while it stays unique (getopt_long), as Anaconda's --local. Only --systohc is played (installer prover F1).
     "hwclock": '''#!/usr/bin/bash
 echo "hwclock TZ=${TZ:-} $*" >>"$T/log"
+refuse() { echo "hwclock: $*" >&2; exit 1; }
+LONG=" adjust show hctosys systohc systz set get predict localtime utc noadjfile adjfile update-drift test verbose rtc date delay "
+fns=() zone=() noadj="" adjfile="" drift=""
+for arg in "$@"; do
+  case "$arg" in
+    -a) name=adjust;; -r) name=show;; -s) name=hctosys;; -w) name=systohc;; -l) name=localtime;; -u) name=utc;; -v) name=verbose;;
+    --?*) name=${arg#--}; name=${name%%=*}
+          if [[ "$LONG" != *" $name "* ]]; then
+            hits=(); for o in $LONG; do [[ "$o" != "$name"* ]] || hits+=("$o"); done
+            (( ${#hits[@]} != 0 )) || refuse "unrecognized option '$arg'"
+            (( ${#hits[@]} == 1 )) || refuse "option '$arg' is ambiguous"
+            name=${hits[0]}
+          fi;;
+    -?*) refuse "invalid option -- '${arg#-}'";;
+    *) refuse "too many arguments given";;
+  esac
+  case "$name" in
+    adjust|show|hctosys|systohc|systz|set|get|predict) fns+=("--$name");; localtime|utc) zone+=("--$name");;
+    noadjfile) noadj=1;; adjfile) adjfile=1;; update-drift) drift=1;;
+  esac
+done
+(( ${#fns[@]} <= 1 )) || refuse "mutually exclusive arguments: ${fns[*]}"
+(( ${#zone[@]} <= 1 )) || refuse "mutually exclusive arguments: --localtime --utc"
+[[ -z "$noadj" || -z "$adjfile" ]] || refuse "mutually exclusive arguments: --adjfile --noadjfile"
+[[ -z "$noadj" || -z "$drift" ]] || refuse "mutually exclusive arguments: --noadjfile --update-drift"
+[[ -z "$noadj" || ${#zone[@]} == 1 ]] || refuse "With --noadjfile, you must specify either --utc or --localtime"
+[[ "${fns[*]}" == --systohc ]] || { echo "the stand-in for hwclock plays --systohc only, not: $*" >&2; exit 99; }
 [[ ! -e "$T/broken-chip" ]] || { echo "hwclock: ioctl(RTC_SET_TIME) failed" >&2; exit 1; }
-[[ " $* " == *" --utc "* ]] && TZ=UTC0
+[[ "${zone[*]}" == --utc ]] && TZ=UTC0
 write() { date "$@" +%F >"$T/rtc0/date"; date "$@" +%T >"$T/rtc0/time"; }
 export TZ=${TZ:-UTC0}; write
 [[ ! -e "$T/synced" ]] || write -u
@@ -209,6 +238,24 @@ def test_a_chip_that_cannot_be_set_does_not_stop_the_installation(tmp_path):
     assert "WARNING: the clock chip could not be set" in said and "ioctl(RTC_SET_TIME) failed" in said
 
 
+@pytest.mark.parametrize("args,refused", [
+    ("--noadjfile --localtime --systohc", ""), ("--systohc --local", ""), ("--systohc --utc", ""), ("-w -l --noadjfile", ""), ("--systohc --localtim --noadjfile", ""),
+    ("--noadjfile --systohc", "With --noadjfile, you must specify either --utc or --localtime"),
+    ("--systohc --utc --localtime", "mutually exclusive arguments: --localtime --utc"),
+    ("--systohc --hctosys --utc", "mutually exclusive arguments: "),
+    ("--noadjfile --utc --adjfile=/etc/adjtime --systohc", "mutually exclusive arguments: --adjfile --noadjfile"),
+    ("--noadjfile --utc --update-drift --systohc", "mutually exclusive arguments: --noadjfile --update-drift"),
+    ("--systohc --u", "option '--u' is ambiguous"), ("--systohc --bogus", "unrecognized option '--bogus'"), ("--systohc systohc", "too many arguments given"),
+])
+def test_the_stand_in_for_hwclock_refuses_what_util_linux_refuses(tmp_path, args, refused):
+    """The stand-in once wrote the chip whatever it was given. A clock section without --localtime then passed every test, although the real hwclock refuses that call and leaves
+    UTC in the chip (installer prover F1). What util-linux 2.39.3 says to each call: evidence/fixes/real-pc/installer/fixes/hwclock-util-linux.txt."""
+    pc = Pc(tmp_path, "", windows=True)
+    r = pc.run("TZ=:/usr/share/zoneinfo/America/Chicago hwclock " + args)
+    assert (r.returncode, refused in r.stderr) == ((1, True) if refused else (0, True)) and bool(r.stderr) == bool(refused), r.stderr
+    assert (tmp_path / "rtc0/date").exists() is not bool(refused)                                                        # a refused call never writes the chip
+
+
 @pytest.mark.parametrize("kind", ["interactive", "unattended"])
 def test_the_kernel_stays_out_of_the_chip_from_the_start_on(tmp_path, kind):
     """Starting the installer and quitting it changed Windows' clock: the kernel wrote UTC as soon as chronyd had an answer. chronyd must not switch that on."""
@@ -258,6 +305,63 @@ def test_a_missing_key_or_efi_partition_only_gives_a_message(tmp_path):
     (tmp_path / "akmods-ublue.der").write_bytes(b"key")
     r, f = key_file(tmp_path, mounted=False)
     assert r.returncode == 0 and "no EFI partition" in r.stdout and not f.exists()                                       # not into the folder below the mount point
+
+
+def test_a_file_that_is_not_the_key_does_not_stay_when_the_copy_fails(tmp_path):
+    """A full or read-only EFI partition: the copy fails. A file under the key's name that is not the key would stay and be offered as the key, and the guide sends people to enrol
+    exactly that file. It is removed, and only it: the partition is shared with Windows (installer prover F4). The same on a real FAT32 file system:
+    evidence/fixes/real-pc/installer/fixes/f4-keyfile-attacks.txt."""
+    key, other = b"\x30\x82certificate", b"an older key"
+    (tmp_path / "akmods-ublue.der").write_bytes(key)
+    efi = tmp_path / "boot/efi"
+    windows = {"EFI/Microsoft/Boot/bootmgfw.efi": b"Windows", "EFI/Boot/bootx64.efi": b"fallback", "OTHER.cer": b"another key", "TGOS-KERNEL-KEY.cer.txt": b"a note"}
+    for name, data in windows.items():
+        (efi / name).parent.mkdir(parents=True, exist_ok=True)
+        (efi / name).write_bytes(data)
+    (tmp_path / "bin").mkdir()
+    f = efi / "TGOS-KERNEL-KEY.cer"
+
+    def run(fails: str, before: bytes | str | None, have_key: bool = True) -> str:
+        for tool in ("cp", "mv"):
+            (tmp_path / "bin" / tool).unlink(missing_ok=True)
+        (tmp_path / "bin" / fails).write_text(f"#!/bin/sh\necho \"{fails}: error writing: No space left on device\" >&2\nexit 1\n")
+        (tmp_path / "bin" / fails).chmod(0o755)
+        if f.is_dir():
+            shutil.rmtree(f)
+        f.unlink(missing_ok=True)
+        if before == "a folder":
+            f.mkdir()
+            (f / "inside").write_bytes(b"x")
+        elif before is not None:
+            f.write_bytes(before)
+        (tmp_path / "akmods-ublue.der").write_bytes(key) if have_key else (tmp_path / "akmods-ublue.der").unlink(missing_ok=True)
+        r, _ = key_file(tmp_path)
+        assert r.returncode == 0 and not (efi / "TGOS-KERNEL-KEY.cer.new").exists(), r.stderr
+        assert all((efi / name).read_bytes() == data for name, data in windows.items())                                   # nothing else is touched
+        assert sorted(p.name for p in efi.iterdir()) == sorted({"EFI", "OTHER.cer", "TGOS-KERNEL-KEY.cer.txt"} | ({f.name} if f.exists() else set()))
+        return r.stdout
+    for fails in ("cp", "mv"):
+        said = run(fails, other)
+        assert not f.exists() and "WARNING: the kernel key could not be copied" in said and "removed TGOS-KERNEL-KEY.cer" in said, said
+        said = run(fails, None)
+        assert not f.exists() and "WARNING" in said and "removed" not in said
+    said = run("cp", key)                                                                                                # the right file is there: nothing to copy
+    assert f.read_bytes() == key and "WARNING" not in said
+    said = run("cp", other, have_key=False)                                                                              # without the key nobody knows which is right
+    assert f.read_bytes() == other and "removed" not in said
+    said = run("cp", "a folder")                                                                                         # not a file: left as it is
+    assert (f / "inside").read_bytes() == b"x" and "removed" not in said
+
+
+def test_the_lab_install_test_shows_what_the_clock_and_key_file_sections_did(tmp_path):
+    """A release run must leave a record of the clock chip and of the key file (installer prover F5): the install test prints both logs of the installed system and the file itself."""
+    text = (REPO / "lab/image-install-test.sh").read_text()
+    step = text[text.index('step "what the installer produced"'):text.index('step "where the installed system gets its updates from"')]
+    logs = {m[1] for options, _ in sections(kickstart(tmp_path, "unattended"), "post") if (m := re.search(r"--log=(?:/mnt/sysroot)?/root/([\w-]+\.log)", options))}
+    assert {"tgos-ks-clock.log", "tgos-ks-key-file.log"} <= logs                                                         # both sections run on the lab's ISO too
+    for name in ("tgos-ks-clock.log", "tgos-ks-key-file.log", "tgos-ks-mok.log"):
+        assert f"/root/{name}" in step, name
+    assert "ls -l /boot/efi/TGOS-KERNEL-KEY.cer" in step and "cmp /etc/pki/akmods/certs/akmods-ublue.der /boot/efi/TGOS-KERNEL-KEY.cer" in step
 
 
 # --- the desktop ------------------------------------------------------------------------------------------------------------------------------------------------------------

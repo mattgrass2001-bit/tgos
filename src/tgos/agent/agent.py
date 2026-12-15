@@ -10,6 +10,7 @@ import binascii
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
@@ -108,9 +109,16 @@ def _online_ek_certificate(w: Path) -> bytes | None:
         return None
     raw = (w / "ek-online.crt").read_bytes()
     if raw.startswith(b"-----BEGIN"):
-        from cryptography import x509
         from cryptography.hazmat.primitives.serialization import Encoding
-        return x509.load_pem_x509_certificate(raw).public_bytes(Encoding.DER)
+
+        from ..tpm.ekcert import load_certificate
+        try:
+            return load_certificate(raw, pem=True).public_bytes(Encoding.DER)
+        except ValueError as exc:
+            # As for a service that does not answer: attest without it, and the verifier says what is missing.
+            print(f"tgos attest: the EK certificate from the TPM vendor's service could not be read ({exc}); "
+                  "attesting without it", file=sys.stderr)
+            return None
     return _first_der(raw)
 
 

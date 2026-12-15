@@ -10,7 +10,9 @@ import contextlib
 import datetime
 import hashlib
 import struct
+import threading
 import warnings
+from pathlib import Path
 
 import pytest
 from cryptography import x509
@@ -19,9 +21,12 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
 from test_append_attack import WK, ctx_for, event, genuine
+from tgos.agent import agent
 from tgos.eventlog import tcg, uefi
 from tgos.policy import measured
 from tgos.policy.checks import FAIL, EvalContext, eac_v2_verdict, evaluate
+from tgos.tpm import ekcert
+from tgos.tpm import structures as s
 
 SERIAL = bytes.fromhex("a003020102" "0201")               # version 3, then the tag and the length of a serial of one byte
 EC_KEY = bytes.fromhex("06072a8648ce3d0201")              # the key algorithm's OID, id-ecPublicKey
@@ -68,21 +73,26 @@ def log_with_db(*ders: bytes) -> bytes:
 
 @contextlib.contextmanager
 def library_as_announced():
-    """x509.load_der_x509_certificate() as the library says that a future release will be."""
-    load = x509.load_der_x509_certificate
+    """The library's certificate loaders as it says that a future release will be."""
+    names = ("load_der_x509_certificate", "load_pem_x509_certificate", "load_pem_x509_certificates")
+    loaders = {n: getattr(x509, n) for n in names}
 
-    def strict(der, *args):
-        with warnings.catch_warnings():
-            warnings.filterwarnings("error", message="Parsed a serial number")
-            try:
-                return load(der, *args)
-            except Warning as w:
-                raise ValueError(f"error parsing the serial number ({w})") from None
-    x509.load_der_x509_certificate = strict
+    def strict(load):
+        def loader(data, *args):
+            with warnings.catch_warnings():
+                warnings.filterwarnings("error", message="Parsed a serial number")
+                try:
+                    return load(data, *args)
+                except Warning as w:
+                    raise ValueError(f"error parsing the serial number ({w})") from None
+        return loader
+    for n in names:
+        setattr(x509, n, strict(loaders[n]))
     try:
         yield
     finally:
-        x509.load_der_x509_certificate = load
+        for n in names:
+            setattr(x509, n, loaders[n])
 
 
 @contextlib.contextmanager
@@ -179,3 +189,91 @@ def test_only_this_one_warning_is_silenced_and_only_there(monkeypatch):
         with contextlib.suppress(ValueError):
             load(der)                                       # outside: everybody else still hears about it
             assert "serial number" in str(seen[0].message)
+
+
+def test_two_threads_that_load_at_once_leave_the_warning_filters_as_they_were(monkeypatch):
+    """The verifier answers in threads, and warnings.catch_warnings() changes the filters of the whole process (unless Python
+    runs with context-aware warnings). Thread A came in, then B, then A left and restored the filters it had found, and then B
+    restored the ones it had found, A's filter among them: that one then stayed for good, and B's certificate was loaded
+    without it (status prover F2). Here A waits inside for B, 1 s at most: with one loader at a time, B comes in only after A
+    has left."""
+    load = x509.load_der_x509_certificate
+    a_inside, b_inside, a_left = threading.Event(), threading.Event(), threading.Event()
+
+    def stepping(der, *args):
+        if threading.current_thread().name == "A":
+            a_inside.set()
+            b_inside.wait(timeout=1)
+        else:
+            b_inside.set()
+            a_left.wait(timeout=5)
+        return load(der, *args)
+    monkeypatch.setattr(x509, "load_der_x509_certificate", stepping)
+    payload, found = signature_data(certificate(0)), {}
+
+    def run():
+        found[threading.current_thread().name] = measured._cert_authority("db", payload)
+        if threading.current_thread().name == "A":
+            a_left.set()
+    with warnings_seen() as seen:
+        before = list(warnings.filters)
+        a = threading.Thread(target=run, name="A")
+        a.start()
+        assert a_inside.wait(timeout=5)
+        b = threading.Thread(target=run, name="B")
+        b.start()
+        a.join()
+        b.join()
+        assert warnings.filters == before
+        assert not seen, [str(w.message) for w in seen]
+    assert [found[n].subject for n in "AB"] == [f"CN={NAME.decode()}"] * 2
+
+
+# --- the same loader for the agent and the EK certificate checks (status prover F4) ----------------------------------------
+def online_ek_certificate(tmp_path, monkeypatch, pem: bytes) -> bytes | None:
+    """agent._online_ek_certificate() with a TPM vendor's service that sends `pem`."""
+    def tools(args, cwd, input_=None):
+        assert args[0] == "tpm2_getekcertificate"
+        (Path(cwd) / "ek-online.crt").write_bytes(pem)
+        return b""
+    monkeypatch.setattr(agent, "_run", tools)
+    monkeypatch.setattr(agent, "CONFIG", tmp_path / "attestation.conf")      # not there: the vendor's service is asked
+    return agent._online_ek_certificate(tmp_path)
+
+
+def test_the_agent_reads_such_an_ek_certificate_quietly_and_goes_on_without_it_if_the_library_refuses(
+        tmp_path, monkeypatch, capsys):
+    der = certificate(0)
+    with warnings_seen():
+        pem = x509.load_der_x509_certificate(der).public_bytes(serialization.Encoding.PEM)
+    with warnings_seen() as seen:
+        assert online_ek_certificate(tmp_path, monkeypatch, pem) == der
+    assert not seen, [str(w.message) for w in seen]
+    with library_as_announced(), warnings_seen() as seen:
+        assert online_ek_certificate(tmp_path, monkeypatch, pem) is None   # as for a service that does not answer
+    assert not seen
+    said = capsys.readouterr().err
+    assert "EK certificate from the TPM vendor's service could not be read" in said and "serial number" in said
+
+
+def test_the_ek_certificate_checks_read_such_certificates_quietly(tmp_path):
+    """The trust files at the verifier's start, the EK certificate that the agent sends, and the chain from the TPM."""
+    der = certificate(0)
+    with warnings_seen():
+        pem = x509.load_der_x509_certificate(der).public_bytes(serialization.Encoding.PEM)
+    (tmp_path / "a.der").write_bytes(der)
+    (tmp_path / "a.pem").write_bytes(pem)
+    ek = s.parse_public((Path(__file__).parent / "vectors" / "fc45-generic" / "ek.pub").read_bytes())
+    with warnings_seen() as seen:
+        store = ekcert.TrustStore()
+        for name in ("a.der", "a.pem"):
+            store.add_file(tmp_path / name, "physical", label=name)
+            store.add_file(tmp_path / name, "physical", as_intermediate=True)
+        res = ekcert.validate_ek_certificate(der, ek, store, extra_intermediates=[der])
+    assert not seen, [str(w.message) for w in seen]
+    assert [(a.display, a.lenient) for a in store.anchors] == [(f"CN={NAME.decode()}", False)] * 2
+    assert len(store.intermediates) == 2
+    assert "EK certificate public key does not match the TPM's endorsement key" in res.problems
+    with library_as_announced(), warnings_seen() as seen:                    # still fails closed when the library refuses
+        res = ekcert.validate_ek_certificate(der, ek, store)
+    assert not seen and res.trust == "untrusted" and any("not valid DER X.509" in p for p in res.problems), res

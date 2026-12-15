@@ -234,8 +234,10 @@ def test_dv_r04_words_after_a_bare_double_dash_reach_init_too():
 
 
 # === DV-R04b: the equivalents of mitigations=off, efi=noruntime and nokaslr ============================================
-# Every CPU-vulnerability switch the TGOS kernel (7.3.5-ogc3.1.fc45) registers in arch/x86/kernel/cpu/bugs.c and mm/pti.c,
-# read from its own __setup table and machine code: evidence/fixes/round4b/verdict/{kernel_params,handler_strings}.txt.
+# Every CPU-vulnerability switch the TGOS kernel of 0.1.7 (7.3.5-ogc3.1.fc45) registers in arch/x86/kernel/cpu/bugs.c and
+# mm/pti.c, read from its own __setup table and machine code: evidence/fixes/round4b/verdict/{kernel_params,handler_strings}.txt.
+# The kernel of 0.1.8 (7.3.6-ogc4.1.fc45) has the same parameter table and the same code for these handlers
+# (evidence/fixes/real-pc/kernel/tables.log: only init=, rdinit= and reserve_mem= changed).
 SWITCHES = ["spectre_v2=off", "spectre_v2_user=off", "spec_store_bypass_disable=off", "spectre_bhi=off", "l1tf=off", "mds=off",
             "tsx_async_abort=off", "mmio_stale_data=off", "reg_file_data_sampling=off", "srbds=off",
             "gather_data_sampling=off", "retbleed=off", "spec_rstack_overflow=off", "indirect_target_selection=off", "tsa=off",

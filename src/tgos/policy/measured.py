@@ -88,13 +88,11 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import warnings
 from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 
-from cryptography import x509
-
 from ..eventlog import tcg, uefi
+from ..tpm.ekcert import load_certificate
 from . import cmdline as kcmd
 
 
@@ -214,43 +212,41 @@ class MeasuredBoot:
     mok_policy: int | None = None
 
 
-def _load_certificate(der: bytes) -> x509.Certificate:
-    """x509.load_der_x509_certificate() without one warning: that a serial number is zero or negative, and that a future
-    release of the library will raise an exception for it. Real firmware holds such certificates (E-064), nobody who reads
-    `tgos status` or the journal can do anything about them, and _cert_authority() is ready for the exception."""
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message="Parsed a serial number which wasn't positive")
-        return x509.load_der_x509_certificate(der)
-
-
 def _cert_authority(name: str, data: bytes) -> Authority:
-    """Authority payloads come in two shapes: EFI_SIGNATURE_DATA (owner GUID + certificate or hash) for db/MokList
-    matches, and a bare DER certificate when shim (>= 16) matches its built-in vendor certificate ("Shim").
+    """Authority payloads come in two shapes, and the variable's name decides which, never the bytes. shim measures its
+    built-in vendor or build certificate as a bare DER certificate under the name "Shim" (shim 16.1 verify.c,
+    tpm_measure_variable(L"Shim", ..., vendor_cert)). Everything else is an EFI_SIGNATURE_DATA, a 16-byte owner GUID and
+    then the certificate or hash that verified the image: firmware for 'db' (TCG PFP), shim for 'db', 'vendor_db' and
+    'MokListRT' (check_db_cert_in_ram/check_db_hash_in_ram measure the whole EFI_SIGNATURE_DATA), firmware for the SPDM
+    'devdb'. Whoever enrols an entry chooses its owner GUID, so the whole EFI_SIGNATURE_DATA is never read as a
+    certificate: with the right 16 bytes it parses as a certificate that shows a well-known key, while the firmware or
+    shim used the certificate after them (status prover F1, 2026-12-15).
 
     The library refuses some certificates at once and others only when their key or a name is read (an unknown key
     algorithm, a name that is not valid text). Either way the authority stays "unparsed", and SB-2, SB-3 and K-1 fail."""
+    return _certificate_authority(name, data, data if name == "Shim" else data[16:])
+
+
+def _certificate_authority(name: str, raw: bytes, der: bytes) -> Authority:
+    """An Authority for the certificate `der`; `raw` is what the event or the list held. A `raw` that is not a certificate
+    is "unparsed", or "hash" if it has the size of an EFI_SIGNATURE_DATA with a SHA-256 image hash (db hash entry)."""
     from cryptography.hazmat.primitives import serialization
 
-    a = Authority(variable=name, raw_data=data, kind="unparsed")
-    candidates = []
-    if data[:1] == b"\x30":
-        candidates.append(data)
-    if len(data) > 16:
-        candidates.append(data[16:])
-    for der in candidates:
-        try:
-            cert = _load_certificate(der)
-            spki = cert.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
-            subject, issuer = cert.subject.rfc4514_string(), cert.issuer.rfc4514_string()
-        except Exception:  # noqa: BLE001 - try the other shape
-            continue
-        a.subject, a.issuer = subject, issuer
-        a.spki_sha256 = hashlib.sha256(spki).hexdigest()
-        a.cert_sha256 = hashlib.sha256(der).hexdigest()
-        a.kind = "x509"
+    a = Authority(variable=name, raw_data=raw, kind="unparsed")
+    try:
+        if not der:
+            raise ValueError("no certificate")
+        cert = load_certificate(der)
+        spki = cert.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+        subject, issuer = cert.subject.rfc4514_string(), cert.issuer.rfc4514_string()
+    except Exception:  # noqa: BLE001 - not a certificate: SB-2, SB-3 and K-1 fail
+        if len(raw) == 16 + 32:
+            a.kind, a.subject = "hash", f"image hash {raw[16:].hex()[:16]}…"
         return a
-    if len(data) == 16 + 32:  # EFI_SIGNATURE_DATA carrying a SHA-256 image hash (db hash entry)
-        a.kind, a.subject = "hash", f"image hash {data[16:].hex()[:16]}…"
+    a.subject, a.issuer = subject, issuer
+    a.spki_sha256 = hashlib.sha256(spki).hexdigest()
+    a.cert_sha256 = hashlib.sha256(der).hexdigest()
+    a.kind = "x509"
     return a
 
 
@@ -727,8 +723,8 @@ def mok_certificates(raw: bytes) -> list[Authority]:
     for sl in uefi.parse_signature_lists(raw):
         for ent in sl.entries:
             if sl.type == "x509":
-                a = _cert_authority("MokListRT", uefi.guid_bytes(ent.owner) + ent.data)
-                out.append(a)
+                # The certificate is the entry's data; its owner GUID is never part of it (status prover F1).
+                out.append(_certificate_authority("MokListRT", uefi.guid_bytes(ent.owner) + ent.data, ent.data))
             else:
                 out.append(Authority(variable=f"MokListRT:{sl.type}", raw_data=ent.data))
     return out
@@ -1140,8 +1136,9 @@ def tgos_boot_path(mb: MeasuredBoot, shims, grubs: GrubAllowlist | None = None) 
 
 
 # --- IMA boot_aggregate seal: kernel parameters that disable or weaken it (round 3) --------------------------------
-# Checked against Linux v7.3.5 (the TGOS kernel is 7.3.5-ogc3.1.fc45: CONFIG_IMA=y, CONFIG_IMA_INIT_LATE_SYNC unset,
-# CONFIG_KALLSYMS=y, CONFIG_CRASH_DUMP=y, CONFIG_TCG_TIS=y, CONFIG_TCG_CRB=y):
+# Checked against Linux v7.3.5 (the kernel of TGOS 0.1.7 is 7.3.5-ogc3.1.fc45: CONFIG_IMA=y, CONFIG_IMA_INIT_LATE_SYNC unset,
+# CONFIG_KALLSYMS=y, CONFIG_CRASH_DUMP=y, CONFIG_TCG_TIS=y, CONFIG_TCG_CRB=y). The kernel of 0.1.8, 7.3.6-ogc4.1.fc45, was
+# compared with it by its initcalls and parameter tables only (evidence/fixes/real-pc/kernel/tables.log), not by source:
 #   init/main.c initcall_blacklist=   comma list of initcall function names (exact strcmp of the kallsyms name)
 #   security/lsm_init.c               IMA's init_ima() is DEFINE_LSM(ima).initcall_late, run by the late_initcall
 #                                     security_initcall_late() (_late_sync with IMA_INIT_LATE_SYNC); older kernels
@@ -1170,8 +1167,9 @@ HASH_ALGO_NAMES = ("md4", "md5", "sha1", "rmd160", "sha256", "sha384", "sha512",
                    "sha3-256", "sha3-384", "sha3-512")
 # Initcalls an honest boot entry may blacklist (FF3-3): CPU-frequency and firmware-framebuffer drivers and (round 4b) the
 # AF_ALG mitigations below, which no TGOS guarantee depends on (no IOMMU/DMA, TPM, IMA/EVM, LSM, key/revocation list,
-# module-signing code or sysctl that TGOS measures). Each name is the init function in Linux v7.3.5 and in the TGOS kernel
-# 7.3.5-ogc3.1.fc45 (System.map; acpi_cpufreq_init is the init of the acpi-cpufreq module, CONFIG_X86_ACPI_CPUFREQ=m):
+# module-signing code or sysctl that TGOS measures). Each name is the init function in Linux v7.3.5 and in the TGOS kernels
+# 7.3.5-ogc3.1.fc45 (0.1.7) and 7.3.6-ogc4.1.fc45 (0.1.8) (System.map, tests/fixtures/kernel; acpi_cpufreq_init is the
+# init of the acpi-cpufreq module, CONFIG_X86_ACPI_CPUFREQ=m):
 #   acpi_cpufreq_init  drivers/cpufreq/acpi-cpufreq.c (old amd-pstate advice blacklists it)
 #   amd_pstate_init / intel_pstate_init  drivers/cpufreq/{amd-pstate,intel_pstate}.c device_initcall
 #   simpledrm_platform_driver_init  drivers/gpu/drm/sysfb/simpledrm.c module_platform_driver (old NVIDIA advice)
@@ -1193,9 +1191,11 @@ HARMLESS_INITCALLS = frozenset({"acpi_cpufreq_init", "amd_pstate_init", "intel_p
 # (do_sysctl_args) only after every initcall level ran. What the initcall sets up or registers is then missing while the
 # measured line still asks for it; a sysctl is left at its default ("Failed to set sysctl parameter '...': parameter not
 # found", fs/proc/proc_sysctl.c) and the boot goes on. The names in the two tables are initcalls of the TGOS kernel
-# 7.3.5-ogc3.1.fc45 (its System.map, identical in localhost/tgos:dev2 and localhost/tgos-nvidia:dev; list:
+# 7.3.5-ogc3.1.fc45 of 0.1.7 (its System.map, identical in localhost/tgos:dev2 and localhost/tgos-nvidia:dev; list:
 # tests/fixtures/kernel), each checked against the Linux v7.3.5 source at the same file and line
-# (evidence/fixes/round4b/bootpath/initcall_classification.txt). The effect of the four sysctl initcalls, pci_iommu_init and
+# (evidence/fixes/round4b/bootpath/initcall_classification.txt). The kernel of 0.1.8, 7.3.6-ogc4.1.fc45, has every one of
+# them too: its initcalls differ from 7.3.5's only by dquot_init -> init_fs_dquot_sysctls (tests/fixtures/kernel,
+# evidence/fixes/real-pc/kernel/tables.log). The effect of the four sysctl initcalls, pci_iommu_init and
 # the five that IMA needs was shown on real boots of Fedora 45's 7.2.11 kernel (vm_genuine_boots.log part I,
 # vm_ima_closure.log and vm_cryptomgr.log there).
 # Not reachable through initcall_blacklist at all, because security_init() runs them from start_kernel() and not as
@@ -1266,7 +1266,8 @@ SECURITY_INITCALLS = {
                         "late_initcall)",
     "kfunc_init": "kernel functions that BPF programs call (kernel/bpf/helpers.c and arena.c late_initcall)",
 }
-# Measured sysctl -> the initcalls that register it (TGOS kernel and Linux v7.3.5). kernel.yama.ptrace_scope has none.
+# Measured sysctl -> the initcalls that register it (TGOS kernels 7.3.5 and 7.3.6, Linux v7.3.5). kernel.yama.ptrace_scope
+# has none.
 SYSCTL_REGISTRARS = {
     "kernel.kexec_load_disabled": ("kexec_core_sysctl_init",),
     "kernel.kptr_restrict": ("printk_late_init",),
