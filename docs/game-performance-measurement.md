@@ -6,8 +6,11 @@ PC. The older M7 bench ([performance.md](performance.md)) compares TGOS's two mo
 
 **Level of this work:** the harness and its parsers are **UNIT** (made-up logs, one real MangoHud log, a stand-in for a
 game; E-114). It has been run against real MangoHud and a real Vulkan program in a cloud container with a software renderer
-(**VIRTUAL, software-rendered**), where it worked from start to finish. It has **not been run on a PC with a graphics card,
-and not on a real game**. Everything below that says what a command does on such a PC is **[UNTESTED]** until a record in
+(**VIRTUAL, software-rendered**), where it worked from start to finish. On 2026-12-15 it ran on the development PC's Radeon
+under TGOS 0.1.7 (**PHYSICAL**, E-128, [record](../evidence/perf/2026-12-15-aa-vkcube/README.md)): an A/A check with vkcube,
+no monitor connected, MangoHud's limiter at 240 fps. It worked from start to finish there too, with the 8 GB cap and
+MangoHud 0.8.4, and found no difference between the two equal groups. It has **not been run on a real game, with a monitor,
+or through Steam**. Everything below that says what a command does with a game is **[UNTESTED]** until a record in
 `evidence/perf/` says otherwise.
 
 ## 1. The rule
@@ -24,8 +27,9 @@ driver option. It lands on `dev` only together with a record that has these part
    found` is a result too, and it is recorded: it says the change is not worth its cost. `too few runs`, `not comparable`
    and `cold not proven` are not results.
 4. **The level, from the harness.** A change that is claimed to help players needs a record the harness calls PHYSICAL and
-   not software-rendered. A VIRTUAL or software-rendered record can show that the harness works or that something on the
-   CPU side changed; it cannot show what a player sees.
+   not software-rendered, made with a monitor connected and the game's own presentation mode. A VIRTUAL or
+   software-rendered record can show that the harness works or that something on the CPU side changed, and so can a PHYSICAL
+   one with no monitor connected (the harness cannot tell; E-128 was such a run): none of them shows what a player sees.
 5. **What was not shown**, in the record's own words.
 
 A change that is a fix for something else (a crash, a security gap) and is not meant to speed anything up needs the
@@ -49,7 +53,9 @@ columns) and computes:
   divided by the mean frame time, as here, and "1% Min FPS" is 1000 divided by the mean frame time of the slowest 1 % (the
   harness's `fps_1pct_low_mean`); from 0.8.1 the percentiles come from another class that takes 1000 divided by the frame time
   at a rank of the sorted list (close to `fps_1pct_low`). The base lists of TGOS 0.1.7 and 0.1.8 both hold `terra-mangohud` 0.8.4 for 64 and 32 bits
-  ([0.1.8 list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt)), so a TGOS PC has the 0.8.x definition unless the person installed another MangoHud (a package-list fact, not read on a PC). The definition above was read in the source of other 0.8.x versions (the lab has 0.8.3); the summary code of 0.8.4 was not read, and none was run. So do not compare a number from the harness with one from MangoHud's
+  ([0.1.8 list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt)), so a TGOS PC has the 0.8.x definition unless the person installed another MangoHud (a package-list fact, not read on a PC). The definition above was read in the source of other 0.8.x versions (the lab has 0.8.3). 0.8.4 was run on the development PC
+  (E-128): its "1% Min FPS" came within 0.02 % of the harness's `fps_1pct_low`, and its "Average FPS" is frames over time
+  ([crosscheck.txt](../evidence/perf/2026-12-15-aa-vkcube/crosscheck.txt)). So do not compare a number from the harness with one from MangoHud's
   summary file or from a review site's chart without knowing the version and the definition.
 - `fps_1pct_low` and `fps_0_1pct_low`: 1000 divided by the 99th and the 99.9th percentile frame time (linear interpolation, as
   `bench/guest/latency.py`). `fps_1pct_low_mean` is the other common definition, 1000 divided by the mean frame time of the
@@ -131,7 +137,9 @@ python3 bench/gameperf.py run --name NAME --scene "..." --runs 5 --seconds 60 --
 
 starts the command in its own process group (through `mangohud`, when that exists), waits until MangoHud has written its log,
 stops that group (SIGTERM, then SIGKILL after 10 s), and starts the next run. It stops only what it started. `--variant`
-alternates variants and reverses the order every second round; `--cache cold+warm` is the stall test (§2). `--env KEY=VALUE`
+alternates variants and reverses the order every second round (A B B A ...). With an even number of rounds the first variant
+has both the first and the last run of the session; with an odd number each variant has one end. In E-128 both ends looked
+different from the middle; the cause was not found. `--cache cold+warm` is the stall test (§2). `--env KEY=VALUE`
 is set for every run; a variant's own value wins over it. `--name` and a variant's label may use letters, digits, `_`, `.` and
 `-` only (they become folder names), and a name that holds runs from an earlier session is refused: use another name. A run
 stops the game and removes its temporary folders and cold caches when it is interrupted (Ctrl-C or SIGTERM; exit code 130);
@@ -153,7 +161,10 @@ python3 bench/gameperf.py compare gameperf-results/bootA gameperf-results/bootB 
 `compare` first checks that the two groups are the same in everything but the variable: scene, design (length, warm-up,
 cache, memory cap), declared settings, the game's environment, the caller's `DXVK_`/`MESA_`/`RADV_`/`PROTON_` variables, and the
 setup record (image version, kernel, kernel parameters by hash, CPU governor and driver, GPU and driver, power profile,
-virtualization), the command line, and what MangoHud's own system line says (GPU, driver, MangoHud version). Anything else that
+virtualization), the command line, and what MangoHud's own system line says (GPU, driver, MangoHud version, where the log
+holds them: with the harness's MangoHud settings, 0.8.4's log held no driver and no version, so on TGOS only the image
+version tells a driver update apart; E-128).
+Anything else that
 differs makes it say **NOT COMPARABLE** and judge nothing (exit code 3). Logs that were analysed away from their machine
 (no `--this-machine`) have no setup record: `compare` then asks for `--vary setup:unrecorded`, which is the person saying that
 they know the machine is not recorded, and the level stays UNKNOWN. `--vary KEY`
@@ -180,7 +191,8 @@ page cache of the files the game reads too (the kernel gives that back first, so
 and swap is off for the scope. **If the cap cannot be applied, the harness refuses to run**; `--memory-max none` is the person's explicit
 choice and is written into the group. A game that needs more than 8 GB is killed by the cap (the run says "killed (signal 9)");
 raising the cap is the owner's decision, and a group measured with another cap is not comparable.
-The cap through `systemd-run --user` is **[UNTESTED]** on a real TGOS PC; only the cgroup-v2 limit check and the refusal are tested.
+The cap through `systemd-run --user` was applied and read back on the development PC under TGOS 0.1.7 (E-128); that it stops a
+game which needs more was not tried.
 
 ### 3.5 What the harness never does
 
@@ -199,6 +211,14 @@ A difference between two groups is worth something only when nothing else change
   the first measured run);
 - nothing else running that is not always running. The harness records the load average before each run; a group in which it
   differs a lot from run to run is a warning to repeat. Closing the owner's programs is his to do; ask him or choose a moment.
+- the screen. With no monitor connected (off, asleep or switched to another input), vkcube with FIFO presentation (vsync)
+  drew about 20 fps on the development PC (E-128; what paced it was not looked into). Write down whether a monitor was on, and
+  do not compare a run with a screen against one without.
+- a frame rate that MangoHud can log. One row per frame at thousands of frames a second is megabytes of log per second
+  (uncapped vkcube: 29,000 fps, 13 MB in 5 s). Cap such a program with `--fps-limit`, and say so.
+
+The harness also records the game variables that the session itself sets: on TGOS, Bazzite's `/etc/profile.d/steam.sh` sets
+`SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0`, so every group made there lists it as inherited.
 
 ## 5. Keeping the results as evidence
 
@@ -241,8 +261,10 @@ A change that was measured and showed nothing gets a record too, so that nobody 
 - The cold/warm test depends on the game and the driver using the directories the harness points them at. That Mesa does is seen
   (the real run in the evidence: 15 files, 1.3 MB written in the cold run by lavapipe); for DXVK, vkd3d-proton, NVIDIA and a
   Steam launch it is **[UNTESTED]**, and the harness says `cold not proven` when it did not happen.
-- The logs it reads are MangoHud 0.6.9.1 (real) and the format in MangoHud's source of 2026-12-15 (read, made-up logs). The
-  lab's MangoHud 0.8.3 was not run. A game with several processes may write several logs; the largest is used and the note says so. The unit of `elapsed` (nanoseconds) is checked by the `coverage` test: a log in
+- The logs it reads are MangoHud 0.6.9.1 (real), 0.8.4 (real, the image's; its summary's average and 1 % low agree with the
+  harness within 0.02 %, the 0.1 % low within 0.35 %, and its average is frames over time, as here:
+  [crosscheck.txt](../evidence/perf/2026-12-15-aa-vkcube/crosscheck.txt))
+  and the format in MangoHud's source of 2026-12-15 (read, made-up logs). 0.7.x was not run. A game with several processes may write several logs; the largest is used and the note says so. The unit of `elapsed` (nanoseconds) is checked by the `coverage` test: a log in
   another unit is reported as not per frame.
 - The 8 GB limit check reads cgroup v2 only. On cgroup v1 the harness sees no limit and uses `systemd-run` or refuses.
 - Boot times are from systemd; nothing measures from the power button.
@@ -269,7 +291,7 @@ Decision: <what was changed, kept or dropped because of it; link the DEVELOPMENT
 | The tool | `bench/gameperf.py` and `bench/tgosbench/{frames,abtest,capture,boottime,setup_info,gpreport}.py` |
 | Tests | `bench/tests/test_gameperf.py` (fixtures: `bench/tests/fixtures/gameperf/`) |
 | A group | `NAME/GROUP/{group.json,summary.json,report.md,runs/run-NN/{mangohud.csv,mangohud_summary.csv,run.json}}` |
-| The first records | [evidence/fixes/gameperf-harness](../evidence/fixes/gameperf-harness/README.md) (E-114, D-054, KI-79) |
+| The first records | [evidence/fixes/gameperf-harness](../evidence/fixes/gameperf-harness/README.md) (E-114, D-054, KI-79); the first on a PC: [evidence/perf/2026-12-15-aa-vkcube](../evidence/perf/2026-12-15-aa-vkcube/README.md) (E-128) |
 
 `gameperf.py` exits with 0 when it did what was asked (a comparison with any verdict included), 2 on a mistake or a refusal
 (no command, a command that cannot be started, a cap that cannot be applied, a name or number that makes no sense, a log that is
