@@ -7,6 +7,7 @@ import functools
 import io
 import json
 import os
+import re
 import stat
 import subprocess
 import threading
@@ -182,7 +183,13 @@ def splash():
 def boot(tmp_path, monkeypatch, capsys):
     """A protected start of this PC, 12 s ago. PM-2's real scan runs on the real processes, but CAP_CHOWN (bit 0) stands in for
     CAP_SYS_RAWIO: the lab may itself run on a protected TGOS, where no new process can have that one. `state` is what
-    `systemctl is-system-running` says; None: the helper must not need to ask."""
+    `systemctl is-system-running` says; None: the helper must not need to ask.
+
+    Whether and how long the helper waited is told by its own pauses (`slept`, each `WAIT_STEP`), not by the time a run took:
+    a busy machine can stall any run for seconds (a CI run took 4.4 s for an empty file, without a single pause), and a stall
+    makes the pauses fewer, never more. Times are only checked from below, or against the 30 s that a process which stays
+    lives. Still timed: the short processes end 0.2 to 1 s after they start, so a stall of that length BEFORE the helper's first
+    look finds them gone and fails the tests that expect a wait (review of E-131)."""
     from tgos.status import collectors
     has_cap, readlink, clock = collectors._has_cap, os.readlink, time.clock_gettime
     monkeypatch.setattr(collectors, "_has_cap", lambda mask: has_cap(mask, 0))
@@ -192,8 +199,16 @@ def boot(tmp_path, monkeypatch, capsys):
     path = tmp_path / "protected-hardening.json"
     monkeypatch.setattr(helper, "HARDENING_RESULT", path, raising=False)                # raising: the old helper has none
     monkeypatch.setattr(helper, "WAIT_LIMIT", 5.0, raising=False)
-    env = SimpleNamespace(uptime=12.0, state=None, limit=lambda s: monkeypatch.setattr(helper, "WAIT_LIMIT", s, raising=False))
-    monkeypatch.setattr(helper.time, "clock_gettime", lambda c: env.uptime if c == time.CLOCK_BOOTTIME else clock(c))
+    env = SimpleNamespace(uptime=12.0, state=None, limit=lambda s: monkeypatch.setattr(helper, "WAIT_LIMIT", s, raising=False),
+                          slept=0)
+
+    def sleep(seconds):
+        env.slept += 1
+        time.sleep(seconds)
+    # Only the helper's own view of time changes; the time module of the test and of its threads stays as it is.
+    monkeypatch.setattr(helper, "time", SimpleNamespace(
+        time=time.time, monotonic=time.monotonic, sleep=sleep, CLOCK_BOOTTIME=time.CLOCK_BOOTTIME,
+        clock_gettime=lambda c: env.uptime if c == time.CLOCK_BOOTTIME else clock(c)))
 
     def systemctl(cmd, **kw):
         assert cmd == ["systemctl", "is-system-running"] and env.state is not None and kw.get("timeout")
@@ -213,6 +228,7 @@ def boot(tmp_path, monkeypatch, capsys):
         if doc is not None:
             path.write_text(doc if isinstance(doc, str) else json.dumps(doc))
         out = SimpleNamespace()
+        env.slept = 0
 
         def snapshot():
             out.there = Path(f"/proc/{process.pid}").exists()
@@ -221,6 +237,7 @@ def boot(tmp_path, monkeypatch, capsys):
         began = time.monotonic()
         out.rc = helper.main(["--allow-unprivileged", "status", "--output", str(tmp_path / "status.json")])
         out.took = time.monotonic() - began
+        out.slept = env.slept
         out.said = capsys.readouterr().out.splitlines()
         assert out.said.pop().endswith("EAC v2 local verdict met")                      # the snapshot's own line, as before
         return out
@@ -232,9 +249,9 @@ def test_the_snapshot_waits_for_a_process_from_before_the_drop(splash, boot):
     p = splash(0.7)
     r = boot.check(p, boot.record(p))
     assert not r.there, "the snapshot was taken while the process was still there: PM-2 would count it"
-    assert r.rc == 0 and 0.4 < r.took < 4
+    assert r.rc == 0 and r.took > 0.4 and 0 < r.slept * helper.WAIT_STEP < 3     # it stopped when the process ended, not at 5 s
     assert len(r.said) == 1 and f"{p.pid}:plymouthd" in r.said[0] and "gave up" not in r.said[0]
-    assert r.said[0].startswith("waited 0.") and " s for the end of " in r.said[0]
+    assert re.match(r"waited \d+\.\d\d s for the end of ", r.said[0]), r.said
 
 
 def test_the_snapshot_waits_until_a_zombie_is_collected(splash, boot):
@@ -246,7 +263,7 @@ def test_the_snapshot_waits_until_a_zombie_is_collected(splash, boot):
         time.sleep(0.01)
     assert p.pid in [h["pid"] for h in boot.collectors.rawio_holders()[0]], text
     r = boot.check(p, doc)
-    assert not r.there and 0.5 < r.took < 4 and f"{p.pid}:plymouthd" in r.said[0]
+    assert not r.there and r.took > 0.5 and 0 < r.slept * helper.WAIT_STEP < 3 and f"{p.pid}:plymouthd" in r.said[0]
 
 
 def test_a_process_that_stays_is_left_to_pm2(splash, boot):
@@ -254,8 +271,8 @@ def test_a_process_that_stays_is_left_to_pm2(splash, boot):
     boot.limit(0.5)
     stays, ends = splash(30), splash(0.2)
     r = boot.check(stays, boot.record(stays, ends))
-    assert r.there and r.rc == 0 and 0.45 < r.took < 2
-    assert len(r.said) == 1 and r.said[0].startswith("waited 0.")
+    assert r.there and r.rc == 0 and 0.45 < r.took < 25 and r.slept > 0      # gave up at the limit, long before the 30 s
+    assert len(r.said) == 1 and re.match(r"waited \d+\.\d\d s ", r.said[0]), r.said
     both, _, left = r.said[0].partition("; gave up, still there: ")
     assert f"{stays.pid}:plymouthd" in both and f"{ends.pid}:plymouthd" in both
     assert left == f"{stays.pid}:plymouthd (PM-2 counts them)"
@@ -263,7 +280,8 @@ def test_a_process_that_stays_is_left_to_pm2(splash, boot):
 
 def waits(boot, process, doc) -> bool:
     r = boot.check(process, doc)
-    assert r.there and r.rc == 0 and (r.took > 0.25) == bool(r.said), (r, doc)
+    assert r.there and r.rc == 0 and (r.slept > 0) == bool(r.said), (r, doc)
+    assert not r.said or r.took > 0.25, (r, doc)                     # a wait lasts until the limit (0.3 s): the process stays
     return bool(r.said)
 
 
@@ -361,7 +379,8 @@ def test_it_waits_for_recorded_processes_after_the_first_64(splash, boot, monkey
     for t in timers:
         t.join()
     assert not r.there, "the snapshot was taken while recorded processes after the first 64 were still there"
-    assert r.rc == 0 and 0.9 < r.took < 4 and len(r.said) == 1 and "gave up" not in r.said[0], r
+    assert r.rc == 0 and r.took > 0.9 and r.slept * helper.WAIT_STEP < 3, r                    # not until the 5 s limit
+    assert len(r.said) == 1 and "gave up" not in r.said[0], r
     assert r.said[0].endswith(f"{procs[PM2_LIST - 1].pid}:plymouthd and 6 more"), r.said    # the journal line stays short
 
 
