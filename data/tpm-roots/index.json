@@ -3580,7 +3580,7 @@
      "intermediates/amd/AMD-fTPM-RSA-RVFamily.crt",
      "intermediates/amd/AMD-fTPM-RSA-SSPFamily.crt"
     ],
-    "note": "Trusted because: self-signed, its key verifies package intermediates, key id public (D-044)"
+    "note": "Trusted because: self-signed, and its key signed 18 intermediates of the signed package (D-044). Corroboration only: its key id 578c545f796951421221a4a578acdb5f682f89c8 (the SHA-1 of the key, and the authority key id of those 18) is named in a public article about AMD's fTPM PKI."
    }
   },
   {
@@ -3616,7 +3616,7 @@
      "intermediates/amd/AMD-fTPM-ECC-RVFamily.crt",
      "intermediates/amd/AMD-fTPM-ECC-SSPFamily.crt"
     ],
-    "note": "Trusted because: self-signed, its key verifies package intermediates, key id public (D-044)"
+    "note": "Trusted because: self-signed, and its key signed 18 intermediates of the signed package (D-044). Its key id f21ad0f8e8a306e9cbcd387e86726317dbc1beb9 (the SHA-1 of the key, and the authority key id of those 18) is not named in any public source we read."
    }
   }
  ],

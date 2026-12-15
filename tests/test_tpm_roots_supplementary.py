@@ -11,6 +11,7 @@ import importlib.util
 import json
 import shutil
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -286,3 +287,186 @@ def test_an_anchor_that_verifies_no_new_package_intermediate_is_dropped(tmp_path
     assert len(dropped) == 1 and RSA_FILE in dropped[0] and "verifies no stored intermediate" in dropped[0]
     assert not (root / RSA_FILE).exists()
     assert [e["file"] for e in _index(root)["files"] if "source" in e] == [ECC_FILE]
+
+
+# --- review round (RK-2, RK-3; evidence/audit-2026-12-15/fixes/ki68.md, "Review") ---------------------------------------
+# Each test below catches a planted fault that the tests above missed (evidence/audit-2026-12-15/fixes/ki68-mutants.txt).
+_NOW = dt.datetime.now(dt.timezone.utc)
+_DER = serialization.Encoding.DER
+
+
+def _rcert(subject, issuer, pub, signer, *, ca=True):
+    b = (x509.CertificateBuilder().subject_name(subject).issuer_name(issuer).public_key(pub)
+         .serial_number(x509.random_serial_number()).not_valid_before(_NOW - dt.timedelta(days=1))
+         .not_valid_after(_NOW + dt.timedelta(days=365))
+         .add_extension(x509.BasicConstraints(ca=ca, path_length=None), critical=True))
+    return b.sign(signer, hashes.SHA256())
+
+
+def _write_index(root, idx):
+    (root / "index.json").write_text(json.dumps(idx, indent=1) + "\n")
+
+
+def _add_package_intermediate(root, cert, name):
+    p = root / "intermediates" / "test" / name
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(cert.public_bytes(_DER))
+    idx = _index(root)
+    idx["files"].append({"file": f"intermediates/test/{name}", "vendor": "test", "kind": "intermediates",
+                         "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "subject": cert.subject.rfc4514_string(),
+                         "lenient": False, "not_after": None})
+    _write_index(root, idx)
+
+
+def test_rk2_a_self_signed_package_intermediate_is_not_promoted_to_an_anchor(tmp_path):
+    """A self-signed CA listed among the package intermediates "verifies" itself; that is no tie to the package."""
+    root = _copy_roots(tmp_path, without_amd_roots=True)
+    k = ec.generate_private_key(ec.SECP256R1())
+    selfsigned = _rcert(_name("Self CA"), _name("Self CA"), k.public_key(), k)
+    _add_package_intermediate(root, selfsigned, "self-ca.crt")
+    with pytest.raises(tool.Refused):
+        tool.add_anchor(root, selfsigned.public_bytes(_DER), "test", "http://example.invalid/x", FETCHED, name="self-ca.crt")
+
+
+def _fake_cab(tmp_path, data):
+    """A fake extraction of the package rebuilt from `data` (entries without their own source), and a CAB file."""
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    (pkg / "version.txt").write_text("TrustedTpm\n17-November-2026\n")
+    for e in _index(data)["files"]:
+        if "source" in e:
+            continue
+        kind = "RootCA" if e["kind"] == "physical" else "IntermediateCA"
+        dst = pkg / e["vendor"].upper() / kind / Path(e["file"]).name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(data / e["file"], dst)
+    cab = tmp_path / "TrustedTpm.cab"
+    cab.write_bytes(b"fake cab")
+
+    def run(cmd, check):
+        assert cmd[:3] == ["cabextract", "-q", "-d"]
+        shutil.copytree(pkg, cmd[3], dirs_exist_ok=True)
+        return types.SimpleNamespace(returncode=0)
+    return cab, run
+
+
+def _disk_files(data):
+    return sorted(p.relative_to(data).as_posix() for sub in ("physical", "intermediates")
+                  for p in (data / sub).rglob("*") if p.is_file())
+
+
+def _import(tool_mod, data, cab, run, monkeypatch):
+    monkeypatch.setattr(tool_mod, "DATA", data)
+    monkeypatch.setattr(tool_mod.subprocess, "run", run)
+    tool_mod.cmd_import(types.SimpleNamespace(cab=str(cab), sha256=hashlib.sha256(cab.read_bytes()).hexdigest(),
+                                              signature_note="test", include_microsoft_intermediates=False))
+
+
+def test_gap_import_trustedtpm_keeps_the_two_amd_roots_end_to_end(tmp_path, monkeypatch, capsys):
+    """cmd_import with a faked `cabextract`: save before the rmtree, restore after the new index."""
+    data = _copy_roots(tmp_path, without_amd_roots=False)
+    cab, run = _fake_cab(tmp_path, data)
+    _import(tool, data, cab, run, monkeypatch)
+    out = capsys.readouterr().out
+    idx = _index(data)
+    assert sorted(e["file"] for e in idx["files"] if "source" in e) == sorted([RSA_FILE, ECC_FILE]), out
+    assert "DROPPED" not in out
+    assert _disk_files(data) == sorted(e["file"] for e in idx["files"])
+    st = ekcert.TrustStore()
+    st.add_dir(data / "physical", "physical")
+    assert len(st.anchors) == 54
+
+
+def test_gap_import_trustedtpm_drops_and_prints_a_tampered_anchor(tmp_path, monkeypatch, capsys):
+    data = _copy_roots(tmp_path, without_amd_roots=False)
+    cab, run = _fake_cab(tmp_path, data)
+    f = data / ECC_FILE
+    f.write_bytes(f.read_bytes() + b"\0")
+    _import(tool, data, cab, run, monkeypatch)
+    out = capsys.readouterr().out
+    assert "DROPPED anchor from outside the package: physical/amd/AMDTPM_ECC" in out
+    assert not f.exists()
+    assert _disk_files(data) == sorted(e["file"] for e in _index(data)["files"])
+
+
+def test_gap_import_trustedtpm_prints_an_anchor_that_could_not_be_saved(tmp_path, monkeypatch, capsys):
+    """An anchor whose file is missing before the refresh is reported in `lost` and must be printed."""
+    data = _copy_roots(tmp_path, without_amd_roots=False)
+    cab, run = _fake_cab(tmp_path, data)
+    (data / RSA_FILE).unlink()
+    _import(tool, data, cab, run, monkeypatch)
+    assert "DROPPED anchor from outside the package: physical/amd/AMDTPM_RSA" in capsys.readouterr().out
+
+
+def test_gap_a_pem_copy_of_a_stored_root_is_refused(tmp_path):
+    data = _copy_roots(tmp_path, without_amd_roots=False)
+    pem = x509.load_der_x509_certificate((ROOTS / RSA_FILE).read_bytes()).public_bytes(serialization.Encoding.PEM)
+    with pytest.raises(tool.Refused, match="same public key"):
+        tool.add_anchor(data, pem, "amd", "http://example.invalid/x", FETCHED, name="copy.pem")
+
+
+def _root_der(k, *, name="Test Root CA", bc=True):
+    b = (x509.CertificateBuilder().subject_name(_name(name)).issuer_name(_name(name)).public_key(k.public_key())
+         .serial_number(x509.random_serial_number()).not_valid_before(_NOW - dt.timedelta(days=1))
+         .not_valid_after(_NOW + dt.timedelta(days=365)))
+    if bc:
+        b = b.add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+    return b.sign(k, hashes.SHA256()).public_bytes(_DER)
+
+
+def _radd(data, raw, vendor="test", name="root.crt"):
+    return tool.add_anchor(data, raw, vendor, "http://example.invalid/r", FETCHED, name=name)
+
+
+def test_gap_no_basic_constraints_is_refused(world):
+    data, k = world
+    with pytest.raises(tool.Refused, match="cA=TRUE"):
+        _radd(data, _root_der(k, bc=False))
+
+
+def test_gap_a_root_whose_name_differs_from_the_intermediates_issuer_is_refused(world):
+    data, k = world
+    with pytest.raises(tool.Refused, match="verifies no stored intermediate"):
+        _radd(data, _root_der(k, name="Some Other Root"))
+
+
+def test_gap_an_intermediate_whose_bytes_differ_from_the_index_does_not_count(world):
+    data, k = world
+    idx = _index(data)
+    next(e for e in idx["files"] if e["file"] == "intermediates/test/test-issuing-ca.crt")["sha256"] = "0" * 64
+    _write_index(data, idx)
+    with pytest.raises(tool.Refused, match="verifies no stored intermediate"):
+        _radd(data, _root_der(k))
+
+
+@pytest.mark.parametrize("vendor", ["../amd", "a/b", ".", "..", "AMD", ""])
+def test_gap_bad_vendor_is_refused(world, vendor):
+    data, k = world
+    with pytest.raises(tool.Refused, match="bad vendor"):
+        _radd(data, _root_der(k), vendor=vendor)
+
+
+@pytest.mark.parametrize("name", ["../../evil.crt", "/etc/evil.crt", "..\\x.crt", "a/../../b.crt"])
+def test_gap_name_cannot_leave_the_vendor_directory(world, name):
+    data, k = world
+    e = _radd(data, _root_der(k), name=name)
+    p = (data / e["file"]).resolve()
+    assert p.parent == (data / "physical" / "test").resolve() and p.is_file()
+
+
+def test_gap_an_existing_file_is_never_overwritten(world):
+    data, k = world
+    victim = data / "physical" / "amd" / "AMD-Root-CA.crt"
+    before = victim.read_bytes()
+    with pytest.raises(tool.Refused, match="exists"):
+        _radd(data, _root_der(k), vendor="amd", name="AMD-Root-CA.crt")
+    assert victim.read_bytes() == before
+
+
+@pytest.mark.parametrize("name", ["root.body", "root", "root.txt", ".crt"])
+def test_gap_the_stored_name_is_one_the_verifier_loads(world, name):
+    data, k = world
+    e = _radd(data, _root_der(k), name=name)
+    st = ekcert.TrustStore()
+    st.add_dir(data / "physical", "physical")
+    assert any(a.label == f"test/{Path(e['file']).name}" for a in st.anchors), e["file"]

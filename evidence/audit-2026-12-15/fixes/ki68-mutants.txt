@@ -1,0 +1,51 @@
+# KI-68 review: planted faults (24) against tools/tpm_roots.py, run against tests/test_tpm_roots_supplementary.py
+# Driver: the reviewer's mutate.py, pointed at a copy of the tree; M24 added for RK-2. Reviewer's first run on 88e995e: 13 of 23 caught.
+# This run (after the review commit): every planted fault is caught.
+M1 drop self-signature check
+   tests: CAUGHT ['test_refuses_a_bad_self_signature'] (1 failed, 42 passed in 2.37s)
+M2 drop subject==issuer check
+   tests: CAUGHT ['test_refuses_a_certificate_that_is_not_self_signed'] (1 failed, 42 passed in 2.53s)
+M3 drop package-intermediate requirement
+   tests: CAUGHT ['test_a_root_that_verifies_only_an_intermediate_with_its_own_source_is_refused', 'test_an_anchor_that_verifies_no_new_package_intermediate_is_dropped', 'test_gap_a_root_whose_name_differs_from_the_intermediates_issuer_is_refused'] (7 failed, 36 passed in 2.42s)
+M4 accept intermediates with own source
+   tests: CAUGHT ['test_a_root_that_verifies_only_an_intermediate_with_its_own_source_is_refused'] (1 failed, 42 passed in 2.39s)
+M5 skip sha256 check on save
+   tests: CAUGHT ['test_an_anchor_whose_bytes_changed_is_dropped'] (1 failed, 42 passed in 2.26s)
+M6 accept cA=FALSE
+   tests: CAUGHT ['test_refuses_a_non_ca_self_signed_certificate'] (1 failed, 42 passed in 2.33s)
+M7 accept missing BasicConstraints
+   tests: CAUGHT ['test_gap_no_basic_constraints_is_refused'] (1 failed, 42 passed in 2.37s)
+M8 drop keyCertSign check
+   tests: CAUGHT ['test_refuses_a_ca_without_keycertsign'] (1 failed, 42 passed in 2.42s)
+M9 drop issuer-name match
+   tests: CAUGHT ['test_gap_a_root_whose_name_differs_from_the_intermediates_issuer_is_refused'] (1 failed, 42 passed in 2.87s)
+M10 drop intermediate sha256 check
+   tests: CAUGHT ['test_gap_an_intermediate_whose_bytes_differ_from_the_index_does_not_count'] (1 failed, 42 passed in 2.28s)
+M11 drop duplicate-by-hash
+   tests: CAUGHT ['test_refuses_a_duplicate_by_hash'] (1 failed, 42 passed in 2.32s)
+M12 drop duplicate-by-key
+   tests: CAUGHT ['test_gap_a_pem_copy_of_a_stored_root_is_refused', 'test_refuses_a_duplicate_key_with_a_valid_self_signature'] (2 failed, 41 passed in 2.15s)
+M13 accept several PEM certs (first)
+   tests: CAUGHT ['test_refuses_garbage_and_two_certificates'] (1 failed, 42 passed in 2.46s)
+M14 restore without re-check (write back)
+   tests: CAUGHT ['test_an_anchor_that_verifies_no_new_package_intermediate_is_dropped'] (1 failed, 42 passed in 2.10s)
+M15 vendor allows path separators
+   tests: CAUGHT ['test_gap_bad_vendor_is_refused[../amd]', 'test_gap_bad_vendor_is_refused[..]', 'test_gap_bad_vendor_is_refused[.]'] (4 failed, 39 passed in 2.45s)
+M16 name not sanitised
+   tests: CAUGHT ['test_gap_name_cannot_leave_the_vendor_directory[../../evil.crt]', 'test_gap_name_cannot_leave_the_vendor_directory[/etc/evil.crt]', 'test_gap_name_cannot_leave_the_vendor_directory[a/../../b.crt]'] (3 failed, 40 passed in 2.37s)
+M17 overwrite an existing file
+   tests: CAUGHT ['test_gap_an_existing_file_is_never_overwritten'] (1 failed, 42 passed in 2.36s)
+M18 import: no restore
+   tests: CAUGHT ['test_gap_import_trustedtpm_keeps_the_two_amd_roots_end_to_end'] (1 failed, 42 passed in 2.44s)
+M19 import: save after rmtree
+   tests: CAUGHT ['test_gap_import_trustedtpm_keeps_the_two_amd_roots_end_to_end'] (1 failed, 42 passed in 2.39s)
+M20 import: lost anchors not printed
+   tests: CAUGHT ['test_gap_import_trustedtpm_drops_and_prints_a_tampered_anchor', 'test_gap_import_trustedtpm_prints_an_anchor_that_could_not_be_saved'] (2 failed, 41 passed in 3.12s)
+M21 restore: keep on Refused (no drop)
+   tests: CAUGHT ['test_an_anchor_that_verifies_no_new_package_intermediate_is_dropped'] (1 failed, 42 passed in 2.51s)
+M22 accept on name match only (no signature)
+   tests: CAUGHT ['test_add_anchor_accepts_the_real_rsa_root', 'test_an_anchor_that_verifies_no_new_package_intermediate_is_dropped', 'test_refuses_same_name_but_its_own_key'] (4 failed, 39 passed in 2.33s)
+M24 RK-2: self-issued/own-key intermediate counts
+   tests: CAUGHT ['test_rk2_a_self_signed_package_intermediate_is_not_promoted_to_an_anchor'] (1 failed, 42 passed in 2.35s)
+M23 suffix not forced to a loaded one
+   tests: CAUGHT ['test_gap_the_stored_name_is_one_the_verifier_loads[.crt]', 'test_gap_the_stored_name_is_one_the_verifier_loads[root.body]', 'test_gap_the_stored_name_is_one_the_verifier_loads[root.txt]'] (4 failed, 39 passed in 2.62s)

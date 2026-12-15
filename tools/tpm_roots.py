@@ -127,6 +127,8 @@ def _check_anchor(data: Path, raw: bytes, index: dict):
                 inter = _strict_one(path.read_bytes())
             except (Refused, OSError):
                 continue
+            if inter.subject == inter.issuer or _spki(inter) == key:
+                continue                  # a self-issued CA, or the candidate itself, "verifies" itself: no tie (RK-2)
             if hashlib.sha256(path.read_bytes()).hexdigest() == e["sha256"] and inter.issuer == cert.subject \
                     and ekcert._signed_by(inter, cert.public_key()):    # noqa: SLF001
                 verified.append(e["file"])
