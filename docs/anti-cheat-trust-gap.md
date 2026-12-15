@@ -118,7 +118,7 @@ Epic has not published the evidence format its server checks
 | Fortnite has no record of a run on TGOS. The owner reports that it plays fully (2026-12-15), without a version, machine or log ([report](../evidence/owner-reports/fortnite-2026-12-15.md)). Epic's server verdict for a TGOS PC has never been seen in a record (KI-33). | Owner (a recorded match); Epic | Roadmap task 5 |
 | What the service needs while a protected game runs is unknown. It might need something that Protected Gaming Mode removes (threat-model risk R11). | Epic; TGOS | Record a Fortnite match with the service's log. Ask Epic ([vendor-submission.md §7](vendor-submission.md#7-requests-to-epic), question 3) |
 | Only Intel PTT on one PC was tested. AMD fTPM, discrete TPMs, AMD-Vi and NVIDIA cards never ran on real hardware (KI-36). | Owner (hardware); TGOS | Roadmap task 4 |
-| Updates and the base's own tool can lose the parameters. On the `rpm-ostree` path a new version's parameters are not applied (KI-08). `ujust check-anticheat --unset-kargs` in the 0.1.8 base removes four of them (KI-25). TGOS's own check during the start fails PM-2 at every start (KI-01; a TGOS check, not Epic's). | TGOS | Roadmap tasks 2 and 3 |
+| Updates and the base's own tool can lose the parameters. On the `rpm-ostree` path a new version's parameters are not applied (KI-08; a fix is on `dev`, UNIT only, D-060). `ujust check-anticheat --unset-kargs` in the 0.1.8 base removes four of them (KI-25). TGOS's own check during the start fails PM-2 at every start (KI-01; a TGOS check, not Epic's). | TGOS | Roadmap tasks 2 and 3 |
 | Key coverage for a derivative (B1), the server's evidence format and rules (B2). | Epic | The [vendor submission](vendor-submission.md) is a draft. Sending it is the owner's decision (KI-17) and needs a licence first (KI-16) |
 | Steam Deck and Steam Machine | Valve | Not a TGOS target ([D-006](decisions.md#d-006)) |
 | Tournaments | Epic | None |
@@ -334,7 +334,8 @@ The effect on titles is our estimate (**Assumption**).
    online session. So far two anti-cheats were run once, on 0.1.7: EAC under Proton and BattlEye's native client
    (E-065). The scripts in [lab/games](../lab/games) are a start. Its last step needs no one outside the project.
 2. **Keep the EAC Linux v2 conditions true.** Release 0.1.8 with the fix for the check during the start (KI-01). Make
-   sure an update on the `rpm-ostree` path carries new protected parameters (KI-08), and that the base's
+   sure an update on the `rpm-ostree` path carries new protected parameters (KI-08; written on `dev`, D-060, not yet
+   shown in a VM), and that the base's
    `ujust check-anticheat --unset-kargs` cannot silently remove them (KI-25). Then the first real change of version
    (roadmap task 3). Epic plans to open v2 to other developers, so every EAC title that adopts v2 depends on this.
 3. **More hardware.** `met` holds on one PC with Intel PTT. AMD fTPM, discrete TPMs, AMD-Vi and NVIDIA have never run on

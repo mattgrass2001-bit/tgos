@@ -499,8 +499,11 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   restart. 0.1.5 has no `ujust tgos-updates`, but there the rollback lasts, because 0.1.5 does not know the address; the
   updater then reports "Some System Updates Failed" every day.
 - **Packages from `rpm-ostree install`.** Updates still arrive, signed, but through rpm-ostree, which does not apply a new
-  protected kernel parameter of a later version: `tgos status` then names it, and `ujust tgos-restore-parameters` puts it back.
-  Restart after that before you run `ujust tgos-updates`: a change of the address would drop the restored parameter again.
+  protected kernel parameter of a later version by itself. Up to 0.1.7, and after `sudo rpm-ostree upgrade` typed by hand or an
+  update cut short by a shutdown, `tgos status` then names it, and `ujust tgos-restore-parameters` puts it back. On `dev`
+  (unreleased, D-060) the daily update and Bazzite's updater app apply the new version's parameters to the update they loaded,
+  as bootc does (UNIT only; a change of version this way is **[UNTESTED]**); the journal of `uupd.service` says so. Restart after
+  `ujust tgos-restore-parameters` before you run `ujust tgos-updates`: a change of the address would drop the restored parameter again.
   `ujust tgos-updates` names such packages and every other local change (overrides, removed packages, initramfs settings)
   and asks first, because a change of the address drops them. `sudo bootc upgrade`
   by hand refuses with "Deployment contains local rpm-ostree modifications" (an initramfs that `ujust setup-luks-tpm-unlock`
