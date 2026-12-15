@@ -51,6 +51,10 @@ What it did not show stays here, each with its level today:
   there is no `CryptographyDeprecationWarning`, the dashboard says MET without "Refresh"; the event log of a start is 1,422 bytes longer
   with the key entry, so compare its size with the firmware's log area; on a PC with Windows installed from the 0.1.8 ISO, check
   `/root/tgos-ks-clock.log` and Windows' time ([physical-validation.md](physical-validation.md)).
+- **Suspend and resume on the real PC, with the monitor off** (needs the owner; THEORETICAL until then). The development PC has
+  never been suspended; its kernel's default sleep is `deep` (S3). After the resume the screen must come back, and the AMD card's
+  `power/control` must still read `on`. The rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it
+  also covers the resume path through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
 - **Independent review of what the release run changed.** The final reviews ran up to candidate 3
   ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-91 to KI-93 are open.
 - The status part's report keeps six broken links (its prover's F5): the report is kept word for word.
