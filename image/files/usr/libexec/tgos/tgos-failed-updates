@@ -27,6 +27,7 @@ usual. This program never stops a start or an update: whatever goes wrong in it 
                 off the list when that version starts as the next start, after it was loaded again by hand, not when it is started once
                 from the boot menu: a person who left it did not leave it for a failed health check.
 """
+import fcntl
 import json
 import os
 import re
@@ -47,6 +48,8 @@ FORMAT = "tgos-failed-updates/1"
 KEEP = 20                                                  # the newest entries; older versions are long gone from the registry
 SETTLE = 120                                               # s: at shutdown, the wait for an update that outlived the updater
 SELF = "/usr/libexec/tgos/tgos-failed-updates"            # run again as root for back-now
+UPDATERS = ["uupd.service", "uupd-manual.service", "bootc-fetch-apply-updates.service"]   # bootc's update is no rpm-ostree transaction
+LOCK = "after.lock"                                       # in BEFORE: one `after` at a time (the daily update and the updater app)
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 CHECKSUM = re.compile(r"[0-9a-f]{64}")
 
@@ -153,8 +156,14 @@ def record() -> int:
     running = next((d for d in deps if d.get("booted") is True), None)
     changed = False
     mine = next((e for e in entries if e["digest"] == digest(running)), None)
+    gap = unchecked_file().exists()
+    if gap:
+        unchecked_file().unlink(missing_ok=True)
     if mine is not None and mine.get("by") == "user" and running is not next_start(deps):
         log(6, f"version {name(running)} was started from the boot menu; updates still skip it, as `ujust tgos-updates back` asked")
+    elif mine is not None and mine.get("by") == "user" and gap:
+        log(4, f"version {name(running)} starts next because the update at the last shutdown could not be checked; updates still skip "
+               "it, as `ujust tgos-updates back` asked. Run `ujust tgos-updates back` again to go back to the older version.")
     elif mine is not None:
         entries = [e for e in entries if e["digest"] != digest(running)]
         log(5, f"version {name(running)} started healthy now; updates load it again")
@@ -205,6 +214,7 @@ def settled() -> list[dict]:
             if time.monotonic() > deadline:
                 log(4, f"the PC shuts down while rpm-ostree still works ({doc['transaction']!r}) after {SETTLE} s: what it loads is "
                        "not checked against the versions that failed here")
+                unchecked()
                 return []
             time.sleep(2)
             doc = status()
@@ -212,15 +222,40 @@ def settled() -> list[dict]:
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
         if stopping():
             log(4, "the PC shuts down, and rpm-ostree's service cannot be asked now: an update that this run loaded is not checked "
-                   "against the versions that failed here. If it is one of them, it starts once more, and greenboot takes it back again.")
+                   "against the versions that failed here. If it is one of them, it starts once more, and greenboot takes it back again "
+                   "if it fails its health check; a version left with `ujust tgos-updates back` stays on the list.")
+            unchecked()
             return []
         raise
 
 
+def unchecked_file() -> Path:
+    return STATE.parent / "failed-updates.unchecked"
+
+
+def unchecked() -> None:
+    """Note that an update at this shutdown could not be checked, so that the next start's record() does not take a version that a person
+    left for one that was loaded again by hand (D-085)."""
+    try:
+        STATE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+        unchecked_file().write_text(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()) + "\n")
+    except OSError as exc:
+        log(4, f"{unchecked_file()} cannot be written ({exc})")
+
+
 def after(unit: str) -> int:
+    """One run at a time: the daily update and the updater app can stop together, and two runs on one old status could each move the
+    boot menu (review S-2)."""
     entries = {e["digest"]: e for e in load()}
     if not entries:
         return 0
+    BEFORE.mkdir(mode=0o755, parents=True, exist_ok=True)
+    with open(BEFORE / LOCK, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return after_locked(unit, entries)
+
+
+def after_locked(unit: str, entries: dict) -> int:
     deps = settled()
     new = loaded(deps)
     if digest(new) not in entries:
@@ -233,7 +268,7 @@ def after(unit: str) -> int:
         log(5, f"version {name(new)} failed on this PC before, but it was loaded before this update (by hand?): it stays")
         return 0
     e = entries[digest(new)]
-    drop_loaded(deps)
+    drop_loaded()
     if digest(loaded(deployments())) == digest(new):
         log(3, f"version {name(new)} failed on this PC on {e.get('failed_at')}, but it could not be removed again: it starts next")
         return 1
@@ -261,16 +296,35 @@ def tgos_version(d: dict) -> tuple[int, int, int] | None:
     return tuple(int(x) for x in m.groups()) if m else None
 
 
-def drop_loaded(deps: list[dict]) -> None:
+def drop_loaded() -> None:
     """Remove the loaded (staged) update, and nothing else. rpm-ostree's `cleanup --pending` removes every deployment that comes before the
     running one, which is only the loaded update when the running one starts next. Otherwise ostree's own rule is used: a loaded
     deployment that is not first when the boot menu is written is dropped, so the version that starts next is put first again by its
-    index in the whole list (`ostree admin set-default`)."""
+    index in the whole list (`ostree admin set-default`). The list is read right before, and nothing is done without a loaded update:
+    unlike the cleanup, the same call on an old list would move another entry (review S-2)."""
+    deps = deployments()
     rest = [d for d in deps if d.get("staged") is not True]
-    if rest and rest[0].get("booted") is True:
+    if loaded(deps) is None or not rest:
+        return
+    if rest[0].get("booted") is True:
         run(["rpm-ostree", "cleanup", "--pending"], 90)
-    elif rest:
+    else:
         run(["ostree", "admin", "set-default", str(deps.index(rest[0]))], 120)
+
+
+def updating() -> bool:
+    """Whether an update runs now. bootc's update, the usual path, is no rpm-ostree transaction, but it holds ostree's lock, and `ostree
+    admin` would wait for it and then use an index from before it (review S-1): the updaters' units are asked too."""
+    try:
+        states = ask(["systemctl", "is-active", *UPDATERS]).split()
+    except (OSError, subprocess.SubprocessError):
+        return True                                         # cannot tell: do nothing
+    return any(s in ("active", "activating", "deactivating", "reloading", "refreshing") for s in states)
+
+
+def address(d: dict) -> str:
+    """Where updates come from when this deployment starts next: its image reference without the transport."""
+    return re.sub(r"^ostree-[a-z-]+:(docker://)?", "", str(d.get("container-image-reference") or ""))
 
 
 def plan(doc: dict, skipped: set[str]) -> dict | str:
@@ -280,8 +334,8 @@ def plan(doc: dict, skipped: set[str]) -> dict | str:
     one that starts next if that is another, else the next older entry with another image. Of the two, the newer TGOS version is left;
     `back` never goes forward."""
     deps = doc.get("deployments") or []
-    if doc.get("transaction"):
-        return "rpm-ostree is busy right now (an update may be loading). Nothing changed. Try again when it has finished."
+    if doc.get("transaction") or updating():
+        return "An update is running right now. Nothing changed. Try again when it has finished (`ujust update` shows it)."
     rest = [d for d in deps if d.get("staged") is not True]
     booted = next((d for d in rest if d.get("booted") is True), None)
     if booted is None:
@@ -303,10 +357,18 @@ def plan(doc: dict, skipped: set[str]) -> dict | str:
     bad, good = (booted, other) if vb > vo else (other, booted)
     if not DIGEST.fullmatch(digest(bad)):
         return f"Version {name(bad)} is not a container image with a digest, so updates cannot skip it. Nothing changed."
+    if address(good) != address(bad):
+        return (f"The two versions follow different addresses: {short(good)} follows {address(good) or 'none'}, {short(bad)} follows "
+                f"{address(bad) or 'none'}. After back, updates would come from the address of {short(good)} (a held version gets no later "
+                "version, and the developer builds or the other image would change). Nothing changed. Use `ujust tgos-updates hold`, "
+                "`ujust tgos-updates` or its words for the image (see the guide, section 6) instead.")
     if digest(good) in skipped:
         return (f"Version {name(good)} is itself on this PC's list of versions that updates skip, so back does not go to it. Nothing "
                 "changed. Use `ujust tgos-updates hold` in the version you want to keep instead (see the guide, section 6).")
     staged = loaded(deps)
+    if staged is not None and digest(staged) == digest(good):
+        return (f"A change of {short(good)} is loaded for the next start (a kernel parameter, for example). Restart the computer first, "
+                "then run `ujust tgos-updates back` again if you need it. Nothing changed.")
     if staged is not None and digest(staged) != digest(bad):
         return (f"An update is loaded for the next start: {name(staged)}. Restart the computer first: it may fix the trouble. If it "
                 "does not, run `ujust tgos-updates back` again. Nothing changed.")
@@ -372,6 +434,18 @@ def back() -> int:
     return rc
 
 
+def now_starts() -> str:
+    """What starts next now, in words, after something went wrong."""
+    try:
+        deps = deployments()
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+        return "What starts next cannot be read now: `rpm-ostree status` shows it."
+    first, staged = next_start(deps), loaded(deps)
+    if staged is not None:
+        return f"The next start runs the loaded {name(staged)}."
+    return f"The next start runs {name(first)}." if first else "rpm-ostree names nothing that starts next."
+
+
 def back_now(bad_digest: str, good_checksum: str) -> int:
     """As root: check that nothing changed since the question, then put the good version first (which drops a loaded copy of the bad
     one, by ostree's rule), and note the bad one for the updates."""
@@ -387,24 +461,26 @@ def back_now(bad_digest: str, good_checksum: str) -> int:
     if p["moves"]:
         # The good version is in the boot menu already; it only moves to the top: `ostree admin set-default INDEX`, as `ujust tgos-updates`
         # does for the running one. Nothing is loaded and no image is switched. The index counts a loaded update too, as rpm-ostree's list
-        # does; ostree drops a loaded update that is not first. The status is read again right before, and the call refused while
-        # rpm-ostree works, so that an update loaded in between cannot move the index.
+        # does; ostree drops a loaded update that is not first. Right before, the status is read and planned again, and no update may
+        # run, so that the index is the one planned (review R-4, S-1).
         doc = status()
-        deps = doc["deployments"]
-        if doc.get("transaction") or not any(d.get("checksum") == good_checksum and d.get("staged") is not True for d in deps):
-            print("rpm-ostree is busy right now (an update may be loading). Nothing changed. Try again when it has finished.")
+        again = plan(doc, {e["digest"] for e in entries})
+        if isinstance(again, str) or again != p:
+            print(again if isinstance(again, str) else "The versions in the boot menu changed since the question (an update?). Nothing "
+                  "changed. Run it again.")
             return 1
+        deps = doc["deployments"]
         i = next(n for n, d in enumerate(deps) if d.get("checksum") == good_checksum and d.get("staged") is not True)
         try:
             run(["ostree", "admin", "set-default", str(i)], 120)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-            print(f"ostree could not change the order of the boot menu ({exc}). The list of skipped versions was not changed.")
+            print(f"ostree could not change the order of the boot menu ({type(exc).__name__}). {now_starts()} The list of skipped "
+                  "versions was not changed.")
             return 1
         after_deps = deployments()
         first = next_start(after_deps)
         if (first or {}).get("checksum") != good_checksum or loaded(after_deps) is not None:
-            print(f"{name(good)} could not be made the next start. The next start runs {name(first) if first else 'nothing that rpm-ostree names'}; "
-                  "the list of skipped versions was not changed.")
+            print(f"{name(good)} could not be made the next start. {now_starts()} The list of skipped versions was not changed.")
             return 1
     mine = next((e for e in entries if e["digest"] == bad_digest), None)
     if mine is None:

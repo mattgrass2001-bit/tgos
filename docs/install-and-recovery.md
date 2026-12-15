@@ -518,9 +518,12 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   menu and asks first; then it asks for your password. The older version starts from the next restart on, and the daily update does
   not load the newer one again; the next version that is published is loaded as usual. If the new version does not get as far as the
   desktop, start the previous version from the boot menu (the entries with `ostree:1`) and run `ujust tgos-updates back` there: it
-  keeps that version for the next starts, and no restart is needed. It never goes to a newer version. It changes nothing, and says
-  why, while an update is being loaded, when another update is loaded for the next start already (restart into that one first: it may
-  fix the trouble), and when it cannot tell which version is newer (two developer builds of one version): use `hold` there. Your files
+  keeps that version for the next starts, and no restart is needed. It looks at two versions only, the one you run and the next older
+  one (or the one that starts next), and never goes to a newer version. It changes nothing, and says why, while an update runs (the
+  daily update or the updater app), when another update is loaded for the next start already (restart into that one first: it may fix
+  the trouble), when the two versions follow different addresses (a held version, the developer builds, or the other image: going back
+  would change where updates come from), and when it cannot tell which version is newer (two developer builds of one version). Use
+  `hold` there. Your files
   in your home folder stay as they are; system settings that changed since the update (a new password, a Wi-Fi network saved for all
   users) are as they were in the older version. Choosing the version you left once in the boot menu does not end the skip; to try it
   again for good, run `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) in the version you went back to,

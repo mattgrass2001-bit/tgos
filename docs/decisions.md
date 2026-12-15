@@ -1724,13 +1724,20 @@ Open decisions that only the project's owner can take are not recorded here unti
   then, as root through `pkexec`, it puts the older one first in the boot menu if it is not first yet (`ostree admin set-default`, the
   call `ujust tgos-updates` already uses; a loaded copy of the newer one is dropped by the same call, because ostree drops a loaded
   deployment that is not first), checks the result, and puts the newer one on D-036's list with `"by": "user"`. If the older one runs,
-  no restart is needed. It changes nothing, and says why, while rpm-ostree works (it reads the status again right before the call), when
-  another update is loaded for the next start, when the two numbers are equal or missing (two developer builds of one version, or a
-  version that is not TGOS's), when the older one is itself on the list, and without a digest. Such an entry stays when that version is
+  no restart is needed. It changes nothing, and says why, while an update runs (an rpm-ostree transaction, or one of the updaters' units
+  `uupd`, `uupd-manual` and `bootc-fetch-apply-updates`: bootc's update is no rpm-ostree transaction, but it holds ostree's lock, and
+  `ostree admin` would wait for it and then use an old index), when another update is loaded for the next start, when the two versions
+  follow different addresses (going back would change where updates come from: a held version, the developer builds, the other image),
+  when the two numbers are equal or missing (two developer builds of one version, or a version that is not TGOS's), when the older one
+  is itself on the list, and without a digest. Right before the call it reads the status and plans again, and acts only if the plan is
+  the same. Such an entry stays when that version is
   started once from the boot menu, and comes off when it starts as the next start (after `sudo bootc upgrade` by hand in the older one).
   The daily update removes a loaded copy of a listed version with `rpm-ostree cleanup --pending` only when the running version starts
   next, as before; otherwise with the same ostree call, because rpm-ostree's cleanup removes every deployment before the running one,
-  the older version included. Bazzite's rollback helper and the terminal tip name `back`. `image/build/rollback-check.py` lists the
+  the older version included; that removal reads the status itself right before, and `after` runs one at a time (a lock in
+  `/run/tgos`), because the same call on an old list would move another entry. When an update at a shutdown could not be checked (the
+  gap of KI-55 on the bootc path), a note in `/var/lib/tgos` keeps a person's entry at the next start, once. Bazzite's rollback helper
+  and the terminal tip name `back`. `image/build/rollback-check.py` lists the
   program as TGOS's own place that changes the next start.
 - **Rejected alternatives and why:** (1) Keep `hold` as the advice: it stops security fixes for as long as the person forgets to end it.
   (2) Make Bazzite's rollback button (`brh rollback -y && reboot`, the Portal) run `back`: the Portal restarts right after it without a
@@ -1752,8 +1759,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** The skip lasts until a newer version is published or the person loads that version by hand; if the project moves
   `stable` back to a version on the list (D-028), this PC does not take it (as in D-036). Developer builds of one version cannot use
   `back`; `hold` stays for them. Going back to an existing version means its own `/etc`: system settings changed since the update (a
-  password, a Wi-Fi network for all users) are as they were, and the question says so. An update that rpm-ostree starts between the
-  last status and the `ostree` call can still move the index; the result is checked and reported, not undone. Until this lands in a
+  password, a Wi-Fi network for all users) are as they were, and the question says so. An update that starts between the last look
+  and the `ostree` call can still move the index; the result is checked and reported (with what starts next), not undone. `back` looks
+  at two versions only; going back further takes the boot menu and `hold`. Until this lands in a
   release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it.
 - **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md),
-  [review](../evidence/fixes/updates-back/review.md).
+  [first review](../evidence/fixes/updates-back/review.md), [second review](../evidence/fixes/updates-back/review-2.md).

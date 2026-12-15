@@ -20,14 +20,19 @@ entry in the boot menu got the bad version again from the next daily update: gre
   newer one: ostree drops a loaded deployment that is not first), checks the result, and puts the newer version on the list of
   `tgos-failed-updates` (`"by": "user"`). The daily update and the updater app then remove it when they load it (D-036); the next version
   that is published is loaded as usual. If the older version runs, no restart is needed.
-- It refuses, and changes nothing, when it cannot tell what to do: rpm-ostree is working, no other version, the next start is the same
-  image with other kernel parameters, another update is loaded for the next start (restart into it first), the TGOS numbers are equal or
-  missing (two developer builds of one version, or stock Bazzite), the older version is on the list itself, or there is no digest.
+- It refuses, and changes nothing, when it cannot tell what to do: an update runs (an rpm-ostree transaction, or the unit `uupd`,
+  `uupd-manual` or `bootc-fetch-apply-updates`), no other version, the next start is the same image with other kernel parameters, another
+  update (or a change of the kept version) is loaded for the next start, the two versions follow different addresses, the TGOS numbers
+  are equal or missing (two developer builds of one version, or stock Bazzite), the older version is on the list itself, or there is no
+  digest. Right before the `ostree` call it plans again and acts only on the same plan.
 - A version that a person left stays skipped when it is started once from the boot menu; it comes off the list when it starts as the next
   start, which happens after `sudo bootc upgrade` (or `sudo rpm-ostree upgrade`) by hand in the older version. Entries from greenboot keep
   their rule.
 - The daily update's removal of a listed version (`after`) uses `rpm-ostree cleanup --pending` only when the running version starts next,
   as before; otherwise the same `ostree admin set-default`, because rpm-ostree's cleanup removes every deployment before the running one.
+  The removal reads the status right before, and `after` runs one at a time (`flock` on `/run/tgos/after.lock`).
+- When `after` cannot check an update at a shutdown (KI-55's gap on the bootc path), it leaves a note
+  (`/var/lib/tgos/failed-updates.unchecked`); at the next start a person's entry stays listed although its version starts next, once.
 - Bazzite's rollback helper (`brh`, the Portal) and the terminal tip now name `ujust tgos-updates back`.
 - `image/build/rollback-check.py` lists the program as TGOS's own place that changes the next start; another program with the same
   command still stops the build (test).
@@ -36,7 +41,9 @@ entry in the boot menu got the bad version again from the next daily update: gre
 
 An independent reviewer found the first draft not ready ([review.md](review.md)): it could go forward to a newer version (R-1), it told
 versions apart by the commit time, which TGOS images take from their Bazzite base (R-2), and rpm-ostree's cleanup could remove the older
-version too (R-3). The table at the end of the review says how each finding was handled.
+version too (R-3). A second review of the fixes ([review-2.md](review-2.md)) found R-1 to R-3 closed and new points: bootc's update is
+no rpm-ostree transaction (S-1), two `after` runs at once (S-2), going back to another address (S-3), and KI-55's shutdown gap ending a
+person's skip (S-4). The tables at the end of both reviews say how each finding was handled.
 
 ## Tests
 
@@ -45,7 +52,9 @@ version too (R-3). The table at the end of the review says how each finding was 
 - [old-code.txt](old-code.txt): the tests fail on dev's image files (count in the file). The new tests that pass there are the wrong
   calls (the old program refuses them as well), the test that shows the old behaviour (a choice in the boot menu is not noted, and the
   update loads the version again) and the test that greenboot's entries still end at a healthy start.
-- [mutants.py](mutants.py): 28 planted faults in `back`, each caught by at least one test ([mutants.txt](mutants.txt)).
+- [mutants.py](mutants.py): 41 planted faults; 40 are caught by at least one test, and the last (B35) changes nothing in effect
+  ([mutants.txt](mutants.txt)). `evidence/fixes/failed-updates/mutants.py` (E-087's) runs again with two patterns moved, and all its
+  faults are caught.
 - Whole suite on this branch: [whole-suite.txt](whole-suite.txt).
 
 ## Not shown
