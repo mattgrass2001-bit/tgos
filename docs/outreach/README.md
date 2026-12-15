@@ -39,5 +39,6 @@ The facts below change. Before a brief is sent, check each one against its home 
 | The PHYSICAL attestation | E-064, [record](../../evidence/physical/first-start-2026-12-10.md) | one PC, Intel PTT, verifier on the same PC |
 | Faults in released versions | [known-issues.md](../known-issues.md) KI-01, KI-47, KI-60 to KI-69 | fixed on `dev` only |
 | Hardware never tested | [known-issues.md](../known-issues.md) KI-36 | AMD fTPM, discrete TPMs, NVIDIA, a second PC |
+| 0.1.8's stricter EK rules on a real TPM | [known-issues.md](../known-issues.md) KI-90, E-140, E-141 | a 0.1.8 candidate refused Intel PTT's EK chain on the real PC (PHYSICAL); fixed on `dev` (UNIT); the briefs do not mention it yet, since it never reached a release |
 | Epic's requirements and beta | [requirements-matrix.md](../requirements-matrix.md#a-eac-linux-v2-requirements-epic-2026-10-14) | read 2026-12-03 |
 | BattlEye's Linux statements | [anti-cheat-trust-gap.md](../anti-cheat-trust-gap.md#battleye) | searched 2026-12-15, nothing new |
