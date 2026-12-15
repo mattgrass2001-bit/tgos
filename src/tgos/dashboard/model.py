@@ -1252,7 +1252,7 @@ def build_board(status: dict | None) -> BoardView:
 
 def build_secure_boot_certs(status: dict | None) -> SbCertsView:
     """The `secure_boot_certs` block of `tgos status --json`. Every field is checked: a missing or odd block shows as not reported. The
-    lines are rebuilt from the certificates' ids, so a block cannot put text of its own there."""
+    lines are rebuilt from the certificates' ids and counts; of the block's own text they show only an error text, shortened."""
     if not isinstance(status, dict):
         return SbCertsView()
     raw = status.get("secure_boot_certs")

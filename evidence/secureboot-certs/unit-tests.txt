@@ -1,0 +1,10 @@
+Whole suite after the change, 2026-12-15, cloud container, Python 3.13.18:
+
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+FAILED bench/tests/test_bench.py::test_generated_markdown_is_current - Assert...
+1 failed, 3523 passed, 63 skipped in 93.41s (0:01:33)
+
+The failure: docs/game-compatibility-matrix.md is generated from data/games/, and the changed text of anticheat-test-environments.yaml was not yet in it. After bench/gen_game_matrix.py:
+
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider bench/tests/test_bench.py
+49 passed in 2.26s

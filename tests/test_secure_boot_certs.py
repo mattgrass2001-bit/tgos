@@ -188,7 +188,7 @@ def test_a_virtual_machine_gets_no_note_and_a_container_says_so():
 
 
 def test_every_advice_to_change_the_firmware_warns_about_bitlocker_once_at_its_end():
-    notes = pc(kek=OLD_KEK, db=OLD_DB).notes + pc(db=("windows-2011",)).notes + pc(kek=(), db=(), pk=False, kek_extra=()).notes
+    notes = pc(kek=OLD_KEK, db=OLD_DB).notes + pc(db=("windows-2011",)).notes + pc(kek=(), db=(), pk=False, sb="off", kek_extra=()).notes
     change = [n for n in notes if n.id in ("UEFI-CA-2023", "KEK-2023", "THIRD-PARTY-CA", "NO-KEYS")]
     assert len(change) == 4
     for n in change:
@@ -231,14 +231,14 @@ def test_reading_it_on_linux_in_setup_mode_and_with_secure_boot_off(tmp_path):
 
 def test_reading_it_on_linux_never_raises(tmp_path, monkeypatch):
     assert S.read_linux("none", str(tmp_path / "none")).error.startswith("this PC did not start in UEFI mode")
-    root = efivars(tmp_path, db=esl(*ALL_DB))
+    root = efivars(tmp_path, db=esl(*ALL_DB), SecureBoot=b"\x01")
     monkeypatch.setattr(S, "describe", lambda *a, **k: 1 / 0)
     i = S.read_linux("none", root)
     assert not i.read and "ZeroDivisionError" in i.error and S.text_lines(i)[0].startswith("Secure Boot certificates: not read")
 
 
 def test_a_variable_that_needs_root_or_is_too_large(tmp_path, monkeypatch):
-    root = efivars(tmp_path, PK=esl(OEM_CERT), KEK=b"\x00" * (S.MAX_VARIABLE + 1), db=esl(*ALL_DB))
+    root = efivars(tmp_path, PK=esl(OEM_CERT), KEK=b"\x00" * (S.MAX_VARIABLE + 1), db=esl(*ALL_DB), SecureBoot=b"\x01")
     real_open = open
 
     def fake_open(path, *a, **k):
@@ -266,7 +266,7 @@ def test_only_the_three_lists_and_the_secure_boot_switch_are_opened(tmp_path, mo
     real_open = open
     monkeypatch.setattr("builtins.open", lambda path, *a, **k: opened.append(os.path.basename(str(path)).split("-")[0]) or real_open(path, *a, **k))
     S.read_linux("none", root)
-    assert sorted(opened) == ["KEK", "PK", "SecureBoot", "db"]
+    assert sorted(opened) == ["KEK", "PK", "SecureBoot", "SetupMode", "db"]
 
 
 # =============================================================================================================================================
@@ -320,16 +320,16 @@ def test_the_dashboard_draws_the_card():
     assert 'info_card("Secure Boot certificates", sc.status, sc.text, sc.lines, sc.notes, sc.note)' in text
 
 
-def _with_lists(kek: bytes, db: bytes):
-    """The lab log with other KEK and db contents; facts() gives the TPM the values of the changed log."""
+def _with_lists(kek: bytes, db: bytes, secure_boot: bytes | None = None):
+    """The lab log with other KEK and db contents (and SecureBoot); facts() gives the TPM the values of the changed log."""
     from test_check_windows_pc import events, facts, with_data
     evs = []
     for e in events():
         if e.pcr == 7 and e.type == tcg.EV_EFI_VARIABLE_DRIVER_CONFIG:
             chars = struct.unpack_from("<Q", e.data, 16)[0]
             name = e.data[32:32 + 2 * chars].decode("utf-16-le")
-            if name in ("KEK", "db"):
-                body = kek if name == "KEK" else db
+            body = {"KEK": kek, "db": db, "SecureBoot": secure_boot}.get(name)
+            if body is not None:
                 e = with_data(e, e.data[:16] + struct.pack("<QQ", chars, len(body)) + e.data[32:32 + 2 * chars] + body)
         evs.append(e)
     return facts(evs)
@@ -353,19 +353,21 @@ def test_the_windows_precheck_reads_the_certificates_from_the_log():
 
 def test_the_windows_precheck_names_windows_own_update():
     from test_check_windows_pc import facts, pc as check
-    for update, words in (({"status": "Updated", "error": 0}, "(UEFICA2023Status): Updated. "),
-                          ({"status": "InProgress", "error": 0x80070057}, "InProgress, error 0x80070057."),
-                          ({"status": "x" * 100, "error": True}, "x" * 40 + ". ")):
+    for update, words in (({"status": "Updated", "error": 0}, "has written the 2023 certificates and its new boot manager (UEFICA2023Status: Updated). ("),
+                          ({"status": "InProgress", "error": 0x80070057}, "count from a later start on (UEFICA2023Status: InProgress) (error 0x80070057)."),
+                          ({"status": "NotStarted"}, "has not started its update"),
+                          ({"status": "x" * 100 + "\n", "error": True}, "(UEFICA2023Status: " + "x" * 40 + ").")):
         lines = [t for k, w, t in check.assess(facts(sb_update=update)) if w == "Secure Boot certificates"]
-        assert words in lines[-1] and "5068202" in lines[-1]
+        assert words in lines[-1] and "5068202" in lines[-1] and "x" * 41 not in lines[-1] and "Restart" not in lines[-1]
     for update in (None, {}, {"status": None}, {"status": ""}, {"status": 5}, "Updated"):
         assert len([1 for k, w, t in check.assess(facts(sb_update=update)) if w == "Secure Boot certificates"]) == 3
 
 
 def test_the_windows_precheck_without_a_usable_log_says_nothing_about_them():
     from test_check_windows_pc import facts, pc as check
-    assert check.closing(facts(log=b"")) == [] and check.closing(facts(log=b"\x00" * 7)) == []
-    assert check.certs_of({}).error == "no measurement log"
+    for f in (facts(log=b""), facts(log=b"\x00" * 7), facts(pcrs={}), facts(tpm_version=None)):
+        lines = check.assess(f)
+        assert "sb_certs" not in f and not any(w == "Secure Boot certificates" for _, w, _ in lines) and check.closing(f) == []
 
 
 def test_the_windows_registry_values_by_type(monkeypatch):
@@ -387,3 +389,118 @@ def test_the_windows_registry_values_by_type(monkeypatch):
     assert text(check.SERVICING, "Odd") is None and number(check.SERVICING, "Missing") is None
     source = (ROOT / "tools/check-windows-pc.py").read_text(encoding="utf-8")
     assert r'"SYSTEM\CurrentControlSet\Control\SecureBoot\Servicing"' in source.replace("\\\\", "\\")
+
+
+# =============================================================================================================================================
+# after the review (evidence/secureboot-certs/review/REPORT.md)
+# =============================================================================================================================================
+def test_tgos_shim_carries_a_signature_under_each_certificate():
+    """The claim in the UEFI-CA-2023 note: Fedora 45's shim-x64 16.1-7 (TGOS's shim, tests/fixtures/shim) is signed twice."""
+    import gzip
+    from cryptography.hazmat.primitives.serialization import pkcs7
+    raw = gzip.decompress((ROOT / "tests/fixtures/shim/fedora-45-shim-x64-16.1-7.shimx64.efi.gz").read_bytes())
+    pe = struct.unpack_from("<I", raw, 0x3C)[0]
+    off, size = struct.unpack_from("<II", raw, pe + 24 + (112 if struct.unpack_from("<H", raw, pe + 24)[0] == 0x20B else 96) + 8 * 4)
+    issuers, pos = [], off
+    while pos < off + size:
+        length = struct.unpack_from("<I", raw, pos)[0]
+        certs = pkcs7.load_der_pkcs7_certificates(raw[pos + 8:pos + length])
+        issuers.append({c.issuer.rfc4514_string().split(",")[0] for c in certs})
+        pos += (length + 7) & ~7
+    assert len(issuers) == 2
+    assert "CN=Microsoft Corporation UEFI CA 2011" in issuers[0] and "CN=Microsoft UEFI CA 2023" in issuers[1]
+
+
+def test_a_certificate_in_a_list_of_another_type_does_not_count():
+    rsa = uefi.guid_bytes(uefi.EFI_CERT_RSA2048_GUID)
+    data = DER["uefi-2023"]
+    other_type = rsa + struct.pack("<III", 28 + 16 + len(data), 0, 16 + len(data)) + MS + data
+    i = S.describe({"PK": esl(OEM_CERT), "KEK": esl(*ALL_KEK), "db": esl("uefi-2011") + other_type}, "on")
+    assert "uefi-2023" not in i.db and i.db_other == 1
+
+
+def test_an_empty_list_is_not_judged():
+    i = pc(db=())
+    assert i.missing == [] and ids(i) == [] and i.text == "the firmware's Secure Boot lists are incomplete or could not be read"
+    j = pc(kek=(), kek_extra=())
+    assert j.missing == [] and ids(j) == []
+
+
+def test_setup_mode_is_claimed_only_when_the_firmware_says_so_or_pk_is_empty_with_secure_boot_off():
+    empty = {"PK": None, "KEK": None, "db": None}
+    assert S.describe(empty, "on").keys == "" and ids(S.describe(empty, "on")) == []            # Secure Boot on: PK cannot be empty
+    assert S.describe(empty, "").keys == ""                                                    # unknown: no claim
+    assert S.describe(empty, "off").keys == "none" and S.describe(empty, "on", setup_mode=True).keys == "none"
+    assert S.describe(empty, "off", setup_mode=False).keys == ""
+    assert S.describe({"PK": "not read", "KEK": None, "db": None}, "off").keys == ""
+    assert S.describe({"PK": esl(OEM_CERT), "KEK": None, "db": None}, "off", setup_mode=True).keys == "set"
+    i = S.describe({"PK": None, "KEK": esl(*OLD_KEK), "db": esl(*OLD_DB)}, "off", setup_mode=True)
+    assert i.text.endswith("(setup mode: no Platform Key)") and ids(i)[0] == "NO-KEYS" and "has no Platform Key" in i.notes[0].text
+    assert "UEFI-CA-2023" in ids(i) and "SECURE-BOOT-OFF" not in ids(i)
+
+
+def test_reading_setup_mode_and_an_empty_efivarfs_on_linux(tmp_path):
+    i = S.read_linux("none", efivars(tmp_path, SecureBoot=b"\x01", SetupMode=b"\x01"))
+    assert i.keys == "none"
+    (tmp_path / "e2").mkdir()
+    assert S.read_linux("none", str(tmp_path / "e2")).error.endswith("efivarfs is empty or not mounted")
+
+
+def test_a_variable_file_of_only_its_attributes_is_empty(tmp_path):
+    path = tmp_path / "v"
+    path.write_bytes(b"\x07\x00\x00\x00")
+    assert S.read_variable(str(path)) is None
+
+
+def test_a_certificate_twice_is_named_once_and_not_counted_as_another_entry():
+    i = S.describe({"PK": esl(OEM_CERT), "KEK": esl(*ALL_KEK, "kek-2023"), "db": esl(*ALL_DB, "uefi-2023")}, "on")
+    assert i.kek == list(ALL_KEK) and i.kek_other == 0 and i.db == list(ALL_DB) and i.db_other == 0
+
+
+def test_the_dashboard_shortens_and_refuses_odd_fields():
+    from tgos.dashboard.model import build_secure_boot_certs
+    long = build_secure_boot_certs({"secure_boot_certs": {"read": True, "text": "t" * 5000, "db_error": "e" * 5000}})
+    assert len(long.text) <= 300 and all(len(line) <= 310 for line in long.lines)
+    assert build_secure_boot_certs({"secure_boot_certs": {"read": True, "db": ["uefi-2023"], "db_other": -3}}).lines[1] == \
+        "db: Microsoft UEFI CA 2023"
+    assert not build_secure_boot_certs({"secure_boot_certs": {"read": 1, "text": "x"}}).read
+
+
+def test_the_windows_closing_sentence_is_only_for_the_two_warnings():
+    from test_check_windows_pc import pc as check
+    for note in ({"id": "THIRD-PARTY-CA", "level": "warn"}, {"id": "WINDOWS-CA-2023", "level": "info"}, {"id": "UEFI-CA-2023", "level": "info"}):
+        assert check.closing({"sb_certs": {"notes": [note]}}) == []
+    warn = {"sb_certs": {"notes": [{"id": "KEK-2023", "level": "warn"}]}}
+    assert "keep Windows up to date" in check.closing(warn)[0]
+    assert "Restart, not Shut down" in check.closing(warn | {"sb_update": {"status": "Updated"}})[0]
+
+
+def test_the_windows_precheck_ignores_a_list_whose_entry_does_not_match_its_digest():
+    import dataclasses
+    from test_check_windows_pc import events, facts, pc as check
+    evs = []
+    for e in events():
+        if e.pcr == 7 and e.type == tcg.EV_EFI_VARIABLE_DRIVER_CONFIG and "db".encode("utf-16-le") == e.data[32:36] and \
+                struct.unpack_from("<Q", e.data, 16)[0] == 2:
+            e = dataclasses.replace(e, data=e.data[:-16] + bytes(16))          # the text changed, the digest not
+        evs.append(e)
+    lines = [t for k, w, t in check.assess(facts(evs)) if w == "Secure Boot certificates"]
+    assert lines[2] == "db: not read: not in the measurement log of this start"
+
+
+def test_the_windows_precheck_with_secure_boot_off_and_old_lists():
+    from test_check_windows_pc import pc as check
+    f = _with_lists(esl(*OLD_KEK), esl(*OLD_DB), secure_boot=b"\x00")
+    lines = [t for k, w, t in check.assess(f) if w == "Secure Boot certificates"]
+    assert lines[0].startswith("the firmware lacks 4 of Microsoft's 2023 certificates") and "(Secure Boot is off)" in lines[0]
+    assert any(t.startswith("Secure Boot is off, so the firmware does not check") for t in lines)
+
+
+def test_the_restart_hint_only_when_windows_says_updated_but_the_log_lacks_them():
+    from test_check_windows_pc import pc as check
+    for status, hint in (("Updated", True), ("InProgress", False), ("NotStarted", False)):
+        f = _with_lists(esl(*OLD_KEK), esl(*OLD_DB))
+        f["sb_update"] = {"status": status, "error": 0}
+        last = [t for k, w, t in check.assess(f) if w == "Secure Boot certificates"][-1]
+        assert ("restart (Restart, not Shut down)" in last) is hint
+        assert ("Restart, not Shut down" in check.closing(f)[0]) is hint

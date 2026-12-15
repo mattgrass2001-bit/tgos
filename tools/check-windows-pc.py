@@ -79,13 +79,15 @@ def secure_boot_variables(log) -> dict[str, bytes]:
 
 
 def sb_certs(var: dict) -> sbcerts.SecureBootCerts:
-    """Microsoft's certificates in KEK and db as the firmware measured them at this start (tgos.status.sbcerts)."""
+    """Microsoft's certificates in KEK and db as the firmware measured them at this start (tgos.status.sbcerts). A variable that is not in the
+    log (or whose entry does not match its digest) is "not read", never "empty"."""
     state = {b"\x01": "on", b"\x00": "off"}.get(var.get("SecureBoot"), "")
-    return sbcerts.describe({k: var.get(k) or None for k in ("PK", "KEK", "db")}, state)
+    return sbcerts.describe({k: var[k] if k in var else "not in the measurement log of this start" for k in ("PK", "KEK", "db")}, state)
 
 
 def assess(facts: dict) -> list[tuple[str, str, str]]:
-    """[(OK | FIX | INFO | ??, what was looked at, what was found and what to do)]. `facts`: see collect()."""
+    """[(OK | FIX | INFO | ??, what was looked at, what was found and what to do)]. `facts`: see collect(). Sets facts["sb_certs"] when it
+    reports the Secure Boot certificates, for closing()."""
     out: list[tuple[str, str, str]] = []
     add = lambda kind, what, text: out.append((kind, what, text))  # noqa: E731
     if facts.get("machine") not in ("AMD64", "x86_64"):
@@ -137,7 +139,9 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
                                      "firmware setup; without it no Linux starts with Secure Boot on.")
     else:
         add(OK, "Secure Boot keys", "the firmware accepts Microsoft's key for other systems, which signed TGOS's first boot program")
-    out.extend(assess_sb_certs(sb_certs(var), facts.get("sb_update")))
+    certs = sb_certs(var)
+    facts["sb_certs"] = certs.to_dict()          # for closing(): only when these lines are printed
+    out.extend(assess_sb_certs(certs, facts.get("sb_update")))
 
     # Programs that ran before the first one from a disk: TGOS does not accept a start with unknown programs before shim (MB-2, K-1).
     before, found = 0, False
@@ -213,24 +217,29 @@ def assess_sb_certs(info: sbcerts.SecureBootCerts, update) -> list[tuple[str, st
     for n in info.notes:
         src = f" ({', '.join(n.sources)})" if n.sources else ""
         out.append((INFO, what, f"{n.text}{src}"))
-    if isinstance(update, dict) and isinstance(update.get("status"), str) and update["status"]:
+    status = windows_update_status(update)
+    if status:
         err = update.get("error")
-        tail = f", error {err:#x}" if type(err) is int and err else ""
-        out.append((INFO, what, f"Windows' own update of them (UEFICA2023Status): {update['status'][:40]}{tail}. Windows writes them into the firmware "
-                                f"and they count from the next start on ({MS_SERVICING})"))
+        tail = f" (error {err:#x})" if type(err) is int and err else ""
+        text = {"Updated": "Windows reports that it has written the 2023 certificates and its new boot manager",
+                "InProgress": "Windows is writing the 2023 certificates into the firmware; they count from a later start on",
+                "NotStarted": "Windows has not started its update of the 2023 certificates"}.get(status, "Windows' update of the 2023 certificates")
+        stale = " The lines above are from this start and lack some of them: restart (Restart, not Shut down) and run this again." \
+            if status == "Updated" and info.missing else ""
+        out.append((INFO, what, f"{text} (UEFICA2023Status: {status}){tail}.{stale} ({MS_SERVICING})"))
     return out
 
 
-def certs_of(facts: dict) -> sbcerts.SecureBootCerts:
-    """The certificates as assess() sees them, from the measurement log; not read when there is no log that TGOS can use."""
-    try:
-        return sb_certs(secure_boot_variables(tcg.parse(facts.get("log") or b"")))
-    except (tcg.EventLogError, ValueError, struct.error):
-        return sbcerts.SecureBootCerts(error="no measurement log")
+def windows_update_status(update) -> str:
+    """UEFICA2023Status as Windows wrote it, cut to 40 printable characters, or "" when there is none."""
+    if not isinstance(update, dict) or not isinstance(update.get("status"), str):
+        return ""
+    return "".join(ch for ch in update["status"] if ch.isprintable())[:40]
 
 
 def closing(facts: dict) -> list[str]:
-    """Sentences after the summary when a TPM or board note asks for an update. Never changes the exit status."""
+    """Sentences after the summary when a TPM, board or Secure Boot certificate note asks for an update (call it after assess()). Never changes the
+    exit status."""
     def notes(key: str) -> list[dict]:
         block = facts.get(key)
         return [n for n in (block.get("notes") or [] if isinstance(block, dict) else []) if isinstance(n, dict)]
@@ -239,9 +248,13 @@ def closing(facts: dict) -> list[str]:
     if any(n.get("id") in FIRMWARE_NOTES or (n.get("id") == "ROCA" and n.get("level") == "warn") for n in tpm):
         out.append("The TPM's firmware or key is on a list of faulty ones (the INFO lines above). That does not stop TGOS, but a firmware update from the maker "
                    "of the board or PC is worth looking for, for Windows too.")
-    if any(n.level == "warn" and n.id in ("UEFI-CA-2023", "KEK-2023") for n in certs_of(facts).notes):
-        out.append("The firmware lacks some of Microsoft's 2023 Secure Boot certificates (the INFO lines above). That does not stop TGOS today, but "
-                   "Windows Update adds them on many PCs: keep Windows up to date, and look for a BIOS update from the maker.")
+    if any(n.get("id") in ("UEFI-CA-2023", "KEK-2023") and n.get("level") == "warn" for n in notes("sb_certs")):
+        if windows_update_status(facts.get("sb_update")) == "Updated":
+            out.append("Windows reports that it has written Microsoft's 2023 Secure Boot certificates, but this start's log lacks some of them (the INFO "
+                       "lines above): restart Windows once (Restart, not Shut down) and run this again.")
+        else:
+            out.append("The firmware lacks some of Microsoft's 2023 Secure Boot certificates (the INFO lines above). That does not stop TGOS today, but "
+                       "Windows Update adds them on most PCs, in stages: keep Windows up to date, and look for a BIOS update from the maker.")
     if any(n.get("id") == "PREBOOT-DMA" and n.get("level") == "warn" for n in notes("board_info")):
         out.append("This board's BIOS is older than the fix for the pre-boot DMA flaw (the INFO lines above). That does not stop TGOS, but the newest BIOS "
                    "from the board's maker is worth installing first, for Windows too.")
