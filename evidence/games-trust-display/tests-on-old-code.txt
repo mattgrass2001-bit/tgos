@@ -1,0 +1,23 @@
+# The new tests (tests/test_games_library.py, bench/tests/test_bench.py) run on the code before this change: origin/dev f85c8ed
+# command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_games_library.py bench/tests/test_bench.py -rf
+FAILED tests/test_games_library.py::test_publisher_statements_are_read_as_the_list_holds_them_and_change_no_advice
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad0]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad1]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad2]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad3]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad4]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad5]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad6]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad7]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad8]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad9]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad10]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad11]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad12]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad13]
+FAILED tests/test_games_library.py::test_cli_shows_publisher_statements_and_points_to_tgos_status
+FAILED tests/test_games_library.py::test_dashboard_shows_each_statement_next_to_this_pcs_checks
+FAILED tests/test_games_library.py::test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper
+FAILED tests/test_games_library.py::test_the_dashboard_renders_the_publisher_and_this_pc_rows
+FAILED bench/tests/test_bench.py::test_tgos_games_names_the_kinds_and_signals_as_the_matrix_does
+20 failed, 137 passed, 8 skipped in 6.94s

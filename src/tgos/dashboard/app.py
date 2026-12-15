@@ -535,6 +535,12 @@ class DashboardWindow(Adw.ApplicationWindow):
             g.add(pub)
             if gm.blocker:
                 g.add(action_row("Blocker", gm.blocker))
+            for t in gm.trust:          # D-096: the publisher's words from the game list, then what tgos status measured here
+                g.add(action_row(f"Publisher on {', '.join(t.signal_names)}: {t.label}",
+                                 f"{t.by}, {t.date}: {t.said} Source: {t.source}"))
+                tr = action_row(f"This PC, for {', '.join(t.signal_names)}", f"{t.this_pc} {t.meaning}", t.this_pc_status)
+                tr.add_suffix(provenance_badge("local"))
+                g.add(tr)
             if not gm.profile:
                 prof = "none"
             elif gm.profile_title and gm.profile_title != gm.profile:
