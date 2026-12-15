@@ -62,7 +62,8 @@ fresh nonce, the event log, the IMA list, the PCRs and `runtime.txt`; `tpm2_chec
 of a lab VM; nothing identifies a real PC.
 
 **Not done:** the vectors are not yet in `tests/vectors/`, and no test reads them. That is a change of the tests (the kernel part's
-need for `tests/vectors/tgos-dev-protected/runtime.txt`), for a pull request into `dev`.
+need for `tests/vectors/tgos-dev-protected/runtime.txt`), for a pull request into `dev`. (Done later on `dev` as E-214:
+[record](../../../fixes/vectors-0.1.8/README.md).)
 
 The same start also shows the greenboot hook of candidate 4 at work ([run.txt](vectors-7.3.6/run.txt)):
 `-rwxr-xr-x. 1 root root 369 ... /usr/lib/greenboot/green.d/50-tgos-failed-updates`, and greenboot's journal: "running green check

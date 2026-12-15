@@ -7,7 +7,8 @@ protected boots and is n/a on every other boot (as PM-2 is). Only digests that r
 PCR 9's sequence of extensions; PCR 9's labels and event types are not.
 
 Genuine data: tests/vectors/tgos-dev-protected (a TGOS dev build in Protected Gaming Mode on the base of 0.1.6 and 0.1.7,
-kernel 7.3.5-ogc3.1) and evidence/M5/0.1.8/handoff-8c/vectors-7.3.6/tgos-dev-protected (0.1.8's kernel 7.3.6-ogc4.1). Both
+kernel 7.3.5-ogc3.1) and tests/vectors/tgos-0.1.8-protected (0.1.8's kernel 7.3.6-ogc4.1; a copy of the release run's
+evidence/M5/0.1.8/handoff-8c/vectors-7.3.6/tgos-dev-protected). Both
 are lab VMs (OVMF + swtpm), so all of this is UNIT/VIRTUAL. The list's digests were read from the published images and
 their Bazzite bases with tools/bootfiles.py (evidence/fixes/boot-files/). Of the first 47 tests (sections 1 to 6), those
 named test_control_* pass on the code before the change too (dev 8054a83); every other one fails there
@@ -44,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VEC = ROOT / "tests" / "vectors"
 LIST = ROOT / "data" / "reference" / "boot-files.json"
 PROT = "tgos-dev-protected"
-V018 = ROOT / "evidence/M5/0.1.8/handoff-8c/vectors-7.3.6/tgos-dev-protected"
+V018 = VEC / "tgos-0.1.8-protected"
 WK = WellKnownKeys.load()
 # tgos-dev-protected: PCR 9 #88 the kernel file, #93 the initrd; PCR 4 the kernel's Authenticode digest
 KERNEL_EV, INITRD_EV = 88, 93

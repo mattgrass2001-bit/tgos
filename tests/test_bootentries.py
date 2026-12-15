@@ -1253,6 +1253,26 @@ def test_what_the_key_entry_adds_to_pcr8(system):
     assert entry.endswith("\n}") and (empty, fallback) == ("[ -z  ]", f"set fallback={KEY_ID}")
 
 
+def test_the_model_of_pcr8_is_what_grub_measured_in_0_1_8(system):
+    """The genuine 0.1.8 Protected Gaming Mode boot (tests/vectors/tgos-0.1.8-protected, the release run's VM; the key
+    entry's code is the same on dev) holds exactly the four lines that grub_measures predicts, one after the other, after
+    the last General entry and before the default entry's own commands. The tests above that add these lines to the 0.1.1
+    log therefore measure what Fedora's GRUB 2.12-83 really measures (VIRTUAL). It does not show that GRUB honours
+    `set fallback=` (KI-46)."""
+    from tgos.eventlog import tcg
+
+    regen(system)
+    model = ["grub_cmd: " + line for line in grub_measures(key_part(system), **GRUB_ENV)]
+    log = tcg.parse((REPO / "tests/vectors/tgos-0.1.8-protected/eventlog.bin").read_bytes())
+    pcr8 = [e.data.removesuffix(b"\x00").decode() for e in log.by_pcr(8)]
+    assert model[0] in pcr8, "the key entry changed after 0.1.8: compare it with a newer genuine boot (VIRTUAL) instead"
+    at = pcr8.index(model[0])
+    assert pcr8[at:at + len(model)] == model and len(model) == 4
+    assert pcr8[at - 1].startswith("grub_cmd: menuentry TGOS (Bazzite-based) (ostree:1) - General (developer) mode ")
+    assert pcr8[at + len(model)] == "grub_cmd: load_video"
+    assert sum(line.startswith("grub_cmd: menuentry TGOS does not start") for line in pcr8) == 1
+
+
 @pytest.fixture(scope="module")
 def vfy(tmp_path_factory):
     import test_ima_seal as S
