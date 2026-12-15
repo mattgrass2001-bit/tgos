@@ -1,0 +1,107 @@
+## F1 arc prefix without trailing dot: CAUGHT (2 failed, 161 passed in 3.14s)
+      tests/test_audit_ekcert.py::test_control_ki62_other_extensions_do_not_make_a_dice_layer_ca[2.23.133.5.40.1]
+      tests/test_audit_ekcert.py::test_control_ki62_other_extensions_do_not_make_a_dice_layer_ca[2.23.133.5.4]
+## F2 Open DICE OID dropped: CAUGHT (1 failed, 162 passed in 2.80s)
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[open-dice]
+## F3 anyEKU counts as the EK purpose: CAUGHT (30 failed, 133 passed in 3.39s)
+      tests/test_audit_ekcert.py::test_ek5_an_unknown_critical_extension_is_refused[intermediate]
+      tests/test_audit_ekcert.py::test_ek5_an_unknown_critical_extension_is_refused[intermediate from the store]
+      tests/test_audit_ekcert.py::test_ki62_re1_residual_a_dice_ca_without_any_eku_cannot_issue
+      tests/test_audit_ekcert.py::test_control_re1_a_dice_ca_that_marks_its_tcbinfo_critical_is_refused
+      ... 26 more
+## F4 lenient intermediate's dice field skipped in the walk: CAUGHT (2 failed, 161 passed in 3.46s)
+      tests/test_audit_ekcert.py::test_ki62_a_pinned_non_strict_dice_layer_ca_cannot_issue
+      tests/test_audit_ekcert.py::test_ki62_a_pinned_non_strict_dice_layer_ca_under_intels_dice_anchor_issues_with_a_warning
+## F4b parse_lenient_intermediate leaves dice empty: CAUGHT (2 failed, 161 passed in 2.76s)
+      tests/test_audit_ekcert.py::test_ki62_a_pinned_non_strict_dice_layer_ca_cannot_issue
+      tests/test_audit_ekcert.py::test_ki62_a_pinned_non_strict_dice_layer_ca_under_intels_dice_anchor_issues_with_a_warning
+## F5 every anchor exempt: CAUGHT (18 failed, 145 passed in 3.37s)
+      tests/test_audit_ekcert.py::test_ki62_re1_residual_a_dice_ca_without_any_eku_cannot_issue
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[tcbinfo]
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[ueid]
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[multitcbinfo]
+      ... 14 more
+## F6 only on-die keys exempt: CAUGHT (4 failed, 159 passed in 2.66s)
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_under_intels_own_anchors_issues_with_a_warning[dice-subca]
+      tests/test_audit_ekcert.py::test_ki62_a_pinned_non_strict_dice_layer_ca_under_intels_dice_anchor_issues_with_a_warning
+      tests/test_audit_ekcert.py::test_ki62_intels_dice_anchor_key_is_the_stored_subcas_and_not_the_dcp_roots
+      tests/test_audit_ekcert.py::test_kill_rk2_through_the_walk_only_intels_firmware_keys_exempt[Intel_DICE_SubCA_CAID343_1_001.cer]
+## F7 only the first intermediate checked: CAUGHT (2 failed, 161 passed in 2.93s)
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_higher_up_the_path_counts_too
+      tests/test_audit_ekcert.py::test_kill_rk2_the_problem_names_every_dice_layer_ca_of_the_path
+## F8 problem turned into a warning: CAUGHT (18 failed, 145 passed in 4.47s)
+      tests/test_audit_ekcert.py::test_ki62_re1_residual_a_dice_ca_without_any_eku_cannot_issue
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[tcbinfo]
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[ueid]
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[multitcbinfo]
+      ... 14 more
+## F9 the leaf's DICE extensions counted too: CAUGHT (3 failed, 160 passed in 3.78s)
+      tests/test_audit_ekcert.py::test_kill_rk2_an_ek_certificate_that_carries_dice_evidence_is_still_accepted[tcbinfo]
+      tests/test_audit_ekcert.py::test_kill_rk2_an_ek_certificate_that_carries_dice_evidence_is_still_accepted[ueid]
+      tests/test_audit_ekcert.py::test_kill_rk2_an_ek_certificate_that_carries_dice_evidence_is_still_accepted[open-dice]
+## F10 exemption by anchor label: CAUGHT (2 failed, 161 passed in 2.84s)
+      tests/test_audit_ekcert.py::test_kill_rk2_through_the_walk_only_intels_firmware_keys_exempt[DCP_DICE_Global_RootCA.cer]
+      tests/test_audit_ekcert.py::test_kill_rk2_through_the_walk_only_intels_firmware_keys_exempt[EKRootPublicKey.cer]
+## F11 DCP root key added to the table: CAUGHT (2 failed, 161 passed in 2.93s)
+      tests/test_audit_ekcert.py::test_ki62_intels_dice_anchor_key_is_the_stored_subcas_and_not_the_dcp_roots
+      tests/test_audit_ekcert.py::test_kill_rk2_through_the_walk_only_intels_firmware_keys_exempt[DCP_DICE_Global_RootCA.cer]
+## F11b DCP root exempt in the walk only: CAUGHT (1 failed, 162 passed in 3.25s)
+      tests/test_audit_ekcert.py::test_kill_rk2_through_the_walk_only_intels_firmware_keys_exempt[DCP_DICE_Global_RootCA.cer]
+## F12 only critical DICE extensions count: CAUGHT (23 failed, 140 passed in 3.07s)
+      tests/test_audit_ekcert.py::test_ki62_re1_residual_a_dice_ca_without_any_eku_cannot_issue
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[tcbinfo]
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[ueid]
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[multitcbinfo]
+      ... 19 more
+## F13 Open DICE matched by prefix: CAUGHT (1 failed, 162 passed in 2.66s)
+      tests/test_audit_ekcert.py::test_control_ki62_other_extensions_do_not_make_a_dice_layer_ca[1.3.6.1.4.1.11129.2.1.240]
+## F14 no warning under Intel's anchors: CAUGHT (7 failed, 156 passed in 2.86s)
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_under_intels_own_anchors_issues_with_a_warning[on-die]
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_under_intels_own_anchors_issues_with_a_warning[dice-subca]
+      tests/test_audit_ekcert.py::test_ki62_a_pinned_non_strict_dice_layer_ca_under_intels_dice_anchor_issues_with_a_warning
+      tests/test_audit_ekcert.py::test_kill_rk2_through_the_walk_only_intels_firmware_keys_exempt[Intel_DICE_SubCA_CAID343_1_001.cer]
+      ... 3 more
+## F15 only the last DICE CA remembered: CAUGHT (1 failed, 162 passed in 3.06s)
+      tests/test_audit_ekcert.py::test_kill_rk2_the_problem_names_every_dice_layer_ca_of_the_path
+## F16 only stored intermediates judged: CAUGHT (22 failed, 141 passed in 3.69s)
+      tests/test_audit_ekcert.py::test_ki62_re1_residual_a_dice_ca_without_any_eku_cannot_issue
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[tcbinfo]
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[ueid]
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[multitcbinfo]
+      ... 18 more
+## F17 only TPM-supplied intermediates judged: CAUGHT (3 failed, 160 passed in 2.37s)
+      tests/test_audit_ekcert.py::test_ki62_a_stored_dice_layer_ca_is_judged_the_same
+      tests/test_audit_ekcert.py::test_ki62_a_pinned_non_strict_dice_layer_ca_cannot_issue
+      tests/test_audit_ekcert.py::test_ki62_a_pinned_non_strict_dice_layer_ca_under_intels_dice_anchor_issues_with_a_warning
+## F18 EKU must be exactly [EK]: CAUGHT (1 failed, 162 passed in 2.96s)
+      tests/test_audit_ekcert.py::test_kill_rk2_a_dice_layer_ca_whose_eku_names_the_ek_purpose_among_others_issues
+## F19 arc widened to 2.23.133.5.: CAUGHT (3 failed, 160 passed in 2.37s)
+      tests/test_audit_ekcert.py::test_control_ki62_other_extensions_do_not_make_a_dice_layer_ca[2.23.133.5.40.1]
+      tests/test_audit_ekcert.py::test_control_ki62_other_extensions_do_not_make_a_dice_layer_ca[2.23.133.5.4]
+      tests/test_audit_ekcert.py::test_control_ki62_other_extensions_do_not_make_a_dice_layer_ca[2.23.133.5.1]
+## F20 exemption if the store holds any Intel anchor: CAUGHT (1 failed, 162 passed in 2.56s)
+      tests/test_audit_ekcert.py::test_kill_rk2_the_rule_holds_with_the_whole_stored_trust_set_loaded
+## F21 only no-EKU DICE CAs judged: CAUGHT (3 failed, 160 passed in 2.42s)
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_with_any_extended_key_usage_cannot_issue
+      tests/test_audit_ekcert.py::test_rk1_a_ca_whose_eku_names_a_dice_purpose_and_any_eku_cannot_issue[eca+any]
+      tests/test_audit_ekcert.py::test_rk1_a_ca_whose_eku_names_a_dice_purpose_and_any_eku_cannot_issue[attestinit+eca+any]
+## F22 DICE judged only for strict CAs that have an EKU: CAUGHT (20 failed, 143 passed in 3.17s)
+      tests/test_audit_ekcert.py::test_ki62_re1_residual_a_dice_ca_without_any_eku_cannot_issue
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[tcbinfo]
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[ueid]
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue[multitcbinfo]
+      ... 16 more
+## F23 (RK-1) EKU purposes not counted as DICE evidence: CAUGHT (2 failed, 161 passed in 2.79s)
+      tests/test_audit_ekcert.py::test_rk1_a_ca_whose_eku_names_a_dice_purpose_and_any_eku_cannot_issue[eca+any]
+      tests/test_audit_ekcert.py::test_rk1_a_ca_whose_eku_names_a_dice_purpose_and_any_eku_cannot_issue[attestinit+eca+any]
+## F24 (RK-1) any EKU purpose counts as DICE evidence: CAUGHT (1 failed, 162 passed in 2.66s)
+      tests/test_audit_ekcert.py::test_control_eku_chaining_lets_an_ek_issuing_ca_issue[any]
+## F25 (RK-6) one CA of several named; singular wording: CAUGHT (1 failed, 162 passed in 2.59s)
+      tests/test_audit_ekcert.py::test_kill_rk2_the_problem_names_every_dice_layer_ca_of_the_path
+## F26 no EKU and an EKU without the EK purpose told apart wrongly: CAUGHT (2 failed, 161 passed in 2.59s)
+      tests/test_audit_ekcert.py::test_rk1_a_ca_whose_eku_names_a_dice_purpose_and_any_eku_cannot_issue[eca+any]
+      tests/test_audit_ekcert.py::test_rk1_a_ca_whose_eku_names_a_dice_purpose_and_any_eku_cannot_issue[attestinit+eca+any]
+## F27 warning names no anchor: CAUGHT (2 failed, 161 passed in 2.47s)
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_under_intels_own_anchors_issues_with_a_warning[on-die]
+      tests/test_audit_ekcert.py::test_ki62_a_dice_layer_ca_under_intels_own_anchors_issues_with_a_warning[dice-subca]
+# 29 of 29 faults caught

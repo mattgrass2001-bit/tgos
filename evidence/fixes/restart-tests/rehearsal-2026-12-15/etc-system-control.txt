@@ -1,0 +1,134 @@
+# The lines for /etc/systemd/system.control in the /etc file lists of rehearsal-extra.sh (path, link target, mode, owner, SHA-256).
+# a-start: after a start; b-restart: after an ordinary restart; c-series: after a whole series. Kept from /srv/tgos-lab/logs/etc-SNAPSHOT/.
+
+## m6-protected-0.1.7, a-start
+/etc/systemd/system.control/user-1000.slice.d/50-CPUWeight.conf  644 root f697021d88b0d79174840e4df6b5fb88d2e416c7b377b18fbbca0f9050e38863
+/etc/systemd/system.control/user-1000.slice.d/50-IOWeight.conf  644 root 9613065777cdd8c3edf1ca9090354e1cf5d61bbaa1757fe25b027fc3ad95c5b7
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user-966.slice.d/50-CPUWeight.conf  644 root 79ecde8c76114828991818bbb751e6b908eae636fd70afad69b7a64cb1701fa3
+/etc/systemd/system.control/user-966.slice.d/50-IOWeight.conf  644 root 445388567687a8f479d1541bf2f66950c5611d29af711c4e584da3b733b5e0a9
+/etc/systemd/system.control/user-966.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-966.slice.d/50-MemoryMin.conf  644 root c2eb731c8aede7d9640530aee70a011b7c983976c21ee7821cd5a7a898492cbd
+/etc/systemd/system.control/user.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user.slice.d/50-MemoryMin.conf  644 root c2eb731c8aede7d9640530aee70a011b7c983976c21ee7821cd5a7a898492cbd
+/etc/systemd/system.control/user@1000.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@1000.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@1000.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@1000.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+/etc/systemd/system.control/user@966.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@966.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@966.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@966.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+
+## m6-protected-0.1.7, b-restart
+/etc/systemd/system.control/user-1000.slice.d/50-CPUWeight.conf  644 root f697021d88b0d79174840e4df6b5fb88d2e416c7b377b18fbbca0f9050e38863
+/etc/systemd/system.control/user-1000.slice.d/50-IOWeight.conf  644 root 9613065777cdd8c3edf1ca9090354e1cf5d61bbaa1757fe25b027fc3ad95c5b7
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user-966.slice.d/50-CPUWeight.conf  644 root 79ecde8c76114828991818bbb751e6b908eae636fd70afad69b7a64cb1701fa3
+/etc/systemd/system.control/user-966.slice.d/50-IOWeight.conf  644 root 445388567687a8f479d1541bf2f66950c5611d29af711c4e584da3b733b5e0a9
+/etc/systemd/system.control/user-966.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-966.slice.d/50-MemoryMin.conf  644 root c2eb731c8aede7d9640530aee70a011b7c983976c21ee7821cd5a7a898492cbd
+/etc/systemd/system.control/user.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user.slice.d/50-MemoryMin.conf  644 root c2eb731c8aede7d9640530aee70a011b7c983976c21ee7821cd5a7a898492cbd
+/etc/systemd/system.control/user@1000.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@1000.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@1000.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@1000.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+/etc/systemd/system.control/user@966.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@966.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@966.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@966.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+
+## m6-protected-0.1.7, c-series
+/etc/systemd/system.control/user-0.slice.d/50-CPUWeight.conf  644 root f697021d88b0d79174840e4df6b5fb88d2e416c7b377b18fbbca0f9050e38863
+/etc/systemd/system.control/user-0.slice.d/50-IOWeight.conf  644 root 9613065777cdd8c3edf1ca9090354e1cf5d61bbaa1757fe25b027fc3ad95c5b7
+/etc/systemd/system.control/user-0.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-0.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user-1000.slice.d/50-CPUWeight.conf  644 root f697021d88b0d79174840e4df6b5fb88d2e416c7b377b18fbbca0f9050e38863
+/etc/systemd/system.control/user-1000.slice.d/50-IOWeight.conf  644 root 9613065777cdd8c3edf1ca9090354e1cf5d61bbaa1757fe25b027fc3ad95c5b7
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user-966.slice.d/50-CPUWeight.conf  644 root 79ecde8c76114828991818bbb751e6b908eae636fd70afad69b7a64cb1701fa3
+/etc/systemd/system.control/user-966.slice.d/50-IOWeight.conf  644 root 445388567687a8f479d1541bf2f66950c5611d29af711c4e584da3b733b5e0a9
+/etc/systemd/system.control/user-966.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-966.slice.d/50-MemoryMin.conf  644 root c2eb731c8aede7d9640530aee70a011b7c983976c21ee7821cd5a7a898492cbd
+/etc/systemd/system.control/user.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user.slice.d/50-MemoryMin.conf  644 root c2eb731c8aede7d9640530aee70a011b7c983976c21ee7821cd5a7a898492cbd
+/etc/systemd/system.control/user@0.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@0.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@0.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@0.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+/etc/systemd/system.control/user@1000.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@1000.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@1000.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@1000.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+/etc/systemd/system.control/user@966.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@966.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@966.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@966.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+
+## m6-protected-0.1.8, a-start
+/etc/systemd/system.control/user-1000.slice.d/50-CPUWeight.conf  644 root f697021d88b0d79174840e4df6b5fb88d2e416c7b377b18fbbca0f9050e38863
+/etc/systemd/system.control/user-1000.slice.d/50-IOWeight.conf  644 root 9613065777cdd8c3edf1ca9090354e1cf5d61bbaa1757fe25b027fc3ad95c5b7
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user-966.slice.d/50-CPUWeight.conf  644 root f697021d88b0d79174840e4df6b5fb88d2e416c7b377b18fbbca0f9050e38863
+/etc/systemd/system.control/user-966.slice.d/50-IOWeight.conf  644 root 9613065777cdd8c3edf1ca9090354e1cf5d61bbaa1757fe25b027fc3ad95c5b7
+/etc/systemd/system.control/user-966.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-966.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user@1000.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@1000.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@1000.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@1000.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+/etc/systemd/system.control/user@966.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@966.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@966.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@966.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+
+## m6-protected-0.1.8, b-restart
+/etc/systemd/system.control/user-1000.slice.d/50-CPUWeight.conf  644 root f697021d88b0d79174840e4df6b5fb88d2e416c7b377b18fbbca0f9050e38863
+/etc/systemd/system.control/user-1000.slice.d/50-IOWeight.conf  644 root 9613065777cdd8c3edf1ca9090354e1cf5d61bbaa1757fe25b027fc3ad95c5b7
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user-966.slice.d/50-CPUWeight.conf  644 root f697021d88b0d79174840e4df6b5fb88d2e416c7b377b18fbbca0f9050e38863
+/etc/systemd/system.control/user-966.slice.d/50-IOWeight.conf  644 root 9613065777cdd8c3edf1ca9090354e1cf5d61bbaa1757fe25b027fc3ad95c5b7
+/etc/systemd/system.control/user-966.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-966.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user@1000.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@1000.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@1000.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@1000.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+/etc/systemd/system.control/user@966.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@966.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@966.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@966.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+
+## m6-protected-0.1.8, c-series
+/etc/systemd/system.control/user-1000.slice.d/50-CPUWeight.conf  644 root f697021d88b0d79174840e4df6b5fb88d2e416c7b377b18fbbca0f9050e38863
+/etc/systemd/system.control/user-1000.slice.d/50-IOWeight.conf  644 root 9613065777cdd8c3edf1ca9090354e1cf5d61bbaa1757fe25b027fc3ad95c5b7
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-1000.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user-966.slice.d/50-CPUWeight.conf  644 root f697021d88b0d79174840e4df6b5fb88d2e416c7b377b18fbbca0f9050e38863
+/etc/systemd/system.control/user-966.slice.d/50-IOWeight.conf  644 root 9613065777cdd8c3edf1ca9090354e1cf5d61bbaa1757fe25b027fc3ad95c5b7
+/etc/systemd/system.control/user-966.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user-966.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+/etc/systemd/system.control/user.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+/etc/systemd/system.control/user@1000.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@1000.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@1000.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@1000.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+/etc/systemd/system.control/user@966.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+/etc/systemd/system.control/user@966.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+/etc/systemd/system.control/user@966.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+/etc/systemd/system.control/user@966.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+
+## uresourced in the images (podman run of localhost/tgos:0.1.7-lab, the lab's v0.1.7 build that tgos-dev's 0.1.7 snapshot runs; 0.1.8 from extra-0.1.8.log)
+0.1.7: uresourced-0.5.4-6.fc45.x86_64, enabled by /usr/lib/systemd/system-preset/90-default.preset ('enable uresourced.service')
+0.1.8: uresourced-0.5.6-1.fc45.x86_64, enabled

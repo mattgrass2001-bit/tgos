@@ -119,8 +119,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-086](#d-086) | At a shutdown without rpm-ostree's service, bootc says what was loaded, and ostree keeps a listed version out of the boot menu | accepted | 2026-12-15 |
 | [D-087](#d-087) | A flag that a later Anaconda renames loses the kernel-key pages, but keeps the page for a missing password | accepted | 2026-12-15 |
 | [D-088](#d-088) | A take-back version gets a date no older than the bad version's, through a date floor in `lab/bases.sh` | accepted | 2026-12-15 |
+| [D-089](#d-089) | Before greenboot's check, TGOS clears greenboot's update trigger when the update it names never reached the boot menu (amends D-086) | accepted | 2026-12-15 |
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
+| [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
 
 ## Records
 
@@ -1176,8 +1178,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   also needs a TPM maker from `TPM_MANUFACTURERS` (RE-2), not any value; a real maker missing from that table of 21 is
   refused when its EK certificate has no EKU.
 - **Accepted risks of the amendment:** (1) a DICE CA with no EKU and no critical DICE extension looks like any EK issuing
-  CA and still issues (`test_control_re1_residual_a_dice_ca_without_any_eku_still_issues` passes on purpose and has to
-  change when this is closed). (2) If a genuine DICE-based PTT (Intel's Nova Lake, say) has its EK certificate issued by a
+  CA and still issues. *Narrowed on 2026-12-15 by [D-105](#d-105) (E-210):* a CA that carries DICE evidence now needs the
+  EK purpose, or one of Intel's own anchors; a CA with neither an EKU nor DICE evidence still issues. (2) If a genuine DICE-based PTT (Intel's Nova Lake, say) has its EK certificate issued by a
   CA whose EKU names DICE purposes only, TGOS refuses it: TPM-1 fails, `not_met`, never a false `met`. None is stored or
   seen; a PHYSICAL check on such a PC would show it (THEORETICAL).
 - **Not done: anchoring the DICE hierarchy at Intel's DICE SubCA instead of the DCP root.** `physical/intel/Intel_DICE_SubCA_CAID343_1_001.cer`
@@ -2595,8 +2597,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   ([source.txt](../evidence/fixes/bootc-shutdown/source.txt)). *Found on 2026-12-15 (E-177):* greenboot's trigger names the locked
   deployment as the next start all the same, and at the next start greenboot runs `bootc rollback` ([KI-116](known-issues.md)).
   *Later, 2026-12-15:* case 7 of E-170's lab run saw the lock hold at a real shutdown (VIRTUAL): ostree wrote nothing, and the next
-  start ran the older version. greenboot then ran `bootc rollback`, which made the kept-out version the next start (KI-116, high,
-  open). The fix needs an amendment of this decision. Never seen on a PC.
+  start ran the older version. greenboot then ran `bootc rollback`, which made the kept-out version the next start (KI-116, high).
+  *Amended by [D-089](#d-089) (E-178):* before greenboot's check, TGOS clears greenboot's trigger when the running deployment is the
+  default one; the lock itself stays. Never seen on a PC.
 - **Evidence:** `tests/test_failed_updates.py`, [record](../evidence/fixes/bootc-shutdown/README.md),
   [lab run](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15).
 
@@ -2662,6 +2665,52 @@ Open decisions that only the project's owner can take are not recorded here unti
   that, because it does not know the bad version's dates. An independent review found that gap before the record was written
   ([review](../evidence/fixes/take-back-date/review.md)).
 - **Evidence:** `tests/test_image_date_floor.py`, [record](../evidence/fixes/take-back-date/README.md).
+
+### D-089
+
+**Before greenboot's check, TGOS clears greenboot's update trigger when the update it names never reached the boot menu (amends D-086)**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 ([E-178](../DEVELOPMENT.md)), for KI-116: found in greenboot's source by the independent review of E-177 and
+  seen in case 7 of E-170's lab run (VIRTUAL, where it was first filed as KI-94).
+- **Context:** At every shutdown with a loaded (staged) update, greenboot 0.16.4 to 0.16.7 writes `greenboot_next_deployment_id` (the
+  update's id) and `fallback=1` into GRUB's environment. Its unit `greenboot-set-rollback-trigger.service` does not look at whether ostree
+  will write the update into the boot menu. At the next start, before its checks, greenboot compares the running deployment with that
+  id; when they differ it takes the start for GRUB's fallback and makes it permanent with bootc's or rpm-ostree's own way back, a swap of
+  the first two entries ([record](../evidence/fixes/boot-counting/README.md), facts 5 and 6). After a real fallback the running version
+  is entry 1, and the swap keeps it. When the update never reached the boot menu, the running version is the default one already, and
+  the swap makes the boot menu's other entry the next start. D-086 creates that state on purpose: at a shutdown on the bootc path,
+  `tgos-failed-updates after` has ostree keep a listed version out of the boot menu (`ostree admin lock-finalization`). E-170's lab run
+  saw the result after `back`: the other entry was the version the person had left, and it became the next start
+  ([journal](../evidence/fixes/updates-back/greenboot-journal.txt)). The same can follow D-061's removal of a loaded listed version at a
+  shutdown on the rpm-ostree path: in the lab's journal greenboot's trigger ran a second before TGOS's `after`, and nothing orders the
+  two. bootc's `--download-only` and a failed finalization leave the same state. greenboot's `main` (unreleased on 2026-12-15) tells this
+  case apart (`BootState::UnfinalizedUpdate`: the running deployment is the default one) and only clears the two variables.
+- **Decision:** a drop-in of `greenboot-healthcheck.service` (`20-tgos-unfinalized.conf`) runs `tgos-failed-updates unfinalized` as
+  `ExecStartPre=-`, before greenboot and after `tgos-bootentries.service` (which may rewrite GRUB's environment at the start). It does what
+  greenboot's `main` does. When the trigger names another deployment than the running one, and the running one is the default one, it
+  clears `greenboot_next_deployment_id` and `fallback` with `grub2-editenv` and says so in greenboot's journal. It names deployments and
+  asks for the order the way greenboot does: the image digest and bootc's `rollbackQueued` where bootc names the running image, otherwise
+  rpm-ostree's checksum and its first entry that is not a loaded update. While greenboot counts failed starts (`boot_counter` is set) it
+  leaves the trigger: greenboot goes back at the end of the count only while its trigger is set, and its fallback step then goes back at
+  once, as before (independent review of E-178, F1; greenboot's `main` clears the trigger there too). It makes a read-only `/boot`
+  writable for the write with greenboot's own commands, in greenboot's unit. Anything it cannot tell, or a command that fails, leaves the
+  trigger as it is, and greenboot then does what it did before. D-086's lock and D-061's removal stay as they are.
+- **Rejected alternatives and why:** (1) Clear the trigger at the shutdown, right after the lock or the removal: nothing orders
+  greenboot's trigger unit after the updater, so the trigger may be written after the clear, and /boot would have to be written at a
+  shutdown; it would not cover bootc's `--download-only` or a failed finalization either. (2) Undo greenboot's way back afterwards, in
+  `record` (the lab run's analysis): greenboot would still log a GRUB fallback and act first, and TGOS would have to tell its own
+  shutdown from a real fallback by a note. (3) Wait for a greenboot with `UnfinalizedUpdate`: it is not released, and the image accepts
+  only 0.16.4 to 0.16.7. (4) Drop D-086's lock: a listed version would then start once more after such a shutdown. (5) Clear the trigger
+  only for a version on TGOS's list: the swap is as wrong after `--download-only`.
+- **Consequences:** a version that never reached the boot menu no longer makes greenboot start the boot menu's other entry. A real GRUB
+  fallback, a choice of entry 1 in the boot menu, and a start while greenboot counts failed starts are left to greenboot, as before. When
+  greenboot's own fix arrives, both do the same, and the first one to run leaves the second nothing to do. `remount,rw` makes the /boot
+  file system writable outside the unit too, as greenboot's own step does at every start; this adds nothing to that. UNIT only: case 7
+  of `lab/updates-back-test.sh` checks it in a VM and has not been run with the fix. A PC with a deployment of another stateroot first in
+  the boot menu is handled as greenboot's `main` handles it: bootc compares only deployments of the running one's stateroot.
+- **Evidence:** `tests/test_unfinalized_trigger.py`, [record](../evidence/fixes/unfinalized-trigger/README.md),
+  [review](../evidence/fixes/unfinalized-trigger/review.md).
 
 ### D-095
 
@@ -2729,3 +2778,47 @@ Open decisions that only the project's owner can take are not recorded here unti
   `test_a_malformed_statement_is_left_out`, `test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters`,
   `test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper` and others),
   [record](../evidence/games-trust-display/README.md), [review](../evidence/games-trust-display/review-REPORT.md).
+
+### D-105
+
+**A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors**
+
+- **Status:** accepted. It narrows [D-042](#d-042)'s accepted risk 1 (the residual of RE-1). UNIT.
+- **Decided:** 2026-12-15 (E-210).
+- **Context:** EKU chaining (D-042, RE-1) refuses a CA whose EKU names other purposes, but a CA with no EKU is not
+  restricted (RFC 5280 4.2.1.12). So a DICE layer CA without an EKU still issued EK certificates. Its key belongs to the
+  firmware layer it certifies, and whoever runs that layer can certify any key as an EK under a physical anchor. The
+  danger of a fix: the per-device CAs of a DICE-based PTT are not stored and may carry TcbInfo. What the repository shows:
+  no stored certificate carries a DICE extension; the development PC's Intel PTT chain ends at a key of Intel's On-Die CA
+  ([D-066](#d-066)); the TCG DICE profiles give every DICE CA an EKU, which EKU chaining already judges.
+- **Decision:** a CA in the path is a DICE layer CA if its certificate carries DICE evidence: an extension in TCG DICE's
+  arc `2.23.133.5.4`, Open DICE's extension `1.3.6.1.4.1.11129.2.1.24`, or a key purpose in TCG DICE's arc (review RK-1).
+  It may issue EK certificates only if its EKU names `tcg-kp-EKCertificate` (`2.23.133.8.1`), or if the chain ends at one
+  of Intel's own anchors: the keys of Intel's On-Die CA (`INTEL_ON_DIE_ANCHOR_KEYS`) or Intel's DICE SubCA
+  (`INTEL_DICE_ANCHOR_KEYS`), by the SHA-256 of the public key. There it is a warning, everywhere else a problem that
+  names each such CA, its evidence and the anchor. Every CA of the path is judged; the EK certificate itself is not.
+- **Rejected alternatives and why:**
+  1. Refuse every CA with DICE evidence, also under Intel's anchors: a Nova Lake PTT whose CSME DICE layer CAs carry a
+     non-critical TcbInfo without an EKU would get `not_met`. None is seen, but TGOS already trusts Intel's on-die PTT CA,
+     which is CSME firmware too ([D-066](#d-066)), so refusing Intel's DICE layers would buy nothing.
+  2. Exempt the DCP DICE Global Root as well: it certifies other licensees, whose firmware TGOS knows nothing about.
+     D-042 already rejected moving the DICE anchor from the DCP root to Intel's SubCA; this decision keys only the
+     exemption to the SubCA, so no trust file changes.
+  3. Exempt only paths that pass through a stored Intel product CA (today the two `DICE_CSME_NVL_P_*` files), as the
+     reviewer offered (RK-3): an Intel PTT of another generation or SKU would be refused until its product CA is stored,
+     for a gain only against Intel's own products. The exemption covers every Intel product below the SubCA instead.
+  4. Refuse every CA without an EKU: 142 stored intermediates and all 54 anchors have none; real chains would fail.
+  5. Judge the DICE rule while choosing among candidate issuers: the anchor is not known then. As with D-066's rule it is
+     judged at the end of the walk. A candidate with DICE evidence chosen ahead of a DICE-free twin can only fail closed.
+- **Consequences:** no stored path changes (`test_control_ki62_no_stored_certificate_carries_a_dice_extension`). A
+  genuine DICE TPM outside Intel's anchors whose EK issuer carries DICE evidence without the EK purpose is refused:
+  `not_met`, never a false `met` (THEORETICAL; none seen). A layer CA that marks TcbInfo critical is refused by EK-5 under
+  every anchor, Intel's included (RK-4); the exemption helps only non-critical DICE extensions. Below Intel's anchors
+  every DICE layer CA is trusted as Intel's, and the security version in TcbInfo is not read (as D-066 does not read "SVN
+  01"). **Still open (accepted, THEORETICAL):** a CA with neither an EKU nor DICE evidence looks like any EK issuing CA
+  and issues; a DeviceID key holder can sign the next layer's CA certificate without evidence, and layers marked only by
+  name or by DMTF SPDM OIDs are not detected.
+- **Review:** an independent agent at `af9327a`: good, with small fixes (RK-1 to RK-6), all taken up; 29 of 29 planted
+  faults are caught after the fixes.
+- **Evidence:** [record](../evidence/fixes/ki62-dice-layer-ca/README.md), [review](../evidence/fixes/ki62-dice-layer-ca/review/REPORT.md);
+  `tests/test_audit_ekcert.py`, section KI-62.

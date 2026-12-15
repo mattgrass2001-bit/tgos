@@ -259,7 +259,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   have `keyCertSign`; and a critical extension that TGOS does not know makes a certificate unusable. These are problems,
   no longer warnings. Since the second round (E-095): an intermediate that has an EKU must name `tcg-kp-EKCertificate` or
   `anyExtendedKeyUsage` (EKU chaining, RE-1: a DICE Embedded CA cannot issue an EK leaf; a CA with no EKU at all is not
-  restricted, [KI-62](known-issues.md); `2.23.133.8.12`, the purpose of Intel's on-die PTT CAs, counts only in a
+  restricted, [KI-62](known-issues.md), unless it carries DICE evidence: then it needs the EK purpose or a chain that
+  ends at one of Intel's own anchors, [D-105](decisions.md#d-105); `2.23.133.8.12`, the purpose of Intel's on-die PTT CAs, counts only in a
   chain that ends at a key of Intel's On-Die CA, [D-066](decisions.md#d-066)); an intermediate that expired after it issued the certificate below it is used with
   a warning, and one that expired before, or is not yet valid, is refused ([D-043](decisions.md#d-043)); and the unsigned
   EK certificate is read in bounded time (INV-20, INV-21).
@@ -272,7 +273,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Why:** [D-005](decisions.md#d-005); [threat model §4.2](threat-model.md#42-tpm--the-ekak-identity); requirements
   EAC-2 and TGOS-ATT-1.
 - **Enforced in:** `src/tgos/tpm/ekcert.py` `validate_ek_certificate`, `TrustStore.verify_lenient`,
-  `load_pinned_index`, `_leaf_profile_problems`, `_issuer_problems`, `_strict_issuer_problems`, `parse_lenient_intermediate`, `_names_a_tpm_maker`, `_oid`, `_extension_list`, `KNOWN_CRITICAL_EXTENSIONS`; `src/tgos/agent/agent.py` `read_ek_chain`, `_online_ek_certificate`;
+  `load_pinned_index`, `_leaf_profile_problems`, `_issuer_problems`, `_dice_layer`, `_intel_firmware_anchor`, `_strict_issuer_problems`, `parse_lenient_intermediate`, `_names_a_tpm_maker`, `_oid`, `_extension_list`, `KNOWN_CRITICAL_EXTENSIONS`; `src/tgos/agent/agent.py` `read_ek_chain`, `_online_ek_certificate`;
   `src/tgos/verifier/service.py` `Verifier.create_session`; `src/tgos/cli.py` `cmd_verifier`.
 - **Tests:** `tests/test_ek_and_credential.py::test_untrusted_without_anchor`,
   `tests/test_ek_and_credential.py::test_cert_key_must_match_tpm_ek`,

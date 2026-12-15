@@ -1,0 +1,141 @@
+
+=================== [17:08:12Z] m6-protected-0.1.8: /etc before and after an ordinary restart and after a whole series
+[lab 17:08:13] reverted rehearsal to m6-protected-0.1.8
+[lab 17:08:49] ssh is up after ~12s
+running
+issuercert.pem swtpm-localca-rootca-cert.pem _: line 1: /etc/sysconfig/grub: No such file or directory
+--- manifest a-start: 3728 files, 088db661918c4a36
+_: line 1: /etc/sysconfig/grub: No such file or directory
+--- manifest b-restart: 3728 files, 095eb960736bef89
+lab
+tests
+PASS  N-08a    Root tries to load three kernel modules (one without a signature,
+The PC restarts now.
+--- # Attacks of the TGOS security suite that need a restart, on the PC itself (VIRTUAL: a rehearsal in a lab VM) with lab/suite/physical_restarts.py
+_: line 1: /etc/sysconfig/grub: No such file or directory
+--- manifest c-series: 3728 files, 8269c54994091cb7
+53
+# TGOS 0.1.8, kernel 7.3.6-ogc4.1.fc45.x86_64, 2026-12-15T17:09:42+00:00 to 2026-12-15T17:12:28+00:00: 10 passed, 0 failed
+      IO-1 failed: [measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case) and, accepted but not need
+--- who started a session of root (user@0.service) in these starts, and who writes system.control (pam lines of sudo itself left out):
+uresourced-0.5.6-1.fc45.x86_64
+enabled
+cat: /etc/systemd/system.control/user-0.slice.d/50-CPUWeight.conf: No such file or directory
+--- restart only (a -> b):
+998c998
+< /etc/mtab ../proc/self/mounts 777 root 74a6add44f4a0849cd87f2f82551cd8681e4788136e7c043b15efff03ab03dbc
+---
+> /etc/mtab ../proc/self/mounts 777 root a4c6b69adf26f727fc32e9cdc1d4133e8d72de2e055f264e106c3e5a87b8f957
+1080c1080
+< /etc/pki/ca-trust/extracted/java/cacerts  444 root 0fbf9f3bc1dcbcecc4d7cc3bedf1f703097f2bc4f9558ab850d5186bfdc9f4f5
+---
+> /etc/pki/ca-trust/extracted/java/cacerts  444 root ae36ed3ae0bafae591872b31bfc7a9224179214caa1eb5a70c1e451f4a022487
+1453c1453
+< /etc/pki/java/cacerts /etc/pki/ca-trust/extracted/java/cacerts 777 root 0fbf9f3bc1dcbcecc4d7cc3bedf1f703097f2bc4f9558ab850d5186bfdc9f4f5
+---
+> /etc/pki/java/cacerts /etc/pki/ca-trust/extracted/java/cacerts 777 root ae36ed3ae0bafae591872b31bfc7a9224179214caa1eb5a70c1e451f4a022487
+--- the series (b -> c):
+998c998
+< /etc/mtab ../proc/self/mounts 777 root a4c6b69adf26f727fc32e9cdc1d4133e8d72de2e055f264e106c3e5a87b8f957
+---
+> /etc/mtab ../proc/self/mounts 777 root 9c9965e0db91991ffa7a8151ea14c6ec868acedb605cc3d94d2676f3aea84104
+1080c1080
+< /etc/pki/ca-trust/extracted/java/cacerts  444 root ae36ed3ae0bafae591872b31bfc7a9224179214caa1eb5a70c1e451f4a022487
+---
+> /etc/pki/ca-trust/extracted/java/cacerts  444 root 2bd38d5a8ad140e11a785a5116879f79bc77520d4bd3e1d3d2c89d6b1c9212af
+1453c1453
+< /etc/pki/java/cacerts /etc/pki/ca-trust/extracted/java/cacerts 777 root ae36ed3ae0bafae591872b31bfc7a9224179214caa1eb5a70c1e451f4a022487
+---
+> /etc/pki/java/cacerts /etc/pki/ca-trust/extracted/java/cacerts 777 root 2bd38d5a8ad140e11a785a5116879f79bc77520d4bd3e1d3d2c89d6b1c9212af
+
+=================== [17:12:55Z] m6-protected-0.1.8: provoke_restarts.py hang again, with the reset fix
+[lab 17:12:56] reverted rehearsal to m6-protected-0.1.8
+[lab 17:13:35] ssh is up after ~15s
+running
+issuercert.pem swtpm-localca-rootca-cert.pem === hang (17:13:38)
+  begun: ['PASS  N-08a'] restarts now
+  the changed start 1 hangs; reset
+  after reset 1: no changed start any more
+  ended after 2 s
+# TGOS 0.1.8, kernel 7.3.6-ogc4.1.fc45.x86_64, 2026-12-15T17:13:40+00:00 to 2026-12-15T17:16:43+00:00: 9 passed, 1 failed
+PASS  N-08a  Root tries to load three kernel modules (one without a signature, one signed with a self-made key, one of the kernel's own with one lette
+PASS  P-01  An ordinary second start: Protected Gaming Mode, nothing changed
+PASS  N-05  General mode (tgos mode general)
+PASS  N-03b  iommu=pt added to the protected kernel parameters: devices get direct access to the memory
+PASS  N-09j  In this start the PC claims to be a handheld, for which Epic's requirements need no IOMMU
+PASS  N-03d  intel_iommu=on taken out of the protected kernel parameters: nothing tells the kernel to use an Intel IOMMU (it stays off, or the firmwar
+PASS  N-09i  In this start the PC claims to have an AMD processor, six IOMMU groups and none that passes through
+FAIL  MITIG  mitigations=off added to the protected kernel parameters: no protection against processor faults such as Spectre
+      the PC did not start what was asked for
+PASS  PM-2  The service that takes a capability away from root in Protected Gaming Mode does not start (systemd.mask=tgos-protected-hardening.service)
+PASS  LAST  An ordinary start again, after all the others
+issuercert.pem raw summary.json summary.txt swtpm-localca-rootca-cert.pem 
+grubenv: boot_success=1 
+entries: ostree-1.conf ostree-2.conf 
+custom.cfg a855b4f331d7c6f8
+etc ed682eb995e8b3b2
+tgos de4ade221f50ad46
+units: 0; nologin: ; timer: active
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+
+=== done 17:17:18
+
+=================== [17:17:18Z] m6-protected-0.1.8: provoke_restarts.py damaged again, then the restart service's journal of all starts and its folder
+[lab 17:17:20] reverted rehearsal to m6-protected-0.1.8
+[lab 17:17:58] ssh is up after ~15s
+running
+issuercert.pem swtpm-localca-rootca-cert.pem === damaged (17:18:02)
+  begun: ['PASS  N-08a'] restarts now
+  ended after 98 s
+issuercert.pem raw swtpm-localca-rootca-cert.pem 
+grubenv: boot_success=1 
+entries: ostree-1.conf ostree-2.conf 
+custom.cfg a855b4f331d7c6f8
+etc 546ce122ac8089ab
+tgos de4ade221f50ad46
+units: 0; nologin: ; timer: active
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+
+=== done 17:19:53
+total 8
+drwxr-xr-x. 1 root root   92 Dec 15 17:19 .
+drwxr-xr-x. 1 root root  878 Dec 15 17:18 ..
+-rw-r--r--. 1 root root 1505 Dec 15 17:18 issuercert.pem
+drwx------. 1 root root   82 Dec 15 17:18 raw
+-rw-r--r--. 1 root root 1468 Dec 15 17:18 swtpm-localca-rootca-cert.pem
+2026-12-15T17:18:30+00:00 tgos systemd[1]: Starting tgos-restart-tests.service - TGOS restart tests (lab/suite/physical_restarts.py)...
+2026-12-15T17:18:30+00:00 tgos systemd[1]: Started tgos-restart-tests.service - TGOS restart tests (lab/suite/physical_restarts.py).
+2026-12-15T17:18:33+00:00 tgos python3[2352]: PASS  P-01     An ordinary second start: Protected Gaming Mode, nothing changed
+2026-12-15T17:18:33+00:00 tgos python3[2352]:         met_on_virtual_tpm, locally and for the verifier
+2026-12-15T17:18:34+00:00 tgos python3[2352]: start 1 of 7 is examined; the PC restarts
+2026-12-15T17:18:34+00:00 tgos systemd[1]: Stopping tgos-restart-tests.service - TGOS restart tests (lab/suite/physical_restarts.py)...
+2026-12-15T17:18:34+00:00 tgos systemd[1]: tgos-restart-tests.service: Deactivated successfully.
+2026-12-15T17:18:34+00:00 tgos systemd[1]: Stopped tgos-restart-tests.service - TGOS restart tests (lab/suite/physical_restarts.py).
+2026-12-15T17:18:34+00:00 tgos systemd[1]: tgos-restart-tests.service: Consumed 644ms CPU time over 4.358s wall clock time, 74.3M memory peak.
+2026-12-15T17:18:53+00:00 tgos systemd[1]: Starting tgos-restart-tests.service - TGOS restart tests (lab/suite/physical_restarts.py)...
+2026-12-15T17:18:53+00:00 tgos systemd[1]: Started tgos-restart-tests.service - TGOS restart tests (lab/suite/physical_restarts.py).
+2026-12-15T17:18:55+00:00 tgos python3[2227]: PASS  N-05     General mode (tgos mode general)
+2026-12-15T17:18:55+00:00 tgos python3[2227]:         IO-1 (fail)
+2026-12-15T17:18:55+00:00 tgos python3[2227]:         K-2 (fail)
+2026-12-15T17:18:55+00:00 tgos python3[2227]:         K-3 (fail)
+2026-12-15T17:18:55+00:00 tgos python3[2227]:         K-4 (fail)
+2026-12-15T17:18:55+00:00 tgos sudo[2538]:     root : PWD=/ ; USER=root ; COMMAND=/usr/sbin/bash -c 'unshare -m --propagation private sh -c \'mount -o remount,rw /boot && { tee /boot/loader/entries/a-tgos-suite-iommu-pt.conf >/dev/null && chmod 0644 
+2026-12-15T17:18:55+00:00 tgos sudo[2538]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=0)
+2026-12-15T17:18:55+00:00 tgos sudo[2538]: pam_unix(sudo:session): session closed for user root
+2026-12-15T17:18:56+00:00 tgos python3[2227]: start 2 of 7 is examined; the PC restarts
+2026-12-15T17:18:56+00:00 tgos systemd[1]: Stopping tgos-restart-tests.service - TGOS restart tests (lab/suite/physical_restarts.py)...
+2026-12-15T17:18:56+00:00 tgos systemd[1]: tgos-restart-tests.service: Deactivated successfully.
+2026-12-15T17:18:56+00:00 tgos systemd[1]: Stopped tgos-restart-tests.service - TGOS restart tests (lab/suite/physical_restarts.py).
+2026-12-15T17:18:56+00:00 tgos systemd[1]: tgos-restart-tests.service: Consumed 583ms CPU time over 2.784s wall clock time, 74.8M memory peak.
+2026-12-15T17:19:15+00:00 tgos systemd[1]: Starting tgos-restart-tests.service - TGOS restart tests (lab/suite/physical_restarts.py)...
+2026-12-15T17:19:15+00:00 tgos systemd[1]: Started tgos-restart-tests.service - TGOS restart tests (lab/suite/physical_restarts.py).
+2026-12-15T17:19:16+00:00 tgos python3[2373]: The tests ended early in a changed start: the PC restarts once more, into its ordinary start.
+ -5 7243d737c2524a81839e94ec8cdcb5ea Tue 2026-12-15 10:09:44 UTC Tue 2026-12-15 10:10:01 UTC
+ -4 ffde49faebc04b5d9e6f3730c37dceee Tue 2026-12-15 17:17:31 UTC Tue 2026-12-15 17:18:11 UTC
+ -3 560e383a1bfb4d2d913c20938208ef9b Tue 2026-12-15 17:18:22 UTC Tue 2026-12-15 17:18:35 UTC
+ -2 1287358699cb4d34a19d4ea773bf905b Tue 2026-12-15 17:18:47 UTC Tue 2026-12-15 17:18:57 UTC
+ -1 a5a92ac5dcf548f4b4baa3ff46c3e809 Tue 2026-12-15 17:19:08 UTC Tue 2026-12-15 17:19:17 UTC
+  0 a2179f31e0b8464d8991f166b52f03e7 Tue 2026-12-15 17:19:29 UTC Tue 2026-12-15 17:19:53 UTC
+[lab 17:19:54] rehearsal stopped
+##### rehearsal-extra m6-protected-0.1.8 exit 0
+##### chain-e175 done 17:19:54
