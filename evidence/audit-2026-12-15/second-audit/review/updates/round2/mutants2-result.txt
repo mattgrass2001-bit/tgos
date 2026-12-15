@@ -1,0 +1,47 @@
+without a fault: 221 passed in 8.75s
+--- A (first round, adapted)
+caught   rule: YES instead of AUTH_ADMIN_KEEP: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: YES for everybody: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: local OR active gets keep: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject2-auth_admin]
+caught   rule: drop bootconfig: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   rule: drop rebase: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   rule: drop install-uninstall-packages: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: drop repo-modify (last item): tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   rule: off by one (> 0 skips rollback): tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: typo in an action id: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   rule: ES6 let: tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+caught   rule: ES6 includes(): tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+caught   rule: renamed to sort after the base (zz-): tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: moved to /etc/polkit-1/rules.d: tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+caught   check: earlier means <= (flags itself): tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[None-None]
+caught   check: never stops: tests/test_audit2_updates_review.py::test_gap_the_build_check_exits_1_when_it_finds_something
+caught   check: a link is accepted: tests/test_audit2_updates_review.py::test_gap_the_build_check_refuses_a_link_for_tgos_rule
+caught   build: check before the packaging hooks: tests/test_audit2_updates.py::test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files
+caught   decode: errors=ignore instead of replace: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   decode: latin-1 fallback: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   decode: strict (adapted): tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   keys: compare only the size (adapted): tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   keys: an existing file counts as right (adapted): tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   keys: follow links (adapted): tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[link]
+caught   keys: compare ignoring whitespace (adapted): tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[other]
+caught   keys: a failed write is not counted: tests/test_audit2_updates_review.py::test_gap_a_key_that_cannot_be_put_back_fails_the_unit_and_is_not_called_signed
+caught   keys: written in place through a link: tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[link]
+caught   keys: only the first key checked: tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   main: a failed key is not an error (adapted): tests/test_audit2_updates.py::test_u3_without_the_images_copy_nothing_is_written_and_the_journal_says_so
+--- B (new, aimed at 528ce63)
+caught   B1 policy limit far too large (1<<39: a 100 GiB sparse file is read whole): tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   B2 key limit far too large (1<<39): tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+SURVIVED B3 no fstat check on the opened file (TOCTOU): 
+SURVIVED B4 opened blocking (O_NONBLOCK dropped): 
+caught   B5 unit: Before=uupd dropped: tests/test_update_source.py::test_the_service_runs_at_every_start_before_the_updater
+SURVIVED B6 'signed' said after the policy was written: 
+caught   B7 policy that is not a file: left alone, unit OK: tests/test_audit2_updates_review.py::test_ru2_a_fifo_at_the_policy_does_not_hang_and_the_rule_comes_back
+SURVIVED B8 policy read without following a link (a link replaced by the image's copy, other rules lost): 
+caught   B9 policy write failure reported as success: tests/test_audit2_updates_review.py::test_ru2_a_folder_at_the_policy_is_named_and_fails_the_unit_without_a_traceback
+SURVIVED B10 AttributeError not caught (a list at transports): 
+SURVIVED B11 read loop: no stop at the limit (a growing file): 
+caught   B12 unit timeout 3600 s: tests/test_audit2_updates_review.py::test_ru2_the_unit_has_a_start_timeout
+caught   B13 rule: upgrade gets AUTH_ADMIN only for remote, YES locally: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   B14 rule: repo-refresh YES for wheel: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+36 of 42 caught; survived: ['B3 no fstat check on the opened file (TOCTOU)', 'B4 opened blocking (O_NONBLOCK dropped)', "B6 'signed' said after the policy was written", "B8 policy read without following a link (a link replaced by the image's copy, other rules lost)", 'B10 AttributeError not caught (a list at transports)', 'B11 read loop: no stop at the limit (a growing file)']
+exit 0

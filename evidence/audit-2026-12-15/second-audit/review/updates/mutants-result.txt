@@ -1,0 +1,30 @@
+without a fault: 205 passed in 8.19s
+caught   rule: YES instead of AUTH_ADMIN_KEEP: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: YES for everybody: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: local OR active gets keep: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject2-auth_admin]
+caught   rule: drop bootconfig: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   rule: drop rebase: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   rule: drop install-uninstall-packages: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: drop repo-modify (last item): tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   rule: off by one (> 0 skips rollback): tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: typo in an action id: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   rule: ES6 let: tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+caught   rule: ES6 includes(): tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+caught   rule: renamed to sort after the base (zz-): tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: moved to /etc/polkit-1/rules.d: tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+caught   check: earlier means <= (flags itself): tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[None-None]
+SURVIVED check: never stops: 
+SURVIVED check: a link is accepted: 
+caught   build: check before the packaging hooks: tests/test_audit2_updates.py::test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files
+caught   decode: errors=ignore instead of replace: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   decode: latin-1 fallback: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   decode: strict, read_text outside the try: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   keys: compare only the size: tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   keys: an existing file counts as right: tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   keys: follow links (link to right bytes is fine): tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[link]
+caught   keys: compare ignoring whitespace: tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[other]
+SURVIVED keys: a failed write is not counted: 
+caught   keys: written in place through a link: tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[link]
+caught   keys: only the first key checked: tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   main: a failed key is not an error: tests/test_audit2_updates.py::test_u3_without_the_images_copy_nothing_is_written_and_the_journal_says_so
+25 of 28 caught; survived: ['check: never stops', 'check: a link is accepted', 'keys: a failed write is not counted']

@@ -181,7 +181,7 @@ tgos-updates WHAT="":
         # `ujust tgos-restore-parameters`) would be replaced by the switch without a trace: it has to start first.
         if [[ $(q 'if $n.staged == true and $n.checksum == $b.checksum and ($n | ref) == ($b | ref) and ($b | ref) != $o then "local" else "" end') == local ]]; then
             echo "A change of this version is loaded for the next start (a kernel parameter, for example). This command would drop it."
-            echo "Restart the computer first, then run this again. (To drop that change instead: rpm-ostree cleanup -p)"
+            echo "Restart the computer first, then run this again. (To drop that change instead: sudo rpm-ostree cleanup -p)"
             exit 1
         fi
         next=$(q 'if $n.checksum == $b.checksum then "" elif $n.staged == true then "the loaded update " + ($n | name) else "version " + ($n | name) end')

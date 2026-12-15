@@ -1,0 +1,9 @@
+# branch b8e9f8d
+FAILED <review>/tests/test_review_updates.py::test_rr2_a_fifo_at_a_key_path_does_not_hang_the_unit
+FAILED <review>/tests/test_review_updates.py::test_rr2_a_huge_key_file_does_not_stop_the_policy_repair
+FAILED <review>/tests/test_review_updates.py::test_rr1_a_desktop_program_cannot_keep_the_next_update_from_the_next_start_without_a_password
+3 failed, 4 passed in 10.27s
+# base cf58885 (git archive)
+FAILED ../tests/test_review_updates.py::test_rr_control_a_foreign_key_is_put_back_and_the_policy_repaired
+FAILED ../tests/test_review_updates.py::test_rr1_a_desktop_program_cannot_keep_the_next_update_from_the_next_start_without_a_password
+2 failed, 2 passed in 0.16s
