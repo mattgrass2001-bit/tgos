@@ -1,4 +1,4 @@
-# Everyday defaults of the image: the tests and what they catch (E-081)
+# Everyday defaults of the image: the tests and what they catch (E-086)
 
 On 2026-12-15, in a cloud container (no VM, no PC, no GPU, no Wi-Fi adapter), on `dev` at `da185ea` (the keyboard default is already in it) with the changes of
 [docs/linux-annoyances.md](../../../docs/linux-annoyances.md). The level of everything here is **UNIT**: a test reads the file that goes into the

@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Reruns the checks of E-081 from the repository's root: the new tests on the real files, on an image with none of the new files (the old image), and against
+# Reruns the checks of E-086 from the repository's root: the new tests on the real files, on an image with none of the new files (the old image), and against
 # mutants of each file (a copy of image/files with one change; the tests read it through TGOS_TEST_IMAGE_FILES). Prints one line per run.
 set -u
 cd "$(git rev-parse --show-toplevel)"

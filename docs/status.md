@@ -193,7 +193,7 @@ lab's release run, which must also show in a VM what the provers could not.
 
 Five small image defaults for annoyances that Linux gamers repeat, from the ranked list in
 [linux-annoyances.md](linux-annoyances.md): Plasma Keyboard's hold-a-key pop-up off, a `gamemoderun` that starts the program
-unchanged, shader caches of 10 GiB, Wi-Fi power saving off, and NetworkManager never renaming the PC. UNIT only (E-081): their tests read the files, and nothing
+unchanged, shader caches of 10 GiB, Wi-Fi power saving off, and NetworkManager never renaming the PC. UNIT only (E-086): their tests read the files, and nothing
 was started as an image or on a PC. They are not in a release.
 
 ### Restart tests (branch `wip/restart-tests`)
