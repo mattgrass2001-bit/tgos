@@ -412,7 +412,10 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   version started from the boot menu, a restart, then `ujust tgos-updates`).
 - **Protected parameters survive updates** because they ship in `/usr/lib/bootc/kargs.d/` inside the image
   (decision D-003), not in a host-side GRUB edit that an update could drop. `rpm-ostree rebase` does not read that
-  directory, so switch images with `bootc switch`.
+  directory, so switch images with `bootc switch`. `rpm-ostree upgrade` does not read it either; it updates a PC with local
+  rpm-ostree changes. On `dev` (unreleased, [D-060](decisions.md#d-060), UNIT) `tgos-update-kargs` runs after the daily update and
+  the updater app there and applies the difference between the two versions' kargs.d to the update they loaded, as `bootc upgrade`
+  does; up to 0.1.7 a new parameter is missing after such an update (KI-08).
 - **Image signatures** — since 0.1.6 the image carries one `sigstoreSigned` rule for the project's namespace
   `ghcr.io/mattgrass2001-bit` in `/etc/containers/policy.json`, with two keys (main and spare) and `matchRepository`. Every
   image under it, also names that Bazzite's recipes derive, needs one of those signatures; `tgos-update-rule.service` puts
