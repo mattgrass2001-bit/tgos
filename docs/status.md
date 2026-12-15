@@ -232,6 +232,8 @@ settings folder (D-050, E-110). UNIT only: no WirePlumber or KWin has read the f
 
 One core dump is cut at 2 GiB (`/usr/lib/systemd/coredump.conf.d/90-tgos-core-size.conf`, D-052, E-112), so that a crashed program is copied, compressed and read up to 2 GiB instead of up to 32 GiB; a core that is cut has no stacks. UNIT only; the freeze it is meant for was reported once and its cause is not known. A freeze at full memory and the DualSense touchpad are not changed: the base already ships `systemd-oomd`, zram and `ds-inhibit` (KI-77).
 
+`/usr/bin/game-performance` is a stand-in for the CachyOS command that guides paste into a game's launch options (D-053, E-113): it says it is not part of TGOS and starts the game as it is; it does not switch a power profile (the base's daemon is tuned-ppd and `powerprofilesctl` is probably absent). UNIT only. The rest of round 4 (Discord, HDR, audio crackle, Heroic's drive access, the split-lock sysctl that the base already sets) is research in [linux-annoyances.md](linux-annoyances.md); the image does nothing for those (KI-78).
+
 ### Fixes on `dev` beside the five parts
 
 | Fix | Highest level | Record |
