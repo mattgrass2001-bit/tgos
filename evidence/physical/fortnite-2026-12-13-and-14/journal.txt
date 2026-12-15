@@ -1,0 +1,63 @@
+# The journal of the development PC (journalctl, without root), host names removed. Times CST.
+
+## The EAC service (easyanticheat_eos.service, from the system extension /var/lib/extensions/easyanticheat_eos.raw)
+systemd-sysext list: easyanticheat_eos raw, merged Sun 2026-12-13 19:32:02 CST
+### boot -2
+2026-12-13T19:32:03-06:00 systemd[1]: Starting easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)...
+2026-12-13T19:32:03-06:00 easyanticheat_eos[84518]: [EAC] [Service] [Info] [12928] Running service, version 0.1.7.
+2026-12-13T19:32:03-06:00 systemd[1]: Started easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services).
+2026-12-13T19:32:03-06:00 easyanticheat_eos[84518]: [EAC] [Service] [Info] [12928] ProductId prod-fn is already recorded.
+2026-12-13T19:33:15-06:00 easyanticheat_eos[84518]: [EAC] [Service] [Info] [12928] Service shutting down: monitored game(s) exited.
+2026-12-13T19:33:15-06:00 systemd[1]: easyanticheat_eos.service: Deactivated successfully.
+2026-12-13T19:33:15-06:00 systemd[1]: easyanticheat_eos.service: Consumed 13.783s CPU time over 1min 12.533s wall clock time, 557.7M memory peak.
+2026-12-13T19:33:34-06:00 systemd[1]: Starting easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)...
+2026-12-13T19:33:34-06:00 easyanticheat_eos[85193]: [EAC] [Service] [Info] [33408] Running service, version 0.1.7.
+2026-12-13T19:33:34-06:00 systemd[1]: Started easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services).
+2026-12-13T19:33:34-06:00 easyanticheat_eos[85193]: [EAC] [Service] [Info] [33408] ProductId prod-fn is already recorded.
+2026-12-13T19:49:30-06:00 easyanticheat_eos[85193]: [EAC] [Service] [Info] [33408] Service shutting down: monitored game(s) exited.
+2026-12-13T19:49:30-06:00 systemd[1]: easyanticheat_eos.service: Deactivated successfully.
+2026-12-13T19:49:30-06:00 systemd[1]: easyanticheat_eos.service: Consumed 17.017s CPU time over 15min 55.825s wall clock time, 46.1M memory peak.
+### boot 0
+2026-12-14T19:02:55-06:00 systemd[1]: Starting easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)...
+2026-12-14T19:02:55-06:00 easyanticheat_eos[238343]: [EAC] [Service] [Info] [57984] Running service, version 0.1.7.
+2026-12-14T19:02:55-06:00 systemd[1]: Started easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services).
+2026-12-14T19:02:55-06:00 easyanticheat_eos[238343]: [EAC] [Service] [Info] [57984] ProductId prod-fn is already recorded.
+2026-12-14T19:18:02-06:00 easyanticheat_eos[238343]: [EAC] [Service] [Info] [57984] Service shutting down: monitored game(s) exited.
+2026-12-14T19:18:02-06:00 systemd[1]: easyanticheat_eos.service: Deactivated successfully.
+2026-12-14T19:18:02-06:00 systemd[1]: easyanticheat_eos.service: Consumed 20.958s CPU time over 15min 6.482s wall clock time, 272.4M memory peak.
+2026-12-14T19:18:08-06:00 systemd[1]: Starting easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)...
+2026-12-14T19:18:08-06:00 easyanticheat_eos[242985]: [EAC] [Service] [Info] [640] Running service, version 0.1.7.
+2026-12-14T19:18:08-06:00 systemd[1]: Started easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services).
+2026-12-14T19:18:08-06:00 easyanticheat_eos[242985]: [EAC] [Service] [Info] [640] ProductId prod-fn is already recorded.
+2026-12-14T19:18:29-06:00 easyanticheat_eos[242985]: [EAC] [Service] [Info] [640] Service shutting down: monitored game(s) exited.
+2026-12-14T19:18:30-06:00 systemd[1]: easyanticheat_eos.service: Deactivated successfully.
+2026-12-14T19:18:30-06:00 systemd[1]: easyanticheat_eos.service: Consumed 10.657s CPU time over 21.404s wall clock time, 603.6M memory peak.
+2026-12-14T19:18:56-06:00 systemd[1]: Starting easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)...
+2026-12-14T19:18:56-06:00 easyanticheat_eos[243707]: [EAC] [Service] [Info] [8832] Running service, version 0.1.7.
+2026-12-14T19:18:56-06:00 systemd[1]: Started easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services).
+2026-12-14T19:18:56-06:00 easyanticheat_eos[243707]: [EAC] [Service] [Info] [8832] ProductId prod-fn is already recorded.
+2026-12-14T19:51:59-06:00 easyanticheat_eos[243707]: [EAC] [Service] [Info] [8832] Service shutting down: monitored game(s) exited.
+2026-12-14T19:51:59-06:00 systemd[1]: easyanticheat_eos.service: Deactivated successfully.
+2026-12-14T19:51:59-06:00 systemd[1]: easyanticheat_eos.service: Consumed 19.132s CPU time over 33min 2.798s wall clock time, 30.6M memory peak.
+
+## How the EAC service came onto the PC (boot -2, pkexec; home folder and temporary name replaced)
+2026-12-13T19:32:02-06:00 pkexec: <user>: Executing command [USER=root] [TTY=unknown] [CWD=<home>/Games/Fortnite/FortniteGame/Binaries/Win64] [COMMAND=/tmp/EasyAntiCheat_EOS_Setup.<tmp>/EasyAntiCheat_EOS_Setup install prod-fn]
+2026-12-13T19:32:03-06:00 systemd[1]: Listening on easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches.
+
+## The Proton runtime named in the launcher's lines (boot 0; the launcher's lines of boot -2 are not in the journal)
+compat/runtime/GE-Proton11-14 (6 lines)
+
+## The launcher's game start and end (Epic Games Launcher for Linux, AppImage; lines cut, ids removed; the session's result and length kept)
+2026-12-14T19:02:52-06:00 systemd[3968]: Started app-Fortnite@<id>.service - Fortnite.
+2026-12-14T19:02:52-06:00 epic_games_launcher.appimage[237925]: 2026-12-15T01:02:52.565146Z DEBUG eglv2_lib::compat::eac_readiness: src/compat/eac_readiness.rs:109: EAC readiness checked: 0 failing ([
+2026-12-14T19:02:53-06:00 epic_games_launcher.appimage[237925]: 2026-12-15T01:02:53.046925Z  INFO eglv2_lib::commands::games: src/commands/games.rs:3295: Spawning game process category=Launch.GameSpaw
+2026-12-14T19:02:57-06:00 epic_games_launcher.appimage[238359]: 2026-12-15T01:02:57.011315Z DEBUG eglv2_lib::compat::eac_readiness: src/compat/eac_readiness.rs:109: EAC readiness checked: 0 failing ([
+2026-12-14T19:02:57-06:00 epic_games_launcher.appimage[238359]: 2026-12-15T01:02:57.260098Z  INFO eglv2_lib::commands::games: src/commands/games.rs:3384: Spawning game process category=Launch.GameSpaw
+2026-12-14T19:18:29-06:00 epic_games_launcher.appimage[238359]: 2026-12-15T01:18:29.249964Z  INFO eglv2_lib::child_launch::session_outcome: src/child_launch/session_outcome.rs:422: Game session ended  ... result=unobservable duration_ms=931985
+2026-12-14T19:18:54-06:00 epic_games_launcher.appimage[238359]: 2026-12-15T01:18:54.341637Z  INFO eglv2_lib::commands::games: src/commands/games.rs:3384: Spawning game process category=Launch.GameSpaw
+2026-12-14T19:51:59-06:00 epic_games_launcher.appimage[238359]: 2026-12-15T01:51:59.436174Z  INFO eglv2_lib::child_launch::session_outcome: src/child_launch/session_outcome.rs:422: Game session ended  ... result=unobservable duration_ms=1985077
+2026-12-14T22:13:20-06:00 systemd[3968]: app-Fortnite@<id>.service: Consumed 3h 22min 3.825s CPU time over 3h 10min 28.047s wall clock time, 13.5G memory peak, 76.6M memory swap peak.
+
+## Kernel refusals during the sessions (2026-12-13 19:30-19:50 and 2026-12-14 19:02-19:53): AVC denials, IPE, lockdown
+boot -2, 2026-12-13 19:30 to 2026-12-13 19:50: 0 lines
+boot 0, 2026-12-14 19:02 to 2026-12-14 19:53: 0 lines

@@ -75,11 +75,11 @@ needs special equipment (a PCIe DMA test card) and a safety plan.
 
 ### 5. A whole match with an anti-cheat — owner
 
-Done when one whole match of a game with an anti-cheat was played in a protected session on a physical TGOS machine and
-recorded, so that the game matrix can have its first `fully_verified` row ([matrix](game-compatibility-matrix.md)). The
-quickest is one full round of Goose Goose Duck (E-065). The one that matters for EAC Linux v2 is Fortnite. The owner
-reported on 2026-12-15 that it already plays fully on TGOS, but nothing was recorded: the
-[report](../evidence/owner-reports/fortnite-2026-12-15.md) lists what the next match must capture.
+**Done on 2026-12-15 for Fortnite** (E-122, [record](../evidence/physical/fortnite-2026-12-13-and-14.md)): the owner's
+matches of 2026-12-13 and 14 on the development PC, TGOS 0.1.7 in Protected Gaming Mode, read afterwards from the PC's logs;
+two whole online matches were won in Easy Anti-Cheat sessions. Fortnite is the matrix's first `fully_verified` row
+([matrix](game-compatibility-matrix.md)). What is left: other titles (the quickest is one full round of Goose Goose Duck,
+E-065), and a match with `tgos status` run before and after, so that the verdict at match time is recorded too.
 
 ### 6. Reference values for the kernel and the initrd per release
 
@@ -114,7 +114,7 @@ Decisions and actions only the owner can take. None of them blocks tasks 1 and 2
 |---|---|---|
 | Start the lab after a restart of the development PC (root) | Agents have no root; the lab is down after every restart | [status.md](status.md#the-lab) |
 | Run the restart tests on the real PC (task 1) | Only the owner can restart that PC | `HANDOFF-restart-tests.md` on `wip/restart-tests` |
-| Record a whole match: Fortnite (reported as playing, not recorded), Goose Goose Duck, Enlisted (task 5) | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
+| Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
 | Move the spare update-signing key offline, and both private keys off the development PC | A stolen key is a stolen update channel (threat-model R8) | [known-issues.md](known-issues.md#security-residual-risks), KI-13 |
 | How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
 | A licence for the repository | The repository has none; needed before the vendor submission | [known-issues.md](known-issues.md#open-decisions), KI-16 |
