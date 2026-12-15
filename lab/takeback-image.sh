@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A take-back image for the lab (KI-09, D-088): the code of an older release tag, built on that tag's own Bazzite base, but dated FLOOR by the date floor of today's
 # lab/image-build.sh. It is pushed, signed with the lab update key, as the lab registry's tgos:VERSION-floor, for the take-back step of lab/layered-update-test.sh.
-# [UNTESTED]: written in a cloud container without the lab; nobody has run it yet.
+# Written in a cloud container without the lab; it ran once in the lab on 2026-12-15, unchanged (E-200, VIRTUAL, for v0.1.7).
 #
 #   lab/takeback-image.sh OLD-TAG FLOOR        e.g. lab/takeback-image.sh v0.1.7 2026-12-07T04:44:02Z (0.1.8's later image date, build-and-test.md "Publishing a version")
 #
