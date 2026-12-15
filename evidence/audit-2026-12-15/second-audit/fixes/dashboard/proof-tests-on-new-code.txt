@@ -1,0 +1,39 @@
+# The auditor's proof tests on the fix (based on dev 5b17700); cloud container, UNIT; node v22.23.5
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA --tb=line evidence/audit-2026-12-15/second-audit/proof-tests/helper/
+# The two H-1 tests fail because of the fix itself: the rules file they read is deleted, and refresh_command has no
+# 'interactive' parameter any more (the trigger never asks for a password). Their ported versions in
+# tests/test_audit2_dashboard.py pass (tests-on-new-code.txt).
+FF...                                                                    [100%]
+=================================== FAILURES ===================================
+E   AssertionError: node:fs:440
+          return binding.readFileUtf8(path, stringToFlags(options.flag));
+                         ^
+      Error: ENOENT: no such file or directory, open 'packaging/dashboard/50-tgos-dashboard.rules'
+          at Object.readFileSync (node:fs:440:20)
+          at Object.<anonymous> (evidence/audit-2026-12-15/second-audit/proof-tests/helper/polkit_harness.js:16:27)
+          at Module._compile (node:internal/modules/cjs/loader:1781:14)
+          at Object..js (node:internal/modules/cjs/loader:1913:10)
+          at Module.load (node:internal/modules/cjs/loader:1505:32)
+          at Function._load (node:internal/modules/cjs/loader:1309:12)
+          at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+          at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+          at node:internal/main/run_main_module:36:49 {
+        errno: -2,
+        code: 'ENOENT',
+        syscall: 'open',
+        path: 'packaging/dashboard/50-tgos-dashboard.rules'
+      }
+      Node.js v22.23.5
+    assert 1 == 0
+     +  where 1 = CompletedProcess(args=['/opt/node22/bin/node', 'evidence/audit-2026-12-15/second-audit/proof-te...scall: 'open',\n  path: 'packaging/dashboard/50-tgos-dashboard.rules'\n}\n\nNode.js v22.23.5\n").returncode
+evidence/audit-2026-12-15/second-audit/proof-tests/helper/test_h1_polkit_rule_grants_every_job_mode.py:49: AssertionError: node:fs:440
+E   TypeError: refresh_command() got an unexpected keyword argument 'interactive'
+evidence/audit-2026-12-15/second-audit/proof-tests/helper/test_h1_polkit_rule_grants_every_job_mode.py:69: TypeError: refresh_command() got an unexpected keyword argument 'interactive'
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED evidence/audit-2026-12-15/second-audit/proof-tests/helper/test_h2_forged_attestation_via_user_files.py::test_user_chosen_attestation_files_cannot_produce_an_authenticated_current_result
+PASSED evidence/audit-2026-12-15/second-audit/proof-tests/helper/test_h3_trusted_path_to_the_admin_password.py::test_the_pkexec_action_for_tgos_shows_the_command_line
+PASSED evidence/audit-2026-12-15/second-audit/proof-tests/helper/test_h3_trusted_path_to_the_admin_password.py::test_the_dashboard_runs_pkexec_systemctl_and_tgos_by_absolute_path
+FAILED evidence/audit-2026-12-15/second-audit/proof-tests/helper/test_h1_polkit_rule_grants_every_job_mode.py::test_the_rule_cannot_see_the_job_mode_so_it_must_not_grant_manage_units
+FAILED evidence/audit-2026-12-15/second-audit/proof-tests/helper/test_h1_polkit_rule_grants_every_job_mode.py::test_the_dashboard_itself_never_needs_a_job_mode
+2 failed, 3 passed in 0.22s

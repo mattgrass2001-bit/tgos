@@ -1,0 +1,46 @@
+# tests/test_audit2_dashboard.py (final version) on the old code: dev at 5b17700 (git archive), only this test file added; cloud container, UNIT; node v22.23.5
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA tests/test_audit2_dashboard.py
+=========================== short test summary info ============================
+PASSED tests/test_audit2_dashboard.py::test_h1_the_harness_sees_the_old_rules_yes
+PASSED tests/test_audit2_dashboard.py::test_h1_no_other_dashboard_action_is_granted_without_a_password
+PASSED tests/test_audit2_dashboard.py::test_h1_the_dashboard_itself_never_needs_a_job_mode
+PASSED tests/test_audit2_dashboard.py::test_h2_control_root_files_with_the_same_bytes_are_shown_as_valid
+FAILED tests/test_audit2_dashboard.py::test_h1_no_rule_answers_for_manage_units_of_the_dashboards_units
+FAILED tests/test_audit2_dashboard.py::test_h1_install_puts_no_rule_for_the_dashboard
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_is_yes_only_for_the_active_local_session_and_pinned_to_its_path
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_starts_exactly_the_two_units_with_the_job_mode_fail
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[[]]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['restart']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['stop']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['start']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['reload']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['isolate']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status', 'attest']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status', 'status']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status', '--job-mode=flush']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['--job-mode=flush', 'status']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['attest', '--job-mode=replace-irreversibly']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status', '--job-mode=replace']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['attest', '--ignore-dependencies']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['-i', 'status']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status', '--no-block']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['Status']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status ']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status\\n']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['tgos-status.service']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['--help']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status=flush']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['attest', 'tgos-status.service']]
+FAILED tests/test_audit2_dashboard.py::test_h1_the_installed_trigger_runs_isolated_and_refuses_a_job_mode
+FAILED tests/test_audit2_dashboard.py::test_h1_the_dashboard_starts_its_units_only_through_the_trigger
+FAILED tests/test_audit2_dashboard.py::test_h1_the_outcome_of_the_trigger_is_explained
+FAILED tests/test_audit2_dashboard.py::test_h2_user_chosen_attestation_files_cannot_produce_an_authenticated_current_result
+FAILED tests/test_audit2_dashboard.py::test_h2_a_result_file_alone_is_untrusted_even_when_roots_key_verifies_it
+FAILED tests/test_audit2_dashboard.py::test_h2_a_key_file_alone_is_untrusted_even_for_roots_own_result
+FAILED tests/test_audit2_dashboard.py::test_h2_the_command_line_options_reach_the_model_as_untrusted
+FAILED tests/test_audit2_dashboard.py::test_h3_the_pkexec_action_for_tgos_shows_the_command_line
+FAILED tests/test_audit2_dashboard.py::test_h3_the_dashboard_runs_pkexec_and_its_programs_by_absolute_path
+FAILED tests/test_audit2_dashboard.py::test_h3_no_module_of_the_window_looks_pkexec_systemctl_or_tgos_up_in_path
+FAILED tests/test_audit2_dashboard.py::test_h3_the_answers_of_pkexec_at_its_absolute_path_are_still_recognised
+38 failed, 4 passed in 1.06s

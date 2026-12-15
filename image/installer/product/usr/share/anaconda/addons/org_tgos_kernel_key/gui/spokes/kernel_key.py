@@ -5,8 +5,11 @@ With Secure Boot off no request is queued; then the page says instead how to tur
 Anaconda 45.30 cannot skip the last page of its list (it looks for one more), so the page is always made and leaves by itself when there is nothing to say."""
 import gi
 
-gi.require_version("Gdk", "3.0")
-gi.require_version("Gtk", "3.0")
+try:
+    gi.require_version("Gdk", "3.0")
+    gi.require_version("Gtk", "3.0")
+except ValueError as exc:   # an Anaconda without GTK 3: Anaconda catches only ImportError here, and then loses only this page (KI-52)
+    raise ImportError(f"TGOS's kernel-key page needs GTK 3: {exc}") from exc
 
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
@@ -39,8 +42,9 @@ class KernelKeySpoke(StandaloneSpoke):
     builderObjects = ["kernelKeyWindow"]
     mainWidgetName = "kernelKeyWindow"
     uiFile = "kernel_key.glade"
-    # An installation with a kickstart file of one's own has nobody who reads: there the page is not in Anaconda's list at all.
-    postForHub = None if flags.automatedInstall else SummaryHub
+    # An installation with a kickstart file of one's own has nobody who reads: there the page is not in Anaconda's list at all. Anaconda
+    # catches only ImportError while it loads the pages, so a flag that a later Anaconda renames must not stop it: then no page (KI-52).
+    postForHub = None if getattr(flags, "automatedInstall", True) else SummaryHub
     priority = 100                              # after Anaconda's page with the progress bar and "Reboot System" (0)
 
     @staticmethod

@@ -98,12 +98,15 @@ check-game-drives:
     #!/usr/bin/bash
     exec /usr/libexec/tgos/tgos-game-drives
 
-# Updates of TGOS: follow all new tested versions, "hold" this version (for example after going back from a bad one), follow the untested builds of the developer branch ("dev"), or change to the image for "nvidia" graphics or back to "desktop"
+# Updates of TGOS: follow all new tested versions, go "back" from a version that causes trouble (updates then skip only that one), "hold" this version, follow the untested builds of the developer branch ("dev"), or change to the image for "nvidia" graphics or back to "desktop"
 [group("tgos")]
 tgos-updates WHAT="":
     #!/usr/bin/bash
     set -euo pipefail
     what="{{ WHAT }}"
+    # "back": the previous version starts next (or the older one started from the boot menu stays), and the daily update skips the version
+    # left, by the list of tgos-failed-updates; later versions come as usual (E-170, D-085). The program names both versions and asks first.
+    [[ $what != back ]] || exec /usr/libexec/tgos/tgos-failed-updates back
     info=/usr/share/tgos/image-info.json
     data=/usr/lib/tgos/data/update-source.json
     image=$(jq -er .variant "$info")
@@ -133,7 +136,7 @@ tgos-updates WHAT="":
             held=$(sed -nE 's|.*:([0-9]+\.[0-9]+\.[0-9]+)$|\1|p' <<<"$running")
             [[ $channel != tested || -z $held ]] || tag=$held
             [[ $channel != dev || $running != *@sha256:* ]] || echo "The developer build you run was held. The other image has no build under the same name, so the hold ends: this PC will follow its newest developer build." ;;
-        *) echo "usage: ujust tgos-updates [hold|dev|nvidia|desktop]"; exit 2 ;;
+        *) echo "usage: ujust tgos-updates [back|hold|dev|nvidia|desktop]"; exit 2 ;;
     esac
     if [[ $channel == dev ]]; then
         src=$(jq -er --arg v "$image" --arg p "$pin" '.dev[$v] + (if $p == "" then ":" + .dev.tag else "@" + $p end)' "$data")
@@ -178,7 +181,7 @@ tgos-updates WHAT="":
         # `ujust tgos-restore-parameters`) would be replaced by the switch without a trace: it has to start first.
         if [[ $(q 'if $n.staged == true and $n.checksum == $b.checksum and ($n | ref) == ($b | ref) and ($b | ref) != $o then "local" else "" end') == local ]]; then
             echo "A change of this version is loaded for the next start (a kernel parameter, for example). This command would drop it."
-            echo "Restart the computer first, then run this again. (To drop that change instead: rpm-ostree cleanup -p)"
+            echo "Restart the computer first, then run this again. (To drop that change instead: sudo rpm-ostree cleanup -p)"
             exit 1
         fi
         next=$(q 'if $n.checksum == $b.checksum then "" elif $n.staged == true then "the loaded update " + ($n | name) else "version " + ($n | name) end')

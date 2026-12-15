@@ -57,6 +57,7 @@ Each fact has one home. Link to it, and do not copy it.
 | Risks, and the requirements behind every check | [docs/threat-model.md](docs/threat-model.md), [docs/requirements-matrix.md](docs/requirements-matrix.md) |
 | What each anti-cheat asks for, what TGOS gives, what is missing, and which work would move the most titles | [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md) (a summary that links to the homes above) |
 | Which everyday annoyances of Linux gaming (keyboard pop-up, `gamemoderun`, shader stutter, Wi-Fi lag, ...) are fixed in the image, ranked, with the ones left | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
+| How do I measure whether a change makes games faster, smoother or the system quicker to start, and keep the result as evidence? (No tuning change without a measurement.) | [docs/game-performance-measurement.md](docs/game-performance-measurement.md), the tool `bench/gameperf.py` |
 | What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onwards), section 5 (milestones) |
 | How a user installs, updates and recovers | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
 | Which reports for other projects (Mesa, Xwayland, the kernel, board makers) are drafted, and what upstream already has | [docs/upstream/README.md](docs/upstream/README.md) (drafts; the owner decides whether to file) |
@@ -82,7 +83,7 @@ The repository map is in the [README](README.md#repository-map). The evidence is
   and the numbers of experiments (E-), decisions (D-) and known issues (KI-) come from blocks that the project's coordinator
   gives each thread; take the next number of your own block, not the next number after the last row. The rows are
   therefore not always in order and may have gaps. E-071 to E-079 are the unreleased 0.1.8 work, and E-070 is reserved for
-  the restart tests on `wip/restart-tests`. Without a block, ask for one. Raw output goes under `evidence/`. A choice between alternatives gets a
+  the first run of the restart tests on the real PC (`HANDOFF-restart-tests.md`). Without a block, ask for one. Raw output goes under `evidence/`. A choice between alternatives gets a
   record in docs/decisions.md. When a fact about the current state changes, update docs/status.md and search the
   other documents for the old wording. Many of them repeat the current state, and E-069 had to change twelve documents.
 - **Tests and checks before every commit:** see [docs/build-and-test.md](docs/build-and-test.md). In short, from the

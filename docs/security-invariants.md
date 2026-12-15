@@ -574,7 +574,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   ([selection](../evidence/M6/tgos-dev-0.1.7/phases/general/precondition.txt)), ends `not_met` (N-05); the kexec
   transition is caught (N-06); `kexec_load` and `kexec_file_load` are refused on the protected boot (N-08a)
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Needs physical: no mode switch has been tried on the real
-  PC; the tests that need a restart wait on the branch `wip/restart-tests` (E-070).
+  PC; the tests that need a restart are written but not yet rehearsed (`HANDOFF-restart-tests.md`, E-070).
 - **If broken:** a player starts a game in Protected Gaming Mode and then weakens the running system without the verdict
   noticing.
 
@@ -616,10 +616,23 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 - **Rule:** an installed TGOS accepts an image under the project's namespace (`namespace` in
   `data/update-source.json`) only with a sigstore signature made for that repository by one of its two update keys, and
-  puts this rule back at every start, before `uupd` and `uupd-manual` run.
+  puts this rule back at every start, before `uupd` and `uupd-manual` run. On `dev` (0.1.8, the second audit's fix) it
+  also puts back the two key files that the rule names, and rpm-ostree asks for an administrator's password before a
+  program of the desktop user rolls the PC back, drops a loaded update, or stops, locks or blocks root's update (UNIT; not
+  closed: uupd's own checks of load, memory and network, which any program can make fail at the update's time).
 - **Details:** the build adds the rule (`sigstoreSigned`, two different P-256 keys, `matchRepository`) to the base's
   `policy.json`, whose default must be `reject`, and stops if a rule for the namespace exists already.
-  `tgos-update-rule.service` restores the rule and removes narrower rules that would win. Drop-ins make `uupd`,
+  `tgos-update-rule.service` restores the rule and removes narrower rules that would win. It reads a `policy.json` with
+  a byte that is not UTF-8 as containers/image does, with U+FFFD in its place, instead of stopping (KI-100), and it
+  replaces a key file in `/etc/pki/containers` that differs from the image's copy in `/usr/etc`, is missing or is a link,
+  because an update keeps a changed `/etc` file and a new key would never arrive (KI-101, D-072). It opens these files
+  without blocking and reads them only if they are regular files of a sane size; anything else is replaced, the rule is
+  repaired before the keys are looked at, and the unit has a start timeout (the review of E-152, RU-2). A link, a second name, another owner or a mode that group or others may write at `policy.json` or at a key makes it write the file again as root's own 0644 file (RU2-1). The image also makes uupd's lock file `/run/uupd.lock` root-only (`tmpfiles.d`, RU2-2, **[UNTESTED]** on a running system). TGOS's polkit rule
+  `49-tgos-rpm-ostree.rules`, read before the base's, gives rpm-ostree's actions that change what the next start runs
+  (rollback, cleanup, cancel, package changes, deploy, rebase, boot configuration), and those that can keep root's update
+  from it (`upgrade`, whose `--lock-finalization` stages a version that never applies, and the downloads of
+  `repo-refresh`, which keep the daemon busy), back rpm-ostree's own default, an administrator's password; the base
+  answered yes for rollback, cleanup, cancel, package changes, upgrade and downloads (KI-96, D-071). Drop-ins make `uupd`,
   `uupd-manual`, `rpm-ostreed` and `bootc-fetch-apply-updates` read `/etc/containers/policy.json`, not a file in root's
   home. On GitHub only the two signing steps get the private key: tested versions are signed only from a tag and only
   with the digest in `release/tested-images.json`, developer builds only under names that end in `-dev`, and `stable`
@@ -629,6 +642,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   are the owner's ([CLAUDE.md](../CLAUDE.md)).
 - **Enforced in:** `image/build/update-source.py`; `image/files/usr/libexec/tgos/tgos-update-rule` and
   `tgos-update-rule.service`; the drop-ins `10-tgos-policy.conf` in `image/files/usr/lib/systemd/system/`;
+  `image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules` and `image/build/polkit-check.py` (`dev`);
   `.github/workflows/image.yml`; `.github/scripts/sign.sh`, `sign-in-container.sh`, `dev-in-container.sh`,
   `stable-in-container.sh`, `registry.sh`.
 - **Tests:** `tests/test_update_source.py::test_every_image_of_the_namespace_needs_the_projects_signature_and_nothing_else_changes`,
@@ -645,7 +659,16 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_update_source.py::test_the_developer_step_signs_only_names_that_end_in_dev`,
   `tests/test_update_source.py::test_every_variable_reaches_the_container_and_no_secret_is_on_a_command_line`,
   `tests/test_update_source.py::test_the_workflow_gives_away_as_little_as_possible`,
-  `tests/test_release_judge.py::test_negative_step_that_accepted_the_images_fails`.
+  `tests/test_release_judge.py::test_negative_step_that_accepted_the_images_fails`;
+  on `dev`: `tests/test_audit2_updates.py` (U-1: `test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password`,
+  `test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back`,
+  `test_u1_the_build_stops_if_a_rule_could_decide_before_tgos`; U-2:
+  `test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte`; U-3:
+  `test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses`,
+  `test_u3_a_missing_or_linked_key_is_put_back`) and `tests/test_audit2_updates_review.py` (RU-1:
+  `test_rr1_a_desktop_program_cannot_keep_the_next_update_from_the_next_start_without_a_password`; RU-2:
+  `test_rr2_a_fifo_at_a_key_path_does_not_hang_the_unit`, `test_ru2_a_fifo_at_the_policy_does_not_hang_and_the_rule_comes_back`,
+  `test_ru2_whatever_the_key_check_raises_the_rule_is_put_back_first`).
 - **Level:** PHYSICAL, accepting only: the one real PC follows `stable` under the rule; the updater app accepted the
   signed image and found the version that runs (E-064), and the daily update, started by its timer, asked for `stable`
   under the same rule and found no newer version (E-069,
@@ -653,7 +676,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   refused ([6 facts](../evidence/M5/0.1.7/judged-negative.txt)); real updates from GitHub's registry with its real
   signature and keys ([E-056](../evidence/M5/0.1.6/github-update.txt), [E-059](../evidence/M5/0.1.7/github-update.txt));
   the signing scripts with the real skopeo against a test registry ([log](../evidence/M4/0.1.7/github-scripts.txt)).
-  Needs physical: a refusal, and any change of version, on a real PC. Open by design: an older signed version is
+  Needs physical: a refusal, and any change of version, on a real PC. The key restore, the UTF-8 reading and the polkit
+  rule on `dev` are UNIT only: no polkitd, VM or PC has run them (node stood in for polkitd's duktape). Open by design: an older signed version is
   accepted ([D-028](decisions.md#d-028)), and whoever holds both the account and a key is not stopped
   ([R8](threat-model.md#r8--compromised-signing-key--open-by-nature)).
 - **If broken:** whoever can write to the package, or forge the TLS connection to the registry, installs their own
@@ -688,26 +712,42 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 **The dashboard gives an ordinary user no new power.**
 
-- **Rule:** without a password, the active local user may only start or restart `tgos-status.service` and
-  `tgos-attest.service`, which take no parameters. Everything else that needs root asks for an administrator's password
-  through pkexec: `tgos` itself (`auth_admin`, not kept) and the mode helper `/usr/libexec/tgos/tgos-mode`
-  (`auth_admin_keep`), which accepts only `status`, `protected` or `general` with `--reboot` and `--json`.
+- **Rule:** without a password, the active local user may only start `tgos-status.service` and `tgos-attest.service`,
+  which take no parameters, and only through `pkexec /usr/libexec/tgos/tgos-dashboard-trigger status|attest` (polkit action
+  `org.tgos.dashboard.trigger`: `yes` for the active local session, `no` for everybody else). The trigger accepts exactly
+  one of the two words and runs `/usr/bin/systemctl --no-ask-password start --job-mode=fail` for the unit itself, so it never reverses a job
+  that is already queued and never opens systemd's tty password agent as root for the caller's terminal (RD-3). No polkit rule of TGOS
+  answers for systemd's `manage-units`: systemd gives polkit no job mode, so such a rule would also allow
+  `--job-mode=flush` (KI-95, [D-073](decisions.md#d-073)). Everything else that needs root asks for an administrator's
+  password through pkexec: `tgos` itself (`auth_admin`, not kept; the dialog shows the whole command line, KI-99) and the
+  mode helper `/usr/libexec/tgos/tgos-mode` (`auth_admin_keep`), which accepts only `status`, `protected` or `general`
+  with `--reboot` and `--json`.
 - **Details:** the attestation unit takes its verifier address and key from the root-owned `/etc/tgos/attestation.conf`.
   The status unit runs as root without network (`PrivateNetwork=yes`, only `AF_UNIX`), on a read-only system
   (`ProtectSystem=strict`), and of the devices it may open only `/dev/tpmrm0` besides the standard pseudo-devices
   (`DevicePolicy=closed`). The dashboard uses `/run/tgos/status.json` only if root owns it and nobody else can write
-  it, and reads `TGOS_RUN_DIR` only with `--testing-env-run-dir`, then marked untrusted. `tgos status` refuses to run
+  it, and reads `TGOS_RUN_DIR` only with `--testing-env-run-dir`, then marked untrusted. A result or verifier key named
+  with `--attestation-file` or `--attestation-conf`, and the result inside a status file chosen with `--status-file` or
+  `--testing-env-run-dir`, is shown as untrusted test data, never used, and Run attestation and the mode switches are off
+  (KI-98, RD-1, [D-074](decisions.md#d-074)). `--now` is accepted only with those two options (RD-2), and a game list
+  chosen with `--games` or `$TGOS_GAMES_FILE` is marked untrusted (KI-106). The `yes` of the trigger holds for the session
+  that polkit finds for the caller: a process outside any session (an SSH login, `systemd-run --user`) is mapped to the
+  user's display session, so a user who is also active at the seat gets `yes` there too (N-1, as the old rule did; they
+  gain no more than the active session has). The window runs pkexec, the trigger, the mode helper and
+  `tgos` by absolute paths, never through PATH (KI-99). `tgos status` refuses to run
   without root (exit code 4), and so does the helper (unless given its hidden test option `--allow-unprivileged`),
   instead of reporting unreadable facts as failures.
 - **Why:** [SECURITY.md](../SECURITY.md) (root's rights through something that TGOS adds);
   [threat model §4.4](threat-model.md#44-attestation-agent-attester-root-and-local-status).
-- **Enforced in:** `packaging/dashboard/50-tgos-dashboard.rules`, `packaging/dashboard/org.tgos.dashboard.policy`,
+- **Enforced in:** `packaging/dashboard/tgos-dashboard-trigger` `command`, `packaging/dashboard/org.tgos.dashboard.policy`,
   `packaging/dashboard/tgos-status.service`, `packaging/dashboard/tgos-attest.service`;
   `image/files/usr/share/polkit-1/actions/org.tgos.mode.policy`; `image/files/usr/libexec/tgos/tgos-mode` `main`;
-  `src/tgos/dashboard/helper.py` `_require_root`; `src/tgos/dashboard/sources.py` `read_root_json`; `src/tgos/cli.py`
-  `cmd_status`.
-- **Tests:** `tests/test_dashboard_packaging.py::test_polkit_action_and_rule`,
-  `tests/test_dashboard_packaging.py::test_units`,
+  `src/tgos/dashboard/helper.py` `_require_root`; `src/tgos/dashboard/sources.py` `read_root_json`, `gather`,
+  `tgos_command`; `src/tgos/dashboard/actions.py` (`PKEXEC`, `TRIGGER`); `src/tgos/dashboard/model.py`
+  `build_attestation`, `build_actions`; `src/tgos/cli.py` `cmd_status`.
+- **Tests:** `tests/test_dashboard_packaging.py::test_polkit_actions`, `tests/test_audit2_dashboard.py` (every shipped
+  polkit rule evaluated for `manage-units`, the trigger's grammar and action, the untrusted attestation options, the
+  absolute paths; E-153), `tests/test_dashboard_packaging.py::test_units`,
   `tests/test_dashboard_helper.py::test_helper_refuses_unprivileged_runs`,
   `tests/test_review_regressions.py::test_agent6_status_refuses_to_guess_without_root`,
   `tests/test_round4_protocol.py::test_the_status_snapshot_is_used_only_when_root_owned_and_not_writable_by_others`
@@ -715,10 +755,11 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   a PC that has a real `/run/tgos/status.json`, because it expects none),
   `tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted`. No test covers the grammar of
   `tgos-mode` (the image build only checks that `tgos-mode --bogus` fails) or the defaults of `org.tgos.mode.switch`.
-- **Level:** UNIT. The files are in the 0.1.7 image
+- **Level:** UNIT. The files of 0.1.7 are in its image
   ([diff](../evidence/M4/0.1.7/desktop/image-diff-vs-bazzite.txt)), and on the real PC the boot snapshot ran as this
-  unit ([record](../evidence/physical/start-2026-12-14.txt)). Nobody has tried as an ordinary user to start another unit
-  or to pass other arguments.
+  unit ([record](../evidence/physical/start-2026-12-14.txt)). The trigger (on `dev`, unreleased) has run with no polkitd,
+  pkexec or systemd PID 1 ([record](../evidence/audit-2026-12-15/second-audit/fixes/dashboard.md)). Nobody has tried as an
+  ordinary user to start another unit or to pass other arguments.
 - **If broken:** a local program gets root's rights through TGOS, or makes the dashboard show a forged state.
 
 ## INV-19

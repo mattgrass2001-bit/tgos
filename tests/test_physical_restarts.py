@@ -1,0 +1,599 @@
+"""lab/suite/physical_restarts.py (docs/physical-validation.md step 6, E-070) with stand-ins for the PC: the changes after its two safety reviews (S1 to S6 and the
+second review's points, HANDOFF-restart-tests.md section 3). Nothing here restarts anything, loads a module or asks a TPM. The PC's commands go to a fake `sh`.
+A restart that systemd has queued ends the program on the PC: here the fake `systemctl reboot` notes the state at that moment and raises Rebooted."""
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import signal
+import subprocess
+import sys
+import textwrap
+import time
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+SUITE = REPO / "lab" / "suite"
+ORDINARY = "BOOT_IMAGE=(hd0,gpt3)/vmlinuz root=UUID=x rw tgos.mode=protected lockdown=integrity intel_iommu=on amd_iommu=force_isolation iommu.strict=1"
+
+
+class Rebooted(BaseException):
+    """systemd has queued the restart: on the PC nothing of the program runs after this."""
+
+
+def load():
+    for d in (str(SUITE), str(REPO)):
+        if d not in sys.path:
+            sys.path.insert(0, d)
+    spec = importlib.util.spec_from_file_location("physical_restarts_under_test", SUITE / "physical_restarts.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+class Fake:
+    """The PC as far as the program asks it."""
+
+    def __init__(self, m):
+        self.m, self.calls, self.snapshots = m, [], []
+        self.version, self.commit, self.virt, self.reboot_rc = "tgos 0.1.8", "c" * 64, "kvm", 0
+        self.deployments = None
+        self.transaction = None
+        self.active: dict[str, str] = {}
+
+    def sh(self, *cmd, timeout=900, env=None, check=False):
+        cmd = [str(c) for c in cmd]
+        self.calls.append(cmd)
+        out, rc = "", 0
+        if cmd[0] == "systemd-detect-virt":
+            out = (self.virt if cmd[1:] == ["--vm"] else "podman") + "\n"
+        elif cmd[:2] == ["systemctl", "is-active"]:
+            out = "".join(self.active.get(u, "inactive") + "\n" for u in cmd[2:])
+        elif cmd[:3] == ["rpm-ostree", "status", "--json"]:
+            out = json.dumps({"deployments": self.deployments or [{"booted": True, "staged": False, "checksum": self.commit}], "transaction": self.transaction})
+        elif cmd[:3] == ["tgos", "status", "--json"]:
+            out = json.dumps({"verdict": {"state": "met_on_virtual_tpm", "failing": []}, "checks": []})
+        elif cmd == ["tgos", "--version"]:
+            out = self.version + "\n"
+        elif cmd[:2] == ["systemctl", "reboot"]:
+            if self.reboot_rc:
+                return subprocess.CompletedProcess(cmd, self.reboot_rc, "", "Operation inhibited")
+            m = self.m
+            self.snapshots.append({"unit": m.UNIT.exists(), "state": m.STATE.exists(), "program": m.PROGRAM.exists(),
+                                   "nologin": m.NOLOGIN.read_text() if m.NOLOGIN.exists() else None, "calls": list(self.calls),
+                                   "saved": json.loads(m.STATE.read_text()) if m.STATE.exists() else None})
+        return subprocess.CompletedProcess(cmd, rc, out, "")
+
+    def reboots(self):
+        return [c for c in self.calls if c[:2] == ["systemctl", "reboot"]]
+
+
+class Target:
+    def __init__(self, fake):
+        self.fake = fake
+
+    def cleanup(self):
+        self.fake.calls.append(["cleanup"])
+        return ""
+
+    def select_next_boot(self, mode, add, drop):
+        self.fake.calls.append(["select", mode, *add, *[f"-{d}" for d in drop]])
+        return {}
+
+
+@pytest.fixture
+def pr(tmp_path, monkeypatch):
+    m = load()
+    fake = Fake(m)
+    home = tmp_path / "home"
+    monkeypatch.setattr(m, "HOME", home)
+    monkeypatch.setattr(m, "STATE", home / "state.json")
+    monkeypatch.setattr(m, "RAW", home / "raw")
+    monkeypatch.setattr(m, "PROGRAM", home / "program")
+    monkeypatch.setattr(m, "UNIT", tmp_path / "tgos-restart-tests.service")
+    monkeypatch.setattr(m, "NOLOGIN", tmp_path / "nologin")
+    monkeypatch.setattr(m, "CMDLINE", tmp_path / "cmdline", raising=False)     # not in the version before the safety review
+    monkeypatch.setattr(m, "PLAN", getattr(m, "ALL_PLAN", m.PLAN))               # the Intel plan, whatever processor runs the tests
+    monkeypatch.setattr(m.ph, "sh", fake.sh)
+    monkeypatch.setattr(m.ph, "running", lambda pattern: [])
+    monkeypatch.setattr(m, "target", lambda: Target(fake))
+    monkeypatch.setattr(m, "boot_id", lambda: "boot-now")
+    monkeypatch.setattr(m, "FREE", 0, raising=False)                             # the test machine's own /var does not count
+
+    def sleep(s):                                                                # only restart() waits; on the PC the shutdown ends it there
+        if fake.snapshots:
+            raise Rebooted
+    monkeypatch.setattr(m.time, "sleep", sleep)
+    (tmp_path / "cmdline").write_text(ORDINARY + "\n")
+    m.ph.RESULTS[:] = []
+    m.fake = fake
+    held = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}   # start() changes them for the whole process
+    yield m
+    for s, h in held.items():
+        signal.signal(s, h)
+
+
+def state(pr, **kw):
+    st = {"next": 3, "results": [], "boot": "boot-before", "user": "root", "lab_ca": ["--trust-virtual", "x"], "tgos": "tgos 0.1.8", "commit": "c" * 64,
+          "began": time.time() - 600, "fixed_start_check": True, "started": "2026-12-15 12:00 UTC"} | kw
+    pr.HOME.mkdir(parents=True, exist_ok=True)
+    pr.PROGRAM.mkdir(exist_ok=True)
+    pr.save(st)
+    pr.UNIT.write_text(pr.SERVICE)
+    pr.NOLOGIN.write_text("TGOS tests are running\n")
+    return st
+
+
+def changed(pr, *words, drop=()):
+    pr.CMDLINE.write_text(" ".join([w for w in ORDINARY.split() if w not in drop] + list(words)) + "\n")
+
+
+def summary(pr) -> str:
+    return (pr.HOME / "summary.txt").read_text()
+
+
+def gone_before_the_restart(pr, snap):
+    """The state at the moment the restart is queued: the service, its state and its copy are gone, the boot menu is ordinary, and the login stays locked
+    until the PC is down."""
+    calls = snap["calls"]
+    assert not snap["unit"] and not snap["state"] and not snap["program"]
+    assert ["cleanup"] in calls and ["systemctl", "disable", pr.UNIT.name] in calls
+    assert snap["nologin"] == pr.LEAVING
+    assert ["systemctl", "start", "--no-block", "uupd.timer"] not in calls      # left to the next start (second review, L4)
+
+
+# --- S2: an early end in a changed start restarts once more, into the ordinary start -------------------------------------------------------------------
+@pytest.mark.parametrize("words, drop", [(["mitigations=off"], ()), (["iommu=pt"], ()), (["tgos.mode=general"], ("tgos.mode=protected",)),
+                                         ([], ("intel_iommu=on",)), (["systemd.mask=tgos-protected-hardening.service"], ())])
+def test_the_time_limit_in_a_changed_start_restarts_into_the_ordinary_one(pr, words, drop):
+    state(pr, began=time.time() - 4000)
+    changed(pr, *words, drop=drop)
+    with pytest.raises(Rebooted):
+        pr.boot()
+    assert pr.fake.reboots() == [["systemctl", "reboot", "--check-inhibitors=no"]]
+    gone_before_the_restart(pr, pr.fake.snapshots[0])
+    assert "it took too long; this start was a changed one, so the PC restarts once more, into its ordinary start" in summary(pr)
+
+
+def test_on_an_amd_processor_a_start_without_intel_iommu_is_an_ordinary_one(pr, monkeypatch):
+    monkeypatch.setattr(pr, "PLAN", pr.plan_for("vendor_id\t: AuthenticAMD\n"))
+    assert [p[0] for p in pr.PLAN] == ["P-01", "N-05", "N-03b", "MITIG", "PM-2", "LAST"]
+    assert [p[0] for p in pr.plan_for("vendor_id\t: GenuineIntel\n")] == ["P-01", "N-05", "N-03b", "N-03d", "MITIG", "PM-2", "LAST"]
+    state(pr, began=time.time() - 4000)
+    changed(pr, drop=("intel_iommu=on",))
+    assert pr.boot() == 1 and pr.fake.reboots() == []
+
+
+def test_a_command_line_that_cannot_be_read_counts_as_a_changed_start(pr):
+    """One restart too many is the safe side (S2)."""
+    pr.CMDLINE.unlink(missing_ok=True)
+    assert pr.changed_start() is True
+    pr.CMDLINE.write_text(ORDINARY + "\n")
+    assert pr.changed_start() is False
+
+
+def test_the_time_limit_in_an_ordinary_start_does_not_restart(pr):
+    state(pr, began=time.time() - 4000)
+    assert pr.boot() == 1
+    assert pr.fake.reboots() == [] and not pr.UNIT.exists() and not pr.NOLOGIN.exists()
+    assert ["systemctl", "start", "--no-block", "uupd.timer"] in pr.fake.calls
+    assert "it took too long" in summary(pr) and "restarts once more" not in summary(pr)
+
+
+def test_a_broken_state_in_a_changed_start_restarts_into_the_ordinary_one(pr):
+    state(pr)
+    pr.STATE.write_text('{"next": ')
+    changed(pr, "iommu=pt")
+    with pytest.raises(Rebooted):
+        pr.boot()
+    assert pr.fake.reboots() == [["systemctl", "reboot", "--check-inhibitors=no"]]
+    gone_before_the_restart(pr, pr.fake.snapshots[0])
+
+
+def test_a_broken_state_in_an_ordinary_start_frees_the_login(pr):
+    state(pr)
+    pr.STATE.write_text('{"next": ')
+    with pytest.raises(ValueError):
+        pr.boot()
+    assert pr.fake.reboots() == [] and not pr.UNIT.exists() and not pr.NOLOGIN.exists()
+
+
+def failing_summary(pr, monkeypatch):
+    written = []
+
+    def full(*a, **k):
+        written.append(a)
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(pr.ph, "write_summary", full)
+    return written
+
+
+def test_a_full_disk_while_the_summary_is_written_still_restarts_into_the_ordinary_start(pr, monkeypatch):
+    state(pr, began=time.time() - 4000)
+    changed(pr, "iommu=pt")
+    written = failing_summary(pr, monkeypatch)
+    with pytest.raises(Rebooted):
+        pr.boot()
+    assert len(written) == 1 and pr.fake.reboots() == [["systemctl", "reboot", "--check-inhibitors=no"]]
+    gone_before_the_restart(pr, pr.fake.snapshots[0])
+
+
+def examined_ok(pr, monkeypatch):
+    monkeypatch.setattr(pr, "machine", lambda st, name: type("P", (), {"start_verifier": lambda s: None, "stop_verifier": lambda s: None})())
+    monkeypatch.setattr(pr, "examine", lambda pc, st, plan: pr.ph.add(plan[0], plan[1], "met", [], ["met"]))
+
+
+@pytest.mark.parametrize("path", ["last start", "power cut after the last start", "another system"])
+def test_the_end_of_the_series_runs_once_also_when_the_summary_fails(pr, monkeypatch, path):
+    """finish() is not run a second time by boot()'s except branch (`ending`): on each path that ends the series."""
+    examined_ok(pr, monkeypatch)
+    state(pr, next={"last start": len(pr.PLAN) - 1, "power cut after the last start": len(pr.PLAN), "another system": 2}[path])
+    if path == "another system":
+        pr.fake.version = "tgos 0.1.9"
+    written = failing_summary(pr, monkeypatch)
+    with pytest.raises(OSError):
+        pr.boot()
+    assert len(written) == 1 and not pr.UNIT.exists()
+
+
+def test_a_restart_that_does_not_happen_is_said_and_frees_the_login(pr):
+    state(pr, began=time.time() - 4000)
+    changed(pr, "mitigations=off")
+    pr.fake.reboot_rc = 1
+    assert pr.boot() == 1                                       # restart() raises "did not restart"; leave() says so instead
+    assert any(c[:2] == ["logger", "-t"] and "could not restart by itself" in c[-1] for c in pr.fake.calls)
+    assert not pr.NOLOGIN.exists() and ["systemctl", "start", "--no-block", "uupd.timer"] in pr.fake.calls
+    assert "could not restart by itself" in summary(pr) and "says met" in summary(pr)
+
+
+def test_the_last_start_ends_without_another_restart(pr, monkeypatch):
+    state(pr, next=len(pr.PLAN) - 1)
+    examined_ok(pr, monkeypatch)
+    assert pr.boot() == 0
+    assert pr.fake.reboots() == [] and not pr.UNIT.exists() and not pr.NOLOGIN.exists() and "END" not in summary(pr)
+
+
+def test_between_two_starts_the_service_stays_and_the_login_stays_locked(pr, monkeypatch):
+    state(pr, next=1)
+    examined_ok(pr, monkeypatch)
+    with pytest.raises(Rebooted):
+        pr.boot()
+    snap = pr.fake.snapshots[0]
+    assert snap["unit"] and snap["state"] and snap["nologin"].startswith("TGOS tests are running: start 2 of 7")
+    assert ["select", "protected", "iommu=pt"] in snap["calls"] and snap["saved"]["next"] == 2
+
+
+def test_a_start_whose_test_broke_counts_its_attack_as_failed(pr, monkeypatch):
+    state(pr, next=2)                                           # N-03b, with the attack N-09j
+    monkeypatch.setattr(pr, "machine", lambda st, name: type("P", (), {"start_verifier": lambda s: None, "stop_verifier": lambda s: None})())
+
+    def broken(pc, st, plan):
+        raise ValueError("Expecting value")
+    monkeypatch.setattr(pr, "examine", broken)
+    with pytest.raises(Rebooted):
+        pr.boot()
+    got = {r["id"]: r for r in pr.fake.snapshots[0]["saved"]["results"]}
+    assert got["N-03b"]["outcome"] == "FAIL" and got["N-09j"]["outcome"] == "FAIL" and "not run" in got["N-09j"]["problems"][0]
+
+
+# --- S3: an update in the middle ends the series --------------------------------------------------------------------------------------------------
+def test_the_unit_is_as_reviewed():
+    """The whole unit: its order before the login screen and the update timer, the condition on the program's copy (second review, M3), the lock of the login
+    before the program starts and after it ends however it ends, and the time limit."""
+    m = load()
+    assert m.SERVICE == textwrap.dedent("""\
+        [Unit]
+        Description=TGOS restart tests (lab/suite/physical_restarts.py)
+        After=systemd-user-sessions.service tgos-bootentries.service
+        Before=display-manager.service uupd.timer
+        ConditionPathExists=/var/lib/tgos-restart-tests/program/lab/suite/physical_restarts.py
+
+        [Service]
+        Type=exec
+        ExecStartPre=/usr/bin/touch /run/nologin
+        ExecStartPre=-/usr/bin/systemctl stop uupd.timer
+        ExecStart=/usr/bin/python3 -B /var/lib/tgos-restart-tests/program/lab/suite/physical_restarts.py boot
+        ExecStopPost=/usr/bin/rm -f /run/nologin
+        RuntimeMaxSec=1200
+
+        [Install]
+        WantedBy=multi-user.target
+        """)
+
+
+@pytest.mark.parametrize("what", ["version", "commit"])
+def test_a_start_of_another_system_ends_the_series(pr, monkeypatch, what):
+    state(pr)
+    if what == "version":
+        pr.fake.version = "tgos 0.1.9"
+    else:
+        pr.fake.commit = "d" * 64
+    examined = []
+    monkeypatch.setattr(pr, "machine", lambda st, name: examined.append(name))
+    assert pr.boot() == 1
+    assert examined == [] and not pr.UNIT.exists()
+    assert "the system changed during the series" in summary(pr)
+
+
+def test_the_running_deployment_is_compared_not_the_first_one(pr):
+    st = state(pr)
+    pr.fake.deployments = [{"booted": False, "staged": True, "checksum": "e" * 64}, {"booted": True, "checksum": "c" * 64}]
+    assert pr.changed_system(st) == ""
+
+
+def test_what_cannot_be_read_is_not_compared(pr, monkeypatch):
+    st = state(pr)
+    orig = pr.fake.sh
+
+    def sh(*cmd, **kw):
+        if list(cmd[:2]) == ["rpm-ostree", "status"]:
+            raise RuntimeError("rpm-ostree: exit 1")
+        if list(cmd) == ["tgos", "--version"]:
+            assert kw.get("timeout") == 60                       # inside the service's own limit (second review, L7)
+            raise subprocess.TimeoutExpired(cmd, 60)
+        return orig(*cmd, **kw)
+    monkeypatch.setattr(pr.ph, "sh", sh)
+    assert pr.changed_system(st) == ""
+
+
+# --- start(): what it refuses, and S6 ----------------------------------------------------------------------------------------------------------------
+def start_args(tmp_path, rehearsal=True):
+    ca = tmp_path / "ca"
+    ca.mkdir(exist_ok=True)
+    for f in ("swtpm-localca-rootca-cert.pem", "issuercert.pem"):
+        (ca / f).write_text("lab ca\n")
+    return type("A", (), {"rehearsal": str(ca) if rehearsal else None, "yes": True})()
+
+
+def test_a_real_pc_is_refused_until_the_rehearsal(pr, tmp_path):
+    pr.fake.virt = "none"                                       # also a container on a real PC: `systemd-detect-virt --vm` says none there
+    with pytest.raises(SystemExit, match="not been rehearsed"):
+        pr.start(start_args(tmp_path, rehearsal=False))
+    assert pr.REHEARSED is False and not pr.HOME.exists()
+
+
+@pytest.mark.parametrize("busy", ["uupd-manual.service", "transaction"])
+def test_an_update_in_progress_is_refused(pr, tmp_path, monkeypatch, busy):
+    monkeypatch.setenv("SUDO_USER", "root")
+    if busy == "transaction":
+        pr.fake.transaction = ["Upgrade", ":1.42", "/org/projectatomic/rpmostree1/default"]
+    else:
+        pr.fake.active[busy] = "activating"
+    with pytest.raises(SystemExit, match="update is being loaded|changing the system right now"):
+        pr.start(start_args(tmp_path))
+    assert not pr.HOME.exists() and not pr.UNIT.exists()
+
+
+def test_little_free_space_in_var_is_refused(pr, tmp_path, monkeypatch):
+    monkeypatch.setenv("SUDO_USER", "root")
+    monkeypatch.setattr(pr, "FREE", load().FREE)
+    assert pr.FREE == 1 << 30
+    asked = []
+    monkeypatch.setattr(pr.shutil, "disk_usage", lambda p: asked.append(p) or type("U", (), {"free": (1 << 30) - 1})())
+    with pytest.raises(SystemExit, match="less than 1 GB is free"):
+        pr.start(start_args(tmp_path))
+    assert asked == ["/var"] and not pr.HOME.exists() and not pr.UNIT.exists()
+
+
+# --- S1: a closed terminal or a kill before the first restart ------------------------------------------------------------------------------------
+CHILD = textwrap.dedent('''
+    import json, os, signal, subprocess, sys, time
+    from pathlib import Path
+    signal.pthread_sigmask(signal.SIG_UNBLOCK, {{signal.SIGHUP}})     # a runner may start us with it blocked
+    sys.path.insert(0, {suite!r}); sys.path.insert(0, {repo!r})
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pr", {program!r}); pr = importlib.util.module_from_spec(spec); spec.loader.exec_module(pr)
+    tmp, moment = Path(sys.argv[1]), sys.argv[2]
+    home = tmp / "home"
+    pr.HOME, pr.STATE, pr.RAW, pr.PROGRAM, pr.UNIT, pr.NOLOGIN = home, home / "state.json", home / "raw", home / "program", tmp / "unit.service", tmp / "nologin"
+    log = open(tmp / "calls.jsonl", "a")
+    def hup():
+        os.kill(os.getpid(), signal.SIGHUP); time.sleep(2)
+    def sh(*cmd, timeout=900, env=None, check=False):
+        cmd = [str(c) for c in cmd]; log.write(json.dumps(cmd) + "\\n"); log.flush()
+        out = {{"systemd-detect-virt": "kvm\\n"}}.get(cmd[0], "")
+        if cmd[:3] == ["rpm-ostree", "status", "--json"]:
+            out = json.dumps({{"deployments": [{{"booted": True, "checksum": "c"}}]}})
+        if cmd[:3] == ["tgos", "status", "--json"]:
+            out = json.dumps({{"verdict": {{"state": "met_on_virtual_tpm", "failing": []}}, "checks": []}})
+        if cmd[:2] == ["systemctl", "is-active"]:
+            out = "inactive\\n" * (len(cmd) - 2)
+        hit = {{"b": ["systemctl", "daemon-reload"], "c": ["systemctl", "enable"], "d": ["tgos", "--version"]}}.get(moment)
+        if hit and cmd[:2] == hit and not (tmp / "hup").exists():
+            (tmp / "hup").touch(); hup()
+        return subprocess.CompletedProcess(cmd, 0, out, "")
+    class T:
+        def cleanup(self): log.write(json.dumps(["cleanup"]) + "\\n"); log.flush()
+        def select_next_boot(self, *a): pass
+    pr.ph.sh, pr.ph.running, pr.target = sh, lambda p: [], lambda: T()
+    pr.machine, pr.FREE = lambda st, name: None, 0
+    pr.ph.n08a = lambda pc: hup() if moment == "a" else None
+    pr.restart = lambda *a: (_ for _ in ()).throw(AssertionError("restarted"))
+    os.environ["SUDO_USER"] = "root"
+    ca = tmp / "ca"; ca.mkdir()
+    for f in ("swtpm-localca-rootca-cert.pem", "issuercert.pem"):
+        (ca / f).write_text("x")
+    signal.signal(signal.SIGHUP, signal.SIG_DFL)
+    pr.start(type("A", (), {{"rehearsal": str(ca), "yes": True}})())
+''')
+
+
+@pytest.mark.parametrize("moment", ["a", "b", "c", "d"])     # during N-08a; after the unit file is written; after it is enabled; while the copy is made
+def test_a_closed_terminal_before_the_first_restart_leaves_nothing_behind(tmp_path, moment):
+    child = tmp_path / "child.py"
+    child.write_text(CHILD.format(suite=str(SUITE), repo=str(REPO), program=str(SUITE / "physical_restarts.py")))
+    work = tmp_path / "w"
+    work.mkdir()
+    p = subprocess.run([sys.executable, "-B", str(child), str(work), moment], capture_output=True, text=True, timeout=120,
+                       stdin=subprocess.DEVNULL, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    calls = [json.loads(x) for x in (work / "calls.jsonl").read_text().splitlines()]
+    assert (work / "hup").exists() or moment == "a"
+    assert p.returncode != 0 and "restarted" not in p.stderr
+    assert not (work / "unit.service").exists(), (p.returncode, p.stderr[-400:])
+    assert not (work / "home").exists()
+    if moment in ("b", "c"):
+        assert ["systemctl", "disable", "unit.service"] in calls
+    told = any(c[:3] == ["logger", "-t", "tgos-restart-tests"] and "Restart the PC before you start a game" in c[-1] for c in calls)
+    assert told == (moment != "d")                              # the warning about N-08a's traces only once N-08a has begun
+
+
+@pytest.mark.parametrize("cause", ["signal", "error"])
+def test_a_closed_terminal_does_not_stop_the_cleanup(pr, tmp_path, monkeypatch, cause):
+    """The cleanup runs with the stop signals ignored, after a signal and after an ordinary error (L3); the warning comes last, and a terminal that is gone (print
+    raises) does not stop what comes before it."""
+    monkeypatch.setenv("SUDO_USER", "root")
+
+    class Gone:
+        def write(self, s):
+            raise OSError(5, "Input/output error")
+
+        def flush(self):
+            raise OSError(5, "Input/output error")
+    monkeypatch.setattr(pr, "machine", lambda st, name: None)
+    during_cleanup = {}
+    orig = pr.fake.sh
+
+    def sh(*cmd, **kw):
+        if list(cmd[:2]) == ["systemctl", "disable"]:
+            during_cleanup.update({s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)})
+        return orig(*cmd, **kw)
+    monkeypatch.setattr(pr.ph, "sh", sh)
+
+    def n08a(pc):
+        monkeypatch.setattr(sys, "stdout", Gone())
+        if cause == "signal":
+            pr.stopped(signal.SIGHUP, None)
+        raise RuntimeError("N-08a broke")
+    monkeypatch.setattr(pr.ph, "n08a", n08a)
+    with pytest.raises(SystemExit if cause == "signal" else RuntimeError):
+        pr.start(start_args(tmp_path))
+    assert not pr.HOME.exists() and not pr.UNIT.exists()
+    assert set(during_cleanup.values()) == {signal.SIG_IGN}
+    assert any(c[:2] == ["logger", "-t"] for c in pr.fake.calls)
+
+
+def test_the_first_stop_signal_makes_the_next_ones_ignored(pr):
+    """A second signal between the handler's exit and the except branch would cut the cleanup short (second review, L3)."""
+    with pytest.raises(SystemExit, match="stopped by signal"):
+        pr.stopped(signal.SIGHUP, None)
+    assert {signal.getsignal(s) for s in pr.ph.STOP_SIGNALS} == {signal.SIG_IGN}
+
+
+def test_a_failure_before_n08a_says_nothing_about_its_traces(pr, tmp_path, monkeypatch):
+    monkeypatch.setenv("SUDO_USER", "root")
+
+    def save(st):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(pr, "save", save)
+    with pytest.raises(OSError):
+        pr.start(start_args(tmp_path))
+    assert not pr.HOME.exists() and not any(c[0] == "logger" for c in pr.fake.calls)
+
+
+def test_the_handlers_go_only_once_the_restart_is_queued(pr, tmp_path, monkeypatch):
+    """systemd ends the program with SIGTERM when the PC restarts: by then the handler must be gone, or the except branch would remove the service that the series
+    needs at the next start. Before the restart is queued, a signal must still run the cleanup (second review, L2)."""
+    monkeypatch.setenv("SUDO_USER", "root")
+    monkeypatch.setattr(pr, "machine", lambda st, name: None)
+    monkeypatch.setattr(pr.ph, "n08a", lambda pc: None)
+    seen = {}
+    orig = pr.fake.sh
+
+    def sh(*cmd, **kw):
+        if list(cmd[:2]) == ["systemctl", "reboot"]:
+            seen["at the reboot command"] = {signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)}
+        return orig(*cmd, **kw)
+    monkeypatch.setattr(pr.ph, "sh", sh)
+
+    def sleep(s):
+        seen["while it waits"] = {signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)}
+        seen["unit"] = pr.UNIT.exists()
+        raise Rebooted
+    monkeypatch.setattr(pr.time, "sleep", sleep)
+    with pytest.raises(Rebooted):
+        pr.start(start_args(tmp_path))
+    assert seen["at the reboot command"] == {pr.stopped}
+    assert seen["while it waits"] == {signal.SIG_DFL} and seen["unit"]
+    assert pr.fake.reboots() == [["systemctl", "reboot"]]
+
+
+# --- S4: one more try when an attestation gives no result ------------------------------------------------------------------------------------------
+def pc(pr, tmp_path, monkeypatch, outputs):
+    p = pr.ph.Pc.__new__(pr.ph.Pc)
+    p.raw = tmp_path / "raw"
+    p.raw.mkdir()
+    p.verifier, p.pubkey = "http://127.0.0.1:1", "key"
+    seq = iter(outputs)
+    asked = []
+
+    def sh(*cmd, **kw):
+        asked.append(cmd)
+        x = next(seq)
+        if isinstance(x, BaseException):
+            raise x
+        rc, out, err = x
+        return subprocess.CompletedProcess(cmd, rc, out, err)
+    monkeypatch.setattr(pr.ph, "sh", sh)
+    waits = []
+    monkeypatch.setattr(pr.ph.time, "sleep", waits.append)
+    return p, asked, waits
+
+
+def test_an_attestation_without_a_result_is_tried_once_more(pr, tmp_path, monkeypatch):
+    p, asked, waits = pc(pr, tmp_path, monkeypatch, [(2, "", "attestation failed: PCR values failed to match quote's digest"), (0, '{"result": 1}', "")])
+    assert p.attest("P-01-attestation") == {"result": 1} and len(asked) == 2 and waits == [pr.ph.RETRY_WAIT]
+    assert "failed to match" in (p.raw / "P-01-attestation.stderr.txt").read_text()
+    assert "exit 2" in p.retried and "failed to match" in p.retried
+
+
+def test_two_attestations_without_a_result_say_why(pr, tmp_path, monkeypatch):
+    p, asked, _ = pc(pr, tmp_path, monkeypatch, [(2, "", "attestation failed: first"), (2, "", "attestation failed: second")])
+    with pytest.raises(RuntimeError, match="exit 2.*second.*also on a second try"):
+        p.attest("P-01-attestation")
+
+
+@pytest.mark.parametrize("rc", [0, 1, 2, 3, 5])
+def test_a_result_is_never_asked_for_again(pr, tmp_path, monkeypatch, rc):
+    p, asked, waits = pc(pr, tmp_path, monkeypatch, [(rc, '{"result": "any"}', "")])
+    assert p.attest("N-05-attestation") == {"result": "any"} and len(asked) == 1 and waits == [] and p.retried is None
+
+
+def test_an_attestation_that_hangs_is_not_tried_again(pr, tmp_path, monkeypatch):
+    p, asked, _ = pc(pr, tmp_path, monkeypatch, [subprocess.TimeoutExpired(["tgos"], 900)])
+    with pytest.raises(subprocess.TimeoutExpired):
+        p.attest("P-01-attestation")
+    assert len(asked) == 1
+
+
+@pytest.mark.parametrize("retried", [None, "tgos attest gave no result (exit 2): attestation failed: PCR values failed to match quote's digest"])
+def test_a_second_try_is_published(pr, monkeypatch, retried):
+    """examine() writes the first try's reason into the summary's notes, so that a refused attestation is not hidden in the private raw folder (second review, L6)."""
+    pr.CMDLINE.write_text(ORDINARY + "\n")
+    monkeypatch.setattr(pr, "facts", lambda: {"check_during_the_start": "met_on_virtual_tpm"})
+    doc = {"verdict": {"state": "met_on_virtual_tpm", "failing": []}, "checks": []}
+    pc = type("P", (), {"status": lambda s: doc, "attest": lambda s, name: doc, "save": lambda s, name, x: None, "retried": retried})()
+    pr.examine(pc, state(pr), pr.ALL_PLAN[0])
+    got = pr.ph.RESULTS[-1]
+    assert got["id"] == "P-01" and got["outcome"] == "PASS", got
+    notes = got["observed"].get("notes", [])
+    assert notes == ([f"the attestation needed a second try: {retried}"] if retried else [])
+
+
+# --- the copies of the boot entry sort below the ordinary one -------------------------------------------------------------------------------------
+def test_a_copy_of_the_boot_entry_sorts_below_the_ordinary_one():
+    load()
+    from tests.system.securitysuite import targets
+
+    class Lab:
+        def ssh(self, cmd, input=None, timeout=600):
+            return 0, "", ""
+    t = targets.TgosBootc.__new__(targets.TgosBootc)
+    t.lab = Lab()
+    base = targets.BlsEntry("/boot/loader/entries/ostree-1.conf", "ostree-1", "TGOS (ostree:0)", "tgos.mode=protected",
+                            "title TGOS (ostree:0)\noptions tgos.mode=protected\n")
+    copy = t.clone_entry(base, "mitigations-off", ["mitigations=off"])
+    names = sorted(["ostree-1.conf", "ostree-2.conf", Path(copy.path).name], reverse=True)   # GRUB's order: by file name, downwards
+    assert names[-1] == Path(copy.path).name and copy.path.startswith("/boot/loader/entries/a-")

@@ -3,7 +3,8 @@ Description=TGOS platform status snapshot (policy engine, for the security dashb
 Documentation=file:///usr/share/doc/tgos-dashboard/README.md
 # Runs `tgos status --json` (tgos.status.collectors + tgos.policy.checks) as root and writes
 # /run/tgos/status.json (0644) for the unprivileged dashboard. Started at boot and on demand
-# (`systemctl start tgos-status.service`; a polkit rule lets the active local user do that).
+# (the dashboard runs `pkexec /usr/libexec/tgos/tgos-dashboard-trigger status`, which the active local user may run
+# without a password, D-073).
 # The boot snapshot waits for the end of the boot splash (review DV-R07): plymouthd starts in the
 # initrd, before Protected Gaming Mode drops CAP_SYS_RAWIO, and keeps that capability until it exits.
 # PM-2 fails while it runs, so a snapshot taken earlier showed every honest boot as not met.

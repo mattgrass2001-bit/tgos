@@ -25,7 +25,7 @@ details instead of repeating them.
 
 1. Take the next number of the block that the coordinator gave your thread ([CLAUDE.md](../CLAUDE.md), "Record it"), so
    the index may have gaps. Never renumber a record, never reuse a number, and never delete a record.
-2. Write these fields: **Status** (accepted; superseded by D-0xx; partly superseded by D-0xx), **Decided** (the date,
+2. Write these fields: **Status** (accepted; working default, which the owner has not answered and can overrule; superseded by D-0xx; partly superseded by D-0xx), **Decided** (the date,
    and where it comes from), **Context**, **Decision**, **Rejected alternatives and why**, **Consequences**,
    **Evidence** (relative links). A record written down after the decision ends with "Written down on DATE from:
    SOURCES". The heading is `### D-0xx` alone, so that links to `#d-0xx` work here, on GitHub and in
@@ -91,8 +91,13 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-050](#d-050) | A fix that gives something up is an opt-in file in the person's settings, not a default of the image | accepted | 2026-12-15 |
 | [D-051](#d-051) | The check of the game drives is read-only and does not set up mounts | accepted | 2026-12-15 |
 | [D-052](#d-052) | One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad | accepted | 2026-12-15 |
+| [D-053](#d-053) | `game-performance`, a command from CachyOS guides, is a stand-in that starts the game and does not switch a power profile | accepted | 2026-12-15 |
+| [D-054](#d-054) | No tuning change without a measurement; the measuring tool decides the level and refuses what it cannot compare | accepted | 2026-12-15 |
+| [D-090](#d-090) | No SELinux policy module for old Source engine games; the image keeps the base's SELinux as it is | working default; the owner has not answered | 2026-12-15 |
+| [D-091](#d-091) | The `game-performance` stand-in, three defaults that give something up, no DualSense rule and no NVIDIA cleanup variable stay as they are | working default; the owner has not answered | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
+| [D-057](#d-057) | Game controller input counts as desktop activity, through a small user service, not KWin's own plugin | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 | [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
 | [D-065](#d-065) | A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev` | accepted | 2026-12-15 |
@@ -100,10 +105,17 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-062](#d-062) | One desktop notice at the login when this start does not meet the anti-cheat requirements | accepted | 2026-12-15 |
 | [D-063](#d-063) | From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch` | accepted | 2026-12-15 |
 | [D-070](#d-070) | Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket | accepted | 2026-12-15 |
+| [D-071](#d-071) | rpm-ostree asks for an administrator's password before it changes what the next start runs, or keeps root's update from it | accepted; UNIT | 2026-12-15 |
+| [D-072](#d-072) | The update keys stay in `/etc` and are put back from the image's copy at every start | accepted; UNIT | 2026-12-15 |
+| [D-073](#d-073) | The dashboard starts its units through a pkexec trigger with one word, not through a polkit rule for `manage-units` | accepted | 2026-12-15 |
+| [D-074](#d-074) | Attestation files named on the command line are untrusted; the pkexec dialog for `tgos` shows the command line; programs by absolute path | accepted | 2026-12-15 |
 | [D-075](#d-075) | Keyboards and mice lose the tag `uaccess` before systemd gives it; a hidraw node by its report descriptor | accepted | 2026-12-15 |
 | [D-076](#d-076) | input-remapper's service: only root owns its bus name, only root and `wheel` call it | accepted | 2026-12-15 |
 | [D-077](#d-077) | A Valve controller keeps a hidraw node that also declares lizard mode's keyboard; no other exception by maker | accepted | 2026-12-15 |
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
+| [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
+| [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
+| [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 
 ## Records
 
@@ -996,7 +1008,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   (`uupd-manual.service`) run it before and after, each with its own note (`ExecStartPre=-`, `ExecStopPost=-`, `%N`): if this
   run loaded a listed version for the next start, `rpm-ostree cleanup --pending` removes it again. The PC keeps following its
   address, and the next version that is published, with another digest, is loaded as usual. A version loaded by hand (`sudo
-  bootc upgrade`) before the update stays, so the user can try it once more. The build stops on a greenboot that was not read
+  bootc upgrade`) before the update stays, so the user can try it once more. Another change loaded by hand before the
+  update (`rpm-ostree install`, kernel parameters) was replaced by the update and goes with it, and so does a `ujust tgos-updates` switch or an earlier update that was loaded; since E-172 the journal names it (KI-92). The build stops on a greenboot that was not read
   for this (0.16.4 to 0.16.7).
 - **Rejected alternatives and why:** (1) An automatic `hold` after the way back: it stops every later version, so a PC would
   miss the fixed version and every security fix until the user acts. (2) A health check of TGOS's own: still not added, for
@@ -1527,7 +1540,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   command, more than the `20-` drop-in's 180 s.
   Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
   after its last use, and starting it during a shutdown may be refused (not read). A listed version that bootc loaded right
-  before a shutdown can then still start once. A wait longer than 120 s is not covered either. UNIT only: the order at a shutdown
+  before a shutdown can then still start once. *Closed in code on 2026-12-15 by [D-086](#d-086) (E-173, UNIT only, [UNTESTED] at a
+  real shutdown): systemd refuses that start (inferred from its source); `after` then asks bootc and locks the loaded deployment's
+  finalization, alternative 2 below with bootc's status as the second way to read the digest.* A wait longer than 120 s is not covered. UNIT only: the order at a shutdown
   was read in the units and not seen in a VM.
 - **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
   [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
@@ -1604,6 +1619,84 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** [image/files/usr/libexec/tgos/tgos-disk-health](../image/files/usr/libexec/tgos/tgos-disk-health),
   [tests/test_disk_health.py](../tests/test_disk_health.py); E-124, [record](../evidence/fixes/disk-health/README.md)
   with the independent review. Not yet seen at a real start.
+
+### D-057
+
+**Game controller input counts as desktop activity, through a small user service, not KWin's own plugin**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-hardware sweep of the development PC, E-127), changed the same day after its independent review.
+- **Context:** Plasma's screen lock, dimming, display-off and sleep follow the session's idle time, which KWin resets only
+  for input that libinput handles: keyboards, mice, touch. Game controllers are not among them (KDE bug 328987, since
+  2013). KWin's `gamecontroller` plugin resets the idle time for every controller event, but it also moves the pointer and
+  types keys with the controller when no program holds it. It is off by default in 6.6, was on in 6.7.0 only, and is off
+  again from 6.7.1 (KWin MR 9424, which names a hotplug race). The base of 0.1.7 has Plasma 6.8.3 with the plugin off
+  (PHYSICAL, E-127); the base pinned for 0.1.8 has 6.8.4, off by default too. Other programs often hold the screen awake:
+  Steam, while it runs, for about 30 s after controller or mouse activity it sees (Valve in steam-for-linux issue 5607),
+  Heroic and, by default, Lutris for the whole game, and many SDL games. Left out are games started without those (Wine,
+  Proton or umu directly, some launchers, emulators), controllers that Steam does not see, and people who turned those
+  options off. How many people that is was not measured.
+- **Decision:** the user unit `tgos-controller-activity.service` (static, linked into `graphical-session.target.wants` by the
+  build) runs `/usr/libexec/tgos/tgos-controller-activity`. Every 3 s it looks at the event devices. It reads one only if
+  udev marks it `ID_INPUT_JOYSTICK=1` and not as a keyboard, mouse, touchpad, touch screen, tablet, pointing stick, switch or
+  accelerometer, and the kernel's capabilities (sysfs, which has no side effects to read) show a joystick or gamepad button,
+  a d-pad button, an extra trigger button or a main axis (`ABS_X`, `ABS_Y`, `ABS_Z`, throttle, rudder, wheel, gas, brake),
+  no letter keys and no `REL_X`/`REL_Y`. It does not open a device bound to the HID drivers `hid-steam` or `wiimote`, which
+  change the device when the node is opened (hid-steam takes the 2015 Steam Controller out of its mouse and keyboard mode;
+  hid-wiimote turns on a Wii Remote's IR camera, accelerometer and extensions; read in Linux's source). It opens the rest
+  read-only and without `EVIOCGRAB`, then checks on the open file that it is the node it looked at (device number and inode)
+  and asks the kernel's capabilities again with `EVIOCGBIT`; a mismatch closes it. A button press, a d-pad press (a hat code
+  with the range -1..1), or an axis moved by at least a twentieth of its range (and at least twice its fuzz and its flat
+  zone) from the last position that counted is activity; releases, autorepeat and jitter are not, and hat codes with a wider
+  range (trackpads, analog triggers and sensors of some drivers) are measured like any axis. On activity it calls
+  `org.freedesktop.ScreenSaver.SimulateUserActivity` on the session bus with `/usr/bin/busctl`, at most once every 5 s, and
+  once more at the end of those 5 s if there was activity in between. In Plasma 6.8 KWin serves that interface, and the call
+  restarts every idle detector of the session through `input()->simulateUserActivity()`, the call KWin's plugin makes
+  (THEORETICAL, KWin's and kscreenlocker's source, branch Plasma/6.8; PHYSICAL for KWin's idle notifications on the
+  development PC). A node is known by device number and inode, so a keyboard unplugged and a controller plugged in on the
+  same `eventN` between two scans are told apart (PHYSICAL: a reused node gets a new inode); a device that is not a
+  controller is looked at again at every scan, so stale udev data cannot hide one for good. A device whose ACL is gone
+  (another user took the seat) is closed. One device is read at most 16 x 64 events per step. Error text from the bus and
+  device names reach the journal as one printable line. The unit has `NoNewPrivileges`, `RestrictAddressFamilies=AF_UNIX`,
+  `LockPersonality`, `RestrictRealtime`, `SystemCallArchitectures=native`, `RestrictNamespaces`, `MemoryDenyWriteExecute`,
+  `SystemCallFilter=@system-service` (with `EPERM`), `RestrictSUIDSGID`, `UMask=0077`, `CPUQuota=20%`, `TasksMax=8` and
+  `MemoryMax=96M` (all in effect in a systemd 262 user manager on the development PC: seccomp mode 2, no new privileges).
+- **Rejected alternatives and why:**
+  1. Turning KWin's plugin on in `/etc/xdg/kwinrc` (`[Plugins] gamecontrollerEnabled=true`): it brings back the 6.7.0
+     complaint (sticks move the pointer, Start opens the menu when no game holds the controller), the hotplug race KWin named,
+     a racing wheel's gas pedal that drags the pointer to the screen's edge (bug 328987, comment 83), and every small
+     joystick movement counting as activity (comment 88).
+  2. An opt-in tweak ([D-050](#d-050)): D-050 is for fixes that take something away. This one takes nothing from a person
+     who does not play with a controller; for one who does, a bumped controller counts like a bumped mouse. People who would
+     need the opt-in are the ones who do not know the cause.
+  3. Holding an idle inhibitor (`org.freedesktop.ScreenSaver.Inhibit`) while a controller is in use: it would need its own
+     timeout and keep the screen on after the game ends; activity is what a mouse gives, and what KWin's plugin gives.
+  4. Doing nothing and relying on Steam, Heroic, Lutris and the games: the cases listed in the context stay affected.
+  5. Packaging [joystickwake](https://codeberg.org/forestix/joystickwake) (MIT, version 1.0 of August 2026, named in bug
+     328987, comment 87): the same approach (udev's `ID_INPUT_JOYSTICK`, then `SimulateUserActivity` and other wake commands,
+     and an idle inhibition), which supports this design. It is not in the base, needs `pyudev` (and `dbus-fast` and `Xlib`
+     for some of its ways), and counts every event of a controller, jitter included (read in its source, 2026-12-15). A
+     helper of about 390 lines with no new packages, the checks above and a jitter threshold was preferred.
+- **Security:** the service reads only devices that systemd's `uaccess` rule already lets the person at the screen read
+  (game controllers), never one that udev or the kernel's capabilities show as a keyboard or a pointer, writes nothing to any
+  device, keeps and logs nothing of the input (only the name of a controller it watches), and has no network. Opening a node
+  can make a kernel driver change the device; the two drivers known to do so are left alone, and other drivers' open
+  functions were not all read. It adds no reach that the user's own programs do not have: any of them could open the same
+  controllers, or reset the idle time through D-Bus. A program that makes a fake controller through `/dev/uinput` can keep the
+  session awake, as a fake mouse can.
+- **Consequences:** a controller that is bumped wakes the screen, as a mouse does. A stick or trigger held perfectly still
+  sends no events and is no activity (as in KWin's plugin). A new controller is seen up to about 6 s after it appears (the
+  3 s scan, and one more if its ACL comes after udev's data). No controller of those two drivers gets anything from it: the
+  2015 Steam Controller, the Steam Deck's controls, a newer Valve controller that this kernel's hid-steam knows (what its
+  open does to it was not read), Wii Remotes, the Wii U Pro Controller and the Wii Balance Board.
+  Where org.freedesktop.ScreenSaver is missing, the service logs one warning and keeps trying every 5 s while a controller is
+  used. The way back for one person: `systemctl --user mask --now tgos-controller-activity.service`. If KDE separates
+  activity counting from the pointer emulation and turns it on by default (as proposed in bug 328987, comment 88; the bug is
+  closed as fixed in 6.6.0 "when using the 'allow using as pointer and keyboard' setting"), this service should go.
+- **Evidence:** [image/files/usr/libexec/tgos/tgos-controller-activity](../image/files/usr/libexec/tgos/tgos-controller-activity),
+  [tests/test_controller_activity.py](../tests/test_controller_activity.py), [on-the-pc.txt](../evidence/fixes/controller-activity/on-the-pc.txt)
+  (PHYSICAL with a made-up controller), E-127, [the review](../evidence/fixes/controller-activity/README.md). Not yet seen with a real
+  controller, nor started by the image.
 
 ### D-050
 
@@ -1908,6 +2001,252 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_game_drives.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
 
+### D-071
+
+**rpm-ostree asks for an administrator's password before it changes what the next start runs, or keeps root's update from it**
+
+- **Status:** accepted; widened by the review of E-152 (RU-1), which added `upgrade` and `repo-refresh`. UNIT: node stood
+  in for polkitd's duktape; no running polkitd has shown it.
+- **Decided:** 2026-12-15 (E-152).
+- **Context:** Bazzite's polkit rule `org.projectatomic.rpmostree1.rules` answers yes, without a password, for
+  rpm-ostree's `rollback`, `cleanup`, `cancel`, `install-uninstall-packages`, `upgrade`, `repo-refresh`, `reload-daemon`
+  and `client-management` (recorded in the lab images of 2026-12-03). rpm-ostree's own `.policy` file asks for an
+  administrator's password for all of them except `client-management`. So any program of the logged-in administrator could
+  make the previous, older version the next start (it still gets `met`, KI-29), drop the update that the daily updater
+  loaded, stop root's update, or layer packages ([KI-96](known-issues.md), second audit U-1). TGOS closed Bazzite's own
+  rollback tools for a different reason ([D-029](#d-029)), but not rpm-ostree's D-Bus interface. The review of the first
+  version (RU-1) found two more ways through the actions it had left to the base, read in the sources of rpm-ostree 2026.3,
+  ostree 2026.4, bootc 1.17.1 and uupd 1.5.10, not run
+  ([28 facts](../evidence/audit-2026-12-15/second-audit/fixes/update-path-source.txt)):
+  - `rpm-ostree upgrade --lock-finalization` stages the newest version locked, and ostree does not apply a locked
+    version at shutdown. rpm-ostree upgrades from the first deployment, so from that staged one; root's daily
+    `rpm-ostree upgrade` (uupd on a PC with local rpm-ostree changes) then finds "No upgrade available" and the lock
+    stays. On a PC without local changes, uupd's `bootc upgrade` undoes the lock.
+  - rpm-ostree's daemon refuses a new transaction while one runs, for every caller. A download through `repo-refresh`
+    (`refresh-md`, `DownloadUpdateRpmDiff`) is such a transaction, so a program that starts one again and again keeps
+    root's update from running.
+- **Decision:** `image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules`, which polkitd reads before the base's
+  file (the files of all folders sorted by name, the first rule that answers decides), answers for 13 actions as rpm-ostree's
+  `.policy` does: `AUTH_ADMIN_KEEP` in an active local session, `AUTH_ADMIN` otherwise. The actions are `rollback`,
+  `cleanup`, `cancel`, `upgrade`, `repo-refresh`, `install-uninstall-packages`, `install-local-packages`, `override`,
+  `deploy`, `rebase`, `bootconfig`, `finalize-deployment` and `repo-modify`: every action that changes what the next start
+  runs or where packages come from, or that starts a transaction which can keep root's update from the next start.
+  `reload-daemon` and `client-management` are left to the base: every rpm-ostree command needs `client-management`, and
+  rpm-ostree never asks for it interactively. `image/build/polkit-check.py` stops the build if a rules file that polkitd
+  reads earlier names rpm-ostree's actions. Step 3 of `build.sh` no longer changes the mode of a folder that the base has.
+- **Rejected alternatives and why:**
+  - Leaving the base's rule and documenting it: a silent rollback to an older version that still gets `met`, or a daily
+    `cleanup -p`, needs no privilege at all. A password for commands that an owner rarely types costs little.
+  - `polkit.Result.NO` for these actions: going back must stay possible from the desktop ([D-028](#d-028); the
+    coordinator's constraint). With `NO`, a desktop user would need a terminal and `sudo`.
+  - Replacing or editing the base's file (the same name in `/usr` or `/etc`): a file in `/usr` would hide every later
+    change of the base's rule, and a file in `/etc` survives updates, so a change of TGOS's would never arrive (the
+    problem of KI-101). A separate file read first changes only the 13 actions.
+  - `AUTH_SELF` (the user's own password): an account outside `wheel` could then roll back with its own password, which is
+    more than rpm-ostree's own default allows. For the installer's first account, which is in `wheel`, the window is
+    the same.
+  - `AUTH_ADMIN` without keep: rpm-ostree's own default keeps the authorization for a few minutes in an active
+    session. Matching it is the least surprise; the harm is the same whether one or two commands follow.
+  - Leaving `upgrade` to the base (the first version): it lets a program lock the next update (above). A narrower rule is
+    not possible: polkit sees the action, not the method's options (`lock-finalization`), and `rpm-ostree upgrade --check`
+    and `--preview` use the same action. Its cost is a password for `rpm-ostree upgrade` typed without `sudo`. No program
+    of the desktop user was found that calls it in the background: the daily `uupd`, the updater app's "Start update"
+    (`uupd-manual.service`) and `rpm-ostreed-automatic` run as root, and the base has no Discover, GNOME Software or
+    PackageKit daemon. rpm-ostree asks polkit with interaction allowed, so such a program would open the password window
+    instead of failing silently. That nothing of the desktop does is not shown (lab check 10 of the record).
+  - Leaving `repo-refresh` to the base: the reviewer's reason, that a download makes uupd skip the update on the bootc
+    path, does not hold (uupd 1.5.10 runs the update after a check that found nothing, and uupd 1.5.9 did so in 0.1.7's
+    runs), but the busy daemon does. Its cost is a password for `rpm-ostree refresh-md` typed without `sudo`.
+  - An unlock step of TGOS's own after uupd (for example `rpm-ostree finalize-deployment` or a check of the staged
+    deployment's lock): it would act on a lock that root set on purpose, too, and adds a program on the update path. The
+    password closes the way for the desktop and leaves root's choices alone.
+- **Consequences:** `rpm-ostree rollback`, `cleanup`, `cancel`, `install`, `uninstall`, `override`, `upgrade` (also
+  `--check` and `--preview`) and `refresh-md` typed without `sudo` now ask for the password in the desktop's window. A text
+  console needs `sudo`. Root is never asked: the daily update, the updater app's "Start update", TGOS's services and
+  `ujust` recipes (`pkexec`) are unchanged. Bazzite's own `ujust` recipes were not read; one that runs these commands as
+  the user now asks. A program of the desktop that asks rpm-ostree for these actions in the background would now open the
+  password window; none was found. Not closed by any polkit rule: uupd skips the daily update when the 5-minute load,
+  the memory use or the network is above its limits, or the network is metered (a user can mark a connection so without a
+  password), so a program of the desktop that keeps one of them high at the update's time still keeps the update away
+  (a residual, [KI-96](known-issues.md)). One more way was closed by a file instead of a rule (the second review, RU2-2):
+  uupd's lock `/run/uupd.lock` is created 0644 and never removed, and `flock` needs only read access, so a program could hold
+  it and end every later run at once with exit 0. `image/files/usr/lib/tmpfiles.d/tgos-uupd-lock.conf` (`f /run/uupd.lock 0600 root root -`)
+  makes it root's alone before uupd runs; uupd opens an existing file without changing its mode (uupd 1.5.10, `pkg/filelock`). On a running system
+  that is **[UNTESTED]**. A later base whose rule is named
+  before `49-tgos-rpm-ostree.rules` and names rpm-ostree stops the build, and a person decides. A rule that answers for
+  every action without naming rpm-ostree is not seen by the check.
+- **Evidence:** E-152; [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md);
+  [audit](../evidence/audit-2026-12-15/second-audit/updates-audit.md);
+  [review](../evidence/audit-2026-12-15/second-audit/review/updates/README.md); `tests/test_audit2_updates.py`
+  (`test_u1_*`); `tests/test_audit2_updates_review.py` (`test_rr1_*`); [INV-16](security-invariants.md#inv-16);
+  [KI-96](known-issues.md).
+
+### D-072
+
+**The update keys stay in `/etc` and are put back from the image's copy at every start**
+
+- **Status:** accepted. UNIT. That `/usr/etc` holds the keys on a running TGOS, and that SELinux lets the unit write
+  `/etc/pki/containers`, are not shown.
+- **Decided:** 2026-12-15 (E-152).
+- **Context:** TGOS's rule for updates names two key files, `/etc/pki/containers/tgos-updates.pub` and
+  `tgos-updates-backup.pub`. An update keeps a changed `/etc` file (ostree's 3-way merge), and `tgos-update-rule`
+  compared only the rule, so a PC whose key file was changed once kept that key across every update. A new key after a
+  theft (threat model R8) would never reach it, and the journal said "signed" ([KI-101](known-issues.md), second audit
+  U-3).
+- **Decision:** the key paths stay in `/etc`. At every start `tgos-update-rule` compares each key file that the running
+  version's rule names under `/etc` with the image's copy in `/usr/etc` (ostree keeps the image's own `/etc` there), and
+  writes the image's bytes if the file differs, is missing or is a link. It logs each one, says "signed" only if nothing
+  was put back, and fails the unit if a copy cannot be read or written. The unit may write `/etc/pki/containers`.
+- **Rejected alternatives and why:**
+  - Option A, key paths in `/usr` (`/usr/etc/pki/containers/...` or `/usr/share/tgos/keys/...`), as the auditor
+    suggested. It is the cleaner end state, but not now:
+    - the `/etc` path is the one shown PHYSICAL to accept updates (E-064, E-069); a `/usr` path is shown with no real
+      bootc, rpm-ostree and SELinux;
+    - a mistake there fails closed on every PC at once, and the fix for it would have to be accepted under the broken
+      rule;
+    - the switch tool from stock Bazzite ([D-063](#d-063)) writes the rule into a running Bazzite, whose `/usr` it cannot
+      write;
+    - `lab/github-update-test.sh` swaps the `/etc` keys to show a refusal;
+    - every PC's `policy.json` would be rewritten once, with a journal line that reads like a repair.
+
+    It can follow once a lab run has shown a `/usr` path with the real tools.
+  - Logging a different key without putting it back: the stolen key would stay trusted, and the journal is not read on
+    a game PC.
+  - Doing nothing: the finding stays.
+- **Consequences:** on a PC whose keys are the image's, nothing is written and the journal is unchanged. A key that root
+  put at TGOS's path is replaced at the next start; images of one's own need another key file and another address. Root
+  can still change the key between two starts, as with the rule itself (outside the threat model). When the image's keys
+  change, every PC gets them at the first start of the new version. Since the review of E-152 (RU-2) the program reads a
+  key file only if it is a regular file no larger than the image's copy, without following a link and without blocking;
+  a FIFO, a device or a larger file is put back like a changed one. Since the second review (RU2-1) a key that has a second name, is not root's or is writable by group or others is put back too (checked on the opened file), and a `policy.json` with one of these marks, or that is a link, is written again as a root-owned 0644 file, with its content read through the link so that the administrator's other rules stay: a program that can still write the file after the repair could open the rule again, and root's daily update reads it. It repairs `policy.json` before it looks at the keys,
+  and an error in the key check fails the unit after the rule is back. The unit has a start timeout of 60 s, so a hang
+  cannot hold `uupd`, which waits for it, for ever.
+- **Evidence:** E-152; [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md);
+  [review](../evidence/audit-2026-12-15/second-audit/review/updates/README.md); `tests/test_audit2_updates.py`
+  (`test_u3_*`); `tests/test_audit2_updates_review.py` (`test_rr2_*`, `test_ru2_*`), `tests/test_audit2_updates_review2.py` (`test_rr2x_*`, `test_gap2_*`); [INV-16](security-invariants.md#inv-16);
+  [KI-101](known-issues.md); `/usr/etc` seen on installed systems:
+  [VIRTUAL](../evidence/fixes/real-pc/menu/update-and-key-file.txt),
+  [PHYSICAL](../evidence/physical/settings-2026-12-15.txt).
+
+### D-073
+
+**The dashboard starts its units through a pkexec trigger with one word, not through a polkit rule for `manage-units`**
+
+- **Status:** accepted. **[UNTESTED]** with a real polkitd, pkexec and systemd.
+- **Decided:** 2026-12-15 (E-153), after the second audit's H-1 (KI-95).
+- **Context:** the dashboard's Refresh and Run attestation start `tgos-status.service` and `tgos-attest.service`, and the
+  user of the active local session must be able to do that without a password (INV-18). Until now a polkit rule said yes to
+  systemd's `org.freedesktop.systemd1.manage-units` for `start` and `restart` of the two units. systemd gives polkit only the
+  unit and the verb for that action (seen in systemd 255; 262 not read), so the yes also covered the job mode the caller
+  chose: `--job-mode=flush` cancels every queued job of the system, a reboot included (after `tgos-mode general --reboot`
+  that leaves General selected with no undo, the case INV-14 needs), `replace-irreversibly` makes a reboot fail while the
+  job runs, and `ignore-dependencies` drops the unit's ordering.
+- **Decision:** no polkit rule for `manage-units`. A pkexec helper, `/usr/libexec/tgos/tgos-dashboard-trigger`
+  (`packaging/dashboard/tgos-dashboard-trigger`, `python3 -I`, imports nothing of TGOS), accepts exactly one argument,
+  `status` or `attest`, and runs `/usr/bin/systemctl start --job-mode=fail` for the unit itself, waiting for the job as
+  before. Its polkit action `org.tgos.dashboard.trigger` is `yes` for the active local session and `no` for inactive and
+  remote sessions (so no dialog appears there either), with `exec.path` pinned to the helper. The dashboard runs it as
+  `/usr/bin/pkexec /usr/libexec/tgos/tgos-dashboard-trigger status|attest`. The `restart` verb, which the dashboard never
+  used, is gone. The trigger runs `systemctl --no-ask-password start --job-mode=fail UNIT` (RD-3, review of the first fix):
+  without the option, systemctl run as root with a terminal as stdin forks `systemd-tty-ask-password-agent --watch`, and
+  a user who ran `pkexec .../tgos-dashboard-trigger attest` in a terminal would see, and could answer, every system
+  password query (a disk passphrase, say) for as long as the job runs, up to 180 s. The first version of this record said
+  that `--no-ask-password` was no longer needed because polkit never asks for the trigger; that is about polkit's dialog,
+  not about systemd's own queries, and was wrong. The image build stops when the installed trigger does not refuse a job mode.
+- **Rejected alternatives and why:**
+  1. Keep the rule and narrow it by a detail: systemd passes no detail for the job mode, so a rule cannot tell `flush` from
+     `replace`.
+  2. A polkit rule that checks the caller's program (`subject` or a spawned check): polkit's rules see the subject's user,
+     session and groups, not the command line of `systemctl`; a program of the user can call systemd's D-Bus interface
+     directly.
+  3. A D-Bus or socket-activated service of TGOS's own that starts the units: more code running as root and a new interface
+     to secure, for two words.
+  4. Let the dashboard ask for an administrator's password for Refresh: the auditor's and the user's aim was that these
+     two stay without a password, and the boot snapshot is often stale after a login (KI-01).
+  5. `--job-mode=replace` in the trigger (systemctl's default, what the dashboard's `systemctl start` used before, and the
+     auditor's suggestion): it reverses jobs that are already queued and not irreversible, for the unit and for what its
+     transaction pulls in (`network-online.target` and what that wants for `tgos-attest.service`, `sysinit.target`, and a
+     stop of `shutdown.target` by the default `Conflicts=`), for example while root isolates to `rescue.target`. `fail`
+     refuses such a start instead, and still joins a start job of the unit that is already queued (the boot snapshot), so
+     the dashboard loses nothing it needs. This is systemd's documented meaning of the modes; neither was tried here.
+- **Consequences:** an ordinary user can still start the two units as often as the units' start limits allow
+  (`StartLimitBurst`), as before, and the attestation unit still runs for minutes. `systemctl start tgos-status.service` as
+  that user now asks for an administrator's password (systemd's default). The trigger is found by the window only at
+  `/usr/libexec/tgos`; an installation with another `LIBEXECDIR` falls back to `pkexec` of the `tgos` CLI, which asks for an
+  administrator's password. What a lab run must show is listed in the record.
+  **A session that polkit does not know is mapped to the user's display session** (RD review, N-1): for a process outside any
+  session, polkit's `sd_uid_get_display` gives the session the user has at the seat, so a login over SSH of a user who is
+  also active at the seat's console gets `yes`, for example through `systemd-run --user pkexec ...`. The rule it replaces
+  behaved the same (it tested `subject.local && subject.active` on the same mapping). The trigger starts only the two units,
+  so the user gains nothing the active session did not have; a different user, or no active session, gets `no`. Read in the
+  polkit source, not tried **[UNTESTED]**; lab check 2 in the record says what to expect.
+- **Evidence:** E-153, [record](../evidence/audit-2026-12-15/second-audit/fixes/dashboard.md),
+  [audit](../evidence/audit-2026-12-15/second-audit/helper-audit.md); `tests/test_audit2_dashboard.py`;
+  [INV-18](security-invariants.md#inv-18).
+
+### D-074
+
+**Attestation files named on the command line are untrusted; the pkexec dialog for `tgos` shows the command line; programs by absolute path**
+
+- **Status:** accepted. **[UNTESTED]** with a real polkitd and pkexec.
+- **Decided:** 2026-12-15 (E-153), after the second audit's H-2 and H-3 (KI-98, KI-99).
+- **Context:** a program that runs as the desktop user can change how the user starts the dashboard (a desktop entry in
+  `~/.local/share/applications`, an alias, an autostart entry) and can put programs first in `PATH` (`~/.local/bin`). With
+  `--attestation-file` and `--attestation-conf` it made the window show its own signed result as "MET - physical TPM",
+  valid and current, next to the root helper's status, with the actions on. The polkit action for `pkexec /usr/bin/tgos`
+  had one fixed message for any arguments, so `tgos attest --verifier http://ATTACKER` looked like the dashboard's own
+  request. The window ran `pkexec` and `systemctl` by name and found `tgos` through `PATH`.
+- **Decision:**
+  1. A result or verifier key named with `--attestation-file` or `--attestation-conf` is shown as UNTRUSTED TEST DATA, with
+     an error notice, and is never checked or used (never usable or current, so the Games page does not use it either). Run
+     attestation and both mode switches are off; Refresh stays, because it only has root measure this machine again. The
+     status source stays what it is. The review of the first fix (RD-1) found that `--status-file` and
+     `--testing-env-run-dir` did **not** get this treatment for the result: a result embedded in a status file the user chose
+     was checked against root's pinned key, and its reset counter and mode came from the same file, so a genuine result of
+     another PC of the same verifier, or of an earlier boot, was shown as valid and current. The two options now mark the
+     attestation as untrusted too (the notice names them); `tests/test_audit2_dashboard.py` `test_rd1_*`.
+  2. The message of `org.tgos.dashboard.run-tgos` ends with `$(command_line)`, as polkit's default for pkexec does; the
+     requirement stays `auth_admin`, not kept. `$(command_line)` joins the arguments with single spaces (N-2), so arguments
+     that contain spaces cannot be told from several arguments in the dialog (`tgos mode 'a b'` and `tgos mode a b` look
+     the same). Accepted: a user who reads the dialog sees every word that root would read, and `tgos` refuses unknown ones.
+  3. The window runs `/usr/bin/pkexec`, `/usr/libexec/tgos/tgos-dashboard-trigger`, `/usr/libexec/tgos/tgos-mode`, and
+     `tgos` as `/usr/bin/tgos` or `/usr/local/bin/tgos` (the first that is an executable file), never through `PATH`.
+  4. The hidden option `--now` (a fixed clock for tests) is accepted only with `--status-file` or `--testing-env-run-dir`
+     (RD-2). With root's own files it would make an expired result "current" and a three-day-old snapshot "fresh",
+     labelled "Root status helper", with no notice, and it also stopped the window's reload when it was used again.
+     Chosen over marking it as untrusted: the two options already show the data as untrusted test data and switch the actions
+     off, so a clock that is fixed there changes nothing that is trusted. `--screenshot` is not enough (it renders root's
+     own files); a refused `--now` ends with exit 2 and a message.
+  5. A game list named with `--games` or `$TGOS_GAMES_FILE` (which `~/.config/environment.d` can set for every program)
+     is shown with an error notice "UNTRUSTED TEST DATA" and the Games page's heading says so (RD-4, KI-106). The list says
+     which checks each game needs, so a profile with `checks: []` made every game "Platform requirements satisfied" on a
+     `not_met` machine. The page is still shown (the list is how a developer tries the page); the image's own list, found in
+     the packaged places, is not marked.
+- **Rejected alternatives and why:**
+  1. For the options, read both files only when root owns them and nobody else can write them (as `read_root_json` does):
+     the tests run as root, where every temporary file is root's, so they could not show the fault; and a root-owned old
+     result (in `evidence/` or an old deployment) would still be shown as this machine's.
+  2. Bind a result to this PC's AK (`subject.ak_name` against `/var/lib/tgos/ak.pub`): once the options are untrusted, only
+     root's agent and helper write the files the dashboard uses, so the binding adds nothing against an ordinary user; and
+     after the agent makes a new AK a genuine result would be shown as foreign until the next attestation. Left as a
+     remaining point of KI-98.
+  3. Drop the action `org.tgos.dashboard.run-tgos`, so that polkit's own message applies: the same effect, but the dialog
+     loses the TGOS icon and description, and `tests/test_dashboard_packaging.py` and INV-18 name the action.
+  4. A helper with a fixed grammar for each operation of `tgos` (as `tgos-mode` and the trigger): on a TGOS image the
+     window already uses only those; `pkexec /usr/bin/tgos` is left for `ujust tgos-status`, `ujust tgos-mode` and
+     installations without the helpers. A program of the same user can still ask pkexec for any program under polkit's
+     default message, so a narrower TGOS action would not take that away; what matters is that the dialog names the
+     command.
+  5. Absolute paths also in the `ujust` recipes and the desktop entries: they run in the user's own shell or from the
+     user's own desktop entries, which a program of the same user can change anyway; the tests of the recipes put a stand-in
+     `pkexec` first in `PATH`.
+- **Consequences:** `--attestation-file` and `--attestation-conf` no longer show a usable result in development or
+  screenshots; a usable result needs root's `/etc/tgos/attestation.conf`. The dialog for `pkexec /usr/bin/tgos` is longer.
+  An installation of the CLI outside `/usr/bin` and `/usr/local/bin` is not found by the window.
+- **Evidence:** E-153, [record](../evidence/audit-2026-12-15/second-audit/fixes/dashboard.md),
+  [audit](../evidence/audit-2026-12-15/second-audit/helper-audit.md); `tests/test_audit2_dashboard.py`;
+  [INV-18](security-invariants.md#inv-18).
+
 ### D-052
 
 **One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad**
@@ -1923,6 +2262,80 @@ Open decisions that only the project's owner can take are not recorded here unti
   installed and enabled in Bazzite's desktop build and, by one forum answer, turns the touchpad off while Steam runs; what it does outside Steam was not read (KI-77, c). A rule would make that permanent, also for people who use the touchpad as a pointer, and the gap that it would close is not shown. (4) A recipe that turns the core limit on for people who want it: it writes in `/etc`, which D-050 rejected for a trade-off of one person.
 - **Consequences:** A core of a program over 2 GiB is cut and has no stacks (the kernel writes them last; seen with gdb on a small native program, [record](../evidence/fixes/memory-and-cores/cut-core-experiment.txt)): the crash is recorded, with `COREDUMP_TRUNCATED=1` in its journal entry, but gets no stack trace. It is a default although it gives something up (D-050), because what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file in `/etc`. The three open points are in KI-77. The limit was not run on a PC.
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md) (item 14 and the notes under "Already handled" and "Needs hardware"), `tests/test_coredump_limit.py`, [record](../evidence/fixes/memory-and-cores/README.md).
+
+
+### D-053
+
+**`game-performance`, a command from CachyOS guides, is a stand-in that starts the game and does not switch a power profile**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-113](../DEVELOPMENT.md)).
+- **Context:** CachyOS guides tell people to put `game-performance %command%` in a game's launch options. Bazzite has no such program, and a launch line with a missing command stops the game from starting (Bazzite's
+  page for `gamemoderun`; one forum thread in which a mistyped copy of the line stopped a game). CachyOS's script holds the `performance` profile of power-profiles-daemon through `powerprofilesctl launch` and wraps the game in
+  `systemd-inhibit`. On this base the profile daemon is tuned-ppd (E-125: the image's default is `balanced`, a profile chosen after installation stays across starts); the read of the PC lists no `powerprofilesctl`, and
+  TuneD's spec file lists none in its `ppd` package. In tuned-ppd, `HoldProfile` calls `switch_profile`, which sets TuneD's own profile.
+- **Decision:** `/usr/bin/game-performance` says on standard error that it is not part of TGOS and starts the program with `exec`, as `gamemoderun` does. It asks no daemon, sets nothing and writes
+  nothing. The build leaves either stand-in out if the base ships a program of that name.
+- **Rejected alternatives and why:** (1) CachyOS's script as it is: with no `powerprofilesctl` it ends with an error and the game does not start. (2) A stand-in that holds the profile with `powerprofilesctl launch` when it is
+  there and otherwise starts the game (the first version of this change): the independent review showed that on tuned-ppd even the trial hold switches TuneD's profile, twice, for a client that is probably not installed, and that
+  the held path was the part of the script that the tests could not pin (directory, umask, environment, signals). Nobody has shown that a profile speeds up a game. (3) `powerprofilesctl set performance`: the setting would stay after the game ends. (4) Nothing, with a paragraph in
+  the document: the person copies the line before reading anything.
+- **Consequences:** The line works and does nothing for the profile. The person who wants `performance` chooses it for the system. How many people paste this line on Bazzite is not known (one thread; KI-78 a). If a
+  later base ships `game-performance` or `powerprofilesctl`, this decision should be looked at again.
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md#15-game-performance-from-cachyos-guides), `tests/test_game_performance_shim.py`, [record](../evidence/fixes/everyday-round4/README.md).
+
+### D-054
+
+**No tuning change without a measurement; the measuring tool decides the level and refuses what it cannot compare**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread, at the coordinator's request; [E-114](../DEVELOPMENT.md)).
+- **Context:** The everyday defaults in [linux-annoyances.md](linux-annoyances.md) (shader-cache sizes, Wi-Fi power saving and the others) were chosen from guides, bug reports and kernel or driver sources. None was measured, and nobody can say whether one of them helps a game. The M7 bench ([performance.md](performance.md)) compares TGOS's two modes in lab VMs; it cannot drive a real game, read MangoHud's frame-time log or make a cold shader cache. By hand, a person compares one run with one run, with a cache, a scene or a driver state that differs each time, and MangoHud's summary file means different things in different versions (a mean of rates in 0.6.9.1, 1000 divided by a mean frame time in 0.7.2, a rank of the sorted frame times in 0.8.x).
+- **Decision:** (1) A change that is made to improve how games run lands on `dev` only with a measurement record: one question and one variable; at least 5 runs of each group, alternating, in one sitting; a verdict from `gameperf.py compare` (`better` on a headline metric and `worse` on none; `no difference found` is a result and is recorded); the level as the harness prints it, PHYSICAL and not software-rendered for any claim that players benefit; and what was not shown. A change that is not meant to speed anything up needs the measurement only to show that it does not slow games down. (2) The tool is `bench/gameperf.py`. It reads MangoHud's log by column name and computes the frame metrics itself (average = frames over time, lows from percentiles of the frame times, hitch events by a written-down rule of its own). It judges a difference with an exact permutation test on the difference of the means, corrected for the number of headline metrics, and only when the change is larger than the larger run-to-run coefficient of variation and 2 %. It refuses to judge groups that differ in a fact that was not declared as the variable (setup, kernel parameters, command, driver, scene, settings), leaves out runs that are not per-frame logs or are too short, and does not call a run cold when the cache directories stayed empty. It decides the level itself (a person cannot choose it), refuses to run without an 8 GB memory cap that it has read back from the kernel (`--memory-max none` is the person's explicit choice and is written into the record), stops only the process group it started, and deletes only cache directories that it made. (3) Records go under `evidence/perf/`.
+- **Rejected alternatives and why:** (1) MangoHud's own `_summary.csv` as the number: its definitions change between versions, and its average is a mean of rates in the version that was checked (3.1 % above frames over time). (2) The M7 bench's Welch t-test per metric: five runs are too few to trust an assumption about the shape of the data, hitch counts are small skewed integers, and four metrics tested at 0.05 show a false difference in about one comparison of five. (3) A fixed threshold (for example "more than 5 % is better"): it hides how noisy the machine is; here the measured noise decides, and in the evidence run two identical groups differed by 5 to 8 %. (4) Shipping the harness in the image or as a `ujust` recipe: it is a tool for the people who change TGOS, it needs a checkout and MangoHud, and an image change would have to ride a release. (5) A hand-written measurement in each record, without a tool: nobody can check it, and the same mistakes (a warm cache in one group, a different scene, a different driver) would return.
+- **Consequences:** A tuning change can be refused for lack of a PHYSICAL record. Nothing that shipped before this is measured (KI-79). With 5 runs per group only large effects pass: the smallest p is 0.0079 against a threshold of 0.0125 for frame times. The hitch rule and the verdict thresholds are the project's own choices, written into every group, and can be changed by a later decision. Nothing was run on a PC with a graphics card.
+- **Evidence:** [docs/game-performance-measurement.md](game-performance-measurement.md), `bench/tests/test_gameperf.py`, [record](../evidence/fixes/gameperf-harness/README.md).
+
+### D-090
+
+**No SELinux policy module for old Source engine games; the image keeps the base's SELinux as it is**
+
+- **Status:** working default. The everyday-annoyances thread recommended it and the project's coordinator told the thread to go with it (relayed in the thread, not in this repository). **The owner has not answered this question** and can overrule it; nothing is lost by waiting, because it changes no file of the image. It is listed in [roadmap.md](roadmap.md#waiting-for-the-owner).
+- **Decided:** recommended and set as the working default on 2026-12-15 (the everyday-annoyances thread; [E-115](../DEVELOPMENT.md)).
+- **Context:** Bazzite's page of common gaming issues tells people whose old Source engine games (it names Left 4 Dead 2) have no sound or miss custom maps on community servers to build an SELinux module from the audit log
+  (`ausearch -c 'hl2_linux' --raw | audit2allow -M my-hl2linux`, then `semodule -X 300 -i`); as a summarising tool reported the page, it warns that this is for advanced users and can break other components. One post says the denial is `execheap`; that MP3 decoding is the cause was not shown. A Copr project `kylegospo/hl2linux-selinux` (2023) packaged such a module for `hl2_linux`; its page was refused and its source was not read.
+  In Fedora's policy a program in the person's own (unconfined) domain gets `execheap` only under the boolean `selinuxuser_execheap`. SELinux names domains, not programs, and the game runs in that domain, so a module built from its denial is
+  probably the same permission as the boolean gives, for every program in the person's own domain (an inference, not seen on a PC; the policy read is Fedora's `rawhide`, not the base's 45.28). The recipe picks denials by the name of the process, which a process can change (general knowledge of `prctl(2)` and `ausearch(8)`, not tried here). The base already installs one module of its own
+  (`ublue-os-selinux-workarounds`: `allow kernel_t self:process execmem;`, for a Linux 7.0 composefs problem); it does not cover this. openSUSE met a similar problem for Proton and Wine (another boolean, `selinuxuser_execmod`), rejected turning it on for everybody and enables it when the RPM of Steam or Lutris is installed; TGOS's base ships the Steam RPM, so the same rule would mean always on here
+  ([sources](../evidence/fixes/everyday-decisions/README.md)). D-015 earlier refused an SELinux-based lock because the base's policy has permissive domains and `unconfined_t` may transition into any domain; this record is about another question (a grant for games), and a module for Epic's service would be another again.
+- **Decision:** TGOS ships no SELinux module, no boolean change and no helper for this. Bazzite's recipe stays the person's own choice, and [docs/linux-annoyances.md](linux-annoyances.md) (section C) says what it probably grants and why the name match
+  may not be a safe selector. SELinux stays enforcing and as the base has it (TGOS-K-7 reports the mode only, not modules or booleans, so a module that a person adds is invisible to TGOS's checks). Bazzite's recipe is **[UNTESTED]** on TGOS: whether a local module survives an update was not looked at.
+- **Rejected alternatives and why:** (1) A module in the image: every TGOS PC would probably allow `execheap` for the person's programs (the inference above), for the sound of old games (Bazzite's page names one); what exactly to allow could be seen only with the denial on a PC. (2) An opt-in `ujust` recipe
+  that installs a fixed, reviewed module (not built from the log): installing a module writes below `/etc/selinux` as root, which D-050 refused for a trade-off of one person, and the person who opts in would probably still get the wide grant. (3) The boolean
+  `selinuxuser_execheap` on by default: the same loosening, for everybody. (4) A module that grants `execheap` only to a type given to the game's files: narrower than the boolean in principle, but it needs a file-label rule for each library folder and a transition rule, and nobody has tried it here; it is the first thing to look at if the owner wants these games supported.
+- **Consequences:** On a TGOS PC those games may have no sound or custom maps on community servers (per Bazzite's page; that they otherwise start and play was not shown; KI-120). Nothing was run on a PC. **What would change it:** a PC run that keeps the `ausearch` and `audit2allow`
+  output and shows a rule that is narrower than the boolean, and the owner wanting these games supported. Then option 2 or 4, with a new record and an independent review first.
+- **Evidence:** [record](../evidence/fixes/everyday-decisions/README.md), [docs/linux-annoyances.md](linux-annoyances.md) (section C).
+
+### D-091
+
+**The `game-performance` stand-in, three defaults that give something up, no DualSense rule and no NVIDIA cleanup variable stay as they are**
+
+- **Status:** working default. The everyday-annoyances thread recommended it and the project's coordinator told the thread to go with the recommendations (relayed in the thread, not in this repository). **The owner has not answered these questions** and can overrule each point; a point that is overruled gets its own new record and this one becomes partly superseded. It confirms [D-052](#d-052) and [D-053](#d-053) and adds no file to the image. It is listed in [roadmap.md](roadmap.md#waiting-for-the-owner).
+- **Decided:** recommended and set as the working default on 2026-12-15 (the everyday-annoyances thread; [E-115](../DEVELOPMENT.md)).
+- **Context:** D-050 says a default is for a complaint where the cost is small and the same for everybody. Three defaults of the image give up a function or information (the larger shader cache, item 3, costs disk space and is not counted here): Wi-Fi power saving off (a laptop on battery uses a little more power; [E-086](../DEVELOPMENT.md), item 4),
+  `hostname-mode=none` (the router no longer names the PC, and two TGOS PCs on one network share the name `tgos` until one is renamed; item 5), and the core dump cut at 2 GiB (a crash of a program over 2 GiB has no stack trace; D-052).
+  The `game-performance` stand-in (D-053) rests on one forum thread in which a mistyped copy of the line stopped a game; no report of the CachyOS line itself failing on Bazzite was found. No udev rule keeps the DualSense touchpad from moving the pointer
+  (the base installs `ds-inhibit`; what it does outside Steam was not read). `__GL_SHADER_DISK_CACHE_SKIP_CLEANUP` is not set, because it lets NVIDIA's shader cache grow without a limit, and a commenter on Steam's issue tracker (kisak-valve; the page does not state a role) says that Steam sets it for the games it starts (not checked on a PC).
+- **Decision:** (1) The three defaults stay defaults; each has a one-file way back (a file of the same name in `/etc/NetworkManager/conf.d` with `wifi.powersave = 3`; a file of the same name there with `hostname-mode=default`, or `hostnamectl set-hostname`; a file of the same name in `/etc/systemd/coredump.conf.d`).
+  If one has to go, it is the core limit: the least evidence, and the only cost that is a loss of information. (2) The stand-in stays as built and does not hold a power profile until a measurement (D-054) shows on a PC that a profile changes frame times.
+  (3) No udev rule for the DualSense touchpad until `ds-inhibit` is read and checked on a PC (KI-77 c). (4) NVIDIA's cleanup variable stays unset. Whether it matters is for `bench/gameperf.py compare --vary env:__GL_SHADER_DISK_CACHE_SKIP_CLEANUP` on an NVIDIA PC, with a cache that reaches its size limit (not `stalls`, which compares a cold cache with a warm one; that NVIDIA's driver honours the cold-cache variables was not tried, KI-79 b). **[UNTESTED]**
+- **Rejected alternatives and why:** (1) Moving the three defaults to opt-in files in the person's home (D-050's other branch): the helper writes only below the person's own settings folder, and these three are system settings (NetworkManager, systemd) that a user file does not reach;
+  an opt-in recipe that writes `/etc` was refused in D-050. (2) Dropping the stand-in: the pasted line would then probably stop the game, as a missing `gamemoderun` does on Bazzite (Bazzite's page; by analogy, and how many people paste the line is not known, KI-78 a); the cost of keeping it is one short script. (3) A stand-in that holds the profile through tuned-ppd: it changes TuneD's profile
+  and nobody has shown that a profile makes a game faster. (4) A libinput-ignore rule and the cleanup variable for everybody: each would be permanent for people it may harm, for a gap that was not shown.
+- **Consequences:** All of it is UNIT; whether the defaults help or cost anything on a PC is not shown ([KI-79](known-issues.md), h). Look at it again when a PC run shows a problem with one default, when the base ships `game-performance` or `powerprofilesctl`,
+  or when a measurement shows a profile or the cleanup variable matters.
+- **Evidence:** [record](../evidence/fixes/everyday-decisions/README.md), [docs/linux-annoyances.md](linux-annoyances.md) (items 3, 4, 5, 14, 15 and "Already handled by the base").
 
 ### D-080
 
@@ -1959,3 +2372,230 @@ Open decisions that only the project's owner can take are not recorded here unti
   signature is inferred from how Secure Boot works, not seen. The limits are in [KI-73](known-issues.md).
 - **Evidence:** `tests/test_secure_boot_certs.py`, [record](../evidence/secureboot-certs/README.md),
   [review](../evidence/secureboot-certs/review/REPORT.md).
+
+### D-081
+
+**The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-106).
+- **Context:** dbx is the firmware's list of revoked boot programs and certificates. A PC whose dbx lacks Microsoft's revocations still
+  starts signed boot loaders with known flaws, which bootkits such as BlackLotus use to get around Secure Boot. `TGOS-SB-4` and `WIN-6`
+  ([requirements matrix](requirements-matrix.md)) ask for current revocations; TGOS read only whether dbx is empty (SB-1), and D-080 left dbx
+  out (KI-73). Microsoft publishes its list in `microsoft/secureboot_objects` (`dbx_info_msft_latest.json`): 445 Authenticode hashes for
+  x64, of which it marks 154 `isOptional`, and the certificate Windows Production PCA 2011, revoked for CVE-2023-24932. Its signed dbx
+  updates for x64 carry exactly the other 291 hashes (`dbx_x64.efiauth2`, read by a test); the optional ones come only with the optional
+  update that revokes PCA 2011 as a whole and can stop old Windows boot media.
+- **Decision:** `src/tgos/status/sbcerts.py` reads dbx too and compares it with a copy of Microsoft's list (`src/tgos/status/dbxlist.py`,
+  made by `tools/gen-dbx-list.py` from a pinned commit and SHA-256). A missing one of the 291 is a warning (`DBX-OLD`), with the dates
+  Microsoft added the missing ones; the optional ones are counted and never warned about; Microsoft's certificates in dbx are named by their
+  exact bytes, and Microsoft UEFI CA 2011 or 2023 there is a warning (`DBX-UEFI-CA`), because in EDK2's source one forbidden signature is
+  enough to refuse an image and TGOS's shim carries one under each. Only on 64-bit x86 firmware; no notes inside a virtual machine.
+  `tgos status`, the dashboard and the Windows pre-check show it, as D-080. Nothing of it changes a check, the verdict or an exit code.
+- **Rejected alternatives and why:** (1) All 445 hashes as required: a PC with every standard update from Microsoft would get a warning
+  that neither Windows Update nor fwupd clears (the review's finding 1). (2) "Complete up to a date" (the newest date whose hashes are all
+  there), as a single number: one missing hash in an old batch would hide behind newer ones, so the missing ones are counted per date. (3)
+  Comparing by fwupd's version number of dbx: it needs fwupd's own tables, and TGOS does not run fwupd. (4) Putting dbx into the verdict:
+  Epic has not said that it requires current revocations, and the Secure Boot policy files belong to the security audit's work. (5)
+  Updating dbx from TGOS: it changes PCR 7, can make Windows with BitLocker ask for its recovery key, and a wrong revocation can stop a
+  system from starting; Windows Update, fwupd and the maker's BIOS do it. (6) Naming the other entries: they are the maker's or owner's and
+  could identify the PC; they are counted.
+- **Consequences:** `tgos status` reads one more EFI variable (up to 256 KiB) and `fw_platform_size`. The data must be refreshed when
+  Microsoft adds revocations: change `COMMIT` and `JSON_SHA256` in the generator, copy the new file into the fixtures and run it. Until then
+  newer revocations are counted as other entries. The advice (Windows Update, `fwupdmgr update`, a BIOS update) and the inference about
+  EDK2-based firmware were not tried (**[UNTESTED]**). The limits are in [KI-74](known-issues.md).
+- **Evidence:** `tests/test_secure_boot_dbx.py`, [record](../evidence/secureboot-dbx/README.md),
+  [review](../evidence/secureboot-dbx/review-REPORT.md).
+
+### D-085
+
+**A person goes back from a bad update with one command, and only the version left is skipped**
+
+- **Status:** accepted. It adds to [D-036](#d-036) and changes none of it.
+- **Decided:** 2026-12-15 ([E-170](../DEVELOPMENT.md)).
+- **Context:** When a new version causes trouble that greenboot's health check does not see (a game that crashes, a black screen, a
+  device that stops working), the way back in [install-and-recovery.md](install-and-recovery.md) §6 was: the previous version from the
+  boot menu, `ujust tgos-updates hold`, a restart. A newcomer has to know the `ostree:1` entries, and Bazzite's rollback button only
+  explains this way in TGOS. `hold` then stops every later version, security fixes included, until the person runs `ujust tgos-updates`
+  again. Without `hold`, the next daily update loads the bad version again, because D-036 notes only greenboot's own way back.
+- **Decision:** `ujust tgos-updates back` starts `tgos-failed-updates back`. It looks at two versions: the running one, and the one that
+  starts next if that is another, else the next older entry with another image. Of the two, the newer TGOS version (by the number in
+  rpm-ostree's `version`, `45.YYYYMMDD-tgos.X.Y.Z`) is left and the older one kept: `back` never goes forward. It names both and asks;
+  then, as root through `pkexec`, it puts the older one first in the boot menu if it is not first yet (`ostree admin set-default`, the
+  call `ujust tgos-updates` already uses; a loaded copy of the newer one is dropped by the same call, because ostree drops a loaded
+  deployment that is not first), checks the result, and puts the newer one on D-036's list with `"by": "user"`. If the older one runs,
+  no restart is needed. It changes nothing, and says why, while an update runs (an rpm-ostree transaction, or one of the updaters' units
+  `uupd`, `uupd-manual` and `bootc-fetch-apply-updates`: bootc's update is no rpm-ostree transaction, but it holds ostree's lock, and
+  `ostree admin` would wait for it and then use an old index), when another update is loaded for the next start, when the two versions
+  follow different addresses (going back would change where updates come from: a held version, the developer builds, the other image),
+  when the two numbers are equal or missing (two developer builds of one version, or a version that is not TGOS's), when the older one
+  is itself on the list, and without a digest. Right before the call it reads the status and plans again, and acts only if the plan is
+  the same. Such an entry stays when that version is
+  started once from the boot menu, and comes off when it starts as the next start (after `sudo bootc upgrade` by hand in the older one).
+  The daily update removes a loaded copy of a listed version with `rpm-ostree cleanup --pending` only when the running version starts
+  next, as before; otherwise with the same ostree call, because rpm-ostree's cleanup removes every deployment before the running one,
+  the older version included; that removal reads the status itself right before, and `after` runs one at a time (a lock in
+  `/run/tgos`), because the same call on an old list would move another entry. When an update at a shutdown could not be checked (the
+  gap of KI-55 on the bootc path; since [D-086](#d-086) only when bootc cannot tell either), a note in `/var/lib/tgos` keeps a person's
+  entry at the next start, once. Bazzite's rollback helper
+  and the terminal tip name `back`. `image/build/rollback-check.py` lists the
+  program as TGOS's own place that changes the next start.
+- **Rejected alternatives and why:** (1) Keep `hold` as the advice: it stops security fixes for as long as the person forgets to end it.
+  (2) Make Bazzite's rollback button (`brh rollback -y && reboot`, the Portal) run `back`: the Portal restarts right after it without a
+  question, and the third review of 0.1.6 (F1) made that button explain instead of act; that stays. (3) Note every choice of an older
+  entry in the boot menu as a skipped version (from greenboot's "GRUB kernel fallback detected" line): D-036 (4) rejected that, because
+  a person who picked the older entry may only have wanted to look. `back` is the person saying so. (4) `bootc rollback` or `rpm-ostree
+  rollback` instead of `ostree admin set-default`: bootc refuses when the other version has local rpm-ostree changes, and rpm-ostree's
+  rollback picks the entry after the running one, which is the wrong one when a third version is there (the fourth review, read with
+  the real programs; fixed in `ujust tgos-updates` for 0.1.7, E-057). (5) The commit time to tell the newer version (the first draft):
+  TGOS images carry their Bazzite base's date, so versions on one base have the same time, a later version on an older base an earlier
+  one, and on a PC with local rpm-ostree changes the time is when the PC made the commit (independent review, R-2; read in ostree-ext's
+  source, not seen). (6) "The running version when it starts next" as the one to leave (the first draft): after greenboot's way back, a
+  choice of the older entry on the first start after an update (greenboot makes it permanent), `hold` or a rollback, the running version
+  is the older one, and `back` went forward (review, R-1). (7) `rpm-ostree cleanup --pending` to drop a loaded copy (the first draft):
+  it also removes the version that starts next when the running one is not first (review, R-3; read in rpm-ostree's source). (8) Skip by
+  version number: every developer build has the same number, and a digest names exactly one image. (9) End the skip at any healthy start,
+  as for greenboot's entries: a person who left a version did not leave it for a failed health check, and a start from the boot menu to
+  look at it again would end the skip.
+- **Consequences:** The skip lasts until a newer version is published or the person loads that version by hand; if the project moves
+  `stable` back to a version on the list (D-028), this PC does not take it (as in D-036). Developer builds of one version cannot use
+  `back`; `hold` stays for them. Going back to an existing version means its own `/etc`: system settings changed since the update (a
+  password, a Wi-Fi network for all users) are as they were, and the question says so. An update that starts between the last look
+  and the `ostree` call can still move the index; the result is checked and reported (with what starts next), not undone. `back` looks
+  at two versions only; going back further takes the boot menu and `hold`. Until this lands in a
+  release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it.
+- **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md),
+  [first review](../evidence/fixes/updates-back/review.md), [second review](../evidence/fixes/updates-back/review-2.md).
+
+### D-086
+
+**At a shutdown without rpm-ostree's service, bootc says what was loaded, and ostree keeps a listed version out of the boot menu**
+
+- **Status:** accepted. It closes the gap that [D-061](#d-061) left open; D-036's removal changes only at such a shutdown.
+- **Decided:** 2026-12-15 ([E-173](../DEVELOPMENT.md)).
+- **Context:** uupd updates with `bootc upgrade` when bootc's status calls the PC compatible (no local rpm-ostree changes; uupd's
+  `drv/system/system.go`), inside its own process and without rpm-ostree's service. That service ends 60 s after its last use, and
+  systemd refuses to start it while the PC shuts down (inferred from its source, not seen): a start that would replace the shutdown's
+  queued, irreversible job is "destructive" (`src/core/transaction.c`), and `rpm-ostreed.service` keeps the default
+  `Conflicts=shutdown.target`. So when the PC
+  shut down after bootc had loaded a listed version and while uupd still ran, `after` could not ask what was loaded, and ostree wrote
+  the version into the boot menu: it started once more. For a version a person left with `back`, a note ([D-085](#d-085)) kept the
+  skip.
+- **Decision:** when rpm-ostree's service cannot be asked at a shutdown and `systemctl is-active rpm-ostreed.service` says `inactive`
+  or `failed`, `after` asks bootc (`bootc status --format=json`; bootc reads ostree itself, and uupd reads the same
+  `.status.staged.image.imageDigest`). If the loaded deployment's digest is listed and was not loaded before the update, `after` writes D-085's note and
+  runs `ostree admin lock-finalization` (ostree 2023.8 and later), which needs no service but takes ostree's lock (60 s at most).
+  `ostree-finalize-staged.service` stops after the updater and then writes nothing into the boot menu; the next start runs what would
+  have started without the update. The lock is checked: bootc must still name the same deployment (else the lock is taken back with
+  `--unlock`, because it may have landed on another one) and say it is locked (`downloadOnly`); an older bootc does not say it, and
+  then ostree's mark in `/run/ostree/staged-deployment-locked` counts. The note is written also when the lock holds, until a VM shows
+  the lock at a real shutdown: if the version started after all, a person's skip would otherwise end. All waits together end within
+  230 s, inside the updaters' `TimeoutStopSec=600`. When bootc cannot tell (an error,
+  a deployment with local rpm-ostree changes, which bootc shows without an image, anything that is not a whole digest), when the
+  service may still run (any state but `inactive` and `failed`), or when the lock cannot be set or checked, it stays as before: the journal says so, and D-085's note is
+  written.
+- **Rejected alternatives and why:**
+  1. Start rpm-ostree's service at the shutdown: systemd refuses it (above).
+  2. Write ostree's mark in `/run` directly: it is ostree's private path (`ostree-sysroot-private.h`). The command writes it and the
+     mark in the loaded deployment's own data, and it is ostree's interface.
+  3. Use bootc's answer also while rpm-ostree's service still runs and only the bus is gone: the service could load an update after
+     bootc was asked, so "nothing listed is loaded" would not be sure.
+  4. Lock every update loaded at a shutdown ([D-061](#d-061)'s alternative 2 without the digest): it drops good updates.
+  5. Read the digest from ostree's commit metadata (`ostree show`): bootc and uupd already read it from bootc's status, and a third way
+     to read it would be one more place to keep right.
+- **Consequences:** a listed version that bootc loaded right before a shutdown no longer starts once more. The next daily update loads
+  it again (or a newer version) and removes it the usual way. ostree removes the unfinalized deployment's files at its next cleanup.
+  The rpm-ostree path keeps D-061's wait. UNIT only: read in ostree's, bootc's, uupd's, systemd's and rpm-ostree's source
+  ([source.txt](../evidence/fixes/bootc-shutdown/source.txt)); never seen at a real shutdown, in a VM or on a PC.
+- **Evidence:** `tests/test_failed_updates.py`, [record](../evidence/fixes/bootc-shutdown/README.md).
+
+### D-087
+
+**A flag that a later Anaconda renames loses the kernel-key pages, but keeps the page for a missing password**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 ([E-174](../DEVELOPMENT.md)), for KI-52.
+- **Context:** TGOS's installer add-ons read Anaconda's flags `automatedInstall` and `ksprompt` while their pages are loaded or put into
+  the list. Anaconda catches only `ImportError` while it loads them and nothing while it reads `completed` to make its list, and its
+  `Flags` is a dataclass with slots, so a renamed flag would raise `AttributeError` and stop the installer at its start. The flags are read with a default instead, and the default decides what a page
+  does when the flag is missing.
+- **Decision:** for the pages about the kernel key (graphical and text), a missing flag counts as an automatic installation: the page is
+  left out, as with every other fault in them. For the text page that asks for a missing password (KI-07), a missing flag counts as a
+  person being there: the page stays in the list. It leaves by itself, unseen, when every user has a password, and asks for one when a
+  user has none (any user with a name, as before).
+- **Rejected alternatives and why:** (1) The same default for all three pages: "left out" would let a user without a password through in
+  text mode, which KI-07's fix exists to stop; "kept" would make the kernel-key text page wait before every automatic
+  installation. (2) Catch `AttributeError` around the class body: the graphical page's `postForHub` is read when Python makes the class,
+  where a `try` around one name is no clearer than `getattr`.
+- **Consequences:** under such an Anaconda, an automatic installation with a user without a password (any user with a name, also one
+  that is not an administrator) waits at the password page; an
+  installation by a person shows no blue-screen answers (the guide still has them, §7.2). UNIT only; with Anaconda 45.30 both flags
+  exist and nothing changes.
+- **Evidence:** `tests/test_installer.py`, [record](../evidence/fixes/anaconda-flags/README.md).
+
+### D-095
+
+**What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-107).
+- **Context:** TGOS is built to give what anti-cheats ask of a PC's boot: Secure Boot, a TPM 2.0 and a measured boot that a verifier can
+  check. For several titles the publisher or the anti-cheat's maker has said something about exactly that: Riot and EA said that Linux
+  cannot prove the PC's state (`VAN-1`, `EA-2`), and Activision, EA, FACEIT, Riot, Ubisoft and the Delta Force team require Secure Boot or a
+  TPM of Windows PCs. These statements were spread over blocker texts and the [requirements matrix](requirements-matrix.md); the game list
+  could not say for which titles TGOS's own work is what a publisher names as missing.
+- **Decision:** An optional field `trust_signals` in `data/games/games.yaml`: per statement its kind (`said_missing_on_linux`,
+  `required_on_windows`, `required_on_linux`), the signals it is about (`secure_boot`, `tpm`, `attestation`), what was said (their words in
+  quotation marks, our summary outside them), by whom, the statement's date, an http(s) source and, optionally, rows of the requirements
+  matrix. `bench/gen_game_matrix.py` checks it (rows must exist in the requirements matrix; a Linux requirement needs a title with a
+  Linux path) and lists it in its own section of the game matrix. Which signal a statement is about is our reading, and the matrix says so.
+  Like a report (D-034), a statement never changes a status, a count or a blocker; a test checks that the matrix without the field differs
+  only by that section and one sentence.
+- **Rejected alternatives and why:** (1) A new status such as "blocked by platform trust": the status says whether a Linux path is open,
+  and a statement does not open one; a second axis in the status would mix the two. (2) A separate file of statements: the statements
+  belong to titles, and a separate file would repeat titles, ids and sources that can drift apart. (3) Only the "said missing on Linux"
+  kind: the Windows requirements show where TGOS already has the same firmware features and only the vendor's Linux client or verifier is
+  missing, which is the other half of the question. (4) Reading the signal from the text by a program: the statements use different
+  words (EA names none of the three), so the reading is a person's, written down and reviewed.
+- **Consequences:** `tgos games` and the dashboard ignored the field at first; since [D-096](#d-096) they show it, still without changing
+  advice, a status or the verdict. A statement is a dated quote: it must be read again when a list
+  refresh touches its title, and a newer statement is added, not written over. The kinds do not say how hard a gap is to close; that is
+  in [anti-cheat-trust-gap.md](anti-cheat-trust-gap.md).
+- **Evidence:** `bench/tests/test_bench.py` (`test_trust_signals_are_shown_apart_and_change_nothing`, the `trust_signals` cases of
+  `test_validation_rejects_bad_entries`), [record](../evidence/games-refresh-2026-12-15/README.md),
+  [review](../evidence/games-refresh-2026-12-15/review-REPORT.md).
+
+### D-096
+
+**`tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-108).
+- **Context:** Since [D-095](#d-095) the game list records, for 11 titles, what the publisher said about Secure Boot, a TPM or
+  attestation. Only the generated matrix showed it. A player looks at `tgos games` and the dashboard's Games page, and the useful question
+  there is the pair: what does the publisher ask for or say is missing, and what has TGOS shown about this PC for the same thing. The two
+  tools differ: `tgos games` runs without root and reads no measurements ([D-045](#d-045)); the dashboard already shows `tgos status`'s
+  checks and the last attestation.
+- **Decision:** Both read the field through one parser, `tgos.games.trust_statements`, which drops a malformed statement, makes the text
+  safe to print (no control characters, cut to a length) and accepts only an `http(s)://` source of printable ASCII. `tgos games` prints
+  one line per statement under the game (the signals, the kind, who, when); `--details` adds the words, what the statement means for a TGOS
+  PC and the source; below the games it says that the signals are the list's reading and that `ujust tgos-status` shows what this PC
+  proves. The dashboard shows each statement and, next to it, the checks of `tgos status` for the same signals: SB-1 for Secure Boot, TPM-1
+  for the TPM, MB-1 and MB-2 for attestation, and for attestation also the current result of the verifier configured for TGOS, named as
+  not the publisher's. That row is green only if every check passes, VIRT-1 says the PC is physical, the status was measured on this machine as
+  root (the root helper's snapshot or `pkexec tgos status`) and is current, and, for attestation, a current result says MET; otherwise it is at most WARNING (a virtual machine, an unknown platform,
+  a status file or test data, a stale snapshot) or UNKNOWN (a check missing, no current attestation), and the text says which.
+- **Rejected alternatives and why:** (1) Reading `/run/tgos/status.json` in `tgos games`: it would break D-045's promise that
+  `tgos games` reads no measurements, and a file read without the dashboard's source and staleness checks could show an old or untrusted
+  result as this PC's. A pointer to `ujust tgos-status` costs one line. (2) Folding a statement into the game's advice or status (for
+  example "needs Windows" because a publisher requires a TPM there): a statement opens or closes no Linux path ([D-095](#d-095)); advice
+  stays the status's. (3) One green or red mark per game for "the publisher's requirement is met": no publisher checks a TGOS PC, so a
+  mark would claim the publisher's verdict. The row shows TGOS's own checks, labelled as such. (4) Counting MB-1 and MB-2 alone as
+  attestation: they are this PC's own checks of its event log; nobody outside the PC has seen them until a verifier checks the boot.
+- **Consequences:** The statements change no advice, status or verdict (tested for every real entry). The texts avoid "playable",
+  "supported", "works on" and "compatible" (tested). The mapping of signals to checks (`TRUST_CHECKS` in `src/tgos/dashboard/model.py`)
+  must follow the checks if their ids change. Only UNIT: the dashboard's window was not opened.
+- **Evidence:** `tests/test_games_library.py` (`test_publisher_statements_are_read_as_the_list_holds_them_and_change_no_advice`,
+  `test_a_malformed_statement_is_left_out`, `test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters`,
+  `test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper` and others),
+  [record](../evidence/games-trust-display/README.md), [review](../evidence/games-trust-display/review-REPORT.md).

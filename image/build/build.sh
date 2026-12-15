@@ -42,12 +42,13 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 
 # --- 3. system files (units, helpers, polkit action) -------------------------------------------------------
 # (Python bytecode caches that a test run may leave next to the helpers are never installed.)
+# A folder that the base has keeps its owner and mode; only a missing one is made. (polkit's rules.d, for one, may be polkitd's with mode 0700.)
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type d -print) | while read -r d; do
-  install -d -m 0755 "/$d"; done
+  [[ -d "/$d" ]] || install -d -m 0755 "/$d"; done
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type f ! -name '*.pyc' -print) | while read -r f; do
-  # A stand-in must never replace the real program: if a later base ships its own gamemoderun (GameMode back in Bazzite), ours is left out.
-  if [[ $f == ./usr/bin/gamemoderun && -e /usr/bin/gamemoderun ]]; then
-    echo "NOTE: the base ships /usr/bin/gamemoderun; TGOS's stand-in for a missing GameMode is not installed"; continue
+  # A stand-in must never replace the real program: if a later base ships its own gamemoderun (GameMode back in Bazzite) or game-performance, ours is left out.
+  if [[ ( $f == ./usr/bin/gamemoderun || $f == ./usr/bin/game-performance ) && -e "/${f#./}" ]]; then
+    echo "NOTE: the base ships /${f#./}; TGOS's stand-in is not installed"; continue
   fi
   # greenboot (0.16.4 to 0.16.7) runs a green.d entry only if it is executable or ends in .sh: without 0755 the hook never ran
   # (final review B-1). tests/test_failed_updates.py checks that every file kept executable in git is installed executable.
@@ -76,6 +77,7 @@ ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.
 ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service
 install -d -m 0755 /usr/lib/systemd/user/graphical-session.target.wants
 ln -sfn ../tgos-disk-health-notify.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-disk-health-notify.service
+ln -sfn ../tgos-controller-activity.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-controller-activity.service
 # Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
 # the state systemd-analyze leaves in /run never reaches the image; bootc lint: nonempty-run-tmp.)
 systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service >"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
@@ -123,6 +125,9 @@ udev_version=$(udevadm --version || true)
 [ "${udev_version%%[!0-9]*}" -ge 261 ] 2>/dev/null || { echo "udev '$udev_version' is older than 261: 72-tgos-input-access.rules would not work (D-075)" >&2; exit 1; }
 # Only root and the group wheel may call or own input-remapper's service, which runs as root (KI-108, D-076).
 python3 "$CTX/image/build/dbus-check.py"
+# No polkit rule may decide on rpm-ostree's actions before TGOS's, which asks for an administrator's password before rpm-ostree changes what the next
+# start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one).
+python3 "$CTX/image/build/polkit-check.py"
 
 # --- 8. self-checks ------------------------------------------------------------------------------------------
 /usr/bin/tgos --version
@@ -132,8 +137,8 @@ bash -n /usr/libexec/tgos/tgos-protected-hardening
 for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule \
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
-# The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`)
-for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives; do
+# The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the controller-activity user unit)
+for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # tgos-update-kargs must be able to read this image's own kargs.d (TGOS's file and the base's): a word it refuses would make it change
 # nothing at every update to this version (D-060).
@@ -147,6 +152,9 @@ assert {"lockdown", "lsm", "tgos.mode"} <= m.protected_keys(), m.protected_keys(
 print("tgos-update-kargs reads", len(words), "kernel parameters from /usr/lib/bootc/kargs.d")
 PY
 /usr/libexec/tgos/tgos-mode --bogus >/dev/null 2>&1 && { echo "tgos-mode accepted an unknown option" >&2; exit 1; }
+# The dashboard's trigger (D-073) runs as root for the active user without a password: it must refuse a job mode with its usage error.
+rc=0; /usr/libexec/tgos/tgos-dashboard-trigger status --job-mode=flush >/dev/null 2>&1 || rc=$?
+[[ $rc == 2 ]] || { echo "tgos-dashboard-trigger did not refuse a job mode (exit $rc)" >&2; exit 1; }
 bash -n /usr/lib/greenboot/green.d/50-tgos-failed-updates
 [[ -x /usr/lib/greenboot/green.d/50-tgos-failed-updates ]] || { echo "greenboot would not run 50-tgos-failed-updates: not executable" >&2; exit 1; }
 # tgos-failed-updates notices that greenboot took a failed version back by greenboot's own line in the journal of the next start

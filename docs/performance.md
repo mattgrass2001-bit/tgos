@@ -1,5 +1,9 @@
 # TGOS compatibility and performance testing
 
+This page is about the M7 bench: TGOS's two modes against each other, in lab VMs, with synthetic loads. For frame times,
+shader-compile stalls and boot time of real games on a real PC, and for the rule that no tuning change is made without a
+measurement, see [game-performance-measurement.md](game-performance-measurement.md) (`bench/gameperf.py`, E-114).
+
 Status: framework complete. Every result comes from a **VIRTUAL** lab machine, except the time of one start of a real PC
 (end of §4) and two games run on that PC without a measurement (§5), and nothing in this document is a
 performance claim about physical hardware. Milestone M7. Raw results live in `evidence/M7/`:
@@ -82,8 +86,9 @@ Run the orchestrator on a second Linux machine; the machine under test only need
    0.1.6 TGOS is made to update itself: a version that Bazzite's updater has loaded would start at one of the bench's
    restarts (end of §4; [install-and-recovery.md](install-and-recovery.md) §6 says how a PC stays on one version).
 2. Tools: `bench/guest/provision.sh --check` lists what is missing. On a bootc TGOS image, layer them into a
-   dedicated deployment (`rpm-ostree install stress-ng sysbench fio perf realtime-tests 7zip vkmark glmark2
-   vulkan-tools mesa-demos mingw64-gcc ...`), reboot, run the bench, then `rpm-ostree rollback`. Do not use a
+   dedicated deployment (`sudo rpm-ostree install stress-ng sysbench fio perf realtime-tests 7zip vkmark glmark2
+   vulkan-tools mesa-demos mingw64-gcc ...`), reboot, run the bench, then `sudo rpm-ostree rollback` (without `sudo`
+   both ask for an administrator's password on `dev`, KI-96). Do not use a
    transient `/usr` overlay: the bench reboots and would lose it.
 3. Network peer: on the second machine `python3 bench/guest/netperf.py server --bind 0.0.0.0 --port 5201`, wired
    1 GbE or faster, same switch, nothing else on the link.

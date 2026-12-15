@@ -57,6 +57,10 @@ tests, a priority prefix only where stdout is the journal, and no claim about a 
 - A real way back with the program in place: a VM where a new version fails greenboot's check under the same address that the PC
   follows, then `uupd.service`, then the next start (VIRTUAL). `lab/image-update-test.sh fallback` cannot show it as it is: it
   moves the VM to another tag (`tgos:0.1.7`), and greenboot's way back restores the old tag, so uupd finds nothing to load there.
+  Case 8 of [lab/updates-back-test.sh](../../../lab/updates-back-test.sh) (written on 2026-12-15) does it at one address:
+  a third version that fails a lab-only health check, greenboot's way back, TGOS's note, the next daily update and a restart; nobody
+  has run it yet **[UNTESTED]**. `tests/test_failed_updates.py` runs the case with its stand-in and checks the program's words in it. An independent review found no blocker; its five low points are
+  handled ([review-lab-case8.md](review-lab-case8.md)).
 - That greenboot's binary in the base logs these words (only the source was read; building greenboot here was not allowed), and
   that `green.d` runs where it can reach `rpm-ostree status` (D-Bus) during the start.
 - A shutdown or restart while an update is running on the bootc path, when rpm-ostree's service is not running: see below.
@@ -108,4 +112,6 @@ Not shown:
 - On the bootc path, `bootc upgrade` runs inside the updater and needs no service. If rpm-ostree's service is not running then, and
   starting it during the shutdown is refused (not read), a listed version that bootc loaded just before the shutdown can still
   start once.
+  *Closed on 2026-12-15 by E-173 ([record](../bootc-shutdown/README.md), D-086, UNIT): systemd refuses that start (read in its
+  source), and `after` then asks bootc and has ostree keep the version out of the boot menu.*
 - A transaction that runs longer than 120 s.

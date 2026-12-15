@@ -1,0 +1,14 @@
+# The reviewer's tests (review/updates/tests/, here run from the reviewer's own copy, unchanged) on the review round's fix (branch local/fix-updates, working tree before its commit), 2026-12-15, Python 3.13.18, node v22.23.5
+$ cd <worktree> && PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA --tb=line <review>/tests/test_review_updates.py <review>/tests/test_review_gaps.py
+.......                                                                  [100%]
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED <review>/tests/test_review_updates.py::test_rr2_a_fifo_at_a_key_path_does_not_hang_the_unit
+PASSED <review>/tests/test_review_updates.py::test_rr2_a_huge_key_file_does_not_stop_the_policy_repair
+PASSED <review>/tests/test_review_updates.py::test_rr_control_a_foreign_key_is_put_back_and_the_policy_repaired
+PASSED <review>/tests/test_review_updates.py::test_rr1_a_desktop_program_cannot_keep_the_next_update_from_the_next_start_without_a_password
+PASSED <review>/tests/test_review_gaps.py::test_gap_the_build_check_exits_1_when_it_finds_something
+PASSED <review>/tests/test_review_gaps.py::test_gap_the_build_check_refuses_a_link_for_tgos_rule
+PASSED <review>/tests/test_review_gaps.py::test_gap_a_key_that_cannot_be_put_back_fails_the_unit_and_is_not_called_signed
+7 passed in 0.22s
+(exit status 0)

@@ -5,9 +5,14 @@ base (Bazzite) already handles, and ranks the rest by how many people they hit a
 image. It is about everyday use, not about platform trust. The anti-cheat side is in
 [anti-cheat-trust-gap.md](anti-cheat-trust-gap.md).
 
-Nothing here was run on a real PC. A few statements cite TGOS's own earlier VM runs and are labelled VIRTUAL. Every change listed as done is **UNIT**: a test reads the file that goes into
+No fix here was tried on a TGOS that was started on a PC. Item 16's service ran on the development PC with a made-up controller, and a reading of that PC is labelled PHYSICAL (the KWin plugin, E-127); some statements cite TGOS's own earlier VM runs and are labelled VIRTUAL. Every change listed as done is **UNIT**: a test reads the file that goes into
 the image (or runs the helper program) ([status.md](status.md#verification-levels)). Whether the fix works on a PC is **[UNTESTED]** and each item
 says how to check it.
+
+**Before a default here is changed to make games faster, measure it.** The rule, and the tool that measures frame times,
+shader-compile stalls and boot time, are in [game-performance-measurement.md](game-performance-measurement.md) (D-054, E-114).
+The changes in this list that were made before that rule (the shader-cache sizes, Wi-Fi power saving and the rest) were not
+measured and are not shown to help; the harness is how to find out.
 
 ## How the list was made, and what it cannot show
 
@@ -20,7 +25,7 @@ every entry there is a problem that users hit often enough for the maintainers t
 
 - No complaints were counted. The rank is a judgement from how often a problem shows up in those places, how badly it
   spoils a game session, and how small the fix is.
-- For items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and item 14, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well. Where this page says "the base does not do it", it means that
+- For items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and items 14 and 16, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well; for item 15 and the notes of round 4, the CachyOS script, Flatpak's source and manual, the Flathub pages of Heroic and Discord, Bazzite's own sysctl file, and TGOS's own records of this PC (E-125) were read as well; for section C (E-115), Bazzite's page, Fedora's `rawhide` policy source, the package source of the base's SELinux workaround and openSUSE's article; for the notes added in E-116 (item 1, the memory maps, the shutdown wait and section D), the package lists of the base of 0.1.8, Bazzite's `timeout.conf` and systemd v262's `50-default.conf`. Where this page says "the base does not do it", it means that
   its documentation lists the fix as something the user must do. Each item gives a command that checks it on a running TGOS.
 - Problems that need a particular GPU, board or headset cannot be settled in a cloud container. They are listed below,
   under "Not done".
@@ -38,22 +43,26 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 | 5 | The PC's name changes while the session runs: with no static hostname NetworkManager renames it after DHCP, once or twice per start | Medium: broken sessions are possible, and no stable name on the network | One config file | On `dev`, UNIT: [5](#5-the-pcs-name-changes-during-a-session) |
 | 6 | A Bluetooth headset drops to the low-quality "call" sound when a game or an app opens a microphone | Medium | One small file, but a trade-off: opt-in | On `dev`, opt-in, UNIT: [6](#6-a-bluetooth-headset-drops-to-low-quality-sound) |
 | 7 | A game library on a Windows (NTFS) drive: Bazzite calls it unsupported, with compatibility problems or data loss | Medium: dual-boot users | A read-only check and a message | On `dev`, UNIT: [7](#7-games-on-a-windows-drive) |
-| 8 | Source engine games: missing voice lines and custom maps, because SELinux blocks MP3 decoding | Low to medium | An SELinux policy: touches a security boundary | Not done, needs a decision: [C](#c-source-engine-games-and-selinux) |
+| 8 | Source engine games: missing sound and custom maps, from an SELinux denial (one post says `execheap`; that MP3 decoding is the cause was not shown) | Low to medium | An SELinux policy: touches a security boundary | Not done, decided: no module ([D-090](decisions.md#d-090), a working default that the owner can overrule): [C](#c-source-engine-games-and-selinux) |
 | 9 | Commands from guides that the image does not have (`prime-run` and others) | Low | Needs an NVIDIA laptop to check | Not done: [D](#d-other-commands-from-guides) |
 | 10 | Sound pops, crackles or starts late after a pause, because WirePlumber puts a sound device to sleep after 5 seconds | Medium: some hardware, TVs in particular | One small file, a trade-off: opt-in | On `dev`, opt-in, UNIT: [10](#10-sound-that-pops-after-a-pause) |
 | 11 | The mouse cursor flickers or disappears on some graphics cards (Plasma) | Low to medium: depends on the card | One small file, may cost power: opt-in | On `dev`, opt-in, UNIT: [11](#11-a-cursor-that-flickers-or-disappears) |
 | 12 | A second game drive that is not mounted at login, is read-only, belongs to root or is full: Steam cannot install there (the person's own words are in threads that were not read) | Medium to high: everybody with a second drive | The same read-only check | On `dev`, UNIT: [12](#12-a-game-drive-that-is-not-mounted-read-only-without-permission-or-full) |
 | 13 | A game library under `/var`, which Steam's container may not see (one news report) | Low: one report, not tried on TGOS | A note in the same check | On `dev`, UNIT: [13](#13-a-library-under-var) |
 | 14 | A desktop that stands still for a while after a program crashes, while systemd-coredump copies, compresses and reads its memory (one thread: Brave or Kodi; a game under Proton could be far bigger, not seen) | Low to medium: one thread, cause not found | One small config file | On `dev`, UNIT: [14](#14-a-desktop-that-stands-still-after-a-program-crashes) |
+| 15 | A guide for CachyOS puts `game-performance %command%` in a game's launch options; Bazzite has no such command, so the game does not start | Low: one forum thread found in which a mistyped copy of the line stopped a game; no report of the CachyOS line itself | One small script that only starts the game | On `dev`, UNIT: [15](#15-game-performance-from-cachyos-guides) |
+| 16 | The screen locks, dims or the PC sleeps during a game played only with a controller: Plasma counts only keyboards, mice and touch as activity, and KWin's controller plugin is off by default (on only in 6.7.0) | Low to medium: controller play where neither Steam, the launcher nor the game holds the screen awake | A small user service | On `dev`, UNIT; the service also tried on the development PC with a made-up controller: [16](#16-the-screen-locks-during-a-game-played-with-a-controller) |
 
 ## Already handled by the base or by Fedora
 
 These came up in the research and need nothing from TGOS. "Seen" means TGOS has evidence of its own.
 
 - **Too few memory maps** (games such as The Finals, Hogwarts Legacy, DayZ and Counter-Strike 2 crashed with the old limit
-  of 65530). Fedora and Ubuntu raised `vm.max_map_count` to 1048576 in 2024
-  ([GamingOnLinux](https://www.gamingonlinux.com/2024/04/arch-linux-changes-vmmax-map-count-to-match-fedora-ubuntu-for-better-gaming)).
-  The base is Fedora 45. Check on a running TGOS: `sysctl vm.max_map_count`. [UNTESTED]
+  of 65530). Fedora's change to 1048576 was accepted for Fedora 39 in 2023 (the page says to add the new default to `/usr/lib/sysctl.d/` and does not say that it shipped;
+  [change page](https://fedoraproject.org/wiki/Changes/IncreaseVmMaxMapCount)), and Arch followed in 2024
+  ([GamingOnLinux](https://www.gamingonlinux.com/2024/04/arch-linux-changes-vmmax-map-count-to-match-fedora-ubuntu-for-better-gaming); its address ends "to-match-fedora-ubuntu"). Both pages were read through a tool that summarises a page.
+  The development PC shows 2147483642 (PHYSICAL, 0.1.7 on Bazzite 45.20261125, [settings read](../evidence/physical/settings-2026-12-15.txt)), far above 65530 and above Fedora's value. What sets it was not read: it is not in systemd v262's
+  `sysctl.d/50-default.conf` (the only systemd file read), and Bazzite's `60-kernel.conf` holds one other line (below). Nothing to do. Check on a running TGOS of 0.1.8: `sysctl vm.max_map_count`. [UNTESTED]
 - **NVIDIA does not wake from sleep** after the card's memory was not saved. The NVIDIA image loads the driver with
   `NVreg_PreserveVideoMemoryAllocations=1` (seen in the boot of the NVIDIA variant, VIRTUAL, without an NVIDIA card:
   [record](../evidence/M5/nvidia-variant-boot-0.1.1.txt)). Other sleep problems of NVIDIA cards (the "flip event timeout"
@@ -64,14 +73,21 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   laptop that runs games on the weak GPU, and the abandoned `iwd` back end: Bazzite has a service or a switch for each
   (its [issues page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
 - **`/dev/ntsync` for Proton:** Bazzite ships it (research note R7-11).
-- **The screen locks or the PC sleeps while a game is played with a controller.** In January 2026 Plasma 6.6 was announced to count controller input as activity ("Using a game controller will now count as 'activity'", Nate Graham in
-  [GamingOnLinux](https://www.gamingonlinux.com/2026/01/kde-plasma-6-6-will-finally-stop-the-system-sleeping-when-gaming-with-a-controller); the bug was opened in 2013).
-  Whether the base's Plasma is that new was not read. Check on a running TGOS: `plasmashell --version`. [UNTESTED]
+- **The screen locks or the PC sleeps while a game is played with a controller.** Not handled by the base: item 16. (An earlier version of this page said
+  Plasma 6.6 had fixed it. KWin's `gamecontroller` plugin, which counts controller input, is off by default in 6.6, on in 6.7.0 only, and off again from
+  6.7.1; its activity counting comes with the pointer emulation below. KDE bug 328987 is closed as fixed in 6.6.0 "when using the 'allow using as pointer
+  and keyboard' setting".)
 - **Controllers that move the pointer and press keys on the desktop** ("Allow using as pointer and keyboard", on in Plasma 6.7.0; Start opened the menu, the sticks moved the mouse). The KDE maintainer called it an oversight and
-  turned it off by default in 6.7.1 ([KDE forum](https://discuss.kde.org/t/controller-setting-allow-using-as-pointer-and-keyboard-should-not-be-default/47983)); one user in that thread says an update turned it on again. Same check as above.
+  turned it off by default in 6.7.1 ([KDE forum](https://discuss.kde.org/t/controller-setting-allow-using-as-pointer-and-keyboard-should-not-be-default/47983)); one user in that thread says an update turned it on again.
+  The base of 0.1.7 has Plasma 6.8.3, where the switch is KWin's `gamecontroller` plugin and is off (PHYSICAL on the development PC, E-127); the base pinned
+  for 0.1.8 has 6.8.4, where the plugin is off by default too (its `metadata.json`). Check on a running TGOS:
+  `busctl --user get-property org.kde.KWin /Plugins org.kde.KWin.Plugins LoadedPlugins` does not list `gamecontroller`.
 - **Shutdown that waits 90 seconds for a service** ("a stop job is running"). Fedora's change for Fedora 38 cut the wait to 45 seconds
-  ([change page](https://fedoraproject.org/wiki/Changes/Shorter_Shutdown_Timer)); a Fedora forum thread is titled "45 second timeout at shutdown". That the base has it was not checked:
-  `systemctl show -p DefaultTimeoutStopUSec`. [UNTESTED]
+  ([change page](https://fedoraproject.org/wiki/Changes/Shorter_Shutdown_Timer)); a Fedora forum thread is titled "45 second timeout at shutdown". Bazzite goes further: its source has
+  `etc/systemd/system.conf.d/timeout.conf` in the desktop build with `DefaultTimeoutStopSec=15s`
+  ([file](https://raw.githubusercontent.com/ublue-os/bazzite/main/system_files/desktop/shared/etc/systemd/system.conf.d/timeout.conf), read on 2026-12-15 on the `main` branch, as the second audit also read it; the pinned base was not read).
+  Nothing to do, except that a unit with its own longer limit keeps it: `uupd` and `uupd-manual` have 600 s and `tgos-bootentries-finalize` 2 minutes, on purpose
+  (`image/files/usr/lib/systemd/system/`). Check on a running TGOS: `systemctl show -p DefaultTimeoutStopUSec`. [UNTESTED]
 - **The file indexer (Baloo) reading the whole home folder.** Fedora's package narrows the default folders to Documents, Music, Pictures, Videos and Downloads (a participant in
   [KDE's forum](https://discuss.kde.org/t/discussion-on-baloo-defaults/39526); their role is not named there). The base was not read.
 - **A PlayStation controller's touchpad that moves the desktop pointer.** Handled in Steam, as far as one forum answer says; not known elsewhere (KI-77, c). Bazzite's build script installs the package `ds-inhibit` and enables `ds-inhibit.service` in the desktop build
@@ -83,6 +99,15 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   want the touchpad as a mouse on the desktop image disable that service, so there it is what keeps the touchpad from acting as a mouse. A udev rule that makes libinput ignore the touchpad for good (`ENV{LIBINPUT_IGNORE_DEVICE}="1"`, the rule that users post) would make
   that permanent, also for people who use the touchpad as a pointer, and the gap that it would close is not shown, so none was added. `image/build/udev-check.py` accepts such a rule (tried on a draft: it passes), so the earlier note that a rule needs a change of that check
   was too careful. Check on a running TGOS: `systemctl status ds-inhibit`, then connect a DualSense and move a finger on its touchpad with Steam running and not running. [UNTESTED]
+- **Games on a second drive in Lutris and Heroic.** Lutris is an RPM in the base (the manifest's layers `rpm/lutris` and `rpm/umu-launcher`, [manifest](../evidence/fixes/real-pc/base/prover/logs/desktop-manifest.json)), so it is not
+  sandboxed and sees every folder the person can. Heroic is a Flatpak if the person installs it from Flathub; its manifest opens `/run/media`, `/mnt`, `/media`, `~/Games/Heroic`, Documents and Desktop
+  ([manifest](https://raw.githubusercontent.com/flathub/com.heroicgameslauncher.hgl/master/com.heroicgameslauncher.hgl.yml), read on 2026-12-15). A drive mounted somewhere else (say `/games`) is not visible to it:
+  `flatpak override --user --filesystem=/games com.heroicgameslauncher.hgl`. Check: `flatpak info --show-permissions com.heroicgameslauncher.hgl`. [UNTESTED] Steam is another case ([item 12](#12-a-game-drive-that-is-not-mounted-read-only-without-permission-or-full)).
+- **A slowdown from the kernel's split-lock handling.** Unless `kernel.split_lock_mitigate` is 0, the kernel makes a program that does a split lock wait and lets one core at a time do it; the kernel's text adds that 0 "will also
+  increase system exposure to denial of service attacks from split lock users" ([sysctl text](https://github.com/torvalds/linux/blob/master/Documentation/admin-guide/sysctl/kernel.rst)). A player on Fedora 44 reports 60 to 80
+  jittery frames per second in The Division 2 that rose "to the 180's" with `sudo sysctl -w kernel.split_lock_mitigate=0` (one poster, no logs, nobody else tried it: [thread](https://discussion.fedoraproject.org/t/poor-performance-in-just-one-game/197907)). Bazzite already sets it:
+  its file [`60-kernel.conf`](https://raw.githubusercontent.com/ublue-os/bazzite/main/system_files/desktop/shared/usr/lib/sysctl.d/60-kernel.conf) is the one line `kernel.split_lock_mitigate=0`, and the development PC
+  shows 0 (PHYSICAL, [settings read](../evidence/physical/settings-2026-12-15.txt), E-125). Nothing to do. Check: `sysctl kernel.split_lock_mitigate`.
 
 ## The five fixes
 
@@ -100,6 +125,8 @@ a time; the table above says which are in.
   Bazzite lists the manual fix under "Desktop environment" on its issues page. A KDE bug report about the same component
   (plasma-keyboard 6.7.6) says the switch also stops a stuck-key fault
   ([bug 529307](http://www.mail-archive.com/kde-bugs-dist@kde.org/msg1235675.html)).
+  The base has the component: its package list of 0.1.8 holds `plasma-keyboard` 6.8.4 next to `plasma-workspace` 6.8.4
+  ([list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt)). Whether the pop-up is still on by default in 6.8.x was not read.
 - **The fix.** `image/files/etc/xdg/plasmakeyboardrc` sets `diacriticsPopupEnabled=false` in `[General]`. That is the
   key that the settings page writes when the box is cleared, in `~/.config/plasmakeyboardrc` (read from the same two
   sources above). `/etc/xdg` is the system-wide default of KDE's configuration, and the person's own file wins over it.
@@ -145,10 +172,13 @@ a time; the table above says which are in.
   the limit altogether.
 - **Doubt about NVIDIA.** The people in NVIDIA's thread set that variable too, and one of them wrote that the raised size
   alone still lost shaders between starts. So the NVIDIA line may not be enough. The Mesa line follows Mesa's documentation.
+  In Steam's issue tracker a commenter (kisak-valve; the page does not state a role) writes that "Steam sets `__GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1` when running games"
+  ([issue 11392](https://github.com/ValveSoftware/steam-for-linux/issues/11392)), so for games that Steam starts NVIDIA's cleanup may already be off. That was not checked on a PC.
 - **Cost.** A cache can now grow to 10 GB before shaders are dropped. Deleting `~/.cache/mesa_shader_cache` and NVIDIA's
   cache folder gives the space back.
-- **Not known.** Whether Steam overrides these values for the games it starts was not checked. The default matters most for
-  games started by other launchers and for NVIDIA's cache.
+- **Not known.** Whether Steam overrides the Mesa value for the games it starts was not found (the page above names only the NVIDIA variable). The default matters most for
+  games started by other launchers and for NVIDIA's cache. Flatpak passes the caller's environment on to an app unless `--clear-env` is given
+  ([manual of `flatpak run`](https://github.com/flatpak/flatpak/blob/main/doc/flatpak-run.xml), read on 2026-12-15), so these variables should reach a launcher that is a Flatpak and was started from the session; that was not tried. [UNTESTED]
 - **Check on a running TGOS.** `systemctl --user show-environment | grep -E 'MESA_SHADER|__GL_SHADER'` after a login.
   [UNTESTED]
 - **Test.** `tests/test_shader_and_wifi_defaults.py`.
@@ -358,6 +388,72 @@ each program does was read in its sources, not run. [UNTESTED]
   account outside `wheel`: only root and `wheel` may call its service ([D-076](decisions.md#d-076), KI-108). [UNTESTED]
 - **Record:** [E-154](../evidence/input-devices-2026-12-15/README.md), with the independent review's fixes (section 9).
 
+## Pasted commands
+
+### 15. `game-performance` from CachyOS guides
+
+- **What people see.** Guides for CachyOS put `game-performance %command%` in a game's Steam launch options. The program is CachyOS's
+  ([script](https://raw.githubusercontent.com/CachyOS/CachyOS-Settings/master/usr/bin/game-performance)): it holds the `performance` profile of power-profiles-daemon with `powerprofilesctl launch` while the game runs, and by
+  default wraps the game in `systemd-inhibit` so that the screen does not lock. Bazzite has no such command. In a thread on Universal Blue's forum a player asked "Does Bazzite have something similar?"; the answer wrote
+  the profile switch by hand, a mistyped copy of it was tried, and the player wrote "I just tried that and the game failed to launch"
+  ([thread](https://universal-blue.discourse.group/t/performance-mode-auto-apply-script/2875), July 2024). That a missing command stops a game from starting is what Bazzite's page says for `gamemoderun` (item 2).
+  No report of the CachyOS line itself failing on Bazzite was found, so how many people meet it is not known.
+- **The fix.** `image/files/usr/bin/game-performance` says on standard error that it is not part of TGOS and starts the program it is given with `exec`: the same process, arguments, environment, signals and working
+  directory, as `gamemoderun` does. It asks no daemon, changes no setting and writes no file. If a later base ships a `game-performance` of its own, the build leaves this one out and prints a note.
+- **Why it does not switch the profile.** On this base the power profile is kept by tuned-ppd: the image's default is `balanced`, and a profile chosen after installation stays across starts (the development PC
+  was set to `performance` that way; [E-125](../DEVELOPMENT.md), [settings read on the PC](../evidence/physical/settings-2026-12-15.txt)). That read lists `tuned-adm` and `busctl` and no `powerprofilesctl`, and
+  TuneD's spec file lists no `powerprofilesctl` in its `ppd` package ([`tuned.spec`](https://raw.githubusercontent.com/redhat-performance/tuned/master/tuned.spec), `%files ppd`, read on 2026-12-15). A first version of this file held
+  the profile with `powerprofilesctl launch` when it was there and otherwise started the game. An independent reviewer pointed out that tuned-ppd's `HoldProfile` calls `switch_profile`, which sets TuneD's own profile
+  (`tuned/ppd/controller.py`, read again on 2026-12-15): even the trial hold would change TuneD's profile twice before the real hold, for a client that is probably not there. Whether a profile makes any game faster is not shown
+  either (CachyOS's own forum has [a thread that asks](https://discuss.cachyos.org/t/what-does-setting-the-power-profile-accomplish-in-game-performance-script/27545)). So the stand-in only keeps the launch from
+  failing. [UNTESTED] on a PC.
+- **What it leaves out.** CachyOS's hold of the profile, and its `systemd-inhibit`, which keeps the screen from locking during the game.
+- **Check on a running TGOS.** Put `game-performance %command%` in a game's launch options: it starts, and the Steam log shows the note.
+- **Test.** `tests/test_game_performance_shim.py` runs the script, and runs build.sh's install loop against a fake base with and without a `game-performance` and a `gamemoderun`.
+
+## Activity from game controllers
+
+### 16. The screen locks during a game played with a controller
+
+- **What people see.** In a game played only with a controller, the screen dims, locks or turns off, or the PC goes to sleep, as if nobody were
+  there: Plasma's defaults lock the screen after 5 minutes and, on a desktop, put the PC to sleep after 15. The request to count controllers is KDE's
+  [bug 328987](https://bugs.kde.org/show_bug.cgi?id=328987), opened in 2013, with reports from 2026 (one with Wine in March) and a duplicate merged in
+  August 2026.
+- **Why.** KWin counts as activity only what libinput handles (keyboards, mice, touch); libinput does not handle game controllers. KWin's
+  `gamecontroller` plugin counts controller input, but it also moves the pointer and types keys with the controller, and it is off by default except
+  in 6.7.0 (the commit that turned it off again, KWin MR 9424, names a hotplug race). On the development PC, Plasma 6.8.3 has it off (PHYSICAL, E-127).
+- **Who is left out.** Much of the time something else holds the screen awake. Steam, while it runs, does so for about 30 seconds after controller or
+  mouse activity it sees (Valve in [steam-for-linux issue 5607](https://github.com/ValveSoftware/steam-for-linux/issues/5607)). Heroic holds it for the
+  whole game (Electron's display-sleep blocker, in its `launcher.ts`), Lutris does by default ("Prevent sleep"), and many SDL games do. Left are games
+  started without those (Wine, Proton or umu directly, some launchers and emulators), controllers that Steam does not see, and people who turned those
+  options off. How many people that is was not measured, so the impact is rated low to medium.
+- **The change.** A small user service, `tgos-controller-activity.service`, runs `/usr/libexec/tgos/tgos-controller-activity` in the desktop session.
+  It reads a device only if udev marks it as a game controller and as nothing that types or points, and the kernel's list of what it has shows a
+  controller button or a main stick, wheel or pedal axis, no letter keys and no pointer motion; it checks that list again on the opened file. It opens
+  them read-only and without grabbing them, so games see every event as before. The controllers of two kernel drivers are left alone, because the
+  driver changes the device when the node is opened (read in Linux's source): hid-steam takes the 2015 Steam Controller out of its mouse and keyboard
+  mode, and hid-wiimote turns on a Wii Remote's camera, motion sensor and extensions. That leaves out everything those drivers drive, the Steam Deck's
+  controls, the Wii U Pro Controller and the Balance Board included. A button or d-pad press, or a stick, trigger or pedal moved by a twentieth of
+  its range (a tenth of a centred stick's way to one side), counts; the jitter of an axis that rests off centre does not, which KWin's plugin counts. At
+  most every 5 seconds, and once more at the end of those 5 seconds if there was more activity, it calls
+  `org.freedesktop.ScreenSaver.SimulateUserActivity`; in Plasma that is KWin, which restarts every idle timer of the session, as its own plugin does for
+  a controller event. It needs no new rights: the person at the screen may already read their controllers (systemd's `uaccess`). Nothing of the input
+  is kept or logged. [D-057](decisions.md#d-057).
+- **Cost.** A bumped controller wakes the screen, as a bumped mouse does. A game held still with a stick pressed all the way (no new events) is not
+  activity, as in KWin's plugin. A new controller is seen up to about 6 seconds after it appears. The way back for one person:
+  `systemctl --user mask --now tgos-controller-activity.service`.
+- **Shown.** On the development PC, the service from the repository with the unit's hardening and a made-up controller (`/dev/uinput`): a call at a
+  button press, one 5 s later for a second press, one at a stick moved by 10 %, one at a d-pad press; none at jitter or at 3 % movements; KWin's idle
+  notifications (those that the screen locker and PowerDevil follow) went from idle to resumed at each call and at nothing else; the service opened
+  only the controller, not the keyboard and mouse nodes that the same user could read; 15 MB of memory (PHYSICAL,
+  [record](../evidence/fixes/controller-activity/on-the-pc.txt)). Not shown: a lock or sleep timeout that did not fire, a real controller, and the
+  unit started by an image. [UNTESTED]
+- **Check on a running TGOS.** `systemctl --user status tgos-controller-activity`; with a controller connected, `journalctl --user -u
+  tgos-controller-activity` names it ("watching game controller ..."). Set the screen lock to one minute, play with the controller only for two minutes,
+  with Steam closed: the screen stays unlocked. [UNTESTED]
+- **Test.** `tests/test_controller_activity.py`; 50 of 50 planted faults caught
+  ([planted-faults.py](../evidence/fixes/controller-activity/planted-faults.py)).
+
 ## Not done
 
 (Items A and B, the Bluetooth headset and the Windows drive, are now items 6 and 7 above. The letters C and D stay as they were, because other pages link to them.)
@@ -365,23 +461,65 @@ each program does was read in its sources, not run. [UNTESTED]
 ### C. Source engine games and SELinux
 
 Bazzite's page tells people to build an SELinux policy module from the audit log, and warns that it can weaken security.
-A policy module changes a security boundary of TGOS, so it needs a decision record and a review first
-([decisions.md](decisions.md)). Not started.
+A policy module changes a security boundary of TGOS, so it needed a decision record first: **no module is shipped** ([D-090](decisions.md#d-090), E-115, THEORETICAL; a working default that the owner has not answered and can overrule; open point [KI-120](known-issues.md)).
+Everything below was read through a tool that summarises a page, so the words are the summary's, not the page's.
+
+- **The recipe.** The page names Left 4 Dead 2 and gives `ausearch -c 'hl2_linux' --raw | audit2allow -M my-hl2linux`, then `semodule -X 300 -i my-hl2linux.pp` ([page](https://docs.bazzite.gg/Gaming/Common_gaming_issues/)).
+  As summarised, it says to try it only after the problem shows, that it is meant for advanced users and that misuse can break other components. One post says the log shows an `execheap` denial ([thread](https://answeroverflow.com/m/1250417362314723348)); the denial text is not quoted there, and that MP3 decoding is the cause was not shown.
+- **What it probably grants (an inference, not seen on a PC).** In Fedora's `rawhide` policy a program in the person's own (unconfined) domain gets `execheap` only when the boolean `selinuxuser_execheap` is on
+  ([`unconfined.if`](https://raw.githubusercontent.com/fedora-selinux/selinux-policy/rawhide/policy/modules/system/unconfined.if), excerpt in the [record](../evidence/fixes/everyday-decisions/sources/unconfined.if.excerpt); the base ships `selinux-policy-targeted` 45.28, whose source was not read, and the boolean's default was not found).
+  SELinux names domains, not programs, and a game runs in the person's own domain (not checked), so a module built from the game's denial is probably the same permission as the boolean gives, for every program in that domain.
+- **The name match may not be a safe selector (general knowledge of `prctl(2)` and `ausearch(8)`, not tried).** `ausearch -c` picks denials by the name that a process has, which the process can change, so another program that calls itself `hl2_linux` could have its denials put into the module. That needs a program that already runs as the person.
+- **What the base already has.** The package `ublue-os-selinux-workarounds` (0.1-1.fc45, in the [package list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt)) installs one module, `allow kernel_t self:process execmem;`, a narrow temporary mitigation for a Linux 7.0 composefs problem
+  ([spec](../evidence/fixes/everyday-decisions/sources/ublue-os-selinux-workarounds.spec), [module](../evidence/fixes/everyday-decisions/sources/ublue_os_composefs_execmem.te), from the `main` branch of ublue-os/packages, which may differ from the package in the base). It does not cover this denial.
+  openSUSE met a similar problem for Proton and Wine, rejected the global boolean `selinuxuser_execmod` as a loss of a protection, and enables it when the RPM of Steam or Lutris is installed; Flatpak apps get nothing
+  ([article](https://security.opensuse.org/2025/06/06/selinux-gaming.html)). TGOS's base ships the Steam RPM, so the same rule would mean always on here.
+- **Not tried.** Bazzite's recipe on TGOS, and whether a local module survives an update. [UNTESTED]
+- **Check on a running TGOS if someone has the symptom.** Run the game once, then save `ausearch -m avc -c hl2_linux` and `ausearch -c 'hl2_linux' --raw | audit2allow` (the second shows the rule, not a module). That output would show what the module contains. [UNTESTED]
 
 ### D. Other commands from guides
 
-`prime-run` (NVIDIA laptops) and `game-performance` (CachyOS) are pasted the same way as `gamemoderun`. A `prime-run`
+`prime-run` (NVIDIA laptops) is pasted the same way as `gamemoderun`. (`game-performance` from CachyOS is now [item 15](#15-game-performance-from-cachyos-guides).) A `prime-run`
 that sets NVIDIA's offload variables on a PC without an NVIDIA GPU would break OpenGL there, so it must check first. It
 needs a hybrid NVIDIA laptop to try on.
+
+**Looked at again on 2026-12-15, and not built.** The search was thin: three web searches for `prime-run` and Bazzite on hybrid NVIDIA laptops, and the two Universal Blue threads below read through a tool that summarises a page.
+Bazzite's issue tracker, Reddit and other forums were not searched. In neither thread was a missing `prime-run` the problem; both are about the NVIDIA card not being used at all
+([June 2024](https://universal-blue.discourse.group/t/nvidia-optimus-wont-work-with-steam-games/2347), no fix confirmed; [December 2024 to July 2025](https://universal-blue.discourse.group/t/nvidia-gpu-not-being-used-bazzite-41-nvidia-edition/5907)).
+The answers there were the "Run using dedicated graphics card" option of the shortcut, `switcherooctl`, the variables `__NV_PRIME_RENDER_OFFLOAD=1`, `__GLX_VENDOR_LIBRARY_NAME=nvidia` and `__VK_LAYER_NV_optimus=NVIDIA_only` in the launch options or in
+`~/.config/environment.d`, and, for the one fix that a second user confirmed, enrolling the NVIDIA driver's signing key for Secure Boot (how TGOS handles that key: [install-and-recovery.md](install-and-recovery.md)).
+The base's package lists of 0.1.8 (desktop and NVIDIA) have no package whose name holds `prime`, `switcheroo` or `optimus`
+([desktop list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt), [NVIDIA list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-nvidia.txt), searched by name). That does not show that `prime-run` or `switcherooctl` is absent,
+because Bazzite also copies scripts into the image that no package list shows, and it leaves open whether the shortcut option and `switcherooctl` work on the base at all (KDE's option is understood to use the service `switcheroo-control`, from memory and not read here, and the lists do not name it).
+If they do not, `switcherooctl` is itself a command from guides that the image lacks. Check on a running TGOS: `command -v prime-run switcherooctl`, `systemctl status switcheroo-control`. [UNTESTED]
+A `prime-run` would not have helped the people in those threads, and it could break OpenGL on a PC where it is pasted by mistake, so none was written.
 
 ### Needs hardware or work upstream
 
 - Waking from sleep on particular NVIDIA, AMD and board combinations; one GPU's lost video output after the display sleeps
   is owned by a separate thread.
-- HDR and variable refresh rate: they depend on KDE, Mesa and the driver, not on the image.
+- HDR, and whether variable refresh rate works: they depend on KDE, Mesa and the driver, not on the image. That variable refresh rate (Adaptive sync,
+  FreeSync) is **off** on a new monitor is KWin's choice since Plasma 6.3.6 and 6.4.0: it stores `Never` for every monitor it has not seen before (KWin
+  MR 7682, for driver faults, blanking and brightness flicker; KDE bug 477016). TGOS keeps that. To turn it on: System Settings, Display & Monitor,
+  Adaptive sync: Automatic (full-screen windows only). For a Proton game HDR is a per-game option: a player on Universal Blue's forum got the HDR switch in
+  Resident Evil Village with GE-Proton and `PROTON_ENABLE_WAYLAND=1 PROTON_ENABLE_HDR=1 ENABLE_HDR_WSI=1` in Lutris's environment list, on their own setup and without a second confirmation
+  ([thread](https://universal-blue.discourse.group/t/help-with-enabling-hdr-in-games/10425)); Bazzite's page of launch options lists no HDR option
+  ([page](https://docs.bazzite.gg/Gaming/launch-options-env-variables/)); and a KDE bug of grey HDR colours in Proton games (KWin 6.5.80) was closed "upstream" with no cause or fix version named
+  ([bug 510216](https://bugs.kde.org/show_bug.cgi?id=510216)). No default for the image follows from this.
+- Discord next to games. Screen sharing with sound on Wayland came to Discord's own packages in January 2025 and was not yet in the Flatpak then
+  ([GamingOnLinux](https://www.gamingonlinux.com/2025/01/Discord-screen-sharing-with-audio-on-linux-wayland-is-officially-here/)); what the Flatpak does today was not checked. The Flathub page of Discord says that Wayland is
+  on by default since Discord 0.0.94 (2025-05-05), that the Flatpak cannot scan running programs to show the game being played ("no workaround or solution"), and that Rich Presence needs a link made by hand
+  (`ln -sf $XDG_RUNTIME_DIR/{app/com.discordapp.Discord,}/discord-ipc-0`, or a user tmpfiles line; [Flathub page](https://github.com/flathub/com.discordapp.Discord), [its wiki](https://github.com/flathub/com.discordapp.Discord/wiki/Rich-Precense-(discord-rpc))).
+  Those are the app's and the sandbox's limits, and the link alone does not show a Steam game as the "playing" status, so the image does nothing. [UNTESTED] on TGOS.
 - An Xbox controller that loops on Bluetooth: it needs a firmware update from Windows.
 - Windows' Fast Startup that locks the network or the drives: the fix is in Windows.
-- A crackling or popping sound that item 10 does not cure: the cause is a device and a setting, not one default.
+- A crackling or popping sound that item 10 does not cure, mostly in Wine and Proton games. The threads read name different causes and cures, and in none did a second person confirm one:
+  a larger PipeWire buffer (`pulse.min.req`, `pulse.min.quantum`) in a Fedora thread whose moderator called it "very likely hardware-specific"
+  ([thread](https://discussion.fedoraproject.org/t/wine-proton-with-pipewire-sound-stutters-pipewire/126047)); `PULSE_LATENCY_MSEC` in the same thread; the CPU governor and energy setting at "performance"
+  in a post to the PipeWire developers' list, which also says that a larger quantum "almost gets rid of it" ([post](https://lists.freedesktop.org/archives/pipewire-devel/2023-September/000029.html));
+  the sound codec's power saving in a Bazzite thread (one poster, no file contents given, [thread](https://universal-blue.discourse.group/t/bazzite-audio-crackling/4682)); and a package that is Arch's
+  ([EndeavourOS](https://forum.endeavouros.com/t/solved-crackling-sound-in-proton-games-pipewire/51173)). An opt-in file with a bigger buffer was considered and not made: no source says which key helps, and every one
+  of them adds delay. What a run needs: `pw-top` and `pw-metadata -n settings` while it crackles, the governor and `energy_performance_preference` of the processor, and the same game with one change at a time.
 - A system that freezes when memory runs out. What ships, as far as it could be read: the base's service `systemd-oomd` with Fedora's configuration (a Bazzite maintainer in
   [a forum thread](https://universal-blue.discourse.group/t/bug-report-bazzite-does-not-handle-oom-properly/11911)), swap on zram made by `zram-generator` (a maintainer says, in
   [issue 3409](https://github.com/ublue-os/bazzite/issues/3409), that he raised its size from RAM/4 to RAM/2, each up to 4096 MB, and that a swap file will not be considered there; Bazzite's [guide](https://docs.bazzite.gg/Advanced/swapfile/) tells a person how to make one; a commit named on that page speaks of a cap of 16 GB, so the size on a 32 GB PC is not clear), and `dmemcg-booster` (the build script enables it).

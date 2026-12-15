@@ -265,13 +265,13 @@ flowchart TB
 | **Collectors** — runtime security state from kernel interfaces, plus the state of TGOS's enforcement units | [status/collectors.py](../src/tgos/status/collectors.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-052, E-054) |
 | **TPM type** — the TPM's maker and firmware (one TPM2_GetCapability) and firmware on a list of faulty versions; faulTPM by processor; ROCA in an Infineon TPM's EK certificate (NV_ReadPublic, NV_Read only without lockout counting); shown by `tgos status`, the dashboard and the Windows pre-check, never part of the verdict | [status/tpminfo.py](../src/tgos/status/tpminfo.py), [status/ekroca.py](../src/tgos/status/ekroca.py) | UNIT only (E-102, E-103, [D-047](decisions.md#d-047), [D-048](decisions.md#d-048)) |
 | **Board and BIOS** — the board's maker and model, the BIOS's version and date, the chipset, the Kernel DMA Protection flag, and the pre-boot DMA flaw (CERT VU#382314) by the makers' chipset lists; shown the same way, never part of the verdict | [status/boardinfo.py](../src/tgos/status/boardinfo.py) | UNIT only (E-103, [D-048](decisions.md#d-048)) |
-| **Secure Boot certificates** — which of Microsoft's 2011 and 2023 certificates are in the firmware's KEK and db, counted by their exact bytes, and what a missing 2023 certificate means; shown the same way, never part of the verdict | [status/sbcerts.py](../src/tgos/status/sbcerts.py) | UNIT only (E-105, [D-080](decisions.md#d-080)) |
+| **Secure Boot certificates** — which of Microsoft's 2011 and 2023 certificates are in the firmware's KEK and db, counted by their exact bytes, and what a missing 2023 certificate means; and whether dbx holds the revocations of Microsoft's signed updates, by Microsoft's list (optional ones apart), and which Microsoft certificates it revokes; shown the same way, never part of the verdict | [status/sbcerts.py](../src/tgos/status/sbcerts.py), [status/dbxlist.py](../src/tgos/status/dbxlist.py) | UNIT only (E-105, E-106, [D-080](decisions.md#d-080), [D-081](decisions.md#d-081)) |
 | **Attestation agent** — gathers TPM-signed evidence (tpm2-tools) | [agent/agent.py](../src/tgos/agent/agent.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **Development verifier** — independent, pure-Python appraiser | [verifier/service.py](../src/tgos/verifier/service.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **TPM core** — quote, MakeCredential, EK-cert, structures | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |
 | **Event-log core** — TCG crypto-agile parse, replay, data↔digest binding; IMA list and seal | [eventlog/*.py](../src/tgos/eventlog/) | **[VERIFIED]** E-006/E-008, E-023 |
 | **CLI** — `tgos status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` | [cli.py](../src/tgos/cli.py) | **[VERIFIED, virtual]** (E-028, E-052, E-054) |
-| **`games`** — which installed games (Steam; Epic games from Heroic and legendary) are on the game list, and what their status means for a player; the dashboard's Games page and the Windows pre-check use the same code | [games.py](../src/tgos/games.py) | UNIT only (E-100, [D-045](decisions.md#d-045); E-101, [D-046](decisions.md#d-046)) |
+| **`games`** — which installed games (Steam; Epic games from Heroic and legendary) are on the game list, and what their status means for a player, and what a game's publisher said about Secure Boot, a TPM or attestation (the dashboard puts this PC's checks next to it); the dashboard's Games page and the Windows pre-check use the same code | [games.py](../src/tgos/games.py) | UNIT only (E-100, [D-045](decisions.md#d-045); E-101, [D-046](decisions.md#d-046); E-108, [D-096](decisions.md#d-096)) |
 | **Security dashboard** — GUI + root status helper | `src/tgos/dashboard/**`, `packaging/dashboard/**` | **[VERIFIED, virtual]**: its pages were rendered without a screen on the 0.1.7 image in both modes (E-057, pictures: [protected](../evidence/dashboard/screens/tgos-0.1.7-protected/), [General](../evidence/dashboard/screens/tgos-0.1.7-general/)); its two restart buttons were used by hand on 0.1.4 (E-051, [pictures](../evidence/M5/0.1.4/by-hand/README.md)) |
 | **`bootentries` / `mode`** — General-entry generator, mode switch | [mode.py](../src/tgos/mode.py), [bootentries.py](../src/tgos/bootentries.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-051, E-052, E-054) |
 | **Protected-mode runtime units** — IOMMU domain-type lock, measured-sysctl re-apply, MOK hygiene check | `image/files/usr/libexec/tgos/*` | **[VERIFIED, virtual]** (E-022, E-028, E-029, E-052, E-054) |
@@ -423,7 +423,13 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   `ghcr.io/mattgrass2001-bit` in `/etc/containers/policy.json`, with two keys (main and spare) and `matchRepository`. Every
   image under it, also names that Bazzite's recipes derive, needs one of those signatures; `tgos-update-rule.service` puts
   the rule back at every start, before the updater, because an older changed `policy.json` survives updates and bootc's
-  "signed" origin checks only the default rule. It also removes narrower rules under the namespace, which would win.
+  "signed" origin checks only the default rule. It also removes narrower rules under the namespace, which would win. On
+  `dev` (unreleased, UNIT; KI-100, KI-101, D-072) it also puts back the two key files in `/etc/pki/containers` from the
+  image's copy in `/usr/etc`, for the same reason, and reads a file with a byte that is not UTF-8 as containers/image does.
+  It reads these files only if they are regular files of a sane size, without blocking, and replaces anything else, also a link, a file with a second name, one that is not root's or one that others may write (RU2-1). `tmpfiles.d/tgos-uupd-lock.conf` makes uupd's lock root's alone (RU2-2).
+  TGOS's polkit rule `49-tgos-rpm-ostree.rules` (KI-96, D-071) asks for an administrator's password before rpm-ostree
+  rolls back, drops a loaded update, cancels root's transaction, changes packages, upgrades (`--lock-finalization` could
+  stage a version that never applies) or downloads (a busy daemon refuses root's update); Bazzite's own rule asked none.
   Bazzite's updater runs with `CONTAINERS_POLICY_JSON=/etc/containers/policy.json`, so a `policy.json` in root's home does not
   count for it. One exception in 0.1.6, fixed in 0.1.7: a PC with local rpm-ostree changes is updated by rpm-ostree's daemon,
   which in 0.1.6 does not have that setting, so the file in root's home still counts there. In 0.1.7 the daemon, bootc's own
@@ -546,7 +552,9 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   0.1.7 fail, and 0.1.6 came back without a person). TGOS adds no health check of its own today, so only the checks of greenboot and
   Bazzite decide. Nothing else triggers this way back: a hang or a black screen is not counted. On `dev` (unreleased, E-087,
   [D-036](decisions.md#d-036)) `tgos-failed-updates` remembers a version that greenboot took back, so that the daily update does not
-  load it again the next day; up to 0.1.7 it does (KI-55).
+  load it again the next day; up to 0.1.7 it does (KI-55). A person who finds that a new version causes trouble runs `ujust tgos-updates
+  back` (on `dev`, E-170, [D-085](decisions.md#d-085)): the previous version becomes the next start, and the version left goes on the
+  same list, so that later versions still come.
 - **Revocation** — "signed by a well-known key" also admits *old, vulnerable* signed kernels
   ([research/R3 §2.12](../research/R3-windows-platform-security-and-maa.md), SBAT cannot revoke a kernel without
   SBAT metadata). TGOS compares neither the kernel nor the initrd with a reference value, and it does not judge the

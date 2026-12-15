@@ -9,8 +9,11 @@ TGOS does not use Bazzite's rollback and rebase helper:
   - its rebase replaces TGOS by stock Bazzite.
 
 Instead:
-  go back to the previous version:  start it from the boot menu (the entries with ostree:1),
-                                    run   ujust tgos-updates hold   in a terminal, and restart
+  go back to the previous version:  run   ujust tgos-updates back   in a terminal, and restart;
+                                    updates skip only the version you left
+                                    (if this version does not start: choose the previous one in the
+                                    boot menu, the entries with ostree:1, and run it there)
+  stay on the version you run:      ujust tgos-updates hold
   follow new versions again:        ujust tgos-updates
   NVIDIA or desktop image:          ujust tgos-updates nvidia   or   ujust tgos-updates desktop
   what runs, and what starts next:  rpm-ostree status

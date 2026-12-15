@@ -105,7 +105,9 @@ class Target:
         return cmd
 
     def clone_entry(self, base: BlsEntry, tag: str, extra_kargs: list[str], drop_kargs: list[str] | None = None) -> BlsEntry:
-        stem = f"{base.stem}-{SUITE_TAG}-{tag}"
+        # "a-": GRUB lists the entries by file name, downwards, and starts the first one by itself. A copy above the
+        # genuine entry would be started again and again when its first start hangs.
+        stem = f"a-{SUITE_TAG}-{tag}"
         path = base.path.rsplit("/", 1)[0] + f"/{stem}.conf"
         lines = []
         for line in base.raw.splitlines():

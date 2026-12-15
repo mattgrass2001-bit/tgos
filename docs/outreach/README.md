@@ -35,10 +35,13 @@ The facts below change. Before a brief is sent, check each one against its home 
 |---|---|---|
 | Released version and what is unreleased | [status.md](../status.md#versions) | 0.1.7 released; 0.1.8 on `dev`, no release run |
 | Fortnite's status and its record | [game-compatibility-matrix.md](../game-compatibility-matrix.md#summary), E-122 | `fully_verified`, one PC, TGOS 0.1.7 |
-| Games and their status counts | [game-compatibility-matrix.md](../game-compatibility-matrix.md#summary) | 45 titles: 1, 22, 7, 13, 2 |
+| Games and their status counts | [game-compatibility-matrix.md](../game-compatibility-matrix.md#summary) | 53 titles: 1, 30, 7, 13, 2 (since E-107) |
 | The PHYSICAL attestation | E-064, [record](../../evidence/physical/first-start-2026-12-10.md) | one PC, Intel PTT, verifier on the same PC |
 | Faults in released versions | [known-issues.md](../known-issues.md) KI-01, KI-47, KI-60 to KI-69 | fixed on `dev` only |
 | Hardware never tested | [known-issues.md](../known-issues.md) KI-36 | AMD fTPM, discrete TPMs, NVIDIA, a second PC |
 | 0.1.8's stricter EK rules on a real TPM | [known-issues.md](../known-issues.md) KI-90, E-140, E-141 | a 0.1.8 candidate refused Intel PTT's EK chain on the real PC (PHYSICAL); fixed on `dev` (UNIT); the briefs do not mention it yet, since it never reached a release |
 | Epic's requirements and beta | [requirements-matrix.md](../requirements-matrix.md#a-eac-linux-v2-requirements-epic-2026-10-14) | read 2026-12-03 |
 | BattlEye's Linux statements | [anti-cheat-trust-gap.md](../anti-cheat-trust-gap.md#battleye) | searched 2026-12-15, nothing new |
+| What a vendor sees when it opens the repository | `main`, GitHub's default branch | `main` shows 0.1.7: it has no `docs/outreach/`, its README says no whole match is recorded, and the records the briefs cite after 0.1.7 are only on `dev`. Send once 0.1.8 is on `main`, or point the brief's links at a tag |
+| Licence | [known-issues.md](../known-issues.md#open-decisions) KI-16 | none; the briefs say "no licence yet" |
+| Sender and contact address | each brief's first lines | `[to fill in]`; a project address, not a personal one, since the repository is public |

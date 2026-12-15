@@ -597,6 +597,41 @@ def test_text_mode_asks_for_a_missing_password_before_the_installation(facts):
         assert page.completed
 
 
+@pytest.mark.parametrize("missing", ["automatedInstall", "ksprompt", "both"])
+def test_a_renamed_anaconda_flag_loses_a_page_not_the_installer(facts, monkeypatch, missing):
+    """KI-52: Anaconda catches only ImportError while it loads and sets up the add-ons' pages (pyanaconda/core/util.py). A later Anaconda
+    that renamed one of its flags (a dataclass with slots: a missing one raises AttributeError) would stop at its start. The pages about
+    the kernel key are then left out; the page for a missing password stays in the list, and leaves by itself when nobody lacks one (D-087)."""
+    monkeypatch.setattr(facts, "secure_boot", lambda: True)
+    a = Anaconda(facts)
+    a.flags = types.SimpleNamespace(**{k: v for k, v in {"automatedInstall": False, "ksprompt": True}.items() if missing not in (k, "both")})
+    a.modules["pyanaconda.flags"] = types.SimpleNamespace(flags=a.flags)
+    gui = a.page("gui").KernelKeySpoke
+    assert gui.postForHub is (None if missing != "ksprompt" else "hub")                                              # ksprompt is not read there
+    assert a.page("tui").KernelKeySpoke(None, None, None).completed is True
+    page = a.page("tui", PASSWORD_PAGE).UserPasswordSpoke(None, None, None)
+    assert page.completed is False
+    a.users = [types.SimpleNamespace(name="anna", password="$y$hash", is_crypted=True)]
+    page.refresh()
+    page.show_all()
+    assert page.closed and not page.input_required and page.drawn == 0                                                 # every user has one: unseen
+    page = a.page("tui", PASSWORD_PAGE).UserPasswordSpoke(None, None, None)
+    a.users = [types.SimpleNamespace(name="ben", password="", is_crypted=False)]
+    page.refresh()
+    page.show_all()
+    assert page.input_required and not page.closed and page.drawn == 1 and "ben" in a.window.add.call_args.args[0]      # one has none: it asks
+
+
+def test_an_anaconda_without_gtk_3_loses_the_graphical_page_only(facts):
+    """Review of E-174, L-2: `gi.require_version` raises ValueError when GTK 3 is missing; Anaconda catches only ImportError there."""
+    a = Anaconda(facts)
+    def require_version(name, version):
+        raise ValueError(f"Namespace {name} not available for version {version}")
+    a.modules["gi"] = types.SimpleNamespace(require_version=require_version)
+    with pytest.raises(ImportError, match="needs GTK 3"):
+        a.page("gui")
+
+
 def test_a_folder_under_the_key_name_gets_nothing_moved_into_it(tmp_path):
     """A folder named TGOS-KERNEL-KEY.cer on the EFI partition, with cp and mv working: a plain `mv -f` would move the new file INTO the folder and leave
     TGOS-KERNEL-KEY.cer/TGOS-KERNEL-KEY.cer.new on the partition that Windows shares (final review, finding L-1). `mv -T` refuses instead."""
@@ -608,3 +643,24 @@ def test_a_folder_under_the_key_name_gets_nothing_moved_into_it(tmp_path):
     assert r.returncode == 0 and "WARNING: the kernel key could not be copied" in r.stdout, r.stdout + r.stderr
     assert sorted(p.name for p in f.iterdir()) == ["inside"] and (f / "inside").read_bytes() == b"x"                  # nothing moved into the folder
     assert sorted(p.name for p in f.parent.iterdir()) == ["TGOS-KERNEL-KEY.cer"]                                      # and no temporary file left beside it
+
+
+@pytest.mark.parametrize("before", [None, b"an older key"], ids=["no-key-file", "an-older-key-file"])
+def test_a_folder_under_the_temporary_name_is_left_alone(tmp_path, before):
+    """A folder named TGOS-KERNEL-KEY.cer.new on the EFI partition: a plain `cp` copied the key INTO it, and `mv -T` then renamed that folder to the key's
+    name, so a folder with a copy inside stood where the key file belongs (second final review, B-3; KI-93). `cp -T` refuses, and the folder stays as it was."""
+    (tmp_path / "akmods-ublue.der").write_bytes(b"\x30\x82certificate")
+    efi = tmp_path / "boot/efi"
+    new = efi / "TGOS-KERNEL-KEY.cer.new"
+    new.mkdir(parents=True)
+    (new / "inside").write_bytes(b"x")
+    f = efi / "TGOS-KERNEL-KEY.cer"
+    if before is not None:
+        f.write_bytes(before)
+    r, _ = key_file(tmp_path)
+    assert r.returncode == 0 and "WARNING: the kernel key could not be copied" in r.stdout, r.stdout + r.stderr
+    assert new.is_dir() and sorted(p.name for p in new.iterdir()) == ["inside"] and (new / "inside").read_bytes() == b"x"   # nothing written into it
+    assert "rm:" not in r.stderr, r.stderr                                                                                # and no complaint about it in the log
+    assert not f.exists()                                                                                                  # no folder moved onto the name
+    assert ("removed TGOS-KERNEL-KEY.cer" in r.stdout) is (before is not None)                                             # an older key does not stay either
+    assert sorted(p.name for p in efi.iterdir()) == ["TGOS-KERNEL-KEY.cer.new"]
