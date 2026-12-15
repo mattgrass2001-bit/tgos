@@ -56,10 +56,17 @@ person's skip (S-4). The tables at the end of both reviews say how each finding 
   ([mutants.txt](mutants.txt)). `evidence/fixes/failed-updates/mutants.py` (E-087's) runs again with two patterns moved, and all its
   faults are caught.
 - Whole suite on this branch: [whole-suite.txt](whole-suite.txt).
+- The VM test looks for the program's own words. `tests/test_failed_updates.py` runs its six cases in the same order with the stand-in and
+  checks, command by command, that the program says each of them in that output (and not the words it must not say);
+  [vm-test-check.txt](vm-test-check.txt) puts nine faults into the lab test, and the check fails on eight; the one it lets pass is a
+  sentence that the program also says in that output.
 
 ## Not shown
 
-- A VIRTUAL run: a VM with two TGOS versions, `ujust tgos-updates back` in each case, a restart, and the daily update afterwards.
+- A VIRTUAL run: a VM with two TGOS versions, `ujust tgos-updates back` in each case, a restart, and the daily update afterwards. The test is written,
+  [lab/updates-back-test.sh](../../../lab/updates-back-test.sh) (six cases, with the real rpm-ostree, ostree, GRUB, greenboot and `uupd`), and nobody has
+  run it yet **[UNTESTED]**. It needs an image with `back` (0.1.8's candidate 4 has none); its evidence goes to `vm.txt` here. An
+  independent review of the test found no blocker and nine smaller points, all handled ([review-lab.md](review-lab.md)).
 - What rpm-ostree really shows for two TGOS versions (`rpm-ostree status --json | jq '.deployments[] | [.version, .timestamp]'`), and that rpm-ostree's cleanup and ostree's set-default behave as read in their sources and as the stand-in does.
 - That `pkexec` asks for the password as expected when started from `ujust` in Konsole, and that `ostree admin set-default` takes the
   index as the tests assume when the other version has local rpm-ostree changes (read in ostree's source; `ujust tgos-updates` has used the

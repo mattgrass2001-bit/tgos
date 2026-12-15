@@ -1050,3 +1050,108 @@ def test_an_updater_state_that_cannot_be_read_counts_as_running(fu, monkeypatch,
     fu.ask = no_systemctl
     ask(fu, monkeypatch, "y")
     assert fu.main(["x", "back"]) == 1 and "An update is running right now" in capsys.readouterr().out and acted(pc) == []
+
+
+# --- the VM test of back (lab/updates-back-test.sh) ------------------------------------------------------------------------------------------------------------------------------
+LAB = REPO / "lab/updates-back-test.sh"
+LAB_VERSIONS = {"VA": v("0.1.8"), "VB": v("0.1.9"), "SA": "0.1.8", "SB": "0.1.9"}   # its older and newer version, as the stand-in's
+
+
+def lab_words(text: str) -> list[tuple[int, str, list[str], list[str]]]:
+    """What the VM test judges by the program's words: for each command whose output it keeps (`o=$(...)`) and then checks with lines
+    `prog "$o" "WORDS" "WHAT"`, its case, its kind (back or journal), those words, and the words that its lines `lacks "$o" ...` must not
+    find, with the stand-in's versions put in."""
+    found, case = [], None
+    for line in text.splitlines():
+        m = re.match(r'step "case (\d+):', line)
+        case = int(m[1]) if m else case
+        m = re.match(r"\s*o=\$\((\w+)", line)
+        if m:
+            found.append([case, m[1], [], []])
+        m = re.match(r'\s*(prog|lacks) "\$o" "((?:[^"\\]|\\.)*)" "', line)
+        if m:
+            assert case is not None and found, line
+            words = re.sub(r"\$\{?(VA|VB|SA|SB)\}?", lambda x: LAB_VERSIONS[x[1]], re.sub(r"\\(.)", r"\1", m[2]))
+            assert "$" not in words, line
+            found[-1][2 if m[1] == "prog" else 3].append(words)
+    return [(c, kind, ws, no) for c, kind, ws, no in found if ws]
+
+
+def from_the_menu(pc, digest):
+    """A start of the entry with DIGEST from the boot menu: it runs once, and the order of the boot menu stays."""
+    pc.deps = [dict(d, booted=d["container-image-reference-digest"] == digest) for d in pc.deps if not d.get("staged")]
+
+
+def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
+    """The six cases of lab/updates-back-test.sh, in its order, with the stand-in: (case, kind, what the program said) for each command of the
+    VM test that is judged by the program's words: what `back` printed, or what went into the journal since the last such look."""
+    said = []
+
+    def back(case, answer=None, root=True, rc=0):
+        if answer is not None:
+            ask(fu, monkeypatch, answer, root)
+        assert fu.main(["x", "back"]) == rc
+        said.append((case, "back", capsys.readouterr().out))
+
+    def journal(case):
+        said.append((case, "journal", "".join(msg + "\n" for _, msg in fu.logged)))
+
+    def since_now():
+        fu.logged.clear()
+        capsys.readouterr()
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))   # after its setup: the newer version runs
+    since_now()
+    back(1, "n", rc=1)                                          # 1: no; yes as the person over ssh (pkexec cannot ask: 127); yes as root; again
+    with monkeypatch.context() as m:
+        m.setattr(fu.subprocess, "run", lambda cmd, env=None, check=False: subprocess.CompletedProcess(cmd, 127))
+        back(1, "y", root=False, rc=127)
+    back(1, "y")
+    back(1)
+    restart(pc)
+    fu.main(["x", "record"])
+    pc.units = {"uupd.service"}                                 # 2: while the daily update runs; then it loads the newer version again
+    since_now()
+    back(2, rc=1)
+    pc.units = set()
+    daily_update(fu, pc, BAD, v("0.1.9"))
+    journal(2)
+    back(3)                                                     # 3: the older version runs and starts next
+    from_the_menu(pc, BAD)                                      # 4: the newer version, still skipped, from the boot menu
+    since_now()
+    fu.main(["x", "record"])
+    journal(4)
+    back(4)
+    restart(pc)
+    pc.update(BAD, v("0.1.9"))                                  # 5: sudo bootc upgrade, restart
+    restart(pc)
+    since_now()
+    fu.main(["x", "record"])
+    journal(5)
+    assert listed(fu) == []
+    from_the_menu(pc, GOOD)                                     # 6: the older version from the boot menu
+    fu.main(["x", "record"])
+    since_now()
+    back(6)
+    assert pc.next_start() == GOOD and by(fu) == [(BAD, "user")]
+    return said
+
+
+def test_the_vm_test_of_back_looks_for_what_the_program_says(fu, monkeypatch, capsys):
+    """lab/updates-back-test.sh judges a VM run by the program's words, each in the output of one command. Its cases run here with the stand-in,
+    command by command, so that a sentence that changes in the program, or a wrong one in the lab test, fails here and not hours later in
+    the lab (review of the lab test, L-5: matched per command, not per case)."""
+    want = lab_words(LAB.read_text())
+    assert sorted({c for c, *_ in want}) == [1, 2, 3, 4, 5, 6] and sum(len(no) for *_, no in want) == 2
+    said = run_the_lab_cases(fu, monkeypatch, capsys)
+    assert [(c, k) for c, k, *_ in want] == [(c, k) for c, k, _ in said]
+    missing = [(c, w, out) for (c, _, ws, _), (_, _, out) in zip(want, said) for w in ws if w not in out]
+    unwanted = [(c, w, out) for (c, _, _, no), (_, _, out) in zip(want, said) for w in no if w in out]
+    assert missing == [] and unwanted == []
+
+
+def test_the_vm_test_of_back_is_bash_and_ends_in_a_result():
+    text = LAB.read_text()
+    assert subprocess.run(["bash", "-n", str(LAB)], capture_output=True, text=True).returncode == 0
+    assert "[UNTESTED]" in text.splitlines()[2]                 # nobody has run it yet: say so until someone has
+    assert 'echo "RESULT: FAIL"' in text and 'echo "RESULT: PASS' in text and '"$OUT"' in text
+    assert 'podman run --rm --network=none --entrypoint /usr/bin/grep "$IMAGE" -q back-now "$P"' in text   # an image without back is refused
