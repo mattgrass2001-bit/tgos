@@ -353,6 +353,17 @@ def test_a_file_that_is_not_the_key_does_not_stay_when_the_copy_fails(tmp_path):
     assert (f / "inside").read_bytes() == b"x" and "removed" not in said
 
 
+def test_the_lab_install_test_shows_what_the_clock_and_key_file_sections_did(tmp_path):
+    """A release run must leave a record of the clock chip and of the key file (installer prover F5): the install test prints both logs of the installed system and the file itself."""
+    text = (REPO / "lab/image-install-test.sh").read_text()
+    step = text[text.index('step "what the installer produced"'):text.index('step "where the installed system gets its updates from"')]
+    logs = {m[1] for options, _ in sections(kickstart(tmp_path, "unattended"), "post") if (m := re.search(r"--log=(?:/mnt/sysroot)?/root/([\w-]+\.log)", options))}
+    assert {"tgos-ks-clock.log", "tgos-ks-key-file.log"} <= logs                                                         # both sections run on the lab's ISO too
+    for name in ("tgos-ks-clock.log", "tgos-ks-key-file.log", "tgos-ks-mok.log"):
+        assert f"/root/{name}" in step, name
+    assert "ls -l /boot/efi/TGOS-KERNEL-KEY.cer" in step and "cmp /etc/pki/akmods/certs/akmods-ublue.der /boot/efi/TGOS-KERNEL-KEY.cer" in step
+
+
 # --- the desktop ------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("kind", ["interactive", "unattended"])
