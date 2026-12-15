@@ -12,10 +12,10 @@ TGOS 0.1.8 is built on Bazzite 45.20261207 (kernel 7.3.6-ogc4.1), desktop and NV
 | The same rule with podman 4.9, the version line of GitHub's machines | 5 of 5 | [signature-podman49.txt](signature-podman49.txt) |
 | The check does not change what is built: same base in the storage, same image id | 7 of 7 | [same-image-id.txt](same-image-id.txt) |
 | No udev rule gives input devices away | the old base passes, one rule stops both new ones, both trial images pass | [udev-check.txt](udev-check.txt) |
-| This check finds what the real udev does, with 10,000 random sets of rules for 19 devices in a virtual machine | nothing missed; in an earlier version of it the same comparison finds 153 mistakes with 400 sets | [udev-compared.txt](udev-compared.txt) |
+| This check finds what the real udev does, with 10,000 random sets of rules for 19 devices in a virtual machine | nothing missed; in an earlier version of it the same comparison finds 153 mistakes with 400 sets. **Corrected 2026-12-15:** this holds only for the rules that the comparison makes up; see [the correction](#correction-2026-12-15) | [udev-compared.txt](udev-compared.txt) |
 | What that rule does, in a virtual machine | with it a user without any group types an A; with TGOS's file, and without any rule, `/dev/uhid` does not open | [uhid-vm.txt](uhid-vm.txt) |
 | `ujust check-anticheat` looks and never changes the boot entry | 11 of 11 | [recipe.txt](recipe.txt) |
-| Nothing else in the base takes a protected parameter away | Bazzite's recipe stops both new bases, both trial images pass | [rollback-check.txt](rollback-check.txt) |
+| Nothing else in the base takes a protected parameter away | Bazzite's recipe stops both new bases, both trial images pass. **Corrected 2026-12-15:** only what the check reads; see [the correction](#correction-2026-12-15) | [rollback-check.txt](rollback-check.txt) |
 | `quiet rhgb` of the base on the boot line | never twice; K-6, the IOMMU list and the General entry are not disturbed | [kargs-flows.txt](kargs-flows.txt), [kargs-judged.txt](kargs-judged.txt), [installer-kargs.txt](installer-kargs.txt) |
 | A later base with a worse word stops the build | 11 of 11 | [gen-kargs.txt](gen-kargs.txt) |
 | Both images build, and differ from 0.1.7 only as expected | yes | [builds/](builds) |
@@ -23,6 +23,17 @@ TGOS 0.1.8 is built on Bazzite 45.20261207 (kernel 7.3.6-ogc4.1), desktop and NV
 | All unit tests | 1918 pass, 4 are skipped | [unit-tests.txt](unit-tests.txt) |
 
 The scripts are in [tools/](tools). From the logs one line is taken out that podman prints about the lab's storage at every call.
+
+### Correction, 2026-12-15
+
+An independent prover found the two claims above too wide ([prover/PROVER.md](prover/PROVER.md), F1 and F2). The random rules of
+[udev-compared.txt](udev-compared.txt) use few words. With other words, 30 udev and tmpfiles lines gave `/dev/uhid`, `/dev/uinput` or input event nodes to every
+user, to a group, to uid 1000 or to the person at the screen in the real udev 255 or systemd-tmpfiles of a container, and `udev-check.py` passed them. Examples:
+`[[:alpha:]]` in a name, `./uhid` in a static node, `{uhid,uinput}` in tmpfiles, `GROUP="wheel"`, a program that root runs. `rollback-check.py` missed six
+forms, among them a script that a recipe calls, a systemd unit and a Python module. Both checks were changed, and the prover's lines are now tests:
+[FIXES.md](FIXES.md). Three more forms came up while fixing them and are tests too. `udev-check.py` now names 21 read rules instead of the 15 of section 2: six
+of systemd's and the wheel package's own rules now count and were read. That is UNIT level, in a container. Bazzite's other rules were not at hand, so the first
+real build of a later version is where a false stop would show. This record's other results stand as they were.
 
 ## 1. No base without Universal Blue's signature
 
