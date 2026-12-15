@@ -1,0 +1,1 @@
+# 2026-12-15T07:43:37Z lab/image-iso.sh: quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332, payload localhost/tgos:0.1.8 (id 4e916cef0426bdc306227eaa13886ee91dc400212e3da74bb1e7039140246322, version 45.20261207-tgos.0.1.8)
