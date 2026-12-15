@@ -22,6 +22,14 @@ from tgos.status import boardinfo as B
 from tgos.status import ekroca as R
 from tgos.status import tpminfo as T
 
+
+@pytest.fixture(autouse=True)
+def _never_this_computers_processor(monkeypatch):
+    """No test reads the real /proc/cpuinfo: read_linux() without `cpu` reads it, and on GitHub's AMD EPYC runners (Zen 2 or
+    3) an AMD fTPM then got the faulTPM note. A path given to read_cpu() is still read."""
+    real = T.read_cpu
+    monkeypatch.setattr(T, "read_cpu", lambda path=None: None if path is None else real(path))
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -352,7 +360,8 @@ def test_an_amd_ftpm_of_zen_1_to_3_gets_the_faultpm_note(cpu, which):
 
 @pytest.mark.parametrize("cpu", [("AuthenticAMD", 25, 97), ("AuthenticAMD", 26, 68), ("GenuineIntel", 23, 113), None,
                                  ("AuthenticAMD", 21, 48)])
-def test_no_faultpm_note_for_zen_4_and_5_or_an_unknown_processor(cpu):
+def test_no_faultpm_note_for_zen_4_and_5_or_an_unknown_processor(cpu, monkeypatch):
+    monkeypatch.setattr(T, "read_cpu", lambda *a, **k: None)   # cpu=None reads /proc/cpuinfo: GitHub's AMD EPYC runners are Zen 2 or 3
     i = amd(cpu)
     assert i.read and not i.error and ids(i) == []                                # prover, finding 10: not an error that hides a note
 

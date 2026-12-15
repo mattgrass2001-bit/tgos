@@ -15,6 +15,14 @@ import pytest
 from tgos.status import tpminfo as T
 
 
+@pytest.fixture(autouse=True)
+def _never_this_computers_processor(monkeypatch):
+    """No test reads the real /proc/cpuinfo: read_linux() without `cpu` reads it, and on GitHub's AMD EPYC runners (Zen 2 or
+    3) an AMD fTPM then got the faulTPM note. A path given to read_cpu() is still read."""
+    real = T.read_cpu
+    monkeypatch.setattr(T, "read_cpu", lambda path=None: None if path is None else real(path))
+
+
 def props(maker: bytes, v1: int, v2: int, vendor: bytes = b"") -> dict[int, int]:
     """The fixed properties 0x105 to 0x10C as a TPM reports them: four ASCII bytes each, NUL-padded."""
     vendor = vendor.ljust(16, b"\0")

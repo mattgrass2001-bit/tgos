@@ -77,7 +77,9 @@ Read in Linux v7.3.5 and master 741be8d29b7e; the OGC kernel's `amdgpu_atpx_hand
 - [drm/amd #4591](https://gitlab.freedesktop.org/drm/amd/-/work_items/4591) (2025-09-21, ASUS ROG STRIX Z890-F,
   RX 9070 XT): the same two ACPI errors, then the card is lost.
 - [drm/amd #6221](https://gitlab.freedesktop.org/drm/amd/-/work_items/6221) (2026-11-30, ASUS TUF Z890-PRO WIFI,
-  RX 9070 XT): the BIOS's SSDT `AmdRef`/`AmdPeg` calls the same missing `PEG0.PEGP._OFF`/`_ON`. No kernel fix.
+  RX 9070 XT): the BIOS's SSDT `AmdRef`/`AmdPeg` calls the same missing `PEG0.PEGP._OFF`/`_ON`. No kernel fix. This PC's BIOS
+  has an SSDT with the same OEM id and table id ([acpi-tables.txt](acpi-tables.txt), from the kernel's table list; added
+  on 2026-12-15, E-126).
 - [ROCm/legacy-rocm-build #6101](https://github.com/ROCm/legacy-rocm-build/issues/6101#issuecomment-4293314872)
   (2026-04, a mini PC with a Radeon AI PRO R9700 in an external GPU dock): the same missing `PEG0.PEGP._ON`. An AMD
   engineer wrote "I think that's incorrect, it should be BACO"

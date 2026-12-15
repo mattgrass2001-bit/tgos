@@ -3,8 +3,10 @@
 **To:** Epic Games, Easy Anti-Cheat Linux v2 team (linux-gaming@epicgames.com). Sections 8 and 9 address
 BattlEye, Valve, Activision (RICOCHET), Riot, FACEIT and EA.
 **From:** the TGOS project, a development-stage distribution derived from Bazzite (Universal Blue).
-**Date:** 2026-12-11, for TGOS 0.1.7. **Status of this document:** a draft for the project lead to review and send.
-Nothing has been sent to any vendor, and no vendor has accepted or reviewed TGOS.
+**Date:** 2026-12-11, for TGOS 0.1.7 (§9 brought up to date on 2026-12-15). **Status of this document:** a draft for the
+project lead to review and send. Nothing has been sent to any vendor, and no vendor has accepted or reviewed TGOS. Short
+briefs for Epic, BattlEye and other vendors, dated 2026-12-15, are in [outreach/](outreach/README.md); this document is
+their technical annex.
 **Links** point to files in the TGOS repository, and "E-0xx" is a row in its [DEVELOPMENT.md](../DEVELOPMENT.md). The
 repository has been public since 2026-12-10 ([github.com/mattgrass2001-bit/tgos](https://github.com/mattgrass2001-bit/tgos)), but it has no licence yet.
 
@@ -392,8 +394,9 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
    only passes too. Are these judged later, by the service or on the server?
 3. **System service requirements.** In our lab the EAC service (0.1.7) installed on TGOS 0.1.0 through its
    systemd-sysext path. Started by hand in Protected Gaming Mode, it ran as root (`unconfined_service_t`) without
-   `CAP_SYS_RAWIO`, which TGOS removes in protected mode (E-031; not repeated since). We could not test a protected
-   game session. Does the service need `CAP_SYS_RAWIO`, or any other capability, path or policy, while a game runs?
+   `CAP_SYS_RAWIO`, which TGOS removes in protected mode (E-031). On the physical PC of §9, Fortnite's own setup installed
+   the service, and in 8 matches in Protected Gaming Mode it logged no error (E-122). Does the service need
+   `CAP_SYS_RAWIO`, or any other capability, path or policy, while a game runs?
    TGOS will not weaken protected mode silently. If the service needs something, we want to know and say so.
 4. **IOMMU and handhelds.** How does EAC v2 decide that a device is a handheld, and is that decision bound to
    measurements? Does it accept an identity-mapped integrated GPU on an AMD APU, as the Linux 7.4 driver sets it up?
@@ -433,11 +436,13 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 - **No NVIDIA card and no AMD CPU.** The NVIDIA-open image boots protected and the kernel accepts the driver's Universal
   Blue signature, but the lab has no GPU ([log](../evidence/M5/0.1.7/nvidia-open.txt)). The only real graphics card that
   has drawn the TGOS desktop is the Radeon RX 9070 XT of the PC above (E-064).
-- **No end-to-end game run.** Fortnite on TGOS is `platform_requirements_satisfied`, not `fully_verified`
-  ([game-compatibility-matrix.md](game-compatibility-matrix.md)): no run of it is recorded. The owner reported on 2026-12-15
-  that it plays fully on TGOS, without a version, machine or log ([report](../evidence/owner-reports/fortnite-2026-12-15.md)).
-  Epic's verdict on a TGOS machine has never been observed in a record. What was run on the PC above, in Protected Gaming
-  Mode ([record](../evidence/physical/games-2026-12-11.md), E-065):
+- **One title played end to end.** Since 2026-12-15 Fortnite is `fully_verified`: on the PC above, with 0.1.7 in Protected
+  Gaming Mode, it ran 8 online matches on 2026-12-13 and 14, each in its own EAC session, with no violation and no kick;
+  two were played from joining to the match's end (E-122, [record](../evidence/physical/fortnite-2026-12-13-and-14.md)).
+  TGOS's own verdict at match time was not recorded (at both starts the start-time check said `not_met`; the saved result
+  of 2026-12-14 shows PM-2 as the only failure, KI-01), and Epic's verdict on a TGOS machine has never been observed in a
+  record. Before that, on the same PC in
+  Protected Gaming Mode ([record](../evidence/physical/games-2026-12-11.md), E-065):
   - Epic's launcher 0.133.0 for Linux, for 75 seconds, without an account and without installing anything. Its own check says
     "EAC readiness checked: 0 failing". In lab VMs the same launcher named what was missing wherever something that it looks at
     was missing ([record](../evidence/M7/eac/launcher-check/README.md), E-068).
@@ -470,7 +475,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
     terminal greeting no longer names Bazzite's image, and a switch that fails ends with a plain sentence (same record,
     E-057). Its release build tests the helper against the real bootc, ostree and rpm-ostree daemon, in containers with
     test images: 241 facts in 28 scenarios ([log](../evidence/M4/0.1.7/helper.txt)). For a PC that still runs 0.1.6,
-    until it has loaded 0.1.7, [install-and-recovery.md](install-and-recovery.md#6-updates) §6 gives the way out. Not
+    until it has loaded 0.1.7, [install-and-recovery.md](install-and-recovery.md#8-how-updates-were-tested-and-issues-of-old-versions) §8 gives the way out. Not
     fixed: Bazzite's updater app still calls the image "bazzite:stable", which belongs to the open item about Fedora's
     and Bazzite's names and logos, and it shows the date of the Bazzite base as the last update. That date is kept on
     purpose: the image's own date stays that of its base.

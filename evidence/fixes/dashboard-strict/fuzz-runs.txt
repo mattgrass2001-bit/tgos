@@ -1,0 +1,16 @@
+== python3 evidence/fixes/dashboard-strict/fuzz.py 11 500
+4000 cases
+== python3 evidence/fixes/dashboard-strict/fuzz.py 12 500
+4000 cases
+== python3 evidence/fixes/dashboard-strict/fuzz.py 13 500
+4000 cases
+== python3 evidence/fixes/dashboard-strict/fuzz.py 14 800 last_attestation,verdict,meta
+6400 cases
+== python3 evidence/fixes/dashboard-strict/fuzz.py 15 800 last_attestation,verdict,meta
+6400 cases
+== python3 evidence/fixes/dashboard-strict/fuzz.py 16 800 last_attestation resign
+6400 cases
+== python3 evidence/fixes/dashboard-strict/fuzz.py 17 800 last_attestation resign
+6400 cases
+== python3 evidence/fixes/dashboard-strict/fuzz.py 18 800 meta resign
+6400 cases

@@ -59,6 +59,7 @@ Each fact has one home. Link to it, and do not copy it.
 | Which everyday annoyances of Linux gaming (keyboard pop-up, `gamemoderun`, shader stutter, Wi-Fi lag, ...) are fixed in the image, ranked, with the ones left | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
 | What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onwards), section 5 (milestones) |
 | How a user installs, updates and recovers | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
+| Which reports for other projects (Mesa, Xwayland, the kernel, board makers) are drafted, and what upstream already has | [docs/upstream/README.md](docs/upstream/README.md) (drafts; the owner decides whether to file) |
 | How to test on real hardware | [docs/physical-validation.md](docs/physical-validation.md) |
 | The project's brief | [docs/project-brief.md](docs/project-brief.md) (never edited) |
 
