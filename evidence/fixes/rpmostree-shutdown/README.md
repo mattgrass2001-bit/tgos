@@ -6,7 +6,7 @@ loaded that version again.
 - **On 0.1.8:** greenboot's shutdown unit named the loaded version as the next start, and TGOS's `after` hook removed it from rpm-ostree
   a moment later. At the next start greenboot took the running version for GRUB's fallback and ran `rpm-ostree rollback`, which put the
   failed version first. The start after it ran the failed version. It failed its check, and greenboot restarted it by itself until
-  its counter ran out (four failed starts by greenboot's source and the run's timing; the run did not list them). Then greenboot gave
+  its counter ran out (four failed starts by greenboot's source and the run's timing; the run did not list them, E-203's run did: four). Then greenboot gave
   up with "manual intervention required - no rollback trigger". When the test stopped the VM, the failed version ran and was the
   default. Later restarts were not watched. From greenboot's GRUB fragment (THEORETICAL): the next restart starts the older version
   once, because the counter is at 0, and the restart after it the failed version again.
@@ -77,20 +77,20 @@ loading it. It cannot stop greenboot's own `rpm-ostree rollback`.
 
 This needs three things together: a version that greenboot took back, and that `stable` still names (KI-55); a daily update that
 loads it again; and a shutdown or restart while the updater still runs after that. Then greenboot's unit has to win a race of a few
-tens of milliseconds. In the lab it won in 3 of 5 tries (lost: run 1 on 0.1.8, read from its next start, where greenboot saw no
-fallback on an image without the fix; and the first try of run 2 on `dev`). If all of that happens, the failed version becomes the
+tens of milliseconds. In the lab it won in 5 of 7 tries (E-202: 3 of 5, lost run 1 on 0.1.8, read from its next start, where
+greenboot saw no fallback on an image without the fix, and the first try of run 2 on `dev`; E-203: 2 of 2). If all of that happens, the failed version becomes the
 default again after the next restart, and greenboot no longer takes it back: it reports a failed health check and asks for manual
 intervention. The way out is the one the guide gives for 0.1.8: start the previous version from the boot menu, run
-`ujust tgos-updates hold`, and restart. `hold` drops packages added with rpm-ostree, and asks first. It was not tried here
-**[UNTESTED]**; E-203 tries it. The development PC has an added package, so once it runs 0.1.8 it is on this path. The fix helps
+`ujust tgos-updates hold`, and restart. `hold` drops packages added with rpm-ostree, and asks first. E-202 did not try it; E-203
+did, in a VM, and it worked ([record](0.1.8-guide/README.md)). The development PC has an added package, so once it runs 0.1.8 it is on this path. The fix helps
 only once the PC runs a version that has it: if that version is the one that fails its health check, greenboot returns the PC to
 0.1.8, which is still exposed.
 
 ## Not shown
 
 - A PC (PHYSICAL).
-- 0.1.8's way out of this state (above; E-203).
+- *Shown since:* 0.1.8's way out of this state (E-203, VIRTUAL, [record](0.1.8-guide/README.md)).
 - What later restarts do after greenboot gave up (from greenboot's GRUB fragment above, not run).
-- How often greenboot's unit wins the race on real hardware. In the lab it won 3 of 5 tries.
+- How often greenboot's unit wins the race on real hardware. In the lab it won 5 of 7 tries (with E-203's two).
 - A version that a person left with `back` (only on `dev`) on this path. The fix does not depend on which list named the version.
 - The NVIDIA image.
