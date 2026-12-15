@@ -2,9 +2,10 @@
 
 The release run of 0.1.8 starts from the snapshot `m6-protected-0.1.7` of the VM `tgos-dev`. The snapshot of 2026-12-11 was lost
 with the lab's old data: on 2026-12-15 the larger of the two image files on the PC's hard disk had length 0, and the list of its
-pieces was gone from the disk's file table, so the lab's disk could not be put together again. The probable cause is the disk check
-that the lab's notes on the PC warned of after the driver fault of 2026-12-11 (`lab/host-container/slow-disk.sh`,
-[the lab's record](../../../fixes/real-pc/lab/README.md)); this was not seen happen. Since 2026-12-15 the lab's data lies on the
+pieces was gone from the disk's file table, so the lab's disk could not be put together again. The probable cause is a disk check by Windows, which the lab's READ-ME on the PC (outside the repository) warned of after the driver
+fault of 2026-12-11 ([the lab's record](../../../fixes/real-pc/lab/README.md) describes that fault); this was not seen happen. The
+file's length and its missing pieces were read from the disk's file table with the lab's own reader, read-only; that output is not
+kept here, because it names the PC's disk. Since 2026-12-15 the lab's data lies on the
 PC's SSD, in the same folder that the container mounts (no `slow-disk.sh`).
 
 The snapshot was made again in the empty lab, as [build-and-test.md](../../../../docs/build-and-test.md#in-an-empty-lab) says,

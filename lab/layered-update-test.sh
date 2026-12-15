@@ -36,7 +36,7 @@ echo "uupd.service started: $(journalctl -u uupd.service -S "$since" -o short-is
 for i in $(seq 720); do sleep 5; s=$(systemctl show uupd.service -p ActiveState --value); [ "$s" = inactive ] || [ "$s" = failed ] && break; done
 echo "uupd.service now: $(systemctl show uupd.service -p ActiveState -p Result --value | tr '\n' ' ')"
 rm -f /run/systemd/system/uupd.timer.d/50-lab-now.conf; systemctl daemon-reload
-echo "--- journalctl -u uupd.service (this run; the lines of Homebrew, Flatpak and Distrobox and each 'Fetching layer' line left out)"
+echo "--- journalctl -u uupd.service (this run; uupd's own lines of its Homebrew, Flatpak and Distrobox modules and each 'Fetching layer' line left out)"
 journalctl -u uupd.service -S "$since" -o short-iso --no-pager | grep -vE '"module":"(brew|flatpak|distrobox)"|Fetching layer' | cut -c1-400
 echo "--- layers fetched: $(journalctl -u uupd.service -S "$since" -o cat --no-pager | grep -c 'Fetching layer')"
 IN

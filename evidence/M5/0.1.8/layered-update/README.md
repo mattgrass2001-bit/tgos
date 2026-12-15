@@ -36,15 +36,17 @@ that start):
 > is chronologically older than current revision '6df76e0d...' with timestamp 'Mon Dec  7 04:43:55 2026'; use --allow-downgrade to permit
 
 `uupd` ended with "1 update module(s) failed: System Update" (exit 1). systemd started it again (restart counter 1 at 13:07:39 and 2
-at 13:09:02, each with the same error), and at the third restart stopped with `start-limit-hit` (13:10:25). The system stays on 0.1.8 with its package; the next run is the timer's next
-daily time. So such a PC does **not** go back with `stable`: it stays on the newer version, and its daily update fails with this error
-every day until `stable` names a version newer than the one it runs (or someone downgrades it by hand). uupd's notification to the
+at 13:09:02, each with the same error), and at the third restart stopped with `start-limit-hit` (13:10:25). The system stays on 0.1.8 with its package.
+[downgrade-refusal.txt](downgrade-refusal.txt) was read in one more start of the same VM afterwards (13:11 UTC): the full refusal
+from the journal of the start before, `rpm-ostree status`, and `uupd.timer`'s next time. So the system does **not** go back with `stable`: it stays on the newer version. rpm-ostree compares the images' timestamps, so
+its daily update can be expected to fail the same way until `stable` names an image newer than the running one (or someone downgrades
+by hand); only the one day's runs above were seen. uupd's notification to the
 user failed in the VM ("signal: killed", no desktop session); what a person at a real PC sees then is not shown.
 
 **Not shown:** a system without layered packages (bootc's own way) when `stable` goes back; real hardware; GitHub's registry (the lab
 registry stands in for it, with the lab key instead of TGOS's).
 
-**The tries before** ([all-tries.log](all-tries.log)): the first two stopped before the VM (the lab registry had stopped with the
-release run's unit; then the bootc check above ended the script under `set -e`). The third stopped waiting for uupd after 20 minutes,
+**The tries before** ([all-tries.log](all-tries.log)): the first stopped before the VM (the lab registry had stopped with the release
+run's unit); the second stopped in the VM after `rpm-ostree install`, because the bootc check above ended the script under `set -e`. The third stopped waiting for uupd after 20 minutes,
 13 of them the timer's random delay, and restarted the VM in the middle of the download; the script now waits until `uupd.service` is
 inactive and turns the random delay off. The fourth is the run above.
