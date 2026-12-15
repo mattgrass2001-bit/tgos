@@ -39,6 +39,7 @@ PRIMES = (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 7
 
 ROCA_PAPER = "https://crocs.fi.muni.cz/public/papers/rsa_ccs17"
 CVE = "https://nvd.nist.gov/vuln/detail/CVE-2017-15361"
+NCSC = "https://www.ncsc.gov.uk/sites/default/files/2026-06/ROCA-Infineon-TPM-and-Secure-Element-RSA-Vulnerability-Guidance.pdf"
 
 
 def _subgroup_mask(p: int, g: int = 65537) -> int:
@@ -216,5 +217,6 @@ def note(send) -> Note:
                 "The RSA endorsement key in this TPM's certificate has the ROCA weakness of Infineon's key generator (CVE-2017-15361): "
                 "its private key can be computed from the public key, which the researchers put at 140.8 processor-years for a 2048-bit "
                 "key at worst (20,000 to 40,000 USD of computing in 2017). Whoever does that can make software pass as this TPM, so an anti-cheat or a remote verifier may "
-                "refuse this TPM. Infineon fixed the key generator with firmware updates in 2017; ask the maker of the PC or of the TPM "
-                "module for a firmware update or a replacement.", [CVE, ROCA_PAPER])
+                "refuse this TPM. Infineon fixed the key generator with firmware updates in 2017, but an update fixes only keys made after it: "
+                "this certificate and its key were made at the factory, and TGOS will go on showing this warning. Ask the maker of the PC or "
+                "of the TPM module for a replacement module.", [CVE, ROCA_PAPER, NCSC])

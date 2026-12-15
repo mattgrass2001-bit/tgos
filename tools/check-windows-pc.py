@@ -303,7 +303,9 @@ def collect() -> dict:
     dmi = {"board_vendor": reg(bios, "BaseBoardManufacturer"), "board_name": reg(bios, "BaseBoardProduct"), "bios_version": reg(bios, "BIOSVersion"),
            "bios_date": reg(bios, "BIOSReleaseDate")}
     try:
-        facts["board_info"] = boardinfo.describe({k: v if isinstance(v, str) else "" for k, v in dmi.items()}, pci_ids(), tables).to_dict()
+        intel = pci_ids() if cpu and cpu[0] == "GenuineIntel" else []          # Windows remembers the devices of a former board too
+        facts["board_info"] = boardinfo.describe({k: v if isinstance(v, str) else "" for k, v in dmi.items()}, intel, tables,
+                                                 pci_current=False).to_dict()
     except Exception as exc:  # noqa: BLE001 - shown only
         facts["board_info"] = boardinfo.BoardInfo(error=f"{exc.__class__.__name__}: {exc}").to_dict()
 

@@ -200,11 +200,12 @@ PLATFORM_LOCAL_OK = "Platform requirements satisfied (locally verified)"
 NOT_A_GAME_DECISION = ("Platform readiness is not game availability. Whether a game runs on Linux is decided by its "
                        "publisher and anti-cheat vendor (server-side); TGOS can only show whether this machine meets "
                        "the published platform requirements.")
-TPM_NOTE = ("Read from the TPM by `tgos status` (its maker and firmware version) and shown for information: no check and no "
+TPM_NOTE = ("Read by `tgos status` (the TPM's maker and firmware version, the processor's family and model, and on an Infineon "
+            "TPM the endorsement certificate, which is tested and never shown or kept) and shown for information: no check and no "
             "verdict depends on it. The lists of faulty TPM firmware have only versions that AMD, Activision, ST or the Linux kernel name.")
 BOARD_NOTE = ("Read from the firmware by `tgos status` (the board's maker and model, the BIOS's version and date) and shown for "
-              "information: no check and no verdict depends on it. The board makers name chipsets, not BIOS versions, so only a BIOS "
-              "from before 2025 is known to lack the fix.")
+              "information: no check and no verdict depends on it. The board makers name chipsets, not BIOS versions, so TGOS can tell "
+              "only that a BIOS from before 2025 lacks the fix.")
 
 
 # --------------------------------------------------------------------------------------------------------------

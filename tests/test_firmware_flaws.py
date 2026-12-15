@@ -36,7 +36,11 @@ def props(maker: bytes, v1: int, v2: int, vendor: bytes = b"") -> dict[int, int]
     return out
 
 
-AUTHREAD_NO_DA = R.TPMA_NV_AUTHREAD | R.TPMA_NV_NO_DA | R.TPMA_NV_WRITTEN | (1 << 1) | (1 << 17)    # + PPREAD, OWNERREAD
+# TPMA_NV (TPM 2.0 Library, Part 2, 13.4) as literals, so that a wrong constant in ekroca.py cannot hide behind the fake TPM (prover,
+# finding 9): PPWRITE 0, OWNERWRITE 1, PPREAD 16, OWNERREAD 17, AUTHREAD 18, NO_DA 25, READLOCKED 28, WRITTEN 29; TPM_NT bits 4 to 7.
+PPWRITE, OWNERWRITE, PPREAD, OWNERREAD, AUTHREAD, NO_DA, READLOCKED, WRITTEN = (1 << 0, 1 << 1, 1 << 16, 1 << 17, 1 << 18, 1 << 25,
+                                                                               1 << 28, 1 << 29)
+AUTHREAD_NO_DA = PPWRITE | PPREAD | OWNERREAD | AUTHREAD | NO_DA | WRITTEN       # an EK certificate index as the EK Credential Profile has it
 
 
 class FakeTpm:
@@ -166,6 +170,7 @@ def test_an_infineon_tpm_whose_certificate_has_the_fingerprint_gets_a_warning():
     (n,) = i.notes
     assert (n.id, n.level, i.status) == ("ROCA", "warn", "warn")
     assert "CVE-2017-15361" in n.text and R.CVE in n.sources
+    assert "TGOS will go on showing this warning" in n.text and "firmware update or a replacement" not in n.text   # prover, finding 6
     assert tpm.codes() == [0x17A, 0x169, 0x17A] + [0x14E] * -(-len(der) // 768)       # read in parts of TPM_PT_NV_BUFFER_MAX
     assert str(roca_modulus())[:20] not in json.dumps(i.to_dict()) and der.hex()[:40] not in json.dumps(i.to_dict())
 
@@ -177,11 +182,11 @@ def test_an_infineon_tpm_with_a_good_key_gets_an_information_note():
 
 
 @pytest.mark.parametrize("attrs, why", [
-    (AUTHREAD_NO_DA & ~R.TPMA_NV_NO_DA, "outside the lockout counter"),          # a refused read could count towards a lockout
-    (AUTHREAD_NO_DA & ~R.TPMA_NV_AUTHREAD, "outside the lockout counter"),       # only the owner could read it
-    (AUTHREAD_NO_DA | R.TPMA_NV_READLOCKED, "locked for reading"),
-    (AUTHREAD_NO_DA & ~R.TPMA_NV_WRITTEN, "never written"),
-    (AUTHREAD_NO_DA | (1 << 4), "not an ordinary index"),
+    (AUTHREAD_NO_DA & ~NO_DA, "outside the lockout counter"),          # a refused read could count towards a lockout
+    (AUTHREAD_NO_DA & ~AUTHREAD, "outside the lockout counter"),       # only the owner could read it
+    (AUTHREAD_NO_DA | READLOCKED, "locked for reading"),
+    (AUTHREAD_NO_DA & ~WRITTEN, "never written"),
+    (AUTHREAD_NO_DA | (1 << 4), "not an ordinary index"), (AUTHREAD_NO_DA | (8 << 4), "not an ordinary index"),
 ])
 def test_the_certificate_is_read_only_when_a_refusal_cannot_count_towards_a_lockout(attrs, why):
     i, tpm = ifx(certificate(), attrs=attrs)
@@ -219,9 +224,60 @@ def test_a_tpm_that_answers_nv_read_public_oddly_is_not_trusted():
 
 
 def test_nv_buffer_max_falls_back_to_512():
-    assert R.nv_buffer_max(FakeTpm({0x12C: 1024})) == 1024
+    assert R.nv_buffer_max(FakeTpm({0x12C: 1024})) == 1024 and R.nv_buffer_max(FakeTpm({0x12C: 4096})) == 4096
     assert R.nv_buffer_max(FakeTpm({})) == 512 and R.nv_buffer_max(FakeTpm({0x12C: 3})) == 512
-    assert R.nv_buffer_max(lambda cmd: b"") == 512
+    assert R.nv_buffer_max(FakeTpm({0x12C: 4097})) == 512 and R.nv_buffer_max(lambda cmd: b"") == 512
+
+
+def test_the_lockout_guard_constants_are_the_specifications():
+    assert (R.TPMA_NV_AUTHREAD, R.TPMA_NV_NO_DA, R.TPMA_NV_READLOCKED, R.TPMA_NV_WRITTEN) == (0x00040000, 0x02000000, 0x10000000,
+                                                                                               0x20000000)
+    assert (R.EK_CERT_INDEX, R.TPM_RS_PW, R.TPM_CC_NV_READ_PUBLIC, R.TPM_CC_NV_READ, R.PT_NV_BUFFER_MAX) == (0x01C00002, 0x40000009,
+                                                                                                           0x169, 0x14E, 0x12C)
+
+
+class OddTpm(FakeTpm):
+    """A fake TPM whose answer to one command is replaced."""
+
+    def __init__(self, cert: bytes, cc: int, answer, **kw):
+        super().__init__(props(b"IFX", 7 << 16, 0), {R.EK_CERT_INDEX: cert}, **kw)
+        self.cc, self.odd = cc, answer
+
+    def __call__(self, cmd: bytes) -> bytes:
+        good = super().__call__(cmd)
+        return self.odd(good) if struct.unpack_from(">I", cmd, 6)[0] == self.cc else good
+
+
+@pytest.mark.parametrize("cc, odd, words", [
+    (0x169, lambda g: FakeTpm.answer(0x8001, b"", 0x08B), "stores no RSA endorsement certificate"),       # TPM_RC_HANDLE without number
+    (0x169, lambda g: FakeTpm.answer(0x8001, b"", 0x101), "0x101"),                                       # TPM_RC_FAILURE: not "no certificate"
+    (0x169, lambda g: FakeTpm.answer(0x8001, b"", 0x28B), "0x28b"),                                       # TPM_RC_HANDLE for handle 2
+    (0x169, lambda g: struct.pack(">HII", 0x8002, len(g), 0) + g[10:], "unexpected tag"),
+    (0x14E, lambda g: struct.pack(">HII", 0x8001, len(g), 0) + g[10:], "unexpected tag"),
+    (0x14E, lambda g: g[:14] + struct.pack(">H", struct.unpack_from(">H", g, 14)[0] - 1) + g[16:], "does not fit"),   # fewer bytes than asked
+    (0x14E, lambda g: g[:10] + struct.pack(">I", 2) + g[14:], "does not fit"),                            # parameterSize too small
+    (0x14E, lambda g: g[:10] + struct.pack(">I", 60000) + g[14:], "does not fit"),                        # parameterSize past the end
+    (0x14E, lambda g: struct.pack(">HII", 0x8002, 12, 0) + b"\0\0", "too short"),
+])
+def test_odd_answers_to_the_certificate_read(cc, odd, words):
+    tpm = OddTpm(certificate(roca_modulus()), cc, odd)
+    i = T.read_linux("none", send=tpm, cpu=("GenuineIntel", 6, 0))
+    (n,) = i.notes
+    assert (n.id, n.level) == ("ROCA", "info") and n.text.startswith("Not tested") and words in n.text, n.text
+
+
+def test_a_certificate_larger_than_4096_bytes_is_not_read():
+    i, tpm = ifx(certificate() + b"\0" * 4000)
+    assert "holds" in i.notes[0].text and 0x14E not in tpm.codes()
+
+
+def test_any_exception_on_the_way_gives_not_tested():
+    def boom(cmd: bytes) -> bytes:
+        if struct.unpack_from(">I", cmd, 6)[0] == 0x14E:
+            raise ValueError("odd driver")
+        return FakeTpm(props(b"IFX", 7 << 16, 0), {R.EK_CERT_INDEX: certificate()})(cmd)
+    n = R.note(boom)
+    assert (n.level, n.id) == ("info", "ROCA") and "ValueError: odd driver" in n.text
 
 
 # =============================================================================================================================================
@@ -271,7 +327,9 @@ def test_the_st_list_is_only_for_st():
     (0x17, 0x92, None), (0x17, 0x80, None), (0x17, 0xB0, None),
     (0x19, 0x00, 3), (0x19, 0x21, 3), (0x19, 0x44, 3), (0x19, 0x50, 3), (0x19, 0x5F, 3),
     (0x19, 0x10, 4), (0x19, 0x61, 4), (0x19, 0x74, 4), (0x19, 0xAF, 4), (0x19, 0xB0, None),
-    (0x1A, 0x00, 5), (0x1A, 0x44, 5), (0x1A, 0x30, None), (0x15, 0x30, None), (6, 0xAD, None)])
+    (0x1A, 0x00, 5), (0x1A, 0x44, 5), (0x1A, 0x30, None), (0x15, 0x30, None), (6, 0xAD, None),
+    (0x17, 0xAF, 2), (0x19, 0x0F, 3), (0x19, 0x1F, 4), (0x19, 0x20, 3), (0x19, 0x60, 4), (0x1A, 0x2F, 5), (0x1A, 0x3F, None),
+    (0x1A, 0x40, 5), (0x1A, 0x4F, 5), (0x1A, 0x50, None), (0x1A, 0x60, 5), (0x1A, 0x7F, 5), (0x1A, 0x80, None)])
 def test_the_zen_generation_follows_the_kernel(family, model, gen):
     assert T.zen(family, model) == gen
 
@@ -295,7 +353,8 @@ def test_an_amd_ftpm_of_zen_1_to_3_gets_the_faultpm_note(cpu, which):
 @pytest.mark.parametrize("cpu", [("AuthenticAMD", 25, 97), ("AuthenticAMD", 26, 68), ("GenuineIntel", 23, 113), None,
                                  ("AuthenticAMD", 21, 48)])
 def test_no_faultpm_note_for_zen_4_and_5_or_an_unknown_processor(cpu):
-    assert ids(amd(cpu)) == []
+    i = amd(cpu)
+    assert i.read and not i.error and ids(i) == []                                # prover, finding 10: not an error that hides a note
 
 
 def test_no_faultpm_note_in_a_vm_or_for_another_tpm():
@@ -316,6 +375,7 @@ def test_the_processor_is_read_from_cpuinfo(tmp_path):
 def test_the_faultpm_note_says_no_more_than_the_paper():
     text = T.faultpm_note(2).text
     assert "two to three hours" in text and "less than 200 USD" in text and "in hand" in text
+    assert "complete internal state" in text and "TGOS concludes, which the paper does not test" in text   # prover, finding 3
     for word in ("remote", "any PC", "guarantee", "banned"):
         assert word not in text
 
@@ -346,7 +406,9 @@ def test_the_pci_ids_are_those_of_pci_ids():
     ("MAG Z790 TOMAHAWK WIFI (MS-7D91)", "Z790"), ("MAG B660M MORTAR WIFI DDR4 (MS-7D42)", "B660"), ("Z690 Taichi", "Z690"),
     ("B860M Pro RS", "B860"), ("Pro WS W790-ACE", "W790"), ("Z790I EDGE WIFI", "Z790"), ("PRO Z690-A DDR4(MS-7D25)", "Z690"),
     ("ROG MAXIMUS XIII HERO", ""), ("MS-7C02", ""), ("To be filled by O.E.M.", ""), ("B550 AORUS ELITE", "B550"),
-    ("Z790 and B760 combo", ""), ("X99-A", ""), ("TRX40 DESIGNARE", "")])
+    ("Z790 and B760 combo", ""), ("X99-A", ""), ("TRX40 DESIGNARE", ""),
+    ("Pro WS W790E-SAGE SE", "W790"), ("B450A PRO MAX", "B450"), ("MAG X670E TOMAHAWK WIFI (MS-7E12)", "X670E"),   # prover, finding 2
+    ("AZ790 X", ""), ("Z7900", ""), ("1Z790", ""), ("z790 lower case", "Z790"), ("H610E-IM", "H610")])
 def test_the_chipset_in_a_boards_name(name, chipset):
     assert B.chipset_from_name(name) == chipset
 
@@ -368,7 +430,7 @@ def test_only_a_bios_from_before_2025_is_known_to_lack_the_fix(date, level):
     (n,) = board(GIGABYTE, "B650 AORUS ELITE AX", date).notes
     assert n.level == level
     if level == "info":
-        assert "names no BIOS versions with the fix, so TGOS cannot tell" in n.text and "no newer BIOS" in n.text
+        assert "name no BIOS versions, so TGOS cannot tell" in n.text and "no newer BIOS" in n.text
 
 
 @pytest.mark.parametrize("vendor, chipset, listed", [
@@ -377,10 +439,41 @@ def test_only_a_bios_from_before_2025_is_known_to_lack_the_fix(date, level):
     (GIGABYTE, "B550", False), (GIGABYTE, "A620A", True), (GIGABYTE, "X570", False),
     (MSI, "H610", True), (MSI, "H770", True), (MSI, "Z590", False), (MSI, "Z890", False), (MSI, "B650", False), (MSI, "W790", False),
     (ASROCK, "H510", True), (ASROCK, "W880", True), (ASROCK, "Z490", False), (ASROCK, "B650", False),
-    ("Dell Inc.", "Z790", False), ("ASRockRack", "Z790", False), ("LENOVO", "B760", False)])
+    ("ASRockRack", "Z790", True), ("ASRockRack", "W680", True), ("ASRockRack", "Z490", False),           # prover, finding 7
+    ("Dell Inc.", "Z790", False), ("LENOVO", "B760", False)])
 def test_the_makers_lists(vendor, chipset, listed):
     notes = board(vendor, f"{chipset} BOARD", "01/01/2023").notes
     assert [n.id for n in notes] == (["PREBOOT-DMA"] if listed else [])
+
+
+def test_each_makers_whole_list_is_the_sources():
+    """Prover, finding 9: the lists, as CERT VU#382314 (ASUS), GIGABYTE's advisory 2338, TWCERT (MSI), ASRock's and ASRock Rack's
+    security pages give them."""
+    def chips(adv):
+        return sorted(B.ADVISORIES[adv].chipsets)
+    assert chips("asus") == sorted("Z490 W480 B460 H410 Z590 B560 H510 Z690 B660 W680 Z790 B760 W790".split())
+    assert chips("gigabyte") == sorted(("Z890 W880 Q870 B860 H810 Z790 B760 Z690 Q670 B660 H610 W790 X870E X870 B850 B840 X670 B650 A620 "
+                                        "A620A TRX50 X670E B650E").split())
+    assert chips("msi") == sorted("H610 B660 H670 Q670 Z690 W680 B760 H770 Z790".split())
+    i500, rest = "H510 B560 H570 Q570 Z590 W580".split(), "H610 B660 H670 Q670 Z690 W680 B760 H770 Z790 H810 B860 Q870 Z890 W880".split()
+    assert chips("asrock") == chips("asrockrack") == sorted(i500 + rest)
+    assert B.ADVISORIES["asrock"].pending == B.ADVISORIES["asrockrack"].pending == frozenset(i500)
+    assert B.ADVISORIES["gigabyte"].pending == {"TRX50"} and dict(B.ADVISORIES["gigabyte"].counted) == {"X670E": "X670", "B650E": "B650"}
+    assert {a.cve for a in B.ADVISORIES.values()} == {"CVE-2025-11901", "CVE-2025-14302", "CVE-2025-14303", "CVE-2025-14304"}
+
+
+def test_what_the_maker_asks_to_set_is_named_in_both_notes():
+    for date in ("01/01/2024", "01/01/2026"):
+        assert '"IOMMU DMA Protection" to "Enable with Full Protection"' in board(ASUS, "PRIME Z790-P", date).notes[0].text
+        assert '"Pre-boot DMA Protection" option' in board(ASROCK, "Z790 Taichi", date).notes[0].text
+        assert "pre-boot DMA protection if firmware setup has such a setting" in board(MSI, "PRO Z790-P", date).notes[0].text
+    assert "The advisories that TGOS uses name no BIOS versions" in board(ASUS, "PRIME Z790-P", "01/01/2026").notes[0].text
+
+
+def test_gigabytes_x670e_is_counted_by_tgos_not_named_by_gigabyte():
+    text = board(GIGABYTE, "X670E AORUS MASTER", "01/01/2024").notes[0].text
+    assert "GIGABYTE lists its X670 boards (TGOS counts X670E boards among them; GIGABYTE does not name X670E)" in text
+    assert "lists boards with the X870E chipset" in board(GIGABYTE, "X870E AORUS MASTER", "01/01/2024").notes[0].text
 
 
 def test_updates_that_were_not_out_yet_are_named():
@@ -402,8 +495,28 @@ def test_the_pci_id_of_the_chipset_wins_over_the_name():
 
 def test_a_listed_maker_without_a_known_chipset_gets_a_hint_and_others_get_nothing():
     (n,) = board(MSI, "MS-7C02").notes
-    assert (n.level, n.id) == ("info", "PREBOOT-DMA") and "could not tell this board's chipset" in n.text
+    assert (n.level, n.id) == ("info", "PREBOOT-DMA") and "if this is a desktop board, compare it" in n.text
     assert board("Dell Inc.", "0XYZ12").notes == [] and board("Valve", "Jupiter").notes == []
+
+
+def test_a_laptop_gets_no_hint():                                                 # prover, finding 8
+    def laptop(chassis: str) -> B.BoardInfo:
+        return B.describe({"board_vendor": ASUS, "board_name": "GA402RJ", "bios_version": "1", "bios_date": "01/01/2023",
+                           "chassis_type": chassis}, [], {}, "none")
+    assert laptop("10\n").notes == [] and laptop("31").notes == [] and laptop("9").notes == []
+    assert [n.id for n in laptop("3").notes] == ["PREBOOT-DMA"] and [n.id for n in laptop("x").notes] == ["PREBOOT-DMA"]
+
+
+def test_windows_remembers_old_devices_so_there_the_name_wins():                # prover, finding 1
+    def win(name: str, pci) -> B.BoardInfo:
+        return B.describe({"board_vendor": ASUS, "board_name": name, "bios_version": "1", "bios_date": "01/01/2024"}, pci, {}, "none",
+                          pci_current=False)
+    i = win("ROG CROSSHAIR X670E HERO", [(0x8086, 0x4385)])                      # a Windows install moved from a Z590 board
+    assert (i.chipset, i.chipset_from, i.notes) == ("X670E", "board name", [])
+    i = win("ROG MAXIMUS XIII HERO", [(0x8086, 0x4385)])                         # nothing to disagree with: the id is used
+    assert (i.chipset, i.chipset_from) == ("Z590", "PCI id")
+    i = win("ROG STRIX Z590-E GAMING", [(0x8086, 0x4385)])
+    assert (i.chipset, i.chipset_from) == ("Z590", "PCI id")
 
 
 def test_a_virtual_machine_gets_no_note_and_a_container_says_so():
@@ -431,6 +544,11 @@ def test_the_kernel_dma_protection_flag(acpi, state, words):
     i = board("Dell Inc.", "X", acpi=acpi)
     assert i.dma_protection == state and words in i.dma_protection_text
     assert [n.id for n in i.notes] == (["DMA-PROTECTION"] if state == "off" else [])
+
+
+def test_the_dma_protection_note_does_not_promise_protection_on_a_flawed_board():
+    text = board("Dell Inc.", "X", acpi={"DMAR": dmar(0), "IVRS": None}).notes[0].text
+    assert "only after its BIOS update" in text and "adds that protection" not in text
 
 
 def test_the_flag_never_hides_the_flaw():
@@ -582,6 +700,6 @@ def test_the_windows_processor_strings(vendor, ident, cpu):
 def test_the_windows_precheck_reads_the_board_through_windows_own_functions():
     text = (ROOT / "tools/check-windows-pc.py").read_text(encoding="utf-8")
     for needle in ("BaseBoardManufacturer", "BaseBoardProduct", "BIOSVersion", "BIOSReleaseDate", r"Enum\\PCI", "GetSystemFirmwareTable",
-                   "boardinfo.describe(", "tpminfo.with_roca(", "cpu=cpu"):
+                   "boardinfo.describe(", "tpminfo.with_roca(", "cpu=cpu", "pci_current=False", 'cpu[0] == "GenuineIntel"'):
         assert needle in text, needle
     assert "Serial" not in text and "UUID" not in text

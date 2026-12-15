@@ -14,14 +14,21 @@ The makers name chipsets, not boards or BIOS versions:
                             X670, B650, A620, A620A; TRX50 (its update was planned for 2026 Q1). TGOS counts X670E and B650E boards as the
                             X670 and B650 platforms that GIGABYTE names.
   MSI       CVE-2025-14303  "Intel 600/700 chipset motherboard" (TWCERT): H610, B660, H670, Q670, Z690, W680; B760, H770, Z790
-  ASRock    CVE-2025-14304  "Intel 500 / 600 / 700 / 800 series platform" (the 500 series' update was in progress in December 2025)
+  ASRock    CVE-2025-14304  "Intel 500 / 600 / 700 / 800 series platform" (the 500 series' update was in progress in December 2025);
+                            ASRock Rack published the same CVE for its boards, with the same series and the same state of updates.
 
-So whether a given BIOS has the fix cannot be read from any list. One thing is certain: a BIOS dated before 2025 cannot have it, because
+ASUS asks for a setting as well: "IOMMU DMA Protection" set to "Enable with Full Protection"; ASRock points to its "Pre-boot DMA
+Protection" option. ASUS later named Z390 and C246 boards in an advisory of its own (CVE-2026-93495, reported by PC Gamer on
+2026-10-01); that advisory is not on this list (KI-72).
+
+So whether a given BIOS has the fix cannot be read from any list that TGOS uses. One thing is certain: a BIOS dated before 2025 cannot have it, because
 the flaw was found in 2025. Such a BIOS gets a warning; a newer one, or one without a date, gets an information note.
 
 The chipset is read from the Intel chipset's LPC/eSPI controller (its PCI device id; the names are pci.ids', version 2026.12.14), else
 from the board's name ("ROG STRIX B650E-F GAMING WIFI" gives B650E). AMD's chipsets have no PCI id per model, so on AMD boards only the name
-tells. Mobile chipsets (HM, QM, WM) are not on the makers' lists of motherboards and are not looked up.
+tells. Mobile chipsets (HM, QM, WM) are not on the makers' lists of motherboards and are not looked up. On Linux the PCI ids are those of
+the devices present now, so the id wins over the name. Windows also remembers devices of a board it ran on before; there the name wins
+when the two disagree, and Intel ids count only on an Intel processor.
 
 The firmware's own claim is shown too: the ACPI flag that Windows' Kernel DMA Protection and Linux read (DMAR DMA_CTRL_PLATFORM_OPT_IN_FLAG
 on Intel, IVRS IVinfo "DMA remap support" on AMD; Microsoft's OEM requirements for Kernel DMA Protection). The flaw was firmware that set
@@ -63,6 +70,9 @@ PCH = {
 }
 
 
+ASROCK_RACK_ADVISORY = "https://www.asrockrack.com/support/security.asp?iD=1"
+
+
 @dataclass(frozen=True)
 class Advisory:
     maker: str
@@ -70,22 +80,31 @@ class Advisory:
     sources: tuple[str, ...]
     chipsets: frozenset[str]
     pending: frozenset[str] = frozenset()     # chipsets whose update the maker had not yet released when it published the advisory
+    counted: tuple[tuple[str, str], ...] = ()  # (chipset, the name the maker gives): chipsets that TGOS counts under a name the maker uses
+    setting: str = ""                         # what the maker asks to set in firmware setup, besides the update
 
 
 ADVISORIES = {
     "asus": Advisory("ASUS", "CVE-2025-11901", (CERT,), frozenset(
-        "Z490 W480 B460 H410 Z590 B560 H510 Z690 B660 W680 Z790 B760 W790".split())),
+        "Z490 W480 B460 H410 Z590 B560 H510 Z690 B660 W680 Z790 B760 W790".split()),
+        setting='set "IOMMU DMA Protection" to "Enable with Full Protection" in firmware setup, as ASUS asks'),
     "gigabyte": Advisory("GIGABYTE", "CVE-2025-14302", (GIGABYTE_ADVISORY, CERT), frozenset(
         "Z890 W880 Q870 B860 H810 Z790 B760 Z690 Q670 B660 H610 W790 X870E X870 B850 B840 X670E X670 B650E B650 A620 A620A TRX50".split()),
-        frozenset({"TRX50"})),
+        frozenset({"TRX50"}), (("X670E", "X670"), ("B650E", "B650"))),
     "msi": Advisory("MSI", "CVE-2025-14303", (MSI_ADVISORY, CERT), frozenset(INTEL[600] + INTEL[700])),
     "asrock": Advisory("ASRock", "CVE-2025-14304", (ASROCK_ADVISORY, CERT), frozenset(INTEL[500] + INTEL[600] + INTEL[700] + INTEL[800]),
-                       frozenset(INTEL[500])),
+                       frozenset(INTEL[500]), setting='turn on its "Pre-boot DMA Protection" option, as ASRock asks'),
+    "asrockrack": Advisory("ASRock Rack", "CVE-2025-14304", (ASROCK_RACK_ADVISORY, CERT),
+                           frozenset(INTEL[500] + INTEL[600] + INTEL[700] + INTEL[800]), frozenset(INTEL[500]),
+                           setting='turn on its "Pre-boot DMA Protection" option, as ASRock Rack asks'),
 }
 
-# A chipset in a board's name: a letter, two digits and 0 (Z790, B650, X870), with an optional E or A that is part of the chipset's name
-# (X870E, A620A), then an optional M or I for the board's size (B650M, Z790I), and no letter or digit before or after.
-CHIPSET_IN_NAME = re.compile(r"(?<![A-Z0-9])(TRX50|[ABHQWXZ]\d\d0[EA]?)[MI]?(?![A-Z0-9])")
+# A chipset in a board's name: a letter, two digits and 0 (Z790, B650, X870), with an optional E or A, then an optional M or I for the
+# board's size (B650M, Z790I), and no letter or digit before or after. The E or A belongs to the chipset only for the chipsets so named
+# (WITH_SUFFIX); otherwise it is the board's ("W790E-SAGE" is a W790 board, "B450A PRO" a B450 one).
+CHIPSET_IN_NAME = re.compile(r"(?<![A-Z0-9])(TRX50|[ABHQWXZ]\d\d0)([EA]?)[MI]?(?![A-Z0-9])")
+WITH_SUFFIX = frozenset({"X870E", "X670E", "B650E", "A620A"})
+PORTABLE = frozenset({8, 9, 10, 11, 12, 13, 14, 30, 31, 32})     # SMBIOS chassis types of portable PCs (laptops, tablets, handhelds)
 DMI = ("board_vendor", "board_name", "bios_version", "bios_date")
 
 
@@ -131,8 +150,10 @@ def maker_key(vendor: str) -> str | None:
         return "gigabyte"
     if v.startswith("micro-star"):
         return "msi"
-    if v.replace(" ", "") == "asrock":           # ASRock Rack ("ASRockRack") is another company
+    if v.replace(" ", "") == "asrock":
         return "asrock"
+    if v.replace(" ", "") == "asrockrack":       # ASRock Rack published the same CVE for its own boards
+        return "asrockrack"
     return None
 
 
@@ -156,7 +177,7 @@ def chipset_from_pci(devices) -> str:
 
 
 def chipset_from_name(name: str) -> str:
-    found = set(CHIPSET_IN_NAME.findall(name.upper()))
+    found = {base + suffix if base + suffix in WITH_SUFFIX else base for base, suffix in CHIPSET_IN_NAME.findall(name.upper())}
     return found.pop() if len(found) == 1 else ""
 
 
@@ -179,34 +200,41 @@ def dma_flag(acpi: dict) -> tuple[str, str]:
 
 def flaw_note(adv: Advisory, chipset: str, date: tuple[int, int, int] | None) -> Note:
     sources = list(adv.sources) + [RIOT]
-    what = (f"{adv.maker} lists boards with the {chipset} chipset as having the pre-boot DMA flaw ({adv.cve}, CERT VU#382314): their "
-            "firmware said that it protected memory against devices before the start, but switched the IOMMU on too late, so a device in "
-            "a PCIe slot could read and change memory before Linux or Windows starts.")
+    named = dict(adv.counted).get(chipset)
+    which = (f"its {named} boards (TGOS counts {chipset} boards among them; {adv.maker} does not name {chipset})" if named
+             else f"boards with the {chipset} chipset")
+    what = (f"{adv.maker} lists {which} as having the pre-boot DMA flaw ({adv.cve}, CERT VU#382314): their firmware said that it "
+            "protected memory against devices before the start, but switched the IOMMU on too late, so a device in a PCIe slot could read "
+            "and change memory before Linux or Windows starts.")
     later = (f" {adv.maker} said in December 2025 that the update for {chipset} boards was not out yet." if chipset in adv.pending else "")
+    setting = adv.setting or "turn on its pre-boot DMA protection if firmware setup has such a setting"
     iso = "%04d-%02d-%02d" % date if date else ""
     if date and date < FOUND:
         return Note("PREBOOT-DMA", "warn",
                     f"{what} This BIOS is from {iso}, before the flaw was found in 2025, so it cannot have the fix. Install the newest BIOS "
-                    "from this board's support page, and turn on its pre-boot DMA protection if firmware setup has such a setting. Until "
-                    f"then Riot's Vanguard may ask for the update before VALORANT starts (VAN:Restriction).{later}", sources)
+                    f"from this board's support page, then {setting}. Until then Riot's Vanguard may ask for the update before VALORANT "
+                    f"starts (VAN:Restriction).{later}", sources)
     when = f"from {iso}" if iso else "whose date the firmware does not give"
     return Note("PREBOOT-DMA", "info",
-                f"{what} {adv.maker} names no BIOS versions with the fix, so TGOS cannot tell whether this BIOS ({when}) has it. If this "
-                f"board's support page offers no newer BIOS, this one has every fix that {adv.maker} has released.{later}", sources)
+                f"{what} The advisories that TGOS uses name no BIOS versions, so TGOS cannot tell whether this BIOS ({when}) has the fix. "
+                f"If this board's support page offers no newer BIOS, this one has every fix that {adv.maker} has released for it; also "
+                f"{setting}.{later}", sources)
 
 
-def describe(dmi: dict, pci=None, acpi: dict | None = None, virtualization: str | None = None) -> BoardInfo:
-    """BoardInfo from the firmware's board and BIOS strings (`dmi`: board_vendor, board_name, bios_version, bios_date), the PCI ids
-    [(vendor, device), ...] of the PC's bridges, and the ACPI DMAR/IVRS tables (see dma_flag). Never raises for odd values."""
+def describe(dmi: dict, pci=None, acpi: dict | None = None, virtualization: str | None = None, pci_current: bool = True) -> BoardInfo:
+    """BoardInfo from the firmware's board and BIOS strings (`dmi`: board_vendor, board_name, bios_version, bios_date, and optionally
+    chassis_type), the PCI ids [(vendor, device), ...] of the PC's bridges, and the ACPI DMAR/IVRS tables (see dma_flag). `pci_current`:
+    False when the ids may include devices that are gone (Windows' Enum\\PCI); then the board's name wins when the two disagree. Never
+    raises for odd values."""
     vals = {k: clean(dmi.get(k) if isinstance(dmi.get(k), str) else "") for k in DMI}
     info = BoardInfo(read=True, vendor=vals["board_vendor"], name=vals["board_name"], bios_version=vals["bios_version"])
     date = bios_date(vals["bios_date"])
     info.bios_date = "%04d-%02d-%02d" % date if date else ""
-    info.chipset = chipset_from_pci(pci)
-    if info.chipset:
-        info.chipset_from = "PCI id"
-    elif chipset_from_name(info.name):
-        info.chipset, info.chipset_from = chipset_from_name(info.name), "board name"
+    by_pci, by_name = chipset_from_pci(pci), chipset_from_name(info.name)
+    if by_pci and (pci_current or not by_name or by_name == by_pci):
+        info.chipset, info.chipset_from = by_pci, "PCI id"
+    elif by_name:
+        info.chipset, info.chipset_from = by_name, "board name"
     info.dma_protection, info.dma_protection_text = dma_flag(acpi or {})
     board = " ".join(x for x in (info.vendor, info.name) if x) or "a board that the firmware does not name"
     chip = f", chipset {info.chipset}" if info.chipset else ""
@@ -222,18 +250,26 @@ def describe(dmi: dict, pci=None, acpi: dict | None = None, virtualization: str 
         adv = ADVISORIES[key]
         if info.chipset in adv.chipsets:
             info.notes.append(flaw_note(adv, info.chipset, date))
-        elif not info.chipset:
+        elif not info.chipset and chassis(dmi.get("chassis_type")) not in PORTABLE:
             info.notes.append(Note("PREBOOT-DMA", "info",
-                                   f"{adv.maker} lists some of its boards, by chipset, as having the pre-boot DMA flaw ({adv.cve}, CERT "
-                                   "VU#382314). TGOS could not tell this board's chipset: compare it with the maker's list.",
-                                   list(adv.sources)))
+                                   f"{adv.maker} lists some of its desktop boards, by chipset, as having the pre-boot DMA flaw ({adv.cve}, "
+                                   "CERT VU#382314). TGOS could not tell this board's chipset: if this is a desktop board, compare it with "
+                                   "the maker's list.", list(adv.sources)))
     if info.dma_protection == "off":
         info.notes.append(Note("DMA-PROTECTION", "info",
                                "The firmware does not offer Kernel DMA Protection, which protects memory against devices from the start "
-                               "on. If firmware setup has a setting such as \"Pre-boot DMA protection\" or \"Kernel DMA Protection\", "
-                               "turning it on adds that protection; Riot asks for it when it restricts an account. TGOS's protected "
-                               "mode switches the IOMMU on by itself once Linux starts.", [MS_KDMA, RIOT]))
+                               "on. If firmware setup has a setting such as \"Pre-boot DMA protection\" or \"IOMMU DMA protection\", "
+                               "turning it on makes the firmware offer it (on a board with the pre-boot DMA flaw, only after its BIOS "
+                               "update); Riot asks for \"Pre-Boot DMA Protection\" when it restricts an account. TGOS's protected mode "
+                               "switches the IOMMU on by itself once Linux starts.", [MS_KDMA, RIOT]))
     return info
+
+
+def chassis(value) -> int | None:
+    try:
+        return int(str(value).strip())
+    except ValueError:
+        return None
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -286,6 +322,7 @@ def read_linux(virtualization: str | None = None, dmi_root: str = "/sys/class/dm
         dmi = {k: _read(os.path.join(dmi_root, k)) for k in DMI}
         if not any(dmi.values()):
             return BoardInfo(error=f"no board data in {dmi_root}")
+        dmi["chassis_type"] = _read(os.path.join(dmi_root, "chassis_type"))
         return describe({k: v or "" for k, v in dmi.items()}, pci_bridges(pci_root), acpi_tables(acpi_root), virtualization)
     except Exception as exc:  # noqa: BLE001 - shown only: it must never stop `tgos status`
         return BoardInfo(error=f"the board could not be read: {exc.__class__.__name__}: {exc}")

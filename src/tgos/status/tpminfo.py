@@ -285,13 +285,15 @@ def zen(family: int, model: int) -> int | None:
 
 def faultpm_note(gen: int) -> Note:
     which = {1: "Zen 1 or Zen+", 2: "Zen 2", 3: "Zen 3"}[gen]
-    how = ("Researchers showed on Zen 2 and Zen 3 processors in 2023 (faulTPM) that someone with the PC in hand can read every secret of an "
-           "AMD fTPM, in two to three hours and with parts that cost less than 200 USD; for Zen 1 and Zen+ they describe an older attack on "
-           "the same security processor.")
+    how = ("Researchers showed on Zen 2 and Zen 3 processors in 2023 (faulTPM) that someone with the PC in hand can read the complete "
+           "internal state of an AMD fTPM, in two to three hours and with parts that cost less than 200 USD; for Zen 1 and Zen+ they cite "
+           "an older attack that reads the security processor's secret.")
     return Note("FAULTPM", "info",
                 f"This processor is a {which} (the Linux kernel's count). {how} No firmware update fixes it. It matters for secrets that only "
-                "the TPM guards, such as a disk key that the TPM releases without a PIN, and it means that the owner of such a PC could copy "
-                "the fTPM's identity into software, which an anti-cheat could not tell apart from the real one.", [FAULTPM, ZEN_KERNEL])
+                "the TPM guards, such as a disk key that the TPM releases without a PIN. That state includes the seed from which a TPM "
+                "derives its endorsement key (TPM 2.0 Library, Part 1), so TGOS concludes, which the paper does not test, that the owner of "
+                "such a PC could copy the fTPM's identity into software, and an anti-cheat could not tell the copy from the real one.",
+                [FAULTPM, ZEN_KERNEL])
 
 
 def read_cpu(path: str = "/proc/cpuinfo") -> tuple[str, int, int] | None:
