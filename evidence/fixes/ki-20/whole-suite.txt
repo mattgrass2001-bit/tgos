@@ -1,5 +1,6 @@
-# 2026-12-15T05:23:57Z, 37794b8 plus the new test, Python 3.13.18, as root, with a root-owned /run/tgos/status.json that says met
+# 2026-12-15T05:30:35Z, 37794b8 plus the test after the review, Python 3.13.18, as root, with a root-owned /run/tgos/status.json that says met
 $ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
-........................................................................ [ 97%]
-........................................................                 [100%]
-2094 passed, 50 skipped in 66.35s (0:01:06)
+2094 passed, 50 skipped in 66.24s (0:01:06)
+
+# the same, without /run/tgos (as on GitHub and in the lab)
+2094 passed, 50 skipped in 66.75s (0:01:06)

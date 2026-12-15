@@ -1,18 +1,31 @@
-# 2026-12-15T05:25:09Z, dev at 37794b8, Python 3.13.18, as root in a cloud container (UNIT).
-# old test = tests/test_round4_protocol.py at 37794b8; new test = the same file with the KI-20 change.
-$ python3 -I evidence/fixes/ki-20/mutants.py OLD_TEST_FILE
+# 2026-12-15T05:30:35Z, dev at 37794b8, Python 3.13.18, as root in a cloud container (UNIT).
+# old = tests/test_round4_protocol.py at 37794b8 (dev, before KI-20); first-fix = the same file at 0dc03e4 (this branch's first
+# commit, before the independent review); new = the file after the review. PASS or FAIL of the one test.
+$ python3 -I evidence/fixes/ki-20/mutants.py old=OLD_FILE first-fix=FIRST_FIX_FILE
 mutant: none (the code as it is)
-  no /run/tgos/status.json     old test: PASS (1 passed in 0.40s)          new test: PASS (1 passed in 2.14s)
-  a met snapshot of this PC    old test: FAIL (1 failed in 2.74s)          new test: PASS (1 passed in 0.37s)
+  no /run/tgos/status.json     old: PASS            first-fix: PASS            new: PASS
+  a met snapshot of this PC    old: FAIL            first-fix: PASS            new: PASS
 mutant: M1 reads TGOS_RUN_DIR without the flag, shown as test data
-  no /run/tgos/status.json     old test: FAIL (1 failed in 0.39s)          new test: FAIL (1 failed in 0.40s)
-  a met snapshot of this PC    old test: FAIL (1 failed in 0.39s)          new test: FAIL (1 failed in 0.36s)
+  no /run/tgos/status.json     old: FAIL            first-fix: FAIL            new: FAIL
+  a met snapshot of this PC    old: FAIL            first-fix: FAIL            new: FAIL
 mutant: M2 reads TGOS_RUN_DIR without the flag, shown as the root helper's file
-  no /run/tgos/status.json     old test: FAIL (1 failed in 0.38s)          new test: FAIL (1 failed in 0.39s)
-  a met snapshot of this PC    old test: FAIL (1 failed in 0.37s)          new test: FAIL (1 failed in 0.38s)
+  no /run/tgos/status.json     old: FAIL            first-fix: FAIL            new: FAIL
+  a met snapshot of this PC    old: FAIL            first-fix: FAIL            new: FAIL
 mutant: M3 reads the root-owned file in TGOS_RUN_DIR as if it were /run/tgos
-  no /run/tgos/status.json     old test: FAIL (1 failed in 0.36s)          new test: FAIL (1 failed in 0.35s)
-  a met snapshot of this PC    old test: FAIL (1 failed in 0.38s)          new test: FAIL (1 failed in 0.36s)
+  no /run/tgos/status.json     old: FAIL            first-fix: FAIL            new: FAIL
+  a met snapshot of this PC    old: FAIL            first-fix: FAIL            new: FAIL
 mutant: M4 no notice that TGOS_RUN_DIR is ignored
-  no /run/tgos/status.json     old test: FAIL (1 failed in 0.34s)          new test: FAIL (1 failed in 0.33s)
-  a met snapshot of this PC    old test: FAIL (1 failed in 0.36s)          new test: FAIL (1 failed in 0.36s)
+  no /run/tgos/status.json     old: FAIL            first-fix: FAIL            new: FAIL
+  a met snapshot of this PC    old: FAIL            first-fix: FAIL            new: FAIL
+mutant: M5 merges the forged checks into this PC's snapshot, keeps the PC's meta
+  no /run/tgos/status.json     old: FAIL            first-fix: PASS            new: FAIL
+  a met snapshot of this PC    old: FAIL            first-fix: PASS            new: FAIL
+mutant: M6 falls back to TGOS_RUN_DIR when this PC has no snapshot, as the helper's file, with a new time
+  no /run/tgos/status.json     old: FAIL            first-fix: PASS            new: FAIL
+  a met snapshot of this PC    old: FAIL            first-fix: PASS            new: PASS
+mutant: M7 reads TGOS_RUN_DIR instead of /run/tgos, as the helper's file, with a new time
+  no /run/tgos/status.json     old: FAIL            first-fix: PASS            new: FAIL
+  a met snapshot of this PC    old: FAIL            first-fix: PASS            new: FAIL
+mutant: M8 reads attest-last.json from TGOS_RUN_DIR
+  no /run/tgos/status.json     old: PASS            first-fix: PASS            new: FAIL
+  a met snapshot of this PC    old: FAIL            first-fix: PASS            new: FAIL
