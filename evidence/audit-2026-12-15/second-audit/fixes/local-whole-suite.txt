@@ -1,0 +1,5 @@
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/   # fixed code, branch local/fix-local
+3396 passed, 61 skipped in 96.58s (0:01:36)
+
+# The same command on dev cf58885 (a git archive copy of the commit):
+3323 passed, 61 skipped in 97.62s (0:01:37)

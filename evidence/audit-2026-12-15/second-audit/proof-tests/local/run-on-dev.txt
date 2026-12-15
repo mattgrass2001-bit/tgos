@@ -1,0 +1,44 @@
+# The auditor's run on dev eb8bf1e. PROOF/ stands for the directory of these files (evidence/audit-2026-12-15/second-audit/proof-tests/local/).
+$ git rev-parse --short HEAD
+eb8bf1e
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider PROOF/
+E       AssertionError: a listener of an ordinary account on a loopback port received the TPM's identity and the logs: fields ['ak_public', 'ek_certificate', 'ek_public', 'event_log', 'ima_log', 'runtime', 'uefi_variables']; ek_certificate=b'EK-CERTIFICATE-DER'; event_log=b'FIRMWARE-EVENT-LOG-WITH-SMBIOS-SERIALS'
+E       assert (not ['RUstQ0VSVElGSUNBVEUtREVS', 'RUstQ0VSVElGSUNBVEUtREVS'])
+E       Failed: the agent (root) read and parsed a 80 MiB verifier answer without a limit
+E       Failed: root saved a 20 MiB answer from whoever answered at the verifier URL; tgos status reads it back whole and its snapshot (20 MiB) exceeds the dashboard's limit (16 MiB), so the dashboard refuses the root status snapshot
+E       AssertionError: the verifier's refusal text became a 40 MiB error message (no limit)
+E       assert 41943064 < (64 * 1024)
+E       AssertionError: a task that no longer exists was counted as a live CAP_SYS_RAWIO holder in the initial user namespace: [{'pid': 4242, 'comm': 'sandbox-helper', 'starttime': 5000, 'sets': ['CapPrm', 'CapEff', 'CapBnd'], 'user_ns': 'unreadable'}]
+E       assert (1 == 0)
+            f"systemd-detect-virt failed (exit 1, no output) on a CPU with the hypervisor flag; tgos status says "
+E       AssertionError: systemd-detect-virt failed (exit 1, no output) on a CPU with the hypervisor flag; tgos status says virtualization='none' and TPM-1 is PASS (a VM's TPM counted as physical: met, not met_on_virtual_tpm)
+E       assert ('none' != 'none')
+E       AssertionError: "ONLINE_EK_CERT='no'": the agent still asked the TPM maker's service for the EK certificate
+E       assert 'tpm2_getekcertificate' not in ['tpm2_getekcertificate']
+E       AssertionError: 'online_ek_cert=no': the agent still asked the TPM maker's service for the EK certificate
+E       assert 'tpm2_getekcertificate' not in ['tpm2_getekcertificate']
+E       AssertionError: 'export ONLINE_EK_CERT=no': the agent still asked the TPM maker's service for the EK certificate
+E       assert 'tpm2_getekcertificate' not in ['tpm2_getekcertificate']
+E       AssertionError: "VERIFIER_PUBLIC_KEY='BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc='": the attestation pins 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=', tgos status pins "'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc='"
+E       assert "'BwcHBwcHBwc...BwcHBwcHBwc='" == 'BwcHBwcHBwcH...HBwcHBwcHBwc='
+E         
+E         - BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
+E         + 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc='
+E         ? +                                            +
+E       AssertionError: 'verifier_public_key=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=': the attestation pins 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=', tgos status pins None
+E       assert None == 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc='
+E       AssertionError: 'export VERIFIER_PUBLIC_KEY=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=': the attestation pins 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=', tgos status pins None
+E       assert None == 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc='
+FAILED PROOF/test_l1_loopback_squatter.py::test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener
+FAILED PROOF/test_l2_unbounded_answer.py::test_l2_the_agent_buffers_an_answer_of_any_size_before_any_check
+FAILED PROOF/test_l2_unbounded_answer.py::test_l2_without_a_pinned_key_a_20_mib_self_signed_answer_is_saved_and_read_back_by_tgos_status
+FAILED PROOF/test_l2_unbounded_answer.py::test_l2_an_error_answer_of_any_size_becomes_the_error_text_of_the_run_record
+FAILED PROOF/test_l3_rawio_race.py::test_l3_a_user_namespace_task_that_exits_during_the_scan_is_counted_as_a_holder
+FAILED PROOF/test_l4_detect_virt_error.py::test_l4_a_failing_systemd_detect_virt_in_a_vm_is_read_as_bare_metal
+FAILED PROOF/test_l5_config_parsers.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT='no']
+FAILED PROOF/test_l5_config_parsers.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[online_ek_cert=no]
+FAILED PROOF/test_l5_config_parsers.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[export ONLINE_EK_CERT=no]
+FAILED PROOF/test_l5_config_parsers.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[VERIFIER_PUBLIC_KEY='BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=']
+FAILED PROOF/test_l5_config_parsers.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[verifier_public_key=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=]
+FAILED PROOF/test_l5_config_parsers.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[export VERIFIER_PUBLIC_KEY=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=]
+12 failed, 4 passed in 2.43s

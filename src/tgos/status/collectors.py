@@ -5,6 +5,7 @@ event log via securityfs). Anything unreadable is recorded as unknown rather tha
 """
 from __future__ import annotations
 
+import errno
 import json
 import os
 import re
@@ -66,12 +67,19 @@ def _efivar_u8(name: str, guid: str = EFI_GLOBAL) -> int | None:
 
 
 def detect_virtualization() -> str:
+    """systemd-detect-virt's answer: on bare metal it prints 'none' and exits 1, in a VM or container it prints what it
+    found and exits 0. When its detection fails it prints nothing and exits 1 (audit L-4): that, any other output, and a
+    program that cannot run all mean "cannot tell", and the CPU's hypervisor flag decides ('unknown-hypervisor', which
+    counts as virtual, or 'unknown', which does not: INV-03)."""
     try:
         out = subprocess.run(["systemd-detect-virt"], capture_output=True, text=True, timeout=5)
-        return out.stdout.strip() or "none"
+        answer = out.stdout.strip()
+        if answer == "none" or (out.returncode == 0 and answer):
+            return answer
     except (OSError, subprocess.SubprocessError):
-        cpuinfo = _read("/proc/cpuinfo") or ""
-        return "unknown-hypervisor" if " hypervisor" in cpuinfo else "unknown"
+        pass
+    cpuinfo = _read("/proc/cpuinfo") or ""
+    return "unknown-hypervisor" if " hypervisor" in cpuinfo else "unknown"
 
 
 _PCI_ADDRESS = re.compile(r"[0-9a-f]{4,}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]")
@@ -245,7 +253,8 @@ def rawio_holders(root: str = "/", *, uncapped: bool = False) -> tuple[list[dict
     Excluded: kernel threads (PF_KTHREAD), and tasks in another user namespace - a new user namespace starts with a
     full capability set, but cap_capable() never grants it in an ancestor namespace, and the IOMMU type write checks
     the initial one (an unprivileged `unshare -U` or a sandbox would otherwise look like a holder). A task whose
-    namespace cannot be read counts (fail closed). Returns (holders, total, error); holders is capped at
+    namespace cannot be read counts (fail closed), unless it has ended meanwhile: ENOENT or ESRCH and no /proc entry
+    any more (audit L-3). Returns (holders, total, error); holders is capped at
     MAX_RAWIO_HOLDERS (the report), unless `uncapped` (the dashboard helper's wait, which reports none of them)."""
     r = lambda p: os.path.join(root, p.lstrip("/"))  # noqa: E731
     try:
@@ -275,7 +284,9 @@ def rawio_holders(root: str = "/", *, uncapped: bool = False) -> tuple[list[dict
                 continue
             try:
                 ns = os.readlink(task / "ns" / "user")
-            except OSError:
+            except OSError as exc:
+                if exc.errno in (errno.ENOENT, errno.ESRCH) and not os.path.lexists(task):
+                    continue                   # the task ended after its status was read: it holds nothing (audit L-3)
                 ns = "unreadable"
             if ns == init_ns or ns == "unreadable":
                 sets.update(hit)

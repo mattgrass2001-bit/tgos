@@ -1,0 +1,237 @@
+# The new tests on the old code: dev cf58885 (git archive of the commit), with only tests/test_audit2_local.py copied in.
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rfEp --tb=line tests/test_audit2_local.py
+.F.FFFFFFFF...FFFFFFF.FF.FFF.....FFFFFFFFFF.....FFFFFFFFFFFFFFFFFFFFFFFF [ 98%]
+F                                                                        [100%]
+=================================== FAILURES ===================================
+E   AssertionError: a listener of another account on a loopback port received a request: fields ['ak_public', 'ek_certificate', 'ek_public', 'event_log', 'ima_log', 'runtime', 'uefi_variables']
+    assert not [{'path': '/v1/sessions', 'fields': ['ak_public', 'ek_certificate', 'ek_public'], 'ek_certificate': 'RUstQ0VSVElGSUNBV...ek_certificate': 'RUstQ0VSVElGSUNBVEUtREVS', 'event_log': 'RklSTVdBUkUtRVZFTlQtTE9HLVdJVEgtU01CSU9TLVNFUklBTFM=', ...}]
+REPO/tests/test_audit2_local.py:169: AssertionError: a listener of another account on a loopback port received a request: fields ['ak_public', 'ek_certificate', 'ek_public', 'event_log', 'ima_log', 'runtime', 'uefi_variables']
+E   Failed: DID NOT RAISE AgentError
+REPO/tests/test_audit2_local.py:196: Failed: DID NOT RAISE AgentError
+E   AttributeError: module 'tgos.agent.agent' has no attribute '_server_end_uid'
+REPO/tests/test_audit2_local.py:239: AttributeError: module 'tgos.agent.agent' has no attribute '_server_end_uid'
+E   AttributeError: module 'tgos.agent.agent' has no attribute '_server_end_uid'
+REPO/tests/test_audit2_local.py:246: AttributeError: module 'tgos.agent.agent' has no attribute '_server_end_uid'
+E   AttributeError: module 'tgos.agent.agent' has no attribute '_server_end_uid'
+REPO/tests/test_audit2_local.py:253: AttributeError: module 'tgos.agent.agent' has no attribute '_server_end_uid'
+E   AttributeError: module 'tgos.agent.agent' has no attribute '_server_end_uid'
+REPO/tests/test_audit2_local.py:264: AttributeError: module 'tgos.agent.agent' has no attribute '_server_end_uid'
+E   AssertionError: None
+    assert (None is not None)
+REPO/tests/test_audit2_local.py:275: AssertionError: None
+E   AssertionError: None
+    assert (None is not None)
+REPO/tests/test_audit2_local.py:275: AssertionError: None
+E   AssertionError: None
+    assert (None is not None)
+REPO/tests/test_audit2_local.py:275: AssertionError: None
+E   assert True is False
+REPO/tests/test_audit2_local.py:297: assert True is False
+E   Failed: DID NOT RAISE AgentError
+REPO/tests/test_audit2_local.py:305: Failed: DID NOT RAISE AgentError
+E   AssertionError: Regex pattern did not match.
+      Expected regex: 'larger than'
+      Actual message: 'verifier answer is not usable JSON: Expecting value: line 1 column 1 (char 0)'
+REPO/tests/test_audit2_local.py:334: AssertionError: Regex pattern did not match.
+E   AttributeError: module 'tgos.agent.agent' has no attribute 'MAX_ERROR_BODY'
+REPO/tests/test_audit2_local.py:351: AttributeError: module 'tgos.agent.agent' has no attribute 'MAX_ERROR_BODY'
+E   Failed: DID NOT RAISE AgentError
+REPO/tests/test_audit2_local.py:361: Failed: DID NOT RAISE AgentError
+E   AssertionError: the verifier's refusal text became a 41943064-character message
+    assert 41943064 < 1024
+     +  where 41943064 = len('verifier refused (503): EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE...EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE')
+     +    where 'verifier refused (503): EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE...EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE' = str(AgentError('verifier refused (503): EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE...EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'))
+     +      where AgentError('verifier refused (503): EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE...EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE') = <ExceptionInfo AgentError('verifier refused (503): EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE...EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE') tblen=2>.value
+REPO/tests/test_audit2_local.py:378: AssertionError: the verifier's refusal text became a 41943064-character message
+E   AssertionError: assert (True and '[20000 characters]' in 'verifier refused (400): why why why why why why why why why why why why why why why why why why why why why why why w...y why why why why why why why why why why why why why why why why why why why why why why why why why why why why why ')
+     +  where True = <built-in method startswith of str object at 0x4b6a3a0>('verifier refused (400): why why')
+     +    where <built-in method startswith of str object at 0x4b6a3a0> = 'verifier refused (400): why why why why why why why why why why why why why why why why why why why why why why why w...y why why why why why why why why why why why why why why why why why why why why why why why why why why why why why '.startswith
+REPO/tests/test_audit2_local.py:389: AssertionError: assert (True and '[20000 characters]' in 'verifier refused (400): why why why why why why why why why why why why why why why why why why why why why why why w...y why why why why why why why why why why why why why why why why why why why why why why why why why why why why why ')
+E   assert (False)
+     +  where False = <built-in method startswith of str object at 0x4bd31e0>('verifier refused session: EEE')
+     +    where <built-in method startswith of str object at 0x4bd31e0> = "verifier refused session: 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE...EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'".startswith
+     +      where "verifier refused session: 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE...EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'" = str(AgentError("verifier refused session: 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE...EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'"))
+     +        where AgentError("verifier refused session: 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE...EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'") = <ExceptionInfo AgentError("verifier refused session: 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE...EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'") tblen=2>.value
+REPO/tests/test_audit2_local.py:409: assert (False)
+E   AssertionError: a 90663-byte answer was saved as a 6292150-byte latest.json
+    assert 6292150 <= (4 * 1048576)
+REPO/tests/test_audit2_local.py:432: AssertionError: a 90663-byte answer was saved as a 6292150-byte latest.json
+E   AssertionError: last attestation unreadable (KeyError)
+    assert (None is None and 'larger than' in 'last attestation unreadable (KeyError)')
+REPO/tests/test_audit2_local.py:459: AssertionError: last attestation unreadable (KeyError)
+E   AssertionError: a task that no longer exists was counted as a holder: [{'pid': 4242, 'comm': 'sandbox-helper', 'starttime': 5000, 'sets': ['CapPrm', 'CapEff', 'CapBnd'], 'user_ns': 'unreadable'}]
+    assert (1 == 0)
+REPO/tests/test_audit2_local.py:518: AssertionError: a task that no longer exists was counted as a holder: [{'pid': 4242, 'comm': 'sandbox-helper', 'starttime': 5000, 'sets': ['CapPrm', 'CapEff', 'CapBnd'], 'user_ns': 'unreadable'}]
+E   AssertionError: assert ([{'pid': 424.....}], 1, None) == ([], 0, None)
+      
+      At index 0 diff: [{'pid': 4245, 'comm': 'sandbox-helper', 'starttime': 5000, 'sets': ['CapPrm', 'CapEff', 'CapBnd'], 'user_ns': 'unreadable'}] != []
+      Use -v to get more diff
+REPO/tests/test_audit2_local.py:524: AssertionError: assert ([{'pid': 424.....}], 1, None) == ([], 0, None)
+E   AssertionError: ('none', 'pass')
+    assert ('none' == 'unknown-hypervisor'
+      
+      - unknown-hypervisor
+      + none)
+REPO/tests/test_audit2_local.py:588: AssertionError: ('none', 'pass')
+E   AssertionError: assert 'Failed to ch...irtualization' == 'unknown-hypervisor'
+      
+      - unknown-hypervisor
+      + Failed to check for virtualization
+REPO/tests/test_audit2_local.py:593: AssertionError: assert 'Failed to ch...irtualization' == 'unknown-hypervisor'
+E   AssertionError: assert 'none' == 'unknown'
+      
+      - unknown
+      + none
+REPO/tests/test_audit2_local.py:599: AssertionError: assert 'none' == 'unknown'
+E   AssertionError: "ONLINE_EK_CERT='no'": the agent still asked the TPM maker's service
+    assert 'tpm2_getekcertificate' not in ['tpm2_getekcertificate']
+REPO/tests/test_audit2_local.py:628: AssertionError: "ONLINE_EK_CERT='no'": the agent still asked the TPM maker's service
+E   AssertionError: 'online_ek_cert=no': the agent still asked the TPM maker's service
+    assert 'tpm2_getekcertificate' not in ['tpm2_getekcertificate']
+REPO/tests/test_audit2_local.py:628: AssertionError: 'online_ek_cert=no': the agent still asked the TPM maker's service
+E   AssertionError: 'export ONLINE_EK_CERT=no': the agent still asked the TPM maker's service
+    assert 'tpm2_getekcertificate' not in ['tpm2_getekcertificate']
+REPO/tests/test_audit2_local.py:628: AssertionError: 'export ONLINE_EK_CERT=no': the agent still asked the TPM maker's service
+E   AssertionError: 'ONLINE_EK_CERT="off"': the agent still asked the TPM maker's service
+    assert 'tpm2_getekcertificate' not in ['tpm2_getekcertificate']
+REPO/tests/test_audit2_local.py:628: AssertionError: 'ONLINE_EK_CERT="off"': the agent still asked the TPM maker's service
+E   AssertionError: 'ONLINE_EK_CERT=nope': the agent still asked the TPM maker's service
+    assert 'tpm2_getekcertificate' not in ['tpm2_getekcertificate']
+REPO/tests/test_audit2_local.py:628: AssertionError: 'ONLINE_EK_CERT=nope': the agent still asked the TPM maker's service
+E   AssertionError: 'ONLINE_EK_CERT=': the agent still asked the TPM maker's service
+    assert 'tpm2_getekcertificate' not in ['tpm2_getekcertificate']
+REPO/tests/test_audit2_local.py:628: AssertionError: 'ONLINE_EK_CERT=': the agent still asked the TPM maker's service
+E   AssertionError: 'ONLINE_EK_CERT=no  # never ask the vendor': the agent still asked the TPM maker's service
+    assert 'tpm2_getekcertificate' not in ['tpm2_getekcertificate']
+REPO/tests/test_audit2_local.py:628: AssertionError: 'ONLINE_EK_CERT=no  # never ask the vendor': the agent still asked the TPM maker's service
+E   UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 20: invalid start byte
+<frozen codecs>:325: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 20: invalid start byte
+E   AttributeError: 'dict' object has no attribute 'verifier_public_key'
+REPO/tests/test_audit2_local.py:652: AttributeError: 'dict' object has no attribute 'verifier_public_key'
+E   AttributeError: 'dict' object has no attribute 'verifier_public_key'
+REPO/tests/test_audit2_local.py:652: AttributeError: 'dict' object has no attribute 'verifier_public_key'
+E   AttributeError: 'dict' object has no attribute 'verifier_public_key'
+REPO/tests/test_audit2_local.py:652: AttributeError: 'dict' object has no attribute 'verifier_public_key'
+E   AttributeError: 'dict' object has no attribute 'verifier_public_key'
+REPO/tests/test_audit2_local.py:652: AttributeError: 'dict' object has no attribute 'verifier_public_key'
+E   AttributeError: module 'tgos.cli' has no attribute '_pinned_verifier_key'
+REPO/tests/test_audit2_local.py:664: AttributeError: module 'tgos.cli' has no attribute '_pinned_verifier_key'
+E   AssertionError: Regex pattern did not match.
+      Expected regex: 'reached the TPM step'
+      Actual message: 'refusing plain http:// to the non-loopback verifier 192.0.2.10: the EK certificate and the event log would cross the network in clear and anyone on the path could answer for the verifier. Use https://, or allow it explicitly for a lab network you control (--allow-insecure-http, or ALLOW_INSECURE_HTTP=yes in /etc/tgos/attestation.conf)'
+REPO/tests/test_audit2_local.py:675: AssertionError: Regex pattern did not match.
+E   AssertionError: Regex pattern did not match.
+      Expected regex: 'reached the TPM step'
+      Actual message: 'refusing plain http:// to the non-loopback verifier 192.0.2.10: the EK certificate and the event log would cross the network in clear and anyone on the path could answer for the verifier. Use https://, or allow it explicitly for a lab network you control (--allow-insecure-http, or ALLOW_INSECURE_HTTP=yes in /etc/tgos/attestation.conf)'
+REPO/tests/test_audit2_local.py:675: AssertionError: Regex pattern did not match.
+E   AssertionError: Regex pattern did not match.
+      Expected regex: 'reached the TPM step'
+      Actual message: 'refusing plain http:// to the non-loopback verifier 192.0.2.10: the EK certificate and the event log would cross the network in clear and anyone on the path could answer for the verifier. Use https://, or allow it explicitly for a lab network you control (--allow-insecure-http, or ALLOW_INSECURE_HTTP=yes in /etc/tgos/attestation.conf)'
+REPO/tests/test_audit2_local.py:675: AssertionError: Regex pattern did not match.
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:689: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+E   ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+REPO/tests/test_audit2_local.py:699: ImportError: cannot import name 'attestconf' from 'tgos' (REPO/src/tgos/__init__.py)
+=========================== short test summary info ============================
+FAILED tests/test_audit2_local.py::test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener
+FAILED tests/test_audit2_local.py::test_l1_the_real_proc_net_tcp_names_the_owner_of_the_answering_socket
+FAILED tests/test_audit2_local.py::test_l1_the_answering_socket_is_judged_not_the_listening_port
+FAILED tests/test_audit2_local.py::test_l1_a_closed_server_end_does_not_count_as_roots
+FAILED tests/test_audit2_local.py::test_l1_a_half_open_server_end_counts_with_its_listeners_uid
+FAILED tests/test_audit2_local.py::test_l1_ipv6_and_ipv4_mapped_server_ends_are_found
+FAILED tests/test_audit2_local.py::test_l1_localhost_is_refused_for_plain_http[http://localhost:8080]
+FAILED tests/test_audit2_local.py::test_l1_localhost_is_refused_for_plain_http[http://LOCALHOST:8080/]
+FAILED tests/test_audit2_local.py::test_l1_localhost_is_refused_for_plain_http[http://localhost]
+FAILED tests/test_audit2_local.py::test_l1_attest_checks_the_listener_unless_plain_http_is_allowed
+FAILED tests/test_audit2_local.py::test_l2_the_agent_buffers_an_answer_of_any_size_before_any_check
+FAILED tests/test_audit2_local.py::test_l2_an_answer_is_read_with_a_bound - A...
+FAILED tests/test_audit2_local.py::test_l2_a_refusal_is_read_with_a_bound - A...
+FAILED tests/test_audit2_local.py::test_l2_without_a_pinned_key_a_20_mib_self_signed_answer_is_saved_and_read_back_by_tgos_status
+FAILED tests/test_audit2_local.py::test_l2_an_error_answer_of_any_size_becomes_the_error_text_of_the_run_record
+FAILED tests/test_audit2_local.py::test_l2_a_long_refusal_text_is_cut - Asser...
+FAILED tests/test_audit2_local.py::test_l2_a_refused_session_text_is_cut - as...
+FAILED tests/test_audit2_local.py::test_l2_a_small_deeply_nested_answer_cannot_become_a_huge_saved_file
+FAILED tests/test_audit2_local.py::test_l2_tgos_status_reads_latest_json_with_a_bound
+FAILED tests/test_audit2_local.py::test_l3_a_user_namespace_task_that_exits_during_the_scan_is_counted_as_a_holder
+FAILED tests/test_audit2_local.py::test_l3_a_task_that_is_gone_with_esrch_is_left_out
+FAILED tests/test_audit2_local.py::test_l4_a_failing_systemd_detect_virt_in_a_vm_is_read_as_bare_metal
+FAILED tests/test_audit2_local.py::test_l4_an_answer_that_is_not_one_of_its_own_falls_back_to_the_cpu_flag
+FAILED tests/test_audit2_local.py::test_l4_a_failing_tool_on_a_cpu_without_the_flag_cannot_tell
+FAILED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT='no']
+FAILED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[online_ek_cert=no]
+FAILED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[export ONLINE_EK_CERT=no]
+FAILED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT="off"]
+FAILED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT=nope]
+FAILED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT=]
+FAILED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT=no  # never ask the vendor]
+FAILED tests/test_audit2_local.py::test_l5_a_config_that_cannot_be_read_does_not_enable_the_lookup
+FAILED tests/test_audit2_local.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[VERIFIER_PUBLIC_KEY='BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=']
+FAILED tests/test_audit2_local.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[verifier_public_key=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=]
+FAILED tests/test_audit2_local.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[export VERIFIER_PUBLIC_KEY=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=]
+FAILED tests/test_audit2_local.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[VERIFIER_PUBLIC_KEY = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="]
+FAILED tests/test_audit2_local.py::test_l5_tgos_status_pins_the_key_the_service_pins
+FAILED tests/test_audit2_local.py::test_l5_allow_insecure_http_is_read_as_the_service_reads_it[ALLOW_INSECURE_HTTP='yes']
+FAILED tests/test_audit2_local.py::test_l5_allow_insecure_http_is_read_as_the_service_reads_it[allow_insecure_http=yes]
+FAILED tests/test_audit2_local.py::test_l5_allow_insecure_http_is_read_as_the_service_reads_it[export ALLOW_INSECURE_HTTP=on]
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[VERIFIER_URL=https://v.example/]
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[verifier_url = 'https://v.example:8443']
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[export VERIFIER_URL="http://10.0.2.2:8080"]
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[VERIFIER_URL=file:///etc/shadow]
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[VERIFIER_URL=]
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[VERIFIER_PUBLIC_KEY=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=]
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[verifier_public_key='BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=']
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[VERIFIER_PUBLIC_KEY=]
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[ALLOW_INSECURE_HTTP=yes]
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[ALLOW_INSECURE_HTTP='1']
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[allow_insecure_http=no]
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[ALLOW_INSECURE_HTTP=maybe]
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[  # comment]
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[nonsense]
+FAILED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[export  ALLOW_INSECURE_HTTP=TRUE]
+FAILED tests/test_audit2_local.py::test_l5_unknown_keys_and_unclear_values_are_reported
+PASSED tests/test_audit2_local.py::test_l1_control_plain_http_to_a_lan_address_is_refused
+PASSED tests/test_audit2_local.py::test_l1_control_a_verifier_of_the_agents_own_user_is_used
+PASSED tests/test_audit2_local.py::test_l1_control_literal_loopback_addresses_are_accepted[http://127.0.0.1:8080]
+PASSED tests/test_audit2_local.py::test_l1_control_literal_loopback_addresses_are_accepted[http://127.0.0.2:8080]
+PASSED tests/test_audit2_local.py::test_l1_control_literal_loopback_addresses_are_accepted[http://[::1]:8080]
+PASSED tests/test_audit2_local.py::test_l2_control_a_short_refusal_text_is_kept_whole
+PASSED tests/test_audit2_local.py::test_l2_control_a_genuine_size_answer_is_saved_and_read_back
+PASSED tests/test_audit2_local.py::test_l3_control_enoent_for_a_task_that_is_still_listed_counts
+PASSED tests/test_audit2_local.py::test_l3_control_a_live_task_whose_namespace_cannot_be_read_still_counts
+PASSED tests/test_audit2_local.py::test_l3_control_a_live_task_in_its_own_namespace_is_left_out
+PASSED tests/test_audit2_local.py::test_l4_control_a_detected_vm_warns
+PASSED tests/test_audit2_local.py::test_l4_control_bare_metal_stays_none
+PASSED tests/test_audit2_local.py::test_l5_control_the_documented_default_and_a_clear_yes_ask_the_service[None]
+PASSED tests/test_audit2_local.py::test_l5_control_the_documented_default_and_a_clear_yes_ask_the_service[]
+PASSED tests/test_audit2_local.py::test_l5_control_the_documented_default_and_a_clear_yes_ask_the_service[# nothing\n]
+PASSED tests/test_audit2_local.py::test_l5_control_the_documented_default_and_a_clear_yes_ask_the_service[ONLINE_EK_CERT=yes\n]
+PASSED tests/test_audit2_local.py::test_l5_control_the_documented_default_and_a_clear_yes_ask_the_service[online_ek_cert='true'\n]
+56 failed, 17 passed in 6.14s

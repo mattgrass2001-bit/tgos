@@ -1,0 +1,164 @@
+# The new tests on the fixed code (branch local/fix-local, based on dev cf58885).
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA --tb=short tests/test_audit2_local.py
+........................................................................ [ 98%]
+.                                                                        [100%]
+==================================== PASSES ====================================
+_______ test_l2_the_agent_buffers_an_answer_of_any_size_before_any_check _______
+----------------------------- Captured stderr call -----------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 49170)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "REPO/tests/test_audit2_local.py", line 61, in do_POST
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+_ test_l2_without_a_pinned_key_a_20_mib_self_signed_answer_is_saved_and_read_back_by_tgos_status _
+----------------------------- Captured stderr call -----------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 43478)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "REPO/tests/test_audit2_local.py", line 61, in do_POST
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+_____________________ test_l4_control_a_detected_vm_warns ______________________
+----------------------------- Captured stderr call -----------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 51308)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "REPO/tests/test_audit2_local.py", line 61, in do_POST
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+=========================== short test summary info ============================
+PASSED tests/test_audit2_local.py::test_l1_control_plain_http_to_a_lan_address_is_refused
+PASSED tests/test_audit2_local.py::test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener
+PASSED tests/test_audit2_local.py::test_l1_control_a_verifier_of_the_agents_own_user_is_used
+PASSED tests/test_audit2_local.py::test_l1_the_real_proc_net_tcp_names_the_owner_of_the_answering_socket
+PASSED tests/test_audit2_local.py::test_l1_the_answering_socket_is_judged_not_the_listening_port
+PASSED tests/test_audit2_local.py::test_l1_a_closed_server_end_does_not_count_as_roots
+PASSED tests/test_audit2_local.py::test_l1_a_half_open_server_end_counts_with_its_listeners_uid
+PASSED tests/test_audit2_local.py::test_l1_ipv6_and_ipv4_mapped_server_ends_are_found
+PASSED tests/test_audit2_local.py::test_l1_localhost_is_refused_for_plain_http[http://localhost:8080]
+PASSED tests/test_audit2_local.py::test_l1_localhost_is_refused_for_plain_http[http://LOCALHOST:8080/]
+PASSED tests/test_audit2_local.py::test_l1_localhost_is_refused_for_plain_http[http://localhost]
+PASSED tests/test_audit2_local.py::test_l1_control_literal_loopback_addresses_are_accepted[http://127.0.0.1:8080]
+PASSED tests/test_audit2_local.py::test_l1_control_literal_loopback_addresses_are_accepted[http://127.0.0.2:8080]
+PASSED tests/test_audit2_local.py::test_l1_control_literal_loopback_addresses_are_accepted[http://[::1]:8080]
+PASSED tests/test_audit2_local.py::test_l1_attest_checks_the_listener_unless_plain_http_is_allowed
+PASSED tests/test_audit2_local.py::test_l2_the_agent_buffers_an_answer_of_any_size_before_any_check
+PASSED tests/test_audit2_local.py::test_l2_an_answer_is_read_with_a_bound
+PASSED tests/test_audit2_local.py::test_l2_a_refusal_is_read_with_a_bound
+PASSED tests/test_audit2_local.py::test_l2_without_a_pinned_key_a_20_mib_self_signed_answer_is_saved_and_read_back_by_tgos_status
+PASSED tests/test_audit2_local.py::test_l2_an_error_answer_of_any_size_becomes_the_error_text_of_the_run_record
+PASSED tests/test_audit2_local.py::test_l2_a_long_refusal_text_is_cut
+PASSED tests/test_audit2_local.py::test_l2_control_a_short_refusal_text_is_kept_whole
+PASSED tests/test_audit2_local.py::test_l2_a_refused_session_text_is_cut
+PASSED tests/test_audit2_local.py::test_l2_a_small_deeply_nested_answer_cannot_become_a_huge_saved_file
+PASSED tests/test_audit2_local.py::test_l2_control_a_genuine_size_answer_is_saved_and_read_back
+PASSED tests/test_audit2_local.py::test_l2_tgos_status_reads_latest_json_with_a_bound
+PASSED tests/test_audit2_local.py::test_l3_a_user_namespace_task_that_exits_during_the_scan_is_counted_as_a_holder
+PASSED tests/test_audit2_local.py::test_l3_a_task_that_is_gone_with_esrch_is_left_out
+PASSED tests/test_audit2_local.py::test_l3_control_enoent_for_a_task_that_is_still_listed_counts
+PASSED tests/test_audit2_local.py::test_l3_control_a_live_task_whose_namespace_cannot_be_read_still_counts
+PASSED tests/test_audit2_local.py::test_l3_control_a_live_task_in_its_own_namespace_is_left_out
+PASSED tests/test_audit2_local.py::test_l4_control_a_detected_vm_warns
+PASSED tests/test_audit2_local.py::test_l4_control_bare_metal_stays_none
+PASSED tests/test_audit2_local.py::test_l4_a_failing_systemd_detect_virt_in_a_vm_is_read_as_bare_metal
+PASSED tests/test_audit2_local.py::test_l4_an_answer_that_is_not_one_of_its_own_falls_back_to_the_cpu_flag
+PASSED tests/test_audit2_local.py::test_l4_a_failing_tool_on_a_cpu_without_the_flag_cannot_tell
+PASSED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT='no']
+PASSED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[online_ek_cert=no]
+PASSED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[export ONLINE_EK_CERT=no]
+PASSED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT="off"]
+PASSED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT=nope]
+PASSED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT=]
+PASSED tests/test_audit2_local.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT=no  # never ask the vendor]
+PASSED tests/test_audit2_local.py::test_l5_control_the_documented_default_and_a_clear_yes_ask_the_service[None]
+PASSED tests/test_audit2_local.py::test_l5_control_the_documented_default_and_a_clear_yes_ask_the_service[]
+PASSED tests/test_audit2_local.py::test_l5_control_the_documented_default_and_a_clear_yes_ask_the_service[# nothing\n]
+PASSED tests/test_audit2_local.py::test_l5_control_the_documented_default_and_a_clear_yes_ask_the_service[ONLINE_EK_CERT=yes\n]
+PASSED tests/test_audit2_local.py::test_l5_control_the_documented_default_and_a_clear_yes_ask_the_service[online_ek_cert='true'\n]
+PASSED tests/test_audit2_local.py::test_l5_a_config_that_cannot_be_read_does_not_enable_the_lookup
+PASSED tests/test_audit2_local.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[VERIFIER_PUBLIC_KEY='BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=']
+PASSED tests/test_audit2_local.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[verifier_public_key=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=]
+PASSED tests/test_audit2_local.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[export VERIFIER_PUBLIC_KEY=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=]
+PASSED tests/test_audit2_local.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[VERIFIER_PUBLIC_KEY = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="]
+PASSED tests/test_audit2_local.py::test_l5_tgos_status_pins_the_key_the_service_pins
+PASSED tests/test_audit2_local.py::test_l5_allow_insecure_http_is_read_as_the_service_reads_it[ALLOW_INSECURE_HTTP='yes']
+PASSED tests/test_audit2_local.py::test_l5_allow_insecure_http_is_read_as_the_service_reads_it[allow_insecure_http=yes]
+PASSED tests/test_audit2_local.py::test_l5_allow_insecure_http_is_read_as_the_service_reads_it[export ALLOW_INSECURE_HTTP=on]
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[VERIFIER_URL=https://v.example/]
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[verifier_url = 'https://v.example:8443']
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[export VERIFIER_URL="http://10.0.2.2:8080"]
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[VERIFIER_URL=file:///etc/shadow]
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[VERIFIER_URL=]
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[VERIFIER_PUBLIC_KEY=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=]
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[verifier_public_key='BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=']
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[VERIFIER_PUBLIC_KEY=]
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[ALLOW_INSECURE_HTTP=yes]
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[ALLOW_INSECURE_HTTP='1']
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[allow_insecure_http=no]
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[ALLOW_INSECURE_HTTP=maybe]
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[  # comment]
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[nonsense]
+PASSED tests/test_audit2_local.py::test_l5_the_agent_reads_what_the_dashboard_reads[export  ALLOW_INSECURE_HTTP=TRUE]
+PASSED tests/test_audit2_local.py::test_l5_unknown_keys_and_unclear_values_are_reported
+73 passed in 6.00s

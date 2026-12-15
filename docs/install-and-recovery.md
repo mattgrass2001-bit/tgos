@@ -411,8 +411,9 @@ servers. Nothing is sent anywhere, but `tgos games --json` contains your game na
 with libraries written by the tests (E-100, E-101); **[UNTESTED]** on a PC.
 
 **Remote attestation: players do not need it.** `sudo tgos attest --verifier URL --verifier-key KEY` talks to TGOS's
-development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine or with
-`--allow-insecure-http` (lab networks). Without `--verifier-key`, and without a key in `/etc/tgos/attestation.conf`, the
+development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine, written
+as `127.0.0.1` or `[::1]`, when the verifier there runs as root, or with `--allow-insecure-http` (lab networks, or a
+verifier you started as yourself). Without `--verifier-key`, and without a key in `/etc/tgos/attestation.conf`, the
 result is UNAUTHENTICATED (exit code 5). The verifier keeps all evidence it receives on its disk.
 
 ## 4. Fortnite and other EAC Linux v2 games

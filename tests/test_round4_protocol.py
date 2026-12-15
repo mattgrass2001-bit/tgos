@@ -801,8 +801,8 @@ def test_new_runtime_state_fields_flow_from_agent_to_verifier(tmp_path, monkeypa
         monkeypatch.setattr(collectors, "collect_runtime", lambda root="/": Extended(pm2_probe="reported"))
         posted = []
         real_post = agent._post
-        monkeypatch.setattr(agent, "_post", lambda url, payload, timeout=60: (posted.append(payload),
-                                                                               real_post(url, payload, timeout))[1])
+        monkeypatch.setattr(agent, "_post", lambda url, payload, timeout=60, check_listener=True: (
+            posted.append(payload), real_post(url, payload, timeout, check_listener))[1])
         agent.attest(f"http://127.0.0.1:{port}", pinned_key=v.public_key_b64)
         assert posted[1]["runtime"]["pm2_probe"] == "reported"      # the agent sent asdict(collect_runtime())
         assert seen["rt"].pm2_probe == "reported"                    # the verifier kept it

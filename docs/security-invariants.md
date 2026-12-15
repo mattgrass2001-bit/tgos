@@ -113,9 +113,11 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   real PC, whose EK chain reaches Intel's pinned root, gives `hardware_trust: physical` and `met` from a verifier started
   with `--require-physical` ([result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json),
   [command](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064). THEORETICAL: locally, a hypervisor
-  that `systemd-detect-virt` does not see goes unnoticed, and when the tool cannot run and the CPU shows no hypervisor
-  flag, the value `unknown` counts as not virtual (`src/tgos/status/collectors.py` `detect_virtualization`). Only remote
-  attestation proves the TPM ([R7](threat-model.md#r7--vm-based-cheating--mitigated-by-disclosure)).
+  that `systemd-detect-virt` does not see goes unnoticed, and when the tool cannot run or cannot tell and the CPU shows no
+  hypervisor flag, the value `unknown` counts as not virtual (`src/tgos/status/collectors.py` `detect_virtualization`).
+  Since 0.1.8 a failing `systemd-detect-virt` (no output, exit 1) is "cannot tell", not `none`, so the CPU's flag
+  decides (audit L-4, UNIT: `tests/test_audit2_local.py::test_l4_*`). Only remote attestation proves the TPM
+  ([R7](threat-model.md#r7--vm-based-cheating--mitigated-by-disclosure)).
 - **If broken:** a VM or a TPM emulator passes as real hardware.
 
 ## INV-04
@@ -337,7 +339,12 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `expires_at`, or with a lifetime of 0 or less or of more than 24 hours, is never current. The agent accepts only
   results for its session and pinned key and saves no other. It talks to `https://` or to a loopback `http://` address
   only, unless `ALLOW_INSECURE_HTTP` allows plain `http://`, follows no redirect, and refuses a malformed pinned key
-  before any TPM work. `tgos status` and the dashboard show a saved result as current only if it is authenticated,
+  before any TPM work. Since 0.1.8 (audit L-1, [D-070](decisions.md#d-070)) a loopback address must be written out
+  (`localhost` is refused), and over plain `http://` the agent sends nothing until `/proc/net/tcp` or `tcp6` shows that
+  the socket that took this very connection belongs to root or to its own user; `ALLOW_INSECURE_HTTP` turns that check
+  off too. It reads at most 4 MiB of an answer, cuts a refusal text to 300 characters, refuses a result that would make
+  `latest.json` larger than 4 MiB, and `tgos status` reads no more than that (audit L-2). The agent, `tgos status` and
+  `tgos verify-result` read `/etc/tgos/attestation.conf` with one parser, `src/tgos/attestconf.py` (audit L-5). `tgos status` and the dashboard show a saved result as current only if it is authenticated,
   within its lifetime and not recorded in an earlier boot. The verifier creates its signing key with mode 0600. Since 0.1.8 (audit VER-3, VER-4):
   `tgos verify-result`, the agent and the verifier read JSON strictly (a key twice in an object, a non-finite number or
   nesting that is too deep is refused), the signature, the embedded key and the pinned key must be base64 in its one spelling (`b64encode`'s: RV-3), the agent
@@ -349,7 +356,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   [§4.5](threat-model.md#45-development-verifier);
   [protocol §7b](attestation-protocol.md#7b-result-authentication-on-the-attester); requirement TGOS-ATT-1.
 - **Enforced in:** `src/tgos/verifier/service.py` `Verifier.appraise`, `verify_result_signature`, `result_lifetime`,
-  `_write_private`; `src/tgos/agent/agent.py` `check_pinned_key`, `check_result`, `check_result_shape`, `_NoRedirect`;
+  `_write_private`; `src/tgos/agent/agent.py` `check_pinned_key`, `check_result`, `check_result_shape`, `_NoRedirect`,
+  `listener_problem`, `_server_end_uid`, `_post` (`MAX_ANSWER`), `_bounded_json` (`MAX_SAVED`); `src/tgos/attestconf.py`;
   `src/tgos/evidence.py` `verifier_url_problem`, `strict_json_loads`, `refuse_unpaired_surrogates`, `strict_b64decode`; `src/tgos/cli.py` `main`, `cmd_attest`, `cmd_verify_result`,
   `describe_last_attestation`; `src/tgos/dashboard/model.py` `build_attestation`.
 - **Tests:** `tests/test_protocol_hardening.py::test_unpinned_attest_is_never_authoritative`,
@@ -367,7 +375,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_review_regressions.py::test_verifier13_signing_key_is_never_group_or_world_readable`,
   `tests/system/test_suite_regressions.py::test_edited_result_fails`,
   `tests/system/test_suite_regressions.py::test_resigned_forgery_is_rejected_only_with_a_pinned_key`,
-  `tests/test_audit_verifier.py::test_ver3_*`, `test_ver4_*`, `test_rv1_*` and `test_rv3_*` (0.1.8).
+  `tests/test_audit_verifier.py::test_ver3_*`, `test_ver4_*`, `test_rv1_*` and `test_rv3_*` (0.1.8),
+  `tests/test_audit2_local.py::test_l1_*`, `test_l2_*` and `test_l5_*` (0.1.8).
 - **Level:** PHYSICAL: the real TPM's result verified with the pinned key
   ([check](../evidence/physical/first-start-2026-12-10/verify-result.txt)); a result changed to be valid a day longer, and
   the same re-signed with another key, were both refused by `tgos verify-result` (N-09h,
@@ -498,7 +507,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   before the drop with `CAP_SYS_RAWIO` as its only capability, `/sys` read-only (so it cannot change an IOMMU group's
   type) and only its own directory writable (not `/run/tgos`). Its program has ended before the drop: the hardening
   unit is ordered after it, and the program bounds itself to about 12.5 s. A `smartctl` it left behind, stuck on a disk
-  that does not answer, is recorded as a holder and fails PM-2 like any other.
+  that does not answer, is recorded as a holder and fails PM-2 like any other. A task whose user namespace cannot be read
+  counts as a holder (fail closed); since 0.1.8 not one that has ended during the scan (ENOENT or ESRCH and no `/proc`
+  entry any more, audit L-3).
 - **Why:** [D-009](decisions.md#d-009), [D-015](decisions.md#d-015) (the lock drops `CAP_SYS_RAWIO`);
   [R2](threat-model.md#r2--runtime-iommu-downgrade-on-an-unbound-device--partial-closed-for-a-running-protected-boot-not-attestable),
   [R10](threat-model.md#r10--the-deployment-is-not-pinned-and-userspace-and-etc-are-not-measured--open);
@@ -520,8 +531,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_image_runtime.py::test_hardening_result_records_boot_id_and_rawio_holders`,
   `tests/test_image_runtime.py::test_sysctl_rerun_restores_and_is_idempotent`,
   `tests/test_disk_health.py::test_the_check_runs_before_the_lock_ends_before_it_and_may_touch_only_disks_and_its_own_directory`,
-  `tests/test_disk_health.py::test_the_lock_is_not_ordered_before_the_check`. The drop itself, in the shell script, has
-  no unit test.
+  `tests/test_disk_health.py::test_the_lock_is_not_ordered_before_the_check`,
+  `tests/test_audit2_local.py::test_l3_*` (0.1.8). The drop itself, in the shell script, has no unit test.
 - **Level:** PHYSICAL: on the real PC the hardening result was `ok` with the lock active, and a new process's write of an
   IOMMU group type was refused with "Permission denied"
   ([result](../evidence/physical/first-start-2026-12-10/protected-hardening.json),
@@ -715,8 +726,10 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 **The TPM's identity leaves the PC only on request.**
 
 - **Rule:** `tgos status` uses no network. The EK and the event log leave the PC only in an explicit `tgos attest` (or a
-  start of `tgos-attest.service`), over `https://` or to a loopback address unless plain `http://` is allowed
-  ([INV-10](#inv-10)). A signed result names the TPM by a pseudonym, an HMAC of the EK's public key with a secret of that verifier,
+  start of `tgos-attest.service`), over `https://` or to a loopback socket that root owns unless plain `http://` is
+  allowed ([INV-10](#inv-10); since 0.1.8, [D-070](decisions.md#d-070): before, any local user listening on the loopback
+  port got them). `ONLINE_EK_CERT` asks the TPM maker's service only while it is unset or a clear yes (audit L-5). A file that cannot be read, or that has any problem (a line that is not `KEY=VALUE`, an unknown or misspelt key) without a clear `ONLINE_EK_CERT=yes`, switches it off too (review RL-2); `tgos attest` prints each problem to stderr.
+  A signed result names the TPM by a pseudonym, an HMAC of the EK's public key with a secret of that verifier,
   never by the EK. Since 0.1.8 (version 2, [D-041](decisions.md#d-041)) the HMAC input is a label and the DER
   SubjectPublicKeyInfo of the key, so one TPM has one pseudonym whatever the encoding of its request, and every pseudonym
   changed value once. The verifier creates its state directory with mode 0700 and its two secret keys (signing and
@@ -730,7 +743,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Why:** [threat model §4.7](threat-model.md#47-privacy-a6); [protocol §12](attestation-protocol.md#12-privacy);
   requirement TGOS-PRIV-1; the repository is public ([CLAUDE.md](../CLAUDE.md), [D-032](decisions.md#d-032)).
 - **Enforced in:** `src/tgos/verifier/service.py` `Verifier.ek_pseudonym`, `Verifier.__init__`, `_write_private`;
-  `src/tgos/evidence.py` `verifier_url_problem`; `src/tgos/agent/agent.py` `_online_ek_certificate`;
+  `src/tgos/evidence.py` `verifier_url_problem`; `src/tgos/agent/agent.py` `_online_ek_certificate`, `listener_problem`;
+  `src/tgos/attestconf.py`;
   `packaging/dashboard/tgos-status.service`; `tools/redact.py` for published evidence.
 - **Tests:** `tests/test_review_regressions.py::test_verifier9_result_names_the_tpm_the_challenge_and_an_expiry`,
   `tests/test_review_regressions.py::test_verifier13_signing_key_is_never_group_or_world_readable`,
@@ -738,7 +752,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_review_regressions.py::test_verifier11_audit_trail_records_refusals_and_keeps_the_evidence`,
   `tests/test_protocol_hardening.py::test_plain_http_to_a_non_loopback_verifier_is_refused_unless_allowed`,
   `tests/test_redact.py::test_names_from_the_option_and_from_the_names_file`,
-  `tests/test_audit_verifier.py::test_tpm2_*` (0.1.8).
+  `tests/test_audit_verifier.py::test_tpm2_*` (0.1.8),
+  `tests/test_audit2_local.py::test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener`,
+  `test_l5_the_online_ek_certificate_opt_out_is_ignored` (0.1.8).
 - **Level:** PHYSICAL: the result that the real TPM signed names it by pseudonym and AK name only (both cut from the
   published copy, [D-032](decisions.md#d-032);
   [result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json)). UNIT for the rest. Not built:
