@@ -21,6 +21,7 @@ import hashlib
 import importlib.util
 import json
 import struct
+import sys
 from pathlib import Path
 
 import pytest
@@ -47,6 +48,7 @@ def _refvalues():
     """tools/refvalues.py, loaded on first use (the end-to-end tests below also run against pre-round-3 code)."""
     spec = importlib.util.spec_from_file_location("refvalues_tool_r3", ROOT / "tools" / "refvalues.py")
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod             # Python 3.13: @dataclass looks its own module up in sys.modules
     spec.loader.exec_module(mod)
     return mod
 
