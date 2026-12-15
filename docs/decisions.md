@@ -123,6 +123,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 | [D-097](#d-097) | The upstream proposals of roadmap task 8 are RFC kernel patches: a lockdown gate on switching IOMMU groups to identity, and an IMA record of the IOMMU state, after a fix for a crash that their tests found | accepted | 2026-12-15 |
+| [D-098](#d-098) | The repository is under the Apache License 2.0, copyright "The TGOS Authors"; other people's files keep their own terms | accepted (the owner's choice) | 2026-12-15 |
 | [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
 | [D-106](#d-106) | The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release, by PCR 4 and PCR 9 digests | accepted; UNIT and VIRTUAL vectors | 2026-12-15 |
 | [D-107](#d-107) | A firmware log that does not replay in a PCR the policy never reads still fails MB-1, but no longer hides the other checks | accepted; UNIT | 2026-12-15 |
@@ -1417,7 +1418,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner**
 
-- **Status:** accepted (drafts). Sending stays the owner's decision (D-018, KI-17), after a licence (KI-16).
+- **Status:** accepted (drafts). Sending stays the owner's decision (D-018, KI-17). The licence it waited for was chosen on 2026-12-15 ([D-098](#d-098)).
 - **Decided:** 2026-12-15, on the coordinator's request for a vendor-engagement packet.
 - **Context:** [vendor-submission.md](vendor-submission.md) (2026-12-11) is a long technical document for Epic, with a short
   section for other vendors. Since then Fortnite became `fully_verified` (E-122), and an audit found faults in the released
@@ -2994,6 +2995,38 @@ Open decisions that only the project's owner can take are not recorded here unti
   record. The record does not follow domains that drivers attach (VFIO, iommufd), devices on other buses, or per-IOMMU
   settings; the cover letter says so. Sending is in the owner's table of [roadmap.md](roadmap.md#waiting-for-the-owner).
 - **Evidence:** [record](../evidence/upstream-iommu-2026-12-15/README.md), [patches](upstream/patches/iommu-2026-12-15/).
+
+### D-098
+
+**The repository is under the Apache License 2.0, copyright "The TGOS Authors"; other people's files keep their own terms**
+
+- **Status:** accepted. The owner chose it.
+- **Decided:** 2026-12-15, by the owner, after a comparison of the options (an engineering reading of the licence texts, not
+  legal advice).
+- **Context:** The repository has been public since 2026-12-10 without a licence, so nobody could reuse its code, and the vendor
+  briefs waited for one ([D-049](#d-049), KI-16). The comparison weighed four licences against what TGOS is: a derivative of Bazzite
+  and Universal Blue, whose own repositories are under Apache-2.0, with an attestation agent and a verifier that an anti-cheat
+  vendor might want to read, test or reuse in its own service.
+- **Decision:** `LICENSE` holds the Apache License 2.0, word for word as the Apache Software Foundation publishes it (the same text
+  as Bazzite's `LICENSE` apart from a leading blank line). The copyright line is "Copyright 2026 The TGOS Authors", in `NOTICE`:
+  it names the people who wrote the repository's files and keeps personal names out of a public repository. `NOTICE` also lists the
+  files that are other people's and keep their own terms: `data/tpm-roots/` (Microsoft's and AMD's certificates),
+  `data/wellknown-keys/`, `tests/fixtures/secureboot-certs/`, `tests/fixtures/secureboot-dbx/` (BSD-2-Clause-Patent; the
+  generated `src/tgos/status/dbxlist.py` comes from it), `tests/fixtures/shim/`, `evidence/fetched/`, and the kernel patches in
+  `docs/upstream/patches/` with the kernel test change of [D-097](#d-097) (GPL-2.0-only, the kernel's licence, as every patch
+  sent to the kernel must be).
+- **Rejected alternatives and why:** (1) MPL-2.0: it keeps changes to TGOS's own files open, but a file-level copyleft is a new
+  question for every vendor's lawyers, and TGOS asks vendors to read and reuse its verifier. (2) MIT: short, but without the explicit
+  patent licence that Apache-2.0 gives, which matters for attestation code. (3) GPL-3.0: a vendor could not put TGOS's agent or
+  verifier code into a closed client or service, and many companies' rules forbid it outright. (4) No licence, only public: nobody
+  may reuse the code, which defeats the outreach.
+- **Consequences:** The vendor briefs and the submission say "Apache-2.0". Files have no SPDX headers yet; the licence covers the
+  repository through `LICENSE`. A BPF or kernel file, if TGOS ever ships one, needs a GPL-compatible licence of its own (R6-15).
+  Not settled by this decision: the names and logos of Fedora and Bazzite in the image (KI-16 stays open for them); what the
+  published images owe as source for the GPL software in them; whether text and code written with AI assistants carry copyright
+  at all (the US Copyright Office's report of 2025-01-29 says purely AI-generated material does not), which affects how much of the
+  repository the licence can grant, not whether it may be used.
+- **Evidence:** [LICENSE](../LICENSE), [NOTICE](../NOTICE); the owner's answer of 2026-12-15 is outside the repository.
 
 ### D-105
 

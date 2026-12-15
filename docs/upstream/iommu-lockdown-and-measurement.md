@@ -5,8 +5,8 @@
 sender must be able to answer the maintainers' questions about the code. Both are the owner's decision.
 
 The patches, as `git format-patch` wrote them against v7.4-rc7: [patches/iommu-2026-12-15/](patches/iommu-2026-12-15/).
-They are kernel code, so they are under the kernel's licence, GPL-2.0-only, whatever licence this repository gets
-(KI-16). The tests and their logs: [evidence/upstream-iommu-2026-12-15/](../../evidence/upstream-iommu-2026-12-15/README.md)
+They are kernel code, so they are under the kernel's licence, GPL-2.0-only, not this repository's Apache-2.0
+([NOTICE](../../NOTICE), [D-098](../decisions.md#d-098)). The tests and their logs: [evidence/upstream-iommu-2026-12-15/](../../evidence/upstream-iommu-2026-12-15/README.md)
 (DEVELOPMENT.md E-109). Why they are built this way: [D-097](../decisions.md#d-097). Every result is VIRTUAL: QEMU
 with an emulated Intel IOMMU, in a cloud container.
 
