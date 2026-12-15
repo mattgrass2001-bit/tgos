@@ -494,7 +494,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 g.set_header_suffix(flag_badge("PLAYED THROUGH A GAME ON THIS PC", "tgos-installed",
                                                f"Played through {gm.played_through}, which is in your Steam library; this way of playing is not"))
             elif gm.on_this_pc:
-                g.set_header_suffix(flag_badge("ON THIS PC", "tgos-installed", "Found in your Steam library"))
+                g.set_header_suffix(flag_badge("ON THIS PC", "tgos-installed", "Found in your game library"))
             pr = action_row("Platform readiness on this machine", gm.platform.label, gm.platform.status)
             pr.add_suffix(provenance_badge("local"))
             if gm.virtual_platform and gm.platform.state in ("satisfied", "not_satisfied", "not_evaluated"):

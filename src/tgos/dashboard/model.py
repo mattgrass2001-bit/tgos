@@ -933,14 +933,15 @@ def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryV
         return LibraryView(message="Your game libraries were not read."), {}
     rep = _games.match(lib, entries, mode if mode in ("protected", "general", "unmarked") else None)
     n, other = rep.games_listed, len(rep.not_listed)
-    if not rep.steam_found:
-        msg = "No Steam library was found for you. Other launchers (Epic Games Launcher, Heroic, Lutris) are not read yet."
+    if not rep.found:
+        msg = ("No game library was found for you: neither Steam's nor that of Heroic or legendary. Other launchers (the Epic Games "
+               "Launcher, Lutris) are not read yet.")
     elif n:
-        msg = f"{n} of your {n + other} installed Steam games " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
+        msg = f"{n} of your {n + other} installed games " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
     elif rep.listed:
-        msg = f"None of your {other} installed Steam games is on TGOS's list itself, but a way of playing one of them is."
+        msg = f"None of your {other} installed games is on TGOS's list itself, but a way of playing one of them is."
     else:
-        msg = f"None of your {other} installed Steam games is on TGOS's list of games with an anti-cheat."
+        msg = f"None of your {other} installed games is on TGOS's list of games with an anti-cheat."
     view = LibraryView(True, rep.steam_found, msg, [m.id for m in rep.listed], n, list(rep.not_listed), list(rep.problems), rep.note)
     return view, {m.id: m for m in rep.listed}
 
