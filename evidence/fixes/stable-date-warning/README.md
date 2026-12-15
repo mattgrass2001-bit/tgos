@@ -21,7 +21,8 @@ read, it warns that this is not known, and moves on.
   take-back with the later date as its floor warns for neither image, and one with the desktop's date warns for the NVIDIA image
   only. 10 fail on the old script ([old-code.txt](old-code.txt)); the one that passes checks that a first `stable` reads no
   dates. With the new script all 19 tests of the job pass ([new-code.txt](new-code.txt)).
-- [mutants.txt](mutants.txt): 10 of 10 planted faults caught ([mutate.py](mutate.py)).
+- [mutants.txt](mutants.txt): 11 of 11 planted faults caught ([mutate.py](mutate.py)).
+- [review.md](review.md): an independent review. It found no way to stop the move, and one overclaim in this file, now fixed.
 
 **Not covered.** A `stable` without the label `io.tgos.version` is treated like no `stable` at all: no dates are read and
 nothing is said. Every TGOS image has that label, and the job already said nothing about the signature check of such a `stable`.
