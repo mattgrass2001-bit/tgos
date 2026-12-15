@@ -49,8 +49,11 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
   if [[ $f == ./usr/bin/gamemoderun && -e /usr/bin/gamemoderun ]]; then
     echo "NOTE: the base ships /usr/bin/gamemoderun; TGOS's stand-in for a missing GameMode is not installed"; continue
   fi
+  # greenboot (0.16.4 to 0.16.7) runs a green.d entry only if it is executable or ends in .sh: without 0755 the hook never ran
+  # (final review B-1). tests/test_failed_updates.py checks that every file kept executable in git is installed executable.
   case "$f" in
     ./usr/bin/*|./usr/libexec/*) mode=0755 ;;
+    ./usr/lib/greenboot/green.d/*) mode=0755 ;;
     *) mode=0644 ;;
   esac
   install -m "$mode" "$CTX/image/files/$f" "/${f#./}"
@@ -139,6 +142,7 @@ print("tgos-update-kargs reads", len(words), "kernel parameters from /usr/lib/bo
 PY
 /usr/libexec/tgos/tgos-mode --bogus >/dev/null 2>&1 && { echo "tgos-mode accepted an unknown option" >&2; exit 1; }
 bash -n /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[[ -x /usr/lib/greenboot/green.d/50-tgos-failed-updates ]] || { echo "greenboot would not run 50-tgos-failed-updates: not executable" >&2; exit 1; }
 # tgos-failed-updates notices that greenboot took a failed version back by greenboot's own line in the journal of the next start
 # ("FALLBACK BOOT DETECTED!", logged before greenboot runs /usr/lib/greenboot/green.d, and only after its way back from failed health
 # checks). That was read in the source of greenboot 0.16.4 to 0.16.7 (E-087, evidence/fixes/failed-updates/greenboot-source.py). A base
