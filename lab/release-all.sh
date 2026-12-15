@@ -5,7 +5,7 @@
 #
 #   --from SNAPSHOT    snapshot of tgos-dev with the previous version, e.g. m6-protected-0.1.2 (needed for steps 1 and 2)
 #   --start-at STEP    continue an interrupted release of the same version at step 2, 3, 4 or 5. Only without a new build: after a change under image/, src/, data/ or
-#                      packaging/, or to lab/image-build.sh, lab/lib.sh or lab/bases.sh (GitHub's build runs them too), or to the helper's test (lab/helper-harness.sh,
+#                      packaging/, or to lab/image-build.sh, lab/lib.sh, lab/bases.sh or lab/ublue-os.pub (GitHub's build runs them too), or to the helper's test (lab/helper-harness.sh,
 #                      lab/image-helper-test.sh, which step 1 runs), start again at step 1. Steps 3 to 6 run only on
 #                      the images that passed step 2 (evidence/M5/VERSION/release-test-passed.txt).
 #
@@ -95,7 +95,7 @@ if (( START <= 4 )); then
   EV="$REPO/evidence/M5/$VER/iso" "$L/image-install-test.sh" "$ISO"
 fi
 python3 -I - "$REPO/evidence/M5/$VER/iso" <<'EOF' | tee "$REPO/evidence/M5/$VER/iso/judged-install.txt"
-import json, pathlib, sys
+import json, pathlib, re, sys
 d = pathlib.Path(sys.argv[1])
 doc = lambda n: json.loads((t := (d / n).read_text())[t.index("{"):])
 st, at = doc("tgos-iso-status.json"), doc("tgos-iso-attest.json")
@@ -106,10 +106,16 @@ german = 'LANG="de_DE.UTF-8"' in log                      # the unattended ISO i
 src = json.loads((d.parents[3] / "data" / "update-source.json").read_text())
 want = f"update source: {src['desktop']}:{src['tag']} | transport: registry | signature: containerPolicy |"
 signed = want in log and f'"{src["namespace"]}": [{{"type": "sigstoreSigned", "keyPaths": {json.dumps(src["keys"])}' in log
-ok = local == remote == "met_on_virtual_tpm" and at.get("agent_check") == "authenticated" and r["boot"]["mode"] == "protected" and german and signed
+# since 0.1.8 (installer part's needs; no lab has run this yet): the installer's logs of the key file and of the clock chip
+keyfile = "TGOS: the kernel key is on the EFI partition as TGOS-KERNEL-KEY.cer" in log
+clock = re.search(r"^TGOS: the chip says .* now, as the new system expects it$", log, re.M) is not None
+ok = local == remote == "met_on_virtual_tpm" and at.get("agent_check") == "authenticated" and r["boot"]["mode"] == "protected" and german and signed \
+     and keyfile and clock
 print(f"installed system: local {local}, remote {remote} ({at.get('agent_check')}), measured mode {r['boot']['mode']}, "
       f"system language {'German' if german else 'NOT German: the test must run in another language than English'}, "
-      f"updates {'signed, from ' + src['desktop'] if signed else 'NOT from the signed source'}")
+      f"updates {'signed, from ' + src['desktop'] if signed else 'NOT from the signed source'}, "
+      f"key file {'on the EFI partition' if keyfile else 'NOT written by the installer'}, "
+      f"clock chip {'as the new system expects it' if clock else 'NOT set as the new system expects it'}")
 print("RESULT: PASS" if ok else "RESULT: FAIL")
 sys.exit(0 if ok else 1)
 EOF

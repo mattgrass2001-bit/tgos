@@ -1,0 +1,42 @@
+==================================== ERRORS ====================================
+_ ERROR at setup of test_the_page_names_the_password_that_the_installer_gives __
+__ ERROR at setup of test_the_page_comes_only_if_our_key_waits_for_an_answer ___
+_ ERROR at setup of test_the_page_never_holds_up_a_finished_installation[True-False-True] _
+_ ERROR at setup of test_the_page_never_holds_up_a_finished_installation[False-False-False] _
+_ ERROR at setup of test_the_page_never_holds_up_a_finished_installation[True-True-False] _
+_ ERROR at setup of test_the_page_comes_after_the_installation_and_its_layout_has_what_the_code_uses _
+_ ERROR at setup of test_text_mode_says_it_before_the_installation_and_never_waits_without_a_person[True-False-True-False] _
+_ ERROR at setup of test_text_mode_says_it_before_the_installation_and_never_waits_without_a_person[False-False-True-True] _
+_ ERROR at setup of test_text_mode_says_it_before_the_installation_and_never_waits_without_a_person[True-True-True-True] _
+_ ERROR at setup of test_text_mode_says_it_before_the_installation_and_never_waits_without_a_person[True-False-False-True] _
+_ ERROR at setup of test_text_mode_asks_for_a_missing_password_before_the_installation _
+>       assert "WARNING: the clock chip could not be set" in said and "ioctl(RTC_SET_TIME) failed" in said
+FAILED tests/test_installer.py::test_windows_finds_its_local_time_in_the_chip_after_an_installation_with_network[interactive]
+FAILED tests/test_installer.py::test_windows_finds_its_local_time_in_the_chip_after_an_installation_with_network[unattended]
+FAILED tests/test_installer.py::test_without_windows_the_chip_is_in_utc
+FAILED tests/test_installer.py::test_with_windows_and_without_network_the_chip_goes_on_as_windows_left_it[False]
+FAILED tests/test_installer.py::test_with_windows_and_without_network_the_chip_goes_on_as_windows_left_it[True]
+FAILED tests/test_installer.py::test_a_clock_that_was_set_by_hand_counts_as_right
+FAILED tests/test_installer.py::test_a_chip_that_cannot_be_set_does_not_stop_the_installation
+FAILED tests/test_installer.py::test_the_kernel_stays_out_of_the_chip_from_the_start_on[interactive]
+FAILED tests/test_installer.py::test_the_kernel_stays_out_of_the_chip_from_the_start_on[unattended]
+FAILED tests/test_installer.py::test_the_kernel_key_lies_on_the_efi_partition
+FAILED tests/test_installer.py::test_a_missing_key_or_efi_partition_only_gives_a_message
+FAILED tests/test_installer.py::test_the_new_system_starts_its_desktop_also_after_an_installation_in_text_mode[interactive]
+FAILED tests/test_installer.py::test_the_new_system_starts_its_desktop_also_after_an_installation_in_text_mode[unattended]
+FAILED tests/test_installer.py::test_no_user_without_a_password
+FAILED tests/test_interactive_iso.py::test_the_defaults_take_the_place_of_the_kickstart_file
+FAILED tests/test_interactive_iso.py::test_the_files_for_the_installer_get_the_rights_of_a_system_and_nothing_strange_comes_along
+FAILED tests/test_hands_on.py::test_the_installer_asks_for_language_keyboard_and_time_zone
+ERROR tests/test_installer.py::test_the_page_names_the_password_that_the_installer_gives
+ERROR tests/test_installer.py::test_the_page_comes_only_if_our_key_waits_for_an_answer
+ERROR tests/test_installer.py::test_the_page_never_holds_up_a_finished_installation[True-False-True]
+ERROR tests/test_installer.py::test_the_page_never_holds_up_a_finished_installation[False-False-False]
+ERROR tests/test_installer.py::test_the_page_never_holds_up_a_finished_installation[True-True-False]
+ERROR tests/test_installer.py::test_the_page_comes_after_the_installation_and_its_layout_has_what_the_code_uses
+ERROR tests/test_installer.py::test_text_mode_says_it_before_the_installation_and_never_waits_without_a_person[True-False-True-False]
+ERROR tests/test_installer.py::test_text_mode_says_it_before_the_installation_and_never_waits_without_a_person[False-False-True-True]
+ERROR tests/test_installer.py::test_text_mode_says_it_before_the_installation_and_never_waits_without_a_person[True-True-True-True]
+ERROR tests/test_installer.py::test_text_mode_says_it_before_the_installation_and_never_waits_without_a_person[True-False-False-True]
+ERROR tests/test_installer.py::test_text_mode_asks_for_a_missing_password_before_the_installation
+17 failed, 47 passed, 1 skipped, 11 errors in 11.73s
