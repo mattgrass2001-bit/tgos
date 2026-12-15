@@ -5,7 +5,7 @@
 > Unless it says otherwise, everything below
 > was exercised only on **virtual hardware** in the lab (QEMU/KVM, OVMF Secure Boot, swtpm vTPM). Steps that have not been
 > run anywhere are marked **[UNTESTED]**. The tests of version 0.1.7 are in DEVELOPMENT.md E-057, E-059
-> and E-062 to E-069; those of 0.1.8, the current version, in TODO-RELEASE(E-144 and E-145, VIRTUAL)
+> and E-062 to E-069; those of 0.1.8, the current version, in E-144 to E-146 (E-146 PHYSICAL, the others VIRTUAL)
 > (numbers such as E-057 and D-006 are entries in that file), those of 0.1.6 in E-054 to E-056. The steps that a person does
 > with mouse and keyboard were done that way with 0.1.4 and 0.1.5, and the installation, the first start, `hold` and the
 > updater app again with 0.1.6; with 0.1.7 the installation, the first start and the updater app, on the physical PC
@@ -135,7 +135,7 @@ was installed, in a VM and without a person ([judgement](../evidence/M5/0.1.7/is
 follows `stable` and is offered 0.1.7 by its daily update (shown in a VM with the lab variant of
 that ISO, §6). Set up the firmware (§1) first.
 
-1. **Check the file.** The ISO of 0.1.7, the last one with a published checksum in `release/`, is `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (6.19 GB); the 0.1.8 ISO is `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso`: TODO-RELEASE(built, size, SHA-256, whether `release/` holds it) in the folder
+1. **Check the file.** The ISO of 0.1.8 is `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6.21 GB; [build record](../evidence/M4/0.1.8/iso/artifacts.txt)), that of 0.1.7 `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (6.19 GB). Each is in the folder
    `release/`, with its SHA-256, a checksum, in a file next to it. On Windows, open the folder `release` in File Explorer,
    click into the address bar, type `powershell`, press Enter, and run this line:
 

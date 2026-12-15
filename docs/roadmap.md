@@ -31,22 +31,21 @@ Done when:
 
 ### 2. What 0.1.8 left open
 
-0.1.8 was released on 2026-12-15 ([status.md](status.md#versions)). Its release run is TODO-RELEASE(experiment number, E-144; VIRTUAL).
-What it did not show stays here, each with its level today:
+0.1.8 was released on 2026-12-15 ([status.md](status.md#versions)). Its release run passed every step (E-144, VIRTUAL). Done with it:
+the update from 0.1.7 with a locally layered package and what such a PC does when `stable` goes back (E-145, VIRTUAL; KI-09), the EK
+check of the released code on the development PC's Intel PTT (E-146, PHYSICAL), the boots with the command lines of KI-60 (E-143,
+VIRTUAL), and the missed blue screen with "View key 0" in the real MokManager (E-144, VIRTUAL). What it did not show stays here, each
+with its level today:
 
-- **The update from 0.1.7 with a locally layered package**, as on the development PC: TODO-RELEASE(E-145, VIRTUAL, result).
-  Also write down what such a PC does when `stable` goes back to 0.1.7 (KI-09: it needs `--allow-downgrade`).
-- **A re-run of the EK check** of 0.1.8's own image on the development PC's Intel PTT: TODO-RELEASE(E-146, PHYSICAL, result). The earlier
-  PHYSICAL result is for candidate `3e08846` (E-142, KI-90).
-- **Boots with the command lines of KI-60** (VIRTUAL, E-143: TODO-RELEASE(result and link of its record)).
-- **What the provers of 2026-12-15 could not show without a VM** (UNIT or THEORETICAL until a record says VIRTUAL): the "View key 0"
-  screen and "Continue, then No" in the real MokManager, the wait with the real `plymouthd`, whether shim keeps an owner GUID chosen as a
-  DER header (KI-47), the build checks on a base's real files in the image (`udevadm test`, `ujust check-anticheat`), the Logitech
-  question of KI-26, the installer's page against Anaconda at other screen sizes, over RDP and in German, and a real full or read-only
-  EFI partition (KI-51). Which of these the release run showed: TODO-RELEASE(list with experiment numbers).
-- **Genuine boot vectors of kernel 7.3.6** and the list of user-space command-line keys read from a built image (KI-28):
-  TODO-RELEASE(whether captured; they go to `tests/vectors/` under new names, because the 7.3.5 vectors stay for 0.1.7).
-- **One installation by hand from the 0.1.8 interactive ISO** next to a Windows-like disk, and one on an empty disk (step 8 (b) of the release run: TODO-RELEASE(done or not, VIRTUAL); [disk.sh](../evidence/fixes/real-pc/installer/tools/disk.sh), [rtc-watch.py](../evidence/fixes/real-pc/installer/tools/rtc-watch.py)).
+- **What the provers of 2026-12-15 could not show without a VM** (UNIT or THEORETICAL until a record says VIRTUAL): "Esc twice" and
+  "Continue, then No" with another certificate in the real MokManager, the wait with the real `plymouthd`, whether shim keeps an owner
+  GUID chosen as a DER header (KI-47), the build checks on a base's real files in the image (`udevadm test`, `ujust check-anticheat`),
+  the Logitech question of KI-26, the installer's page against Anaconda at other screen sizes, over RDP and in German, and a real full
+  or read-only EFI partition (KI-51).
+- **Genuine boot vectors of kernel 7.3.6** (KI-28): captured in the release run (E-144,
+  [record](../evidence/M5/0.1.8/handoff-8c/README.md)); still to be put into `tests/vectors/` under new names, because the 7.3.5
+  vectors stay for 0.1.7, so that a unit test reads them.
+- **One installation by hand from the 0.1.8 interactive ISO** next to a Windows-like disk, and one on an empty disk (step 8 (b) of the release run, not done; [disk.sh](../evidence/fixes/real-pc/installer/tools/disk.sh), [rtc-watch.py](../evidence/fixes/real-pc/installer/tools/rtc-watch.py)).
 - **On the real PC, at its first start of 0.1.8** (PHYSICAL once seen; task 3): `journalctl -b -u tgos-status` names the wait or nothing,
   there is no `CryptographyDeprecationWarning`, the dashboard says MET without "Refresh"; the event log of a start is 1,422 bytes longer
   with the key entry, so compare its size with the firmware's log area; on a PC with Windows installed from the 0.1.8 ISO, check
@@ -64,7 +63,7 @@ What it did not show stays here, each with its level today:
 No real PC has changed version yet. The first real PC follows `stable` and has a local package, so it takes the
 `rpm-ostree` path of the daily update (E-069).
 
-Done when, after `stable` moved to 0.1.8 (TODO-RELEASE(date `stable` moved)), the first real PC loaded 0.1.8 by itself, started it, and was `met` three ways:
+Done when, after `stable` moved to 0.1.8 (2026-12-15 07:45 CST), the first real PC loaded 0.1.8 by itself, started it, and was `met` three ways:
 the status check during the start (this also proves the PM-2 fix of 0.1.8 on real hardware), `sudo tgos status` after
 the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence.
 

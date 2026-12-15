@@ -38,8 +38,8 @@ Older tags in the documents map to these levels:
 
 | Version | State | Where the facts are |
 |---|---|---|
-| **0.1.8** | Released on 2026-12-15, the current version. `stable` has pointed to it since TODO-RELEASE(date and time `stable` moved). Base: Bazzite 45.20261207 with kernel 7.3.6-ogc4.1. Two images: `tgos` (desktop) and `tgos-nvidia`. It fixes the faults the first real PC showed (KI-01 to KI-04, KI-07), the critical KI-47 and the audit's findings (E-090 to E-095), and moves to the new base. | Digests of both images and the update keys: [release/tested-images.json](../release/tested-images.json) (TODO-RELEASE(digests)). Release run: TODO-RELEASE(E-144, VIRTUAL). Update from 0.1.7 with a layered package: TODO-RELEASE(E-145, VIRTUAL). Publication: TODO-RELEASE(GitHub run ids, date). The work is in E-071 to E-079 and later rows; the provers' results are UNIT or THEORETICAL, see [What 0.1.8 contains](#what-018-contains). |
-| 0.1.8 ISO | Built in the release run: TODO-RELEASE(published or not, SHA-256). It has the fix for an old GRUB file on the shared EFI partition ([known-issues.md](known-issues.md), KI-05). | TODO-RELEASE(artifacts record) |
+| **0.1.8** | Released on 2026-12-15, the current version. `stable` has pointed to it since 2026-12-15 07:45 CST. Base: Bazzite 45.20261207 with kernel 7.3.6-ogc4.1. Two images: `tgos` (desktop) and `tgos-nvidia`. It fixes the faults the first real PC showed (KI-01 to KI-04, KI-07), the critical KI-47 and the audit's findings (E-090 to E-095), and moves to the new base. | Digests of both images and the update keys: [release/tested-images.json](../release/tested-images.json) (`tgos` `sha256:f02beaea...`, `tgos-nvidia` `sha256:c0022207...`). Release run: E-144 ([summary](../evidence/M5/0.1.8/summary.txt)), VIRTUAL. Update from 0.1.7 with a layered package: E-145, VIRTUAL. Publication: tag `v0.1.8` on `44c552c`, GitHub run 49546735555 built both images identical to the tested ones and signed them; run 49553505090 moved `stable` ([record](../evidence/M4/0.1.8/github-publish.txt)). The work is in E-071 to E-079 and later rows; the provers' results are UNIT or THEORETICAL, see [What 0.1.8 contains](#what-018-contains). |
+| 0.1.8 ISO | Built and installed in the release run (VIRTUAL); **not published**. Its SHA-256 is in `release/`. It has the fix for an old GRUB file on the shared EFI partition ([known-issues.md](known-issues.md), KI-05). | [artifacts.txt](../evidence/M4/0.1.8/iso/artifacts.txt) |
 | 0.1.7 | Previous release, 2026-12-10. Base: Bazzite 45.20261125 with kernel 7.3.5-ogc3.1.fc45. The development PC still runs it until it updates (see [Real hardware](#real-hardware)). | Release run: E-057 ([summary](../evidence/M5/0.1.7/summary.txt)). Publication: E-059. |
 | 0.1.7 ISO | Built and tested in the lab and on one PC; **not published**. It lacks the fix for an old GRUB file on the shared EFI partition (KI-05). | [artifacts.txt](../evidence/M4/0.1.7/iso/artifacts.txt) |
 | 0.1.6 | Older release. Its digests are also in `release/tested-images.json`. | E-054 to E-056 |
@@ -59,9 +59,9 @@ command-line fix. Everything found is fixed in 0.1.8, at level UNIT (E-091 to E-
 dashboard's readers;
 [KI-60 to KI-69](known-issues.md); [D-040 to D-043](decisions.md)). Still open: residuals of the EK checks (KI-62), stored AMD
 and Infineon chains that reach no anchor (KI-68), and what a boot shows of how
-systemd, dracut and kmod read the line (the KI-60 command-line boots, VIRTUAL: TODO-RELEASE(E-143, result and record link)). On the development PC's real Intel PTT, 0.1.8's stricter EK rules first gave `not_met` (E-140,
+systemd, dracut and kmod read the line (the KI-60 command-line boots in a VM confirmed CMD-1, CMD-2 and findings 1 to 4 for 0.1.8's systemd, dracut and kmod, VIRTUAL, E-143, [record](../evidence/audit-2026-12-15/fixes/cmdline-boots/README.md)). On the development PC's real Intel PTT, 0.1.8's stricter EK rules first gave `not_met` (E-140,
 KI-90); with the fix ([D-066](decisions.md#d-066), E-141) the same PC gives `met`, `hardware_trust: physical` again (PHYSICAL,
-E-142, candidate `3e08846`, [record](../evidence/physical/ek-rules-2026-12-15.md)); a re-run with the released image: TODO-RELEASE(E-146, PHYSICAL, result). Every EK pseudonym changes value once
+E-142, candidate `3e08846`, [record](../evidence/physical/ek-rules-2026-12-15.md)); the same with candidate 4, the released code: `met` again (PHYSICAL, E-146). Every EK pseudonym changes value once
 with 0.1.8 ([D-041](decisions.md#d-041)).
 
 ## Branches
@@ -69,14 +69,18 @@ with 0.1.8 ([D-041](decisions.md#d-041)).
 | Branch | What it holds |
 |---|---|
 | `main` | Released 0.1.8, with the documents, evidence and lab tools added after each release. |
-| `dev` | The development line. 0.1.8 was built from it (release candidate 4, TODO-RELEASE(commit of the tag)). A push to `dev` builds both images on GitHub and publishes them as untested developer builds (`tgos-dev`, `tgos-nvidia-dev`) ([build-and-test.md](build-and-test.md#branches)). |
+| `dev` | The development line. 0.1.8 was built from its commit `ec446e5` (release candidate 4; the tag `v0.1.8` is on `44c552c`, which adds only the release run's records). A push to `dev` builds both images on GitHub and publishes them as untested developer builds (`tgos-dev`, `tgos-nvidia-dev`) ([build-and-test.md](build-and-test.md#branches)). |
 | `next` | Commit `224162a` of 2026-12-10, behind `main`. Not used since. |
 | `wip/0.1.8` | Superseded: its work is in 0.1.8. Kept for its history; merged `wip/` branches are to be deleted ([roadmap](roadmap.md#housekeeping)). |
 | `wip/restart-tests` | The unfinished tool for the restart tests on a real PC (E-070 is reserved for it). Its [HANDOFF-restart-tests.md](https://github.com/mattgrass2001-bit/tgos/blob/wip/restart-tests/HANDOFF-restart-tests.md) says what is left. |
+| `release/0.1.8-candidate`, `-candidate-2` to `-candidate-4` | The commits of `dev` that the lab's release runs of 0.1.8 used ([D-065](decisions.md#d-065)); candidate 4 became 0.1.8. The records of the runs are on `wip/release-0.1.8`, `wip/release-0.1.8-candidate-1` and `-candidate-2`. |
 | `v0.1.6`, `v0.1.7`, `v0.1.8` | Release tags. |
 
-CI runs only on version tags, on pushes to `dev`, and when started by hand (`.github/workflows/image.yml`). Nothing runs on
-pull requests or on other branches, so run the checks locally before you merge.
+The images are built and published on version tags, on pushes to `dev`, and when started by hand (`.github/workflows/image.yml`).
+Both images are built with every check, without publishing, for a pull request that changes what goes into them and for a push to a
+`release/...` branch ([D-065](decisions.md#d-065), `.github/workflows/image-check.yml`). The unit tests run for every pull request and
+every push to `main` (`.github/workflows/tests.yml`). Run the checks locally before you push all the same
+([build-and-test.md](build-and-test.md#branches)).
 
 ## What is proven, and how well
 
@@ -179,13 +183,13 @@ named `tgos-lab` (decision [D-010](decisions.md#d-010), E-066). How to start, us
 [build-and-test.md](build-and-test.md#the-lab).
 
 - **State:** the lab was built again on 2026-12-15, because its data had been lost. It ran the release run of 0.1.8
-  (TODO-RELEASE(E-144, VIRTUAL)). Agents have no root on the PC, so only the owner can bring it up after a restart
-  ([build-and-test.md](build-and-test.md#after-a-restart-of-the-pc)). The PC-specific script that sets up its disks and a README
-  next to it are on the PC, outside the repository, because they name the PC's disks
-  ([D-011](decisions.md#d-011), `lab/host-container/slow-disk.sh` is the generic part).
-- **What it holds:** the VMs and images that the release run of 0.1.8 left. Which ones exist and their snapshots:
-  TODO-RELEASE(list after the run). The older lab's VMs (`tgos-dev` at `m6-protected-0.1.7`, `rehearsal`) and the trial images
-  `localhost/tgos:0.1.8-wip` and `localhost/tgos-nvidia:0.1.8-wip` were in the lost data; nothing is known to be left of them.
+  (E-144, VIRTUAL). Its container is limited to 8 GiB of memory; the run used at most 6.2 GiB. Since the rebuild its data lies on the
+  PC's system disk, not on the cached hard-disk stack of [D-011](decisions.md#d-011). Agents have no root on the PC, so only the owner can
+  bring it up after a restart ([build-and-test.md](build-and-test.md#after-a-restart-of-the-pc)).
+- **What it holds:** the VMs and images that the release run of 0.1.8 left. Among them
+  `tgos-dev`, made again from 0.1.7 ([record](../evidence/M5/0.1.8/lab-rebuild-0.1.7/README.md)), with the snapshots `m6-protected-0.1.7`
+  and `m6-protected-0.1.8`, `tgos-iso` and `tgos-mok`. The VM `rehearsal` and the trial images `localhost/tgos:0.1.8-wip` and
+  `localhost/tgos-nvidia:0.1.8-wip` were in the lost data.
   Never remove the container: `lab/host-container.sh stop` removes it.
 - **Leftovers to remove**, after asking the owner: the work folders and VMs of the 0.1.8 engineers and provers, if any are
   found in the rebuilt lab.
@@ -197,7 +201,7 @@ Five parts, written by engineer agents on 2026-12-11 (E-071 to E-075). The first
 issues, and every part's needs were applied to the documents and lab scripts (E-076 to E-079). That work ran in a cloud
 container without a VM, a lab or a TPM, so it is UNIT or THEORETICAL unless a row says more. Releasing does not raise a level: each
 result keeps the level of its own record. The EK rules were seen PHYSICAL on the development PC (E-140 to E-142). The release run
-(TODO-RELEASE(E-144, VIRTUAL)) used the whole of it, and its VIRTUAL results are listed in its record. A final review on 2026-12-15
+(E-144, VIRTUAL) used the whole of it, and its VIRTUAL results are listed in its record. A final review on 2026-12-15
 found it ready for the release run (UNIT, [review](../evidence/fixes/real-pc/REVIEW-2026-12-15.md)); it was merged into `dev` the
 same day in one pull request per part (PRs 8 to 14). What the provers could not show without a VM, and what the release run did or
 did not show of it, is in [roadmap.md](roadmap.md#2-what-018-left-open).
@@ -251,8 +255,8 @@ bad cases (`lab/suite/provoke_restarts.py`) never ran, and nothing about it is r
 | Unit tests, `dev` (`37794b8`) with the KI-20 test fix, in a cloud container as root, with a met `/run/tgos/status.json` and without one, 2026-12-15 | 2,094 passed, 50 skipped, no failure, each time | [log](../evidence/fixes/ki-20/whole-suite.txt), E-080 |
 | Unit tests, `dev` (`abc6966`) with the skipped-updates change (E-087), in a cloud container, 2026-12-15 | 2,191 passed, 50 skipped, no failure | [log](../evidence/fixes/failed-updates/whole-suite.txt) |
 | Unit tests, `dev` (`3b825ae`) with the kernel-parameter change (E-130), in a cloud container, 2026-12-15 | 2,379 passed, 59 skipped, no failure | [log](../evidence/fixes/update-kargs/whole-suite.txt) |
-| Unit tests, the release build of 0.1.8 | TODO-RELEASE(number passed and skipped) | TODO-RELEASE(log in `evidence/M4/0.1.8/`) |
-| Security suite, 0.1.8 (VIRTUAL) | TODO-RELEASE(tests passed, failed, not executable) | TODO-RELEASE(report) |
+| Unit tests of the 0.1.8 release build | 3,509 passed, 16 skipped | [unit-tests.txt](../evidence/M4/0.1.8/unit-tests.txt) |
+| Security suite, 0.1.8 (VIRTUAL) | 35 tests: 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.8/security-report.md) |
 | Security suite, 0.1.7 (VIRTUAL) | 35 tests: 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) |
 | Attacks without a restart on the real PC (PHYSICAL) | 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md) |
 
