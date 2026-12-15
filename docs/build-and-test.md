@@ -164,7 +164,7 @@ guests.
 | Script | Arguments | What it does, and where it writes |
 |---|---|---|
 | `lab/image-build.sh` | `[--tag TAG] [--build-id ID] [--no-cache] [--evidence DIR] [--evidence-only] [--repro-check] [--base REF@sha256:DIGEST --variant desktop\|nvidia-open]` | builds `localhost/tgos:dev` (or TAG); evidence to `evidence/M4` unless `--evidence DIR` |
-| `lab/image-iso.sh` | `[--qcow2] [--iso] [--iso-unattended] [--all] [--image REF]`; `EVID=DIR`, `BIB_CPUS` (default `0-9`) | the LAB disk image, the installer ISO and the LAB-unattended ISO, into `/srv/tgos-lab/images/tgos/`; evidence to `evidence/M4` unless `EVID` |
+| `lab/image-iso.sh` | `[--qcow2] [--iso] [--iso-unattended] [--all] [--image REF]`, or `--iso-unattended --stock --image REF`; `EVID=DIR`, `BIB_CPUS` (default `0-9`) | the LAB disk image, the installer ISO and the LAB-unattended ISO, into `/srv/tgos-lab/images/tgos/`; evidence to `evidence/M4` unless `EVID`. With `--stock`, a LAB-unattended ISO of a stock Bazzite with only the lab's login and the MOK step, into `/srv/tgos-lab/images/stock-bazzite/` **[UNTESTED]** |
 | `lab/iso-interactive-finish.sh` | `IN.iso OUT.iso` | makes bootc-image-builder's installer ISO really interactive (`image-iso.sh` calls it) |
 | `lab/image-inspect.sh` | `iso FILE [NAME] [IMAGE]`, `qcow2 FILE [NAME]` | checks of an ISO or disk image without booting it; `evidence/M4/inspect-NAME.txt` |
 | `lab/image-offline-tests.sh` | `ks\|grubenv\|mokcheck [IMAGE]`, `bootentries BOOTCOPY [IMAGE] [NAME]` | tests inside the built image that boot nothing; `evidence/M4/` |
@@ -207,6 +207,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/github-scripts-test.sh` | `[--scripts DIR] [--out FILE]` | runs the scripts that sign and publish on GitHub against a throw-away registry; `evidence/M4/VERSION/github-scripts.txt` |
 | `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; `evidence/M5/VERSION/github-update.txt` |
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
+| `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt` **[UNTESTED]**: nobody has run it yet |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `shipped` | reads and writes `release/tested-images.json` |
 
 `lab/lib.sh` holds the helpers that every script sources; `lab/bases.sh` pins the two Bazzite bases. The bench (`bench/run.py`,
@@ -291,7 +292,7 @@ run **[UNTESTED]**.
 | VM | Made by | Used by |
 |---|---|---|
 | `tgos-dev` | `lab/image-validate.sh create`, last run for 0.1.0 ([log](../evidence/M5/tgos-dev-create.txt)). Since then it has gone from one version to the next: each release test starts from the previous version's snapshot | the release test, the security suite's TGOS target |
-| `tgos-iso` | `lab/image-install-test.sh` and `lab/github-update-test.sh`, which delete it and install it again | steps 4 and 5 of a release, the GitHub tests |
+| `tgos-iso` | `lab/image-install-test.sh`, `lab/github-update-test.sh` and `lab/bazzite-switch-test.sh`, which delete it and install it again | steps 4 and 5 of a release, the GitHub tests, the way from stock Bazzite |
 | `fc45-generic` | Fedora 45's Generic cloud image (E-005, 2026-12-01); no command for it is recorded | the security suite's default target (the Fedora prototype), `lab/xcheck-credential.sh` |
 
 A snapshot holds the whole machine (disk, both variable stores, vTPM state) and is taken from a stopped VM:

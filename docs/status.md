@@ -227,6 +227,8 @@ settings folder (D-050, E-110). UNIT only: no WirePlumber or KWin has read the f
 
 `ujust check-game-drives` is a read-only check of the folders where Steam keeps games: a drive that is not mounted, NTFS or FAT, read-only, `noexec`, no permission to write, little space (D-051, E-111). UNIT only: it has run on made-up lists and mount tables, not on a PC.
 
+One core dump is cut at 2 GiB (`/usr/lib/systemd/coredump.conf.d/90-tgos-core-size.conf`, D-052, E-112), so that a crashed program is copied, compressed and read up to 2 GiB instead of up to 32 GiB; a core that is cut has no stacks. UNIT only; the freeze it is meant for was reported once and its cause is not known. A freeze at full memory and the DualSense touchpad are not changed: the base already ships `systemd-oomd`, zram and `ds-inhibit` (KI-77).
+
 ### Fixes on `dev` beside the five parts
 
 | Fix | Highest level | Record |

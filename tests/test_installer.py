@@ -27,12 +27,12 @@ PASSWORD_PAGE = PRODUCT / "usr/share/anaconda/addons/org_tgos_user_password/tui/
 CHICAGO = Path("/usr/share/zoneinfo/America/Chicago")
 
 
-def kickstart(tmp: Path, kind: str) -> str:
-    """The kickstart text of one of the two installers, made by the script's own functions."""
+def kickstart(tmp: Path, kind: str, stock: bool = False) -> str:
+    """The kickstart text of one of the two installers, made by the script's own functions (STOCK: lab/image-iso.sh --stock)."""
     src = (REPO / "lab/image-iso.sh").read_text(encoding="utf-8")
     part = src[src.index("write_cfg() {"):src.index("make_qcow2_cfg() {")]
     setup = ('set -eu\ndie() { echo "$1" >&2; exit 1; }\nensure_lab_key() { :; }\nKS="$1"; O="$2"; OUT=$O; LAB_KEYS=$O; EVID=$O/ev; mkdir -p "$EVID"; echo key >"$O/lab_ed25519.pub"\n'
-             'openssl() { echo hash; }\nINTERACTIVE_CFG=$O/interactive.toml; UNATTENDED_CFG=$O/unattended.toml\n')
+             'openssl() { echo hash; }\nINTERACTIVE_CFG=$O/interactive.toml; UNATTENDED_CFG=$O/unattended.toml\n' + ("STOCK=1\n" if stock else ""))
     r = subprocess.run(["bash", "-c", setup + part + f"\nmake_{kind}_cfg\n", "bash", str(KS), str(tmp)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     return tomllib.loads((tmp / f"{kind}.toml").read_text(encoding="utf-8"))["customizations"]["installer"]["kickstart"]["contents"]
@@ -362,6 +362,21 @@ def test_the_lab_install_test_shows_what_the_clock_and_key_file_sections_did(tmp
     for name in ("tgos-ks-clock.log", "tgos-ks-key-file.log", "tgos-ks-mok.log"):
         assert f"/root/{name}" in step, name
     assert "ls -l /boot/efi/TGOS-KERNEL-KEY.cer" in step and "cmp /etc/pki/akmods/certs/akmods-ublue.der /boot/efi/TGOS-KERNEL-KEY.cer" in step
+
+
+def test_the_stock_bazzite_of_the_lab_gets_only_the_lab_login_and_the_mok_step(tmp_path):
+    """lab/image-iso.sh --stock (lab/bazzite-switch-test.sh, E-136): a Bazzite as its own installer leaves it, with none of TGOS's fragments."""
+    ks = kickstart(tmp_path, "unattended", stock=True)
+    posts = sections(ks, "post")
+    assert [o for o, _ in posts] == ["--erroronfail --log=/root/tgos-ks-post.log", "--erroronfail --log=/root/tgos-ks-mok.log"]
+    assert "printf 'universalblue\\nuniversalblue\\n' | mokutil --import \"$KEY\"" in posts[1][1]
+    assert "sshkey --username=tgos" in ks and "xconfig" not in ks and "TGOS-KERNEL-KEY.cer" not in ks
+    for fragment in ("clock.ks", "shared-efi.ks", "protected-kargs.ks", "update-source.ks"):                              # none of TGOS's own fragments
+        first = next(l for l in (KS / fragment).read_text().splitlines() if l.startswith("%"))
+        assert first not in ks, fragment
+    (tmp_path / "whole").mkdir()
+    whole = kickstart(tmp_path / "whole", "unattended")
+    assert len(sections(whole, "post")) > 2 and "TGOS-KERNEL-KEY.cer" in whole                                          # without --stock: all of them, as before
 
 
 # --- the desktop ------------------------------------------------------------------------------------------------------------------------------------------------------------
