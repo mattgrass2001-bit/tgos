@@ -231,3 +231,10 @@ and not the verifier's state directory), and the signed attestation result. A si
 it within that time with `tgos verify-result attest-protected.json --public-key <public_key>` (exit code 0) and store the
 output. A machine is "physically validated" only when steps 3-6 pass with evidence. On a PC that also has Windows, step 6 is
 done without the tests by hand, and the record says so.
+
+At a PC's first start of a new version, `sudo python3 -I tools/first-start-report.py` (from a copy of this repository, after
+the login) collects the version, the start's own status check, `tgos status`, greenboot's result, the graphics card's rule, the
+boot entries, the event log against the firmware's log area, `tpm2_getcap properties-fixed` and the EK certificate's issuer, with
+the PC's names and ids replaced, into one folder that says whether it is ready to commit. It is read-only and does not attest.
+Read the folder before it is committed ([record](../evidence/fixes/first-start-report/README.md), E-225, UNIT; **[UNTESTED]** on a
+PC).
