@@ -521,9 +521,13 @@ def test_plain_http_to_a_non_loopback_verifier_is_refused_unless_allowed(tmp_pat
     assert touched == []                                   # refused before any TPM work or network traffic
     assert cli.main(["attest", "--verifier", "http://10.0.2.2:8080"]) == 2
     assert "--allow-insecure-http" in capsys.readouterr().err
-    for url in ("http://127.0.0.1:9", "http://[::1]:9", "http://localhost:9", "https://verifier.example"):
+    for url in ("http://127.0.0.1:9", "http://[::1]:9", "https://verifier.example"):
         with pytest.raises(RuntimeError, match="TPM touched"):
             agent.attest(url)
+    with pytest.raises(agent.AgentError, match="127.0.0.1"):   # a name, not an address: refused (audit L-1, D-070)
+        agent.attest("http://localhost:9")                    # before the TPM step, which raises RuntimeError
+    with pytest.raises(RuntimeError, match="TPM touched"):
+        agent.attest("http://localhost:9", allow_insecure_http=True)
     with pytest.raises(RuntimeError, match="TPM touched"):
         agent.attest("http://10.0.2.2:8080", allow_insecure_http=True)
     conf.write_text("ALLOW_INSECURE_HTTP=yes\n")
@@ -554,7 +558,7 @@ def test_a_malformed_self_signed_answer_is_refused_not_printed(tmp_path, monkeyp
               "verifier_public_key": _b64(key.public_key().public_bytes(serialization.Encoding.Raw,
                                                                         serialization.PublicFormat.Raw))}
     replies = iter([{"session_id": "s1", "credential": "AAAA"}, signed])
-    monkeypatch.setattr(agent, "_post", lambda url, payload, timeout=60: next(replies))
+    monkeypatch.setattr(agent, "_post", lambda url, payload, timeout=60, check_listener=True: next(replies))
     assert cli.main(["attest", "--verifier", "http://127.0.0.1:9"]) == 2
     assert "malformed" in capsys.readouterr().err
     assert not (tmp_path / "state" / "attestation" / "latest.json").exists()

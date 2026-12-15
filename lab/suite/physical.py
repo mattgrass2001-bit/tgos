@@ -113,7 +113,10 @@ class Pc:
         return json.loads(sh("tgos", "status", "--json").stdout)
 
     def attest(self, name: str) -> dict:
-        p = sh("tgos", "attest", "--verifier", self.verifier, "--verifier-key", self.pubkey, "--json")
+        # The verifier runs as the user who called sudo, not as root. Since 0.1.8 the agent sends nothing to a plain-http
+        # loopback socket that is not root's unless plain http is allowed (audit L-1, D-070); for this run that is the
+        # operator's choice. An installed 0.1.5 to 0.1.7 takes --allow-insecure-http too (it is in their `tgos attest`).
+        p = sh("tgos", "attest", "--verifier", self.verifier, "--verifier-key", self.pubkey, "--allow-insecure-http", "--json")
         self.save(f"{name}.json", p.stdout)
         return json.loads(p.stdout)
 
