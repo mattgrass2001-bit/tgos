@@ -125,6 +125,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
 | [D-106](#d-106) | The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release, by PCR 4 and PCR 9 digests | accepted; UNIT and VIRTUAL vectors | 2026-12-15 |
 | [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted | 2026-12-15 |
+| [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 
 ## Records
 
@@ -2767,6 +2768,51 @@ Open decisions that only the project's owner can take are not recorded here unti
   - UNIT only. KDE Plasma's notification service and a real way back of greenboot with the note are **[UNTESTED]**.
 - **Evidence:** E-222; `image/files/usr/libexec/tgos/tgos-failed-updates`, `src/tgos/dashboard/notice.py`,
   `tests/test_failed_updates.py`, `tests/test_login_notice.py`, [record](../evidence/fixes/update-notice/README.md).
+
+### D-111
+
+**`ujust tgos-updates status` says in words what updates do on this PC, and changes nothing**
+
+- **Status:** accepted; UNIT.
+- **Decided:** 2026-12-15 ([E-223](../DEVELOPMENT.md)).
+- **Context:** `ujust tgos-updates` without a word follows the tested versions (D-085's recipe). On a held PC, or on one that
+  follows the developer builds, that changes where updates come from. So a person who only wanted to know could not ask without
+  changing something. `sudo bootc status` shows addresses and digests, not "held" or "developer builds"; it does not show the
+  versions that updates skip (D-036), nor whether the daily update (Universal Blue's `uupd.timer`) is on.
+- **Decision:**
+  - The word `status` makes the recipe start `tgos-failed-updates status` at once, as the person, before it reads anything
+    and without `pkexec`. No word still follows the tested versions.
+  - The program only asks and reads: `rpm-ostree status --json`, `systemctl is-active` of the updaters, `systemctl show` of
+    `uupd.timer` and `uupd.service`, `data/update-source.json` of the running image and the skip list. It writes nothing.
+  - It names the running version and where updates come from, in words: the tested versions, a held version, the developer
+    builds, one build held by its digest (with or without a tag), an address without TGOS's signature check, or an address
+    that TGOS does not publish to. Then a version loaded for the next start, or another version that starts next. That one
+    is told by its deployment, not by its number, because all developer builds carry one number; the same build under
+    another address (as after `hold`) or with other kernel parameters is called the same build.
+  - It says whether an update runs now, lists the skipped versions one per line with why and when, and says whether the
+    daily update's timer is on now and after a restart (`ujust toggle-updates` changes only the second), or masked. It
+    gives its next run, and its last run with the result.
+  - Where it cannot tell, it says so instead of guessing: rpm-ostree does not answer (exit 1), systemctl does not answer,
+    the list cannot be read as this user (it names the `sudo` command), or the list is damaged (then updates skip nothing).
+  - Wording and the independent review: [record](../evidence/fixes/updates-status/README.md).
+- **Rejected alternatives and why:**
+  1. Bare `ujust tgos-updates` first shows the state and then asks: it would change what the guide and D-085's tests
+     describe, and a PC in the middle of a bad update needs the plain command to keep working as it does.
+  2. A part of `tgos status`: that command gives the platform's verdict, with exit codes that scripts read (CLAUDE.md).
+     Updates are another question.
+  3. Reading the skip list through `pkexec`: a password prompt for a question that changes nothing. The output names the
+     `sudo` command instead.
+  4. Reusing `updating()`: it takes "cannot tell" for "an update runs", which is right before a change and wrong in a report
+     (review M1).
+- **Consequences:**
+  - Times are systemd's own text in the PC's time zone. systemd keeps the last run of `uupd.service` only for this start:
+    before the first run the output says "no run since the PC started" and points to the journal.
+  - After a failed run `uupd.service` waits 60 s and tries again (`Restart=on-failure`). The daily-update line says so, but
+    `systemctl is-active` calls that wait "activating", so in that minute the output also says that an update runs.
+  - Addresses are judged by the running image's `data/update-source.json`.
+  - UNIT only: real output of rpm-ostree and systemd on a PC is **[UNTESTED]**.
+- **Evidence:** E-223; `image/files/usr/libexec/tgos/tgos-failed-updates`, `image/files/usr/share/ublue-os/just/60-custom.just`,
+  `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-status/README.md).
 
 ### D-095
 

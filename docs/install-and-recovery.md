@@ -499,8 +499,18 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
   an update in over a month" means that this PC has run the same version for a month: nothing new was published, or the PC
   was not restarted after an update was loaded, or it is on hold (`sudo bootc status` shows a version number instead of
   `stable`; `ujust tgos-updates` ends the hold). The PC works, but it misses security fixes.
+- **What updates do on this PC.** `ujust tgos-updates status` says it in words and changes nothing (on `dev` since 2026-12-15,
+  not released yet; tested only with stand-ins, **[UNTESTED]** on a PC): the running version, whether updates follow the tested
+  versions, a held version or the developer builds, a version loaded for the next start, the versions that updates skip, and
+  whether the daily update is on, with its next and last run. It asks for no password. Only the list of skipped versions may
+  need `sudo` after `tgos attest`, and it says so.
+- **Automatic updates off or on.** Universal Blue's `ujust toggle-updates`, which Bazzite includes, switches the daily update's
+  timer off or on. It changes the timer from the next start on, not right away
+  ([its source](../evidence/fixes/updates-status/sources/README.md); **[UNTESTED]** on TGOS). `ujust tgos-updates status`
+  says which it is now and after a restart.
 
 ```sh
+ujust tgos-updates status      # what updates do on this PC; changes nothing (on dev, unreleased)
 sudo bootc status              # the running, the staged and the previous version, and where updates come from
 sudo bootc upgrade             # look for a new version now; it is used from the next restart
 ujust tgos-updates back        # go back from a version that causes trouble; updates skip only that one (on dev, unreleased)

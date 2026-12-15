@@ -1,0 +1,28 @@
+without a fault: 375 passed in 9.64s
+caught  status writes the list: 23 failed, 352 passed in 9.78s
+caught  status is not a word of the program: 25 failed, 350 passed in 9.10s
+caught  status runs back: 25 failed, 350 passed in 9.25s
+caught  no running version counts as success: 1 failed, 374 passed in 7.29s
+caught  a held version taken for the tested ones: 5 failed, 370 passed in 7.65s
+caught  any tag taken for a held version: 1 failed, 374 passed in 7.94s
+caught  any developer address taken for a held build: 1 failed, 374 passed in 8.18s
+caught  the NVIDIA image called desktop: 3 failed, 372 passed in 7.41s
+caught  an address that only starts like TGOS's taken for it: 4 failed, 371 passed in 8.49s
+caught  a digest not split off: 1 failed, 374 passed in 7.94s
+caught  a loaded update not named: 1 failed, 374 passed in 7.57s
+caught  another next start not named: 1 failed, 374 passed in 7.57s
+caught  a running update not said: 1 failed, 374 passed in 7.85s
+caught  a list it cannot read said to be empty: 1 failed, 374 passed in 7.81s
+caught  a version left with back said to have failed: 1 failed, 374 passed in 7.66s
+caught  no date: 1 failed, 374 passed in 7.52s
+caught  a timer that is off said to be on: 1 failed, 374 passed in 7.57s
+caught  a masked or missing timer not seen: 2 failed, 373 passed in 8.01s
+caught  a failed run said to be successful: 1 failed, 374 passed in 8.02s
+caught  a run under way not said: 1 failed, 374 passed in 7.79s
+caught  no run since the start not seen: 1 failed, 374 passed in 8.20s
+caught  the next run not named: 4 failed, 371 passed in 8.21s
+VOID         the recipe has no status: the planted fault is not valid shell, so it proves nothing
+VOID         status asks for a password: the planted fault is not valid shell, so it proves nothing
+VOID         the usage line without status: the planted fault is not valid shell, so it proves nothing
+22 of 25 caught
+exit 1
