@@ -1,0 +1,6 @@
+tests/vectors/tgos-dev-protected/quote.msg
+tests/vectors/fc45-generic/quote.msg
+tests/vectors/fc45-mokmanager/quote.msg
+tests/vectors/fc45-uki/quote.msg
+tests/vectors/tgos-dev-general/quote.msg
+tests/vectors/fc45-mokpolicy/quote.msg

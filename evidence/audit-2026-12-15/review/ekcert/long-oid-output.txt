@@ -1,0 +1,6 @@
+create_session: N=760000 body=1014852 bytes cpu=44.3s -> ['EK certificate extensions unreadable: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit']
+validate_ek_certificate: N=100000 cert=100494 bytes cpu=0.8s -> ['EK certificate extensions unreadable: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit']
+validate_ek_certificate: N=200000 cert=200494 bytes cpu=2.9s -> ['EK certificate extensions unreadable: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit']
+old:
+validate_ek_certificate: N=100000 cert=100495 bytes cpu=0.7s -> raised ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_m
+validate_ek_certificate: N=200000 cert=200496 bytes cpu=2.8s -> raised ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_m
