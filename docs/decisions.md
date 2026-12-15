@@ -999,7 +999,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   (`uupd-manual.service`) run it before and after, each with its own note (`ExecStartPre=-`, `ExecStopPost=-`, `%N`): if this
   run loaded a listed version for the next start, `rpm-ostree cleanup --pending` removes it again. The PC keeps following its
   address, and the next version that is published, with another digest, is loaded as usual. A version loaded by hand (`sudo
-  bootc upgrade`) before the update stays, so the user can try it once more. The build stops on a greenboot that was not read
+  bootc upgrade`) before the update stays, so the user can try it once more. Another change loaded by hand before the
+  update (`rpm-ostree install`, kernel parameters) was replaced by the update and goes with it, and so does a `ujust tgos-updates` switch or an earlier update that was loaded; since E-172 the journal names it (KI-92). The build stops on a greenboot that was not read
   for this (0.16.4 to 0.16.7).
 - **Rejected alternatives and why:** (1) An automatic `hold` after the way back: it stops every later version, so a PC would
   miss the fixed version and every security fix until the user acts. (2) A health check of TGOS's own: still not added, for

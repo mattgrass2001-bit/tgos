@@ -4,6 +4,16 @@ A Linux gaming distribution that aims to **legitimately** meet the platform-inte
 asks for, first of all Epic's Easy Anti-Cheat (EAC) Linux v2 (announced 2026-10-14). It does not circumvent, deceive or
 patch any anti-cheat, does not impersonate Windows, and adds no signing keys of its own to the protected boot path.
 
+**For anti-cheat vendors and publishers.** On one physical PC, `tgos status` and an attestation signed by its real TPM,
+judged by TGOS's development verifier on the same PC, find Epic's published EAC Linux v2 requirements met (DEVELOPMENT.md
+E-064), and Fortnite ran 8 online matches there in Protected Gaming Mode, each in its own EAC session, with no violation
+and no kick (E-122). That is one PC and TGOS's own verifier: no vendor has reviewed TGOS, and the verifier here is not fit
+for a public service. What each anti-cheat asks of a PC, and what TGOS still lacks:
+[docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md). Short briefs for vendors, not sent yet:
+[docs/outreach/](docs/outreach/README.md). TGOS asks vendors for information and decisions, never for an exception.
+Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository has no licence yet
+([KI-16](docs/known-issues.md#open-decisions)).
+
 ## What version 0.1.7 is, and is not
 
 - **It is a research prototype, tested mostly on virtual hardware.** Its release run tried signed updates, rollback, the way
