@@ -1,0 +1,213 @@
+# tests/test_audit_policy.py on the code before the fix: branch local/fix-policy at e091fe0 (= dev 37794b8 + the audit record)
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider --tb=line -rfp tests/test_audit_policy.py   (Python 3.13.18, cryptography 50.0.1)
+# The 11 tests that pass here are the controls (their docstrings start with "Control", or their id starts with control-).
+.FFFF.F.F.FFFFFFFFFFF.FFFFFFFFFFFFFFFFF......                            [100%]
+=================================== FAILURES ===================================
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:146: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:146: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:155: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:155: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:165: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:180: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:196: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#89), loaded by GRUB (kernel Authenticode ddc846e0eee958ce...); every boot-path verifying authority is well-known.
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:219: AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#89), loaded by GRUB (kernel Authenticode ddc846e0eee958ce...); every boot-path verifying authority is well-known.
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#89), loaded by GRUB (kernel Authenticode ddc846e0eee958ce...); every boot-path verifying authority is well-known.
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:219: AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#89), loaded by GRUB (kernel Authenticode ddc846e0eee958ce...); every boot-path verifying authority is well-known.
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#89), loaded by GRUB (kernel Authenticode ddc846e0eee958ce...); every boot-path verifying authority is well-known (1 option-ROM authority not counted).
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:219: AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#89), loaded by GRUB (kernel Authenticode ddc846e0eee958ce...); every boot-path verifying authority is well-known (1 option-ROM authority not counted).
+E   AssertionError: ('met_on_virtual_tpm', 'Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5...l (#89), loaded by GRUB (kernel Authenticode ddc846e0eee958ce...); every boot-path verifying authority is well-known.')
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:227: AssertionError: ('met_on_virtual_tpm', 'Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5...l (#89), loaded by GRUB (kernel Authenticode ddc846e0eee958ce...); every boot-path verifying authority is well-known.')
+E   AssertionError: ('met_on_virtual_tpm', 'Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5...nticode ddc846e0eee958ce...); every boot-path verifying authority is well-known (1 option-ROM authority not counted).')
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:233: AssertionError: ('met_on_virtual_tpm', 'Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5...nticode ddc846e0eee958ce...); every boot-path verifying authority is well-known (1 option-ROM authority not counted).')
+E   AttributeError: 'WellKnownKeys' object has no attribute 'is_kernel_path_key'
+tests/test_audit_policy.py:240: AttributeError: 'WellKnownKeys' object has no attribute 'is_kernel_path_key'
+E   tgos.eventlog.uefi.UEFIParseError: truncated EFI_SIGNATURE_LIST header
+src/tgos/eventlog/uefi.py:97: tgos.eventlog.uefi.UEFIParseError: truncated EFI_SIGNATURE_LIST header
+E   tgos.eventlog.uefi.UEFIParseError: truncated EFI_SIGNATURE_LIST header
+src/tgos/eventlog/uefi.py:97: tgos.eventlog.uefi.UEFIParseError: truncated EFI_SIGNATURE_LIST header
+E   AssertionError: 3 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel); AlmaLinux OS Foundation EV code signing 2022 (Sectigo, expired) (shim built-in vendor_db entry, not a boot authority)
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:275: AssertionError: 3 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel); AlmaLinux OS Foundation EV code signing 2022 (Sectigo, expired) (shim built-in vendor_db entry, not a boot authority)
+E   AssertionError: 3 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel); AlmaLinux OS Foundation EV code signing 2022 (Sectigo, expired) (shim built-in vendor_db entry, not a boot authority)
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:282: AssertionError: 3 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel); AlmaLinux OS Foundation EV code signing 2022 (Sectigo, expired) (shim built-in vendor_db entry, not a boot authority)
+E   AttributeError: 'ShimBuild' object has no attribute 'vendor_spki'
+tests/test_audit_policy.py:297: AttributeError: 'ShimBuild' object has no attribute 'vendor_spki'
+E   Failed: DID NOT RAISE ValueError
+tests/test_audit_policy.py:315: Failed: DID NOT RAISE ValueError
+E   Failed: DID NOT RAISE ValueError
+tests/test_audit_policy.py:315: Failed: DID NOT RAISE ValueError
+E   Failed: DID NOT RAISE ValueError
+tests/test_audit_policy.py:315: Failed: DID NOT RAISE ValueError
+E   Failed: DID NOT RAISE ValueError
+tests/test_audit_policy.py:315: Failed: DID NOT RAISE ValueError
+E   AttributeError: module 'tgos.eventlog.uefi' has no attribute 'MAX_SIGNATURE_ENTRIES'
+tests/test_audit_policy.py:322: AttributeError: module 'tgos.eventlog.uefi' has no attribute 'MAX_SIGNATURE_ENTRIES'
+E   AssertionError: 100000 entries in MokListRT (bound to PCR 14): MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; 
+    assert ('100000 entries in MokListRT' in '100000 entries in MokListRT (bound to PCR 14): MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokL...okListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT' and 1100045 < 1024)
+     +  where 1100045 = len('100000 entries in MokListRT (bound to PCR 14): MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokL...okListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT')
+tests/test_audit_policy.py:339: AssertionError: 100000 entries in MokListRT (bound to PCR 14): MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT;
+E   AssertionError: assert (101 == 31)
+     +  where 101 = <built-in method count of str object at 0x12fcbb10>('Fedora Secure Boot CA')
+     +    where <built-in method count of str object at 0x12fcbb10> = '102 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing ke...ot CA (20200709); Fedora Secure Boot CA (20200709); Fedora Secure Boot CA (20200709); Fedora Secure Boot CA (20200709)'.count
+     +      where '102 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing ke...ot CA (20200709); Fedora Secure Boot CA (20200709); Fedora Secure Boot CA (20200709); Fedora Secure Boot CA (20200709)' = Check(id='SB-3', title='All enrolled MOKs are well-known', status='pass', basis='measured', detail='102 entries in Mok... Boot CA (20200709)', remediation='', requirement='EAC-1/EAC-3', evidence={'not_well_known': [], 'shim_vendor_db': []}).detail
+tests/test_audit_policy.py:349: AssertionError: assert (101 == 31)
+E   assert 100000 == 0
+tests/test_audit_policy.py:362: assert 100000 == 0
+E   AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+    assert ('met' == 'not_met'
+      
+      - not_met
+      + met)
+tests/test_audit_policy.py:376: AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+E   AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+    assert ('met' == 'not_met'
+      
+      - not_met
+      + met)
+tests/test_audit_policy.py:376: AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+E   AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+    assert ('met' == 'not_met'
+      
+      - not_met
+      + met)
+tests/test_audit_policy.py:376: AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+E   AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+    assert ('met' == 'not_met'
+      
+      - not_met
+      + met)
+tests/test_audit_policy.py:376: AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+E   AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+    assert ('met' == 'not_met'
+      
+      - not_met
+      + met)
+tests/test_audit_policy.py:376: AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+E   AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+    assert ('met' == 'not_met'
+      
+      - not_met
+      + met)
+tests/test_audit_policy.py:376: AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+E   AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+    assert ('met' == 'not_met'
+      
+      - not_met
+      + met)
+tests/test_audit_policy.py:376: AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+E   AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+    assert ('met' == 'not_met'
+      
+      - not_met
+      + met)
+tests/test_audit_policy.py:376: AssertionError: {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+=========================== short test summary info ============================
+FAILED tests/test_audit_policy.py::test_sb1_an_authority_relabelled_as_configuration_or_separator_fails_sb2[as-configuration-after-the-separator]
+FAILED tests/test_audit_policy.py::test_sb1_an_authority_relabelled_as_configuration_or_separator_fails_sb2[as-second-separator]
+FAILED tests/test_audit_policy.py::test_sb1_the_real_verifier_signs_an_sb2_failure_for_a_relabelled_authority[as-configuration-after-the-separator]
+FAILED tests/test_audit_policy.py::test_sb1_the_real_verifier_signs_an_sb2_failure_for_a_relabelled_authority[as-second-separator]
+FAILED tests/test_audit_policy.py::test_sb1_firmware_debug_mode_relabelled_as_a_separator_fails_sb2[as-separator]
+FAILED tests/test_audit_policy.py::test_sb1_an_authority_before_the_separator_relabelled_as_a_duplicate_db_configuration_fails_sb2[as-duplicate-configuration]
+FAILED tests/test_audit_policy.py::test_sb1_a_device_authority_relabelled_as_a_late_device_policy_is_not_hidden[as-late-policy]
+FAILED tests/test_audit_policy.py::test_sb2_k1_fails_when_shim_verified_the_kernel_with_a_firmware_db_ca[microsoft-uefi-ca-2011]
+FAILED tests/test_audit_policy.py::test_sb2_k1_fails_when_shim_verified_the_kernel_with_a_firmware_db_ca[microsoft-uefi-ca-2023]
+FAILED tests/test_audit_policy.py::test_sb2_k1_fails_when_shim_verified_the_kernel_with_a_firmware_db_ca[microsoft-option-rom-uefi-ca-2023]
+FAILED tests/test_audit_policy.py::test_sb2_the_real_verifier_gives_not_met_for_a_kernel_verified_by_microsofts_uefi_ca
+FAILED tests/test_audit_policy.py::test_sb2_the_real_verifier_gives_not_met_for_a_kernel_verified_by_the_option_rom_ca
+FAILED tests/test_audit_policy.py::test_sb2_the_kernel_path_roles_follow_the_index
+FAILED tests/test_audit_policy.py::test_sb3_a_bound_moklist_with_trailing_bytes_fails_sb3_with_the_reason
+FAILED tests/test_audit_policy.py::test_sb3_the_real_verifier_signs_not_met_for_a_bound_moklist_it_cannot_read
+FAILED tests/test_audit_policy.py::test_sb4_a_vendor_db_leaf_that_the_shim_that_ran_does_not_carry_fails_sb3
+FAILED tests/test_audit_policy.py::test_sb4_the_real_verifier_names_the_enrolled_vendor_db_leaf
+FAILED tests/test_audit_policy.py::test_sb4_the_shim_allowlist_records_each_builds_vendor_certificates
+FAILED tests/test_audit_policy.py::test_sb4_the_loader_refuses_malformed_or_conflicting_vendor_certificates[bad0]
+FAILED tests/test_audit_policy.py::test_sb4_the_loader_refuses_malformed_or_conflicting_vendor_certificates[bad1]
+FAILED tests/test_audit_policy.py::test_sb4_the_loader_refuses_malformed_or_conflicting_vendor_certificates[bad2]
+FAILED tests/test_audit_policy.py::test_sb4_the_loader_refuses_malformed_or_conflicting_vendor_certificates[conflict]
+FAILED tests/test_audit_policy.py::test_log1_the_parser_reads_at_most_4096_entries_and_builds_none_beyond
+FAILED tests/test_audit_policy.py::test_log1_the_real_verifier_answers_a_huge_bound_moklist_with_a_short_signed_failure
+FAILED tests/test_audit_policy.py::test_log1_the_sb3_listing_names_the_first_32_entries_and_counts_the_rest
+FAILED tests/test_audit_policy.py::test_log1_a_huge_devdb_policy_is_counted_without_building_its_entries
+FAILED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[error]
+FAILED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[]
+FAILED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[None]
+FAILED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[Fail]
+FAILED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[PASS]
+FAILED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[pass ]
+FAILED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[0]
+FAILED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[warning]
+PASSED tests/test_audit_policy.py::test_control_the_owners_own_kernel_key_fails_sb2_under_its_genuine_type
+PASSED tests/test_audit_policy.py::test_sb1_firmware_debug_mode_relabelled_as_a_separator_fails_sb2[control-genuine-action]
+PASSED tests/test_audit_policy.py::test_sb1_an_authority_before_the_separator_relabelled_as_a_duplicate_db_configuration_fails_sb2[control-genuine-authority]
+PASSED tests/test_audit_policy.py::test_sb1_a_device_authority_relabelled_as_a_late_device_policy_is_not_hidden[control-genuine-authority]
+PASSED tests/test_audit_policy.py::test_control_the_shim_that_carries_the_leaf_mirrors_it_and_sb3_accepts_it
+PASSED tests/test_audit_policy.py::test_control_the_known_states_keep_their_meaning[pass-met]
+PASSED tests/test_audit_policy.py::test_control_the_known_states_keep_their_meaning[warn-met]
+PASSED tests/test_audit_policy.py::test_control_the_known_states_keep_their_meaning[n/a-met]
+PASSED tests/test_audit_policy.py::test_control_the_known_states_keep_their_meaning[fail-not_met]
+PASSED tests/test_audit_policy.py::test_control_the_known_states_keep_their_meaning[unknown-not_met]
+PASSED tests/test_audit_policy.py::test_control_the_genuine_vector_keeps_its_signed_result
+34 failed, 11 passed in 2.12s
