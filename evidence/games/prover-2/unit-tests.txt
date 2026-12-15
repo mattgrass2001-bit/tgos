@@ -1,0 +1,28 @@
+# Unit tests for the second prover's fixes (2026-12-15, cloud container, Python 3.13.18, UNIT)
+
+## The new and changed tests on the code the prover checked (the first commit of this change, 8835810; 11 must fail)
+
+FAILED tests/test_games_library.py::test_a_game_in_two_launchers_is_listed_once
+FAILED tests/test_games_library.py::test_the_windows_precheck_names_the_games_to_keep_on_windows
+FAILED tests/test_games_library.py::test_the_windows_precheck_without_launchers_and_without_pyyaml
+FAILED tests/test_games_library.py::test_the_windows_precheck_prints_games_and_writes_only_counts
+FAILED tests/test_games_library.py::test_p2_f2_json_that_nests_too_deep_is_a_problem_not_a_crash
+FAILED tests/test_games_library.py::test_p2_f3_the_precheck_names_no_user_folder_when_the_game_list_is_missing
+FAILED tests/test_games_library.py::test_p2_f4_epic_add_ons_and_engine_plugins_are_no_games
+FAILED tests/test_games_library.py::test_p2_f5_other_launchers_are_capped_once_and_quickly
+FAILED tests/test_games_library.py::test_p2_f6_the_precheck_prints_names_the_console_cannot_show
+FAILED tests/test_games_library.py::test_p2_f7_fortnite_from_heroic_names_epics_own_way
+FAILED tests/test_games_library.py::test_p2_f8_old_copies_test_versions_and_old_steam_folders
+11 failed, 56 passed, 8 skipped in 4.49s
+
+## On the fixed code: the game, pre-check and dashboard tests
+
+114 passed, 8 skipped in 4.68s
+
+## The same with just 1.40.0 (pip package rust-just) on PATH: the ujust recipe tests run too
+
+75 passed in 1.83s
+
+## The whole suite
+
+2265 passed, 58 skipped in 71.84s (0:01:11)
