@@ -91,6 +91,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 | [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
 | [D-062](#d-062) | One desktop notice at the login when this start does not meet the anti-cheat requirements | accepted | 2026-12-15 |
+| [D-063](#d-063) | From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch` | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1532,6 +1533,48 @@ Open decisions that only the project's owner can take are not recorded here unti
   (WirePlumber changed its file format between 0.4 and 0.5).
 - **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether WirePlumber and KWin read them is [UNTESTED].
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_everyday_tweaks.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
+
+### D-063
+
+**From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch`**
+
+- **Status:** accepted. **[UNTESTED]** on a PC and in a VM.
+- **Decided:** 2026-12-15 (E-136).
+- **Context:** the installer ISO is not published ([D-027](#d-027)), so a player cannot install TGOS
+  ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1). A PC with Bazzite's KDE desktop has the same boot chain
+  and kernel key as TGOS. `bootc switch` applies a new image's kargs.d (D-027), and TGOS writes its General entries, its key file
+  and its update rule at every start. But Bazzite's `/etc/containers/policy.json` accepts any image from a registry it has no rule
+  for, so a plain `bootc switch --enforce-container-sigpolicy` to TGOS's address would check no signature, as the first switch of
+  a PC with 0.1.5 did (KI-11).
+- **Decision:** [tools/switch-from-bazzite.py](../tools/switch-from-bazzite.py), run once with sudo on the Bazzite PC. It looks
+  first and stops for what `bootc switch` or TGOS cannot follow: another variant than `bazzite` or `bazzite-nvidia-open`, a
+  Bazzite on a newer Fedora than the published TGOS or versions it cannot compare, a PC that follows TGOS already, a
+  `/etc/containers/policy.json` that is missing, not valid or accepts every image by default (bootc's
+  `--enforce-container-sigpolicy` refuses only such a default). It names local rpm-ostree changes of the running deployment and
+  of one loaded for the next start, which the switch does not take along, as `ujust tgos-updates` does. After a yes it writes
+  TGOS's rule, its two public keys and the signature store into `/etc`, the same as the image has them (tests compare them), and
+  then runs `bootc switch --enforce-container-sigpolicy` with `CONTAINERS_POLICY_JSON` set to the file in `/etc`, its output on
+  the terminal and without a time limit. The file carries the keys itself, so a player needs nothing else of the project.
+- **Rejected alternatives and why:**
+  1. A `ujust` recipe: recipes come with the image, and a Bazzite PC does not have TGOS's yet.
+  2. Only the `bootc switch` command in the guide: the first download would be accepted without a signature.
+  3. `rpm-ostree rebase`: it does not apply kargs.d (D-027).
+  4. Stopping for local rpm-ostree changes until the player runs `rpm-ostree reset`: `bootc switch` does not refuse them, it
+     writes a new origin with only the image (read in bootc's source, `main`, 2026-12-15; only `bootc upgrade` refuses), and a
+     reset needs a restart in between. The first version of the program stopped there, for a reason that was wrong; the
+     review found it.
+  5. Leaving the policy file to bootc's own search: bootc's container library reads a `policy.json` in root's home before
+     `/etc`, so a file there would decide instead of the rule just written (the image's `ujust tgos-updates` sets
+     `CONTAINERS_POLICY_JSON` for the same reason).
+- **Consequences:** the trust in the first download moves from GitHub's HTTPS for the image to GitHub's HTTPS for this file:
+  whoever can change the file can change the keys in it. Local rpm-ostree changes stay behind; a TPM disk unlock set up with
+  `ujust setup-luks-tpm-unlock` is one of them **[UNTESTED]**. What bootc does on Bazzite's own (older) version of it was read
+  in bootc's current source, not seen. The ISO's extra steps are not done: the clock with Windows, the rule that
+  every administrator needs a password (only a warning here), the page about the blue screen. A player's own kernel parameters
+  stay, also Epic's four from its guide; given twice with TGOS's, they still give `met` (seen with the policy engine on the
+  genuine boot log, E-136).
+- **Evidence:** E-136; `tests/test_switch_from_bazzite.py`; the review's planted faults
+  ([log](../evidence/fixes/first-boot/switch-mutants.txt)).
 
 ### D-051
 

@@ -13,7 +13,8 @@
 > with pictures: [0.1.4](../evidence/M5/0.1.4/by-hand/README.md), [0.1.5](../evidence/M5/0.1.5/by-hand/README.md),
 > [0.1.6](../evidence/M5/0.1.6/by-hand/README.md), [0.1.6 after the publication](../evidence/M5/0.1.6/by-hand-public/README.md)).
 
-**To try TGOS on a spare PC, read sections 1 to 3. Section 7 is for problems.** Read section 2 to its end before you begin,
+**To try TGOS on a spare PC, read sections 1 to 3. Section 7 is for problems.** A PC with Bazzite can switch instead of
+installing: [§2.1](#21-from-an-installed-bazzite-instead-of-the-iso) (**[UNTESTED]**, on `dev`). Read section 2 to its end before you begin,
 and keep this guide open on another device, because the PC itself is busy then. The links called "picture" show the real
 screens of versions 0.1.4, 0.1.5 and 0.1.6. What is different from 0.1.8 on is marked "since 0.1.8". The changes of its
 installer were tried in VMs, on the ISO of 0.1.7 ([record](../evidence/fixes/real-pc/installer/README.md)).
@@ -286,6 +287,42 @@ clock the way the installed system reads it ([clock.ks](../image/installer/clock
 running GRUB's own tool, which an old Linux's files made it do ([shared-efi.ks](../image/installer/shared-efi.ks)). The
 installer itself has two additions ([files](../image/installer/product)): the rule that a user needs a password, and the page
 before the restart.
+
+### 2.1 From an installed Bazzite instead of the ISO
+
+**[UNTESTED]: no PC and no VM has done this yet. On `dev`, not in a released version yet (E-136, D-063).** The ISO is not published, so a
+PC that already runs Bazzite can switch to TGOS instead. It needs Bazzite's KDE desktop (`ghcr.io/ublue-os/bazzite`) or its
+image for NVIDIA's open driver (`ghcr.io/ublue-os/bazzite-nvidia-open`), set up as in §1, with Secure Boot on. Not the
+handheld variant (`bazzite-deck`), not GNOME, not the image for NVIDIA's closed driver. Your files in `/home` stay.
+
+1. **Get the file** [tools/switch-from-bazzite.py](../tools/switch-from-bazzite.py). In a terminal (§3):
+   `curl -fLO https://raw.githubusercontent.com/mattgrass2001-bit/tgos/dev/tools/switch-from-bazzite.py` puts it into the folder
+   the terminal is in. It needs nothing else: TGOS's address and its two public keys are in it. Read it before you run it with
+   administrator rights.
+2. **Let it look first:** `sudo python3 -I switch-from-bazzite.py --dry-run` (`-I` keeps Python from loading other files of
+   that folder as root). It changes nothing and says whether this PC can switch. It stops, with the reason, for another
+   variant of Bazzite, for a Bazzite on a newer Fedora than the published TGOS (wait for a TGOS on that Fedora), and for a
+   `/etc/containers/policy.json` that is missing, broken or accepts every image (look at it by hand). Lines that begin with
+   `Note:` do not stop it:
+   - **local changes made with rpm-ostree are not taken along:** packages from `rpm-ostree install`, overrides, and initramfs
+     settings, also one loaded for the next start. `bootc switch` starts TGOS with nothing but its image (read in bootc's
+     source). Note the packages and install them again in TGOS if you need them. If you set up TPM disk unlocking
+     (`ujust setup-luks-tpm-unlock`), expect to type the disk's passphrase at the start and to set it up again **[UNTESTED]**;
+   - Secure Boot off, the kernel's key not enrolled, an account without a password, a Bazzite update that waits for the restart
+     (the switch replaces it).
+3. **Switch:** `sudo python3 -I switch-from-bazzite.py` and answer `y`. It first writes TGOS's rule for its updates (§6) and its
+   two keys into `/etc`, so that already this first download is accepted only with TGOS's signature, unlike the first switch
+   of a PC with 0.1.5 (KI-11). Then it runs `bootc switch --enforce-container-sigpolicy` to `ghcr.io/mattgrass2001-bit/tgos:stable`
+   (NVIDIA: `tgos-nvidia`), with the rule in `/etc` (also if root has a `policy.json` of its own), and bootc shows the download
+   of a few GB. bootc puts TGOS's protected kernel parameters on the new boot entry. If the switch fails or is stopped, the PC
+   stays on Bazzite; the rule stays too, which concerns only TGOS's images.
+4. **Restart.** TGOS starts in Protected Gaming Mode. During this first start it writes its General entries and the file
+   `TGOS-KERNEL-KEY.cer` (§2 step 5); they are in the boot menu from the next start on. Check the result (§3).
+
+What the ISO does and this way does not: the clock with Windows (§3, "The clock"), the rule that every administrator needs a
+password (it only warns), and the page about the blue screen; Bazzite's installer has enrolled the same kernel key already, if
+Secure Boot was on then. To drop the switch before the restart: `sudo rpm-ostree cleanup -p`. To go back to Bazzite after it:
+`sudo bootc rollback` and restart, or later [§7.1](#71-going-back-to-stock-bazzite).
 
 ## 3. Check what you got
 
