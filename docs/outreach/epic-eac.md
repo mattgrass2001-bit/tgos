@@ -2,7 +2,7 @@
 
 **Draft, 2026-12-15. Not sent.** For: Epic Games, the Easy Anti-Cheat Linux v2 team. From: the TGOS project,
 `[sender and contact address: to fill in]`. Repository: [github.com/mattgrass2001-bit/tgos](https://github.com/mattgrass2001-bit/tgos)
-(public, no licence yet). Each "E-" number is a row in its [DEVELOPMENT.md](../../DEVELOPMENT.md); each "KI-" number is in
+(public, Apache-2.0). Each "E-" number is a row in its [DEVELOPMENT.md](../../DEVELOPMENT.md); each "KI-" number is in
 [known-issues.md](../known-issues.md). Details for every point: [vendor-submission.md](../vendor-submission.md).
 
 ## In short
@@ -52,6 +52,7 @@ evidence format if Epic publishes one.
 | Fortnite (EAC Linux v2): 8 online matches on Epic's servers in Protected Gaming Mode, TGOS 0.1.7, each in its own EAC session; the game's own check said "0 requirement(s), blocked from play: no"; no violation, kick or kernel refusal logged; two whole Blitz matches (under 4 minutes each) won | PHYSICAL, one PC | E-122, [record](../../evidence/physical/fortnite-2026-12-13-and-14.md) |
 | All 14 counted checks `met` at the PC's first start (2026-12-10), locally after the login and by remote attestation signed by its Intel PTT, judged `hardware_trust: physical`. The check during that start said `not_met` (KI-01, below) | PHYSICAL, one PC, one start; the verifier ran on the same PC | E-064, [record](../../evidence/physical/first-start-2026-12-10.md) |
 | Epic's launcher 0.133.0: "EAC readiness checked: 0 failing" on that PC | PHYSICAL | E-065, [record](../../evidence/physical/games-2026-12-11.md) |
+| 0.1.8's agent and verifier, on the same PC's Intel PTT while it still ran 0.1.7: `met`, `hardware_trust: physical`, every counted check passing; an earlier 0.1.8 candidate had refused that TPM's EK chain (KI-90, fixed before the release) | PHYSICAL, one PC; the verifier ran on the same PC | E-146, [record](../../evidence/physical/ek-rules-2026-12-15.md#candidate-4-the-same-three-pairs-once-more-e-146-physical-2026-12-15-0952-utc) |
 | The launcher and TGOS's check agree in 17 of 19 lab setups with one setting changed at a time | VIRTUAL | E-068, [record](../../evidence/M7/eac/launcher-check/README.md) |
 | The attacks on the attestation that need no restart (another TPM's keys, replayed, late or changed evidence, a forged result) are refused with the real TPM, 13 of 13 | PHYSICAL | E-067, [record](../../evidence/physical/security-2026-12-11.md) |
 | The 0.1.7 image gives `met_on_virtual_tpm` locally and remotely; remote attestation gives it also after a signed update from 0.1.6 (the lab's registry and update key), a rollback and the roll-forward | VIRTUAL | E-057, [summary](../../evidence/M5/0.1.7/summary.txt), [vendor-submission.md §3](../vendor-submission.md#3-how-tgos-meets-each-eac-linux-v2-requirement) |
@@ -63,17 +64,18 @@ evidence format if Epic publishes one.
 - **TGOS's own verdict at match time is not recorded.** At both Fortnite starts the start-time check said `not_met`.
   The saved result of 2026-12-14 shows why: only PM-2 failed, because the boot splash still held `CAP_SYS_RAWIO` when it
   was counted (KI-01); of 2026-12-13 only the verdict line is left. This check said `not_met` at every start of 0.1.7 on
-  that PC (9 of 9) and was not repeated during the sessions. The fix is in 0.1.8, which is not released (VIRTUAL and UNIT
-  so far).
+  that PC (9 of 9) and was not repeated during the sessions. The fix is in 0.1.8, released on 2026-12-15 (VIRTUAL and
+  UNIT so far); 0.1.8 has not yet started on that PC.
 - **What Epic's service and servers check is unknown to us** (KI-33). In the lab, the launcher found nothing missing with
   a MOK enrolled that is on nobody's list, which TGOS's SB-3 refuses (VIRTUAL, E-068).
 - **What boots is not pinned.** An older kernel signed by a well-known key passes, and the initrd, `/usr` and `/etc` are
-  not measured (KI-29). Loaded modules are measured by IMA but not judged.
+  not measured (KI-29; pinning the kernel and initrd of TGOS's own boots is in development, not released). Loaded modules
+  are measured by IMA but not judged.
 - **A critical fault in the released versions 0.1.5 to 0.1.7:** a MOK whose owner GUID was chosen as a DER header read as
   the Universal Blue key in TGOS's own checks (KI-47; UNIT through the real verifier; that a real shim and MokManager keep
   such a GUID is THEORETICAL). Enrolling one needs the MOK password and a person at the next start. An audit then found
-  19 more faults in TGOS's checks and verifier, two of them critical (KI-60 to KI-69). The fixes are in 0.1.8, which is
-  not released, at level UNIT; some residuals stay open (KI-62, KI-68). These are faults of TGOS's own check, not of EAC.
+  19 more faults in TGOS's checks and verifier, two of them critical (KI-60 to KI-69). The fixes are in 0.1.8, released
+  on 2026-12-15, at level UNIT; some residuals stay open (KI-62, KI-68). These are faults of TGOS's own check, not of EAC.
 - **Updates can drop parameters** on the `rpm-ostree` path, which the PC above uses (KI-08; a fix is in 0.1.8, UNIT).
 - **TGOS's update-signing keys** sign update images only, not the boot chain. Both are on the development PC, and the
   main key is also a GitHub secret (KI-13, KI-14).
