@@ -115,6 +115,10 @@ starting a VM ([lab-run-analysis.md](lab-run-analysis.md)):
 3. **Case 8, one check.** The daily update loaded 0.1.10 in front of `0.1.9 | *0.1.8`, the order case 7 left, so the check that 0.1.8
    comes right behind it failed. This is case 7's fault seen a second time; every check of case 8's own behaviour passed.
 
+A review of these records (three reviewers, each followed by an agent that tried to refute its findings) found 35 points, all
+confirmed and handled ([review-lab-run.md](review-lab-run.md)). Most were sentences elsewhere that still said the test had not run;
+one turned "0.1.8 is not affected" into "not examined".
+
 ## Not shown
 
 - A second lab run after the fixes for case 1 and case 7, and the start after case 7's first one (the run went on to case 8).
