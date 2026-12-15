@@ -1,39 +1,52 @@
 #!/usr/bin/python3
-"""A read-only report of a real PC's first start of a new TGOS version, ready to commit as PHYSICAL evidence (roadmap tasks 2 and 3; E-225).
+"""A read-only report of a PC's first start of a new TGOS version, ready to commit as evidence (roadmap tasks 2 and 3; E-225).
 
 usage: sudo python3 -I tools/first-start-report.py [OUTDIR]
 
-Run it once after the login, in the start that should be checked. OUTDIR must not exist yet, or be empty; the default is
-first-start-<version>-<UTC date> in the current folder. It gets report.md, a table of the checks below with PASS, FAIL, NOT SEEN or
-INFO and what was seen, and raw/ with what each check read.
+Run it once after the login, in the start that should be checked. OUTDIR must not exist yet, or be an empty folder that is not a
+symbolic link; the default is first-start-<version>-<UTC date> in the current folder. It gets report.md, a table of the checks
+below with PASS, FAIL, NOT SEEN or INFO and what was seen, and raw/ with what each check read. The heading says PHYSICAL or VIRTUAL
+from systemd-detect-virt, and "level unknown" when that does not answer.
 
   version       which version runs, which one is the other boot entry, and which one is loaded (rpm-ostree status --json); a change
                 of version is the running version, as the default entry, after an older one. Local rpm-ostree changes are counted,
                 never named (they are the owner's private setup).
-  status        tgos-status.service at this start: the verdict of its first snapshot (the journal's "wrote ... verdict" line) and
-                what it waited for; /run/tgos/status.json, which the dashboard reads
-  warning       no CryptographyDeprecationWarning in this start's journal (KI-02)
+  first start   the previous start of Linux ran another kernel and initramfs (the ostree= path of its kernel command line, in the
+                journal), so this is the first start of the running deployment
+  status        tgos-status.service's own run at this start (its first run in this start's journal): the verdict of the snapshot
+                it wrote and what it waited for; later runs (the dashboard's Refresh) are only counted. /run/tgos/status.json,
+                which the dashboard reads, is named.
+  warning       no CryptographyDeprecationWarning from Python in this start's journal (KI-02)
   status-now    sudo tgos status --json now: exit code 0 and the verdict met
-  gpu           journalctl -k -t tgos-gpu-runtime-pm says "switched off for this boot", every AMD display device's power/control
-                says "on", and amdgpu.runpm=0 is not on the kernel command line (KI-80, E-148); amdgpu.ppfeaturemask is named
-  greenboot     greenboot's health check of this start passed and saw no fallback; GRUB's environment (only greenboot's, GRUB's
-                and TGOS's own variables) and whether /boot/grub2/grub.cfg has greenboot's counting lines (KI-10, KI-115, KI-116)
+  gpu           per AMD display device that amdgpu drives, the line of TGOS's rule (journalctl -k -t tgos-gpu-runtime-pm):
+                "switched off for this boot" with power/control "on" passes, "unchanged" is not needed there, the warning of a
+                card that already powered down fails, no line is not seen; amdgpu.runpm=0 on the kernel command line fails (KI-80,
+                E-148); amdgpu.ppfeaturemask is named
+  greenboot     greenboot's health check of this start passed, the unit succeeded, it saw no fallback, and GRUB's environment
+                says boot_success=1 without a count; only greenboot's, GRUB's and TGOS's own variables of /boot/grub2/grubenv
+                are reported, and whether /boot/grub2/grub.cfg has greenboot's counting lines (KI-10, KI-115, KI-116)
   boot-entries  the mode on the command line, and tgos bootentries status --json: block up to date, the key file current
-  event-log     the size of the firmware's event log against the log area that the firmware announces (LAML in the ACPI TPM2 table)
-  tpm           tpm2_getcap properties-fixed, and the EK certificate's issuer and subject (the certificate itself is never stored)
-  system        failed units, systemd-analyze time, the clock chip's setting, the daily update's timer, the installer's clock log
+  event-log     the size of the firmware's event log against the log area that the firmware announces (LAML in the ACPI TPM2
+                table, a minimum): a longer log fails only when MB-1 of tgos status (the log replays to the TPM's PCRs) fails too
+  tpm           tpm2_getcap properties-fixed, and the EK certificate's issuer (the certificate is never stored, nor its serial)
+  system        the number of failed units (only units of the image are named: other names can carry disk ids and folder
+                names), systemd-analyze time, the clock chip's setting in /etc/adjtime, the daily update's timer, the
+                installer's clock log
 
-It only reads. It starts and stops nothing, writes nothing outside OUTDIR, sends the TPM only TPM2_GetCapability, TPM2_NV_ReadPublic
-and TPM2_NV_Read of the EK certificate's index (with the index's own empty password, and only when the index is exempt from the
-dictionary-attack counter: src/tgos/status/ekroca.py), creates no TPM object, session or handle, and does not attest: task 3's
-attestation is a separate step. The commands it runs are READ_ONLY below.
+It only reads, and writes nothing outside OUTDIR. Of the commands in READ_ONLY below, rpm-ostree may start its own daemon through
+D-Bus, which stops by itself when idle; nothing else is started or stopped. The TPM gets TPM2_PCR_Read (through the kernel, for
+tgos status), TPM2_GetCapability, TPM2_NV_ReadPublic and TPM2_NV_Read of the EK certificate's index (with the index's own empty
+password, and only when the index is exempt from the dictionary-attack counter: src/tgos/status/ekroca.py), always through the
+kernel's resource manager /dev/tpmrm0; no object, session or handle is created, and nothing is attested: task 3's attestation is a
+separate step. GRUB's environment is read as a file.
 
-Before anything is written, the PC's network names and user names (from /etc/passwd), their home folders, UUIDs (disk and
-partition ids, the boot id), MAC addresses, disk ids, e-mail addresses and certificates are replaced. Then every written file is
-searched with the pattern of CLAUDE.md rule 4 and for the names; a hit names the file and line, never the text, and the report then
-says that the folder is NOT ready to commit. The folder belongs to the person who ran sudo (SUDO_UID) and only they can read it.
+Only text read from the PC is changed before it is written: the PC's network names and user names (from /etc/passwd, three letters
+or longer), their home folders, UUIDs (disk and partition ids, the boot id), MAC addresses, disk ids, e-mail addresses,
+certificates and the TPM's reset count. Then every file is searched with the kinds of CLAUDE.md rule 4's pattern and for the names;
+a hit names the file and line, never the text, and the report then says that the folder is NOT ready to commit. The folder is made
+by this program and belongs to the person who ran sudo (SUDO_UID); only they can read it.
 
-Exit status: 0 every check PASS or INFO; 1 a check FAIL or NOT SEEN; 2 not root, or OUTDIR not empty; 3 the search found something.
+Exit status: 0 every check PASS or INFO; 1 a check FAIL or NOT SEEN; 2 not root, or OUTDIR not usable; 3 the search found something.
 """
 from __future__ import annotations
 
@@ -52,29 +65,34 @@ PASS, FAIL, NOT_SEEN, INFO = "PASS", "FAIL", "NOT SEEN", "INFO"
 TGOS = "/usr/bin/tgos"
 READ_ONLY = (
     ("rpm-ostree", "status", "--json"),
+    ("systemd-detect-virt",),
+    ("journalctl", "-b", "-1", "-k", "-o", "cat", "--no-pager"),
     ("journalctl", "-b", "-u", "tgos-status.service", "-o", "json", "--no-pager"),
     ("journalctl", "-b", "-o", "cat", "--no-pager"),
     (TGOS, "status", "--json"),
     ("journalctl", "-b", "-k", "-t", "tgos-gpu-runtime-pm", "-o", "cat", "--no-pager"),
     ("systemctl", "show", "greenboot-healthcheck.service", "--property=Result,ActiveState,ExecMainStatus"),
     ("journalctl", "-b", "-u", "greenboot-healthcheck.service", "-o", "cat", "--no-pager"),
-    ("grub2-editenv", "/boot/grub2/grubenv", "list"),
     (TGOS, "bootentries", "status", "--json"),
-    ("tpm2_getcap", "properties-fixed"),
+    ("tpm2_getcap", "-T", "device:/dev/tpmrm0", "properties-fixed"),
     ("systemd-analyze", "time"),
     ("systemctl", "--failed", "--plain", "--no-legend", "--no-pager"),
-    ("timedatectl", "show", "--property=LocalRTC,NTPSynchronized"),
     ("systemctl", "show", "uupd.timer", "--property=UnitFileState,ActiveState"),
 )
 # GRUB's environment: only these variables are reported (a grubenv can hold kernelopts with the root file system's UUID)
 GRUB_VARS = ("boot_success", "boot_counter", "boot_indeterminate", "fallback", "greenboot_next_deployment_id", "tgos_counted",
              "saved_entry", "next_entry", "menu_auto_hide")
 GENERIC_HOSTS = {"localhost", "localhost.localdomain", "bazzite", "fedora", "tgos", "lab-pc"}   # the default names say nothing
+# failed units that are named in the report: the image's own; any other name can carry a disk id or a folder's name (review F1)
+IMAGE_UNITS = re.compile(r"^(tgos-|greenboot|uupd|rpm-ostree|bootc-|ostree-|plymouth|tpm2|sddm|NetworkManager)[A-Za-z0-9_.-]*$")
 TGOS_VERSION = re.compile(r"-tgos\.(\d+)\.(\d+)\.(\d+)$")
 VERDICT_LINE = re.compile(r"EAC v2 local verdict (\S+?)(?:;|$)")
+WARNING = re.compile(r":\d+: CryptographyDeprecationWarning: ")          # Python's form: <file>:<line>: <category>: <text>
+COMMAND_LINE = re.compile(r"^(?:Kernel )?[Cc]ommand line: (.*)$")
 # The kinds of CLAUDE.md rule 4's pattern: home folders, e-mail addresses, MAC addresses, disk ids (as whole words here, so that "data-" is
-# not one) and certificates
-PRIVATE = re.compile(r"/home/|/var/home|@[a-z0-9.-]+\.(com|org|net)|([0-9a-f]{2}:){5}|(?<![A-Za-z0-9])(ata|wwn)-|BEGIN CERTIFICATE")
+# not one, and also in systemd's escaped form) and certificates
+PRIVATE = re.compile(r"/home/|/var/home|@[a-z0-9.-]+\.(com|org|net)|([0-9a-f]{2}:){5}|(?<![A-Za-z0-9])(ata|wwn)(-|\\x2d)|BEGIN CERTIFICATE",
+                     re.I)
 
 
 def _src() -> str:
@@ -95,7 +113,10 @@ def run_command(argv: tuple[str, ...]) -> tuple[int | None, str, str]:
 
 
 def read_ek_certificate() -> bytes:
-    sys.path.insert(0, _src())
+    src = _src()
+    if not src:
+        raise FileNotFoundError("TGOS's Python package is neither installed nor next to this tool")
+    sys.path.insert(0, src)
     from tgos.status import ekroca, tpminfo                 # noqa: PLC0415 - only on the PC, as root
     return ekroca.read_certificate(tpminfo.send_linux)
 
@@ -138,8 +159,10 @@ class Check:
     raw: dict = field(default_factory=dict)      # file name in raw/ -> text
 
 
-# --- what the PC is called: replaced before anything is written ---------------------------------------------------------------------
+# --- what the PC is called: replaced in what is read before anything is written ------------------------------------------------------
 def names(pc: PC) -> list[str]:
+    """The PC's network names and its people's user names, three letters or longer: shorter ones say nothing and would rewrite
+    ordinary words (review F12)."""
     found = set()
     for p in ("/etc/hostname", "/proc/sys/kernel/hostname"):
         found.add((pc.text(p) or "").strip())
@@ -155,18 +178,21 @@ def names(pc: PC) -> list[str]:
             users.add(Path(f[5]).name)
     if os.environ.get("SUDO_USER") and pc.root == Path("/"):
         users.add(os.environ["SUDO_USER"])
-    return sorted({n for n in hosts | users if n and n not in ("root", "user")}, key=len, reverse=True)
+    return sorted({n for n in hosts | users if len(n) >= 3 and n not in ("root", "user")}, key=len, reverse=True)
 
 
 def scrubber(found: list[str]):
     word = [re.compile(rf"(?<![A-Za-z0-9]){re.escape(n)}(?![A-Za-z0-9])", re.I) for n in found]
     subs = [
+        (re.compile(r"\\x2d"), "-"),                    # systemd's escaped "-" in unit names (review F1), so that the rules below see it
         (re.compile(r"-----BEGIN [A-Z ]+-----.*?-----END [A-Z ]+-----", re.S), "<certificate removed>"),
+        (re.compile(r"-----BEGIN [A-Z ]+-----"), "<certificate removed>"),
         (re.compile(r"(/var)?/home/[^/\s\"']+"), "<home>"),
         (re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"), "<uuid>"),
         (re.compile(r"(?<![0-9A-Fa-f:])([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])"), "<mac>"),
-        (re.compile(r"\b(?:(?:ata|nvme|usb|scsi)-[A-Za-z0-9]+[_.][^\s\"',]*|wwn-0x[0-9A-Fa-f]+)"), "<disk id>"),
+        (re.compile(r"\b(?:(?:ata|nvme|usb|scsi|mmc)-[A-Za-z0-9]+[_.-][^\s\"',]*|wwn-0x[0-9A-Fa-f]+)"), "<disk id>"),
         (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "<e-mail>"),
+        (re.compile(r"(\"reset_count\":\s*)\"?\d+\"?"), r'\1"(cut)"'),     # a long-lived count of this TPM (review F9)
     ]
 
     def scrub(text: str) -> str:
@@ -178,14 +204,14 @@ def scrubber(found: list[str]):
     return scrub
 
 
-def search(folder: Path, found: list[str]) -> list[str]:
-    """Every place in the folder's files that still looks private: 'file:line', never the text."""
+def search(files: dict[str, str], found: list[str]) -> list[str]:
+    """Every place in the files that still looks private: 'file:line', never the text."""
     word = [re.compile(rf"(?<![A-Za-z0-9]){re.escape(n)}(?![A-Za-z0-9])", re.I) for n in found]
     hits = []
-    for f in sorted(p for p in folder.rglob("*") if p.is_file()):
-        for i, line in enumerate(f.read_text(errors="replace").splitlines(), 1):
+    for name in sorted(files):
+        for i, line in enumerate(files[name].splitlines(), 1):
             if PRIVATE.search(line) or any(rx.search(line) for rx in word):
-                hits.append(f"{f.relative_to(folder)}:{i}")
+                hits.append(f"{name}:{i}")
     return hits
 
 
@@ -236,12 +262,41 @@ def check_version(pc: PC) -> tuple[Check, dict]:
     return Check("A new version started", NOT_SEEN, seen + ". No change to a newer TGOS version is seen in the boot entries", raw), info
 
 
-def _journal_lines(out: str) -> list[tuple[float, str]]:
-    lines = []
+def boot_files(cmdline: str) -> str:
+    """The checksum of kernel and initramfs in an ostree= path (/ostree/boot.N/<os>/<checksum>/<serial>): which deployment's files
+    started."""
+    arg = next((t.partition("=")[2] for t in cmdline.split() if t.startswith("ostree=")), "")
+    parts = arg.strip("/").split("/")
+    return parts[3] if len(parts) >= 5 and parts[0] == "ostree" else ""
+
+
+def check_first_start(pc: PC, cmdline: str) -> Check:
+    name = "First start of this version"
+    now = boot_files(cmdline)
+    rc, out, err = pc.sh("journalctl", "-b", "-1", "-k", "-o", "cat", "--no-pager")
+    before_line = next((m.group(1) for m in map(COMMAND_LINE.match, out.splitlines()) if m), None)
+    if not now:
+        return Check(name, NOT_SEEN, "the kernel command line has no ostree= path")
+    if before_line is None:
+        return Check(name, NOT_SEEN, f"the journal has no earlier start of Linux with its command line (exit {rc}; "
+                     f"{(err.strip().splitlines() or [''])[0][:200]})")
+    before = boot_files(before_line)
+    seen = f"kernel and initramfs of this start {now[:12]}..., of the previous start of Linux {before[:12] + '...' if before else 'unknown'}"
+    if before and before != now:
+        return Check(name, PASS, seen + ": the previous start ran another deployment")
+    return Check(name, NOT_SEEN, seen + ": not shown that this is the first start of the running deployment")
+
+
+def _journal_runs(out: str) -> list[list[tuple[float, str]]]:
+    """A unit's journal (-o json) split into its runs, by systemd's invocation id, in the order the runs began. Lines without an id
+    count as one run only when no line has one."""
+    runs: dict[str, list[tuple[float, str]]] = {}
     for row in out.splitlines():
         try:
             e = json.loads(row)
         except ValueError:
+            continue
+        if not isinstance(e, dict):
             continue
         msg = e.get("MESSAGE", "")
         if isinstance(msg, list):                       # journalctl gives a message that is not UTF-8 as a list of bytes
@@ -250,8 +305,10 @@ def _journal_lines(out: str) -> list[tuple[float, str]]:
             mono = int(e.get("__MONOTONIC_TIMESTAMP", "0")) / 1e6
         except (TypeError, ValueError):
             mono = 0.0
-        lines.append((mono, str(msg)))
-    return lines
+        run = str(e.get("_SYSTEMD_INVOCATION_ID") or e.get("INVOCATION_ID") or "")
+        runs.setdefault(run, []).append((mono, str(msg or "")))
+    with_id = [lines for run, lines in runs.items() if run]
+    return with_id or list(runs.values())
 
 
 def _trim(status: dict) -> dict:
@@ -264,11 +321,12 @@ def _trim(status: dict) -> dict:
 
 
 def check_status_at_start(pc: PC) -> Check:
+    name = "Status check during the start (tgos-status.service)"
     rc, out, err = pc.sh("journalctl", "-b", "-u", "tgos-status.service", "-o", "json", "--no-pager")
-    lines = _journal_lines(out)
-    journal = "".join(f"{t:10.3f} s  {m}\n" for t, m in lines) or f"(no lines; journalctl exit {rc}; {err.strip()[:200]})\n"
+    runs = _journal_runs(out)
+    journal = "".join(f"run {i + 1}: {t:10.3f} s  {m}\n" for i, r in enumerate(runs) for t, m in r) or \
+        f"(no lines; journalctl exit {rc}; {err.strip()[:200]})\n"
     raw = {"tgos-status-journal.txt": journal}
-    waited = [m for _, m in lines if m.startswith(("waited ", "did not wait "))]
     boot_id = (pc.text("/proc/sys/kernel/random/boot_id") or "").strip()
     try:
         snap = json.loads(pc.text("/run/tgos/status.json") or "")
@@ -279,105 +337,150 @@ def check_status_at_start(pc: PC) -> Check:
                      + (f"taken {after} s after the start" if meta.get("boot_id") == boot_id and boot_id else "NOT of this start"))
     except (ValueError, AttributeError, TypeError):
         file_text = "the dashboard's file /run/tgos/status.json is missing or unreadable"
-    first = next(((t, m) for t, m in lines if m.startswith("wrote ") and VERDICT_LINE.search(m)), None)
-    if first is None:
-        return Check("Status check during the start (tgos-status.service)", NOT_SEEN,
-                     f"no snapshot line of this start in the journal; {file_text}", raw)
-    verdict = VERDICT_LINE.search(first[1]).group(1)
-    seen = (f"first snapshot at {first[0]:.1f} s: verdict {verdict}; "
-            + (f"it {waited[0][:300]}" if waited else "it waited for nothing") + f"; {file_text}")
-    return Check("Status check during the start (tgos-status.service)", PASS if verdict == "met" else FAIL, seen, raw)
+    if not runs:
+        return Check(name, NOT_SEEN, f"no run of the unit in this start's journal; {file_text}", raw)
+    first, later = runs[0], len(runs) - 1
+    wrote = next(((t, m) for t, m in first if m.startswith("wrote ") and VERDICT_LINE.search(m)), None)
+    waited = next((m for _, m in first if m.startswith(("waited ", "did not wait "))), None)
+    refreshed = f"; {later} later run{'s' if later != 1 else ''} (Refresh) not judged" if later else ""
+    if wrote is None:
+        return Check(name, FAIL, f"the unit's first run at {first[0][0]:.1f} s wrote no snapshot{refreshed}; {file_text}", raw)
+    verdict = VERDICT_LINE.search(wrote[1]).group(1)
+    seen = (f"first run's snapshot at {wrote[0]:.1f} s: verdict {verdict}; " + (f"it {waited[:300]}" if waited else "it waited for nothing")
+            + f"{refreshed}; {file_text}")
+    return Check(name, PASS if verdict == "met" else FAIL, seen, raw)
 
 
 def check_warning(pc: PC) -> Check:
+    name = "No CryptographyDeprecationWarning in this start (KI-02)"
     rc, out, err = pc.sh("journalctl", "-b", "-o", "cat", "--no-pager")
     if rc is None or (rc != 0 and not out):
-        return Check("No CryptographyDeprecationWarning in this start (KI-02)", NOT_SEEN, f"journalctl failed: {err.strip()[:200]}")
-    hits = [ln for ln in out.splitlines() if "CryptographyDeprecationWarning" in ln]
-    n = len(out.splitlines())
-    if not n:
-        return Check("No CryptographyDeprecationWarning in this start (KI-02)", NOT_SEEN, "this start's journal has no lines")
+        return Check(name, NOT_SEEN, f"journalctl failed: {err.strip()[:200]}")
+    lines = out.splitlines()
+    if not lines:
+        return Check(name, NOT_SEEN, "this start's journal has no lines")
+    hits = [ln for ln in lines if WARNING.search(ln)]
     if hits:
-        return Check("No CryptographyDeprecationWarning in this start (KI-02)", FAIL, f"{len(hits)} of {n} lines of this start's journal",
+        return Check(name, FAIL, f"{len(hits)} of {len(lines)} lines of this start's journal",
                      {"cryptography-warning.txt": "\n".join(hits[:20]) + "\n"})
-    return Check("No CryptographyDeprecationWarning in this start (KI-02)", PASS, f"none in {n} lines of this start's journal")
+    return Check(name, PASS, f"none in {len(lines)} lines of this start's journal")
 
 
-def check_status_now(pc: PC) -> Check:
+def check_status_now(pc: PC) -> tuple[Check, dict]:
     rc, out, err = pc.sh(TGOS, "status", "--json")
     try:
         status = json.loads(out)
         state = (status.get("verdict") or {}).get("state")
     except (ValueError, AttributeError):
         return Check("sudo tgos status now", NOT_SEEN, f"no JSON (exit {rc}; {err.strip()[:200]})",
-                     {"tgos-status-now.txt": f"exit {rc}\n{out}\n{err}"})
+                     {"tgos-status-now.txt": f"exit {rc}\n{out}\n{err}"}), {}
     failing = [f"{c.get('id')} {c.get('status')}" for c in status.get("checks") or [] if c.get("status") not in ("pass", "n/a")]
     raw = {"tgos-status-now.json": json.dumps(_trim(status), indent=2) + "\n"}
     seen = f"exit {rc}, verdict {state}" + (f"; not pass: {', '.join(failing)}" if failing else "; every check pass or n/a")
-    return Check("sudo tgos status now", PASS if rc == 0 and state == "met" else FAIL, seen, raw)
+    return Check("sudo tgos status now", PASS if rc == 0 and state == "met" else FAIL, seen, raw), status
 
 
-def amd_display_devices(pc: PC) -> list[tuple[str, str, str]]:
+def amd_display_devices(pc: PC) -> list[tuple[str, str, str, str]]:
+    """(slot, driver, power/control, power/runtime_status) of each AMD display device."""
     found = []
     base = pc.path("/sys/bus/pci/devices")
     for dev in sorted(base.iterdir()) if base.is_dir() else []:
         rd = lambda n: (pc.text(f"/sys/bus/pci/devices/{dev.name}/{n}") or "").strip()   # noqa: E731
         if rd("vendor").lower() == "0x1002" and rd("class").lower().startswith("0x03"):
-            found.append((dev.name, rd("power/control") or "unreadable", rd("power/runtime_status") or "unreadable"))
+            try:
+                driver = os.path.basename(os.readlink(dev / "driver"))
+            except OSError:
+                driver = "none"
+            found.append((dev.name, driver, rd("power/control") or "unreadable", rd("power/runtime_status") or "unreadable"))
     return found
 
 
 def check_gpu(pc: PC, cmdline: list[str]) -> Check:
+    name = "Graphics card kept powered (KI-80)"
     rc, out, err = pc.sh("journalctl", "-b", "-k", "-t", "tgos-gpu-runtime-pm", "-o", "cat", "--no-pager")
-    said = [ln for ln in out.splitlines() if ln.strip()]
+    said = [ln.strip() for ln in out.splitlines() if ln.strip()]
     devices = amd_display_devices(pc)
     runpm0 = "amdgpu.runpm=0" in cmdline
     mask = [t for t in cmdline if t.startswith("amdgpu.ppfeaturemask=")]
     raw = {"gpu.txt": "journalctl -k -t tgos-gpu-runtime-pm (this start):\n" + ("".join(f"  {ln}\n" for ln in said) or "  (no lines)\n")
-           + "AMD display devices (slot, power/control, power/runtime_status):\n"
-           + ("".join(f"  {s} {c} {r}\n" for s, c, r in devices) or "  (none)\n")
+           + "AMD display devices (slot, driver, power/control, power/runtime_status):\n"
+           + ("".join(f"  {s} {d} {c} {r}\n" for s, d, c, r in devices) or "  (none)\n")
            + f"amdgpu.runpm=0 on the command line: {runpm0}\namdgpu.ppfeaturemask on it: {', '.join(mask) or 'no'}\n"}
     if not devices:
-        return Check("Graphics card kept powered (KI-80)", NOT_SEEN, "no AMD display device", raw)
-    off = any("switched off for this boot" in ln for ln in said)
-    on = all(c == "on" for _, c, _ in devices)
-    seen = (("the rule says \"switched off for this boot\"" if off else "the rule's line \"switched off for this boot\" is missing")
-            + f"; power/control {', '.join(c for _, c, _ in devices)}; amdgpu.runpm=0 {'IS' if runpm0 else 'is not'} on the command line; "
+        return Check(name, NOT_SEEN, "no AMD display device", raw)
+    states, words = [], []
+    for slot, driver, control, _ in devices:
+        mine = [ln for ln in said if ln.startswith(f"{slot}: ")]
+        if driver != "amdgpu" and not mine:                           # the rule runs only for cards that amdgpu drives
+            states.append(INFO)
+            words.append(f"{slot}: driven by {driver}, not amdgpu: the rule does not run for it")
+        elif any("runtime power management switched off for this boot" in ln for ln in mine):
+            states.append(PASS if control == "on" else FAIL)
+            words.append(f"{slot}: switched off for this boot, power/control {control}")
+        elif any("already '" in ln for ln in mine):                     # the rule's warning: the card powered down before it could run
+            states.append(FAIL)
+            words.append(f"{slot}: the rule came too late, the card had powered down already")
+        elif any("runtime power management unchanged" in ln for ln in mine):
+            states.append(INFO)
+            words.append(f"{slot}: not needed here ({mine[0].partition('unchanged: ')[2][:120]})")
+        else:
+            states.append(NOT_SEEN)
+            words.append(f"{slot}: no line of the rule, power/control {control}")
+    seen = ("; ".join(words) + f"; amdgpu.runpm=0 {'IS' if runpm0 else 'is not'} on the command line; "
             + (f"{mask[0]} kept" if mask else "no amdgpu.ppfeaturemask"))
-    return Check("Graphics card kept powered (KI-80)", PASS if off and on and not runpm0 else FAIL, seen, raw)
+    # a card the rule said nothing about is not shown to be kept powered, even when another card is
+    state = FAIL if runpm0 or FAIL in states else NOT_SEEN if NOT_SEEN in states else PASS if PASS in states else INFO
+    return Check(name, state, seen, raw)
+
+
+def grub_env(data: bytes | None) -> dict[str, str] | None:
+    """GRUB's environment block ('key=value' lines after '# GRUB Environment Block', padded with '#'), read as a file:
+    grub2-editenv would create a missing one (review F6)."""
+    if data is None:
+        return None
+    env = {}
+    for line in data[:65536].decode(errors="replace").splitlines():
+        k, sep, v = line.partition("=")
+        if sep and not line.startswith("#"):
+            env[k] = v
+    return env
 
 
 def check_greenboot(pc: PC) -> Check:
+    name = "greenboot's health check of this start"
     _, show, _ = pc.sh("systemctl", "show", "greenboot-healthcheck.service", "--property=Result,ActiveState,ExecMainStatus")
     _, out, _ = pc.sh("journalctl", "-b", "-u", "greenboot-healthcheck.service", "-o", "cat", "--no-pager")
-    rc, env_out, env_err = pc.sh("grub2-editenv", "/boot/grub2/grubenv", "list")
-    env = {}
-    for ln in env_out.splitlines():
-        k, sep, v = ln.partition("=")
-        if sep and k in GRUB_VARS:
-            env[k] = v
+    unit = dict(ln.partition("=")[::2] for ln in show.splitlines() if "=" in ln)
+    all_env = grub_env(pc.data("/boot/grub2/grubenv"))
+    env = {k: v for k, v in (all_env or {}).items() if k in GRUB_VARS}
     cfg = pc.text("/boot/grub2/grub.cfg")
     if cfg is None:
         cfg_text = "/boot/grub2/grub.cfg could not be read"
     else:
         counting = sum(1 for ln in cfg.splitlines() if "boot_counter" in ln)
-        glued = "save_env boot_success###" in cfg.replace(" ###", "###")
+        glued = "save_env boot_success###" in cfg
         cfg_text = (f"/boot/grub2/grub.cfg: {counting} lines with boot_counter (greenboot's counting), "
                     + ("the glued line 'save_env boot_success### END ...' of greenboot 0.16.5 and older (E-177 fact 2)" if glued
                        else "no glued 'save_env boot_success###' line"))
     lines = [ln for ln in out.splitlines() if ln.strip()]
     passed = any("health-check passed" in ln.lower() for ln in lines)
+    # greenboot 0.16.x: "GRUB kernel fallback detected" and "FALLBACK BOOT DETECTED! ..."; "disarming GRUB fallback" is a good start's line
     fallback = [ln for ln in lines if "fallback" in ln.lower() and "detected" in ln.lower()]
     raw = {"greenboot.txt": f"systemctl show greenboot-healthcheck.service:\n{show}\njournal of this start:\n{out}\n"
            + "GRUB's environment (greenboot's, GRUB's and TGOS's variables only):\n"
-           + ("".join(f"  {k}={v}\n" for k, v in env.items()) or f"  (none; grub2-editenv exit {rc} {env_err.strip()[:200]})\n")
+           + ("".join(f"  {k}={v}\n" for k, v in env.items()) or ("  (none of them)\n" if all_env is not None else
+                                                                  "  (/boot/grub2/grubenv could not be read)\n"))
            + cfg_text + "\n"}
     seen = (("passed" if passed else "no 'health-check passed' line") + ("; " + fallback[0].strip()[:200] if fallback else "")
+            + f"; unit Result={unit.get('Result', '?')} ActiveState={unit.get('ActiveState', '?')}"
             + "; GRUB's environment: " + (", ".join(f"{k}={v}" for k, v in env.items()) or "none of those variables") + f"; {cfg_text}")
+    if unit.get("ActiveState") in ("activating", "reloading"):
+        return Check(name, NOT_SEEN, "the health check still runs: run the report again later; " + seen, raw)
     if not lines:
-        return Check("greenboot's health check of this start", NOT_SEEN, "no journal lines of greenboot's health check in this start; "
-                     + seen.partition("; ")[2], raw)
-    return Check("greenboot's health check of this start", PASS if passed and not fallback else FAIL, seen, raw)
+        return Check(name, NOT_SEEN, "no journal lines of greenboot's health check in this start; " + seen, raw)
+    ok = (passed and not fallback and unit.get("Result") == "success" and unit.get("ActiveState") == "active"
+          and env.get("boot_success") == "1" and env.get("boot_counter", "") == "")
+    return Check(name, PASS if ok else FAIL, seen, raw)
 
 
 def check_boot_entries(pc: PC, cmdline: list[str]) -> Check:
@@ -398,34 +501,41 @@ def check_boot_entries(pc: PC, cmdline: list[str]) -> Check:
 def laml(table: bytes | None) -> tuple[int, int] | None:
     """(LAML, LASA) of an ACPI TPM2 table: after the 36-byte header, platform class, reserved, control area and start method (52 bytes),
     12 bytes of start-method parameters, then LAML (4 bytes) and LASA (8 bytes): TCG ACPI Specification, the TPM2 table; Linux's
-    drivers/char/tpm/eventlog/acpi.c reads them the same way. None for a table without them."""
+    drivers/char/tpm/eventlog/acpi.c reads them the same way, and takes a 0 in either for no log area. None for a table without
+    them."""
     if not table or len(table) < 76 or table[:4] != b"TPM2" or struct.unpack_from("<I", table, 4)[0] < 76:
         return None
-    return struct.unpack_from("<I", table, 64)[0], struct.unpack_from("<Q", table, 68)[0]
+    area = struct.unpack_from("<I", table, 64)[0], struct.unpack_from("<Q", table, 68)[0]
+    return area if all(area) else None
 
 
-def check_event_log(pc: PC) -> Check:
+def check_event_log(pc: PC, status: dict) -> Check:
+    name = "Event log fits the firmware's log area"
     log = pc.data("/sys/kernel/security/tpm0/binary_bios_measurements")
     area = laml(pc.data("/sys/firmware/acpi/tables/TPM2"))
     if log is None:
-        return Check("Event log fits the firmware's log area", NOT_SEEN, "the event log could not be read")
+        return Check(name, NOT_SEEN, "the event log could not be read")
     if area is None:
-        return Check("Event log fits the firmware's log area", NOT_SEEN,
-                     f"event log {len(log):,} bytes; the ACPI TPM2 table names no log area (or could not be read)")
+        return Check(name, NOT_SEEN, f"event log {len(log):,} bytes; the ACPI TPM2 table names no log area (or could not be read)")
     room = area[0] - len(log)
     seen = (f"event log {len(log):,} bytes; the firmware's minimum log area (LAML) {area[0]:,} bytes; {room:,} bytes left. The key entry "
             "of 0.1.8 adds about 1,422 bytes to every start (E-076's prover)")
-    return Check("Event log fits the firmware's log area", PASS if room > 0 else FAIL, seen)
+    if room > 0:
+        return Check(name, PASS, seen)
+    mb1 = next((c.get("status") for c in status.get("checks") or [] if c.get("id") == "MB-1"), None)
+    if mb1 == "pass":
+        return Check(name, INFO, seen + ". LAML is only a minimum, and MB-1 passes (the log replays to the TPM's PCRs), so it fitted")
+    return Check(name, FAIL, seen + f". MB-1 of tgos status: {mb1 or 'not known'}")
 
 
 def check_tpm(pc: PC) -> Check:
-    rc, out, err = pc.sh("tpm2_getcap", "properties-fixed")
+    rc, out, err = pc.sh("tpm2_getcap", "-T", "device:/dev/tpmrm0", "properties-fixed")
     raw = {"tpm-properties-fixed.txt": out if rc == 0 else f"exit {rc}\n{err}"}
     try:
         from cryptography import x509                        # noqa: PLC0415 - in the image (python3-cryptography)
         cert = x509.load_der_x509_certificate(pc.ek())
-        ek = f"EK certificate (RSA, NV 0x01C00002; not stored): issuer {cert.issuer.rfc4514_string() or '(empty)'}; " \
-             f"subject {cert.subject.rfc4514_string() or '(empty)'}"
+        ek = (f"EK certificate (RSA, NV 0x01C00002; neither it nor its serial number is stored): issuer "
+              f"{cert.issuer.rfc4514_string() or '(empty)'}")
     except Exception as exc:                                # noqa: BLE001 - shown only
         ek = f"EK certificate not read ({exc.__class__.__name__}: {str(exc)[:200]})"
     raw["tpm-properties-fixed.txt"] += f"\n{ek}\n"
@@ -435,47 +545,122 @@ def check_tpm(pc: PC) -> Check:
 
 
 def check_system(pc: PC) -> Check:
+    name = "Start of the system"
     frc, failed, ferr = pc.sh("systemctl", "--failed", "--plain", "--no-legend", "--no-pager")
     _, analyze, aerr = pc.sh("systemd-analyze", "time")
-    _, clock, _ = pc.sh("timedatectl", "show", "--property=LocalRTC,NTPSynchronized")
     _, timer, _ = pc.sh("systemctl", "show", "uupd.timer", "--property=UnitFileState,ActiveState")
+    adjtime = (pc.text("/etc/adjtime") or "").splitlines()
+    rtc = adjtime[2].strip() if len(adjtime) >= 3 else "not set (no /etc/adjtime: UTC)"
     ks = pc.text("/root/tgos-ks-clock.log")
     units = [ln.split()[0] for ln in failed.splitlines() if ln.strip()]
-    raw = {"system.txt": f"failed units: {', '.join(units) or 'none'}\nsystemd-analyze time:\n{analyze or aerr}\n{clock}\nuupd.timer: {timer}\n"
+    named = [u for u in units if IMAGE_UNITS.match(u)]
+    other = len(units) - len(named)
+    failed_text = (f"{len(units)} failed unit{'s' if len(units) != 1 else ''}" + (f": {', '.join(named)}" if named else "")
+                   + (f"{' and' if named else ':'} {other} other{'s' if other != 1 else ''} not named here (a unit's name can carry a disk "
+                      "id or a folder's name; `systemctl --failed` shows them)" if other else ""))
+    first = (analyze.strip().splitlines() or aerr.strip().splitlines() or ["systemd-analyze said nothing"])[0][:200]
+    raw = {"system.txt": f"{failed_text}\nsystemd-analyze time: {first}\nclock chip (/etc/adjtime): {rtc}\nuupd.timer: {timer}\n"
            + f"/root/tgos-ks-clock.log: {'present, below' if ks is not None else 'not there (the installer of the 0.1.8 ISO writes it)'}\n"
            + (ks or "")}
-    first = (analyze.strip().splitlines() or aerr.strip().splitlines() or ["systemd-analyze said nothing"])[0][:200]
     if frc != 0:
-        return Check("Start of the system", NOT_SEEN, f"systemctl --failed did not answer (exit {frc}; "
-                     f"{(ferr.strip().splitlines() or [''])[0][:200]}); {first}", raw)
-    seen = (f"failed units: {', '.join(units) or 'none'}; {first}; "
-            + " ".join(clock.split()) + "; uupd.timer " + " ".join(timer.split())
+        return Check(name, NOT_SEEN, f"systemctl --failed did not answer (exit {frc}; {(ferr.strip().splitlines() or [''])[0][:200]}); "
+                     f"{first}", raw)
+    seen = (f"{failed_text}; {first}; clock chip {rtc}; uupd.timer " + " ".join(timer.split())
             + ("; the installer's clock log is there" if ks is not None else ""))
-    return Check("Start of the system", FAIL if units else PASS, seen, raw)
+    return Check(name, FAIL if units else PASS, seen, raw)
 
 
 # --- the report ----------------------------------------------------------------------------------------------------------------------
-def report(pc: PC, when: float | None = None) -> tuple[list[Check], str, dict]:
-    cmdline = (pc.text("/proc/cmdline") or "").split()
+def level(pc: PC) -> str:
+    rc, out, _ = pc.sh("systemd-detect-virt")
+    kind = out.strip()
+    if rc == 1 and kind == "none":
+        return "PHYSICAL"
+    if rc == 0 and kind and kind != "none":
+        return f"VIRTUAL, {kind}"
+    return "level unknown: systemd-detect-virt did not answer"
+
+
+def report(pc: PC, scrub, when: float | None = None) -> tuple[list[Check], dict, str]:
+    """The checks and the folder's files, with everything read from the PC scrubbed (and nothing else: review F12); and the
+    version's label."""
+    cmdline_text = (pc.text("/proc/cmdline") or "").strip()
+    cmdline = cmdline_text.split()
     version, info = check_version(pc)
-    checks = [version, check_status_at_start(pc), check_warning(pc), check_status_now(pc), check_gpu(pc, cmdline), check_greenboot(pc),
-              check_boot_entries(pc, cmdline), check_event_log(pc), check_tpm(pc), check_system(pc)]
+    status_now, status = check_status_now(pc)
+    checks = [version, check_first_start(pc, cmdline_text), check_status_at_start(pc), check_warning(pc), status_now,
+              check_gpu(pc, cmdline), check_greenboot(pc), check_boot_entries(pc, cmdline), check_event_log(pc, status), check_tpm(pc),
+              check_system(pc)]
+    for c in checks:
+        c.seen = " ".join(scrub(c.seen).replace("|", "/").split())
+        c.raw = {k: scrub(v) for k, v in c.raw.items()}
     ver = (info.get("booted") or {}).get("version") or "unknown"
     m = TGOS_VERSION.search(ver)
-    label = ".".join(m.groups()) if m else ver
+    label = ".".join(m.groups()) if m else re.sub(r"[^A-Za-z0-9.]+", "-", scrub(ver))
     t = time.gmtime(when if when is not None else time.time())
     up = (pc.text("/proc/uptime") or "0").split()[0]
-    lines = [f"# First start of TGOS {label} on a real PC (PHYSICAL, {time.strftime('%Y-%m-%d %H:%M', t)} UTC)", "",
+    lines = [f"# First start of TGOS {label} ({level(pc)}, {time.strftime('%Y-%m-%d %H:%M', t)} UTC)", "",
              f"Made by `tools/first-start-report.py`, read-only, {float(up):.0f} s after this start. It names what it saw, not why. Raw output "
-             "is in raw/; the PC's names, UUIDs, MAC addresses, disk ids, e-mail addresses and home folders are replaced.", "",
+             "is in raw/; in what was read, the PC's names, UUIDs, MAC addresses, disk ids, e-mail addresses, home folders, certificates "
+             "and the TPM's reset count are replaced.", "",
              "| Check | Result | What was seen |", "|---|---|---|"]
-    lines += [f"| {c.name} | {c.state} | {' '.join(c.seen.replace('|', '/').split())} |" for c in checks]
-    lines += ["", "Kernel command line, with UUIDs replaced: `" + " ".join(cmdline) + "`", "",
+    lines += [f"| {c.name} | {c.state} | {c.seen} |" for c in checks]
+    lines += ["", "Kernel command line, scrubbed: `" + scrub(cmdline_text) + "`", "",
               "## Not done by this report", "",
               "- Look at the dashboard: it should say MET without \"Refresh\" (it reads the file named in the status row).",
               "- Task 3's attestation by the real TPM (`sudo tgos attest` against a verifier, docs/physical-validation.md): a separate step.",
               "- Let the monitor sleep once, then wake it: the screen must come back, and power/control must still read `on` (KI-80).", ""]
-    return checks, "\n".join(lines), {"cmdline.txt": " ".join(cmdline) + "\n"}
+    files = {"report.md": "\n".join(lines), "raw/cmdline.txt": scrub(cmdline_text) + "\n"}
+    for c in checks:
+        files.update({f"raw/{k}": v for k, v in c.raw.items()})
+    return checks, files, label
+
+
+def outdir(out: Path) -> str:
+    if out.is_symlink():
+        return f"{out} is a symbolic link: nothing written"
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        return f"{out} exists and is not an empty folder: nothing written"
+    return ""
+
+
+def write_folder(out: Path, files: dict[str, str]) -> None:
+    """Make OUTDIR (or take the empty one) and its files through directory handles, never following a link, and give what was
+    made to the person who ran sudo (review F4)."""
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    try:
+        os.mkdir(out, 0o700)
+    except FileExistsError:
+        pass
+    top = os.open(out, flags)
+    fds = {"": top}
+    try:
+        os.fchmod(top, 0o700)
+        for rel in sorted(files):
+            parent, _, leaf = rel.rpartition("/")
+            if parent not in fds:
+                os.mkdir(parent, 0o755, dir_fd=top)
+                fds[parent] = os.open(parent, flags, dir_fd=top)
+            fd = os.open(leaf, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644, dir_fd=fds[parent])
+            try:
+                os.write(fd, files[rel].encode())
+                give(fd)
+            finally:
+                os.close(fd)
+        for fd in fds.values():
+            give(fd)
+    finally:
+        for fd in fds.values():
+            os.close(fd)
+
+
+def give(fd: int) -> None:
+    uid, gid = os.environ.get("SUDO_UID", ""), os.environ.get("SUDO_GID", "")
+    if uid.isdigit() and gid.isdigit():
+        try:
+            os.fchown(fd, int(uid), int(gid))
+        except OSError:
+            pass                                            # a file system without owners (FAT): the folder stays root's
 
 
 def main(argv: list[str] | None = None, pc: PC | None = None, when: float | None = None) -> int:
@@ -489,34 +674,24 @@ def main(argv: list[str] | None = None, pc: PC | None = None, when: float | None
                   file=sys.stderr)
             return 2
         pc = PC()
-    checks, text, extra = report(pc, when)
-    version = re.search(r"TGOS (\S+) on", text).group(1)
-    t = time.gmtime(when if when is not None else time.time())
-    out = Path(argv[0]) if argv else Path(f"first-start-{version}-{time.strftime('%Y-%m-%d', t)}")
-    if out.exists() and (not out.is_dir() or any(out.iterdir())):
-        print(f"{out} exists and is not empty: nothing written", file=sys.stderr)
+    if argv and (problem := outdir(Path(argv[0]))):
+        print(problem, file=sys.stderr)
         return 2
     found = names(pc)
-    scrub = scrubber(found)
-    (out / "raw").mkdir(parents=True, exist_ok=True)
-    os.chmod(out, 0o700)
-    files = {"report.md": text}
+    checks, files, label = report(pc, scrubber(found), when)
+    t = time.gmtime(when if when is not None else time.time())
+    out = Path(argv[0]) if argv else Path(f"first-start-{label}-{time.strftime('%Y-%m-%d', t)}")
+    if problem := outdir(out):
+        print(problem, file=sys.stderr)
+        return 2
+    hits = search(files, found)
+    files["report.md"] += "\n## Ready to commit?\n\n" + (
+        "Yes: the search of CLAUDE.md rule 4's kinds and for this PC's names found nothing.\n" if not hits else
+        f"**NO.** The search found {len(hits)} places that still look private (file:line): {', '.join(hits[:30])}. Read them "
+        "before anything is committed.\n")
+    write_folder(out, files)
     for c in checks:
-        files.update({f"raw/{k}": v for k, v in c.raw.items()})
-    files.update({f"raw/{k}": v for k, v in extra.items()})
-    for rel, content in files.items():
-        (out / rel).write_text(scrub(content))
-    hits = search(out, found)
-    with (out / "report.md").open("a") as f:
-        f.write("\n## Ready to commit?\n\n" + ("Yes: the search of CLAUDE.md rule 4 and for this PC's names found nothing.\n" if not hits else
-                f"**NO.** The search found {len(hits)} places that still look private (file:line): {', '.join(hits[:30])}. Read them "
-                "before anything is committed.\n"))
-    uid, gid = os.environ.get("SUDO_UID"), os.environ.get("SUDO_GID")
-    if uid and gid and uid.isdigit() and gid.isdigit() and pc.root == Path("/"):
-        for p in [out, *out.rglob("*")]:
-            os.chown(p, int(uid), int(gid))
-    for c in checks:
-        print(f"{c.state:8}  {c.name}: {scrub(c.seen)}")
+        print(f"{c.state:8}  {c.name}: {c.seen}")
     print(f"written: {out}/report.md" + (f"; NOT ready to commit: {len(hits)} places look private" if hits else ""))
     if hits:
         return 3

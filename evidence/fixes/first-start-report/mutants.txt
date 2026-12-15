@@ -1,55 +1,120 @@
-without a fault: 61 passed in 0.41s
-caught  a command that is not read-only is run: 1 failed, 3 passed in 0.18s
-caught  the folder is not refused when it has files: 1 failed, 53 passed in 0.54s
-caught  the folder is readable by everyone: 1 failed, 55 passed in 0.56s
-caught  it runs without root: 1 failed, 57 passed in 0.44s
-caught  the same version counts as a change: 1 failed, 47 passed in 0.46s
-caught  a running version that is not the default passes: 1 failed, 46 passed in 0.46s
-caught  a loaded update counts as a boot entry: 1 failed, 51 passed in 0.51s
-caught  local packages are named: 1 failed, 10 passed in 0.29s
-caught  the last snapshot is taken for the start's: 1 failed in 0.24s
-caught  met on a virtual TPM passes the start's check: 1 failed, 18 passed in 0.34s
-caught  a status file of another start counts as this start's: 1 failed, 20 passed in 0.21s
-caught  the saved attestation of the status file is kept: 1 failed, 11 passed in 0.16s
-caught  no snapshot line passes: 1 failed, 19 passed in 0.23s
-caught  the warning is not looked for: 1 failed, 21 passed in 0.24s
-caught  an empty journal passes: 1 failed, 22 passed in 0.25s
-caught  a journal that does not answer passes: 1 failed, 23 passed in 0.25s
-caught  the exit code of tgos status is not read: 1 failed, 26 passed in 0.31s
-caught  the verdict of tgos status is not read: 1 failed, 27 passed in 0.28s
-caught  the saved attestation of tgos status is kept: 1 failed, 11 passed in 0.19s
-caught  amdgpu.runpm=0 passes: 1 failed, 28 passed in 0.29s
-caught  a card left to power down passes: 1 failed, 30 passed in 0.30s
-caught  the rule's line is not looked for: 1 failed, 29 passed in 0.25s
-caught  cards of other makers are counted: 1 failed in 0.17s
-caught  AMD devices that are not displays are counted: 1 failed in 0.18s
-caught  a fallback passes: 1 failed, 34 passed in 0.34s
-caught  a check that did not pass passes: 1 failed, 32 passed in 0.26s
-caught  every variable of GRUB's environment is reported: 1 failed, 1 passed in 0.11s
-caught  no lines of the health check fail instead of not seen: 1 failed, 33 passed in 0.35s
-caught  the glued line is not found: 1 failed, 1 passed in 0.23s
-caught  a key file that is not current passes: 1 failed, 36 passed in 0.28s
-caught  a General block that is not up to date passes: 1 failed, 35 passed in 0.35s
-caught  the exit code of tgos bootentries is not read: 1 failed, 38 passed in 0.31s
-caught  LAML read at the wrong place: 1 failed in 0.19s
-caught  a table shorter than its log area is read: 1 failed, 41 passed in 0.41s
-caught  another table is taken for TPM2: 1 failed, 42 passed in 0.43s
-caught  a full log area passes: 1 failed, 39 passed in 0.31s
-caught  failed units pass: 1 failed, 44 passed in 0.44s
-caught  systemctl that does not answer passes: 1 failed, 45 passed in 0.40s
-caught  UUIDs are kept: 1 failed, 9 passed in 0.21s
-caught  MAC addresses are kept: 1 failed in 0.20s
-caught  home folders are kept: 1 failed in 0.21s
-caught  disk ids are kept: 1 failed in 0.12s
-caught  e-mail addresses are kept: 1 failed in 0.10s
-caught  certificates are kept: 1 failed in 0.10s
-caught  the names are not replaced: 1 failed in 0.10s
-caught  the user names of /etc/passwd are not taken: 1 failed, 9 passed in 0.13s
-caught  the kernel's host name is not taken: 1 failed, 9 passed in 0.13s
-caught  a default host name is replaced: 1 failed, 60 passed in 0.38s
-caught  the EK certificate is stored: 1 failed, 11 passed in 0.16s
-caught  a private leftover does not stop the commit: 1 failed, 14 passed in 0.19s
-caught  the search does not look for the names: 1 failed, 15 passed in 0.33s
-caught  data- is taken for a disk id: 1 failed, 16 passed in 0.17s
-caught  not seen gives exit 0: 1 failed, 19 passed in 0.22s
-53 of 53 caught
+without a fault: 142 passed in 0.88s
+caught  a command that is not in the list is run: 1 failed, 4 passed in 0.32s
+caught  tpm2_getcap without the resource manager: 1 failed in 0.55s
+caught  the folder is not refused when it has files: 1 failed, 129 passed in 1.14s
+caught  a linked folder is taken (F4): 1 failed, 130 passed in 0.74s
+caught  the folder is checked only after the commands ran: 1 failed, 129 passed in 0.71s
+caught  the folder is readable by everyone: 1 failed, 132 passed in 1.16s
+caught  writing follows a linked folder (F4): 1 failed, 131 passed in 1.09s
+caught  a planted file is written through (F4): 1 failed, 131 passed in 1.10s
+caught  it runs without root: 1 failed, 138 passed in 1.23s
+caught  the files are not given to the person who ran sudo (F10): 1 failed, 134 passed in 1.18s
+caught  the folders are not given to the person who ran sudo: 1 failed, 134 passed in 1.16s
+caught  a file system without owners stops it: 1 failed, 135 passed in 1.27s
+caught  the same version counts as a change: 1 failed, 43 passed in 0.78s
+caught  a running version that is not the default passes: 1 failed, 42 passed in 0.67s
+caught  a loaded update counts as a boot entry: 1 failed, 49 passed in 0.69s
+caught  the other entry is the last one, a pinned one (F10): 1 failed, 47 passed in 0.44s
+caught  local packages are named: 1 failed, 13 passed in 0.27s
+caught  the same boot files count as a first start (F3): 1 failed, 51 passed in 0.42s
+caught  the last command line of the previous start is read: 1 failed, 52 passed in 0.35s
+caught  the serial is taken for the boot files: 1 failed in 0.19s
+caught  no ostree= path passes: 1 failed, 54 passed in 0.41s
+caught  no earlier start passes: 1 failed, 53 passed in 0.39s
+caught  a VM is called PHYSICAL (F3): 1 failed, 55 passed in 0.34s
+caught  no answer is called PHYSICAL: 1 failed, 56 passed in 0.41s
+caught  the last run is judged (F2): 1 failed in 0.23s
+caught  every run is one (F2): 1 failed, 1 passed in 0.25s
+caught  systemd's own lines of a run are a run of their own: 1 failed, 60 passed in 0.45s
+caught  a journal without invocation ids has no run: 1 failed, 63 passed in 0.37s
+caught  met on a virtual TPM passes the start's check: 1 failed, 59 passed in 0.35s
+caught  a status file of another start counts as this start's: 1 failed, 66 passed in 0.51s
+caught  the saved attestation of the status file is kept: 1 failed, 14 passed in 0.31s
+caught  a first run without a snapshot passes (F2): 1 failed, 60 passed in 0.57s
+caught  no run of the unit passes: 1 failed, 65 passed in 0.52s
+caught  the waited line of any run is shown (F10): 1 failed, 61 passed in 0.37s
+caught  a start that did not wait is not named (F10): 1 failed, 62 passed in 0.48s
+caught  a message given as bytes is not read (F10): 1 failed, 64 passed in 0.58s
+caught  a sudo line counts as the warning (F11): 1 failed, 69 passed in 0.51s
+caught  the warning is not looked for: 1 failed, 68 passed in 0.59s
+caught  an empty journal passes: 1 failed, 70 passed in 0.52s
+caught  a journal that does not answer passes: 1 failed, 71 passed in 0.59s
+caught  the exit code of tgos status is not read: 1 failed, 74 passed in 0.57s
+caught  the verdict of tgos status is not read: 1 failed, 75 passed in 0.57s
+caught  the saved attestation of tgos status is kept: 1 failed, 14 passed in 0.35s
+caught  tgos status without JSON passes: 1 failed, 77 passed in 0.68s
+caught  amdgpu.runpm=0 passes: 1 failed, 78 passed in 0.62s
+caught  a card left to power down passes: 1 failed, 80 passed in 0.48s
+caught  a card that powered down before the rule passes: 1 failed, 81 passed in 0.70s
+caught  a card without a line of the rule passes: 1 failed, 79 passed in 0.69s
+caught  one card's PASS hides another's NOT SEEN (F10): 1 failed, 86 passed in 0.70s
+caught  a card that does not need the rule fails (F13): 1 failed, 82 passed in 0.67s
+caught  a card that amdgpu does not drive is not seen: 1 failed, 87 passed in 0.69s
+caught  another card's lines are taken (F10): 1 failed, 84 passed in 0.72s
+caught  cards of other makers are counted: 1 failed, 1 passed in 0.37s
+caught  AMD devices that are not displays are counted: 1 failed, 1 passed in 0.41s
+caught  a fallback passes: 1 failed, 90 passed in 0.74s
+caught  a check that did not pass passes: 1 failed, 89 passed in 0.60s
+caught  the unit's Result is not read (F5): 1 failed, 96 passed in 0.61s
+caught  the unit's state is not read (F5): 1 failed, 97 passed in 0.79s
+caught  boot_success is not read (F5): 1 failed, 99 passed in 0.83s
+caught  a count left in GRUB's environment passes: 1 failed, 100 passed in 0.81s
+caught  disarming the fallback counts as a fallback (F10): 1 failed in 0.43s
+caught  FALLBACK BOOT DETECTED is missed (F10): 1 failed, 91 passed in 0.82s
+caught  a check that still runs is judged (F5): 1 failed, 93 passed in 0.80s
+caught  no lines of the health check fail: 1 failed, 104 passed in 0.65s
+caught  every variable of GRUB's environment is reported: 1 failed, 1 passed in 0.40s
+caught  the glued line is not found: 1 failed, 1 passed in 0.45s
+caught  a spaced line is taken for the glued one: 1 failed, 107 passed in 0.93s
+caught  a key file that is not current passes: 1 failed, 110 passed in 0.68s
+caught  a General block that is not up to date passes: 1 failed, 109 passed in 0.64s
+caught  the exit code of tgos bootentries is not read: 1 failed, 112 passed in 0.98s
+caught  tgos bootentries without JSON passes: 1 failed, 113 passed in 0.94s
+caught  LAML read at the wrong place: 1 failed in 0.47s
+caught  LASA not read: 1 failed, 121 passed in 1.21s
+caught  a log area of 0 is taken (F7): 1 failed, 120 passed in 1.01s
+caught  a table shorter than its log area is read: 1 failed, 118 passed in 0.70s
+caught  another table is taken for TPM2: 1 failed, 119 passed in 1.11s
+caught  a full log area passes: 1 failed, 114 passed in 1.08s
+caught  MB-1 is not asked (F7): 1 failed, 115 passed in 1.03s
+caught  an event log that cannot be read passes: 1 failed, 122 passed in 1.09s
+caught  the EK certificate is stored: 1 failed, 14 passed in 0.55s
+caught  the EK certificate's serial number is shown (F10): 1 failed, 1 passed in 0.65s
+caught  failed units pass: 1 failed, 18 passed in 0.58s
+caught  systemctl that does not answer passes: 1 failed, 127 passed in 0.75s
+caught  every failed unit is named (F1): 1 failed, 18 passed in 0.23s
+caught  the clock chip's line is not read: 1 failed, 1 passed in 0.24s
+caught  systemd's escaped dash is kept (F1): 1 failed, 18 passed in 0.58s
+caught  UUIDs are kept: 1 failed, 11 passed in 0.24s
+caught  MAC addresses are kept: 1 failed in 0.17s
+caught  home folders are kept: 1 failed in 0.22s
+caught  disk ids are kept: 1 failed in 0.20s
+caught  e-mail addresses are kept: 1 failed in 0.25s
+caught  certificates are cut at their header only: 1 failed, 33 passed in 0.23s
+caught  a certificate without its end is kept (F10): 1 failed, 34 passed in 0.26s
+caught  the TPM's reset count is kept (F9): 1 failed, 12 passed in 0.19s
+caught  the names are not replaced: 1 failed in 0.21s
+caught  names are replaced in one case only: 1 failed, 15 passed in 0.28s
+caught  the user names of /etc/passwd are not taken: 1 failed, 11 passed in 0.30s
+caught  /etc/hostname is not read (F10): 1 failed, 15 passed in 0.23s
+caught  the kernel's host name is not read: 1 failed, 11 passed in 0.23s
+caught  a full host name's first part is not taken (F10): 1 failed, 15 passed in 0.24s
+caught  a default host name is replaced: 1 failed, 16 passed in 0.28s
+caught  names of two letters are replaced (F12): 1 failed, 16 passed in 0.27s
+caught  the report's own words are scrubbed (F12): 1 failed, 17 passed in 0.28s
+caught  the rows are not scrubbed (F10: the terminal too): 1 failed, 17 passed in 0.26s
+caught  raw output is not scrubbed: 1 failed in 0.21s
+caught  the command line is kept as read: 1 failed, 11 passed in 0.25s
+caught  a private leftover does not stop the commit: 1 failed, 17 passed in 0.30s
+caught  the search does not look for the names: 1 failed, 17 passed in 0.22s
+caught  the search looks for names in one case only: 1 failed, 32 passed in 0.28s
+caught  the search is blind to upper case (F10): 1 failed, 23 passed in 0.28s
+caught  the search misses /home/ (F10): 1 failed, 21 passed in 0.34s
+caught  the search misses /var/home: 1 failed, 22 passed in 0.31s
+caught  the search misses e-mail addresses (F10): 1 failed, 24 passed in 0.28s
+caught  the search misses MAC addresses (F10): 1 failed, 25 passed in 0.27s
+caught  the search misses certificates (F10): 1 failed, 26 passed in 0.28s
+caught  the search misses the escaped disk ids (F1): 1 failed, 30 passed in 0.29s
+caught  data- is taken for a disk id: 1 failed, 20 passed in 0.31s
+caught  not seen gives exit 0: 1 failed, 43 passed in 0.35s
+118 of 118 caught

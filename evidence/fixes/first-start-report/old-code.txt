@@ -2,10 +2,10 @@ E-225: tests/test_first_start_report.py as it is in this change, run on dev 9054
 the test file copied in:
   PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_first_start_report.py
 
-Result: the file cannot be collected, so none of its 61 tests can pass on the old code. The tool it tests,
+Result: the file cannot be collected, so none of its 142 tests can pass on the old code. The tool it tests,
 tools/first-start-report.py, is new:
 
 ERROR tests/test_first_start_report.py - FileNotFoundError: [Errno 2] No such file or directory: '<copy>/tools/first-start-report.py'
-1 error in 0.11s
+1 error in 0.16s
 
 That the tests check the tool's behaviour, and not only that it exists, is shown by the planted faults (mutants.txt).
