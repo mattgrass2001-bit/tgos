@@ -75,14 +75,17 @@ systemd-262.2-1.fc45.x86_64
 -rwxr-xr-x. 1 root root 343 Dec  7 04:43 /usr/bin/tgos
 
 /usr/libexec/tgos/:
-total 96
+total 140
 -rwxr-xr-x. 1 root root   657 Dec  7 04:43 tgos-dashboard-helper
+-rwxr-xr-x. 1 root root 13805 Dec  7 04:43 tgos-disk-health
 -rwxr-xr-x. 1 root root 12208 Dec  7 04:43 tgos-failed-updates
+-rwxr-xr-x. 1 root root 14258 Dec  7 04:43 tgos-game-drives
 -rwxr-xr-x. 1 root root 13209 Dec  7 04:43 tgos-gpu-runtime-pm
 -rwxr-xr-x. 1 root root  1046 Dec  7 04:43 tgos-mode
 -rwxr-xr-x. 1 root root  4407 Dec  7 04:43 tgos-mok-check
 -rwxr-xr-x. 1 root root 14033 Dec  7 04:43 tgos-protected-hardening
 -rwxr-xr-x. 1 root root 10984 Dec  7 04:43 tgos-protected-sysctl
+-rwxr-xr-x. 1 root root 10309 Dec  7 04:43 tgos-tweak
 -rwxr-xr-x. 1 root root 15551 Dec  7 04:43 tgos-update-kargs
 -rwxr-xr-x. 1 root root  4368 Dec  7 04:43 tgos-update-rule
 
@@ -92,11 +95,13 @@ lrwxrwxrwx. 1 root root   27 Dec  7 04:43 /usr/lib/systemd/system/multi-user.tar
 lrwxrwxrwx. 1 root root   25 Dec  7 04:43 /usr/lib/systemd/system/multi-user.target.wants/tgos-mok-check.service -> ../tgos-mok-check.service
 lrwxrwxrwx. 1 root root   22 Dec  7 04:43 /usr/lib/systemd/system/multi-user.target.wants/tgos-status.service -> ../tgos-status.service
 lrwxrwxrwx. 1 root root   27 Dec  7 04:43 /usr/lib/systemd/system/multi-user.target.wants/tgos-update-rule.service -> ../tgos-update-rule.service
+lrwxrwxrwx. 1 root root   27 Dec  7 04:43 /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service -> ../tgos-disk-health.service
 lrwxrwxrwx. 1 root root   35 Dec  7 04:43 /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service -> ../tgos-protected-hardening.service
 lrwxrwxrwx. 1 root root   32 Dec  7 04:43 /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service -> ../tgos-protected-sysctl.service
 -rw-r--r--. 1 root root 1137 Dec  7 04:43 /usr/lib/systemd/system/tgos-attest.service
 -rw-r--r--. 1 root root 2159 Dec  7 04:43 /usr/lib/systemd/system/tgos-bootentries-finalize.service
 -rw-r--r--. 1 root root 1059 Dec  7 04:43 /usr/lib/systemd/system/tgos-bootentries.service
+-rw-r--r--. 1 root root 2571 Dec  7 04:43 /usr/lib/systemd/system/tgos-disk-health.service
 -rw-r--r--. 1 root root 1235 Dec  7 04:43 /usr/lib/systemd/system/tgos-mok-check.service
 -rw-r--r--. 1 root root 1967 Dec  7 04:43 /usr/lib/systemd/system/tgos-protected-hardening.service
 -rw-r--r--. 1 root root  747 Dec  7 04:43 /usr/lib/systemd/system/tgos-protected-selftest.service
@@ -106,6 +111,7 @@ lrwxrwxrwx. 1 root root   32 Dec  7 04:43 /usr/lib/systemd/system/sysinit.target
 static  tgos-attest.service
 static  tgos-bootentries-finalize.service
 static  tgos-bootentries.service
+static  tgos-disk-health.service
 static  tgos-mok-check.service
 static  tgos-protected-hardening.service
 static  tgos-protected-selftest.service

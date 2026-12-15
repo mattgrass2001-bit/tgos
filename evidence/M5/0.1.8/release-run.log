@@ -1,41 +1,52 @@
-##### 09:09:45 start: release-all.sh --from m6-protected-0.1.7 (commit 3e08846; the container lab on the development PC, data on its SSD; lab memory 8 GB (container limit, no swap), LAB_MEM_RESERVE_MB=25395, BIB_CPUS=default)
-[lab 09:09:45] === TGOS 0.1.8: 1. build
+##### 09:51:39 start: release-all.sh --from m6-protected-0.1.7 (commit ec446e5; the container lab on the development PC, data on its SSD; lab memory 8 GB (container limit, no swap), LAB_MEM_RESERVE_MB=25395, BIB_CPUS=default)
+[lab 09:51:39] === TGOS 0.1.8: 1. build
 
-=================== [09:09:45Z] local registry
+=================== [09:51:39Z] local registry
 {}registry up at http://registry.tgos.lab:5000
 key tgos-lab-updates: public 14807ba5f568ebbd…
 key foreign: public 2044ee74c3c6cd6e…
-[lab 09:09:45] TGOS 0.1.8: release build
-[lab 09:09:45] unit tests
-........................................................................ [ 95%]
-........................................................................ [ 97%]
-........................................................................ [ 99%]
-..................                                                       [100%]
-=================================== FAILURES ===================================
-___ test_a_folder_that_cannot_be_searched_is_reported_not_a_traceback[args3] ___
+[lab 09:51:40] TGOS 0.1.8: release build
+[lab 09:51:40] unit tests
+3509 passed, 16 skipped in 81.51s (0:01:21)
+[lab 09:53:01] freezing the code in /srv/tgos-lab/snap/release-0.1.8 and restarting the lab verifier from it
+[lab 09:53:02] building the desktop image (with a bit-identical rebuild check)
+missing: 0
+[lab 09:53:56] reproducibility check: rebuilding with --no-cache as localhost/tgos:0.1.8-repro, from a context with other file times (a month older than the base, like an old working tree)
+[lab 09:54:34] built localhost/tgos:0.1.8 id=16637ba2ff242e6a1c50797ed0d301167d893487c8061b5c66c1fe84d3cf2cd6 digest=sha256:51b8556e685e737676047b1a7fe444787d1984e914385d86c290c5b6d437bfef in 43s; evidence in /work/tgos/evidence/M4/0.1.8/desktop
+localhost/tgos:0.1.8 16637ba2ff242e6a1c50797ed0d301167d893487c8061b5c66c1fe84d3cf2cd6 sha256:51b8556e685e737676047b1a7fe444787d1984e914385d86c290c5b6d437bfef
+PASS  bootc container lint: /work/tgos/evidence/M4/0.1.8/desktop/bootc-lint.txt
+PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths
+PASS  shim and GRUB builds are in the reference lists: /work/tgos/evidence/M4/0.1.8/desktop/boot-path-refcheck.txt
+PASS  bit-identical rebuild: RESULT: identical image id (config + layer digests)
+RESULT: PASS (4/4 facts)
+[lab 09:54:34] the update helper of the image against the real bootc, ostree and rpm-ostree daemon
+RESULT: PASS (241 facts in 28 scenarios, each with at least its number)
+evidence: /work/tgos/evidence/M4/0.1.8/helper.txt
+[lab 09:55:28] the signing and publishing scripts of GitHub with the real skopeo, against a throw-away registry
+RESULT: PASS (39 facts)
+[lab 09:55:44] building the NVIDIA-open image
+missing: 0
+[lab 09:56:40] built localhost/tgos-nvidia:0.1.8 id=ba48c22c3d79719f8ee128dfda33ba44d0676879d97fd76deb01fb646e0730ee digest=sha256:acb8b55171a44258c84f739abe9a1eb79b4301243b1e1c075b4e2b766119ab04 in 46s; evidence in /work/tgos/evidence/M4/0.1.8/nvidia-open
+localhost/tgos-nvidia:0.1.8 ba48c22c3d79719f8ee128dfda33ba44d0676879d97fd76deb01fb646e0730ee sha256:acb8b55171a44258c84f739abe9a1eb79b4301243b1e1c075b4e2b766119ab04
+PASS  bootc container lint: /work/tgos/evidence/M4/0.1.8/nvidia-open/bootc-lint.txt
+PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths
+PASS  shim and GRUB builds are in the reference lists: /work/tgos/evidence/M4/0.1.8/nvidia-open/boot-path-refcheck.txt
+RESULT: PASS (3/3 facts)
+[lab 09:56:40] publishing to registry.tgos.lab:5000 (lab update key)
 
-args = ['sound-idle', 'off']
-
-    @pytest.mark.parametrize("args", [[], ["sound-idle"], ["sound-idle", "on"], ["sound-idle", "off"]])
-    def test_a_folder_that_cannot_be_searched_is_reported_not_a_traceback(args):
-        d = readable_dir()
-        try:
-            home = d / "home"
-            (home / ".config" / "wireplumber").mkdir(parents=True)
-            home.chmod(0o777)
-            (home / ".config").chmod(0o777)
-            (home / ".config" / "wireplumber").chmod(0)
-            os.chown(home / ".config" / "wireplumber", 65534, 65534)
-            done = as_nobody(d, home, *args)
-            assert "Traceback" not in done.stderr, done.stderr
-            if args[1:] in (["on"], ["off"]):
->               assert done.returncode == 1
-E               AssertionError: assert 0 == 1
-E                +  where 0 = CompletedProcess(args=['setpriv', '--reuid=65534', '--regid=65534', '--clear-groups', '/usr/bin/python3', '-I', '/tmp/...v88/tgos-tweak', 'sound-idle', 'off'], returncode=0, stdout='sound-idle is off already. Nothing changed.\n', stderr='').returncode
-
-tests/test_everyday_tweaks.py:400: AssertionError
-=========================== short test summary info ============================
-FAILED tests/test_everyday_tweaks.py::test_a_folder_that_cannot_be_searched_is_reported_not_a_traceback[args3]
-1 failed, 3387 passed, 14 skipped in 79.29s (0:01:19)
-error: unit tests failed (/work/tgos/evidence/M4/0.1.8/unit-tests.txt)
-##### chain exit 1
+=================== [09:56:40Z] publish localhost/tgos:0.1.8 (tgos 0.1.8) to registry.tgos.lab:5000
+tgos:0.1.8 signed with the lab update key (47s)
+tgos:unsigned pushed without a signature (localhost/tgos-update-test:unsigned)
+tgos:foreign signed with the untrusted key (localhost/tgos-update-test:foreign)
+--- digests: 0.1.8 sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74 | unsigned sha256:7e5328d2b2221168a2dcec413c62bca08bf060ea52435c8c5469653a38f5109e | foreign sha256:fd83bbbfc3a8d956fdfa481d241390b12dfb9956f7c5088a383d88276831578a
+--- tags: {"name":"tgos","tags":["0.1.8","sha256-e8d7ea6fdf59357c8aaae4d18ea965105f3098247404bd0075377a0b9e108ebc.sig","unsigned","foreign","sha256-376f6a892e12de6226c03718c896af9d799b13c307ee804cea8b4df83cf0bb55.sig","sha256-734b1f42e1d4e91bd7a1a3a86d49521f93b5199c14933e1911b3970c2b4febc1.sig","sha256-00dd62333e07c05117ba2e259840a479557ee896166fe4c9e7a5f1c7d4daa6b9.sig","sha256-9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74.sig","sha256-fd83bbbfc3a8d956fdfa481d241390b12dfb9956f7c5088a383d88276831578a.sig"]}
+# TGOS 0.1.8 release build, 2026-12-15T09:59:06+00:00 (lab/release-build.sh; LAB registry and LAB signing key)
+verifier code: /srv/tgos-lab/snap/release-0.1.8
+update helper with the real programs: RESULT: PASS (241 facts in 28 scenarios, each with at least its number)
+desktop:     localhost/tgos:0.1.8 id 16637ba2ff242e6a1c50797ed0d301167d893487c8061b5c66c1fe84d3cf2cd6 registry sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+nvidia-open: localhost/tgos-nvidia:0.1.8 id ba48c22c3d79719f8ee128dfda33ba44d0676879d97fd76deb01fb646e0730ee registry sha256:dbc5d921ed94ec10661a719a1d994574bed1df002d870326dc6d51408e22cbd1
+unit tests:  3509 passed, 16 skipped in 81.51s (0:01:21)
+RESULT: PASS
+[lab 09:59:06] === TGOS 0.1.8: 2. release test
+[lab 09:59:06] stage update: tgos-dev from m6-protected-0.1.7 to 0.1.8
+[lab 09:59:07] reverted tgos-dev to m6-protected-0.1.7

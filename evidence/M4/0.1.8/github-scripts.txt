@@ -1,13 +1,13 @@
-# The signing and publishing scripts of /work/tgos/.github/scripts with the real skopeo of the tools image, against a throw-away registry, 2026-12-15T08:23:31+00:00
+# The signing and publishing scripts of /work/tgos/.github/scripts with the real skopeo of the tools image, against a throw-away registry, 2026-12-15T09:55:28+00:00
 # lab/github-scripts-test.sh; VIRTUAL lab, no GitHub; tools image ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
-2026/12/15 08:23:33 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
-2026/12/15 08:23:33 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+2026/12/15 09:55:30 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+2026/12/15 09:55:30 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
 
 =================== sign: the first version (no version before it)
-    | 127.0.0.1:5077/somebody/tgos:0.1.7 signed (sha256:22fbbdf18990547f086cf388a5e557c7d7c985c453e3dfe9ab9ab94eb2665c9a)
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 signed (sha256:9da3f7705662773e59959819e66a9681218d2f23048684016ad1f2b0442236ba)
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is accepted by a PC with 0.1.7
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is refused with another key
-    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 signed (sha256:57b9a129723b3b8b27283d2423e984d4c4901a8c1eda3def4b4e5d533cc7e894)
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 signed (sha256:0a81b1b0ff1557fd718838f5862960e2f6ff486cf78dd7e73d303633c7c5128e)
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is accepted by a PC with 0.1.7
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is refused with another key
 +++ ok: the signing step (status 0)
@@ -22,11 +22,11 @@
 +++ ok: signing moved no stable
 
 =================== sign: with a version before it whose keys are the same
-    | 127.0.0.1:5077/somebody/tgos:0.1.7 signed (sha256:22fbbdf18990547f086cf388a5e557c7d7c985c453e3dfe9ab9ab94eb2665c9a)
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 signed (sha256:9da3f7705662773e59959819e66a9681218d2f23048684016ad1f2b0442236ba)
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is accepted by a PC with 0.1.7
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is accepted by a PC with 0.1.6
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is refused with another key
-    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 signed (sha256:57b9a129723b3b8b27283d2423e984d4c4901a8c1eda3def4b4e5d533cc7e894)
+    | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 signed (sha256:0a81b1b0ff1557fd718838f5862960e2f6ff486cf78dd7e73d303633c7c5128e)
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is accepted by a PC with 0.1.7
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is accepted by a PC with 0.1.6
     | 127.0.0.1:5077/somebody/tgos-nvidia:0.1.7 is refused with another key
@@ -34,15 +34,15 @@
 +++ ok: it checks like a PC with the version before
 
 =================== sign: refusals
-    | 127.0.0.1:5077/somebody/tgos:0.1.7 signed (sha256:22fbbdf18990547f086cf388a5e557c7d7c985c453e3dfe9ab9ab94eb2665c9a)
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 signed (sha256:9da3f7705662773e59959819e66a9681218d2f23048684016ad1f2b0442236ba)
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is accepted by a PC with 0.1.7
     | Error: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature; cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature; cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
     | 127.0.0.1:5077/somebody/tgos:0.1.7 is refused by every PC that runs 0.1.6, because it does not know the key. Sign it with a key that 0.1.6 ships
 +++ ok: a key that the version before does not know (status 1)
 +++ ok: and it says why
-2026/12/15 08:23:37 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
-2026/12/15 08:23:38 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
-    | 127.0.0.1:5077/somebody/tgos:0.1.9 signed (sha256:d6414c3ee34df6320d9a5b2e51591119a7bf78c90c2f35fc436c47995e6eb899)
+2026/12/15 09:55:34 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+2026/12/15 09:55:34 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+    | 127.0.0.1:5077/somebody/tgos:0.1.9 signed (sha256:341340f97ba91e867ef863e7e87dd641c39955a58376278c6afba757be7b29a4)
     | Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
     | 127.0.0.1:5077/somebody/tgos:0.1.9 is refused by the keys that this version ships: is the secret another key?
 +++ ok: a secret that is none of the keys in the image (status 1)
@@ -73,15 +73,15 @@
     | On GitHub open the package, 'Package settings', 'Change visibility', 'Public'. Then run this again.
 +++ ok: a version that was never published (status 1)
 +++ ok: and stable stays where it was
-    | 127.0.0.1:5077/somebody/tgos:0.1.7 is not the tested image (sha256:22fbbdf18990547f086cf388a5e557c7d7c985c453e3dfe9ab9ab94eb2665c9a)
+    | 127.0.0.1:5077/somebody/tgos:0.1.7 is not the tested image (sha256:9da3f7705662773e59959819e66a9681218d2f23048684016ad1f2b0442236ba)
 +++ ok: a published version that is not the tested digest (status 1)
 +++ ok: and it says why
 
 =================== dev: the developer build
-2026/12/15 08:23:41 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
-2026/12/15 08:23:41 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
-    | 127.0.0.1:5077/somebody/tgos-dev:latest and 127.0.0.1:5077/somebody/tgos-dev:g0123abc are sha256:b6766a41a27aa432c83254785a328f96846fc6e2129f6d56de37a4fa8a6bbf17, signed, and a PC with this source accepts them
-    | 127.0.0.1:5077/somebody/tgos-nvidia-dev:latest and 127.0.0.1:5077/somebody/tgos-nvidia-dev:g0123abc are sha256:b6766a41a27aa432c83254785a328f96846fc6e2129f6d56de37a4fa8a6bbf17, signed, and a PC with this source accepts them
+2026/12/15 09:55:40 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+2026/12/15 09:55:40 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+    | 127.0.0.1:5077/somebody/tgos-dev:latest and 127.0.0.1:5077/somebody/tgos-dev:g0123abc are sha256:ad67ce0150e7448df3700816aa77c743b63f1871ec4a1ad92ff2e302cd5b7cc0, signed, and a PC with this source accepts them
+    | 127.0.0.1:5077/somebody/tgos-nvidia-dev:latest and 127.0.0.1:5077/somebody/tgos-nvidia-dev:g0123abc are sha256:ad67ce0150e7448df3700816aa77c743b63f1871ec4a1ad92ff2e302cd5b7cc0, signed, and a PC with this source accepts them
 +++ ok: the developer step (status 0)
 +++ ok: tgos-dev:latest is the uploaded build
 +++ ok: and so is tgos-dev:g0123abc

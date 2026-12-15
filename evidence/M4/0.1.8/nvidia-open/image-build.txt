@@ -1,20 +1,20 @@
-# TGOS image build (2026-12-15T08:24:30Z, lab/image-build.sh)
+# TGOS image build (2026-12-15T09:56:31Z, lab/image-build.sh)
 tag:               localhost/tgos-nvidia:0.1.8
-image id:          d8573dd9adc7065bbd0635a10e315fba0f1cd4cefba4c811ff939ef49cd206f2
-manifest digest:   sha256:215781d148e2b34e1c36eb3e0b28ac6e3fbfa1ee629dd5f88098cc121cc60070
-size (bytes):      12631762840
-build seconds:     43
+image id:          ba48c22c3d79719f8ee128dfda33ba44d0676879d97fd76deb01fb646e0730ee
+manifest digest:   sha256:acb8b55171a44258c84f739abe9a1eb79b4301243b1e1c075b4e2b766119ab04
+size (bytes):      12631970200
+build seconds:     46
 base image:        ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 (Bazzite 45.20261207, created 2026-12-07T04:44:02Z)
 base signature:    Universal Blue's, checked in this run (lab/bases.sh)
 tgos version:      0.1.8   image version: 45.20261207-tgos.0.1.8   build id: release
 SOURCE_DATE_EPOCH: 1796618642 (--rewrite-timestamp)
-context digest:    d1406317a4a713f6312c97cb54f4735a1985660f0e6c2d3ccf3804db0c6f561b (sha256 of the sorted per-file sha256 list, /srv/tgos-lab/build/ctx.sha256)
+context digest:    0db75f43f9ddc9e87d3ea94af8fb730fb26ef55bc6a5b22fc0b679eff18f22de (sha256 of the sorted per-file sha256 list, /srv/tgos-lab/build/ctx.sha256)
 podman:            podman version 6.2.1
 
 ## layers (newest first)
-14aab2475992 0B /bin/sh -c #(nop) LABEL org.opencontainers...
+6345a1d68488 0B /bin/sh -c #(nop) LABEL org.opencontainers...
 <missing> 1.02kB |11 BASE_DIGEST=sha256:42a5f8ab10f43f40998...
-afbeaabfc868 4.71MB |11 BASE_DIGEST=sha256:42a5f8ab10f43f40998...
+2f454674db79 4.91MB |11 BASE_DIGEST=sha256:42a5f8ab10f43f40998...
 01b4e4971855 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
 <missing> 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
 <missing> 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
@@ -72,25 +72,25 @@ version=45.20261207-tgos.0.1.8
 + python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.policy.wellknown import WellKnownKeys; print(len(WellKnownKeys.load().keys), "well-known keys")'
 13 well-known keys
 ++ boot_path_digest
-++ find /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot -xdev -type f
 ++ LC_ALL=C
 ++ sort
+++ find /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot -xdev -type f
+++ cut '-d ' -f1
 ++ xargs -r sha256sum
 ++ sha256sum
-++ cut '-d ' -f1
 + BOOT_AFTER=aec767ab2052b3d47dc10451caab6164d05ccb243b453650ba2d7e1afa38e079
 + echo 'boot path digest before=aec767ab2052b3d47dc10451caab6164d05ccb243b453650ba2d7e1afa38e079 after=aec767ab2052b3d47dc10451caab6164d05ccb243b453650ba2d7e1afa38e079'
 + tee /usr/share/tgos/build/boot-path-digest.txt
 boot path digest before=aec767ab2052b3d47dc10451caab6164d05ccb243b453650ba2d7e1afa38e079 after=aec767ab2052b3d47dc10451caab6164d05ccb243b453650ba2d7e1afa38e079
 + [[ aec767ab2052b3d47dc10451caab6164d05ccb243b453650ba2d7e1afa38e079 == aec767ab2052b3d47dc10451caab6164d05ccb243b453650ba2d7e1afa38e079 ]]
 + rm -rf '/var/tmp/*' /var/cache/dnf '/var/log/dnf*' '/var/lib/dnf/history*'
---> afbeaabfc868
+--> 2f454674db79
 [2/2] STEP 14/15: RUN bootc container lint
 Checks passed: 14
 Checks skipped: 1
---> 14aab2475992
+--> 6345a1d68488
 [2/2] STEP 15/15: LABEL org.opencontainers.image.title="TGOS"       org.opencontainers.image.description="TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware."       org.opencontainers.image.version="${TGOS_IMAGE_VERSI
 [2/2] COMMIT localhost/tgos-nvidia:0.1.8
---> d8573dd9adc7
+--> ba48c22c3d79
 Successfully tagged localhost/tgos-nvidia:0.1.8
-d8573dd9adc7065bbd0635a10e315fba0f1cd4cefba4c811ff939ef49cd206f2
+ba48c22c3d79719f8ee128dfda33ba44d0676879d97fd76deb01fb646e0730ee
