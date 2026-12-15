@@ -1,0 +1,2 @@
+# systemd v262, sysctl.d/50-default.conf: lines that name max_map_count (read 2026-12-15)
+grep exit status: 1 (1 = no such line)

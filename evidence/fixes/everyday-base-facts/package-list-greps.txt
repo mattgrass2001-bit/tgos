@@ -1,0 +1,26 @@
+# grep of the base package lists of 0.1.8 (evidence/M4/0.1.8/base/logs/compare), 2026-12-15
+$ grep -i -E "^(plasma-keyboard|plasma-workspace|plasma-desktop|kwin|kscreenlocker|powerdevil|terra-mangohud|systemd|NetworkManager|pipewire|kernel|mesa-dri-drivers|steam|lutris|umu-launcher|ds-inhibit|ublue-os-selinux-workarounds)[[:space:]]" rpm-new-desktop.txt
+NetworkManager	1:1.58.1-3.fc45	x86_64
+ds-inhibit	0:0.0.git.7588.352f6387.dirty.3od9c2-2.fc45	noarch
+kernel	0:7.3.6-ogc4.1.fc45	x86_64
+kscreenlocker	0:6.8.4-1.fc45	x86_64
+kwin	0:6.8.4-1.fc45	x86_64
+lutris	0:0.5.23-2.fc45	x86_64
+mesa-dri-drivers	1:26.3.1-2.fc45	i686
+mesa-dri-drivers	1:26.3.1-2.fc45	x86_64
+pipewire	0:1.6.12-1.fc45	x86_64
+plasma-desktop	0:6.8.4-1.fc45	x86_64
+plasma-keyboard	1:6.8.4-1.fc45	x86_64
+plasma-workspace	0:6.8.4-1.fc45	x86_64
+powerdevil	0:6.8.4-1.fc45	x86_64
+steam	0:1.0.0.87-5.fc45	x86_64
+systemd	0:262.2-1.fc45	x86_64
+terra-mangohud	0:0.8.4-2.fc45	i686
+terra-mangohud	0:0.8.4-2.fc45	x86_64
+ublue-os-selinux-workarounds	0:0.1-1.fc45	noarch
+umu-launcher	0:1.4.4-2.fc45	x86_64
+
+$ grep -i -E "prime|switcheroo|optimus|supergfx|envycontrol" rpm-new-desktop.txt rpm-new-nvidia.txt   (no output)
+exit 1
+$ grep -i nvidia-modprobe rpm-new-nvidia.txt
+nvidia-modprobe	3:620.85.02-1.fc45	x86_64
