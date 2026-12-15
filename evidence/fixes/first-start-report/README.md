@@ -3,7 +3,7 @@
 `tools/first-start-report.py` checks, in one run after the login, what roadmap task 2 ("On the real PC, at its first start of
 0.1.8") and task 3 (the first change of version on a real PC) ask for by hand, and writes a folder that can be committed as
 evidence. The release thread asked for these checks for the development PC's restart into 0.1.8 (E-148). Level: **UNIT**.
-It has not run at a first start yet. *Later, 2026-12-15:* one run on the development PC before its first start of 0.1.8, with 0.1.7
+It has not run at a first start yet. *Later, 2026-12-15:* two read-only runs on the development PC before its first start of 0.1.8, with 0.1.7
 running (E-205, PHYSICAL, read-only, [baseline](baseline-0.1.7/README.md)).
 
 ## How to run it
@@ -94,7 +94,7 @@ NOT SEEN on another. Both fixed, with tests and planted faults. The answers were
 
 - **Not shown on a PC or in a VM.** The lines it looks for come from the sources (greenboot 0.16.4 and 0.16.6, the GPU rule
   `image/files/usr/libexec/tgos/tgos-gpu-runtime-pm`, `src/tgos/dashboard/helper.py`) and from earlier lab journals, not from a run
-  of this tool. **[UNTESTED]** until its first run on the development PC. *Later:* its first run, on 0.1.7 before the restart
+  of this tool. **[UNTESTED]** until its first run on the development PC. *Later:* its first runs, on 0.1.7 before the restart
   (E-205), gave the rows 0.1.7 should give; the rows of a first start are still not shown.
 - A name in a form no rule knows (a serial number in a log line, a Wi-Fi network's name, a name of one or two letters) is not
   replaced and may not be found by the search. A user named like an ordinary word ("linux") changes that word in the text read

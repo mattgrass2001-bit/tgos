@@ -1,4 +1,4 @@
-# Lines 72 to 92 of this PC's /boot/grub2/grub.cfg (121 lines, last changed 2026-12-10), read with sudo sed -n 72,92p on 2026-12-15
+# Lines 72 to 92 of this PC's /boot/grub2/grub.cfg (121 lines, last changed 2026-12-11 04:43 UTC), read with sudo sed -n 72,92p on 2026-12-15
 # after the report, read-only. Only greenboot's fragment is kept; the rest of the file names the PC's file systems.
 ### BEGIN 08_greenboot.cfg ###
 # greenboot support, aka boot counter and boot success reporting

@@ -21,7 +21,7 @@ for ln in open('/etc/passwd'):
 add('local account name', os.environ.get('SUDO_USER'))
 add('machine-id', open('/etc/machine-id').read())
 add('boot id', open('/proc/sys/kernel/random/boot_id').read())
-for p in glob.glob('/sys/class/dmi/id/*serial*') + glob.glob('/sys/class/dmi/id/*uuid*'):
+for p in glob.glob('/sys/class/dmi/id/*serial*') + glob.glob('/sys/class/dmi/id/*uuid*') + glob.glob('/sys/class/dmi/id/*asset_tag*'):
     try: add('firmware (DMI) ' + os.path.basename(p), open(p).read())
     except OSError: pass
 for p in ('product_name', 'board_name', 'sys_vendor', 'board_vendor', 'product_version', 'board_version'):
@@ -40,6 +40,30 @@ for d in ('by-id', 'by-uuid', 'by-partuuid', 'by-label', 'by-partlabel', 'by-pat
             if m: add('disk id without its prefix (model and serial)', m.group(1))
             s = re.sub(r'-part\d+$', '', n).rsplit('_', 1)
             if len(s) == 2: add('disk serial (from its id)', s[1])
+for m in re.finditer(r'permaddr ([0-9a-f:]{17})', subprocess.run(['ip', '-d', 'link'], capture_output=True, text=True).stdout):
+    v = m.group(1); add('permanent MAC address', v); add('permanent MAC address without colons', v.replace(':', ''))
+    add('permanent MAC address with dashes', v.replace(':', '-'))
+bt = subprocess.run(['bluetoothctl', 'list'], capture_output=True, text=True).stdout + subprocess.run(
+    ['bluetoothctl', 'devices'], capture_output=True, text=True).stdout
+for m in re.finditer(r'(?:Controller|Device) ([0-9A-F:]{17}) (.*)', bt):
+    add('Bluetooth address', m.group(1)); add('Bluetooth address without colons', m.group(1).replace(':', ''))
+    add('Bluetooth device or adapter name', m.group(2).replace(' [default]', ''))
+for p in glob.glob('/var/lib/bluetooth/*') + glob.glob('/var/lib/bluetooth/*/*'):
+    if re.fullmatch(r'[0-9A-F:]{17}', os.path.basename(p)): add('Bluetooth address', os.path.basename(p))
+for p in glob.glob('/sys/class/drm/card*/device/unique_id'):
+    try: add('graphics card unique id', open(p).read())
+    except OSError: pass
+for p in glob.glob('/sys/bus/usb/devices/*/serial') + glob.glob('/sys/class/input/*/uniq') + glob.glob('/sys/class/input/*/device/uniq'):
+    try: add('USB or input device serial or id', open(p).read())
+    except OSError: pass
+add('time zone', subprocess.run(['timedatectl', 'show', '-p', 'Timezone', '--value'], capture_output=True, text=True).stdout)
+try:
+    for d in json.loads(subprocess.run(['rpm-ostree', 'status', '--json'], capture_output=True, text=True).stdout)['deployments']:
+        for k in ('requested-packages', 'requested-local-packages', 'packages'):
+            for n in d.get(k) or []: add('layered package name', n)
+except (ValueError, KeyError): pass
+for ln in subprocess.run(['flatpak', 'list', '--app', '--columns=application'], capture_output=True, text=True).stdout.splitlines():
+    add('installed flatpak id', ln)
 lsb = json.loads(subprocess.run(['lsblk', '-J', '-o', 'NAME,SERIAL,WWN,UUID,PARTUUID,LABEL,PARTLABEL,MODEL,PTUUID'],
                                 capture_output=True, text=True).stdout)
 def walk(n):
@@ -66,12 +90,13 @@ try:
         pass
 except OSError: pass
 GENERIC = re.compile(r'^(ext4|vfat|btrfs|xfs|swap|ntfs|EFI|EFI System Partition|boot|root|home|fedora|bazzite|tgos|system|'
-                     r'Basic data partition|Microsoft reserved partition|Linux filesystem|[0-9.]+|[0-9]{1,3})$', re.I)
+                     r'Basic data partition|Microsoft reserved partition|Linux filesystem|[0-9]{1,3})$', re.I)
 PATTERN = re.compile(r'/home/|/var/home|@[a-z0-9.-]+\.(com|org|net)|([0-9a-f]{2}[:-]){5}[0-9a-f]{2}|(?<![A-Za-z0-9])(ata|wwn|nvme|scsi|usb)(-|\\x2d)'
                      r'|BEGIN CERTIFICATE|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\b(?:\d{1,3}\.){3}\d{1,3}\b'
                      r'|[A-Za-z0-9+/]{64,}={0,2}', re.I)
 def generic(v, kind):
-    return kind in ('disk id (by-label)', 'disk id (by-partlabel)', 'disk label (lsblk)', 'disk partlabel (lsblk)', 'disk model (lsblk)') and bool(GENERIC.match(v))
+    return kind in ('disk id (by-label)', 'disk id (by-partlabel)', 'disk label (lsblk)', 'disk partlabel (lsblk)', 'disk model (lsblk)',
+                    'Bluetooth device or adapter name') and bool(GENERIC.match(v))
 skipped = sorted({k for v, k in tok.items() if generic(v, k)})
 print('values collected:', len(tok), '; kinds:', '; '.join(sorted(set(tok.values()))))
 print('values not searched because they are generic words (by kind):', '; '.join(skipped) or 'none')

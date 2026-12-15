@@ -236,6 +236,6 @@ At a PC's first start of a new version, `sudo python3 -I tools/first-start-repor
 the login) collects the version, the start's own status check, `tgos status`, greenboot's result, the graphics card's rule, the
 boot entries, the event log against the firmware's log area, `tpm2_getcap properties-fixed` and the EK certificate's issuer, with
 the PC's names and ids replaced, into one folder that says whether it is ready to commit. It is read-only and does not attest.
-Read the folder before it is committed ([record](../evidence/fixes/first-start-report/README.md), E-225, UNIT; one read-only run on the
+Read the folder before it is committed ([record](../evidence/fixes/first-start-report/README.md), E-225, UNIT; two read-only runs on the
 development PC before its first start of 0.1.8, [E-205](../evidence/fixes/first-start-report/baseline-0.1.7/README.md), PHYSICAL;
 **[UNTESTED]** at a first start).
