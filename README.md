@@ -64,7 +64,8 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   without that file, went through, and TGOS started once the kernel key had been confirmed. On that PC `sudo tgos status`
   says `met`, and so does an attestation signed by its real TPM, judged by the development verifier on the same PC
   ([record](evidence/physical/first-start-2026-12-10.md)). The check that runs during the start said `not_met`, because it
-  came before the boot splash had ended: a fault of TGOS, to be fixed in the next version. Attacks on the attestation
+  came before the boot splash had ended: a fault of 0.1.7, repaired in 0.1.8 (shown in a virtual machine so far,
+  [record](evidence/fixes/real-pc/status/README.md)). Attacks on the attestation
   that need no restart (another TPM's keys, old or changed evidence, a forged result) were tried there with the real TPM,
   and each was refused ([record](evidence/physical/security-2026-12-11.md), E-067). Not shown: a second start and
   what needs one (General mode, the other negative tests, a change of version), and any other PC (an AMD processor, a
