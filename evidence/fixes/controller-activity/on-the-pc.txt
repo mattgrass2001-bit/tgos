@@ -1,0 +1,79 @@
+# tgos-controller-activity on the development PC (2026-12-15, D-057, E-127)
+# TGOS 0.1.7, KDE Plasma 6.8.3 (KWin), kernel 7.3.5-ogc3.1.fc45.x86_64. Run as the user, without root, with no game and no Steam
+# running and nobody using the PC (KWin reported the session idle 3 s after the watcher started).
+# The helper ran from this branch (in the repository folder) as a transient user unit with the unit file's hardening:
+#   systemd-run --user --unit=tgos-controller-activity-test --collect --same-dir \
+#     -p NoNewPrivileges=yes -p RestrictAddressFamilies=AF_UNIX -p LockPersonality=yes -p RestrictRealtime=yes \
+#     -p SystemCallArchitectures=native -p RestrictNamespaces=yes -p MemoryDenyWriteExecute=yes -p SystemCallFilter=@system-service \
+#     -p SystemCallErrorNumber=EPERM -p RestrictSUIDSGID=yes -p UMask=0077 -p CPUQuota=20% -p TasksMax=8 -p MemoryMax=96M \
+#     /usr/bin/python3 -I image/files/usr/libexec/tgos/tgos-controller-activity
+# At the same time: python3 -I evidence/fixes/controller-activity/idle-watch.py 3000 80 (KWin's idle notifications, 3 s),
+# busctl --user monitor org.freedesktop.ScreenSaver (the calls), and python3 -I evidence/fixes/controller-activity/virtual-pad.py 5
+# (a made-up controller from /dev/uinput, which the person at the screen may write on Bazzite).
+
+## What the made-up controller did (local time, UTC-6)
+05:18:59 created TGOS test gamepad
+05:19:04 jitter: stick 2 %, trigger 4 % (expect no call)
+05:19:09 button press (expect one call)
+05:19:11 button press 2 s later (expect no call now, one at the end of the 5 s)
+05:19:22 stick moved by 10 % and back at once (expect one call)
+05:19:32 d-pad press (expect one call)
+05:19:42 stick moved by 3 % only (expect no call)
+05:19:47 destroyed TGOS test gamepad
+
+## Every call of SimulateUserActivity on the session bus in that time, and KWin's answer (UTC)
+Tue 2026-12-15 11:19:09.382835 UTC  SimulateUserActivity -> method_return
+Tue 2026-12-15 11:19:14.383829 UTC  SimulateUserActivity -> method_return
+Tue 2026-12-15 11:19:22.383030 UTC  SimulateUserActivity -> method_return
+Tue 2026-12-15 11:19:32.383113 UTC  SimulateUserActivity -> method_return
+4 calls
+At the button press (11:19:09), at the end of the 5 s after it for the second press (11:19:14), at the stick moved by 10 % (11:19:22)
+and at the d-pad press (11:19:32); none at the jitter (11:19:04) or the 3 % stick movements (11:19:42).
+
+## KWin's idle state, as PowerDevil and the screen locker see it (local time)
+05:18:58.372 watching: idle after 3000 ms without input
+05:19:01.370 idled
+05:19:09.383 resumed
+05:19:12.369 idled
+05:19:14.384 resumed
+05:19:17.370 idled
+05:19:22.383 resumed
+05:19:25.369 idled
+05:19:32.383 resumed
+05:19:35.369 idled
+Each 'resumed' came within 1 ms of a call; nothing resumed the idle session at the jitter or the small movements.
+
+## input nodes open in the helper 8 s after the pad appeared
+/dev/input/event256
+## the helper's memory, no-new-privileges and seccomp mode
+VmHWM:	   14652 kB
+VmRSS:	   14652 kB
+NoNewPrivs:	1
+Seccomp:	2
+## Input nodes this user could read at that time, by udev class (the helper opened only the controller)
+event12: ID_INPUT_KEY ID_INPUT_KEYBOARD 
+event15: ID_INPUT_MOUSE ID_INPUT_KEY 
+event21: ID_INPUT_KEY ID_INPUT_KEYBOARD 
+event256: ID_INPUT_JOYSTICK 
+## input nodes open after the pad was destroyed: 0
+Result=success
+NRestarts=0
+CPUUsageNSec=47826000
+
+## The helper's journal
+watching game controller event256 (TGOS test gamepad)
+
+## A reused node: two made-up controllers one after the other (the helper tells devices apart by device number and inode)
+('/dev/input/event256', 1051904, 2655)
+('/dev/input/event256', 1051904, 2659)
+same node and number, new inode: True
+
+## Earlier the same day
+# The first version (a quarter of the range, at most one call every 20 s, no capability or driver checks) ran the same way before the
+# independent review: 3 of 3 expected calls. Its review found faults that are fixed in the version above (D-057, E-127).
+
+## Not shown here
+# - That the screen then stays unlocked and the PC awake with Plasma's own timeouts: the idle notifications above are those that
+#   PowerDevil and the screen locker use (KWin's IdleDetector list), so this is expected, but no lock or sleep timeout was run. [UNTESTED]
+# - A real controller (none was connected), Bluetooth, Steam running, a Steam Controller or a Wii Remote (left alone by the helper:
+#   their kernel drivers change them when the node is opened; read in Linux's source), and the unit started by the image's session.
