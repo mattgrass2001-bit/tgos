@@ -343,3 +343,14 @@ RESULT: PASS
 [lab 08:12:46] === TGOS 0.1.8: 5. Proton and dashboard on the installed system
 [lab 08:13:10] ssh is up after ~9s
 running
+RESULT: PASS | mode protected | GE-Proton11-19-x86_64 | d3d9_tri pass; d3d10_tri pass; d3d11_tri pass; d3d12_tri pass; xproc_mem pass
+running
+RESULT: PASS | mode general | GE-Proton11-19-x86_64 | d3d9_tri pass; d3d10_tri pass; d3d11_tri pass; d3d12_tri pass; xproc_mem pass
+[lab 08:14:56] tgos-iso stopped
+[lab 08:14:56] === TGOS 0.1.8: 6. the digests for GitHub
+2026/12/15 08:14:56 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+2026/12/15 08:15:54 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+tgos=sha256:99d796692803c20ae5d554f1a2691e4b7f14c4763b8a47723ed26f7bcb61c8c7
+tgos-nvidia=sha256:6b80135a047c7a99e110718278d4f3ad43d02f5d0c69c129834ab41966b1cdab
+[lab 08:16:30] === TGOS 0.1.8: every step passed
+##### chain exit 0
