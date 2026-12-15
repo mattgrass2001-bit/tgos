@@ -716,22 +716,28 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     path = measured.tgos_boot_path(mb, wk.shims, measured.grub_allowlist_for(wk))
     on_path = path.kernel is not None and mb.bootloader == "grub" and mb.kernel_loads == 1
     reference = boot_files_for(wk)
-    f = boot_files_finding(mb.pcr9_digests, path.kernel.sha256 if on_path else None, reference)
+    unbound = sorted({4, 8, 9} - mb.bound_pcrs) if mb.bound_pcrs is not None else []
+    f = boot_files_finding(mb.pcr9_digests, path.kernel.sha256 if on_path else None, reference,
+                           len(mb.initrd_images) if on_path else None)
+    if unbound:                  # review RB-12: the kernel (PCR 4), GRUB's commands (PCR 8), the files (PCR 9)
+        f.ok, f.problems = False, [f"PCR {', '.join(map(str, unbound))} of this log is not bound to the TPM, so the "
+                                   "kernel and the initrd it shows prove nothing"] + f.problems
     evidence = {"applies": True, "kernel_authenticode_sha256": f.kernel_authenticode or None,
                 "pcr9_kernel_event": f.pcr9_kernel_index, "pcr9_after_kernel": f.pcr9_initrd[:4],
-                "reference": reference.source, "matched": None, "problems": f.problems}
+                "reference": reference.label, "matched": None, "problems": f.problems}
     if f.ok:
         e = f.entry
         evidence["matched"] = {"image": e.image, "kernel_version": e.kernel_version, "releases": list(e.releases)}
         return Check("K-10", title, PASS, "measured",
                      f"The kernel (PCR 4 Authenticode {f.kernel_authenticode[:16]}...) and its initrd (PCR 9, directly "
                      f"after the kernel file #{f.pcr9_kernel_index}, nothing after them) are those of {e.label}, as "
-                     f"published in {reference.source}.", "", req, evidence)
+                     f"published in {reference.label}.", "", req, evidence)
     return Check("K-10", title, FAIL, "measured", "; ".join(f.problems) + ".",
                  "Boot an unchanged TGOS release in Protected Gaming Mode. An initramfs built on this PC is not the "
                  "release's: `rpm-ostree initramfs --disable` (and `rpm-ostree initramfs-etc --untrack-all`), then "
-                 "reboot. A verifier must know the release: update its TGOS package (data/reference/boot-files.json).",
-                 req, evidence)
+                 "reboot. That also ends a TPM disk unlock set up with `ujust setup-luks-tpm-unlock`, which needs an "
+                 "initramfs built on the PC (KI-135): the two exclude each other. A verifier must know the release: "
+                 "update its TGOS package (data/reference/boot-files.json).", req, evidence)
 
 
 def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys, ctx: EvalContext) -> list[Check]:

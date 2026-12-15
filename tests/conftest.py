@@ -5,7 +5,8 @@ K-10 (D-106) asks that a TGOS Protected Gaming Mode boot runs the kernel and the
 vectors (tests/vectors/fc45-*: Fedora's own kernel with TGOS's protected command line), which no TGOS release ships. So
 that those tests keep judging what they were written for, the fixture below adds the Fedora vectors' kernel and initrd to
 the list that the policy reads, as a test-only entry. It never touches the file, and an explicit `wk.bootfiles` is kept.
-The tests of K-10 itself (tests/test_boot_files.py) use the real list only: they carry the mark `real_boot_files`.
+The tests of K-10 itself (tests/test_boot_files.py) use the real list only: they carry the mark `real_boot_files`. Every
+test runs as if the machine were no ostree system, so a TGOS PC's installed lists never count.
 """
 from __future__ import annotations
 
@@ -41,7 +42,10 @@ def pytest_configure(config):
 
 
 @pytest.fixture(autouse=True)
-def _fedora_vector_kernels_count_as_published(request, monkeypatch):
+def _fedora_vector_kernels_count_as_published(request, monkeypatch, tmp_path_factory):
+    # The unit tests also run on the development PC, which runs TGOS: its installed deployments' lists must not count
+    # here (review RB-4). A test that wants an ostree system sets these itself.
+    monkeypatch.setattr(bootfiles, "OSTREE_BOOTED", tmp_path_factory.getbasetemp() / "not-an-ostree-boot")
     if request.node.get_closest_marker("real_boot_files"):
         return
     real = bootfiles.boot_files_for

@@ -250,6 +250,7 @@ class MeasuredBoot:
     # D-106 (K-10): (event index, SHA-256 hex) of every PCR 9 extension in log order, whatever its logged type: what
     # replay binds. Empty when PCR 9 is not among the bound PCRs.
     pcr9_digests: list[tuple[int, str]] = field(default_factory=list)
+    bound_pcrs: frozenset[int] | None = None  # interpret()'s `bound_pcrs` (None: no binding was asked for)
     uki_sections: list[str] = field(default_factory=list)
     mok_event_digests: dict[str, str] = field(default_factory=dict)  # MokList/MokListX/MokListTrusted -> sha256
     separator_errors: list[int] = field(default_factory=list)
@@ -332,6 +333,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
     reported (FF3-6), and whether the build that ran logs MokPolicy into PCR 14 (M1: a property of the binary its digest
     names); K-1 and tgos_boot_path() judge the first stage with the caller's own allowlist."""
     mb = MeasuredBoot()
+    mb.bound_pcrs = None if bound_pcrs is None else frozenset(bound_pcrs)
     mismatched = tcg.check_all(log)
     mb.unbound_events = [f"#{e.index} PCR{e.pcr} {e.type_name}" for e in mismatched]
     bad = {e.index for e in mismatched}

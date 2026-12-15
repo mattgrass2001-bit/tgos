@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -218,12 +219,21 @@ def add(args) -> int:
                   f"initramfs {initrd[0][:16]}...)")
         if args.published and args.published not in e.setdefault("published_images", []):
             e["published_images"].append(args.published)
-    _write(path, data)
-    return verify(args)
+    staged = path.with_name(path.name + ".new")
+    _write(staged, data)
+    if _verify(staged, shown=path) != 0:        # the list is written only once it holds (review RB-11)
+        staged.unlink()
+        print(f"{path}: not changed", file=sys.stderr)
+        return 1
+    os.replace(staged, path)
+    return 0
 
 
 def verify(args) -> int:
-    path = Path(args.file)
+    return _verify(Path(args.file))
+
+
+def _verify(path: Path, shown: Path | None = None) -> int:
     lst = BootFilesList.load(path)
     problems = list(lst.skipped)
     if not lst.entries:
@@ -236,7 +246,7 @@ def verify(args) -> int:
             problems.append(f"Authenticode {auth[:16]}... is listed with {len(files)} different kernel files")
     for p in problems:
         print(f"problem: {p}", file=sys.stderr)
-    print(f"{path}: {len(lst.entries)} entries, {len(problems)} problems")
+    print(f"{shown or path}: {len(lst.entries)} entries, {len(problems)} problems")
     return 1 if problems else 0
 
 
@@ -256,10 +266,14 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--published", default="", help="a published TGOS image with these files, pinned by digest")
     sub.add_parser("verify")
     args = ap.parse_args(argv)
-    if args.cmd == "read":
-        print(json.dumps(_read(args), indent=2))
-        return 0
-    return add(args) if args.cmd == "add" else verify(args)
+    try:
+        if args.cmd == "read":
+            print(json.dumps(_read(args), indent=2))
+            return 0
+        return add(args) if args.cmd == "add" else verify(args)
+    except (OSError, ValueError) as exc:        # network, registry, a symbolic link or a vmlinuz that is no PE image
+        print(f"tools/bootfiles.py: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

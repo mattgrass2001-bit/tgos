@@ -296,14 +296,40 @@ def test_a_withdrawn_kernel_fails(wk_copy):
     assert k.status == FAIL and "was withdrawn: CVE-2099-0001" in k.detail, k.detail
 
 
-def test_a_withdrawn_entry_does_not_hide_a_good_one(wk_copy):
-    """Two entries for one kernel: one withdrawn, the other still accepted (for example another image variant)."""
+def test_a_withdrawal_in_any_list_wins(wk_copy):
+    """Review RB-2: the same entries once withdrawn and once not (a newer list and an older deployment's list): refused."""
     from tgos.policy import bootfiles
-    data = json.loads(LIST.read_text())["entries"]
-    good = [bootfiles._entry(e) for e in data]
+    good = [bootfiles._entry(e) for e in json.loads(LIST.read_text())["entries"]]
     bad = [dataclasses.replace(e, withdrawn="test") for e in good]
-    wk_copy.bootfiles = bootfiles.BootFilesList(bad + good, "test")
-    assert k10(raw(), wk=wk_copy).status == PASS
+    for order in (bad + good, good + bad):
+        wk_copy.bootfiles = bootfiles.BootFilesList(order, "test")
+        k = k10(raw(), wk=wk_copy)
+        assert k.status == FAIL and "was withdrawn: test" in k.detail, k.detail
+
+
+def test_an_older_deployments_list_cannot_undo_a_withdrawal(tmp_path, monkeypatch):
+    """Review RB-2 on an installed system: the booted (older) deployment's list still names the kernel, the installed
+    newer list withdrew it."""
+    from tgos.policy import bootfiles
+    data = json.loads(LIST.read_text())
+    newer = dict(data, entries=[dict(e, withdrawn="CVE-2099-0002 (test)") if e["kernel_version"].startswith("7.3.5")
+                                else e for e in data["entries"]])
+    installed = tmp_path / "usr/lib/tgos/data/reference/boot-files.json"
+    installed.parent.mkdir(parents=True)
+    installed.write_text(json.dumps(newer))
+    older = tmp_path / "ostree/deploy/default/deploy" / ("b" * 64 + ".0") / bootfiles.DEPLOYMENT_BOOT_FILES
+    older.parent.mkdir(parents=True)
+    older.write_text(LIST.read_text())
+    monkeypatch.setattr(bootfiles, "DEFAULT_BOOT_FILES", installed)
+    monkeypatch.setattr(bootfiles, "OSTREE_DEPLOY_ROOT", tmp_path / "ostree/deploy")
+    (tmp_path / "ostree-booted").write_text("")
+    monkeypatch.setattr(bootfiles, "OSTREE_BOOTED", tmp_path / "ostree-booted")
+    wk = WellKnownKeys.load()
+    monkeypatch.setattr(wk.shims, "source", "", raising=False)     # no list next to the shim allowlist: the default
+    lst = bootfiles.boot_files_for(wk)
+    assert "1 installed deployment list(s)" in lst.label, lst.label
+    k = k10(raw(), wk=wk)
+    assert k.status == FAIL and "was withdrawn: CVE-2099-0002" in k.detail, k.detail
 
 
 def test_the_published_kernel_with_another_variants_initrd_passes_only_as_that_variant():
@@ -459,3 +485,149 @@ def test_the_tool_finds_two_files_with_one_authenticode_digest(tmp_path):
     r = subprocess.run([sys.executable, "-I", str(ROOT / "tools/bootfiles.py"), "--file", str(tmp_path / "l.json"),
                         "verify"], capture_output=True, text=True)
     assert r.returncode == 1 and "listed with 2 different kernel files" in r.stderr, r.stdout + r.stderr
+
+
+# =========================================================================================================================
+# 7. Review of E-211 (evidence/fixes/boot-files/review/REPORT.md): RB-5, RB-6, RB-12 and the planted faults that survived
+# =========================================================================================================================
+def initrd_command_replaced_by(log: bytes, command: str) -> bytes:
+    """GRUB's measured 'initrd <files>' command (PCR 8, digest-bound) replaced by '<command> <the same files>'; PCR 9 keeps
+    the file's measurement, as GRUB's verifier measures every file a command reads (the reviewer's reproducer)."""
+    e = next(ev for ev in tcg.parse(log).by_pcr(8) if ev.data.startswith(b"grub_cmd: initrd "))
+    body = e.data.rstrip(b"\x00").decode()[len("grub_cmd: "):].replace("initrd ", command + " ", 1)
+    return S.rewrite(log, {e.index: S.tcg_event(8, tcg.EV_IPL, ("grub_cmd: " + body).encode() + b"\x00", body.encode())})
+
+
+def test_the_initrd_read_by_another_grub_command_fails():
+    """RB-5: `cat` reads the published initramfs (the same PCR 9 sequence), but the kernel gets no initrd."""
+    c, v = local(initrd_command_replaced_by(raw(), "cat"))
+    assert c["K-10"].status == FAIL and "names 0 file(s)" in c["K-10"].detail, c["K-10"].detail
+    assert v["state"] == "not_met" and "K-10" in v["failing"]
+
+
+def test_an_initrd_command_with_more_files_than_published_fails():
+    """GRUB's command names two files; PCR 9 shows only the published one after the kernel (the second read elsewhere)."""
+    e = next(ev for ev in tcg.parse(raw()).by_pcr(8) if ev.data.startswith(b"grub_cmd: initrd "))
+    body = e.data.rstrip(b"\x00").decode()[len("grub_cmd: "):]
+    body = body + " " + body.split(" ", 1)[1]
+    log = S.rewrite(raw(), {e.index: S.tcg_event(8, tcg.EV_IPL, ("grub_cmd: " + body).encode() + b"\x00", body.encode())})
+    k = k10(log)
+    assert k.status == FAIL and "names 2 file(s)" in k.detail, k.detail
+
+
+def test_a_result_names_no_path_of_the_verifier(vfy):  # noqa: F811
+    """RB-6: a signed result carries the list's file name, entry count and SHA-256, never the verifier's path."""
+    k = S.by_id(honest(vfy, PROT, raw()))["K-10"]
+    digest = hashlib.sha256(LIST.read_bytes()).hexdigest()[:16]
+    for text in (k["detail"], k["evidence"]["reference"]):
+        assert str(ROOT) not in text and "/" not in text.split("boot-files.json")[0], text
+        assert f"boot-files.json (4 entries, SHA-256 {digest}...)" in text, text
+
+
+@pytest.mark.parametrize("drop", [4, 8, 9])
+def test_k10_passes_only_when_pcr_4_8_and_9_are_bound(drop):
+    """RB-12: the kernel (PCR 4), GRUB's commands (PCR 8) and the files (PCR 9) must all be bound to the TPM."""
+    k = k10(raw(), bound=tuple(p for p in REQUIRED_BOUND_PCRS if p != drop))
+    assert k.status == FAIL and f"PCR {drop} of this log is not bound to the TPM" in k.detail, k.detail
+
+
+def test_no_action_records_in_pcr9_are_not_extensions():
+    """Planted fault M04: EV_NO_ACTION is never extended (replay skips it), so it may neither add nor hide a file."""
+    noted = S.rewrite(raw(), insert_before={INITRD_EV: pcr9(9, OTHER, etype=tcg.EV_NO_ACTION)})
+    assert k10(noted).status == PASS
+    hidden = redigest(raw(), INITRD_EV, INITRD_735, etype=tcg.EV_NO_ACTION)
+    assert k10(hidden).status == FAIL
+
+
+def test_the_matched_entry_is_the_one_with_this_kernel_file(wk_copy):
+    """Planted fault M08: two entries share a PCR 4 digest but name different kernel files (tools/bootfiles.py verify
+    refuses such a list); the initrd must come from the entry whose file PCR 9 shows."""
+    from tgos.policy import bootfiles
+    real = next(bootfiles._entry(e) for e in json.loads(LIST.read_text())["entries"] if e["image"] == "tgos"
+                and e["kernel_version"].startswith("7.3.5"))
+    twin = dataclasses.replace(real, image="tgos-nvidia", vmlinuz_sha256="00" * 32, initrd_sha256=(OTHER,))
+    wk_copy.bootfiles = bootfiles.BootFilesList([twin, real], "test")
+    assert k10(raw(), wk=wk_copy).status == PASS
+    assert k10(redigest(raw(), INITRD_EV, OTHER), wk=wk_copy).status == FAIL
+
+
+def test_a_verifier_pinned_to_its_own_list_ignores_the_hosts_deployments(tmp_path, monkeypatch):
+    """Planted fault M12: on a TGOS host, a verifier with its own copy next to its shim allowlist reads only that."""
+    from tgos.policy import bootfiles
+    from tgos.policy.wellknown import ShimAllowlist
+    extra = tmp_path / "ostree/deploy/default/deploy" / ("c" * 64 + ".0") / bootfiles.DEPLOYMENT_BOOT_FILES
+    extra.parent.mkdir(parents=True)
+    extra.write_text(LIST.read_text())
+    (tmp_path / "ostree-booted").write_text("")
+    monkeypatch.setattr(bootfiles, "OSTREE_DEPLOY_ROOT", tmp_path / "ostree/deploy")
+    monkeypatch.setattr(bootfiles, "OSTREE_BOOTED", tmp_path / "ostree-booted")
+    pinned = tmp_path / "verifier"
+    pinned.mkdir()
+    (pinned / "shim-allowlist.json").write_text((ROOT / "data/reference/shim-allowlist.json").read_text())
+    (pinned / "boot-files.json").write_text(LIST.read_text())
+    wk = WellKnownKeys.load()
+    wk.shims = ShimAllowlist.load(pinned / "shim-allowlist.json")
+    assert bootfiles.boot_files_for(wk).source == str(pinned / "boot-files.json")
+    assert "deployment" in bootfiles.boot_files_for(WellKnownKeys.load()).label        # the default copy: unioned
+
+
+def test_every_tested_release_is_listed_for_both_images():
+    """release/tested-images.json names the published images of each release; each needs its entries (RB-10)."""
+    tested = json.loads((ROOT / "release/tested-images.json").read_text())
+    listed = {(e["image"], r) for e in json.loads(LIST.read_text())["entries"] for r in e["releases"]}
+    versions = _tested_versions(tested)
+    assert {"0.1.6", "0.1.7", "0.1.8"} <= versions, versions
+    for v in versions:
+        for image in ("tgos", "tgos-nvidia"):
+            assert (image, v) in listed, (image, v)
+
+
+def _tested_versions(tested) -> set[str]:
+    rows = tested.get("versions", tested) if isinstance(tested, dict) else tested
+    if isinstance(rows, dict):
+        return set(rows)
+    return {r["version"] for r in rows}
+
+
+def test_the_gate_refuses_a_symbolic_link_in_the_image_root(tmp_path):
+    from tgos.policy.bootfiles import check_image_root
+    root, entry = fake_root(tmp_path)
+    kdir = root / "usr/lib/modules" / entry["kernel_version"]
+    (kdir / "initramfs.img").unlink()
+    (kdir / "initramfs.img").symlink_to("/etc/hostname")
+    problems = check_image_root(root, "tgos", ref([entry]))
+    assert len(problems) == 1 and "symbolic link" in problems[0], problems
+
+
+def test_the_tool_does_not_change_the_list_when_verify_fails(tmp_path):
+    """RB-11: `add` checks the new list before it writes it."""
+    root, _ = fake_root(tmp_path)
+    data = json.loads(LIST.read_text())
+    data["entries"][1]["vmlinuz_sha256"] = "00" * 32               # a list that verify refuses already
+    lst = tmp_path / "l.json"
+    lst.write_text(json.dumps(data))
+    before = lst.read_bytes()
+    r = subprocess.run([sys.executable, "-I", str(ROOT / "tools/bootfiles.py"), "--file", str(lst), "add", "--image", "tgos",
+                        "--release", "9.9.9", "--base", "x", "--root", str(root)], capture_output=True, text=True)
+    assert r.returncode == 1 and lst.read_bytes() == before, r.stdout + r.stderr
+
+
+def test_the_dashboard_shows_k10_with_the_kernel_checks_and_says_it_counts():
+    """Review RB-7: not under 'Other checks', and the text about what counts names it."""
+    from test_dashboard_model import make
+    from test_games_profile import current_status, real_games
+    from tgos.dashboard.model import GATING_TEXT
+    m = make(current_status(), gm=real_games())
+    row = next(r for g in m.groups if g.id == "kernel" for r in g.rows if r.id == "K-10")
+    assert row.eac_v2 and "K-10" in GATING_TEXT
+    assert not any(g.id == "other" for g in m.groups), [g.id for g in m.groups]
+
+
+def test_two_grub_linux_commands_fail():
+    """Planted fault F07: GRUB's PCR 8 shows a second `linux` command (which kernel booted is then ambiguous)."""
+    log = raw()
+    e = next(ev for ev in tcg.parse(log).by_pcr(8) if ev.data.startswith(b"grub_cmd: linux "))
+    body = e.data.rstrip(b"\x00").decode()[len("grub_cmd: "):]
+    later = S.tcg_event(8, tcg.EV_IPL, ("grub_cmd: " + body).encode() + b"\x00", body.encode())
+    k = k10(append(log, later))
+    assert k.status == FAIL and "no kernel on TGOS's boot path" in k.detail, k.detail
