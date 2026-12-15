@@ -207,7 +207,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/github-scripts-test.sh` | `[--scripts DIR] [--out FILE]` | runs the scripts that sign and publish on GitHub against a throw-away registry; `evidence/M4/VERSION/github-scripts.txt` |
 | `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; `evidence/M5/VERSION/github-update.txt` |
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
-| `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt` **[UNTESTED]**: nobody has run it yet |
+| `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt`; its first run passed (E-147, VIRTUAL) |
 | `lab/updates-back-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT (for example `m6-protected-0.1.8`; the snapshot is kept), serves two versions made from IMAGE (default `localhost/tgos:dev`, which must have `back`: 0.1.8's candidate 4 has none; GitHub's developer build has it) one after the other at one lab address, and runs `ujust tgos-updates back` in six cases: the newer version running, the daily update after it (and back while it runs), the older version starting next, the newer one started once from the boot menu, "try it once more", and the older one started from the boot menu; a seventh case restarts the VM while the daily update still runs after bootc loaded the skipped version, with rpm-ostree's service ended (E-173, D-086); an eighth publishes a third version that fails a lab-only health check, lets greenboot go back by itself and checks that the next daily update removes it again (E-087, D-036); `evidence/fixes/updates-back/vm.txt` **[UNTESTED]**: nobody has run it yet |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `shipped` | reads and writes `release/tested-images.json` |
 
@@ -520,7 +520,14 @@ image's time stamp is its Bazzite base's creation time, because `lab/image-build
 2026-12-07 (base 45.20261207). A layered 0.1.7 took 0.1.8, and refused 0.1.7 again when the lab's `stable` went back ("chronologically
 older ... use --allow-downgrade"; E-145, VIRTUAL). So a version that is to take such PCs back from a bad one must be built on the same
 base as the bad version or a newer one; a rebuild of an older version's content on its own older base is refused just like that
-version. A build input that sets `SOURCE_DATE_EPOCH` to the bad version's date would also do; no such input exists today.
+version. When the base itself is what is bad, the take-back goes back to the older base with a date floor ([D-088](decisions.md#d-088),
+E-176): set `IMAGE_DATE_FLOOR` in `lab/bases.sh` to the later of the bad version's two image dates, because its desktop and NVIDIA images
+are dated seconds apart (0.1.8: `2026-12-07T04:43:55Z` and `2026-12-07T04:44:02Z`). Read both with
+`skopeo inspect docker://ghcr.io/OWNER/tgos:VERSION | jq -r .Created` and the same for `tgos-nvidia`. `lab/image-build.sh` then gives both
+images that date where it is later than the base's. Leave it in `lab/bases.sh` until a base newer than it comes; a later version on the
+older base would otherwise be refused in the same way. Empty, the build is unchanged: GitHub built the same digests with and without the
+change (E-176). That a PC with local changes takes such an image was not tried in a VM **[UNTESTED]**; `lab/layered-update-test.sh` with a
+take-back image built that way would show it.
 
 ### Developer builds
 

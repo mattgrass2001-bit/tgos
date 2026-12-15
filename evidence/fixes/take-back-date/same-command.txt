@@ -1,0 +1,13 @@
+old: lab/image-build.sh of origin/dev (681cc58)
+new: the working tree; IMAGE_DATE_FLOOR in lab/bases.sh: ''
+
+## the calls of the old script
+skopeo --policy <mktemp -d>/policy.json --registries.d <mktemp -d>/registries.d copy --quiet --retry-times 3 --preserve-digests --remove-signatures docker://ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f containers-storage:ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+podman image inspect ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f --format {{len .RepoTags}}
+podman image inspect ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f --format {{len .RepoTags}}
+podman image inspect ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f --format {{ index .Labels "org.opencontainers.image.version" }}
+podman image inspect ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f --format {{ index .Labels "org.opencontainers.image.created" }}
+podman image inspect ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f --format {{ index .Labels "org.opencontainers.image.revision" }}
+podman build --pull=never --network=none -f <tmp>/root/build/ctx/image/Containerfile --source-date-epoch 1796618635 --rewrite-timestamp --build-arg BASE_IMAGE=ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f --build-arg TGOS_VERSION=0.1.8 --build-arg TGOS_IMAGE_VERSION=45.20261207-tgos.0.1.8 --build-arg TGOS_BUILD_ID=release --build-arg TGOS_CTX_DIGEST=5e9a08d52c18735933cf8ef56fa89be9a44d89bc30a5a231ee2535a2a3c63862 --build-arg BASE_NAME=ghcr.io/ublue-os/bazzite --build-arg BASE_DIGEST=sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f --build-arg BASE_VERSION=45.20261207 --build-arg BASE_REVISION=0123 --build-arg TGOS_VARIANT=desktop -t localhost/tgos:dev <tmp>/root/build/ctx
+
+## the new script made the same calls, word for word

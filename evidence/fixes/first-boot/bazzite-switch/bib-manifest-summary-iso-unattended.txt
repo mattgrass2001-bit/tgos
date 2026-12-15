@@ -1,0 +1,91 @@
+# osbuild manifest /srv/tgos-lab/images/stock-bazzite/stock-bazzite-45.20261207-x86_64-LAB-unattended.iso.osbuild-manifest.json (version 2)
+pipeline build: rpm selinux
+pipeline anaconda-tree: rpm buildstamp locale users anaconda lorax-script dracut lorax-script selinux.config
+pipeline efiboot-tree: grub2.iso
+pipeline bootiso-tree: mkdir copy chmod squashfs grub2.iso.legacy grub2.inst truncate mkfs.fat copy copy mkdir skopeo kickstart copy discinfo
+pipeline bootiso: xorrisofs implantisomd5
+[anaconda-tree] org.osbuild.anaconda: {"activatable-modules": ["org.fedoraproject.Anaconda.Modules.Localization", "org.fedoraproject.Anaconda.Modules.Network", "org.fedoraproject.Anaconda.Modules.Payloads", "org.fedoraproject.Anaconda.Modules.Runtime", "org.fedoraproject.Anaconda.Modules.Security", "org.fedoraproject.Anaconda.Modules.Services", "org.fedoraproject.Anaconda.Modules.Storage", "org.fedoraproject.Anaconda.Modules.Timezone", "org.fedoraproject.Anaconda.Modules.Users"]}
+[anaconda-tree] org.osbuild.dracut: {"kernel": ["7.3.8-300.fc45.x86_64"], "add_modules": ["pollcdrom", "qemu", "qemu-net", "biosdevname", "fips", "anaconda", "prefixdevname-tools"], "install": ["./buildstamp"], "extra": ["--xz", "--nomdadmconf", "--nolvmconf"]}
+[efiboot-tree] org.osbuild.grub2.iso: {"product": {"name": "Bazzite", "version": "45"}, "kernel": {"dir": "/images/pxeboot", "opts": ["inst.stage2=hd:LABEL=Container-Installer-x86_64", "inst.ks=hd:LABEL=Container-Installer-x86_64:/osbuild.ks"]}, "isolabel": "Container-Installer-x86_64", "architectures": ["X64"], "vendor": "fedora", "troubleshooting": true, "test": true, "install": true}
+[bootiso-tree] org.osbuild.skopeo: {"destination": {"type": "oci", "path": "/container"}, "remove-signatures": true}
+[bootiso-tree] org.osbuild.kickstart: {"path": "/osbuild-base.ks", "ostreecontainer": {"stateroot": "", "url": "/run/install/repo/container", "transport": "oci", "remote": "", "signatureverification": false}, "%post": [{"erroronfail": true, "commands": ["set -e", "bootc switch --mutate-in-place --transport registry ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f", "# used during automatic image testing as finished marker", "if [ -c /dev/ttyS0 ]; then", "  # continue on errors here, because we used to omit --erroronfail", "  echo \"Install finished\" > /dev/ttyS0 || true", "fi"]}]}
+[bootiso] org.osbuild.xorrisofs: {"filename": "install.iso", "volid": "Container-Installer-x86_64", "sysid": "LINUX", "boot": {"image": "images/eltorito.img", "catalog": "boot.cat"}, "efi": "images/efiboot.img", "isolevel": 3, "grub2mbr": "/usr/lib/grub/i386-pc/boot_hybrid.img"}
+source org.osbuild.containers-storage: 1 items
+source org.osbuild.inline: 1 items
+--- inline file (kickstart written to the ISO as /osbuild.ks):
+%include /run/install/repo/osbuild-base.ks
+# TGOS UNATTENDED LAB INSTALLATION - wipes the virtio disk "vda" without asking. For lab VMs only
+# (lab/vm-start.sh attaches the VM disk as virtio-blk = vda and the ISO as an IDE CD-ROM).
+# bootc-image-builder adds the payload command itself (ostreecontainer --url=/run/install/repo/container
+# --transport=oci, i.e. the TGOS container embedded in the ISO, no network needed) plus a %post that points the
+# installed system's origin at the image reference; there is therefore no ostreecontainer line here.
+# Placeholders filled by lab/image-iso.sh: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAkp0T2x/u0GwywPehIDKEz+9jBHFr2P7VRbagXUxyKI tgos-lab (public key only), <redacted hash> (SHA-512
+# crypt; the clear text stays in /srv/tgos-lab/images/tgos/unattended-console-password, mode 0600).
+# Secure Boot: lab/image-iso.sh appends interactive.ks, so this ISO queues the Universal Blue kernel key exactly like
+# the deliverable ISO; the lab install test confirms it in MokManager over the serial console (password universalblue).
+text --non-interactive
+# Not English on purpose: services get the system's language, and a program that reads a translated message fails only there (DEVELOPMENT.md
+# E-051). The other VM of the release test, tgos-dev, is English.
+lang de_DE.UTF-8
+keyboard --vckeymap=de-nodeadkeys --xlayouts='de (nodeadkeys)'
+timezone Europe/Berlin
+ignoredisk --only-use=vda
+zerombr
+clearpart --all --initlabel --disklabel=gpt
+# btrfs like Bazzite's own default (/usr/lib/bootc/install/20-bazzite.toml: root-fs-type = "btrfs")
+autopart --noswap --type=btrfs
+network --bootproto=dhcp --device=link --activate --onboot=on
+# Serial console for the lab's serial.log. Added as a machine-local karg, so both the protected default entry and
+# the General entries carry it; it is not a protected parameter.
+bootloader --append="console=tty0 console=ttyS0,115200n8"
+rootpw --lock
+# Lab login: user 'tgos' (wheel), SSH key authentication; a console password for the serial/VGA console.
+user --name=tgos --groups=wheel --gecos="TGOS lab user" --iscrypted --password=<redacted>
+services --enabled=sshd
+poweroff
+
+%post --erroronfail --log=/root/tgos-ks-post.log
+set -eux
+# The key also goes to /etc/ssh/authorized_keys.d so SSH works even if the home directory is created late.
+install -d -m 0755 /etc/ssh/authorized_keys.d /etc/ssh/sshd_config.d
+echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAkp0T2x/u0GwywPehIDKEz+9jBHFr2P7VRbagXUxyKI tgos-lab' > /etc/ssh/authorized_keys.d/tgos
+chmod 0644 /etc/ssh/authorized_keys.d/tgos
+printf 'AuthorizedKeysFile .ssh/authorized_keys /etc/ssh/authorized_keys.d/%%u\nPasswordAuthentication no\n' \
+  > /etc/ssh/sshd_config.d/40-tgos-lab.conf
+echo 'tgos ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-tgos-lab
+chmod 0440 /etc/sudoers.d/90-tgos-lab
+systemctl enable sshd.service
+# The lab tests this version. Bazzite's updater would replace it by the published one during the test (it runs at the first start); the test of updates starts bootc itself.
+systemctl disable uupd.timer
+# Record what the installer produced (read by the validation agent; no changes made here).
+{
+  echo "== installed BLS entries"; cat /boot/loader/entries/*.conf 2>/dev/null || true
+  echo "== kargs.d in the deployed image"; cat /usr/lib/bootc/kargs.d/*.toml 2>/dev/null || true
+  echo "== /proc/cmdline of the installer"; cat /proc/cmdline
+} > /root/tgos-install-report.txt 2>&1
+%end
+%post --erroronfail --log=/root/tgos-ks-mok.log
+set -u
+KEY=/etc/pki/akmods/certs/akmods-ublue.der
+# mokutil needs efivarfs; Anaconda normally mounts it into the target, mount it here if it did not.
+if [ -d /sys/firmware/efi ] && [ -z "$(ls -A /sys/firmware/efi/efivars 2>/dev/null)" ]; then
+  mount -t efivarfs efivarfs /sys/firmware/efi/efivars 2>/dev/null || true
+fi
+if [ ! -d /sys/firmware/efi ]; then
+  echo "TGOS: legacy BIOS boot - no Secure Boot, no MOK enrollment queued"
+elif [ ! -f "$KEY" ]; then
+  echo "TGOS: $KEY missing from the installed image - cannot queue MOK enrollment"
+elif ! mokutil --sb-state 2>/dev/null | grep -q "SecureBoot enabled"; then
+  echo "TGOS: Secure Boot is off - no MOK enrollment queued (later: ujust enroll-secure-boot-key)"
+elif mokutil --test-key "$KEY" 2>&1 | grep -qi "already enrolled"; then
+  echo "TGOS: Universal Blue kernel key already enrolled as a MOK"
+else
+  mokutil --timeout -1 || true
+  if printf 'universalblue\nuniversalblue\n' | mokutil --import "$KEY"; then
+    echo "TGOS: MOK enrollment of the Universal Blue kernel key queued - confirm it in MokManager at the next boot (password: universalblue)"
+  else
+    echo "TGOS: WARNING: could not queue the MOK enrollment; run 'ujust enroll-secure-boot-key' after installation"
+  fi
+fi
+%end
+source org.osbuild.librepo: 967 items
