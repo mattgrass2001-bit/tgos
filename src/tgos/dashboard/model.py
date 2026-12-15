@@ -501,6 +501,7 @@ class Inputs:
     attestation: dict | None = None
     attestation_path: str = ""
     attestation_error: str = ""
+    attestation_untrusted: str = ""   # KI-98: the options that named the result or key file ("--attestation-file", ...)
     attest_run: dict | None = None
     games: dict | None = None
     games_path: str = ""
@@ -509,10 +510,10 @@ class Inputs:
     config: AttestationConfig = field(default_factory=AttestationConfig)
     now: float | None = None
     local_boot_id: str | None = None
-    tgos_command: str = "tgos"
+    tgos_command: str = "/usr/bin/tgos"
     mode_helper: str | None = None
-    status_unit: bool = False     # tgos-status.service installed
-    attest_unit: bool = False     # tgos-attest.service installed
+    status_unit: bool = False     # tgos-status.service and the trigger that starts it installed (actions.unit_startable)
+    attest_unit: bool = False     # tgos-attest.service and the trigger installed
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -814,6 +815,11 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
             text = f"Attestation result unreadable: {inp.attestation_error}"
         return AttestationView(False, False, "unknown", text, "not-checked", "", path=inp.attestation_path,
                                last_run=inp.attest_run)
+    if inp.attestation_untrusted:     # KI-98: a result or key from files the user chose is never this machine's result
+        return AttestationView(True, False, "warn",
+                               f"UNTRUSTED TEST DATA: the result or the verifier key comes from {inp.attestation_untrusted} "
+                               "on the command line, not from root's files - not checked and not used.",
+                               "not-checked", "", path=inp.attestation_path, last_run=inp.attest_run)
     if not isinstance(signed, dict) or not isinstance(signed.get("result"), dict):
         return AttestationView(True, False, "fail", "Unrecognised attestation file (no signed result) - ignored.",
                                "not-checked", "", path=inp.attestation_path, last_run=inp.attest_run)
@@ -1146,6 +1152,12 @@ def build_actions(inp: Inputs, mode: ModeView) -> list[ActionState]:
     acts = [ActionState("refresh", "Refresh", True,
                         "Re-run the policy engine as root (tgos-status.service, or pkexec tgos status --json).",
                         refresh_command(tg, inp.status_unit))]
+    if inp.attestation_untrusted:     # KI-98: like --status-file; Refresh only has root measure this machine again
+        why = (f"Showing attestation data from {inp.attestation_untrusted} on the command line: attestation and the mode "
+               "switches are disabled (start the dashboard without these options).")
+        return acts + [ActionState("attest", "Run attestation", False, why),
+                       ActionState("mode_protected", "Restart into Protected Gaming Mode", False, why),
+                       ActionState("mode_general", "Restart into General (developer) mode", False, why)]
     from ..evidence import verifier_url_problem   # stdlib-only module (no GTK, no TPM tooling)
     transport = verifier_url_problem(cfg.verifier_url, cfg.allow_insecure_http) if cfg.verifier_url else None
     if not cfg.verifier_url:
@@ -1263,6 +1275,10 @@ def build_model(inp: Inputs) -> DashboardModel:
         notices.append(Notice("error", "UNTRUSTED TEST DATA: this status was read from $TGOS_RUN_DIR "
                                        "(--testing-env-run-dir), not from the root status helper. It is not this "
                                        "machine's verified state."))
+    if inp.attestation_untrusted:
+        notices.append(Notice("error", f"UNTRUSTED TEST DATA: the attestation result or verifier key was named with "
+                                       f"{inp.attestation_untrusted}. Files that the user chose are never used as this "
+                                       "machine's attestation."))
     if meta.get("error"):
         notices.append(Notice("error", f"Status helper error: {meta['error']}"))
     platform = build_platform(by, meta)

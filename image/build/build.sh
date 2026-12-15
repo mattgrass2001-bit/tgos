@@ -141,6 +141,9 @@ assert {"lockdown", "lsm", "tgos.mode"} <= m.protected_keys(), m.protected_keys(
 print("tgos-update-kargs reads", len(words), "kernel parameters from /usr/lib/bootc/kargs.d")
 PY
 /usr/libexec/tgos/tgos-mode --bogus >/dev/null 2>&1 && { echo "tgos-mode accepted an unknown option" >&2; exit 1; }
+# The dashboard's trigger (D-073) runs as root for the active user without a password: it must refuse a job mode with its usage error.
+rc=0; /usr/libexec/tgos/tgos-dashboard-trigger status --job-mode=flush >/dev/null 2>&1 || rc=$?
+[[ $rc == 2 ]] || { echo "tgos-dashboard-trigger did not refuse a job mode (exit $rc)" >&2; exit 1; }
 bash -n /usr/lib/greenboot/green.d/50-tgos-failed-updates
 [[ -x /usr/lib/greenboot/green.d/50-tgos-failed-updates ]] || { echo "greenboot would not run 50-tgos-failed-updates: not executable" >&2; exit 1; }
 # tgos-failed-updates notices that greenboot took a failed version back by greenboot's own line in the journal of the next start

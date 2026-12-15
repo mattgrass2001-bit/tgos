@@ -166,7 +166,7 @@ def test_mode_switch_actions():
     m = make(status("dash-fc45-protected-attested"), source="helper")
     assert not action(m, "mode_protected").enabled and "Already" in action(m, "mode_protected").reason
     g = action(m, "mode_general")
-    assert g.enabled and g.command == ["pkexec", "/usr/bin/tgos", "mode", "general", "--reboot"]
+    assert g.enabled and g.command == ["/usr/bin/pkexec", "/usr/bin/tgos", "mode", "general", "--reboot"]
     m = make(status("fc45-generic-general"), source="helper")
     assert action(m, "mode_protected").enabled and action(m, "mode_general").enabled   # unmarked boot
     m = make(status("fc45-generic-general"), source="file")                           # never act on a file
@@ -257,7 +257,8 @@ def test_no_attestation_and_attest_action():
     cfg = parse_attestation_conf(f"VERIFIER_URL=http://10.0.2.2:8080\nVERIFIER_PUBLIC_KEY={LAB_KEY}\nALLOW_INSECURE_HTTP=yes\n")
     m = make(status("dash-fc45-default-noattest"), source="helper", cfg=cfg)
     a = action(m, "attest")
-    assert a.enabled and a.command == ["pkexec", "/usr/bin/tgos", "attest", "--verifier", "http://10.0.2.2:8080", "--json"]
+    assert a.enabled and a.command == ["/usr/bin/pkexec", "/usr/bin/tgos", "attest", "--verifier", "http://10.0.2.2:8080",
+                                       "--json"]
 
 
 def test_attestation_config_parser():
@@ -387,7 +388,9 @@ def test_dump_model_does_not_need_gtk(tmp_path):
     d = json.loads(out.stdout)
     assert d["format"] == "tgos-dashboard-model/1" and d["source"]["kind"] == "file"
     assert d["games"]["library"]["read"] is False                    # --no-library: the developer's own games stay out of the output
-    assert d["verdict"]["state"] == "met" and d["attestation"]["usable"] is True
+    assert d["verdict"]["state"] == "met"
+    # a key from a file the user chose is never used (KI-98): the result is shown as untrusted test data
+    assert d["attestation"]["usable"] is False and d["attestation"]["headline"].startswith("UNTRUSTED TEST DATA")
     assert {g["id"] for g in d["games"]["items"]} >= {"fixture-arena"}
 
 
@@ -424,8 +427,9 @@ def test_real_snapshot_written_by_tgos_status_service():
     assert a.usable and a.current and a.same_boot is True and "reset counter" in a.freshness_text
     assert a.status == "warn" and a.headline == "MET ON VIRTUAL TPM - validates the software path only"
     assert game(m, "fixture-arena").attested.state == "satisfied"
-    assert action(m, "refresh").command == ["systemctl", "start", "tgos-status.service"]
-    assert action(m, "attest").command == ["systemctl", "start", "tgos-attest.service"]
+    trigger = ["/usr/bin/pkexec", "/usr/libexec/tgos/tgos-dashboard-trigger"]          # D-073
+    assert action(m, "refresh").command == trigger + ["status"]
+    assert action(m, "attest").command == trigger + ["attest"]
     # the same files one boot later: the TPM reset counter moved on, so the result is flagged as a previous boot
     later = copy.deepcopy(snap)
     later["meta"]["tpm_clock"]["reset_count"] += 1

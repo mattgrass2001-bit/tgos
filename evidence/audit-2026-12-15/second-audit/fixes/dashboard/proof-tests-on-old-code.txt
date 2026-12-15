@@ -1,0 +1,9 @@
+# The auditor's proof tests (evidence/audit-2026-12-15/second-audit/proof-tests/helper/) on the old code: dev at 5b17700 (cloud container, UNIT; node v22.23.5)
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA evidence/audit-2026-12-15/second-audit/proof-tests/helper/
+=========================== short test summary info ============================
+PASSED evidence/audit-2026-12-15/second-audit/proof-tests/helper/test_h1_polkit_rule_grants_every_job_mode.py::test_the_dashboard_itself_never_needs_a_job_mode
+FAILED evidence/audit-2026-12-15/second-audit/proof-tests/helper/test_h1_polkit_rule_grants_every_job_mode.py::test_the_rule_cannot_see_the_job_mode_so_it_must_not_grant_manage_units
+FAILED evidence/audit-2026-12-15/second-audit/proof-tests/helper/test_h2_forged_attestation_via_user_files.py::test_user_chosen_attestation_files_cannot_produce_an_authenticated_current_result
+FAILED evidence/audit-2026-12-15/second-audit/proof-tests/helper/test_h3_trusted_path_to_the_admin_password.py::test_the_pkexec_action_for_tgos_shows_the_command_line
+FAILED evidence/audit-2026-12-15/second-audit/proof-tests/helper/test_h3_trusted_path_to_the_admin_password.py::test_the_dashboard_runs_pkexec_systemctl_and_tgos_by_absolute_path
+4 failed, 1 passed in 0.20s

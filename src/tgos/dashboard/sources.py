@@ -25,6 +25,9 @@ ATTEST_RUN = RUN_DIR / "attest-last.json"
 TESTING_RUN_DIR_ENV = "TGOS_RUN_DIR"
 ATTESTATION_LATEST = Path("/var/lib/tgos/attestation/latest.json")
 ATTESTATION_CONF = Path("/etc/tgos/attestation.conf")
+# The tgos CLI by an absolute path, never through PATH (KI-99): the image's, or one that packaging/dashboard/install.sh put
+# under /usr/local. A program of that name first in the user's PATH (~/.local/bin) would receive the pkexec calls.
+TGOS_BINARIES = ("/usr/bin/tgos", "/usr/local/bin/tgos")
 # The game list is found and read by tgos.games, the one home of that rule (`tgos games` reads it the same way).
 PACKAGE_DATA = _games.PACKAGE_DATA
 GAMES_CANDIDATES = _games.GAMES_CANDIDATES
@@ -168,8 +171,7 @@ def local_boot_id() -> str | None:
 
 
 def tgos_command() -> str:
-    import shutil
-    return shutil.which("tgos") or "/usr/bin/tgos"
+    return next((p for p in TGOS_BINARIES if os.path.isfile(p) and os.access(p, os.X_OK)), TGOS_BINARIES[0])
 
 
 def pick_attestation(status: dict | None, latest: dict | None) -> tuple[dict | None, str]:
@@ -195,10 +197,14 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
     """Collect every input. status_override is used for data obtained directly from `pkexec tgos status --json`.
     env_run_dir (--testing-env-run-dir): read status.json / attest-last.json from $TGOS_RUN_DIR, shown as UNTRUSTED test
     data (source 'testing'); without it TGOS_RUN_DIR is ignored and only the root helper's /run/tgos is read.
-    library_home: whose game libraries the Games page shows (default: the user who runs the dashboard; never root's)."""
-    from .actions import ATTEST_UNIT, STATUS_UNIT, mode_helper, unit_installed
+    library_home: whose game libraries the Games page shows (default: the user who runs the dashboard; never root's).
+    attestation_file, attestation_conf (--attestation-file, --attestation-conf): files the user chose, so the result is shown
+    as UNTRUSTED test data and never used, and the privileged actions that depend on it are off (KI-98), as for status_file."""
+    from .actions import ATTEST_UNIT, STATUS_UNIT, mode_helper, unit_startable
     inp = Inputs(tgos_command=tgos_command(), local_boot_id=local_boot_id(), mode_helper=mode_helper(),
-                 status_unit=unit_installed(STATUS_UNIT), attest_unit=unit_installed(ATTEST_UNIT))
+                 status_unit=unit_startable(STATUS_UNIT), attest_unit=unit_startable(ATTEST_UNIT))
+    inp.attestation_untrusted = " and ".join(opt for opt, given in (("--attestation-file", attestation_file),
+                                                                    ("--attestation-conf", attestation_conf)) if given)
     env_dir = os.environ.get(TESTING_RUN_DIR_ENV) or ""
     testing_dir = Path(env_dir) if (env_run_dir and env_dir) else None
     if env_dir and testing_dir is None:

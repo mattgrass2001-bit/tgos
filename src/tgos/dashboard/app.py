@@ -297,7 +297,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         """Measure again without being asked? Only this machine's own snapshot, if it is missing or stale and the service is there."""
         a, m = self.args, self.model
         return (not a.status_file and not getattr(a, "testing_env_run_dir", False) and not a.no_auto_refresh and m is not None
-                and (m.source.kind == "none" or m.source.stale) and act.unit_installed(act.STATUS_UNIT))
+                and (m.source.kind == "none" or m.source.stale) and act.unit_startable(act.STATUS_UNIT))
 
     def on_return(self):
         """Somebody came back to this window: show the current state, not the one of the time when it was opened. Not behind an open question
@@ -641,7 +641,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         print(f"[dashboard] running: {' '.join(argv)}", file=sys.stderr, flush=True)
         try:
             launcher = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
-            if argv[:1] == ["pkexec"]:     # it refuses to run for somebody whose login shell is not in /etc/shells, e.g. Homebrew's zsh (review ENV-1)
+            if argv[:1] == [act.PKEXEC]:   # it refuses to run for somebody whose login shell is not in /etc/shells, e.g. Homebrew's zsh (review ENV-1)
                 launcher.setenv("SHELL", "/usr/bin/bash", True)
             proc = launcher.spawnv(argv)
         except GLib.Error as exc:
@@ -669,8 +669,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             if then:
                 GLib.timeout_add(500, then)
             return
-        units = act.unit_installed(act.STATUS_UNIT)
-        argv = act.refresh_command(tgos_command(), units, interactive)
+        units = act.unit_startable(act.STATUS_UNIT)
+        argv = act.refresh_command(tgos_command(), units)
         self.set_busy(True)
 
         def done(res):
@@ -690,7 +690,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         st = self.action_state("attest")
         if self.busy or not st or not st.enabled:
             return
-        argv = list(st.command)          # model: systemctl start tgos-attest.service, or the pkexec fallback
+        argv = list(st.command)          # model: pkexec of the trigger (tgos-attest.service), or the pkexec fallback
         if not argv:
             self.alert("Attestation not configured", st.reason)
             return

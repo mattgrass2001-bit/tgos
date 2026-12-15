@@ -677,26 +677,37 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 **The dashboard gives an ordinary user no new power.**
 
-- **Rule:** without a password, the active local user may only start or restart `tgos-status.service` and
-  `tgos-attest.service`, which take no parameters. Everything else that needs root asks for an administrator's password
-  through pkexec: `tgos` itself (`auth_admin`, not kept) and the mode helper `/usr/libexec/tgos/tgos-mode`
-  (`auth_admin_keep`), which accepts only `status`, `protected` or `general` with `--reboot` and `--json`.
+- **Rule:** without a password, the active local user may only start `tgos-status.service` and `tgos-attest.service`,
+  which take no parameters, and only through `pkexec /usr/libexec/tgos/tgos-dashboard-trigger status|attest` (polkit action
+  `org.tgos.dashboard.trigger`: `yes` for the active local session, `no` for everybody else). The trigger accepts exactly
+  one of the two words and runs `/usr/bin/systemctl start --job-mode=fail` for the unit itself, so it never reverses a job
+  that is already queued. No polkit rule of TGOS
+  answers for systemd's `manage-units`: systemd gives polkit no job mode, so such a rule would also allow
+  `--job-mode=flush` (KI-95, [D-073](decisions.md#d-073)). Everything else that needs root asks for an administrator's
+  password through pkexec: `tgos` itself (`auth_admin`, not kept; the dialog shows the whole command line, KI-99) and the
+  mode helper `/usr/libexec/tgos/tgos-mode` (`auth_admin_keep`), which accepts only `status`, `protected` or `general`
+  with `--reboot` and `--json`.
 - **Details:** the attestation unit takes its verifier address and key from the root-owned `/etc/tgos/attestation.conf`.
   The status unit runs as root without network (`PrivateNetwork=yes`, only `AF_UNIX`), on a read-only system
   (`ProtectSystem=strict`), and of the devices it may open only `/dev/tpmrm0` besides the standard pseudo-devices
   (`DevicePolicy=closed`). The dashboard uses `/run/tgos/status.json` only if root owns it and nobody else can write
-  it, and reads `TGOS_RUN_DIR` only with `--testing-env-run-dir`, then marked untrusted. `tgos status` refuses to run
+  it, and reads `TGOS_RUN_DIR` only with `--testing-env-run-dir`, then marked untrusted. A result or verifier key named
+  with `--attestation-file` or `--attestation-conf` is shown as untrusted test data, never used, and Run attestation and
+  the mode switches are off (KI-98, [D-074](decisions.md#d-074)). The window runs pkexec, the trigger, the mode helper and
+  `tgos` by absolute paths, never through PATH (KI-99). `tgos status` refuses to run
   without root (exit code 4), and so does the helper (unless given its hidden test option `--allow-unprivileged`),
   instead of reporting unreadable facts as failures.
 - **Why:** [SECURITY.md](../SECURITY.md) (root's rights through something that TGOS adds);
   [threat model §4.4](threat-model.md#44-attestation-agent-attester-root-and-local-status).
-- **Enforced in:** `packaging/dashboard/50-tgos-dashboard.rules`, `packaging/dashboard/org.tgos.dashboard.policy`,
+- **Enforced in:** `packaging/dashboard/tgos-dashboard-trigger` `command`, `packaging/dashboard/org.tgos.dashboard.policy`,
   `packaging/dashboard/tgos-status.service`, `packaging/dashboard/tgos-attest.service`;
   `image/files/usr/share/polkit-1/actions/org.tgos.mode.policy`; `image/files/usr/libexec/tgos/tgos-mode` `main`;
-  `src/tgos/dashboard/helper.py` `_require_root`; `src/tgos/dashboard/sources.py` `read_root_json`; `src/tgos/cli.py`
-  `cmd_status`.
-- **Tests:** `tests/test_dashboard_packaging.py::test_polkit_action_and_rule`,
-  `tests/test_dashboard_packaging.py::test_units`,
+  `src/tgos/dashboard/helper.py` `_require_root`; `src/tgos/dashboard/sources.py` `read_root_json`, `gather`,
+  `tgos_command`; `src/tgos/dashboard/actions.py` (`PKEXEC`, `TRIGGER`); `src/tgos/dashboard/model.py`
+  `build_attestation`, `build_actions`; `src/tgos/cli.py` `cmd_status`.
+- **Tests:** `tests/test_dashboard_packaging.py::test_polkit_actions`, `tests/test_audit2_dashboard.py` (every shipped
+  polkit rule evaluated for `manage-units`, the trigger's grammar and action, the untrusted attestation options, the
+  absolute paths; E-153), `tests/test_dashboard_packaging.py::test_units`,
   `tests/test_dashboard_helper.py::test_helper_refuses_unprivileged_runs`,
   `tests/test_review_regressions.py::test_agent6_status_refuses_to_guess_without_root`,
   `tests/test_round4_protocol.py::test_the_status_snapshot_is_used_only_when_root_owned_and_not_writable_by_others`
@@ -704,10 +715,11 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   a PC that has a real `/run/tgos/status.json`, because it expects none),
   `tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted`. No test covers the grammar of
   `tgos-mode` (the image build only checks that `tgos-mode --bogus` fails) or the defaults of `org.tgos.mode.switch`.
-- **Level:** UNIT. The files are in the 0.1.7 image
+- **Level:** UNIT. The files of 0.1.7 are in its image
   ([diff](../evidence/M4/0.1.7/desktop/image-diff-vs-bazzite.txt)), and on the real PC the boot snapshot ran as this
-  unit ([record](../evidence/physical/start-2026-12-14.txt)). Nobody has tried as an ordinary user to start another unit
-  or to pass other arguments.
+  unit ([record](../evidence/physical/start-2026-12-14.txt)). The trigger (on `dev`, unreleased) has run with no polkitd,
+  pkexec or systemd PID 1 ([record](../evidence/audit-2026-12-15/second-audit/fixes/dashboard.md)). Nobody has tried as an
+  ordinary user to start another unit or to pass other arguments.
 - **If broken:** a local program gets root's rights through TGOS, or makes the dashboard show a forged state.
 
 ## INV-19

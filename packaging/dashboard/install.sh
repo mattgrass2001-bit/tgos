@@ -7,7 +7,8 @@
 # environment (all optional):
 #   PREFIX           default /usr
 #   BINDIR           default $PREFIX/bin          -> tgos-dashboard (GUI launcher, runs unprivileged)
-#   LIBEXECDIR       default $PREFIX/libexec      -> tgos/tgos-dashboard-helper (root helper, used by the units)
+#   LIBEXECDIR       default $PREFIX/libexec      -> tgos/tgos-dashboard-helper (root helper, used by the units),
+#                                                    tgos/tgos-dashboard-trigger (pkexec helper that starts the units)
 #   UNITDIR          default $PREFIX/lib/systemd/system
 #   SYSCONFDIR       default /etc                  -> xdg/autostart/org.tgos.LoginNotice.desktop
 #   PYTHON           default /usr/bin/python3
@@ -60,9 +61,12 @@ ln -sfn ../tgos-status.service "$DESTDIR$UNITDIR/multi-user.target.wants/tgos-st
 install -D -m 0644 "$HERE/80-tgos-dashboard.preset" "$DESTDIR$PREFIX/lib/systemd/system-preset/80-tgos-dashboard.preset"
 install -D -m 0644 "$HERE/tgos-dashboard.tmpfiles" "$DESTDIR$PREFIX/lib/tmpfiles.d/tgos-dashboard.conf"
 
-# polkit: pkexec action for the tgos CLI (admin auth, as polkit's default) + rule for the two units
+# polkit: pkexec of the tgos CLI (admin auth, as polkit's default) and of the trigger, which starts the two units for the
+# active local user without a password (D-073). No rule for systemd's manage-units: it cannot see the job mode (KI-95).
+# The dashboard runs the trigger at /usr/libexec/tgos (tgos.dashboard.actions.TRIGGER); with another LIBEXECDIR it falls back
+# to pkexec of the tgos CLI.
+subst "$HERE/tgos-dashboard-trigger" "$DESTDIR$LIBEXECDIR/tgos/tgos-dashboard-trigger" 0755
 subst "$HERE/org.tgos.dashboard.policy" "$DESTDIR$PREFIX/share/polkit-1/actions/org.tgos.dashboard.policy" 0644
-install -D -m 0644 "$HERE/50-tgos-dashboard.rules" "$DESTDIR$PREFIX/share/polkit-1/rules.d/50-tgos-dashboard.rules"
 
 # Documentation and configuration template
 install -D -m 0644 "$HERE/README.md" "$DESTDIR$PREFIX/share/doc/tgos-dashboard/README.md"

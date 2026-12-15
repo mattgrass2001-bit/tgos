@@ -233,6 +233,7 @@ settings folder (D-050, E-110). UNIT only: no WirePlumber or KWin has read the f
 | The dashboard test that failed on every PC that runs TGOS (KI-20) | UNIT | E-080 |
 | An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | The fault and the workaround's effect PHYSICAL; the rule UNIT, and udev's test mode on the PC | E-120, [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock, with a desktop warning (KI-34, D-056) | UNIT; not started anywhere | E-124 |
+| The dashboard's privilege boundary (second audit): no polkit yes for systemd's `manage-units`, whose job mode a rule cannot see; the units are started through a pkexec trigger with one word (KI-95, D-073). A result or key named on the command line is untrusted and never used (KI-98); the pkexec dialog for `tgos` shows the command line, and the window finds no program through `PATH` (KI-99, D-074) | UNIT; no polkitd, pkexec or systemd PID 1 ran | E-153, [record](../evidence/audit-2026-12-15/second-audit/fixes/dashboard.md) |
 
 ### Restart tests (branch `wip/restart-tests`)
 
