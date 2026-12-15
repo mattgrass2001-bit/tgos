@@ -371,7 +371,7 @@ for Flatpak launchers). Tested install-only on TGOS 0.1.0 in Protected Gaming Mo
 **systemd-sysext**, which merges fine on TGOS. The socket-activated service starts as root in SELinux
 `unconfined_service_t` without `CAP_SYS_RAWIO` (TGOS's drop applies) with no error or denial, and Epic's uninstaller
 removes its units and the system extension (the rest of the disk was not searched). Still untested: what it does while a protected game runs (loading Epic's eBPF programs; whether
-it needs `CAP_SYS_RAWIO` then) and Epic's server verdict. That needs a physical machine and an Epic account. On the first physical PC
+it needs `CAP_SYS_RAWIO` then) and Epic's server verdict. That needs a physical machine and a recorded game session (the owner reports that Fortnite plays on TGOS, but nothing was recorded: [report](../evidence/owner-reports/fortnite-2026-12-15.md)). On the first physical PC
 Epic's launcher found nothing missing in its own check (in lab VMs the same check names what is missing, but it does not look at the
 enrolled keys: [record](../evidence/M7/eac/launcher-check/README.md), E-068), and two other anti-cheats, EAC through Proton and BattlEye, ran there without a violation or a kick
 ([record](../evidence/physical/games-2026-12-11.md), E-065); neither uses this service. Two
@@ -513,7 +513,7 @@ and apply for listing; it cannot grant itself acceptance.
 | Item | Owner | Blocks |
 |---|---|---|
 | Physical validation (`met` is shown in one start of one PC with an Intel PTT, [record](../evidence/physical/first-start-2026-12-10.md), E-064; not shown: every test that needs a restart, AMD fTPM, a discrete TPM, an NVIDIA card) and real-firmware false fails (R13) | needs restarts of that PC, and other physical PCs ([physical-validation.md](physical-validation.md)) | a physical-platform-trust claim beyond that one PC and start |
-| Anti-cheat service on TGOS (R11) | TGOS, on hardware with an Epic account; vendor coordination | an end-to-end Fortnite result (`fully_verified`) |
+| Anti-cheat service on TGOS (R11) | TGOS, on hardware with an Epic account; vendor coordination | a recorded end-to-end Fortnite result (`fully_verified`); the owner's report of 2026-12-15 is not one |
 | Kernel/initrd reference values per release (R10, R14, BYOVK) | TGOS verifier + image release process | closing the old-signed-kernel and changed-initrd gaps; provable kernel config; K-6's word list tied to the kernel it was checked on |
 | Measured userspace: sealed composefs image + signed UKI (R10) | upstream bootc; a well-known signer (Universal Blue) | attestable userspace hardening |
 | Runtime IOMMU-group lock that is not bypassable by later boots (R2) | upstream kernel (lockdown gate) or vendor BPF LSM | runtime IOMMU guarantee |

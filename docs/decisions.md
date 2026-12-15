@@ -1,6 +1,6 @@
 # TGOS decision records
 
-**As of 2026-12-14.** This file holds the project's decisions between alternatives: what was chosen, why, what was
+**As of 2026-12-15.** This file holds the project's decisions between alternatives: what was chosen, why, what was
 rejected and why, and what follows from it. It does not say where the work stands; [roadmap.md](roadmap.md) and the
 documents it links do. E-0xx numbers are rows of the experiment log in
 [DEVELOPMENT.md section 4](../DEVELOPMENT.md#4-experiments--failures). VIRTUAL means a lab VM (QEMU/KVM, OVMF with
@@ -920,3 +920,27 @@ Open decisions that only the project's owner can take are not recorded here unti
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py).
 - Written down on 2026-12-14 from: DEVELOPMENT.md E-065; bench/gen_game_matrix.py lines 24-30 and 79-84; the same file
   at commit 5a10286, lines 25-28.
+
+### D-034
+
+**An owner's report without a record is listed apart from runs and has no level**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the owner's report on Fortnite, [record](../evidence/owner-reports/fortnite-2026-12-15.md)).
+- **Context:** The owner wrote that Fortnite runs on TGOS and can be played fully, with no version, mode, machine, match or log.
+  The `runs` list of the game matrix needs a place (`PHYSICAL` or `VIRTUAL`) and an evidence file, and it feeds the
+  "titles have been run" count. `fully_verified` needs a whole match with saved evidence ([D-033](#d-033)).
+- **Decision:** a new optional field `reports` in `data/games/games.yaml` (date, by, result, an evidence file under
+  `evidence/` that says what is missing). `bench/gen_game_matrix.py` validates it and renders it in its own section,
+  "Reported, not recorded". A report is not a run: it adds no row to "Run on TGOS", changes no count and no status.
+  A statement without linked evidence has no verification level ([status.md](status.md#verification-levels)).
+- **Rejected alternatives and why:** (1) a `runs` entry marked PHYSICAL: the machine and the version are not known, and
+  that would be the overclaim that [CLAUDE.md](../CLAUDE.md) rule 2 forbids. (2) A new verification level such as
+  "OWNER-REPORTED": a level would suggest a ranking between a report and a log, and every later report would need a
+  place in it. (3) Leaving it out of the matrix: the documents said "Fortnite has not been started", which the owner's
+  words now contradict, so silence would make them wrong in the other direction.
+- **Consequences:** Fortnite stays `platform_requirements_satisfied`. One recorded match, with the list in the report,
+  turns the report into a run and, if the match was whole, into the first `fully_verified` row (roadmap task 5).
+- **Evidence:** [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md);
+  [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
+  [bench/tests/test_bench.py](../bench/tests/test_bench.py).
