@@ -112,7 +112,7 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | Updates from GitHub's registry, found by an installed system | VIRTUAL, with the real registry and keys | E-056, E-059 ([log](../evidence/M5/0.1.7/github-update.txt)) | **Yes**: no real PC has changed version yet (roadmap task 3) |
 | Daily update started by its timer on the real PC | PHYSICAL: found no newer version (the `rpm-ostree` path, because the PC has a layered package) | [update-by-timer.txt](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069 | A run that loads a new version |
 | `ujust tgos-updates` (`hold`, `nvidia`, `desktop`, `dev`), leaving for Bazzite and coming back | VIRTUAL | E-056, E-059, [install-and-recovery.md](install-and-recovery.md) | Yes |
-| A version that greenboot took back is not loaded again by the daily update (KI-53, D-035; `dev` only, unreleased) | UNIT | E-081, [record](../evidence/fixes/failed-updates/README.md) | A real way back in a VM with the program in place |
+| A version that greenboot took back is not loaded again by the daily update (KI-54, D-035; `dev` only, unreleased) | UNIT | E-081, [record](../evidence/fixes/failed-updates/README.md) | A real way back in a VM with the program in place |
 | NVIDIA image | VIRTUAL, without an NVIDIA card; **[UNTESTED]** on a real GPU | E-059 | **Yes** |
 | Dashboard | Root helper PHYSICAL; the window VIRTUAL; the window on the real PC [UNVERIFIED] | [screens](../evidence/dashboard/screens/) | The window on a PC |
 | Games with an anti-cheat | PHYSICAL, briefly: Goose Goose Duck (EAC through Proton) at most 33 s online; Unturned (BattlEye) 14 min 45 s on an own server. No recorded whole match | [record](../evidence/physical/games-2026-12-11.md), E-065 | A recorded whole match (roadmap task 5) |
@@ -207,7 +207,7 @@ bad cases (`lab/suite/provoke_restarts.py`) never ran, and nothing about it is r
 | Unit tests, `wip/0.1.8`, on the development PC outside the lab, 2026-12-14 | 1 failed (KI-20), 1,911 passed, 48 skipped | [HANDOFF-0.1.8.md](../HANDOFF-0.1.8.md) |
 | Unit tests, the 0.1.8 work after the provers' fixes, in a cloud container (Python 3.14), 2026-12-15 | 2,107 passed, 9 skipped (the lab's kernels and packages are missing there) | [log](../evidence/fixes/real-pc/unit-tests-2026-12-15.txt) |
 | Unit tests, `dev` (`37794b8`) with the KI-20 test fix, in a cloud container as root, with a met `/run/tgos/status.json` and without one, 2026-12-15 | 2,094 passed, 50 skipped, no failure, each time | [log](../evidence/fixes/ki-20/whole-suite.txt), E-080 |
-| Unit tests, `dev` (`f4b2576`) with the skipped-updates change (E-081), in a cloud container, 2026-12-15 | 2,131 passed, 50 skipped, no failure | [log](../evidence/fixes/failed-updates/whole-suite.txt) |
+| Unit tests, `dev` (`abc6966`) with the skipped-updates change (E-081), in a cloud container, 2026-12-15 | 2,191 passed, 50 skipped, no failure | [log](../evidence/fixes/failed-updates/whole-suite.txt) |
 | Security suite, 0.1.7 (VIRTUAL) | 35 tests: 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) |
 | Attacks without a restart on the real PC (PHYSICAL) | 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md) |
 

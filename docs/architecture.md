@@ -539,7 +539,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   0.1.7 fail, and 0.1.6 came back without a person). TGOS adds no health check of its own today, so only the checks of greenboot and
   Bazzite decide. Nothing else triggers this way back: a hang or a black screen is not counted. On `dev` (unreleased, E-081,
   [D-035](decisions.md#d-035)) `tgos-failed-updates` remembers a version that greenboot took back, so that the daily update does not
-  load it again the next day; up to 0.1.7 it does (KI-53).
+  load it again the next day; up to 0.1.7 it does (KI-54).
 - **Revocation** — "signed by a well-known key" also admits *old, vulnerable* signed kernels
   ([research/R3 §2.12](../research/R3-windows-platform-security-and-maa.md), SBAT cannot revoke a kernel without
   SBAT metadata). TGOS compares neither the kernel nor the initrd with a reference value, and it does not judge the

@@ -472,7 +472,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
   answer yes there, because the version you run is the good one. **On `dev` since 2026-12-15, not in a released version yet**
-  (E-081, UNIT only; KI-53): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
+  (E-081, UNIT only; KI-54): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
   the updater app do not load it again. Then you need not hold; the next version that is published is loaded as usual
   **[UNTESTED]**. A version that you left by choosing an older entry in the boot menu is not noted. `ujust update` does not show
   that a version was removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does **[UNTESTED]**. To try that
