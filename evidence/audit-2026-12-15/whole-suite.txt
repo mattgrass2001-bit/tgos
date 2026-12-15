@@ -1,0 +1,5 @@
+Whole unit suite, 2026-12-15, cloud container, Python 3.13.18, no VM, no TPM.
+Tree: dev 38401b7 (with #36 and #37) merged with the EK and verifier fixes (#40) and the audit records.
+Command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+
+2945 passed, 59 skipped in 90.67s (0:01:30)
