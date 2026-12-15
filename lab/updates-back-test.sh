@@ -22,6 +22,8 @@
 #   4  the newer version started once from the boot menu while it is skipped: still skipped; back says restart
 #   5  "to try it once more" as back's last line says (sudo bootc upgrade, restart): the newer version runs and comes off the list
 #   6  the older version started from the boot menu: back makes it the next start, without a restart
+#   7  a shutdown while the daily update still runs, after bootc has loaded the skipped newer version and rpm-ostree's service has
+#      ended: TGOS asks bootc and has ostree keep the version out of the boot menu (E-173, D-086)
 # A choice in the boot menu is made as grub2-reboot makes it: GRUB's next_entry names the entry for one start (TGOS's block in custom.cfg
 # reads it; `tgos mode general` uses the same), the entry of ostree:1 by its id, the name of its file in /boot/loader/entries.
 # Evidence: evidence/fixes/updates-back/vm.txt, which always ends in RESULT: PASS or FAIL.
@@ -118,9 +120,13 @@ back() {  # ANSWER [sudo]: ujust tgos-updates back, answered with ANSWER, as the
           # way to ask for the password over ssh, which nobody would answer (timeout ends with 124 then).
   gssh "printf '%s\n' '$1' | ${2:-} timeout 300 ujust tgos-updates back 2>&1; echo rc=\$?" 2>&1 || true
 }
-reboot_wait() {
-  local old new; old=$(gssh 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null || true)
-  gssh 'sudo systemctl reboot' >/dev/null 2>&1 || true
+reboot_wait() {  # [BOOT_ID]: restart the VM and wait for its next start; with the boot id of a start that was told to restart already
+                  # (case 7, in the same ssh command as its last step), only wait
+  local old new
+  if [[ -n "${1:-}" ]]; then old=$1; else
+    old=$(gssh 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null || true)
+    gssh 'sudo systemctl reboot' >/dev/null 2>&1 || true
+  fi
   for _ in $(seq 1 120); do
     sleep 5
     new=$(gssh 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null || true)
@@ -154,6 +160,10 @@ if "next_entry" in e:
 else:
     print("--- GRUB cleared next_entry after the start")
 EOF
+}
+journal_before() {  # the journal of the start before this one: TGOS's program and ostree's finalization at its shutdown (case 7)
+  gssh "sudo journalctl -b -1 -n 1 -q --no-pager >/dev/null 2>&1 || echo '--- no journal of the start before this one: nothing below is about the program'
+    sudo journalctl -b -1 -o cat --no-pager 2>&1 | grep -E 'tgos-failed-updates|the update loaded|could not be kept out|cannot tell either|inaliz' | cut -c1-600; true" 2>&1 || true
 }
 journal() {  # [UNIT]: this start's journal, as text
   gssh "sudo journalctl -b ${1:+-u $1} -o cat --no-pager 2>&1 | grep -E 'tgos-failed-updates|version .* (started|was started|failed|could not)|the update loaded|Updates (Completed|finished)|\"module\":\"system\"' | cut -c1-600; true" 2>&1 || true
@@ -322,6 +332,45 @@ expect_state "*$A | $B" "the running older version starts next"
 s=$(listed); echo "$s"; says "$s" "$B/user" "the newer version is on the list again"
 reboot_wait
 expect_state "*$A | $B" "after a restart the older version runs"
+
+step "case 7: a shutdown while the daily update still runs, after bootc has loaded the skipped newer version (E-173, D-086)"
+# On a PC without local rpm-ostree changes uupd updates with bootc, inside its own process; rpm-ostree's service, which TGOS's "before"
+# started, ends 60 s after its last use, and systemd refuses to start it while the PC shuts down (D-086, inferred from its source: this
+# case is where it is seen). The lab holds the updater after its update (a drop-in in /run, gone at the restart), stops the service as
+# its own end would, and restarts the VM while the updater still runs, in the same ssh command, so that nothing (rpm-ostree-countme,
+# Discover) can start the service again in between. Nothing here may ask rpm-ostree (that starts the service again) until the restart:
+# bootc says what is loaded. The hold is a shell after uupd's own command (upstream's unit, read in its source), not ExecStartPost=:
+# that runs only after a successful update, and uupd may end with an error in the lab (case 2). The shutdown is read after the restart
+# in the journal of the start before, so the VM must keep its journal on disk.
+o=$(gssh 'sudo bootc status --format=json | python3 -I -c "import json, sys; b = json.load(sys.stdin)[\"status\"][\"booted\"] or {}; print(\"bootc: incompatible\" if b.get(\"incompatible\") else \"bootc: compatible\")"' 2>&1 || true); echo "$o"
+says "$o" "bootc: compatible" "the VM has no local rpm-ostree changes, so uupd updates with bootc"
+o=$(gssh 'systemctl cat uupd.service 2>&1 | grep "^ExecStart="; sudo journalctl -b -1 -n 1 -q --no-pager >/dev/null 2>&1 && echo "journal of the start before: kept" || echo "journal of the start before: none"' 2>&1 || true); echo "$o"
+has "$o" "^ExecStart=/usr/bin/uupd --log-level=debug --json$" "uupd's command is the one that the hold below runs"
+says "$o" "journal of the start before: kept" "the VM keeps the journal of a start after it ends (the shutdown is read from it)"
+o=$(gssh 'sudo mkdir -p /run/systemd/system/uupd.service.d
+  printf "[Service]\nExecStart=\nExecStart=/bin/sh -c \"/usr/bin/uupd --log-level=debug --json; exec /usr/bin/sleep 900\"\n" \
+    | sudo tee /run/systemd/system/uupd.service.d/99-lab-hold-after.conf >/dev/null
+  sudo systemctl daemon-reload; sudo systemctl start --no-block uupd.service
+  for i in $(seq 1 360); do
+    d=$(sudo bootc status --format=json 2>/dev/null | python3 -I -c "import json, sys; s = json.load(sys.stdin)[\"status\"][\"staged\"]; print((s or {}).get(\"image\", {}).get(\"imageDigest\", \"\"))" 2>/dev/null)
+    [ -n "$d" ] && break; sleep 5
+  done
+  echo "loaded for the next start (bootc): ${d:-nothing}"
+  echo "uupd.service: $(systemctl show -p ActiveState --value uupd.service)"
+  sudo systemctl stop rpm-ostreed.service; echo "rpm-ostreed.service: $(systemctl is-active rpm-ostreed.service)"
+  echo "boot: $(cat /proc/sys/kernel/random/boot_id)"; sudo systemctl reboot --no-block' 2>&1 || true); echo "$o"
+says "$o" "loaded for the next start (bootc): $DB" "bootc loaded the newer, skipped version"
+says "$o" "uupd.service: activating" "and the updater still runs"
+says "$o" "rpm-ostreed.service: inactive" "and rpm-ostree's service has ended"
+reboot_wait "$(sed -n 's/^boot: //p' <<<"$o")"
+expect_state "*$A | $B" "the newer version did not start: the older one runs, the boot menu is as before"
+o=$(journal_before); echo "$o"
+prog "$o" "It does not start: the PC shuts down, and ostree was told not to write it into the boot menu" "TGOS checked the update with bootc and locked it"
+says "$o" "Not finalizing; deployment is locked for finalization" "ostree wrote nothing into the boot menu at the shutdown"
+lacks "$o" "Finalizing staged deployment" "and did not start to write it"
+s=$(listed); echo "$s"; says "$s" "$B/user" "the newer version is still on the list"
+o=$(gssh 'sudo test -e /var/lib/tgos/failed-updates.unchecked && echo "the note: still there" || echo "the note: gone"' 2>&1 || true)
+says "$o" "the note: gone" "the note of the shutdown (D-085) was used at this start and removed"
 protected
 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1
 } 2>&1 | tee "$OUT" || echo "+++ FAILED: the test stopped early (see above)" | tee -a "$OUT"

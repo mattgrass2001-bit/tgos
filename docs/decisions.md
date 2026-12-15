@@ -1999,6 +1999,30 @@ Open decisions that only the project's owner can take are not recorded here unti
   ([source.txt](../evidence/fixes/bootc-shutdown/source.txt)); never seen at a real shutdown, in a VM or on a PC.
 - **Evidence:** `tests/test_failed_updates.py`, [record](../evidence/fixes/bootc-shutdown/README.md).
 
+### D-087
+
+**A flag that a later Anaconda renames loses the kernel-key pages, but keeps the page for a missing password**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 ([E-174](../DEVELOPMENT.md)), for KI-52.
+- **Context:** TGOS's installer add-ons read Anaconda's flags `automatedInstall` and `ksprompt` while their pages are loaded or put into
+  the list. Anaconda catches only `ImportError` while it loads them and nothing while it reads `completed` to make its list, and its
+  `Flags` is a dataclass with slots, so a renamed flag would raise `AttributeError` and stop the installer at its start. The flags are read with a default instead, and the default decides what a page
+  does when the flag is missing.
+- **Decision:** for the pages about the kernel key (graphical and text), a missing flag counts as an automatic installation: the page is
+  left out, as with every other fault in them. For the text page that asks for a missing password (KI-07), a missing flag counts as a
+  person being there: the page stays in the list. It leaves by itself, unseen, when every user has a password, and asks for one when a
+  user has none (any user with a name, as before).
+- **Rejected alternatives and why:** (1) The same default for all three pages: "left out" would let a user without a password through in
+  text mode, which KI-07's fix exists to stop; "kept" would make the kernel-key text page wait before every automatic
+  installation. (2) Catch `AttributeError` around the class body: the graphical page's `postForHub` is read when Python makes the class,
+  where a `try` around one name is no clearer than `getattr`.
+- **Consequences:** under such an Anaconda, an automatic installation with a user without a password (any user with a name, also one
+  that is not an administrator) waits at the password page; an
+  installation by a person shows no blue-screen answers (the guide still has them, §7.2). UNIT only; with Anaconda 45.30 both flags
+  exist and nothing changes.
+- **Evidence:** `tests/test_installer.py`, [record](../evidence/fixes/anaconda-flags/README.md).
+
 ### D-095
 
 **What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status**

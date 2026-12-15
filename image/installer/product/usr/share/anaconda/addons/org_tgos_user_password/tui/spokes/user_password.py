@@ -32,8 +32,10 @@ class UserPasswordSpoke(StandaloneTUISpoke):
 
     @property
     def completed(self):
-        """No page (Anaconda asks this before it makes its list): an automatic installation has nobody who could answer."""
-        return flags.automatedInstall or not flags.ksprompt
+        """No page (Anaconda asks this before it makes its list): an automatic installation has nobody who could answer. A flag that a later
+        Anaconda renamed must not stop it (it catches only ImportError here, KI-52), and must not let an administrator without a password
+        through either: then the page is in the list. It leaves by itself unseen when every user has a password (D-087)."""
+        return getattr(flags, "automatedInstall", False) or not getattr(flags, "ksprompt", True)
 
     def _without_password(self):
         return [user for user in self._users if user.name and not user.password]
