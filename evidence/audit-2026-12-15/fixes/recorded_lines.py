@@ -7,6 +7,9 @@ the old code and once on the new one; the two outputs are compared with diff. So
     every PCR 8 'kernel_cmdline: ' event;
   * every text file under tests/ and evidence/ (JSON values walked as strings): each 'BOOT_IMAGE=...' up to the end of its line,
     and each 'kernel_cmdline: ...' rest of line;
+  * (second round, review RC-5) every TCG event log stored base64 inside a JSON value (raw or gzip), read as above;
+  * (second round, review RC-5) every Python file under tests/ and evidence/: each string or bytes constant, as Python reads it
+    (so an escaped tab is a tab), searched as text; a file Python cannot parse is searched as text;
   * data/protected-kargs.conf, put after the genuine Fedora 45 line of tests/vectors/fc45-generic (as the image does).
 
 The lines themselves are not printed (some come from a real PC): each is named by the first 12 hex digits of its SHA-256, with the
@@ -16,6 +19,9 @@ number of places it was found and the first one. Run from the repository root:
 """
 from __future__ import annotations
 
+import ast
+import base64
+import binascii
 import gzip
 import hashlib
 import json
@@ -32,6 +38,7 @@ from tgos.policy import measured           # noqa: E402
 
 SKIP = {".git", "__pycache__", ".pytest_cache"}
 TEXT_RE = (re.compile(rb"BOOT_IMAGE=[^\r\n]*"), re.compile(rb"kernel_cmdline: ([^\r\n]*)"))
+BASE64_RE = re.compile(r"[A-Za-z0-9+/=\s]{64,}")
 lines: dict[bytes, list[str]] = {}
 
 
@@ -72,6 +79,40 @@ def walk_json(value, where: str) -> None:
             walk_json(v, where)
     elif isinstance(value, str):
         from_text(value.encode("utf-8", "surrogateescape"), where + " (json)")
+        if BASE64_RE.fullmatch(value):
+            from_base64(value, where + " (json base64)")
+
+
+def from_base64(value: str, where: str) -> None:
+    """A TCG event log stored base64 in a JSON value (the agent's evidence files do this), raw or gzip."""
+    try:
+        raw = base64.b64decode(value, validate=False)
+    except (binascii.Error, ValueError):
+        return
+    if raw[:2] == b"\x1f\x8b":
+        try:
+            raw = gzip.decompress(raw)
+        except (OSError, EOFError):
+            return
+    from_log(raw, where)
+
+
+def from_python(data: bytes, where: str) -> None:
+    """Every str and bytes constant of a Python file, as Python reads it (the tests write lines with escapes such as \\t)."""
+    try:
+        tree = ast.parse(data)
+    except (SyntaxError, ValueError):
+        from_text(data, where)
+        return
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):
+            value = node.value
+            if isinstance(value, str):                  # as cmdline.parse() turns text into bytes
+                try:
+                    value = value.encode("utf-8", "surrogateescape")
+                except UnicodeEncodeError:
+                    value = value.encode("utf-8", "replace")
+            from_text(value, where + " (python)")
 
 
 def from_text(data: bytes, where: str) -> None:
@@ -84,7 +125,7 @@ def from_text(data: bytes, where: str) -> None:
 def main() -> None:
     for top in ("tests", "evidence"):
         for path in sorted((ROOT / top).rglob("*")):
-            if not path.is_file() or SKIP & set(path.parts) or path.suffix == ".py":
+            if not path.is_file() or SKIP & set(path.parts):
                 continue
             rel = path.relative_to(ROOT).as_posix()
             if rel.startswith("evidence/audit-2026-12-15/fixes/"):
@@ -95,6 +136,16 @@ def main() -> None:
                     data = gzip.decompress(data)
                 except OSError:
                     continue
+            if path.suffix == ".py":
+                if b"kernel_cmdline" in data or b"BOOT_IMAGE" in data:
+                    from_python(data, rel)
+                continue
+            if path.suffix == ".json" and b"kernel_cmdline" not in data and b"BOOT_IMAGE" not in data:
+                try:
+                    walk_json(json.loads(data), rel)          # only its base64 event logs can hold a line
+                except (ValueError, UnicodeDecodeError):
+                    pass
+                continue
             if b"kernel_cmdline" not in data and b"BOOT_IMAGE" not in data:
                 continue
             if b"\x00" in data[:4096] and from_log(data, rel):

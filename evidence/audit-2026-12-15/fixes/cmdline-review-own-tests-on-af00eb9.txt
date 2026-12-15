@@ -1,0 +1,354 @@
+# The reviewer's own tests (evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py) on src/ of af00eb9 (the first fix)
+# PYTHONPATH=<src> python3 -m pytest -q -p no:cacheprovider -rA --tb=line evidence/audit-2026-12-15/review/cmdline/
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF......                 [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert [] == [('c', 'd=1')]
+      
+      Right contains one more item: ('c', 'd=1')
+      Use -v to get more diff
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:41: AssertionError: assert [] == [('c', 'd=1')]
+E   AssertionError: assert [] == [('c', 'd=1')]
+      
+      Right contains one more item: ('c', 'd=1')
+      Use -v to get more diff
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:41: AssertionError: assert [] == [('c', 'd=1')]
+E   AssertionError: assert [] == [('c', 'd=1')]
+      
+      Right contains one more item: ('c', 'd=1')
+      Use -v to get more diff
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:41: AssertionError: assert [] == [('c', 'd=1')]
+E   AssertionError: assert [('a', 'b=1\rc.d=1')] == [('a', 'b=1'), ('c', 'd=1')]
+      
+      At index 0 diff: ('a', 'b=1\rc.d=1') != ('a', 'b=1')
+      Right contains one more item: ('c', 'd=1')
+      Use -v to get more diff
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:41: AssertionError: assert [('a', 'b=1\rc.d=1')] == [('a', 'b=1'), ('c', 'd=1')]
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:52: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:60: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:60: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:60: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:60: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: assert []
+     +  where [] = K6Findings(gating=[], advisory=[]).gating
+     +    where K6Findings(gating=[], advisory=[]) = k6('(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=o...sctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 -- x=1\tvirtio_mmio.device=4K@0xfeb00000:5')
+     +      where '(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=o...sctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 -- x=1\tvirtio_mmio.device=4K@0xfeb00000:5' = grub_cmdline((['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...] + ['--', 'x=1\tvirtio_mmio.device=4K@0xfeb00000:5']))
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:66: AssertionError: assert []
+E   AssertionError: assert []
+     +  where [] = K6Findings(gating=[], advisory=[]).gating
+     +    where K6Findings(gating=[], advisory=[]) = k6('(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=o...g_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 -- x=1\tkgdboc.kgdboc=ttyS0')
+     +      where '(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64 no_timer_check console=tty1 console=ttyS0,115200n8 systemd.firstboot=o...g_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 -- x=1\tkgdboc.kgdboc=ttyS0' = grub_cmdline((['(hd0,gpt3)/boot/vmlinuz-7.2.11-300.fc45.x86_64', 'no_timer_check', 'console=tty1', 'console=ttyS0,115200n8', 'systemd.firstboot=off', 'root=UUID=89f8a76e-bfd7-4e60-89f8-b1769a33429a', ...] + ['--', 'x=1\tkgdboc.kgdboc=ttyS0']))
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:66: AssertionError: assert []
+E   AssertionError: assert [('a\xa0b', N..., ('c', None)] == [('a', None),..., ('c', None)]
+      
+      At index 0 diff: ('a\xa0b', None) != ('a', None)
+      Right contains one more item: ('c', None)
+      Use -v to get more diff
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:74: AssertionError: assert [('a\xa0b', N..., ('c', None)] == [('a', None),..., ('c', None)]
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:83: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:83: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:83: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:83: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:83: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:83: AssertionError: ('pass', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E   assert ('systemd.debug_shell', '0\n') in {('"systemd.debug_shell', '0'), ('BOOT_IMAGE', '/k'), ('a', None), ('systemd.debug_shell', '0')}
+evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py:95: assert ('systemd.debug_shell', '0\n') in {('"systemd.debug_shell', '0'), ('BOOT_IMAGE', '/k'), ('a', None), ('systemd.debug_shell', '0')}
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc3_dash_spelling_of_a_hidden_systemd_word_is_counted[systemd.debug-shell=1]
+PASSED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc3_dash_spelling_of_a_hidden_systemd_word_is_counted[rd.systemd.debug-shell]
+PASSED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc3_module_option_after_dashes_counts_although_the_kernel_saw_the_same_name_with_a_safe_value
+PASSED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc3_kgdb_option_for_another_module_name_is_counted[char-major-4-64.kgdboc=ttyS0]
+PASSED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc3_kgdb_option_for_another_module_name_is_counted[serial8250.kgdbwait]
+PASSED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc3_virtio_mmio_device_for_another_module_name_is_counted
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_kmod_port_matches_kmod34_separators[a=b\tc.d=1]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_kmod_port_matches_kmod34_separators[a.b.c\x0bc.d=1]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_kmod_port_matches_kmod34_separators[a"b"\x0cc.d=1]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_kmod_port_matches_kmod34_separators[a.b=1\rc.d=1]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-vfio.enable_unsafe_noiommu_mode=1-\t]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-vfio.enable_unsafe_noiommu_mode=1-\x0b]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-vfio.enable_unsafe_noiommu_mode=1-\x0c]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-vfio.enable_unsafe_noiommu_mode=1-\r]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-vfio_pci.disable_denylist=1-\t]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-vfio_pci.disable_denylist=1-\x0b]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-vfio_pci.disable_denylist=1-\x0c]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-vfio_pci.disable_denylist=1-\r]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-kvm.nx_huge_pages=off-\t]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-kvm.nx_huge_pages=off-\x0b]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-kvm.nx_huge_pages=off-\x0c]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-kvm.nx_huge_pages=off-\r]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-kvm_intel.vmentry_l1d_flush=never-\t]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-kvm_intel.vmentry_l1d_flush=never-\x0b]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-kvm_intel.vmentry_l1d_flush=never-\x0c]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[remote-kvm_intel.vmentry_l1d_flush=never-\r]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-vfio.enable_unsafe_noiommu_mode=1-\t]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-vfio.enable_unsafe_noiommu_mode=1-\x0b]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-vfio.enable_unsafe_noiommu_mode=1-\x0c]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-vfio.enable_unsafe_noiommu_mode=1-\r]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-vfio_pci.disable_denylist=1-\t]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-vfio_pci.disable_denylist=1-\x0b]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-vfio_pci.disable_denylist=1-\x0c]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-vfio_pci.disable_denylist=1-\r]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-kvm.nx_huge_pages=off-\t]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-kvm.nx_huge_pages=off-\x0b]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-kvm.nx_huge_pages=off-\x0c]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-kvm.nx_huge_pages=off-\r]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-kvm_intel.vmentry_l1d_flush=never-\t]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-kvm_intel.vmentry_l1d_flush=never-\x0b]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-kvm_intel.vmentry_l1d_flush=never-\x0c]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_module_option_after_dashes_behind_a_tab_is_counted[local-kvm_intel.vmentry_l1d_flush=never-\r]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_alias_option_behind_a_tab_before_dashes_is_counted[remote-char-major-10-232.nx_huge_pages=off]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_alias_option_behind_a_tab_before_dashes_is_counted[remote-char-major-10-196.disable_denylist=1]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_alias_option_behind_a_tab_before_dashes_is_counted[local-char-major-10-232.nx_huge_pages=off]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_alias_option_behind_a_tab_before_dashes_is_counted[local-char-major-10-196.disable_denylist=1]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_other_module_options_behind_a_tab_are_counted[virtio_mmio.device=4K@0xfeb00000:5]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc1_other_module_options_behind_a_tab_are_counted[kgdboc.kgdboc=ttyS0]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc2_dracut_port_matches_dracut_getarg_isspace
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc2_dracut_word_after_second_dashes_behind_nbsp_is_counted[remote-rd.break]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc2_dracut_word_after_second_dashes_behind_nbsp_is_counted[remote-rd.shell]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc2_dracut_word_after_second_dashes_behind_nbsp_is_counted[remote-rd.break=pre-pivot]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc2_dracut_word_after_second_dashes_behind_nbsp_is_counted[local-rd.break]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc2_dracut_word_after_second_dashes_behind_nbsp_is_counted[local-rd.shell]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc2_dracut_word_after_second_dashes_behind_nbsp_is_counted[local-rd.break=pre-pivot]
+FAILED evidence/audit-2026-12-15/review/cmdline/test_review_cmdline.py::test_rc4_systemd_port_reads_the_trailing_newline_of_proc_cmdline
+50 failed, 6 passed in 0.36s

@@ -25,8 +25,9 @@ ASCII words separated by single spaces, without quote or backslash characters, s
 The kernel is not the only reader (audit 2026-12-15, CMD-1 and CMD-2). /proc/cmdline shows the same line, and user space
 reads it there with its own rules and to its end, '--' included: systemd (both ' and " quote), dracut, and kmod, whose
 modprobe applies 'module.param=value' options when it loads a module. K-6 judges what these readers apply in their
-reading too (userspace_findings(), module_option_findings()). Those ports are written from memory of the readers'
-sources and are THEORETICAL; see "the line as user space reads /proc/cmdline" below.
+reading too (userspace_findings(), module_option_findings()). Those ports were written from memory and then checked against
+the readers' sources (independent review, second round); no boot has shown them, so they are THEORETICAL; see "the line as
+user space reads /proc/cmdline" below.
 """
 from __future__ import annotations
 
@@ -175,12 +176,15 @@ class KernelCmdline:
         """(normalised name, value, the word, reader) of every word that a user-space reader takes from /proc/cmdline, in
         every reading of USERSPACE_READERS (audit CMD-1); each (name, value) pair once, named with the first reading that
         has it. Names are compared as the kernel's are ('-' equals '_': systemd's proc_cmdline_key_streq() does the same,
-        dracut's strcmp() less), and a word splits into name and value at its first '=' (dracut-getarg: as next_arg() does)."""
+        dracut's strcmp() less), and a word splits into name and value at its first '=' (dracut-getarg: as next_arg() does).
+        systemd reads /proc/cmdline with its trailing newline (read_full_file()); an unclosed quote takes it into the last word."""
         line = self.proc.decode("latin-1")
+        with_newline = line + "\n"                     # systemd reads the file whole, newline included (review RC-4)
 
         def split(words: list[str]) -> list[tuple[str, str | None, str]]:
             return [(name, value if eq else None, w) for w in words for name, eq, value in [w.partition("=")]]
-        readings = (("systemd", split(systemd_split(line))), ("systemd-escape", split(systemd_split(line, retain_escape=False))),
+        readings = (("systemd", split(systemd_split(with_newline))),
+                    ("systemd-escape", split(systemd_split(with_newline, retain_escape=False))),
                     ("dracut", [(k, v, _tok(k, v)) for k, v in dracut_getarg_split(line)]), ("shell", split(shell_split(line))))
         out: dict[tuple[str, str | None], tuple[str, str | None, str, str]] = {}
         for reader, words in readings:
@@ -292,12 +296,11 @@ def _normalise_key(k: str) -> str:
     return k if k.startswith("sysctl") else k.replace("-", "_")
 
 
-def next_arg(s: str, pos: int = 0, space: frozenset[str] = KSPACE) -> tuple[str, str | None, int]:
+def next_arg(s: str, pos: int = 0) -> tuple[str, str | None, int]:
     """Exact port of lib/cmdline.c next_arg() on s[pos:], including its trailing skip_spaces().
 
     Returns (param, val, position of the next argument). `s` holds one character per byte and no NUL. Works on
-    absolute indices (linear time: /proc/cmdline comes from the attester); `cuts` are where C writes its NULs.
-    `space` is what isspace() means: the kernel's own (KSPACE), or the C library's for dracut's copy (C_SPACE)."""
+    absolute indices (linear time: /proc/cmdline comes from the attester); `cuts` are where C writes its NULs."""
     n = len(s)
     in_quote = quoted = False
     if pos < n and s[pos] == '"':
@@ -306,7 +309,7 @@ def next_arg(s: str, pos: int = 0, space: frozenset[str] = KSPACE) -> tuple[str,
     end, equals = pos, -1                              # the token is s[pos:end]; args[i] is s[pos + i]
     while end < n:                                     # for (i = 0; args[i]; i++)
         c = s[end]
-        if c in space and not in_quote:
+        if c in KSPACE and not in_quote:
             break
         if equals < 0 and c == "=" and end != pos:     # an '=' at index 0 is never recorded (equals stays 0)
             equals = end
@@ -327,7 +330,7 @@ def next_arg(s: str, pos: int = 0, space: frozenset[str] = KSPACE) -> tuple[str,
     param = s[pos:min([end] + cuts)]
     val = None if val_at is None else s[val_at:min([end] + [c for c in cuts if c >= val_at])]
     nxt = end + 1 if end < n else end                  # args[i] = '\0'; args += i + 1;
-    while nxt < n and s[nxt] in space:                 # skip_spaces()
+    while nxt < n and s[nxt] in KSPACE:                # skip_spaces()
         nxt += 1
     return param, val, nxt
 
@@ -408,21 +411,22 @@ def _tok(k: str, v: str | None) -> str:
 # --- The line as user space reads /proc/cmdline (audit 2026-12-15, CMD-1 and CMD-2) --------------------------------------
 # K-6 judged the measured line only as the kernel splits it. But several words it counts on every line (D-009) are applied by
 # programs that read /proc/cmdline themselves, with their own rules and to its end (none of them stops at '--'):
-#   systemd  src/basic/proc-cmdline.c proc_cmdline_strv(), proc_cmdline_parse(), proc_cmdline_get_key(): the debug shell and
-#            breakpoints (systemd-debug-generator), and init= for the real root (systemctl switch-root without an init
-#            argument, which initrd-switch-root.service runs)
-#   dracut   modules.d/80base/dracut-lib.sh getarg -> dracut-getarg (dracut-util.c): rd.break, rd.shell (and init= in 80base's
-#            init.sh without systemd)
+#   systemd  src/basic/proc-cmdline.c proc_cmdline_strv(), proc_cmdline_parse(), proc_cmdline_get_key(): the debug shell,
+#            breakpoints and systemd.wants= (src/debug-generator/debug-generator.c), and init= for the real root (systemctl
+#            switch-root without an init argument, which initrd-switch-root.service runs: src/systemctl/systemctl-switch-root.c)
+#   dracut   dracut-lib.sh getarg -> dracut-getarg (src/util/util.c in dracut-ng): rd.break, rd.shell (and init= in 80base's
+#            init.sh without systemd). dracut 111 no longer reads the old names rdbreak and rdshell.
 #   kmod     libkmod/libkmod-config.c kmod_config_parse_kcmdline(): 'module.param=value' options, which modprobe and udev's
 #            built-in kmod give a module when they load it (kmod_module_get_options(): for its name or for the alias it was
 #            loaded by)
-# Every function below is a port written FROM MEMORY of those sources (systemd 262, dracut 111 and kmod 34, the versions of
-# the 0.1.8 image): THEORETICAL until a VM boot with such a line shows what the reader applied. Where a reading is uncertain or
-# differs between versions, every candidate is taken, so that a word ANY of them sees counts (fail closed). On a protected
-# line all of them read the kernel's words: the clean-line rule forbids quotes, backslashes, separators other than single
-# spaces, and '--'.
-SYSTEMD_WHITESPACE = " \t\n\r"             # src/basic/string-util.h WHITESPACE: extract_first_word()'s default separators
-C_SPACE = frozenset(" \t\n\v\f\r")         # isspace() in the C locale, as dracut-util.c's copy of next_arg() uses it
+# The functions below were first written FROM MEMORY of those sources (systemd 262, dracut 111 and kmod 34, the versions of the
+# 0.1.8 image). The independent review of that fix read the sources (2026-12-15) and found two ports wrong (RC-1, RC-2) and
+# one detail missing (RC-4); they now follow the sources. They stay THEORETICAL until a VM boot with such a line shows what
+# the reader applied. Where a reading differs between versions, every candidate is taken, so that a word ANY of them sees
+# counts (fail closed). On a protected line all of them read the kernel's words: the clean-line rule forbids quotes,
+# backslashes, separators other than single spaces, and '--'.
+SYSTEMD_WHITESPACE = " \t\n\r"             # WHITESPACE (string-util-fundamental.h): extract_first_word()'s separators
+KMOD_SPACE = frozenset(" \t\n\v\f\r")      # kmod_config_parse_kcmdline(): the C space characters end an option (kmod 30 to 34)
 SHELL_IFS = " \t\n"                        # the shell's default IFS
 USERSPACE_READERS = {                      # how a finding names the reading it comes from
     "systemd": "systemd's reading of /proc/cmdline, where ' and \" quote and a backslash is kept",
@@ -434,9 +438,9 @@ KMOD_READER = "modprobe's reading of /proc/cmdline, which does not stop at '--'"
 
 
 def systemd_split(line: str, retain_escape: bool = True) -> list[str]:
-    """systemd's words of /proc/cmdline. Port from memory (THEORETICAL) of proc_cmdline_strv(): strv_split_full(&args,
-    cmdline, NULL, EXTRACT_UNQUOTE|EXTRACT_RELAX|EXTRACT_RETAIN_ESCAPE), i.e. src/basic/extract-word.c extract_first_word()
-    in a loop:
+    """systemd's words of `line`. A port (THEORETICAL; checked against systemd 262's source by the review) of proc_cmdline_strv():
+    strv_split_full(&args, cmdline, NULL, EXTRACT_UNQUOTE|EXTRACT_RELAX|EXTRACT_RETAIN_ESCAPE), i.e. src/basic/extract-word.c
+    extract_first_word() in a loop. systemd gives it the whole file, so /proc/cmdline is read as `line` + "\n":
       - separators are WHITESPACE (space, tab, newline, return), several count as one, leading ones are skipped;
       - outside a quote, ' or " anywhere in a word opens a quote that only the same character closes; both are removed
         (EXTRACT_UNQUOTE), and separators inside the quote belong to the word;
@@ -477,17 +481,23 @@ def systemd_split(line: str, retain_escape: bool = True) -> list[str]:
 
 
 def dracut_getarg_split(line: str) -> list[tuple[str, str | None]]:
-    """dracut's arguments of /proc/cmdline. Port from memory (THEORETICAL): getarg in dracut-lib.sh calls dracut-getarg
-    (modules.d/80base/dracut-util.c), which walks $CMDLINE with a copy of the kernel's next_arg() and compares each name with
-    strcmp(). It has the kernel's quoting (only '"', no escape) but the C library's isspace() (no 0xA0) and no '--' stop.
-    $CMDLINE is /etc/cmdline.d/*.conf, /etc/cmdline and /proc/cmdline joined; the first two are files in the initramfs, which
-    nothing here can read."""
+    """dracut's arguments of /proc/cmdline. A port (THEORETICAL; checked against dracut-ng 111's source by the review): getarg in
+    dracut-lib.sh calls dracut-getarg (src/util/util.c), which walks $CMDLINE with a copy of the kernel's next_arg() and compares
+    each name with strcmp(). The copy has the kernel's quoting (only '"', no escape) and the kernel's own isspace()
+    (kernel_isspace(), from lib/ctype.c: 0xA0 included; review RC-2, which reports the same in dracut 055, 059 and 105), but
+    no '--' stop: it is parse_args() without the stop. $CMDLINE is /etc/cmdline.d/*.conf, /etc/cmdline, /proc/cmdline and
+    /run/initramfs/cmdline.d/*.conf joined by getcmdline() in dracut-lib.sh: each line of a file read with 'read -r' (leading
+    and trailing spaces and tabs go), each put after a space, and the four parts joined with spaces, so /proc/cmdline's lines
+    stand between spaces and a space follows the last one. That changes only what stands inside a quote: an unclosed quote at
+    the end takes the space into its word (rd.shell="0 reads as rd.shell=0<SPACE>, which getargbool() takes as true). The files
+    are in the initramfs, which nothing here can read: they are taken as empty."""
+    cmdline = " ".join(part.strip(" \t") for part in line.split("\n")) + " "
     out: list[tuple[str, str | None]] = []
-    pos, n = 0, len(line)
-    while pos < n and line[pos] in C_SPACE:
+    pos, n = 0, len(cmdline)
+    while pos < n and cmdline[pos] in KSPACE:
         pos += 1
     while pos < n:
-        param, val, pos = next_arg(line, pos, C_SPACE)
+        param, val, pos = next_arg(cmdline, pos)
         out.append((param, val))
     return out
 
@@ -525,11 +535,12 @@ def kmod_kcmdline(line: str) -> list[tuple[str, str]]:
 
 
 def _kmod_kcmdline(line: str) -> list[tuple[str, str, str]]:
-    """kmod_kcmdline(), with the module name as the line spells it in front (for the findings). Port from memory
-    (THEORETICAL) of kmod's kmod_config_parse_kcmdline() (libkmod/libkmod-config.c), a state machine over the whole line with
-    no '--' stop:
-      - a word ends at ' ' or at the end of the line. A tab is an ordinary character. A newline is taken as a separator
-        (kmod versions end the line there or keep it in the word; a separator gives at least the words of both);
+    """kmod_kcmdline(), with the module name as the line spells it in front (for the findings). A port (THEORETICAL; checked
+    against kmod 34's source by the review) of kmod_config_parse_kcmdline() (libkmod/libkmod-config.c), a state machine over the
+    whole line with no '--' stop:
+      - a word ends at a C space character (' ', tab, newline, vertical tab, form feed, return: KMOD_SPACE; review RC-1, the
+        same since kmod 30) or at the end of the line. 0xA0 is an ordinary character. /proc/cmdline's trailing newline ends the
+        last word as the end of the line does. kmod before 30 (only ' ' separated, other quote rules) is not modelled;
       - every '"' toggles quoting. One as the first character of a word is skipped and put back before the value
         ("m.p=a b" becomes p="a b"); one anywhere else before the value makes the word ignored; in the value it stays,
         and a space in a quoted value belongs to it, while a quoted space before the value makes the word ignored;
@@ -548,7 +559,7 @@ def _kmod_kcmdline(line: str) -> list[tuple[str, str, str]]:
                 quote_start, start = p, p + 1
             elif state != VALUE:
                 state = IGNORE
-        elif c in " \n\0":
+        elif c in KMOD_SPACE or c == "\0":
             if quoted:
                 if state != VALUE:
                     state = IGNORE                        # a quoted space outside the value
@@ -865,6 +876,26 @@ def _module_bool_on(v: str | None) -> bool:  # param_set_bool(): no value sets i
     return v is not None and (v == "" or kstrtobool(v) is True)
 
 
+# Independent review of the CMD-1/CMD-2 fix (found before it): systemd 262 src/debug-generator/debug-generator.c turns
+# systemd.debug_shell into "the boot wants debug-shell.service" and systemd.break=<name> into "wants breakpoint-<name>.service",
+# and it does the same for every systemd.wants=<unit> (rd.systemd.wants= in the initrd; one unit per word, the key compared
+# with streq(), the value put through unit_name_mangle(), which adds ".service" to a name without a unit type). systemd.unit=
+# (rd.systemd.unit= in the initrd) makes a unit the boot's default unit: src/core/main.c takes it if it is a valid unit name
+# and starts it (isolated, or only started where the unit refuses isolation), and the generator hangs the wanted units on it.
+# So these words name the same root shells as the debug words K-6 counts on every line, by another name. Only the units of
+# those debug words count here; every other unit word is judged only on the protected entry (UNIT_CONTROL).
+DEBUG_UNITS = ("debug-shell.service", "breakpoint-pre-udev.service", "breakpoint-pre-basic.service",
+               "breakpoint-pre-mount.service", "breakpoint-pre-switch-root.service")
+DEBUG_UNIT_WHY = "a root debug shell (what systemd.debug_shell or systemd.break starts)"
+
+
+def _debug_unit(v: str | None) -> bool:
+    """The value names one of DEBUG_UNITS, as written or as unit_name_mangle() completes it (debug-shell -> debug-shell.service).
+    Unit names are compared exactly, as systemd loads them. (PID 1 ignores systemd.unit=debug-shell, an invalid unit name; it
+    counts anyway, fail closed.)"""
+    return v is not None and (v in DEBUG_UNITS or v + ".service" in DEBUG_UNITS)
+
+
 DANGEROUS = {
     "selinux": (lambda v: _kul0(v) == 0, "disables SELinux"),
     "enforcing": (lambda v: _kul0(v) == 0, "puts SELinux in permissive mode"),
@@ -877,6 +908,10 @@ DANGEROUS = {
     "systemd.break": (lambda v: v is not None, "pauses the boot at a breakpoint with a root debug shell"),
     "rd.systemd.break": (lambda v: v is not None, "pauses the boot in the initrd with a root debug shell"),
     "rd.shell": (lambda v: v is not None and v not in DRACUT_FALSE, "allows an initramfs root shell"),
+    "systemd.wants": (_debug_unit, "adds to the boot " + DEBUG_UNIT_WHY),
+    "rd.systemd.wants": (_debug_unit, "adds to the initrd's boot " + DEBUG_UNIT_WHY),
+    "systemd.unit": (_debug_unit, "boots into " + DEBUG_UNIT_WHY),
+    "rd.systemd.unit": (_debug_unit, "boots the initrd into " + DEBUG_UNIT_WHY),
     "kgdboc": (lambda v: v is not None, "enables the kernel debugger"),
     "kgdbwait": (lambda v: v is not None, "enables the kernel debugger"),
     "ima_appraise": (_is("off", "fix", "log"), "disables IMA appraisal"),
@@ -1280,7 +1315,11 @@ def kexec_sysctl_blocked(cmd: KernelCmdline | None) -> list[str]:
 # compares names with '-' equal to '_'
 # (proc_cmdline_key_streq; _normalise_key does the same) and honours the 'rd.' form in the initrd, so every spelling
 # counts, whatever the value: the protected entry carries none of them. On other lines they are not judged (a
-# distribution may boot with systemd.unit=multi-user.target or systemd.mask= of its own units).
+# distribution may boot with systemd.unit=multi-user.target or systemd.mask= of its own units), except systemd.wants= and
+# systemd.unit= naming a debug unit (DEBUG_UNITS), which DANGEROUS counts on every line: the same shells as the debug words
+# that D-009 counts everywhere. emergency.target and rescue.target (systemd.unit=, the runlevel words) stay protected-only, as
+# IMG-1 decided, although on a locked root account coreos-sulogin-force-generator makes them password-less root shells too
+# (evidence/fixes/round4/verdict/systemd_dracut_facts.txt): counting them on every line would change D-009, an open question.
 UNIT_CONTROL = {
     "systemd.unit": "selects the boot target (emergency.target: a password-less root shell on Fedora's locked root via "
                     "coreos-sulogin-force-generator, without sysinit.target, i.e. without the IOMMU type lock)",
@@ -1354,6 +1393,27 @@ def init_option_words(cmd: KernelCmdline) -> list[str]:
     (a name with '.' is an unused module parameter: dropped), after it all."""
     return ([_tok(raw, v) for _, v, raw in cmd.spelled() if raw.startswith("-") and "." not in raw]
             + [t for t in cmd.init_args if t.startswith("-")])
+
+
+# systemd 262 as PID 1 takes its default unit from its argv too: --unit=X or --unit X (src/core/main.c, OPTION_LONG("unit")),
+# and it takes a unique prefix (--un and --uni; '--u' is also --user). The lab saw '--unit x' and '--un rescue.target'
+# accepted (evidence/fixes/round4/skeptic/diff-verdict/sk_r04_systemd_argv.txt).
+UNIT_OPTIONS = ("--un", "--uni", "--unit")
+
+
+def init_argv_debug_units(cmd: KernelCmdline) -> list[str]:
+    """K-6, every line (review of the CMD-1/CMD-2 fix): an option of PID 1 that makes one of DEBUG_UNITS the default unit. Init's
+    argv is every word after a bare '--' and, before it, every dotless word the kernel does not know without a value; a dotless
+    word with a value goes into init's environment, and it is read as argv here as well (fail closed)."""
+    argv = [_tok(raw, v) for _, v, raw in cmd.spelled() if "." not in raw and (v is None or raw.startswith("-"))]
+    argv += cmd.init_args
+    out = []
+    for i, word in enumerate(argv):
+        name, eq, value = word.partition("=")
+        unit = value if eq else (argv[i + 1] if i + 1 < len(argv) else None)
+        if name in UNIT_OPTIONS and _debug_unit(unit):
+            out.append(f"{word if eq else word + ' ' + unit} (in init's argv: systemd's --unit): boots into {DEBUG_UNIT_WHY}")
+    return list(dict.fromkeys(out))
 
 
 def unit_control_params(cmd: KernelCmdline) -> list[str]:
@@ -1522,6 +1582,7 @@ def k6_findings(cmd: KernelCmdline) -> K6Findings:
         if name in _USERSPACE and DANGEROUS[name][0](value if "=" in tok else ""):
             gate(f"{tok} (after '--'): {DANGEROUS[name][1]}")
     out.gating += userspace_findings(cmd)                                     # audit CMD-1
+    out.gating += init_argv_debug_units(cmd)                                  # review of the CMD-1/CMD-2 fix
     modules = module_option_findings(cmd)                                     # audit CMD-2
     out.gating += modules.gating
     out.advisory += modules.advisory
@@ -1535,7 +1596,8 @@ def dangerous_params(cmd: KernelCmdline) -> list[str]:
 
 
 # The DANGEROUS words that user space applies, read from /proc/cmdline to its end (userspace_findings(), and after '--' above):
-# dracut's rd.break and rd.shell, systemd-debug-generator's debug shell and breakpoints, and init=, which systemctl switch-root
-# takes from /proc/cmdline when initrd-switch-root.service gives it no init (audit CMD-1; from memory, THEORETICAL).
+# dracut's rd.break and rd.shell, systemd-debug-generator's debug shell, breakpoints and wanted units, systemd's default unit,
+# and init=, which systemctl switch-root takes from /proc/cmdline when initrd-switch-root.service gives it no init (audit CMD-1
+# and its review; checked against the sources of systemd 262 and dracut-ng 111, THEORETICAL).
 _USERSPACE = ("rd.break", "rd.shell", "systemd.debug_shell", "rd.systemd.debug_shell", "systemd.break",
-              "rd.systemd.break", "init")
+              "rd.systemd.break", "init", "systemd.wants", "rd.systemd.wants", "systemd.unit", "rd.systemd.unit")
