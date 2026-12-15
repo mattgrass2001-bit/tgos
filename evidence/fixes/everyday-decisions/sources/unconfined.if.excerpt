@@ -1,0 +1,24 @@
+# Excerpt of policy/modules/system/unconfined.if (fedora-selinux/selinux-policy, branch rawhide), read 2026-12-15: lines 38-60
+
+	domain_mmap_low($1)
+	domain_named_filetrans($1)
+	ubac_process_exempt($1)
+
+	tunable_policy(`selinuxuser_execheap',`
+		# Allow making the stack executable via mprotect.
+		allow $1 self:process execheap;
+	')
+
+	tunable_policy(`deny_execmem',`',`
+		# Allow making anonymous memory executable, e.g.
+		# for runtime-code generation or executable stack.
+		allow $1 self:process execmem;
+	')
+
+	tunable_policy(`selinuxuser_execstack',`
+		allow $1 self:process execstack;
+	')
+
+	optional_policy(`
+		auth_unconfined($1)
+	')
