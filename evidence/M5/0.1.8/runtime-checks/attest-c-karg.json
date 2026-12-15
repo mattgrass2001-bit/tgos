@@ -7,12 +7,12 @@
       "mode": "DEVELOPMENT"
     },
     "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-    "issued_at": 1797324972,
-    "expires_at": 1797325572,
-    "session_id": "bfc70a4405212a4de278e8283f533e23",
+    "issued_at": 1797330491,
+    "expires_at": 1797331091,
+    "session_id": "1a2a9484bfa0ee7673bc453d7c312c5a",
     "subject": {
       "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
-      "ak_name": "000b47a41cfd6c80722f2616f8d30b83542979472eed9b999eda07a0e2994c42a646",
+      "ak_name": "000b5283d030a2055cfa5684a44e4f8834dbe7ec88c55df66ff7bfc587d66ec05370",
       "note": "ek_pseudonym is per-verifier (HMAC of the EK's public key), not the globally unique EK"
     },
     "relying_party_challenge": null,
@@ -59,8 +59,8 @@
         "state": "ok",
         "detail": "IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equals the event log's replayed PCR 0-9: no PCR 0-9 extension after the kernel started.",
         "algorithm": "sha256",
-        "boot_aggregate": "423ea96d797699e02ab799e7c3fb52a2fd369471107148f0ba4b5dbd2c4c5a94",
-        "replayed_pcr0_9": "423ea96d797699e02ab799e7c3fb52a2fd369471107148f0ba4b5dbd2c4c5a94",
+        "boot_aggregate": "947e4a023b0bef830b6c49bd28b064bec6db2ecb4d0bc14a6b4ad59748c7f04e",
+        "replayed_pcr0_9": "947e4a023b0bef830b6c49bd28b064bec6db2ecb4d0bc14a6b4ad59748c7f04e",
         "ima_entries_bound": 103
       }
     },
@@ -68,15 +68,15 @@
       "ok": true,
       "problems": [],
       "clock": {
-        "clock": 1249495,
+        "clock": 1239323,
         "reset_count": 13,
         "restart_count": 0,
         "safe": true
       },
       "tpm_firmware": "0x2024012500120000",
       "qualified_signer": {
-        "value": "000bf7bc49cbdc74ca3e2f6b6b22a6f16c5137a668c0217f0d8050dfbe2cdd3bf22d",
-        "expected": "000bf7bc49cbdc74ca3e2f6b6b22a6f16c5137a668c0217f0d8050dfbe2cdd3bf22d",
+        "value": "000b4c4da0ec73e335098e8db3fe19942197e0cada66d959e4592b4a394d1bbf5618",
+        "expected": "000b4c4da0ec73e335098e8db3fe19942197e0cada66d959e4592b4a394d1bbf5618",
         "matches": true,
         "enforced": true,
         "rule": "QN(AK) = H(QN(EK) || Name(AK)), QN(EK) = H(TPM_RH_ENDORSEMENT || Name(EK)) (TPM 2.0 Part 1, Qualified Name)"
@@ -351,7 +351,7 @@
         "title": "Protected Gaming Mode runtime enforcement",
         "status": "fail",
         "basis": "attester-reported",
-        "detail": "Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain type; the kernel's usermode-helper bounding set still contains CAP_SYS_RAWIO (4294967295\t511); 42 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 1:systemd, 687:systemd-udevd, 903:auditd, 1816:avahi-daemon, 1824:dmemcg-booster, 1826:ds-inhibit, 1828:input-remapper-, 1847:udisksd ... - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability); tgos-protected-hardening.service is masked (/run/systemd/generator.early/tgos-protected-hardening.service -> /dev/null). Attester-reported facts can only add a failure: a remote verifier cannot see the running system itself (e.g. an /etc mask).",
+        "detail": "Protected Gaming Mode enforcement not proven in force (attester-reported, not TPM-bound): /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started); PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain type; the kernel's usermode-helper bounding set still contains CAP_SYS_RAWIO (4294967295\t511); 43 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 1:systemd, 689:systemd-udevd, 900:auditd, 1818:avahi-daemon, 1825:dmemcg-booster, 1828:ds-inhibit, 1830:input-remapper-, 1846:udisksd ... - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability); tgos-protected-hardening.service is masked (/run/systemd/generator.early/tgos-protected-hardening.service -> /dev/null). Attester-reported facts can only add a failure: a remote verifier cannot see the running system itself (e.g. an /etc mask).",
         "remediation": "Unmask the units (sudo systemctl unmask tgos-protected-hardening.service tgos-protected-sysctl.service; remove any systemd.mask= from the kernel command line) and reboot into Protected Gaming Mode. Reboot into Protected Gaming Mode and check `systemctl status tgos-protected-hardening.service tgos-protected-sysctl.service` and `journalctl -b -u tgos-protected-hardening.service`.",
         "requirement": "TGOS-PM-2",
         "evidence": {
@@ -361,7 +361,7 @@
             "/run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on this boot (masked, removed or never started)",
             "PID 1's capability bounding set still contains CAP_SYS_RAWIO (CapBnd 000001ffffffffff): every process it starts can change an IOMMU group's domain type",
             "the kernel's usermode-helper bounding set still contains CAP_SYS_RAWIO (4294967295\t511)",
-            "42 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 1:systemd, 687:systemd-udevd, 903:auditd, 1816:avahi-daemon, 1824:dmemcg-booster, 1826:ds-inhibit, 1828:input-remapper-, 1847:udisksd ... - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)",
+            "43 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 1:systemd, 689:systemd-udevd, 900:auditd, 1818:avahi-daemon, 1825:dmemcg-booster, 1828:ds-inhibit, 1830:input-remapper-, 1846:udisksd ... - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)",
             "tgos-protected-hardening.service is masked (/run/systemd/generator.early/tgos-protected-hardening.service -> /dev/null)"
           ],
           "not_reported": []
@@ -421,11 +421,11 @@
       "hardware_trust": "virtual"
     }
   },
-  "signature": "QCsj6+5qffOu1rezNsbf01uWPgpOk24kTvDtKhJ1pLxYZzppyMErFG1ec4PcylKKav5dsj70g4dyhPupYqzDBA==",
+  "signature": "kSC4OOjGvwQyYO+iZtP9OiSX30wCQTV82jlJcyzryYRIlHGc6n1SxgPD0EE/NID4e2bXVO4gIxtwpOZMAtLkCg==",
   "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
   "signature_alg": "Ed25519(canonical-json)",
   "agent_check": "authenticated",
   "authenticated": true,
-  "boot_id": "8ae92f94-754d-4f74-9ab4-db8bf931b367",
+  "boot_id": "b8da5512-aabd-446c-8b40-4d88ce658a52",
   "verifier_url": "http://10.0.2.2:8080"
 }
