@@ -1,0 +1,30 @@
+===== KI-60 case 1: words [p='"' systemd.debug_shell=1 '"'] 2026-12-15T09:17:02Z
+[lab 09:17:03] reverted tgos-dev to m6-protected-0.1.8
+[lab 09:17:39] ssh is up after ~12s
+--- running before: 0.1.8 tgos.mode=protected 
+base entry: ostree-2.conf (version 2); General line from custom.cfg tgos-general-0; the kernel there: ($root)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64
+one-shot entry options: options root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general p='"' systemd.debug_shell=1 '"'
+boot_success=1
+next_entry=ki60-1
+--- the boot with the words came up (ssh, after 15 s)
+--- /proc/cmdline
+BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general p=\" systemd.debug_shell=1 \"
+--- measured (PCR 8, kernel_cmdline events)
+kernel_cmdline: (hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general p=\\\" systemd.debug_shell=1 \\\"\0"
+--- checks
+inactive
+○ debug-shell.service - Early root shell on /dev/tty9 FOR DEBUGGING ONLY
+     Loaded: loaded (/usr/lib/systemd/system/debug-shell.service; disabled; preset: disabled)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: inactive (dead)
+       Docs: man:systemd-debug-generator(8)
+tty9 processes: 
+--- tgos status (K-6, verdict)
+verdict: not_met failing: ['K-3', 'K-4', 'IO-1', 'K-6']
+K-6 fail systemd.debug_shell=1 (in an older systemd's reading of /proc/cmdline, where ' and " quote and a backslash escapes): starts a root debug shell.
+PM-1 warn Measured boot entry marker tgos.mode=general.
+--- the screen: key ctrl-alt-f9 wait 4 shot /srv/tgos-lab/work/ki60/case1-tty9.png
+/srv/tgos-lab/work/ki60/case1-tty9.png 1280x800
+[lab 09:18:18] tgos-dev stopped
+===== end of case 1 2026-12-15T09:18:18Z

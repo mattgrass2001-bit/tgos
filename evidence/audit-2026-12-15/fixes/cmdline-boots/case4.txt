@@ -1,0 +1,35 @@
+===== KI-60 case 4: words [-- init=/bin/sh] 2026-12-15T09:20:40Z
+[lab 09:20:41] reverted tgos-dev to m6-protected-0.1.8
+[lab 09:21:15] ssh is up after ~12s
+--- running before: 0.1.8 tgos.mode=protected 
+base entry: ostree-2.conf (version 2); General line from custom.cfg tgos-general-0; the kernel there: ($root)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64
+one-shot entry options: options root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general -- init=/bin/sh
+boot_success=1
+next_entry=ki60-4
+--- no ssh within 300 s: the serial console
+
+NO PROMPT
+--- serial log of this boot (the end)
+[  OK  ] Closed sshd-unix-local.socket - Op…temd-ssh-generator, AF_UNIX Local).
+[  OK  ] Finished dracut-initqueue.service - dracut initqueue hook.
+         Starting dracut-pre-mount.service - dracut pre-mount hook...
+[  OK  ] Finished dracut-pre-mount.service - dracut pre-mount hook.
+         Starting dracut-mount.service - dracut mount hook...
+[  OK  ] Finished dracut-mount.service - dracut mount hook.
+         Starting dracut-pre-pivot.service …racut pre-pivot and cleanup hook...
+[  OK  ] Finished dracut-pre-pivot.service - dracut pre-pivot and cleanup hook.
+[  OK  ] Stopped dracut-pre-pivot.service - dracut pre-pivot and cleanup hook.
+[  OK  ] Stopped dracut-mount.service - dracut mount hook.
+[  OK  ] Stopped dracut-pre-mount.service - dracut pre-mount hook.
+[  OK  ] Stopped dracut-initqueue.service - dracut initqueue hook.
+         Starting plymouth-switch-root.serv…e - Plymouth switch root service...
+[  OK  ] Stopped dracut-pre-trigger.service - dracut pre-trigger hook.
+[  OK  ] Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[  OK  ] Stopped dracut-cmdline.service - dracut cmdline hook.
+[  OK  ] Stopped dracut-cmdline-ask.service… for additional cmdline parameters.
+[  OK  ] Reached target initrd-switch-root.target - Switch Root.
+[  OK  ] Finished plymouth-switch-root.service - Plymouth switch root service.
+         Starting initrd-switch-root.service - Switch Root...
+[    3.424025] CPU: 0 UID: 0 PID: 1 Comm: sh Tainted: G           O        7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+[lab 09:33:24] tgos-dev stopped
+===== end of case 4 2026-12-15T09:33:24Z

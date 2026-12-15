@@ -1,0 +1,14 @@
+# 2026-12-15T08:17:37Z commit efe0650; kernels in /srv/tgos-lab/kernels:
+#   7.3.5-ogc3.1.fc45.x86_64: vmlinuz 4da7444c0b19515b  vmlinux bf5888a727a02aa7  System.map 8cddfc651c51aac0  
+#   7.3.6-ogc4.1.fc45.x86_64: vmlinuz bdf8e89daa152f48  vmlinux 63576c942de0b51c  System.map aad6a80274ec6aaa  
+============================= test session starts ==============================
+platform linux -- Python 3.15.2, pytest-9.1.1, pluggy-1.6.0 -- /usr/bin/python3
+rootdir: /work/tgos
+collecting ... collected 97 items / 93 deselected / 4 selected
+
+tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision[userspace-keys-tgos-0.1.1.tsv] PASSED [ 25%]
+tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision[userspace-keys-tgos-0.1.8.tsv] PASSED [ 50%]
+tests/test_round4c.py::test_cover_early_words_fixture_matches_the_kernel[early-words-7.3.5-ogc3.1.fc45.x86_64.tsv] PASSED [ 75%]
+tests/test_round4c.py::test_cover_early_words_fixture_matches_the_kernel[early-words-7.3.6-ogc4.1.fc45.x86_64.tsv] PASSED [100%]
+
+======================= 4 passed, 93 deselected in 0.85s =======================

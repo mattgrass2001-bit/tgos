@@ -1,0 +1,17 @@
+# KI-60 case 4: the serial console of that boot around the end of the initramfs (VIRTUAL), from /srv/tgos-lab/vms/tgos-dev/logs/serial.log lines 48680 to 48695; escape sequences removed
+[  OK  ] Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[  OK  ] Stopped dracut-cmdline.service - dracut cmdline hook.
+[  OK  ] Stopped dracut-cmdline-ask.service… for additional cmdline parameters.
+         Starting initrd-udevadm-cleanup-db.service - Cleanup udev Database...
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…Create Static Device Nodes in /dev.
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…ic Device Nodes in /dev gracefully.
+[  OK  ] Stopped kmod-static-nodes.service …Create List of Static Device Nodes.
+[  OK  ] Finished initrd-udevadm-cleanup-db.service - Cleanup udev Database.
+[  OK  ] Reached target initrd-switch-root.target - Switch Root.
+[  OK  ] Finished plymouth-switch-root.service - Plymouth switch root service.
+         Starting initrd-switch-root.service - Switch Root...
+78[!p]104\/bin/sh: rhgb: N[    3.423690] Kernel panic - not syncing: Attempted to kill init! exitcode=0x00007f00
+[    3.424025] CPU: 0 UID: 0 PID: 1 Comm: sh Tainted: G           O        7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+[    3.424454] Tainted: [O]=OOT_MODULE
+[    3.424615] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS edk2-20261117-3.fc45 11/17/2026
+[    3.425006] Call Trace:

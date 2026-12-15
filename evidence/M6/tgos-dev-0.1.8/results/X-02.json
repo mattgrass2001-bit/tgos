@@ -1,0 +1,20 @@
+{
+  "id": "X-02",
+  "title": "TPM bus interposer / TPM reset attack on a discrete TPM (replaying PCRs after a TPM-only reset)",
+  "category": "not_executable",
+  "requirement": "EAC v2 req. 2/4",
+  "phase": "-",
+  "precondition": {},
+  "action": "-",
+  "expected": "-",
+  "outcome": "NOT_EXECUTABLE",
+  "observed": {},
+  "caught_by": [],
+  "evidence": [],
+  "notes": [
+    "Physical attack on the LPC/SPI bus of a discrete TPM; swtpm has no physical bus. Firmware TPMs (PTT/fTPM) are not exposed to it."
+  ],
+  "started": "",
+  "duration_s": 0.0,
+  "precondition_observed": {}
+}

@@ -1,0 +1,451 @@
+##### 2026-12-15T05:58:21Z start: empty-lab rebuild of 0.1.7 (commit b6a30b4)
+[lab 05:58:21] syncing build context to /srv/tgos-lab/build/ctx
+Trying to pull ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d...
+Getting image source signatures
+Copying blob sha256:5e4be90ceaa44210339330466a61f85c11d27b34e4a72935d1dd03660cc22550
+Copying blob sha256:b1f37262e26e13603f2502856b51fe47584c08ff21da283fee848c21875668f6
+Copying blob sha256:4752d5d73ae3f3fa0461e9ad0ce604c68dee74890ba5ae6b2ac724378519359e
+Copying blob sha256:6aaa3635e846c4f0631db8ca92e2e1ad74f7f4ff2bf7bde295e25d70d7f57617
+Copying blob sha256:bc60967832932193e6521ee0321e859d074b2c6db10919d2ddb10e62516e1d4c
+Copying blob sha256:74b8e998d20d98ec34b88676fca13ec832a1471362d3e2eeb332c39ec47f6a99
+Copying blob sha256:7c858f3e6d640fd052a7f9e931193fa88217664d19db0b27d3225e2349fe643f
+Copying blob sha256:251eb0690f7fcc5083dcebba1af94417000865d0d0da3939f54c133427952a2d
+Copying blob sha256:4e61cb62fd68eeb689869106db024ddfdd166793d15f2feb7aa322a2ee7886e6
+Copying blob sha256:cb60616b88353c266fa7eb817385851ddc63bf815e52c4e4c0c9892f0631737f
+Copying blob sha256:08d6468e76e0dfc569daee9c2f1535a5c45368f1cf690e40ef2f50d8f92bf3d4
+Copying blob sha256:f13c096bd127ced69a20b0957ced19b8184ba6476653283251e17610c21ee73b
+Copying blob sha256:4fd34aaac40975de0c967bf41eed854ade9146390adc0075e2db9d50fab77dfa
+Copying blob sha256:ff8ad04ee00f3bbc6fa84872281198d526c9a50524e926d44bdea745ae819fe5
+Copying blob sha256:e9532e787672b2c9139f8f855efbb0166f5274b6e58afdc42a49c735580ce581
+Copying blob sha256:c055243a0db87fc635b433b1056dbc790e7c30eb9a157d1c3d1f5e1a0fad2dbc
+Copying blob sha256:5e11428c3e5b791e98f206c28c22cfd17745f72b5994aa880771b96c4266b656
+Copying blob sha256:4b11aa8ac60cdfe07e5cf7fa73d0b2a238eba14891e6fd4f86c81397b9dbb6b6
+Copying blob sha256:eccc8bf5d8e9722bbf8ad4dba5c056e9277cecfb038f784e45c2e69310d132d6
+Copying blob sha256:8388a2aee8c83ee1a944d8457c63f704e6c997ebab6c246a8e0ec618bfbe0660
+Copying blob sha256:75c09a01587be5561861b85ceb332b71cd545618a3f6f8d7a0c7ef54a858c544
+Copying blob sha256:fe3d6996dafe8b63dbaf4120585d5beac6fae9fba8879bbe9f53e71647a9398e
+Copying blob sha256:4763c388f1cfdfa28ec94ebbd74a0c1c34a34a8dd13f33550efeb8a0eb9c1021
+Copying blob sha256:ce2693055041ba0becd89a3f58dcec816a45bd8336662002dd98dae5a8680204
+Copying blob sha256:1bc1c60249edf42681c9d7d615252747238ebebf34e5126748f070d0de83934e
+Copying blob sha256:45a04a16c3efc300e4d939de76d1b4fa8ad3758bb9f95996102e98570f18ccb9
+Copying blob sha256:f3103eb78fa7347f4a19246872506c6c11c5cb0ca9255ec71c57c8c4159771e3
+Copying blob sha256:be354ce142447e6229180978c7959366f1a4c5145dbc8dfc7f323622e8fe5175
+Copying blob sha256:68956368950256d060362f89eba3d0021d10b8a85a68b3a94d0f004fa98a00a1
+Copying blob sha256:12d5aa5d421897f3f2d64c8d2a6ee1dddc1abd5e4ff57b44eb0089787e904412
+Copying blob sha256:ed69a5b501d524f7f0ab877a43480974088b686b7ebafb5386d1ed5be557d6fb
+Copying blob sha256:2e04b984d9e9f77fe9728d93f274755cad102c5b474370b1f60603b9d1c36783
+Copying blob sha256:ecc18c7f3d23908860a9b8e70b8dfd500f369513ed0bc8d09dff777abc72831a
+Copying blob sha256:8f988b6948a6ece445c7adde6b250d9960352de7d58e9aed9f26949d8dfe9961
+Copying blob sha256:c88d8dd811ad7a15fd9d9c1d1bbb2619e161df4fdf6dc9e1b7c75cc9012aa7ff
+Copying blob sha256:d5b68326a64864e443623bd74cc65c943241cf89add392fce8aa4b3dde870ac2
+Copying blob sha256:1699b1e30819d68c06aa79a132d6a602537d19928034db8dc1a971bcbb264f66
+Copying blob sha256:c94c68ba3e42e57915dd2ca27501a5a1b2478430fd9263d9447a788b21fb9dfb
+Copying blob sha256:4fccdaaaebd2d4a3abc401a34606bfb59b1f6351de78dbe681ca5d93d132c6a0
+Copying blob sha256:8c84da6cf37739887395f28934960273f9897ff385c6098837be4d5cb375053e
+Copying blob sha256:0a892dc6d528ba6fe9aa74293ac2dc8d3918896ac246055a794657b54fadc893
+Copying blob sha256:d31aee0ecd5dae90436b5068f77b36ef8982869631bbb39efbff2ce8886e3aa0
+Copying blob sha256:8a679e072908147e0c40cc5220a1aa97a7f58b0387deace0394fbb0d643d6c0e
+Copying blob sha256:fb9c9278f57e1117581945bee1bcb28cf625433f8cbdedd4f8897d7d062103c0
+Copying blob sha256:3a0689815a281e511d6ed71d24ecb389175cfa51bec4cc06ec5d621cb7f227d4
+Copying blob sha256:276090f5985cab6a3a6fdbee2ae53fd9c5c954fc369e8a8b9f7e34011d84d4d7
+Copying blob sha256:b4743909ed8f4002da6c99010c366e33fd39ee4d82d0bdf41ce40ca3501baf85
+Copying blob sha256:78ea158c3856a752690566f6bd1b456700c6d546eae025afd65118d7863c4ffb
+Copying blob sha256:9ad32fc65a275ba2c8560b3392ad829feedfb2849ab6618a5fbdc5de08d99719
+Copying blob sha256:9d7a05842e72a67281f7f21a3d9e330951b7b9d074766898fe75fac4d446f7e3
+Copying blob sha256:4bd16fbfc5f8a456a39c1534e12bba072d36953f541c9e597a91d4545409c6fb
+Copying blob sha256:c19842ac4d1cef00f04b80d7749f6de0f56674b41b427fb10eb5c0adf32ade8e
+Copying blob sha256:5b5b39743d88fff4d1c3f11498f235c9c6c20d38d4c8584f3e5b58fc72972bfd
+Copying blob sha256:18447b7000b189186e44f632b66fc353227c0c703550f86b9708f71ae8abdbb6
+Copying blob sha256:54c2b9c4efa5d683252542bfe7130e1a4294411009f36e329751deb39bd79e97
+Copying blob sha256:a7c06a920ff1391232e6efdff17f039acd62b821e2a9a577e09df9af2f45a351
+Copying blob sha256:34e19229597222e818a4c3ba5b40fa1410dad1c256e31a6814e7a125ba6c2abe
+Copying blob sha256:320c2d2b49c73e65428898755abdf2e698affc642a2ea1200db79e907c5af41a
+Copying blob sha256:1db0a76c9b0b70e9ea4d2058093a2bca2d0f49c16c364669d027e3721aec7a6b
+Copying blob sha256:3ce4966476b601ccf91021f19d14f2e3a8ad6a3e54f57fb7e716d7c62a2f99f7
+Copying blob sha256:cbb7a53170fd6667ca340df52272c5401fa59f2e2501aa63a21828aceab4cfd8
+Copying blob sha256:016efaa6ff89c49e762847bb391684b98f59eaf189db17eb70eb2c931253fbca
+Copying blob sha256:a20d51abc4c93bcc033f30c3ee0ed8216ba031256106dd8131a1826e99cf47f8
+Copying blob sha256:c6a4a3b2cfe0f1c89e98ce47a10f06dea21238830b3680adeb04e60325da125b
+Copying blob sha256:e36aec179b2205833ede298a2dd3325db0f9fbfba7d3c22536a4a2f2557baaf6
+Copying blob sha256:c09594ac8692d4c85a8663b67d1f053063e216ae4759c88c7add1f15aa9a565c
+Copying blob sha256:a7f4cad294bb7c2909707881996dd421de30754fad36528ef669674592886b39
+Copying blob sha256:6cc0d06f7053cf07c597eaa81f4c6927b56fd197c963d322f1e85dd598e61f40
+Copying blob sha256:8d234ffd621df9da78206629afb8252574115e0ef3ea17f8fae929acf650d9df
+Copying blob sha256:929fcd766d70cbd851993bc893992bdc1a8119079fe8c0456801ae2cd3df165f
+Copying blob sha256:40fda976dd8f653546345ce67caa195729850628c48154f909a4f2aa3a91c3ad
+Copying blob sha256:7500012cf5d67509ad208351718f45e96a38e4cef08bb8cc3f5ef2160b14c0f2
+Copying blob sha256:2e27a354c84417713bc36368c9f4e0819c4ba436c8b2d96593b2a6004b89e7dc
+Copying blob sha256:11dc0b7cba6a90ca0dd6cd85953291795fb8263ac69e1c7acca70afa4b64437b
+Copying blob sha256:8ffaa7d898629d077a410e0a512d236dfde65268b0d704d7a2a97304a3f12c6b
+Copying blob sha256:1b82f284ed1267dcd4f1b06348ffae1dd2af1ca331572397303291bb8e1a0430
+Copying blob sha256:03b24b6da2132a51a25dab2117d94b7b459a045e028b836d2edce09b7129062e
+Copying blob sha256:8309130ff8eb05086b77640d2677756a48893e59ffe0a70e82c62ce0cadce073
+Copying blob sha256:f0d79ac0711ccb591d9ac5f59a24791419aae8581081e1e8234e7d910adfa33c
+Copying blob sha256:981136d11feec690133b42fb69e3df91c669636b43b48da1e4d0bcca1c58ea31
+Copying blob sha256:f90f3059559eb82ccbe071ae3b97c82c16de144628b5753dac4bc5761b3482b3
+Copying blob sha256:a8ab20b9e9a55bf930f4438aa5867d8086175d6dffa6a0f72caccf2b819d42fa
+Copying blob sha256:572bc9005a4b01b2b2b68a1950734fc0b1bab53edc0b7090d20334fd9233be4b
+Copying blob sha256:f9ff07866a59ed7de20b19c5c7696d1da927e0017ef8d48acb571bad4f0a2197
+Copying blob sha256:163908f126467fb6069f88914f1065edc2867d169d6337435594b5717f4487d1
+Copying blob sha256:31b16ad9ead3d9ff92a9d196d1ff1fde5fa71c8bfbf7c96a22c2e7239c31a8f1
+Copying blob sha256:7641e28782c6362fe1c58dbff72bf6e2bd1d992f69cc597d606eb8eb73368c46
+Copying blob sha256:b662060757b4f0e98d5c7a054303d76af3d198c79920594d352ca54d99249f28
+Copying blob sha256:9514fc1538f603e99c459913cc2b198a7583229498e16bae1ccf9d3df2bcc494
+Copying blob sha256:c705e6c219a207bdc4525f369c335066f215d621c49f104f7edf66a32969c4d9
+Copying blob sha256:65c4760d0e64322ec64ece6dd57af5937365b6371c7d3c796cc75eb0db153709
+Copying blob sha256:f380f00d86c591064c65b2f5ca36d716cbe669aa373186cb092833b12e6d228b
+Copying blob sha256:55fd5a0a2e8ec0ebdb31e25357778e921259c54288d559c460c3e5e3cefd0800
+Copying blob sha256:69ca1235d845a65f52ebf80bbc670a6ca4398e47c90047b029db67eb01e7ac24
+Copying blob sha256:ca472b6b95ad4d43d523bbc50102f7912e555fdd947ebd28b80c4bbcad0fb9d8
+Copying blob sha256:b42d29aeded0b815be036baca90751c9bb7e64b87e2f333ed9638226af094f8b
+Copying blob sha256:6ffd1d1c8cffb3653aac524e04eb98bd8337b72565ca3d45b0e57e0fb8cb2e2d
+Copying blob sha256:6ed4f802f77bc654b47eea984b9865f691aa9274cd5c242bd594ffab5b920bf1
+Copying blob sha256:885a39708788c26a4abfddd7046fa44a612897846a4b8dacddc98b9f2d9c569b
+Copying blob sha256:12eba08957959d3998d51fa8cb5c97c27dfe6ed1d3f0089763ee7dda2d1a26cd
+Copying blob sha256:e611e34eb5b419d0a28ed4f486a27048cd4f2e1ef4c45e7631c3f2cc98913468
+Copying blob sha256:1e98dea9faa0a0f46f8a96a1b781b2cdc5d5751c4a28129dc244530b9ab06bc3
+Copying blob sha256:c488c39ef050d351cd1216a7784519ae4633b1c121d7706b83f53745992d3a43
+Copying blob sha256:f0564f61262a5718e970f0929a62d98b4e9f2cc7faa87918bf39ee6bb3926d58
+Copying blob sha256:77f937c931ac9b57b008dfcfdf263541a51eb5a18ce4e9f26c79e586b78f8289
+Copying blob sha256:057dba19c5d91cf8a4470d3f6e35cc06c0e6d3a858d4f7d3eb4bd497e2a10e8e
+Copying blob sha256:41c29788a413180f0ca90cd277c5c4474c0f5ec84f1a19a74f43b65c89d022ba
+Copying blob sha256:5e57fc525b2ce2741c580d5f0925ecf40a5176c6f3bab771a3635f7a1c65e6c4
+Copying blob sha256:0da67ddf1ddbdc13148b471b8e7931255139deec5a490a73ec080068df680479
+Copying blob sha256:3489bfe37b3d52a70e3247b3c6d4a86bc132ea06ca34a4c80cae35d4e9dbf7f2
+Copying blob sha256:477691855d2a8d12df09d0013a1bc344452308b3e9d73a6df14f326c86933efd
+Copying blob sha256:21de01c1a317015ac5880d31469c5edf1ffb2fef73829467cbbcea46b05eb828
+Copying blob sha256:7f861e25048ae972647f5dd8bdd1cc4e923b91405462c14b5f44628b9993157b
+Copying blob sha256:f862e635f4b1c6efeb61733126ff3204791155d0e49a9bcb7811f8f2b2bbfed6
+Copying blob sha256:a73efb6845e349b4d1a94cb26b7fcb501f63e1dd85d24b38cd228238ad74bfdb
+Copying blob sha256:b275dbe1ef1ab4cbe4508c086a9c249c784f6690c6334f394fda082dfeb5919e
+Copying blob sha256:6c3dc5dda0c9322efd3b3956c87022ff56eb4c4f036015c7656fd110239edfd3
+Copying blob sha256:03b67045ac56e1390ccda9a35e6b96f1e22688a64026f9f16b8d987295e31dff
+Copying blob sha256:e1e56ff1567755cccda8eb68f646e2b4288b1b7076992ba83d41d7e562c9e302
+Copying blob sha256:a1fa121dd58f1faa5ba709e1789888758422a95ec7984413aeeccdc2b3d0153f
+Copying blob sha256:ffb3e6cc44eaa154a473d62a0a52df58e84d9cc13d7227bf06c0eb911810b7e0
+Copying blob sha256:fc543bc28d28e5055fd982256017468b8b600f47ae8c78160da6fc672048b4d9
+Copying blob sha256:7d6e42280c1c369702e62df32726f3c56cf277e7d394413a254fca113040cfb4
+Copying blob sha256:8c850f0280056814d7bb241c3bf114795676f229b718726261630d897975f652
+Copying blob sha256:0ee37a4db15e211c011104caffd4df721faf6d356a8820214a9946772f865b95
+Copying blob sha256:c07aa7f3832da434694618992ca8189448f69e0dd3314a36577d96bc7d7f082c
+Copying blob sha256:3f7fb7c2d4366247584dccf084ff67c35b89b71658d31e835b8821767a724a3d
+Copying blob sha256:5a6e6ca597bbb123643c7100e48d1abfc9b241a7397db40ccf0554eccead7f01
+Copying blob sha256:881a84d9f1764e079c52ee2da9246f9aff07346d09fd7147a515ab38ba79840e
+Copying blob sha256:85870651a4d318b15641599e7ed34ec0c669d20c20621733b8c1107af00b050f
+Copying blob sha256:ccd7a05293d85b37f42e3377081ce0e45a0a8582a159bcae09422b8906c26887
+Copying blob sha256:416a872038691a0e63d1dbe17cc5cd60ccdde77c12e8a4764d0bd2d79c0ed677
+Copying blob sha256:f7be4b585d3a9072ba7c49d14e0b719101ceefa4948a1914d78fa4967bbd301e
+Copying blob sha256:b5e778866d5d5619fa4938c8b92ff0cb3b068079fe7c9d3c1586f330edcdc924
+Copying blob sha256:0ef918657629a08588bcf4be11e2a2f8d401f96236beee85cb560ad6836b70b7
+Copying blob sha256:7a16509e91f894541fed4a3d4a7b601cbece36a7e2ca62186f42317ccdc01c2b
+Copying blob sha256:d3064d0c9b78866f08e753f4c784c273fdbf73954739fdab6b207c8cf56cd245
+Copying blob sha256:2c5b115431ead69cdc22473943c384510c23e686880e91cbf861cdebc02037c2
+Copying blob sha256:c6f5d6cfc653be38c79f527ee3272a7d659a4818ffe2e715dc48801999bff2be
+Copying blob sha256:d6bd24b0752f63e41efae27dea8afd9ce5e00b140e0d8bbad6a8152265c63b88
+Copying blob sha256:e5fd99008edacd159e4bf1c6ef901ffe22acb0ff51e45bc76146f26a420164d4
+Copying blob sha256:89994e19547ac6c6ad7a187f795357045e4c45606d3b1d23a6c47e3dd6e0bf68
+Copying blob sha256:64aac9973e677dec103670f9f664ed556cd639c7f38fb7a1cadec2381c6a9c18
+Copying blob sha256:5191b30c67fa0f91110f5719e812d607e716b83c4706b3a40f5abd5c085a3c5c
+Copying blob sha256:71262d2bed3615bda3ccc95dce75239ebda11d7e9257fb2075b453e5a0146ae1
+Copying blob sha256:0dcb462d4c7763bd57550c1fb143e73e23aef6d88d0929928beea9e5ce8c06f8
+Copying blob sha256:4a2b17cdaacaf59732cf11b77c109884af3f585c57725f09609ac08464a50946
+Copying blob sha256:3399c8cd258d45739aa5808f8bf39231578753f76ff7a1cbae16717cda22bfc6
+Copying blob sha256:e08200659374bc8d57130de1f50a345bd9d37986fa3e4d1b759f0e9b59736bf8
+Copying blob sha256:2372c638afc5f7809236be5c839f345e31757776a0db98eaba2d169d2b45d050
+Copying blob sha256:4e010e9b2688cdbfcafe39986c95f09869337cf259fecd84f259d492afcb205d
+Copying blob sha256:002afc6cd2735997cec18fa2e8faab114d70ea91632894f1eb62026b7495eaa0
+Copying blob sha256:c3db60c3eedf972259a7fa704d99cef73dd49ffaaf3e5e35dc8428f113e12640
+Copying blob sha256:9f53db6455d6d9c28ad5e78a105738a3fd4c5035b7215e00027c4d3b6be1763c
+Copying blob sha256:6b55bf1a5e409093ed8cef006af5d0b09a93e4a3f757294fc8252fd23dba99e0
+Copying blob sha256:6d3d7e77706069cc9e8ca5edcb23950162a31134117cc7906eb0f01b79f2fe31
+Copying blob sha256:6e516d131e5572cb7da6dcd7965030342da76038f8170afc354bf7e4f1ef0a9d
+Copying blob sha256:4312ed19b78e72120dc7f3a2c37951e4505949db9c6aa5c13670716ffc44593d
+Copying blob sha256:24ffe0959bf4d4c4d103ea18b5283231b3bb2499ed55534a76c18c803c5643b7
+Copying blob sha256:033e47af52cec784ef72c29e8e617903d663649331f4094454e0d30017b5893d
+Copying blob sha256:4a5aee268b7453829fa7c17983db40dc3b25d37285e7ad72155f861b9680c84b
+Copying blob sha256:66cbbe6892f7fca852851413e7a67e19b600e9d4cf7936c9a3358fec672461c9
+Copying blob sha256:d242f752e336c2147e2eea26ea8095610d1c6101958762f8944eb0b1e48b912e
+Copying blob sha256:355b63e64b3c9518210c175feda590c0eb68945fe1b3e30f03826d99f3a30e28
+Copying blob sha256:6cc78a10bc0226864dad077719ed6c8ce209d17021effd3279a241e14e455e20
+Copying blob sha256:51421eb32f6d81c614ccad8075d093d18c6a5a98cd337f0355c328c2910da225
+Copying blob sha256:4ace1923feb87d0fa525846a9fd451c11762fd13bb3003b578bd4e405f5a5e61
+Copying blob sha256:db9e246a39fc017dce030e5bd087ea94e5abbd4076af47fed81d58dfd782397c
+Copying blob sha256:16f97567cffb6539c798773e199fdcd6380641e8d49dfd64643bbf66d2b3e4ad
+Copying blob sha256:7fa9730b6ea20046113e5d60b7e7fc7033fe357d8fc5975496a17c5c645233c1
+Copying blob sha256:51fdb9eb8550f983127ad31d12f29169716b1623c2992216f8309f2b8831172c
+Copying blob sha256:80b2d797fbdf0651397292c73fddfde7c4607e22a81e8c48ccfdd47a15e82460
+Copying blob sha256:44032c452679a6f4379a2d3288edce9a995bf958fd365cae59fdc80201e306e9
+Copying blob sha256:5e7ad7a5bd6e9034a0c7488033084a382a807043519fb96851975051a62a250c
+Copying blob sha256:8954b6ef719fffdd954253129953aebc4b502e60d9d23745f9c491ad3b9684c4
+Copying blob sha256:b2bd2db85439aee349944f627c5774fef0cc2baaf4baa37a47c9a5910b8c1dd7
+Copying blob sha256:daa99c7df11d1bae5219eb024549b9597fefc74b50e70d0e79013e4827964cd4
+Copying blob sha256:49bce71c2293d8d83fb366cd06138342c5ce06d397e81efec33e026f241727fa
+Copying blob sha256:5b3c44cf4f437f9eb74a0648c5d7ade91002061ee4a14c94e30f76a9b02ddb58
+Copying blob sha256:65ed1d20d8113505fcda07d5d45e968864df51943d79fd4c3922b456e71d6505
+Copying blob sha256:a076aca7a5bb08e9e40ba9a4c8ac700e13d47b35125d475ec027206091cd57d4
+Copying blob sha256:03c528a135da952e524d06fe4aff3991dcfa767be5bb0204cd3c49ffb4f669a7
+Copying blob sha256:a79ef92e83a43fc2ba6f9ac52938ef48e1655d37fd1703032ddd7588695ff735
+Copying blob sha256:67e8f047430b922c80a000ff80ca73acde1fa2e1d6f04733484f24ab79761983
+Copying blob sha256:e480bcea68fd750209c0eb60a1a07f37b2e4c20dfb3cfb33cb897703cf8f6b8a
+Copying blob sha256:7d1616c73b90d1479fb69e6a30cf820ed8f707aea79625356eae7dcd5269edcf
+Copying blob sha256:847854ca1eb4b0f7f842a742a1fd101b5aed8c8a21f743a4f680fffb867bdc41
+Copying blob sha256:4f833a7ee4c7c2d8d9900635f900172f2117a33400db7c7cbfb75b02876da1b6
+Copying blob sha256:caf915e311192774d0b957eaa879bee9782fbdfa8c740dc45d52bfa5ecc835ed
+Copying blob sha256:cad83a015eab08683e3119ef62d27bb851aed9e23514b30891330952bc5caac3
+Copying blob sha256:628ef908133c3d883bcf172569bab9538d1800c698ddc38224f91b4d59f328ba
+Copying blob sha256:385df2ca4c8af5d5327f6e07f6524e9a6c9ae50cf3449f21b37544e423497db9
+Copying blob sha256:adeea82c9e714ba40e82498429fbe18abe117667bb63e62050348fee4c2a93ec
+Copying blob sha256:2f6eeb571f663d463a1867df36b75678185805d53d1af9548ba590cdead5176d
+Copying blob sha256:d82648d5a8a1f9651039f7097b0642d1a00991f333ae3e7605e0470fbcb197f9
+Copying blob sha256:ef238d5ca6a153009eba2695eb02c9e155aedec6b9be3d6048ec2d607c614341
+Copying blob sha256:15875a45609e58c915dd9ca2a08737df952f2e6d4b0875adc06133271b63597e
+Copying blob sha256:7bb9dd98c156912452eb551d90931c83b7dfab5312d3a51f02283bb32fede55c
+Copying blob sha256:677ae3b4d23acb1f4ba39843faf5988dc5b62bbbb87974baa5997177883b9ae5
+Copying blob sha256:6c7ff8d5e71a3d1e783f4c83aa7ea5b5ad6f785c352071fb2292bd76410fe562
+Copying blob sha256:66e48bef37b39bfe037f0010325134bc4bd9ce1a6f2dca5bf5fccb6da97deb0c
+Copying blob sha256:0a3cbc1209c153fa90d303b554ad69859aaf02aa9a6d530d6cdf41cbabb6627f
+Copying blob sha256:f89376164210c12b3ef004adcb687b966325cd484a7c822af18abc0062cdcb71
+Copying blob sha256:34eb78776ee13d0342b5a2d3bdca0e8e4d7a45e9b8840cbcef3c8352868f5dc5
+Copying blob sha256:2d203dda40d7b454eca0d2eb95d0289e27cd434ae8b26e6d2b4a11a2bee07160
+Copying blob sha256:9bfc4e2ced702b169c26eff4f7007b384e10aa7bd2d11484cb642acf0a7dd47f
+Copying blob sha256:d285c89d0eba8aaf47fa43f3aeb652f5630f8f364983cf6f38bb7b0c1cb634be
+Copying blob sha256:89d1c38c3eda484d97c333c29c92b9cb1d81fa5c5d0a94babb3635872641d9ed
+Copying blob sha256:01e8ab4307862c76b141f7e23fd9837e9d3b540cce7633ae51af679c002c0a6d
+Copying blob sha256:b167371d93f55a9148ed2380196be96347ff0e51242809933b9e020d443ee696
+Copying blob sha256:ae2f8559ba63da4aa6f79d77091f153bc5851ffa5f5b9cfb78611bbc745b4e53
+Copying blob sha256:1855969a365d3aadc70191ea27df2fe4942b17106a26521e608913a55b40f3e2
+Copying blob sha256:04ba98cc53f76f0e7b93651142fbf30a267193675e16057aa7a56ebf3578d158
+Copying blob sha256:8344f1161cbf897ab07421494c14df21795916f4e61a8aab98fe377846afc3d9
+Copying blob sha256:b5b081db97a51fd1b561f7ca400ba3566d84879989d1bbdd893a4a5902938ac9
+Copying blob sha256:848682fbd6b80179bd9734edc3b57e06b0b30cff51feff610c346bdae4268e09
+Copying blob sha256:5b195c34859d9c06e9d93568662e39a1c42da9921c381c46d84e859922a95c62
+Copying blob sha256:5337c2bc8b1a27a1eeb65e01450565ce490b24f62e03dbdbe68ec7a7f86f5fac
+Copying blob sha256:337f83983470a85d01c1c6349a568b63b55d0dec6723b1db06bb52044d24f755
+Copying blob sha256:27ea96f85035f6e21955a03aaa42374c7a4740adf848e1ec0228812d9c6496a6
+Copying blob sha256:e44dddaf55a8ec831355158f43f577d7598b1a28d5268c809b1717b1966b9f6a
+Copying blob sha256:3271e91fd893eb5a219593297533c65bca0622280f176df846227af1556434a6
+Copying blob sha256:64c47508ad0ea3725d3653b71e3976cd3475485b0e50d8fcd5cc9f43d077f865
+Copying blob sha256:886e5b6a87f2d5a3e646c364a09f09f4c33ea20310bdc7fd2c94c61cf30fe565
+Copying blob sha256:f5f93234b64d557c7d7827bce868f496ab9eb87bc642c149f51ed04d0bc3e86d
+Copying blob sha256:469d1484eb0aa264184c69ce7bc66e60cbf621dcca63509d2ebe3e90df566fed
+Copying blob sha256:9c73f1dee620fa1e818175adeec33c475d619b9b0c96bf9dc052e6dfa1e0bd8d
+Copying blob sha256:43c0fb4de7512906265ffe73a2ab45a54249abba0bfe2fbfca8cbbac061a67a6
+Copying blob sha256:f03cb548166affa307fb8ee334bfb19c8f36111bc24c15bf7203d02dc6e4cf3c
+Copying blob sha256:df952c546bb7158692132bb543dcd975c29ae73b6075a608dd9ca64cafed8879
+Copying blob sha256:c8e2dbea75e011fc327cdf4bfd2f52e6c91270a38791858032ae35e261851dd5
+Copying blob sha256:ba3375b0ff1897214609549754e00266cbd91eb1c55bb68da8e53dfecd581603
+Copying blob sha256:33c857f37246d46bc8fed1dd6501013f8a1c2552d05d28a607ec8f810548955f
+Copying blob sha256:f24d480c732ad3e23cd63883a218d580af734229122b88642862d285431c6606
+Copying blob sha256:e6daa15f4a9f498d54c5a0be80d51697a1a32b58c4b1377dac3e7d5c01b0532d
+Copying blob sha256:5a3a2fedfc70e26a71e0ed6d3a887bc718eaa8b0acf2a800466bd5e9c6776d67
+Copying blob sha256:6628f6fd89bf36d8187e066b1df8bfbff19c552d13abd3b8c401b32228063b67
+Copying blob sha256:e5e7ff02f8642619557932f8f51dc5e6a27f20b8e75393ec39c0d61a32d23d50
+Copying blob sha256:54634b01cedb767e150013d34d339de64e466b8ce5808374df08a7dbeda92185
+Copying blob sha256:fc53a3303490679385e9ca7205293005e66a637a161fdbb26e091744ac647ad9
+Copying blob sha256:6233610a3dbae8a82b4ba83203c42f55e97d51bf4a07bbfbc1d082337bb77854
+Copying blob sha256:83781ef2f33446fe8798e331db4c3ed0e92b5d8bec6b5ba2f8c435f2471bf0e8
+Copying blob sha256:a1a615448a86c0d8065ac37a8fd978ef3f3b06d60ecf6e2f3e2364f23623be42
+Copying blob sha256:a24cec196962cc86b4e762908a666487006234a0b7995d6d3949f695ca2b33bb
+Copying blob sha256:0abd18770802050c86cf6583d561a02d7cff59ace18c4b6de6df4ce91001de0c
+Copying blob sha256:43e37bee072e7649a5befcbf706659ced46629cedb5655481428826e719fd996
+Copying blob sha256:1d463bc4383bf743bd107214734bb3a95d447166b28e3b29e0111ef9c2159356
+Copying blob sha256:6c6ab75e21a95a99e14509dcd93b255fe806d013881cfdba152317db263afc7c
+Copying blob sha256:bf25224ade283be1c54e7d9a424ca967deb7d1e4f935ab2dc90cea55fc95d4d1
+Copying blob sha256:6ba0f2adeb8d6097d74dc8a2c9e1717a9d6a52304afa995049307051ceb31ae1
+Copying blob sha256:2472f57fd9b546a9ed1100bc50e47b8192d4d5f9723dd19fb2c113710f46f645
+Copying blob sha256:b1f84ea3c183ccb22ceff96c384a9be1a9bc3efd981e2e17dd4f0ee6b0655566
+Copying blob sha256:f658fc3b6f03d1adb0cd88d8c23dd079f0780ce20f3de4166bfe9527d23a5d55
+Copying blob sha256:e7ce211ea56a305bef64e9479f448b8266f5dc5036779ad21dc02b9251b7d0fa
+Copying blob sha256:4dd13a3cac02ea982b078ab636c895c18ed1a4081f3f5899f4e509a7eef4c7ce
+Copying blob sha256:8eb0bed3e8148ec0f1ef0778b928248ae2cedb32afbb8b58c08b3570b37cc5e8
+Copying config sha256:5136946ac9ee607fc8c7388d9e96908bebdd8baace7be5522c21c52c17449971
+Writing manifest to image destination
+5136946ac9ee607fc8c7388d9e96908bebdd8baace7be5522c21c52c17449971
+[lab 05:59:18] building localhost/tgos:dev (45.20261125-tgos.0.1.7, build id dev-20261215, SOURCE_DATE_EPOCH=1795621235); log: /srv/tgos-lab/build/logs/image-build-20261215T055918Z.log
+# boot-path reference check (2026-12-15T05:59:51Z): Authenticode of the image's EFI payload vs data/reference
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 05:59:51] built localhost/tgos:dev id=fc214f51e497f5957cdd02e6997878ed1fdd684541c6070a154c81b2b90bbbfd digest=sha256:046d51fb955aac69af04c747137cc5e882ec5597ce31850e8bc62c455b4cd9ee in 23s; evidence in /work/tgos/evidence/M4
+localhost/tgos:dev fc214f51e497f5957cdd02e6997878ed1fdd684541c6070a154c81b2b90bbbfd sha256:046d51fb955aac69af04c747137cc5e882ec5597ce31850e8bc62c455b4cd9ee
+##### 2026-12-15T05:59:51Z image-build done
+Trying to pull quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332...
+Getting image source signatures
+Copying blob sha256:4c400f405b3ba2917c21ea0788644a84dab6595c91e85e3ee7fcbbc06e3ede69
+Copying blob sha256:e769f38c7b99da7c47fcefb595aeffd4d3c411b4873e124484b37714ff91a3d2
+Copying config sha256:54404b9920fbecbdcfccecbeef6a6cb8816c11dafe40dbbe94a04b3a263dd928
+Writing manifest to image destination
+54404b9920fbecbdcfccecbeef6a6cb8816c11dafe40dbbe94a04b3a263dd928
+[lab 05:59:55] building qcow2-lab (qcow2) from localhost/tgos:dev -> /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.7-x86_64-LAB.qcow2 (log /srv/tgos-lab/build/logs/bib-qcow2-lab-20261215T055955Z.log)
+  File "/usr/bin/osbuild", line 33, in <module>
+    sys.exit(load_entry_point('osbuild==193', 'console_scripts', 'osbuild')())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/site-packages/osbuild/main_cli.py", line 264, in osbuild_cli
+    r = manifest.build(
+        ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/site-packages/osbuild/pipeline.py", line 681, in build
+    res = pl.run(
+          ^^^^^^^
+  File "/usr/lib/python3.12/site-packages/osbuild/pipeline.py", line 510, in run
+    stage_results = self.build_stages(store,
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/site-packages/osbuild/pipeline.py", line 480, in build_stages
+    r = stage.run(os.fspath(tree),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/site-packages/osbuild/pipeline.py", line 302, in run
+    data_mnt = mntmgr.mount(mount)
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/site-packages/osbuild/mounts.py", line 129, in mount
+    path = client.call("mount", args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/site-packages/osbuild/host.py", line 348, in call
+    ret, _ = self.call_with_fds(method, args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/site-packages/osbuild/host.py", line 384, in call_with_fds
+    raise error
+osbuild.host.RemoteError: RuntimeError: b"mount: /store/tmp/buildroot-tmp-85a3g1ji/mounts/boot: fsconfig system call failed: /dev/loop3p3: Can't open blockdev.\n       dmesg(1) may have more information after failed mount system call." (code: 32)
+   File "/usr/lib/python3.12/site-packages/osbuild/host.py", line 268, in serve
+    reply, reply_fds = self._handle_message(msg, fds)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/site-packages/osbuild/host.py", line 301, in _handle_message
+    ret, fds = self.dispatch(name, args, fds)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/site-packages/osbuild/mounts.py", line 162, in dispatch
+    r = self.mount(args)
+        ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/site-packages/osbuild/mounts.py", line 230, in mount
+    raise RuntimeError(f"{msg} (code: {code})") from e
+
+2026/12/15 06:00:28 error: cannot run osbuild: error running osbuild: exit status 1
+error: bootc-image-builder qcow2 failed (rc=1) after 34s
+##### 2026-12-15T06:00:29Z chain exit 0
+##### 2026-12-15T06:01:23Z start (commit b6a30b4)
+##### 2026-12-15T06:01:23Z run: bash lab/image-iso.sh --qcow2
+[lab 06:01:24] building qcow2-lab (qcow2) from localhost/tgos:dev -> /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.7-x86_64-LAB.qcow2 (log /srv/tgos-lab/build/logs/bib-qcow2-lab-20261215T060124Z.log)
+[lab 06:17:50] qcow2-lab done in 986s: /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.7-x86_64-LAB.qcow2
+qcow2-lab        /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.7-x86_64-LAB.qcow2
+  sha256 b2c744fe6594c18119fb2e76e2035222d435da6f1f5f97e812f37ddefab0e55d
+  size   5750521856 bytes (5.4G)
+  image  localhost/tgos:dev (id fc214f51e497f5957cdd02e6997878ed1fdd684541c6070a154c81b2b90bbbfd)
+  built  2026-12-15T06:17:52Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+[lab 06:17:54] done; artifacts in /srv/tgos-lab/images/tgos (SHA256SUMS), summary in /work/tgos/evidence/M4/artifacts.txt
+##### 2026-12-15T06:17:54Z end rc=0: bash lab/image-iso.sh --qcow2
+##### 2026-12-15T06:17:54Z run: bash lab/image-validate.sh create
+
+=================== [06:17:54Z] create tgos-dev
+base disk image: /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.7-x86_64-LAB.qcow2 (5.4G), sha256 b2c744fe6594c18119fb2e76e2035222d435da6f1f5f97e812f37ddefab0e55d
+Universal Blue kernel key from the image: subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1 
+SPKI sha256: d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9 | well-known entry: ('universal-blue-ksign-20240711', 'Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)', ['mok', 'kernel-signer', 'module-signer'], 'epic_listed')
+[lab 06:17:55] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 06:17:55] created VM tgos-dev at /srv/tgos-lab/vms/tgos-dev (ssh port 2222)
+INFO: reading qcow2 edk2 varstore from /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2.orig
+INFO: var store range: 0x64 -> 0x40000
+INFO: create variable MokList
+INFO: add MokList cert file /srv/tgos-lab/keys/akmods-ublue.der
+INFO: writing qcow2 edk2 varstore to /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2
+--- MokList in /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2 after enrollment (lab shortcut for the MokManager confirmation):
+MokList             : blob: 1510 bytes
+PK                  : blob: 976 bytes
+SecureBootEnable    : bool: ON
+db                  : blob: 7636 bytes
+
+=================== [06:17:56Z] first boot: enable sshd over the serial console (lab only)
+[lab 06:17:56] started tgos-dev (pid 17332; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2222)
+]3008;end=8c06b
+$ systemctl is-active sshd
+]3008;start=1e4486ea-885f-4931-9730-fcff5102af43;type=command;machineid=b72997aa858a4d10819de8d67d9b45a2;user=tgos;hostname=bazzite;bootid=550d7672-c214-48e0-9a0f-425f6c0ed5a0;pid=3317;cwd=/var/home/tgos\active
+__RC__=0
+ssh up after 0s
+enabled
+Rebooting to apply karg changes
+bazzite-hardware-setup.service: Deactivated successfully.
+Stopped bazzite-hardware-setup.service - Configure Bazzite for current hardware.
+bazzite-hardware-setup.service: Consumed 482ms CPU time over 24.830s wall clock time, 307.1M memory peak.
+[lab 06:19:17] tgos-dev stopped
+##### 2026-12-15T06:19:17Z end rc=0: bash lab/image-validate.sh create
+##### chain exit 0
+##### 2026-12-15T06:19:33Z start (commit b6a30b4)
+##### 2026-12-15T06:19:33Z run: bash /srv/tgos-lab/run/check-017.sh
+[lab 06:19:33] started tgos-dev (pid 17971; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2222)
+[lab 06:19:57] ssh is up after ~9s
+system state: running
+--- boot id 36314b59-ffe5-4fb6-aece-3722b30e949f
+--- uname 7.3.5-ogc3.1.fc45.x86_64
+BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+--- mokutil: SecureBoot enabled 
+--- tgos mode status
+Current boot: protected
+Next boot:    the boot menu settings are readable by root only here: run `sudo tgos mode status`
+  available: tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  available: tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+--- tgos status
+TGOS platform status (local measurements; kernel 7.3.5-ogc3.1.fc45.x86_64, virt=kvm)
+  [WARN] TPM-1  TPM 2.0 present  (runtime)
+           /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+           -> Virtual TPM: validates the software path only.
+  [PASS] MB-1   Measured boot log bound to TPM  (measured)
+           Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).
+  [PASS] MB-2   Boot chain measurements present and consistent  (measured)
+           3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#93). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  [PASS] SB-1   UEFI Secure Boot enabled  (measured)
+           SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+  [PASS] SB-2   Boot chain verified only by well-known keys  (measured)
+           Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+  [PASS] SB-3   All enrolled MOKs are well-known  (measured)
+           2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+  [PASS] SB-4   SBAT revocation level current  (measured)
+           SbatLevel sbat,1,2024040900 (minimum 2024040900).
+  [PASS] K-1    Kernel signed with a well-known key  (measured)
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#93), loaded by GRUB (kernel Authenticode ddc846e0eee958ce...); every boot-path verifying authority is well-known.
+  [PASS] K-2    Kernel module signatures enforced  (measured)
+           Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.
+  [PASS] K-3    Kernel lockdown (integrity) explicitly enabled at boot  (measured)
+           Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity].
+  [PASS] K-4    kexec explicitly disabled at boot  (measured)
+           Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+  [PASS] K-5    BPF LSM loaded and active  (measured+runtime)
+           Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (reported by the running kernel) - the running kernel confirms the BPF LSM is active. A measured lsm= proves the request only: the kernel enables bpf only if it was built with CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build options are not measured (threat-model R14).
+  [PASS] IO-1   IOMMU enabled with passthrough disabled  (measured+runtime)
+           Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU state reported by this machine's running kernel: 6 IOMMU groups, domain types ['DMA'], DMAR/IVRS table present.
+  [PASS] IO-2   Strict IOTLB invalidation  (measured)
+           iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+  [PASS] K-6    No integrity-weakening or boot-control kernel parameters  (measured)
+           None of the known weakening or boot-control parameters that count in the verdict are present.
+  [PASS] K-7    SELinux enforcing  (runtime)
+           SELinux mode: enforcing.
+  [PASS] K-8    Kernel and user address space randomisation  (measured+runtime)
+           nokaslr on measured command line: False; randomize_va_space=2 (runtime).
+  [PASS] K-9    Process memory access restricted  (runtime)
+           Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).
+  [PASS] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           SMEP, SMAP, UMIP active; CET: user_shstk, ibt
+  [PASS] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=protected.
+  [PASS] PM-2   Protected Gaming Mode runtime enforcement  (runtime)
+           Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 473:plymouthd.
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+           Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+  Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+rc=3
+--- bootc status
+apiVersion: org.containers.bootc/v1
+kind: BootcHost
+metadata:
+  name: host
+spec:
+  image:
+    image: localhost/tgos:dev
+    transport: registry
+    signature: containerPolicy
+  bootOrder: default
+status:
+  staged: null
+  booted:
+    image:
+      image:
+--- failed units: 
+[lab 06:21:01] tgos-dev stopped
+##### 2026-12-15T06:21:01Z end rc=0: bash /srv/tgos-lab/run/check-017.sh
+##### chain exit 0

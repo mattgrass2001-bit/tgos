@@ -1,0 +1,1 @@
+TGOS-DX {"api":"d3d9","result":"pass","stage":"done","hr":"0x00000000","adapter":"AMD Radeon RX 6700 XT","vendor_device":"1002:73df","pixel_in":"ff0000ff","pixel_out":"0000ffff","present_hr":"0x00000000"}

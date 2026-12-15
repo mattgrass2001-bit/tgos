@@ -1,0 +1,23 @@
+# tgos-mok after the enrolment from disk (VIRTUAL), 2026-12-15 about 11:59 UTC: lab/vm-ssh.sh tgos-mok "sudo bash -s" < mok-check.sh
+--- /proc/cmdline mode: tgos.mode=protected
+--- mokutil --sb-state: SecureBoot enabled 
+--- tgos bootentries status
+BLS entries: /boot/loader.1/entries
+  [protected] TGOS (Bazzite-based) (ostree:0)  (ostree-1.conf; TGOS, General entry tgos-general-0)
+/boot/grub2/custom.cfg: TGOS block present, up to date
+  tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  tgos-enroll-key: TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel (shown only under Secure Boot)
+/boot/efi/TGOS-KERNEL-KEY.cer: up to date
+exit=0
+--- tgos status --json
+exit=3
+verdict: met_on_virtual_tpm failing: []
+  TPM-1 warn /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+  VIRT-1 warn Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+--- failed units: 
+# the same start, the enrolled keys (mokutil --list-enrolled | grep -E "Subject:|SHA1 Fingerprint"):
+SHA1 Fingerprint: 2b:b0:10:e2:4d:94:c6:32:24:58:89:ba:aa:9e:d0:f3:d5:ef:1f:68
+Subject: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca
+SHA1 Fingerprint: 2b:e9:91:e3:b1:b5:40:70:f4:3d:80:bb:13:eb:c6:57:e5:a3:78:0d
+Subject: O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org
+# and: IMAGE_VERSION=45.20261207-tgos.0.1.8; cmp /etc/pki/akmods/certs/akmods-ublue.der /boot/efi/TGOS-KERNEL-KEY.cer: "TGOS-KERNEL-KEY.cer is the kernel key"

@@ -1,7 +1,7 @@
-> Kept as written on 2026-12-11 by the lead (brief) or the part's engineer (report). Paths in it are relative to the repository's root. The state and the remaining steps are in HANDOFF-0.1.8.md at the root of this branch.
+> Kept as written on 2026-12-11 by the lead (brief) or the part's engineer (report). Paths in it are relative to the repository's root. The state of 0.1.8 is in [docs/status.md](../../../../docs/status.md), and what is still open is in [docs/known-issues.md](../../../../docs/known-issues.md).
 
 # Report of the engineer for "status" (0.1.8 work, 2026-12-11)
-The engineer's own report, as it returned it to the lead: converted to Markdown, paths made relative to the repository, nothing else changed. **Not checked by the independent prover** (its run stopped at a usage limit). See [HANDOFF-0.1.8.md](../../../../HANDOFF-0.1.8.md).
+The engineer's own report, as it returned it to the lead: converted to Markdown, paths made relative to the repository, nothing else changed. **Not checked by the independent prover** (its run stopped at a usage limit). See [docs/status.md](../../../../docs/status.md) and [docs/known-issues.md](../../../../docs/known-issues.md).
 
 ## Summary
 
