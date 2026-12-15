@@ -1,0 +1,8 @@
+PASSED ../ptests/test_prover_rollback.py::test_case[plain case, control]
+FAILED ../ptests/test_prover_rollback.py::test_case[recipe calls a script outside the searched folders]
+FAILED ../ptests/test_prover_rollback.py::test_case[option name from a variable]
+FAILED ../ptests/test_prover_rollback.py::test_case[justfile imported from outside]
+FAILED ../ptests/test_prover_rollback.py::test_case[unit in /etc/systemd/system]
+FAILED ../ptests/test_prover_rollback.py::test_case[user unit] - AssertionErr...
+FAILED ../ptests/test_prover_rollback.py::test_case[python outside tuned] - A...
+6 failed, 1 passed in 0.99s

@@ -1,0 +1,30 @@
+flow: state                                                              quiet rhgb K-6       IOMMU list General entry
+A,K,L on a line like iso: installed: A                                   1 1        nothing   nothing    all 15 protected words gone, quiet 1x, rhgb 1x
+A,K,L on a line like iso: after bootc upgrade to K                       1 1        nothing   nothing    all 15 protected words gone, quiet 1x, rhgb 1x
+A,K,L on a line like iso: after bootc upgrade to L                       0 0        nothing   nothing    all 15 protected words gone, quiet 0x, rhgb 0x
+A,K,L on a line like disk: installed: A                                  0 0        nothing   nothing    all 15 protected words gone, quiet 0x, rhgb 0x
+A,K,L on a line like disk: after bootc upgrade to K                      1 1        nothing   nothing    all 15 protected words gone, quiet 1x, rhgb 1x
+A,K,L on a line like disk: after bootc upgrade to L                      0 0        nothing   nothing    all 15 protected words gone, quiet 0x, rhgb 0x
+A,R,L on a line like iso: installed: A                                   1 1        nothing   nothing    all 15 protected words gone, quiet 1x, rhgb 1x
+A,R,L on a line like iso: after bootc upgrade to R                       1 1        nothing   nothing    all 15 protected words gone, quiet 1x, rhgb 1x
+A,R,L on a line like iso: after bootc upgrade to L                       1 1        nothing   nothing    all 15 protected words gone, quiet 1x, rhgb 1x
+A,R,L on a line like disk: installed: A                                  0 0        nothing   nothing    all 15 protected words gone, quiet 0x, rhgb 0x
+A,R,L on a line like disk: after bootc upgrade to R                      0 0        nothing   nothing    all 15 protected words gone, quiet 0x, rhgb 0x
+A,R,L on a line like disk: after bootc upgrade to L                      0 0        nothing   nothing    all 15 protected words gone, quiet 0x, rhgb 0x
+B,>K on a line like iso: installed: B                                    1 1        (not TGOS: no protected mode on this line)
+B,>K on a line like iso: after bootc switch to K                         1 1        nothing   nothing    all 15 protected words gone, quiet 1x, rhgb 1x
+B,>R on a line like iso: installed: B                                    1 1        (not TGOS: no protected mode on this line)
+B,>R on a line like iso: after bootc switch to R                         0 0        nothing   nothing    all 15 protected words gone, quiet 0x, rhgb 0x
+B,>K on a line like disk: installed: B                                   0 0        (not TGOS: no protected mode on this line)
+B,>K on a line like disk: after bootc switch to K                        0 0        nothing   nothing    all 15 protected words gone, quiet 0x, rhgb 0x
+B,>R on a line like disk: installed: B                                   0 0        (not TGOS: no protected mode on this line)
+B,>R on a line like disk: after bootc switch to R                        0 0        nothing   nothing    all 15 protected words gone, quiet 0x, rhgb 0x
+K,>B on a line like iso: installed: K                                    1 1        nothing   nothing    all 15 protected words gone, quiet 1x, rhgb 1x
+K,>B on a line like iso: after bootc switch to B                         1 1        (not TGOS: no protected mode on this line)
+R,>B on a line like iso: installed: R                                    1 1        nothing   nothing    all 15 protected words gone, quiet 1x, rhgb 1x
+R,>B on a line like iso: after bootc switch to B                         1 1        (not TGOS: no protected mode on this line)
+R,>B on a line like disk: installed: R                                   0 0        nothing   nothing    all 15 protected words gone, quiet 0x, rhgb 0x
+R,>B on a line like disk: after bootc switch to B                        1 1        (not TGOS: no protected mode on this line)
+made up: twice                                                           2 2        nothing   nothing    all 15 protected words gone, quiet 2x, rhgb 2x
+made up: twice, other order                                              2 2        nothing   nothing    all 15 protected words gone, quiet 2x, rhgb 2x
+RESULT: PASS

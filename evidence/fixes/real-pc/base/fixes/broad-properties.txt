@@ -1,0 +1,43 @@
+# 2026-12-15T03:09:34Z UNIT: a rule that gives every event node to the person at the screen when a property is set, and the property is set for every input device
+# by an earlier rule, by the hardware database (an entry without a maker's number), by the boot line (IMPORT{cmdline}) or by a file (IMPORT{file}). Not from the prover: found
+# while fixing F1. Before, such a condition counted as picking certain products. Controls: the property set for one maker only, or holding a maker's number.
+# Each line: hardware database, rules -> what udev-check.py says (fixes/tools/broad-cases.py).
+# Lines that pass before and after: nothing imports the hardware database or sets the property, so the rule never applies; a property for one maker or with a maker's number;
+# and systemd's own rule for game controllers (input_id sets ID_INPUT_JOYSTICK only for them).
+## udev-check.py of 13638ac (before this change)
+'evdev:input:b*\n ID_FOO=1\n' 'SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"' -> passed
+'# all\nevdev:input:b*\n# a comment\n ID_FOO=1\n' 'SUBSYSTEM=="input", IMPORT{builtin}="hwdb"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"' -> passed
+'evdev:input:b0003v046Dp*\n ID_FOO=1\n' 'SUBSYSTEM=="input", IMPORT{builtin}="hwdb"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"' -> passed
+'x:*\n A=1\n' 'SUBSYSTEM=="input", ENV{ID_VID}="$attr{id/vendor}"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_VID}=="046d", TAG+="uaccess"' -> passed
+'x:*\n A=1\n' 'SUBSYSTEM=="input", ATTRS{idVendor}=="046d", ENV{ID_FOO}="1"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"' -> passed
+'x:*\n A=1\n' 'SUBSYSTEM=="input", ENV{ID_FOO}="1"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"' -> passed
+'x:*\n A=1\n' 'SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"' -> passed
+'x:*\n A=1\n' 'SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="?*", RUN+="/usr/bin/x"' -> ['usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/input/event*: SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="?*", RUN+="/usr/bin/x"']
+'SUBSYSTEM=="input", IMPORT{cmdline}="tgos.foo"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{tgos.foo}=="1", TAG+="uaccess"' -> passed
+'SUBSYSTEM=="input", IMPORT{file}="/etc/x.env"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_BAR}=="1", TAG+="uaccess"' -> passed
+'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\nSUBSYSTEM=="input", ENV{ID_INPUT_JOYSTICK}=="?*", TAG+="uaccess"' -> passed
+## the final udev-check.py
+'evdev:input:b*\n ID_FOO=1\n' 'SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"' -> passed
+'# all\nevdev:input:b*\n# a comment\n ID_FOO=1\n' 'SUBSYSTEM=="input", IMPORT{builtin}="hwdb"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"' -> ['usr/lib/udev/rules.d/70-new.rules:2 gives away /dev/input/event*: SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"']
+'evdev:input:b0003v046Dp*\n ID_FOO=1\n' 'SUBSYSTEM=="input", IMPORT{builtin}="hwdb"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"' -> passed
+'x:*\n A=1\n' 'SUBSYSTEM=="input", ENV{ID_VID}="$attr{id/vendor}"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_VID}=="046d", TAG+="uaccess"' -> passed
+'x:*\n A=1\n' 'SUBSYSTEM=="input", ATTRS{idVendor}=="046d", ENV{ID_FOO}="1"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"' -> passed
+'x:*\n A=1\n' 'SUBSYSTEM=="input", ENV{ID_FOO}="1"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"' -> ['usr/lib/udev/rules.d/70-new.rules:2 gives away /dev/input/event*: SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"']
+'x:*\n A=1\n' 'SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"' -> passed
+'x:*\n A=1\n' 'SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="?*", RUN+="/usr/bin/x"' -> ['usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/input/event*: SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="?*", RUN+="/usr/bin/x"']
+'SUBSYSTEM=="input", IMPORT{cmdline}="tgos.foo"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{tgos.foo}=="1", TAG+="uaccess"' -> ['usr/lib/udev/rules.d/70-new.rules:2 gives away /dev/input/event*: SUBSYSTEM=="input", KERNEL=="event*", ENV{tgos.foo}=="1", TAG+="uaccess"']
+'SUBSYSTEM=="input", IMPORT{file}="/etc/x.env"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_BAR}=="1", TAG+="uaccess"' -> ['usr/lib/udev/rules.d/70-new.rules:2 gives away /dev/input/event*: SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_BAR}=="1", TAG+="uaccess"']
+'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\nSUBSYSTEM=="input", ENV{ID_INPUT_JOYSTICK}=="?*", TAG+="uaccess"' -> passed
+## the prover's harness (real udevadm test of udev 255; it has no hardware database here), fixes/tools/broad-cases.txt, udev-check.py of 13638ac
+B1: check PASSED | real: nodes=- uaccess=['event50', 'event51', 'event52'] run=- static=-
+B2: check PASSED | real: nodes=- uaccess=['event52'] run=- static=-
+
+2 cases: 0 refused by udev-check.py, 2 passed; MISSED (the real program acted, the check passed): 2
+## the same with the final udev-check.py
+B1: check refused | real: nodes=- uaccess=['event50', 'event51', 'event52'] run=- static=-
+    udev-check: usr/lib/udev/rules.d/90-case.rules:2 gives away /dev/input/event*: SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"
+B2: check PASSED | real: nodes=- uaccess=['event52'] run=- static=-
+
+2 cases: 1 refused by udev-check.py, 1 passed; MISSED (the real program acted, the check passed): 1
+## B2 is the control: the real udev tags only event52, the one device with that maker's USB number. The check allows a rule for certain products by design;
+## summary.py counts every uaccess tag as 'acted', so it lists B2 as missed.

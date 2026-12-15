@@ -1,0 +1,25 @@
+# 2026-12-11T10:15:36Z VIRTUAL: image/build/udev-check.py of the work tree in a container of each image; exit 1 stops a build
+
+## the base of 0.1.7: ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d (5136946ac9ee, Bazzite 45.20261125)
+udev-check: no rule gives input away or runs a program for a made-up device, except the 15 that were read
+exit 0
+
+## TGOS 0.1.7: localhost/tgos:0.1.7 (fee3ac3cc4b3, Bazzite 45.20261125-tgos.0.1.7)
+udev-check: no rule gives input away or runs a program for a made-up device, except the 15 that were read
+exit 0
+
+## the new base, desktop: ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f (9ccc06b04974, Bazzite 45.20261207)
+udev-check: usr/lib/udev/rules.d/71-logi-ffb-uhid.rules:6 gives away /dev/uhid: KERNEL=="uhid", MODE="0666"
+exit 1
+
+## the new base, NVIDIA: ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 (01b4e4971855, Bazzite 45.20261207)
+udev-check: usr/lib/udev/rules.d/71-logi-ffb-uhid.rules:6 gives away /dev/uhid: KERNEL=="uhid", MODE="0666"
+exit 1
+
+## the trial image, desktop: localhost/tgos:0.1.8-wip (b7f73997fbe2, Bazzite 45.20261207-tgos.0.1.8)
+udev-check: no rule gives input away or runs a program for a made-up device, except the 15 that were read
+exit 0
+
+## the trial image, NVIDIA: localhost/tgos-nvidia:0.1.8-wip (5ccb2a3907c0, Bazzite 45.20261207-tgos.0.1.8)
+udev-check: no rule gives input away or runs a program for a made-up device, except the 15 that were read
+exit 0

@@ -1,0 +1,29 @@
+# 2026-12-11T11:33:02Z VIRTUAL: what the dashboard needs, in containers of both bases (no window was opened)
+
+## ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+python3-3.15.2-1.fc45.x86_64
+python3-gobject-3.58.1-6.fc45.x86_64
+gtk4-4.24.2-1.fc45.x86_64
+libadwaita-1.10.0-2.fc45.x86_64
+python3-cryptography-50.0.0-1.fc45.x86_64
+python3-pyyaml-6.0.3-6.fc45.x86_64
+polkit-127-5.fc45.x86_64
+tpm2-tools-5.8-1.fc45.x86_64
+systemd-262.2-1.fc45.x86_64
+/usr/lib/systemd/system/tpm2.target
+PyGObject import OK: GTK 4 24 Adw 1 10
+
+## ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+python3-3.15.2-1.fc45.x86_64
+python3-gobject-3.58.1-6.fc45.x86_64
+gtk4-4.24.2-1.fc45.x86_64
+libadwaita-1.10.0-2.fc45.x86_64
+python3-cryptography-50.0.0-1.fc45.x86_64
+python3-pyyaml-6.0.3-6.fc45.x86_64
+polkit-127-5.fc45.x86_64
+tpm2-tools-5.8-1.fc45.x86_64
+systemd-262.2-1.fc45.x86_64
+/usr/lib/systemd/system/tpm2.target
+PyGObject import OK: GTK 4 24 Adw 1 10
+
+RESULT: PASS

@@ -1,0 +1,257 @@
+256 layers 4.479546845 GB
+0 40 MB rpm/tailscale
+1 9 MB rpm/uld
+2 17 MB xattr/bazzite-assets
+3 3 MB rpm/ls-iommu
+4 22 MB rpm/kernel-core
+5 4 MB rpm/intel-mediasdk
+6 3 MB rpm/bpftune
+7 58 MB rpm/mesa
+8 54 MB rpm/scx-scheds
+9 20 MB rpm/steam
+10 102 MB rpm/google-noto-sans-cjk-fonts
+11 36 MB rpm/google-noto-sans-cjk-vf-fonts
+12 25 MB rpm/google-noto-serif-cjk-vf-fonts
+13 4 MB rpm/gutenprint
+14 14 MB rpm/flite
+15 4 MB rpm/adobe-mappings-cmap
+16 8 MB rpm/lpcnetfreedv
+17 5 MB rpm/lato-fonts
+18 3 MB rpm/alsa-firmware
+19 28 MB rpm/tesseract-tessdata
+20 3 MB rpm/poppler-data
+21 2 MB rpm/linux-cec
+22 6 MB rpm/iso-codes
+23 13 MB rpm/libpinyin
+24 1 MB rpm/docbook-style-xsl
+25 4 MB rpm/exiv2
+26 3 MB rpm/liblouis
+27 4 MB rpm/cracklib
+28 0 MB rpm/docbook-dtds
+29 1 MB rpm/e2fsprogs
+30 4 MB rpm/unicode-ucd
+31 7 MB rpm/urw-base35-fonts
+32 1 MB rpm/xkeyboard-config
+33 1 MB rpm/capstone
+34 441 MB xattr/bazzite-wallpapers
+35 50 MB xattr/ublue-docs
+36 4 MB rpm/terra-mangohud
+37 2 MB rpm/bash
+38 12 MB rpm/espeak-ng
+39 12 MB rpm/microcode_ctl
+40 4 MB rpm/gocryptfs
+41 2 MB rpm/gnustep-base
+42 6 MB rpm/speech-dispatcher
+43 1 MB rpm/system-config-printer
+44 88 MB rpm/llvm22
+45 3 MB rpm/zenity
+46 5 MB rpm/sane-backends
+47 1 MB rpm/nvme-cli
+48 2 MB rpm/python-rapidfuzz
+49 3 MB rpm/rust-podman-sequoia
+50 53 MB rpm/google-noto-fonts
+51 8 MB rpm/anthy-unicode
+52 4 MB rpm/ghostscript
+53 7 MB rpm/glow
+54 0 MB rpm/filesystem
+55 13 MB rpm/cardwire
+56 9 MB rpm/grub2
+57 3 MB rpm/ipp-usb
+58 5 MB rpm/netavark
+59 3 MB rpm/gettext
+60 1 MB rpm/ibus-anthy
+61 4 MB rpm/intel-vpl-gpu-rt
+62 3 MB rpm/gnupg2
+63 19 MB rpm/intel-opencl-clang
+64 11 MB rpm/perl
+65 5 MB rpm/gum
+66 3 MB rpm/libqalculate
+67 1 MB rpm/firewalld
+68 3 MB rpm/qt6-qttranslations
+69 3 MB rpm/wpa_supplicant
+70 2 MB rpm/spirv-tools
+71 1 MB rpm/shared-mime-info
+72 4 MB rpm/fish
+73 1 MB rpm/intel-vaapi-driver
+74 13 MB rpm/alsa-sof-firmware
+75 1 MB rpm/file
+76 3 MB rpm/adwaita-fonts
+77 6 MB rpm/qt6-qtquick3d
+78 6 MB rpm/cups
+79 6 MB rpm/tesseract
+80 3 MB rpm/libchewing
+81 12 MB rpm/git
+82 15 MB rpm/icu
+83 8 MB rpm/gtk3
+84 3 MB rpm/openssl3
+85 2 MB rpm/policycoreutils
+86 2 MB rpm/qt6-qtshadertools
+87 1 MB rpm/sos
+88 2 MB rpm/kf6-kirigami-addons
+89 2 MB rpm/brltty
+90 3 MB rpm/lvm2
+91 2 MB rpm/util-linux
+92 4 MB rpm/python-pip
+93 6 MB rpm/rpm-ostree
+94 2 MB rpm/hwdata
+95 13 MB rpm/cldr-emoji-annotation
+96 3 MB rpm/assimp
+97 4 MB rpm/coreutils
+98 3 MB rpm/lutris
+99 0 MB rpm/adwaita-icon-theme
+100 1 MB rpm/python-setuptools
+101 11 MB rpm/intel-media-driver
+102 3 MB rpm/uupd
+103 23 MB rpm/hplip
+104 4 MB rpm/stress-ng
+105 3 MB rpm/kf6-ki18n
+106 6 MB rpm/NetworkManager
+107 3 MB rpm/gstreamer1-plugins-base
+108 426 MB rpm/linux-firmware
+109 8 MB rpm/kf6-breeze-icons
+110 15 MB rpm/ffmpeg
+111 3 MB rpm/kf6-ktexteditor
+112 19 MB rpm/qt6-qtdeclarative
+113 6 MB rpm/dolphin
+114 135 MB rpm/qt6-qtwebengine
+115 11 MB rpm/fwupd
+116 1 MB rpm/amdsmi
+117 2 MB rpm/python-cryptography
+118 37 MB rpm/kf6-oxygen-icons
+119 13 MB rpm/buildah
+120 6 MB rpm/openssl
+121 1 MB rpm/gsettings-desktop-schemas
+122 11 MB rpm/skopeo
+123 17 MB rpm/qt6-qtbase
+124 8 MB rpm/glycin
+125 2 MB rpm/sssd
+126 3 MB rpm/intel-compute-runtime
+127 31 MB rpm/mariadb12.3
+128 6 MB rpm/onnxruntime
+129 1 MB rpm/ibus-typing-booster
+130 5 MB rpm/kf6-kio
+131 1 MB rpm/kf6-kunitconversion
+132 16 MB rpm/intel-igc
+133 5 MB rpm/khelpcenter
+134 48 MB rpm/rocm-compilersupport
+135 3 MB rpm/flatpak
+136 13 MB rpm/kate
+137 3 MB rpm/konsole
+138 2 MB rpm/kio-extras
+139 2 MB rpm/kde-connect
+140 3 MB rpm/gstreamer1-plugins-good
+141 13 MB rpm/vlc
+142 4 MB rpm/glib2
+143 4 MB rpm/akonadi-server
+144 48 MB rpm/llvm
+145 7 MB rpm/gdb
+146 5 MB rpm/orca
+147 7 MB rpm/bootc
+148 21 MB rpm/podman
+149 7 MB rpm/binutils
+150 13 MB rpm/python3.15
+151 105 MB rpm/gcc
+152 6 MB rpm/qemu
+153 9 MB rpm/gtk4
+154 4 MB rpm/pipewire
+155 12 MB rpm/samba
+156 2 MB rpm/plasma-breeze
+157 5 MB rpm/gstreamer1-plugins-bad-free
+158 6 MB rpm/cockpit
+159 22 MB rpm/ibus
+160 3 MB rpm/ImageMagick
+161 13 MB rpm/plasma-oxygen
+162 2 MB rpm/plasma-nm
+163 1 MB rpm/plasma5support
+164 21 MB rpm/plasma-desktop
+165 2 MB rpm/powerdevil
+166 2 MB rpm/libplasma
+167 100 MB rpm/webkitgtk
+168 59 MB rpm/cosign
+169 19 MB rpm/edk2
+170 4 MB rpm/kdeplasma-addons
+171 2 MB rpm/spectacle
+172 3 MB rpm/freerdp
+173 14 MB rpm/vim
+174 6 MB rpm/dnf5
+175 1 MB rpm/kernel-headers
+176 13 MB rpm/plasma-workspace
+177 52 MB rpm/glibc
+178 8 MB rpm/kwin
+179 18 MB rpm/systemd
+180 6 MB rpm/selinux-policy
+181 164 MB xattr/homebrew
+182 8 MB rpm/abseil-cpp rpm/aha rpm/btrfsmaintenance rpm/compsize rpm/go-rpm-macros rpm/ladspa-caps-plugins rpm/libICE rpm/libdmtx rpm/libpsl rpm/libvorbis rpm/mtdev rpm/nano rpm/nettle rpm/paktype-naskh-basic-fonts rpm/perl-CPAN rpm/perl-Perl-OSType rpm/perl-Text-Balanced rpm/python-pexpect rpm/qt6-qtlocation rpm/usbmuxd rpm/xeve rpm/zram-generator xattr/bazzite-init
+183 5 MB rpm/attr rpm/kamera rpm/libX11 rpm/libXft rpm/libpciaccess rpm/libquirc rpm/librist rpm/libtommath rpm/lzip rpm/mailcap rpm/media-player-info rpm/ncurses rpm/phonon-backend-vlc rpm/pixman rpm/rar rpm/slang rpm/spirv-llvm-translator22 rpm/ublue-os-just rpm/ublue-os-media-automount-udev rpm/usbutils rpm/xapp-symbolic-icons xattr/bazzite-bazaar xattr/bazzite-shell-config
+184 5 MB rpm/chrony rpm/cicpoffs rpm/cmake rpm/fedora-bookmarks rpm/gnulib-l10n rpm/hid-tmff2 rpm/iio-sensor-proxy rpm/kf6-krunner rpm/libappindicator rpm/libxklavier rpm/open-sans-fonts rpm/perl-File-Listing rpm/perl-JSON-PP rpm/perl-LWP-MediaTypes rpm/perl-Params-Check rpm/sane-airscan rpm/sbsigntools rpm/spandsp rpm/sudo rpm/tar rpm/xdotool rpm/zix rpm/zlib-ng
+185 10 MB rpm/ModemManager rpm/ca-certificates rpm/color-filesystem rpm/colord rpm/duf rpm/exfatprogs rpm/fpaste rpm/kdebugsettings rpm/libXdmcp rpm/libcaca rpm/libcap-ng rpm/libfakekey rpm/libsamplerate rpm/lksctp-tools rpm/nftables rpm/ocfs2-tools rpm/perl-Pod-Usage rpm/perl-Text-Tabs+Wrap rpm/python-pypresence rpm/rubberband rpm/shell-color-prompt rpm/twolame rpm/wmctrl rpm/zimg
+186 5 MB rpm/bazzite-updater rpm/broadcom-wl rpm/enchant2 rpm/gupnp-igd rpm/highway rpm/libcupsfilters rpm/libsoup3 rpm/libvisual rpm/mdadm rpm/mobile-broadband-provider-info rpm/oniguruma rpm/p11-kit rpm/perl-Digest-SHA rpm/perl-threads rpm/popt rpm/pulseaudio rpm/python-h11 rpm/python-icoextract rpm/rootfiles rpm/srt rpm/vpnc-script xattr/ublue-os-config
+187 8 MB rpm/LCEVCdec rpm/fedora-chromium-config rpm/fedora-repos rpm/fftw rpm/hostname rpm/intel-gmmlib rpm/jq rpm/kbd rpm/kf6-ksvg rpm/ladspa rpm/libblockdev rpm/libdaemon rpm/libinput rpm/libultrahdr rpm/libverto rpm/lzo rpm/opusfile rpm/perl-Data-Dump rpm/perl-File-Fetch rpm/pipewire-libs-extra rpm/procps-ng rpm/python-fido2 rpm/python-referencing xattr/bazzite-yafti
+188 6 MB rpm/alsa-tools rpm/annobin rpm/babeltrace2 rpm/dns-root-data rpm/dymo-cups-drivers rpm/f45-backgrounds rpm/kf6-prison rpm/libkgapi rpm/libnftnl rpm/libpipeline rpm/libthai rpm/perl-CPAN-Meta-Requirements rpm/perl-Config-Perl-V rpm/perl-Test-Harness rpm/python-beautifulsoup4 rpm/startup-notification rpm/words xattr/bazzite-nonfree
+189 4 MB rpm/colord-kde rpm/conmon rpm/corosync rpm/hid-fanatecff rpm/icoutils rpm/jomolhari-fonts rpm/kasumi rpm/kf6-frameworkintegration rpm/libXext rpm/libXfixes rpm/libdvdnav rpm/libtraceevent rpm/mtools rpm/ocean-sound-theme rpm/perl-Compress-Bzip2 rpm/perl-Pod-Escapes rpm/perl-Tie-RefHash rpm/rdma-core rpm/readline rpm/solaar rpm/terra-gpg-keys rpm/ublue-os-signing
+190 7 MB rpm/ansible-packaging rpm/filelight rpm/iptables rpm/kdsoap rpm/libXinerama rpm/libXxf86vm rpm/libgbinder rpm/libgusb rpm/msedit rpm/nct6687d rpm/openh264 rpm/perl-Archive-Tar rpm/perl-Archive-Zip rpm/perl-Encode rpm/perl-HTTP-Cookies rpm/perl-Module-CoreList rpm/python-libevdev rpm/python-soupsieve rpm/qt6-qtwebchannel rpm/rtkit rpm/sqlite rpm/steamdeck-kde-presets-desktop rpm/xcb-util rpm/ykpers
+191 7 MB rpm/PyYAML rpm/accounts-qml-module rpm/b43-openfwwf rpm/containers-common rpm/efibootmgr rpm/glfw rpm/hyperv-daemons rpm/iptstate rpm/kf6-kiconthemes rpm/kf6-kpty rpm/kf6-purpose rpm/libatasmart rpm/libglvnd rpm/liblqr-1 rpm/libva rpm/libxml2 rpm/ngtcp2 rpm/openjph rpm/perl-HTTP-Message rpm/plutosvg rpm/python-xlib rpm/rom-properties rpm/rust-rav1e xattr/bazzite-icons
+192 6 MB rpm/SDL3_image rpm/dconf rpm/iputils rpm/jansson rpm/keyutils rpm/knighttime rpm/krdc rpm/libmnl rpm/libnotify rpm/libqmi rpm/libsrtp rpm/libxcb rpm/libxslt rpm/pcaudiolib rpm/pcsc-lite rpm/perl-Filter rpm/perl-libnet rpm/perl-version rpm/phonon rpm/svt-jpeg-xs rpm/terra-release
+193 9 MB rpm/catdoc rpm/crun rpm/kde-filesystem rpm/kf6-kholidays rpm/libadwaita rpm/libdeflate rpm/libjpeg-turbo rpm/libpng rpm/ostree rpm/perl-Getopt-Long rpm/perl-constant rpm/perl-inc-latest rpm/perl-podlators rpm/python-cups rpm/python-tldextract rpm/qt6-qtmultimedia rpm/rust-gst-plugin-dav1d rpm/scx-tools rpm/traceroute rpm/yubikey-manager
+194 5 MB rpm/checkpolicy rpm/davs2 rpm/expat rpm/glibmm2.68 rpm/hfsutils rpm/kde-settings rpm/langpacks rpm/libXfont2 rpm/libass rpm/libdrm rpm/libeconf rpm/libftdi rpm/libmodulemd rpm/libxmlb rpm/lxcfs rpm/mesa-libGLU rpm/perl-Package-Generator rpm/perl-Text-Glob rpm/perl-Text-Template rpm/perl-Try-Tiny rpm/sbc rpm/sil-padauk-fonts rpm/socat rpm/udftools rpm/webrtc-audio-processing rpm/xmodmap rpm/xvidcore
+195 14 MB rpm/python-botocore
+196 5 MB rpm/antiword rpm/btrfs-assistant rpm/ffmpegthumbs rpm/gpm rpm/hid-hori rpm/kf6-kitemviews rpm/libcec rpm/libfdk-aac rpm/libklvanc rpm/libmbim rpm/libtasn1 rpm/libwacom rpm/perl-Digest-HMAC rpm/perl-PerlIO-via-QuotedPrint rpm/rust-bootupd rpm/sratom rpm/sso-mib rpm/symlinks rpm/xfsprogs xattr/bazzite-package-management
+197 10 MB rpm/PackageKit-Qt rpm/bazzite-portal rpm/cairomm1.16 rpm/crypto-policies rpm/distribution-gpg-keys rpm/fedora-logos rpm/fuse3 rpm/libbsd rpm/libdex rpm/libebur128 rpm/libopusenc rpm/libpfm rpm/libunibreak rpm/neon rpm/nerd-fonts rpm/ntfs-3g rpm/openrazer rpm/pam rpm/parted rpm/perl-Data-Section rpm/perl-ExtUtils-Install rpm/perl-File-Which rpm/perl-Math-BigInt-FastCalc rpm/perl-Net-HTTP rpm/perl-experimental rpm/phodav rpm/python-protobuf rpm/python-requests-file rpm/qt6-qt5compat rpm/steam-devices rpm/wl-clipboard rpm/xrdb rpm/zxing-cpp
+198 11 MB rpm/accountsservice rpm/aom rpm/ayaneo-platform rpm/cjson rpm/dlm rpm/fedora-release rpm/giflib rpm/libSM rpm/libevdi rpm/liblerc rpm/libtsm rpm/libusbmuxd rpm/lilv rpm/nss-mdns rpm/oversteer rpm/perl-ExtUtils-MakeMaker rpm/perl-Unicode-Normalize rpm/pinentry rpm/qt6-qtwebsockets rpm/redhat-menus rpm/sgml-common rpm/snapper rpm/speex rpm/stix-fonts rpm/system76-io rpm/virtualbox-guest-additions rpm/xcb-util-wm rpm/zvbi
+199 10 MB rpm/bpfrag rpm/container-selinux rpm/cyrus-sasl rpm/double-conversion rpm/framework-system rpm/gdbm rpm/gnome-desktop3 rpm/inih rpm/jfsutils rpm/kf6-kcmutils rpm/kf6-kglobalaccel rpm/libXScrnSaver rpm/libcdio rpm/libgphoto2 rpm/libopenmpt rpm/libyaml rpm/openpgm rpm/package-notes rpm/perl-IO-Socket-IP rpm/perl-Module-Load-Conditional rpm/perl-PathTools rpm/perl-Sub-Exporter rpm/perl-Text-ParseWords rpm/python-filelock rpm/python-pefile rpm/python-pyudev rpm/serd rpm/sound-theme-freedesktop rpm/wireguard-tools
+200 8 MB rpm/kf6-kcontacts rpm/kquickimageeditor rpm/langtable rpm/libXi rpm/libaccounts-glib rpm/libdatrie rpm/liberation-fonts rpm/libffi rpm/libgnomekbd rpm/libipt rpm/libsepol rpm/libxcvt rpm/nss rpm/passwdqc rpm/perl-IPC-SysV rpm/plasma-activities rpm/python-rpds-py rpm/python-s3transfer rpm/qaccessibilityclient rpm/rpcbind rpm/splix rpm/ydotool xattr/bazzite-power-config
+201 15 MB rpm/cairo rpm/duktape rpm/elfutils rpm/flac rpm/freetype rpm/gawk rpm/gdouros-symbola-fonts rpm/gobject-introspection rpm/gvfs rpm/kvmfr rpm/libbytesize rpm/libiec61883 rpm/libkexiv2 rpm/libtiff rpm/libzip rpm/make rpm/nettle3.10 rpm/numactl rpm/perl-ExtUtils-Manifest rpm/perl-IO-HTML rpm/ptouch-driver rpm/python-gbinder rpm/sed rpm/smartmontools rpm/tslib rpm/ublue-os-akmods-addons rpm/userspace-rcu rpm/uvg266 rpm/vvdec rpm/xz xattr/bazzite-just
+202 8 MB rpm/cryptsetup rpm/gstreamer1-plugins-ugly-free rpm/gtksourceview3 rpm/inputattach-cec-units rpm/ipset rpm/jupiter-sd-mounting-btrfs rpm/kio-admin rpm/libXrender rpm/libao rpm/libdc1394 rpm/libglibutil rpm/libplist rpm/libppd rpm/libutempter rpm/m4 rpm/perl-Algorithm-Diff rpm/pyaudio rpm/python-anyio rpm/python-jsonschema-specifications rpm/python-pydantic rpm/seatd rpm/shim rpm/signon-kwallet-extension rpm/t150-driver rpm/time rpm/tpm2-tools rpm/udisks2
+203 10 MB rpm/adwaita-icon-theme-legacy rpm/chromaprint rpm/cups-filters rpm/ddcutil rpm/dolphin-plugins rpm/dotconf rpm/flatpak-kcm rpm/kf6-baloo rpm/kf6-kguiaddons rpm/kmod rpm/libXmu rpm/libde265 rpm/libei rpm/libexif rpm/libpaper rpm/libvncserver rpm/libvpx rpm/perl-Module-Load rpm/perl-Socket rpm/pulseaudio-qt rpm/python-certifi rpm/vo-amrwbenc rpm/xapian-core rpm/xcb-util-cursor
+204 10 MB rpm/bzip2 rpm/cabextract rpm/lcms2 rpm/libXv rpm/libaccounts-qt rpm/libaribcaption rpm/libkcapi rpm/libliftoff rpm/libpwquality rpm/libreport rpm/libssh rpm/libvpl rpm/mcelog rpm/memstrack rpm/net-tools rpm/nfs-utils rpm/ocaml-srpm-macros rpm/pango rpm/perl-Exporter rpm/perl-File-Temp rpm/perl-Module-Build rpm/python-cffi rpm/python-idna rpm/qt6-qtvirtualkeyboard rpm/ryzenadj rpm/terra-gamescope rpm/tinysparql rpm/udev-hid-bpf rpm/xdpyinfo rpm/xrandr xattr/bazzite-network-config xattr/rpm-ostree-tmpfiles.d
+205 7 MB rpm/audit rpm/btop rpm/c2esp rpm/cockpit-files rpm/device-mapper-multipath rpm/fedora-appstream-metadata rpm/ksshaskpass rpm/kunifiedpush rpm/lame rpm/libbpf rpm/libcap rpm/libcbor rpm/libqrtr-glib rpm/libsecret rpm/lmdb rpm/man-db rpm/nvtop rpm/perl-Module-Signature rpm/perl-Time-Local rpm/poly2tri rpm/qca rpm/tcl rpm/uresourced rpm/usbip
+206 7 MB rpm/adobe-mappings-pdf rpm/dmemcg-booster rpm/ilbc rpm/intel-lpmd rpm/kf6-kitemmodels rpm/libXpm rpm/libfontenc rpm/libieee1284 rpm/libnetfilter_conntrack rpm/libsodium rpm/m17n-db rpm/net-snmp rpm/nilfs-utils rpm/pam_yubico rpm/perl-Digest rpm/perl-URI rpm/perl-parent rpm/pkgconf rpm/plymouth rpm/python-psutil rpm/qt6-qttools rpm/sc0710 rpm/snowball rpm/spice-vdagent rpm/tmux rpm/tzdata rpm/uavs3d rpm/xorg-x11-xauth
+207 6 MB rpm/bc rpm/flatpak-xdg-utils rpm/gnome-disk-utility rpm/gpgverify rpm/gsm rpm/hfsplus-tools rpm/input-remapper rpm/kf6-kdnssd rpm/kf6-kjobwidgets rpm/libXau rpm/liblc3plus rpm/malcontent rpm/mysql-selinux rpm/openexr rpm/openpace rpm/passim rpm/perl-Encode-Locale rpm/perl-ExtUtils-CBuilder rpm/printer-driver-brlaser rpm/python-dateutil rpm/python-jeepney rpm/python-pygdbmi rpm/python-pysocks rpm/qt6 rpm/re2 rpm/rocm-filesystem rpm/rust-prefixdevname rpm/setxkbmap rpm/unity-gtk-module rpm/vazirmatn-fonts rpm/xdg-native-messaging-proxy rpm/ykclient xattr/winetricks
+208 8 MB rpm/LibRaw rpm/bolt rpm/c-ares rpm/ds-inhibit rpm/efivar rpm/flex rpm/ibus-chewing rpm/kf6-kcolorscheme rpm/kf6-ktextwidgets rpm/kf6-sonnet rpm/krunner-yafti rpm/leptonica rpm/libXcursor rpm/libmanette rpm/libmpc rpm/libwebp rpm/openblas-srpm-macros rpm/perl-Env rpm/perl-Filter-Simple rpm/pycairo rpm/python-charset-normalizer rpm/python-ptyprocess rpm/qt6-controllable rpm/redhat-systemd-presets rpm/setup rpm/tcpdump rpm/terra-bluez rpm/udev-joystick-blacklist xattr/bazzite-audio-config xattr/bazzite-waydroid
+209 10 MB rpm/SDL3_ttf rpm/bind rpm/cifs-utils rpm/cpio rpm/device-mapper-persistent-data rpm/hidapi rpm/kf6-kxmlgui rpm/kio-gdrive rpm/libkdcraw rpm/librsvg2 rpm/perl-HTTP-Date rpm/perl-NTLM rpm/pkcs11-provider rpm/python-olefile rpm/rpm rpm/vhba rpm/vid.stab rpm/xprop xattr/bazzite-storage xattr/extest
+210 5 MB rpm/gcadapter_oc rpm/gpgmepp rpm/gpsd rpm/ima-evm-utils rpm/initscripts rpm/kaccounts-integration rpm/kcgroups-dmemcg rpm/kf6-bluez-qt rpm/kf6-kcrash rpm/kf6-kidletime rpm/libXdamage rpm/libdisplay-info rpm/libical rpm/libmd rpm/libnsl2 rpm/libntlm rpm/libshout rpm/libtatsu rpm/liburing rpm/libva-utils rpm/linuxconsoletools rpm/mozilla-filesystem rpm/pam_afs_session rpm/pcre2 rpm/perl-Devel-PPPort rpm/python-configobj rpm/python-packaging rpm/rust-dolby_vision rpm/signon-plugin-oauth2 rpm/xavs rpm/xavs2 xattr/bazzite-gaming-config
+211 13 MB rpm/NetworkManager-openvpn rpm/at-spi2-core rpm/cdparanoia rpm/chkconfig rpm/codec2 rpm/cpuinfo rpm/dav1d rpm/dosfstools rpm/fastfetch rpm/forge-srpm-macros rpm/fzf rpm/gtksourceview4 rpm/hicolor-icon-theme rpm/ibus-libpinyin rpm/kyotocabinet rpm/libepoxy rpm/libidn2 rpm/libmspack rpm/libtalloc rpm/libusb1 rpm/lsof rpm/perl-HTML-Tagset rpm/perl-libwww-perl rpm/plasma-browser-integration rpm/python-pyinotify rpm/qcoro rpm/ryzen_smu rpm/source-highlight rpm/unzip rpm/v4l-utils rpm/x264 rpm/xkbcomp rpm/yad
+212 9 MB rpm/fxload rpm/gmp rpm/jbig2dec rpm/kf6-kbookmarks rpm/kf6-kcalendarcore rpm/libcamera rpm/libmtp rpm/libratbag rpm/libraw1394 rpm/libsemanage rpm/minizip-ng rpm/new-lg4ff rpm/nghttp3 rpm/perl-Data-Dumper rpm/perl-Devel-Size rpm/polkit-kde rpm/python-enchant rpm/pyxdg rpm/qt5 rpm/qt6-qtimageformats rpm/quota rpm/virt-what rpm/vmaf rpm/whois rpm/xapps
+213 6 MB rpm/cargo-rpm-macros rpm/fstrm rpm/fw-ectool rpm/kf6-kdoctools rpm/kjournald rpm/libXtst rpm/libbs2b rpm/libev rpm/libimobiledevice rpm/libimobiledevice-glue rpm/libuv rpm/libxkbfile rpm/libxshmfence rpm/mpage rpm/npth rpm/open-vm-tools rpm/opencore-amr rpm/paps rpm/pcsc-lite-ccid rpm/perl-CPAN-Meta rpm/perl-Pod-Simple rpm/pinfo rpm/plasma-thunderbolt rpm/ppp rpm/qt6-qtserialport rpm/rocm-runtime rpm/wlroots rpm/xcb-util-errors
+214 8 MB rpm/baloo-widgets rpm/bazaar rpm/gap-srpm-macros rpm/gtksourceview5 rpm/kf6-kdeclarative rpm/kf6-kirigami rpm/kf6-kuserfeedback rpm/kf6-modemmanager-qt rpm/libXres rpm/libcanberra rpm/libdb rpm/mesa-demos rpm/mtr rpm/openapv rpm/perl-Compress-Raw-Zlib rpm/perl-Net-SSLeay rpm/qt6-qtspeech rpm/redhat-rpm-config rpm/rust-imagequant-sys rpm/xmessage rpm/zchunk
+215 6 MB rpm/alsa-utils rpm/fprintd rpm/gnat-srpm-macros rpm/gnutls rpm/gssproxy rpm/jasper rpm/jsoncpp rpm/kf6-kquickcharts rpm/less rpm/libXaw rpm/libedit rpm/libmodplug rpm/libmusicbrainz5 rpm/libyuv rpm/nghttp2 rpm/passt rpm/perl-HTTP-Tiny rpm/perl-Params-SomeUtil rpm/perl-Term-Cap rpm/perl-Text-Diff rpm/perl-local-lib rpm/plasma-disks rpm/portaudio rpm/powerstat rpm/python-linux-procfs rpm/wireless-regdb rpm/xcb-util-renderutil
+216 6 MB rpm/cockpit-podman rpm/dbus-python rpm/erlang-rpm-macros rpm/fuse-sshfs rpm/gssdp rpm/kf6-kauth rpm/kf6-kcompletion rpm/krfb rpm/libijs rpm/libldac rpm/libmaxminddb rpm/libxcrypt rpm/luajit rpm/pciutils rpm/perl-IO-Socket-SSL rpm/perl-Software-License rpm/polkit rpm/psmisc rpm/python-jmespath rpm/python-moddb rpm/qrencode rpm/qtkeychain rpm/thermald rpm/usb_modeswitch-data rpm/xdg-desktop-portal xattr/bazzite-gamescope-session
+217 12 MB rpm/ScopeBuddy rpm/a52dec rpm/braille-printer-app rpm/brotli rpm/efi-rpm-macros rpm/faad2 rpm/grep rpm/groff rpm/gstreamer1-plugin-libav rpm/gupnp rpm/icu-tzdata rpm/kf6-kdesu rpm/libcloudproviders rpm/libdecor rpm/libsndfile rpm/lttng-ust rpm/perl-IO-Compress-Lzma rpm/perl-MIME-Base64 rpm/perl-bignum rpm/python-httpcore rpm/python-pskc rpm/python-pycparser rpm/python-regex rpm/rust-umu-wrapper rpm/shaderc rpm/shadow-utils rpm/signon rpm/soxr rpm/ublue-os-luks rpm/unar rpm/usb_modeswitch rpm/wayland-utils rpm/xdg-terminal-exec rpm/zenergy xattr/bazzite-virtualization-config
+218 13 MB rpm/fatresize rpm/greenboot-rs rpm/gtk-layer-shell rpm/kf6-karchive rpm/kf6-kconfig rpm/kio-fuse rpm/libb2 rpm/libkcddb rpm/libplacebo rpm/librepo rpm/libwnck3 rpm/lsb_release rpm/mpfr rpm/opus-tools rpm/perl-Time-HiRes rpm/polkit-qt-1 rpm/publicsuffix-list rpm/python-pydantic-core rpm/python-requests rpm/python-sentry-sdk rpm/rtmpdump rpm/rust-just rpm/setools rpm/spdlog rpm/svt-vp9 rpm/wavpack rpm/wget2 rpm/xevd xattr/bazzite-desktop-config
+219 7 MB rpm/fwupd-efi rpm/gd rpm/gdk-pixbuf2 rpm/kdenetwork-filesharing rpm/kdialog rpm/libndp rpm/libyubikey rpm/ntfs-3g-system-compression rpm/onnx rpm/opus rpm/perl-HTML-Parser rpm/perl-IO-Compress rpm/plasma-vault rpm/pyparsing rpm/python-attrs rpm/python-jaraco-context rpm/qt6-qtsvg rpm/qt6-qtwayland rpm/signon-ui rpm/taglib rpm/tree-sitter-srpm-macros rpm/vulkan-low-latency-layer rpm/xdg-dbus-proxy rpm/xdg-utils xattr/bazzite-hardware-config
+220 11 MB rpm/Judy rpm/SDL3 rpm/acl rpm/aribb24 rpm/bubblewrap rpm/ctags rpm/cups-browsed rpm/dbus rpm/fw-fanctrl rpm/google-noto-emoji-fonts rpm/graphene rpm/kdegraphics-thumbnailers rpm/kf6-attica rpm/kwrited rpm/libassuan rpm/libasyncns rpm/libnl3 rpm/libqb rpm/libraqm rpm/libunistring rpm/perl-File-Path rpm/perl-IO-Zlib rpm/perl-Math-BigInt rpm/pugixml rpm/python-keyring rpm/python-pillow rpm/python-urllib3 rpm/qt6-qtconnectivity rpm/xwiimote-ng xattr/bazzite-desktop-helpers
+221 9 MB rpm/alsa-lib rpm/catatonit rpm/cxx-rust-cssparser rpm/dracut rpm/dwz rpm/f3 rpm/fira-code-fonts rpm/fontconfig rpm/fribidi rpm/imath rpm/kf6 rpm/kf6-knotifications rpm/kpmcore rpm/libdvdread rpm/liblouisutdml rpm/libnvme rpm/libtool rpm/logitech-trueforce rpm/lxc rpm/perl-Digest-MD5 rpm/perl-File-HomeDir rpm/perl-HTTP-Negotiate rpm/perl-MRO-Compat rpm/perl-Pod-Perldoc rpm/perl-WWW-RobotRules rpm/rsync rpm/system76-driver rpm/tree-pkg rpm/unbound rpm/uriparser rpm/which rpm/xmlsec1
+222 193 MB rpm/kernel
+223 10 MB rpm/audiocd-kio rpm/avahi rpm/clinfo rpm/criu rpm/dnsmasq rpm/ethtool rpm/evtest rpm/fedora-workstation-backgrounds rpm/game-devices-udev rpm/glib-networking rpm/gnome-srpm-macros rpm/hunspell-en rpm/kactivitymanagerd rpm/kdnssd rpm/libevdev rpm/libseccomp rpm/libtdb rpm/libwmf rpm/libxml2_2.13 rpm/lrzsz rpm/man-pages rpm/perl-IPC-Cmd rpm/perl-Scalar-List-Utils rpm/perl-Term-ANSIColor rpm/perl-autodie rpm/plutovg rpm/python-annotated-types rpm/python-typing-inspection rpm/rocclr rpm/ublue-os-selinux-workarounds rpm/vlc-plugin-pipewire rpm/vulkan-loader rpm/webapp-manager rpm/x265 rpm/xsettingsd rpm/yaml-cpp
+224 16 MB rpm/ark rpm/authselect rpm/b43-fwcutter rpm/dmidecode rpm/geoclue2 rpm/jbigkit rpm/jpegxl rpm/json-c rpm/kdsoap-ws-discovery-client rpm/keditbookmarks rpm/kf6-ktexttemplate rpm/kf6-kwallet rpm/kf6-kwindowsystem rpm/libaio rpm/libbluray rpm/libgpg-error rpm/libksba rpm/libnfnetlink rpm/libsigc++30 rpm/mpg123 rpm/opensc rpm/openxr rpm/pam-u2f rpm/perl-File-Slurper rpm/perl-Module-Metadata rpm/python-jsonschema rpm/python-more-itertools rpm/rust-rpm-sequoia rpm/soundtouch rpm/stoken rpm/svt-av1 rpm/twitter-twemoji-fonts rpm/udica rpm/xcb-util-keysyms xattr/ublue-os
+225 11 MB rpm/OpenCL-ICD-Loader rpm/alsa-plugins rpm/fips-provider rpm/fpc-srpm-macros rpm/graphite2 rpm/gtkmm4.0 rpm/hiredis rpm/java-rpm-macros rpm/kde-gtk-config rpm/kf6-kcodecs rpm/kf6-kpeople rpm/krb5 rpm/libavc1394 rpm/libdbusmenu rpm/libfprint rpm/libfyaml rpm/libnice rpm/libunwind rpm/lockdev rpm/lshw rpm/lz4 rpm/meson rpm/openconnect rpm/orc rpm/perl-Carp rpm/perl-Net-Ping rpm/perl-Unicode-Collate rpm/plasma-activities-stats rpm/source-foundry-hack-fonts rpm/systemtap rpm/xcb-util-image xattr/bazzite-color-profiles xattr/bazzite-system-config
+226 13 MB rpm/apr rpm/editorconfig rpm/fuse-overlayfs rpm/ghc-srpm-macros rpm/gnustep-make rpm/google-droid-fonts rpm/hunspell rpm/ibus-m17n rpm/json-glib rpm/kf6-kcoreaddons rpm/kf6-knewstuff rpm/kf6-kpackage rpm/kf6-networkmanager-qt rpm/libarchive rpm/libfido2 rpm/liblc3 rpm/librabbitmq rpm/libselinux rpm/libtirpc rpm/lm_sensors rpm/logrotate rpm/mokutil rpm/oath-toolkit rpm/opencl-filesystem rpm/os-prober rpm/perl-MIME-Base32 rpm/perl-PerlIO-utf8_strict rpm/perl-Sys-Syslog rpm/perl-TimeDate rpm/perl-perlfaq rpm/perl-threads-shared rpm/protobuf rpm/python-click rpm/python-httpx rpm/python-six rpm/python-typing-extensions rpm/rit-rachana-fonts rpm/snappy rpm/waydroid rpm/wlr-randr rpm/zstd
+227 12 MB rpm/appstream rpm/bash-completion rpm/boost rpm/btrfs-progs rpm/composefs rpm/desktop-file-utils rpm/ding-libs rpm/f2fs-tools rpm/fmt rpm/fuse rpm/gspell rpm/gstreamer1 rpm/kdecoration rpm/kf6-solid rpm/krunner-bazaar rpm/libXt rpm/libXxf86dga rpm/libavif rpm/libevent rpm/libpcap rpm/libproxy rpm/libtevent rpm/libxkbcommon rpm/mpeghdec rpm/obs-studio-plugin-vkcapture rpm/openldap rpm/openrgb rpm/perl-Compress-Raw-Bzip2 rpm/perl-ExtUtils-ParseXS rpm/perl-Pod-Checker rpm/python-html2text rpm/python-setproctitle rpm/qt6-qtquicktimeline rpm/realmd rpm/rocm-smi rpm/terra-xorg-x11-server-Xwayland rpm/zig-srpm-macros xattr/bazzite-gaming-helpers
+228 9 MB rpm/bees rpm/bison rpm/emacs-filesystem rpm/ibus-hangul rpm/kdegraphics-mobipocket rpm/kf6-kparts rpm/kf6-kwidgetsaddons rpm/kf6-syndication rpm/libhandy rpm/libheif rpm/libmng rpm/libsolv rpm/libvdpau rpm/m17n-lib rpm/nss-altfiles rpm/pam-kwallet rpm/pangomm2.48 rpm/perl-Clone rpm/perl-DB_File rpm/perl-Term-Table rpm/perl-Test-Simple rpm/python-dasbus rpm/python-evdev rpm/python-jaraco-functools rpm/python-shtab rpm/sdbus-cpp rpm/terra-wireplumber rpm/v4l2loopback rpm/vulkan-tools rpm/wine rpm/xdriinfo rpm/zip
+229 11 MB rpm/7zip rpm/aardvark-dns rpm/apr-util rpm/fonts-rpm-macros rpm/freeglut rpm/gzip rpm/hyphen rpm/i2c-tools rpm/kaccounts-providers rpm/kernel-srpm-macros rpm/kf6-kconfigwidgets rpm/kf6-kfilemetadata rpm/kf6-kservice rpm/kfind rpm/kmenuedit rpm/kvazaar rpm/kwalletmanager5 rpm/libtheora rpm/lua-rpm-macros rpm/pdfio rpm/perl-CPAN-Meta-YAML rpm/perl-Locale-Maketext rpm/perl-srpm-macros rpm/python-distro rpm/qt6-qtpositioning rpm/sdl2-compat rpm/tpm2-tss rpm/upower rpm/wayland rpm/xdg-desktop-portal-gtk rpm/xdg-user-dirs rpm/yyjson
+230 13 MB rpm/FAudio rpm/R-rpm-macros rpm/cage rpm/fsverity-utils rpm/game-music-emu rpm/gpgme rpm/iproute rpm/iw rpm/kf6-kimageformats rpm/kf6-knotifyconfig rpm/kf6-kstatusnotifieritem rpm/kf6-syntax-highlighting rpm/libcdio-paranoia rpm/libhangul rpm/libmpeg2 rpm/libmysofa rpm/libudfread rpm/lua rpm/madan-fonts rpm/mariadb-connector-c rpm/md4c rpm/perl-IO-Compress-Brotli rpm/perl-Storable rpm/perl-Sub-Install rpm/perl-Thread-Queue rpm/plasma-workspace-wallpapers rpm/pygobject3 rpm/pyscard rpm/python-jaraco-classes rpm/qt6-qtgraphs rpm/rit-meera-new-fonts rpm/rust-add-determinism rpm/sord rpm/squashfs-tools rpm/tuned rpm/xhost rpm/xxhash rpm/zeromq
+231 15 MB rpm/NetworkManager-openconnect rpm/abattis-cantarell-fonts rpm/breeze-gtk rpm/dbus-broker rpm/diffutils rpm/distrobox rpm/findutils rpm/gcr rpm/hdparm rpm/kde-inotify-survey rpm/kf6-kdbusaddons rpm/kf6-kded rpm/kf6-qqc2-desktop-style rpm/libXcomposite rpm/libXrandr rpm/libfreeaptx rpm/libgcrypt rpm/libgudev rpm/libnet rpm/libogg rpm/mpdecimal rpm/openal-soft rpm/openjpeg rpm/openvpn rpm/perl-Compress-Raw-Lzma rpm/perl-Data-OptList rpm/pkcs11-helper rpm/poppler rpm/protobuf3-c rpm/pyatspi rpm/pyproject-rpm-macros rpm/python-SecretStorage rpm/python-lxml rpm/python-rpm-macros rpm/qt6-qtwebview rpm/vkBasalt rpm/volume_key rpm/vvenc rpm/wsdd rpm/xone-kmod-common rpm/xorg-x11-xinit rpm/xwininfo
+232 43 MB bigfiles/rpmdb.sqlite
+233 262 MB bigfiles/initramfs.img
+234 50 MB bigfiles/usr/lib64/libLLVM.so.23.1
+235 35 MB chunkah/unclaimed
+236 18 MB bigfiles/usr/lib64/libgallium-26.3.1.so
+237 12 MB bigfiles/usr/lib64/libicudata.so.78.3
+238 5 MB bigfiles/usr/lib64/libvulkan_intel.so
+239 3 MB bigfiles/usr/lib64/libvulkan_intel_hasvk.so
+240 4 MB bigfiles/usr/lib64/libvulkan_radeon.so
+241 3 MB bigfiles/usr/lib64/libvulkan_panfrost.so
+242 3 MB bigfiles/usr/lib64/libvulkan_nouveau.so
+243 8 MB bigfiles/usr/lib64/liblpcnetfreedv.so.0.5
+244 7 MB bigfiles/usr/lib64/libavcodec.so.63.1.102
+245 2 MB bigfiles/usr/lib64/libvulkan_freedreno.so
+246 3 MB bigfiles/usr/lib64/libvulkan_lvp.so
+247 2 MB bigfiles/usr/lib64/libvulkan_asahi.so
+248 2 MB bigfiles/usr/lib64/libvulkan_powervr_mesa.so
+249 2 MB bigfiles/usr/lib64/libvulkan_broadcom.so
+250 1 MB bigfiles/usr/lib64/libvulkan_dzn.so
+251 3 MB bigfiles/usr/lib64/libgtk-3.so.0.2420.32
+252 23 MB bigfiles/libuvg266.so.0.8.1 bigfiles/modules.alias.bin bigfiles/policy.kern bigfiles/usr/lib64/libSDL3.so.0.4.22 bigfiles/usr/lib64/libSPIRV-Tools-opt.so bigfiles/usr/lib64/libSPIRV-Tools-shared.so bigfiles/usr/lib64/libSPIRV-Tools.so bigfiles/usr/lib64/libasound.so.2.0.0 bigfiles/usr/lib64/libgcrypt.so.20.7.2 bigfiles/usr/lib64/libnm.so.0.1.0 bigfiles/usr/lib64/libopenh264.so.2.6.0 bigfiles/usr/lib64/libp11-kit.so.0.4.12 bigfiles/usr/lib64/librav1e.so.0.8.1 bigfiles/usr/lib64/librsvg-2.so.2.63.4 bigfiles/usr/lib64/libsqlite3.so.3.54.1 bigfiles/usr/lib64/libsystemd.so.0.45.0 bigfiles/usr/lib64/libunistring.so.5.0.0 bigfiles/usr/lib64/libvvenc.so.1.14.0 rpm/bluedevil rpm/kglobalacceld rpm/kmod-evdi rpm/kmod-gcadapter_oc rpm/kmod-hid-hori rpm/kmod-nct6687d rpm/kmod-openrazer rpm/kmod-ryzen_smu rpm/kmod-xone rpm/kmod-zenergy rpm/layer-shell-qt rpm/libkscreen rpm/openssh rpm/plasma-login-manager rpm/plasma-pa rpm/plasma-union rpm/python-boto3 rpm/umu-launcher
+253 24 MB bigfiles/libx265_main10.so.217 bigfiles/libxavs2.so.13 bigfiles/modules.alias bigfiles/usr/lib64/libaom.so.3.15.3 bigfiles/usr/lib64/libc.so.6 bigfiles/usr/lib64/libcodec2.so.1.2 bigfiles/usr/lib64/libfdk-aac.so.2.0.4 bigfiles/usr/lib64/libgdk-3.so.0.2420.32 bigfiles/usr/lib64/libgnutls.so.30.43.0 bigfiles/usr/lib64/libharfbuzz-subset.so.0.61500.0 bigfiles/usr/lib64/libicui18n.so.78.3 bigfiles/usr/lib64/libicuuc.so.78.3 bigfiles/usr/lib64/libvulkan_gfxstream.so bigfiles/usr/lib64/libx265.so.217 bigfiles/usr/lib64/libxml2.so.16.1.4 bigfiles/usr/lib64/mangohud/libMangoHud.so bigfiles/usr/lib64/vkbasalt/libvkbasalt.so rpm/kmod-logitech-trueforce rpm/kmod-system76-driver rpm/kmod-vhba rpm/kmod-wl rpm/kmscon rpm/kscreen rpm/kscreenlocker rpm/ksystemstats rpm/plasma-systemsettings rpm/qqc2-breeze-style xattr/bazzite-repos
+254 22 MB bigfiles/usr/lib64/libX11.so.6.4.0 bigfiles/usr/lib64/libcairo.so.2.11806.6 bigfiles/usr/lib64/libcrypto.so.4.0.3 bigfiles/usr/lib64/libcurl.so.4.8.0 bigfiles/usr/lib64/libfftw3f.so.3.6.10 bigfiles/usr/lib64/libfreeblpriv3.so bigfiles/usr/lib64/libgio-2.0.so.0.9000.1 bigfiles/usr/lib64/libharfbuzz.so.0.61500.0 bigfiles/usr/lib64/libhwy_contrib.so.1.3.0 bigfiles/usr/lib64/libjxl.so.0.11.2 bigfiles/usr/lib64/libopenal.so.1.24.2 bigfiles/usr/lib64/libvpx.so.12.1.0 bigfiles/usr/lib64/libvvdec.so.3.3.0 bigfiles/usr/lib64/libwebrtc-audio-processing-2.so.1 bigfiles/usr/lib64/libx264.so.165 rpm/curl rpm/harfbuzz rpm/kinfocenter rpm/kmod-hid-fanatecff rpm/kmod-kvmfr rpm/kmod-new-lg4ff rpm/kmod-sc0710 rpm/kpipewire rpm/libksysguard rpm/plasma-keyboard rpm/plasma-print-manager rpm/plasma-systemmonitor rpm/xdg-desktop-portal-kde xattr/fontconfig-cache
+255 19 MB bigfiles/ld-linux-x86-64.so.2 bigfiles/libx265_main12.so.217 bigfiles/policy.linked bigfiles/usr/lib64/libSvtAv1Enc.so.3.1.2 bigfiles/usr/lib64/libdav1d.so.7.0.0 bigfiles/usr/lib64/libepoxy.so.0.0.0 bigfiles/usr/lib64/libglib-2.0.so.0.9000.1 bigfiles/usr/lib64/libglycin-2.so.0 bigfiles/usr/lib64/libheif.so.1.23.7 bigfiles/usr/lib64/libm.so.6 bigfiles/usr/lib64/libnss3.so bigfiles/usr/lib64/libssl.so.4.0.3 bigfiles/usr/lib64/libstdc++.so.6.0.36 bigfiles/usr/lib64/libvulkan_virtio.so bigfiles/usr/lib64/libxeve.so.0.7 bigfiles/usr/lib64/mangohud/libMangoHud_opengl.so rpm/aurorae rpm/kde-cli-tools rpm/kmod-ayaneo-platform rpm/kmod-hid-tmff2 rpm/kmod-system76-io rpm/kmod-t150-driver rpm/kmod-v4l2loopback rpm/krdp rpm/kwayland rpm/oxygen-sounds rpm/plasma-integration rpm/plasma-milou

@@ -1,0 +1,5 @@
+# 2026-12-11T09:24:07Z VIRTUAL: the words that the programs of localhost/tgos:0.1.8-wip (b7f73997fbe2) read from the kernel command line
+# systemd-262.2-1.fc45.x86_64 dracut-111-5.fc45.x86_64 ostree-2026.4-1.fc45.x86_64 bootc-1.17.1-1.fc45.x86_64 
+in the image: 263 words; in the list of the kernel section: 263
+only in the image: 
+only in the list: 

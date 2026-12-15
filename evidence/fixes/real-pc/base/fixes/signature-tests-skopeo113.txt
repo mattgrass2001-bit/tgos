@@ -1,0 +1,7 @@
+# 2026-12-15T02:53:01Z UNIT: F4. The signature tests of tests/test_base_checks.py, old (edd09dc) and new (69cd7bc), with skopeo 1.13.3. The code under test (lab/bases.sh) is the same in both.
+## old test file
+E       AssertionError: time="2026-12-15T02:53:03Z" level=fatal msg="Source image rejected: Signature for identity ghcr.io/ublue-os/aurora is not accepted"
+FAILED tests/test_base_checks.py::test_a_base_without_the_right_signature_never_gets_into_the_storage[image2-None--identity "ghcr.io/ublue-os/aurora" is not accepted]
+1 failed, 9 passed, 98 deselected in 5.32s
+## new test file
+10 passed, 177 deselected in 5.12s

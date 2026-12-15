@@ -1,0 +1,21 @@
+# 2026-12-15T02:54:33Z UNIT: F2. The fixed rollback-check.py searches more folders (usr/lib/systemd, etc/systemd, etc/xdg/autostart, every site-packages). A guess at false stops in trees that
+# are not Bazzite's: every text file of these folders of this Ubuntu 24.04 container and of a Python 3.14 standard library, searched as the check searches a file (fixes/tools/scan-tree.py).
+# Not Bazzite's own Python packages, units and scripts: those show only at the next build of the image.
+## /usr/lib/python3/dist-packages: 1533 text files searched 
+## /usr/lib/python3.12: 592 text files searched 
+## /usr/lib/systemd: 414 text files searched 
+## /etc/systemd: 42 text files searched 
+## /etc/xdg: 0 text files searched 
+## /usr/share/bash-completion: 143 text files searched 
+## <venv>/lib: 703 text files searched 
+## <uv>/cpython-3.14.6-linux-x86_64-gnu/lib: 1343 text files searched 
+## TGOS's own trees (src, packaging, image/files), for comparison: these hits are TGOS's code, which the image keeps in /usr/lib/tgos/src, outside the searched folders,
+## and the KNOWN recipe tgos-updates; the check on the image with TGOS's files passes (build-order.txt)
+73 text files searched
+src/tgos/bootentries.py: runs `bootc switch`
+src/tgos/bootentries.py: may take a protected word away (`loader/entries`)
+src/tgos/mode.py: runs `bootc switch`
+src/tgos/policy/cmdline.py: may take a protected word away (`--delete=``)
+src/tgos/policy/measured.py: runs `bootc rollback`
+src/tgos/policy/measured.py: may take a protected word away (`--delete`)
+image/files/usr/share/ublue-os/just/60-custom.just: runs `bootc rollback`

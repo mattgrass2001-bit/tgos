@@ -1,0 +1,29 @@
+# 2026-12-15T02:54:24Z UNIT: F3. Both checks, before and after the fixes, on a folder with the test's stand-in for Bazzite (tests/test_base_checks.py: words_root), TGOS's image/files, its
+# Python package and what packaging/*/install.sh installs (the dashboard: units, a tmpfiles.d file, a desktop entry, launchers): what step 7b of build.sh now sees (fixes/tools/tgos-root.py).
+# The dashboard's tmpfiles.d file and units were never judged before, because the checks ran before step 7.
+## old: rollback-check.py
+rollback-check: only TGOS's helper and 2 read recipes roll back, rebase or switch, and only 3 read places can take kernel parameters away
+## old: udev-check.py
+udev-check: no rule gives input away or runs a program for a made-up device, except the 15 that were read
+## new: rollback-check.py
+rollback-check: only TGOS's helper and 2 read recipes roll back, rebase or switch, and only 3 read places can take kernel parameters away
+## new: udev-check.py
+udev-check: no rule gives input away or runs a program for a made-up device, except the 21 that were read
+## the files of the hooks in that folder
+usr/bin/tgos-dashboard
+usr/lib/systemd/system-preset/80-tgos-dashboard.preset
+usr/lib/systemd/system/multi-user.target.wants/tgos-status.service
+usr/lib/systemd/system/tgos-attest.service
+usr/lib/systemd/system/tgos-status.service
+usr/lib/tmpfiles.d/tgos-dashboard.conf
+usr/libexec/tgos/tgos-dashboard-helper
+usr/share/doc/tgos-dashboard
+usr/share/doc/tgos-dashboard/README.md
+usr/share/doc/tgos-dashboard/attestation.conf.example
+usr/share/polkit-1/actions/org.tgos.dashboard.policy
+usr/share/polkit-1/rules.d/50-tgos-dashboard.rules
+## 2026-12-15T03:13:40Z final udev-check.py (d5ef5d7) and rollback-check.py (unchanged since 53c849c) on the same TGOS folder
+rollback-check: only TGOS's helper and 2 read recipes roll back, rebase or switch, and only 3 read places can take kernel parameters away
+exit 0
+udev-check: no rule gives input away or runs a program for a made-up device, except the 21 that were read
+exit 0

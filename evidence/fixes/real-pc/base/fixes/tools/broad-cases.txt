@@ -1,0 +1,3 @@
+# a property that an earlier rule sets for every input device (base F1 follow-up, not from the prover)
+B1|udev|SUBSYSTEM=="input", ENV{ID_FOO}="1"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"
+B2|udev|SUBSYSTEM=="input", ATTRS{idVendor}=="046d", ENV{ID_FOO}="1"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"
