@@ -337,7 +337,9 @@ larger one), no bank twice, and only hash algorithms it can name. Any other quot
 violations extend all-ones) and uses the shortest prefix that reproduces the quote's `pcrDigest`. The first entry,
 `boot_aggregate` = SHA-256(PCR 0‖…‖PCR 9), was read by the kernel before user space started. It must equal the replayed
 event log's PCR 0-9. Replay alone proves *what* PCRs 0-9 hold; the seal proves that it was there *when the kernel started*,
-so nothing was extended and appended after boot. Seal states ([eventlog/ima.py](../src/tgos/eventlog/ima.py)):
+so nothing was extended and appended after boot. An entry's template *name* is not part of what the kernel hashes, so it
+is not TPM-bound; a renamed first entry can only leave the seal as it was or make it `missing` (KI-136). Seal states
+([eventlog/ima.py](../src/tgos/eventlog/ima.py)):
 
 | State | Meaning | Effect in remote attestation |
 |---|---|---|
