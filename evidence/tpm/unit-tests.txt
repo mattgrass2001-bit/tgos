@@ -1,0 +1,27 @@
+# Unit tests: this PC's TPM and faulty TPM firmware (2026-12-15, cloud container, Python 3.13.18, UNIT)
+
+No real TPM, Windows or GTK. The TPM is a fake that answers TPM2_GetCapability from a table.
+
+## The tests after the prover, on the code the prover checked (2bfd1dd)
+
+FAILED tests/test_tpm_info.py::test_the_device_is_written_read_and_always_closed
+FAILED tests/test_tpm_info.py::test_the_kind_of_tpm[IBM-SW   TPM-none-software-TPM software (IBM's TPM 2.0 code, which swtpm runs), although
+FAILED tests/test_tpm_info.py::test_the_kind_of_tpm[AMD--docker-amd-ftpm-AMD fTPM, a firmware TPM in the processor's security processor (see
+FAILED tests/test_tpm_info.py::test_amd_firmware_against_amds_and_the_kernels_versions[196695-4-3.87.0.4-expected3]
+FAILED tests/test_tpm_info.py::test_amd_firmware_against_amds_and_the_kernels_versions[196688-131073-3.80.2.1-expected5]
+FAILED tests/test_tpm_info.py::test_amd_firmware_against_amds_and_the_kernels_versions[393216-1572869-6.0.24.5-expected6]
+FAILED tests/test_tpm_info.py::test_amd_firmware_against_amds_and_the_kernels_versions[393216-0-6.0.0.0-expected8]
+FAILED tests/test_tpm_info.py::test_only_amd_and_intel_get_firmware_notes_and_a_vm_gets_none
+FAILED tests/test_tpm_info.py::test_software_tpm_without_a_detected_vm_says_that_the_local_checks_count_it
+FAILED tests/test_tpm_info.py::test_no_note_says_more_than_its_sources - asse...
+FAILED tests/test_tpm_info.py::test_the_dashboard_shows_what_status_read_and_checks_every_field
+FAILED tests/test_tpm_info.py::test_the_windows_precheck_names_the_tpm_and_keeps_its_exit_status
+12 failed, 36 passed in 0.38s
+
+## On the fixed code
+
+95 passed in 0.73s
+
+## The whole suite
+
+2373 passed, 59 skipped in 73.83s (0:01:13)

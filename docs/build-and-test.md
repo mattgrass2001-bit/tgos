@@ -245,7 +245,8 @@ the last command in the checkout itself. Expected on the development PC, which r
 ([record](../evidence/handoff/unit-tests-on-the-development-pc-2026-12-14.txt)).
 
 - The failure, `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag`, is the test's: it
-  expects no `/run/tgos/status.json`, and a PC that runs TGOS has one. It passes in the lab.
+  expects no `/run/tgos/status.json`, and a PC that runs TGOS has one. It passes in the lab. On `dev` the test no longer
+  depends on that file (KI-20, E-080), so a copy of `dev` should show no failure there; not yet run on that PC.
 - The skips: 30 tests need the ISO tools (`xorriso`, `implantisomd5`, `mformat`, ...), 1 needs root, 3 need the files of
   `test-files.sh`, 1 the kernel image in the lab, 1 `CAP_SYS_RAWIO`, and 1 never applies (no GRUB command line in UKI boots).
   `-rs` prints each reason.

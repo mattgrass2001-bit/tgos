@@ -82,7 +82,7 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
 def cmd_status(args) -> int:
     from .policy.checks import eac_v2_verdict, evaluate
     from .policy.wellknown import WellKnownKeys
-    from .status import collectors
+    from .status import collectors, tpminfo
 
     if hasattr(os, "geteuid") and os.geteuid() != 0:
         # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
@@ -94,6 +94,7 @@ def cmd_status(args) -> int:
     local = collectors.collect_local_measured_boot()
     checks = evaluate(local.measured, rt, WellKnownKeys.load(), local.context)
     verdict = eac_v2_verdict(checks)
+    tpm = tpminfo.read_linux(rt.virtualization)   # shown only: never part of a check, the verdict or the exit code (D-047)
     attestation, att_problem = _load_last_attestation()
     att_check = None
     if attestation:
@@ -103,10 +104,11 @@ def cmd_status(args) -> int:
     if args.json:
         print(json.dumps({"checks": [c.to_dict() for c in checks], "verdict": verdict,
                           "last_attestation": attestation, "last_attestation_check": att_check,
-                          "last_attestation_problem": att_problem or None}, indent=2))
+                          "last_attestation_problem": att_problem or None, "tpm": tpm.to_dict()}, indent=2))
     else:
         _print_checks([c.to_dict() for c in checks], verdict,
                       f"TGOS platform status (local measurements; kernel {rt.kernel_release}, virt={rt.virtualization})")
+        print("\n" + "\n".join(tpminfo.text_lines(tpm)))
         if attestation:
             r = attestation["result"]
             print(f"\nLast remote attestation (saved; {att_check['boot']}): "
@@ -246,6 +248,12 @@ def cmd_mode(args) -> int:
     return cli_main(args)
 
 
+def cmd_games(args) -> int:
+    from .games import cli_main
+
+    return cli_main(args)
+
+
 def cmd_bootentries(args) -> int:
     from .bootentries import cli_main
 
@@ -307,6 +315,10 @@ def main(argv: list[str] | None = None) -> int:
     _mode.add_arguments(s); s.set_defaults(fn=cmd_mode)
     s = sub.add_parser("bootentries", help="regenerate/show the General (developer) mode GRUB entries")
     _be.add_arguments(s); s.set_defaults(fn=cmd_bootentries)
+    from . import games as _games
+    s = sub.add_parser("games", help="which of your installed games have a Linux path, and which need Windows (reads your Steam libraries and the Epic games of Heroic and legendary)",
+                       epilog="Exit codes: 0 a Steam library was read, 1 none was found, 2 the game list could not be read, or run as root.")
+    _games.add_arguments(s); s.set_defaults(fn=cmd_games)
     args = p.parse_args(argv)
     return args.fn(args)
 

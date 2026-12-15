@@ -1,0 +1,16 @@
+#!/usr/bin/bash
+# TGOS: starts the given program as it is. GameMode (the package "gamemode") is not part of Bazzite or TGOS, and its own gamemoderun is not in the image.
+#
+# Guides and videos tell people to put "gamemoderun %command%" in a game's Steam launch options. Without a program of that name the game does not start
+# (Bazzite's page of common gaming issues: games will not launch with it; GameMode is neither installed nor supported there). This file makes that line harmless.
+# It starts the program in its place with `exec`: same process, same arguments, same environment, signals and working directory. GameMode's own work is not done:
+# no library is loaded and no setting is changed. Bazzite's page says that GameMode usually does nothing on modern hardware and can lower performance.
+# (Like any bash script, bash adds PWD, SHLVL and _ to the environment of the program.)
+# image/build/build.sh does not install this file if the base ships a gamemoderun of its own.
+if (($# == 0)); then
+    echo "usage: gamemoderun PROGRAM [ARGUMENTS...]" >&2
+    exit 2
+fi
+# The message is a courtesy: if standard error is a closed pipe the subshell dies of SIGPIPE and the game still starts.
+( echo "gamemoderun: GameMode is not part of TGOS; starting $1 without it." >&2 ) || :
+exec -- "$@"

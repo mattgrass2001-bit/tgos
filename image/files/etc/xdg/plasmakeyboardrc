@@ -1,0 +1,7 @@
+# TGOS: the system-wide default of KDE's Plasma Keyboard (KConfig reads /etc/xdg before the person's own ~/.config/plasmakeyboardrc, which wins).
+#
+# Plasma 6.7 added "Alternate characters: Show popup when holding a key". In a game, holding W, A, S or D then opens a pop-up of accented
+# letters and the key stops repeating. Bazzite lists the fix as a step the person must do by hand (System Settings > Keyboard > On-Screen
+# Keyboard); here it is off from the start. A person who wants it turns it on in that same page; the key is not locked (KConfig can mark an entry as one that a person may not change; this one is not marked).
+[General]
+diacriticsPopupEnabled=false

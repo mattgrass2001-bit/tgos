@@ -1,0 +1,3 @@
+# 2026-12-15T06:52Z, branch claude/project-thread-28iwsi at ae79f28 (dev at 3b825ae plus this change; the documents of this change were not yet written), Python 3.13.18, cloud container (UNIT)
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+2379 passed, 59 skipped in 74.06s (0:01:14)
