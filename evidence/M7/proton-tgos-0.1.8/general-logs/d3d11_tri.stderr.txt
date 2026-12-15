@@ -3,28 +3,28 @@ INFO: GE-Proton is up to date
 INFO: steamrt4 is up to date
 INFO: Running 'GE-Proton11-19-x86_64' using runtime 'steamrt4'
 INFO: Running 'steamrt4' using runtime 'host'
-pressure-vessel-wrap[3470]: N: Can't find a11y bus: GDBus.Error:org.freedesktop.DBus.Error.Spawn.ExecFailed: Failed to execute program org.a11y.Bus: Permission denied
-ProtonFixes[3564] INFO: Running protonfixes on "GE-Proton11-19", build at 2026-12-14 19:09:36+00:00.
-ProtonFixes[3564] INFO: Running checks
-ProtonFixes[3564] INFO: All checks successful
-ProtonFixes[3564] WARN: Game title not found in CSV
-ProtonFixes[3564] INFO: Non-steam game UNKNOWN (umu-default)
-ProtonFixes[3564] INFO: No store specified, using UMU database
-ProtonFixes[3564] INFO: Using early stage global defaults for UNKNOWN (umu-default)
-ProtonFixes[3564] INFO: Non-steam game UNKNOWN (umu-default)
-ProtonFixes[3564] INFO: No store specified, using UMU database
-ProtonFixes[3564] INFO: No early stage global protonfix found for UNKNOWN (umu-default)
+pressure-vessel-wrap[3481]: N: Can't find a11y bus: GDBus.Error:org.freedesktop.DBus.Error.Spawn.ExecFailed: Failed to execute program org.a11y.Bus: Permission denied
+ProtonFixes[3577] INFO: Running protonfixes on "GE-Proton11-19", build at 2026-12-14 19:09:36+00:00.
+ProtonFixes[3577] INFO: Running checks
+ProtonFixes[3577] INFO: All checks successful
+ProtonFixes[3577] WARN: Game title not found in CSV
+ProtonFixes[3577] INFO: Non-steam game UNKNOWN (umu-default)
+ProtonFixes[3577] INFO: No store specified, using UMU database
+ProtonFixes[3577] INFO: Using early stage global defaults for UNKNOWN (umu-default)
+ProtonFixes[3577] INFO: Non-steam game UNKNOWN (umu-default)
+ProtonFixes[3577] INFO: No store specified, using UMU database
+ProtonFixes[3577] INFO: No early stage global protonfix found for UNKNOWN (umu-default)
 Proton: Error: unable to use parent for game drive, path 
-ProtonFixes[3564] INFO: Cleaning streamline files.
-ProtonFixes[3564] WARN: Error while reading version file "/var/home/tgos/tgos-proton-prefix/upscaler_files"
-ProtonFixes[3564] INFO: Running protonfixes on "GE-Proton11-19", build at 2026-12-14 19:09:36+00:00.
-ProtonFixes[3564] INFO: Running checks
-ProtonFixes[3564] INFO: All checks successful
-ProtonFixes[3564] INFO: Non-steam game UNKNOWN (umu-default)
-ProtonFixes[3564] INFO: No store specified, using UMU database
-ProtonFixes[3564] INFO: Using main stage global defaults for UNKNOWN (umu-default)
-ProtonFixes[3564] INFO: Non-steam game UNKNOWN (umu-default)
-ProtonFixes[3564] INFO: No store specified, using UMU database
-ProtonFixes[3564] INFO: No main stage global protonfix found for UNKNOWN (umu-default)
+ProtonFixes[3577] INFO: Cleaning streamline files.
+ProtonFixes[3577] WARN: Error while reading version file "/var/home/tgos/tgos-proton-prefix/upscaler_files"
+ProtonFixes[3577] INFO: Running protonfixes on "GE-Proton11-19", build at 2026-12-14 19:09:36+00:00.
+ProtonFixes[3577] INFO: Running checks
+ProtonFixes[3577] INFO: All checks successful
+ProtonFixes[3577] INFO: Non-steam game UNKNOWN (umu-default)
+ProtonFixes[3577] INFO: No store specified, using UMU database
+ProtonFixes[3577] INFO: Using main stage global defaults for UNKNOWN (umu-default)
+ProtonFixes[3577] INFO: Non-steam game UNKNOWN (umu-default)
+ProtonFixes[3577] INFO: No store specified, using UMU database
+ProtonFixes[3577] INFO: No main stage global protonfix found for UNKNOWN (umu-default)
 Proton: /home/tgos/proton-dx/exes/d3d11_tri.exe
 Proton: Executable is a unix path, launching with 'umu.exe'.

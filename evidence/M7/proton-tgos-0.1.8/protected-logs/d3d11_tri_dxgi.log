@@ -1,7 +1,7 @@
 info:  Game: d3d11_tri.exe
 info:  DXVK: v3.2.1-8-g167f9de161a4f1b-GE-Proton(dirty)
 info:  Build: x86_64 gcc 14.0.0
-info:  Vulkan: Found vkGetInstanceProcAddr in winevulkan.dll @ 0x6ffffbd68bd0
+info:  Vulkan: Found vkGetInstanceProcAddr in winevulkan.dll @ 0x6ffffbe58bd0
 info:  Extension providers:
 info:    Platform WSI
 info:    OpenVR
@@ -16,4 +16,4 @@ info:    VK_KHR_win32_surface
 info:  Found device: llvmpipe (LLVM 23.1.5, 256 bits) (llvmpipe 26.3.1)
 warn:  OpenXR: Unable to get required Vulkan Device extensions size
 warn:  DXGI: Found monitors not associated with any adapter, using fallback
-info:  Adapter LUID 0: 0:3fb
+info:  Adapter LUID 0: 0:3fa

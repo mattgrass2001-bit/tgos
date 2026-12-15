@@ -80,6 +80,7 @@
       "requirement": "EAC-1/EAC-3",
       "evidence": {
         "not_well_known": [],
+        "not_well_known_count": 0,
         "shim_vendor_db": []
       }
     },
@@ -265,7 +266,7 @@
       "title": "Protected Gaming Mode runtime enforcement",
       "status": "pass",
       "basis": "runtime",
-      "detail": "Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 473:plymouthd.",
+      "detail": "Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 474:plymouthd, 667:systemd-sysuser.",
       "remediation": "",
       "requirement": "TGOS-PM-2",
       "evidence": {
@@ -311,5 +312,38 @@
   },
   "last_attestation": null,
   "last_attestation_check": null,
-  "last_attestation_problem": null
+  "last_attestation_problem": null,
+  "tpm": {
+    "read": true,
+    "manufacturer": "IBM",
+    "maker": "IBM",
+    "vendor_string": "SWTPM",
+    "firmware": "8228.293.18.0",
+    "firmware_raw": "0x2024012500120000",
+    "kind": "virtual",
+    "text": "a virtual TPM (inside a virtual machine: kvm)",
+    "notes": [
+      {
+        "id": "VIRTUAL",
+        "level": "info",
+        "text": "What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.",
+        "sources": []
+      }
+    ],
+    "error": ""
+  },
+  "board": {
+    "read": true,
+    "vendor": "",
+    "name": "",
+    "bios_version": "edk2-20261117-3.fc45",
+    "bios_date": "2026-11-17",
+    "chipset": "",
+    "chipset_from": "",
+    "dma_protection": "off",
+    "dma_protection_text": "the firmware does not offer it (ACPI DMAR flag not set)",
+    "text": "a board that the firmware does not name, BIOS edk2-20261117-3.fc45 from 2026-11-17 (inside a virtual machine: kvm; this is the virtual machine's board)",
+    "notes": [],
+    "error": ""
+  }
 }
