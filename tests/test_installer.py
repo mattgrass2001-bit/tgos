@@ -307,6 +307,52 @@ def test_a_missing_key_or_efi_partition_only_gives_a_message(tmp_path):
     assert r.returncode == 0 and "no EFI partition" in r.stdout and not f.exists()                                       # not into the folder below the mount point
 
 
+def test_a_file_that_is_not_the_key_does_not_stay_when_the_copy_fails(tmp_path):
+    """A full or read-only EFI partition: the copy fails. A file under the key's name that is not the key would stay and be offered as the key, and the guide sends people to enrol
+    exactly that file. It is removed, and only it: the partition is shared with Windows (installer prover F4). The same on a real FAT32 file system:
+    evidence/fixes/real-pc/installer/fixes/f4-keyfile-attacks.txt."""
+    key, other = b"\x30\x82certificate", b"an older key"
+    (tmp_path / "akmods-ublue.der").write_bytes(key)
+    efi = tmp_path / "boot/efi"
+    windows = {"EFI/Microsoft/Boot/bootmgfw.efi": b"Windows", "EFI/Boot/bootx64.efi": b"fallback", "OTHER.cer": b"another key", "TGOS-KERNEL-KEY.cer.txt": b"a note"}
+    for name, data in windows.items():
+        (efi / name).parent.mkdir(parents=True, exist_ok=True)
+        (efi / name).write_bytes(data)
+    (tmp_path / "bin").mkdir()
+    f = efi / "TGOS-KERNEL-KEY.cer"
+
+    def run(fails: str, before: bytes | str | None, have_key: bool = True) -> str:
+        for tool in ("cp", "mv"):
+            (tmp_path / "bin" / tool).unlink(missing_ok=True)
+        (tmp_path / "bin" / fails).write_text(f"#!/bin/sh\necho \"{fails}: error writing: No space left on device\" >&2\nexit 1\n")
+        (tmp_path / "bin" / fails).chmod(0o755)
+        if f.is_dir():
+            shutil.rmtree(f)
+        f.unlink(missing_ok=True)
+        if before == "a folder":
+            f.mkdir()
+            (f / "inside").write_bytes(b"x")
+        elif before is not None:
+            f.write_bytes(before)
+        (tmp_path / "akmods-ublue.der").write_bytes(key) if have_key else (tmp_path / "akmods-ublue.der").unlink(missing_ok=True)
+        r, _ = key_file(tmp_path)
+        assert r.returncode == 0 and not (efi / "TGOS-KERNEL-KEY.cer.new").exists(), r.stderr
+        assert all((efi / name).read_bytes() == data for name, data in windows.items())                                   # nothing else is touched
+        assert sorted(p.name for p in efi.iterdir()) == sorted({"EFI", "OTHER.cer", "TGOS-KERNEL-KEY.cer.txt"} | ({f.name} if f.exists() else set()))
+        return r.stdout
+    for fails in ("cp", "mv"):
+        said = run(fails, other)
+        assert not f.exists() and "WARNING: the kernel key could not be copied" in said and "removed TGOS-KERNEL-KEY.cer" in said, said
+        said = run(fails, None)
+        assert not f.exists() and "WARNING" in said and "removed" not in said
+    said = run("cp", key)                                                                                                # the right file is there: nothing to copy
+    assert f.read_bytes() == key and "WARNING" not in said
+    said = run("cp", other, have_key=False)                                                                              # without the key nobody knows which is right
+    assert f.read_bytes() == other and "removed" not in said
+    said = run("cp", "a folder")                                                                                         # not a file: left as it is
+    assert (f / "inside").read_bytes() == b"x" and "removed" not in said
+
+
 # --- the desktop ------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("kind", ["interactive", "unattended"])
