@@ -1,0 +1,86 @@
+# The same tests on the fixed tree (branch local/fix-policy)
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider --tb=line -rfp tests/test_audit_policy.py tests/test_boot_path.py   (Python 3.13.18, cryptography 50.0.1)
+...............................................................s........ [ 88%]
+.........                                                                [100%]
+=========================== short test summary info ============================
+PASSED tests/test_audit_policy.py::test_control_the_owners_own_kernel_key_fails_sb2_under_its_genuine_type
+PASSED tests/test_audit_policy.py::test_sb1_an_authority_relabelled_as_configuration_or_separator_fails_sb2[as-configuration-after-the-separator]
+PASSED tests/test_audit_policy.py::test_sb1_an_authority_relabelled_as_configuration_or_separator_fails_sb2[as-second-separator]
+PASSED tests/test_audit_policy.py::test_sb1_the_real_verifier_signs_an_sb2_failure_for_a_relabelled_authority[as-configuration-after-the-separator]
+PASSED tests/test_audit_policy.py::test_sb1_the_real_verifier_signs_an_sb2_failure_for_a_relabelled_authority[as-second-separator]
+PASSED tests/test_audit_policy.py::test_sb1_firmware_debug_mode_relabelled_as_a_separator_fails_sb2[control-genuine-action]
+PASSED tests/test_audit_policy.py::test_sb1_firmware_debug_mode_relabelled_as_a_separator_fails_sb2[as-separator]
+PASSED tests/test_audit_policy.py::test_sb1_an_authority_before_the_separator_relabelled_as_a_duplicate_db_configuration_fails_sb2[control-genuine-authority]
+PASSED tests/test_audit_policy.py::test_sb1_an_authority_before_the_separator_relabelled_as_a_duplicate_db_configuration_fails_sb2[as-duplicate-configuration]
+PASSED tests/test_audit_policy.py::test_sb1_a_device_authority_relabelled_as_a_late_device_policy_is_not_hidden[control-genuine-authority]
+PASSED tests/test_audit_policy.py::test_sb1_a_device_authority_relabelled_as_a_late_device_policy_is_not_hidden[as-late-policy]
+PASSED tests/test_audit_policy.py::test_sb2_k1_fails_when_shim_verified_the_kernel_with_a_firmware_db_ca[microsoft-uefi-ca-2011]
+PASSED tests/test_audit_policy.py::test_sb2_k1_fails_when_shim_verified_the_kernel_with_a_firmware_db_ca[microsoft-uefi-ca-2023]
+PASSED tests/test_audit_policy.py::test_sb2_k1_fails_when_shim_verified_the_kernel_with_a_firmware_db_ca[microsoft-option-rom-uefi-ca-2023]
+PASSED tests/test_audit_policy.py::test_sb2_the_real_verifier_gives_not_met_for_a_kernel_verified_by_microsofts_uefi_ca
+PASSED tests/test_audit_policy.py::test_sb2_the_real_verifier_gives_not_met_for_a_kernel_verified_by_the_option_rom_ca
+PASSED tests/test_audit_policy.py::test_sb2_the_kernel_path_roles_follow_the_index
+PASSED tests/test_audit_policy.py::test_sb3_a_bound_moklist_with_trailing_bytes_fails_sb3_with_the_reason
+PASSED tests/test_audit_policy.py::test_sb3_the_real_verifier_signs_not_met_for_a_bound_moklist_it_cannot_read
+PASSED tests/test_audit_policy.py::test_sb4_a_vendor_db_leaf_that_the_shim_that_ran_does_not_carry_fails_sb3
+PASSED tests/test_audit_policy.py::test_sb4_the_real_verifier_names_the_enrolled_vendor_db_leaf
+PASSED tests/test_audit_policy.py::test_control_the_shim_that_carries_the_leaf_mirrors_it_and_sb3_accepts_it
+PASSED tests/test_audit_policy.py::test_sb4_without_data_that_ties_the_leaf_to_the_shim_that_ran_sb3_fails_closed[first application not an allowlisted shim]
+PASSED tests/test_audit_policy.py::test_sb4_without_data_that_ties_the_leaf_to_the_shim_that_ran_sb3_fails_closed[no vendor certificates recorded]
+PASSED tests/test_audit_policy.py::test_sb4_the_shim_allowlist_records_each_builds_vendor_certificates
+PASSED tests/test_audit_policy.py::test_sb4_the_loader_refuses_malformed_or_conflicting_vendor_certificates[bad0]
+PASSED tests/test_audit_policy.py::test_sb4_the_loader_refuses_malformed_or_conflicting_vendor_certificates[bad1]
+PASSED tests/test_audit_policy.py::test_sb4_the_loader_refuses_malformed_or_conflicting_vendor_certificates[bad2]
+PASSED tests/test_audit_policy.py::test_sb4_the_loader_refuses_malformed_or_conflicting_vendor_certificates[conflict]
+PASSED tests/test_audit_policy.py::test_log1_the_parser_reads_at_most_4096_entries_and_builds_none_beyond
+PASSED tests/test_audit_policy.py::test_log1_the_real_verifier_answers_a_huge_bound_moklist_with_a_short_signed_failure
+PASSED tests/test_audit_policy.py::test_log1_the_sb3_listing_names_the_first_32_entries_and_counts_the_rest
+PASSED tests/test_audit_policy.py::test_log1_a_huge_devdb_policy_is_counted_without_building_its_entries
+PASSED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[error]
+PASSED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[]
+PASSED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[None]
+PASSED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[Fail]
+PASSED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[PASS]
+PASSED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[pass ]
+PASSED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[0]
+PASSED tests/test_audit_policy.py::test_cmd3_only_pass_warn_and_na_satisfy_the_verdict[warning]
+PASSED tests/test_audit_policy.py::test_control_the_known_states_keep_their_meaning[pass-met]
+PASSED tests/test_audit_policy.py::test_control_the_known_states_keep_their_meaning[warn-met]
+PASSED tests/test_audit_policy.py::test_control_the_known_states_keep_their_meaning[n/a-met]
+PASSED tests/test_audit_policy.py::test_control_the_known_states_keep_their_meaning[fail-not_met]
+PASSED tests/test_audit_policy.py::test_control_the_known_states_keep_their_meaning[unknown-not_met]
+PASSED tests/test_audit_policy.py::test_control_the_genuine_vector_keeps_its_signed_result
+PASSED tests/test_boot_path.py::test_authenticode_of_the_real_shim_is_the_vectors_first_pcr4_application[fc45-generic]
+PASSED tests/test_boot_path.py::test_authenticode_of_the_real_shim_is_the_vectors_first_pcr4_application[fc45-uki]
+PASSED tests/test_boot_path.py::test_both_microsoft_signatures_sign_exactly_this_authenticode_digest
+PASSED tests/test_boot_path.py::test_authenticode_excludes_checksum_and_signatures_but_covers_code_and_overlay
+PASSED tests/test_boot_path.py::test_shim_allowlist_holds_only_verified_microsoft_signed_builds
+PASSED tests/test_boot_path.py::test_missing_allowlist_fails_closed
+PASSED tests/test_boot_path.py::test_genuine_and_protected_boots_still_pass
+PASSED tests/test_boot_path.py::test_unsigned_preloader_before_shim_fails_closed[non-enforcing firmware + pre-loader]
+PASSED tests/test_boot_path.py::test_unsigned_preloader_before_shim_fails_closed[pre-loader named shimx64.efi logging a db authority]
+PASSED tests/test_boot_path.py::test_unsigned_preloader_before_shim_fails_closed[pre-loader relabelled EV_POST_CODE]
+PASSED tests/test_boot_path.py::test_unsigned_preloader_before_shim_fails_closed[pre-loader relabelled as the boot-option action]
+PASSED tests/test_boot_path.py::test_unsigned_preloader_before_shim_fails_closed[db authority present, first stage not an allowlisted shim]
+PASSED tests/test_boot_path.py::test_missing_firmware_db_authority_fails_k1_and_dedup_is_handled
+PASSED tests/test_boot_path.py::test_option_rom_authority_warns_and_is_excluded_from_k1[after the PCR 7 separator]
+PASSED tests/test_boot_path.py::test_option_rom_authority_warns_and_is_excluded_from_k1[before the PCR 7 separator]
+PASSED tests/test_boot_path.py::test_option_rom_ca_cannot_stand_in_for_the_boot_ca_and_unknown_or_hash_authorities_still_fail
+PASSED tests/test_boot_path.py::test_almalinux_vendor_db_mirrored_into_moklistrt_passes_sb3
+PASSED tests/test_boot_path.py::test_vendor_db_leaf_is_never_a_boot_authority_and_personal_moks_still_fail
+PASSED tests/test_boot_path.py::test_relabelled_pcr14_events_still_bind_by_position
+PASSED tests/test_boot_path.py::test_hidden_moklist_plus_appended_benign_moklist_fails
+PASSED tests/test_boot_path.py::test_relabelled_genuine_cmdline_plus_appended_forgery_fails[relabel prefix to grub_cmd]
+PASSED tests/test_boot_path.py::test_relabelled_genuine_cmdline_plus_appended_forgery_fails[relabel type to EV_POST_CODE]
+PASSED tests/test_boot_path.py::test_preboot_echo_relabelled_as_the_cmdline_is_not_the_cmdline
+PASSED tests/test_boot_path.py::test_second_kernel_load_chainloader_or_exit_is_an_anomaly[second kernel load]
+PASSED tests/test_boot_path.py::test_second_kernel_load_chainloader_or_exit_is_an_anomaly[chainloader]
+PASSED tests/test_boot_path.py::test_second_kernel_load_chainloader_or_exit_is_an_anomaly[exit]
+PASSED tests/test_boot_path.py::test_pcr8_extension_whose_content_is_not_in_the_log_is_an_anomaly
+PASSED tests/test_boot_path.py::test_uki_boot_with_one_injected_kernel_cmdline_fails_closed
+PASSED tests/test_boot_path.py::test_grub_quoting_is_inverted_when_pairing_the_kernel_cmdline
+PASSED tests/test_boot_path.py::test_relabelled_pcr7_authority_cannot_hide_an_unknown_authority[logged as authority]
+PASSED tests/test_boot_path.py::test_relabelled_pcr7_authority_cannot_hide_an_unknown_authority[relabelled EV_EFI_ACTION]
+PASSED tests/test_boot_path.py::test_relabelled_pcr7_authority_cannot_hide_an_unknown_authority[relabelled EV_POST_CODE]
+PASSED tests/test_boot_path.py::test_relabelled_pcr7_authority_cannot_hide_an_unknown_authority[relabelled and re-worded as a known PCR 7 action]
+80 passed, 1 skipped in 1.89s

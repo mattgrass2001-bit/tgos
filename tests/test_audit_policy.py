@@ -290,6 +290,28 @@ def test_control_the_shim_that_carries_the_leaf_mirrors_it_and_sb3_accepts_it():
     assert "shim built-in vendor_db entry" in c["SB-3"].detail
 
 
+@pytest.mark.parametrize("case", ["first application not an allowlisted shim", "no vendor certificates recorded"])
+def test_sb4_without_data_that_ties_the_leaf_to_the_shim_that_ran_sb3_fails_closed(tmp_path, case):
+    wk = WK
+    if case.startswith("first"):
+        log, moklist = leaf_enrolled("ab" * 32)
+        want = "not an allowlisted shim"
+    else:
+        log, moklist = leaf_enrolled()
+        doc = json.loads((ROOT / "data" / "reference" / "shim-allowlist.json").read_text())
+        for e in doc["entries"]:
+            e.pop("vendor_certs", None)
+        (tmp_path / "shim-allowlist.json").write_text(json.dumps(doc))
+        wk = type(WK).load(KEYS, shim_allowlist=tmp_path / "shim-allowlist.json")
+        want = "records no vendor certificates"
+    mb = B.interp(log)
+    mv = {n: (VECTOR / "mok" / n).read_bytes() for n in S.MOK_NAMES} | {"MokListRT": moklist}
+    ctx = EvalContext(mode="local", log_bound=True, mok_binding=measured.bind_mok_variables(mb, mv), mok_variables=mv,
+                      boot_seal="ok")
+    sb3 = next(c for c in evaluate(mb, RuntimeState(), wk, ctx) if c.id == "SB-3")
+    assert sb3.status == FAIL and want in sb3.detail, sb3.detail
+
+
 def test_sb4_the_shim_allowlist_records_each_builds_vendor_certificates():
     shims = WK.shims
     fedora, alma = shims.match(FEDORA_SHIM), shims.match(ALMA_SHIM)
