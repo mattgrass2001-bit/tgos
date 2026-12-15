@@ -34,6 +34,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--pages", default="overview,checks,games,attestation", help="pages for --screenshot")
     p.add_argument("--size", default="1280x900", help="window size WxH")
     p.add_argument("--dark", action="store_true", help="force the dark colour scheme")
+    p.add_argument("--login-notice", action="store_true",
+                   help="show one desktop notice if this start does not meet the anti-cheat requirements, then exit "
+                        "(run at the login by org.tgos.LoginNotice.desktop)")
     return p.parse_args(argv)
 
 
@@ -51,6 +54,9 @@ def dump_model(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.login_notice:
+        from .notice import main as login_notice
+        return login_notice()
     if args.dump_model:
         return dump_model(args)
     if os.geteuid() == 0:
