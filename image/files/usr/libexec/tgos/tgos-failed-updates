@@ -20,11 +20,13 @@ a list of the versions that failed here, by the digest of their image:
   unfinalized   runs right before greenboot's health check (a drop-in of greenboot-healthcheck.service; KI-116, D-089). At every
                 shutdown with a loaded update, greenboot 0.16.4 to 0.16.7 notes in GRUB's environment that this update starts next
                 (greenboot_next_deployment_id, fallback=1), also when it is never written into the boot menu: when `after` kept it out,
-                when bootc loaded it with --download-only, when writing it failed. At the next start greenboot takes the old version
-                for GRUB's fallback and goes back the forced way (bootc's or rpm-ostree's own way back, a swap of the first two
-                entries), which makes the version before it the next start. When the running deployment is the default one, which a
-                real fallback or a choice in the boot menu never is, this clears the two variables first, as greenboot's own main
-                (unreleased) does (BootState::UnfinalizedUpdate).
+                when bootc loaded it with --download-only, when writing it failed, or when `after` removed it while the PC shut down
+                on the rpm-ostree path. At the next start greenboot takes the old version for GRUB's fallback and goes back the
+                forced way (bootc's or rpm-ostree's own way back, a swap of the first two entries), which makes the boot menu's other
+                entry the next start: after `back`, the very version that was left (E-170's lab run). When the running deployment is
+                the default one, which a real fallback or a choice in the boot menu never is, this clears the two variables first, as
+                greenboot's own main (unreleased) does (BootState::UnfinalizedUpdate). While greenboot counts failed starts
+                (boot_counter is set) it leaves them: greenboot needs the trigger to go back when the count ends.
 
 Only greenboot's own way back after failed health checks counts. When greenboot instead finds that GRUB started another version than
 the loaded one, the cause may be a version GRUB could not load, but also a choice in the boot menu: that is not noted.
@@ -470,18 +472,22 @@ def running() -> tuple[str, str, bool | None] | None:
 
 
 def boot_writable() -> bool | None:
-    """Whether /boot is mounted writable (None: not a mount of its own). greenboot reads /proc/mounts the same way (src/lib/mount.rs)."""
+    """Whether /boot is mounted writable (None: not a mount of its own). The last /boot line of /proc/mounts counts: a later mount covers
+    an earlier one (an automount, for one), as greenboot 0.16.7 reads it (src/lib/mount.rs; 0.16.4 and 0.16.6 take the first). Each
+    option is compared whole, so that errors=remount-ro is not read as ro."""
+    found = None
     for line in MOUNTS.read_text().splitlines():
         parts = line.split()
         if len(parts) >= 4 and parts[1] == "/boot":
-            return "ro" not in parts[3].split(",")
-    return None
+            found = "ro" not in parts[3].split(",")
+    return found
 
 
 def clear_trigger() -> None:
     """grub2-editenv, as greenboot itself writes these variables, with /boot made writable for the time as greenboot does it
-    (with_boot_rw: `mount -o remount,rw`, then `remount,bind,ro`). This runs in greenboot-healthcheck.service's own mount namespace
-    (PrivateMounts=yes), as greenboot does."""
+    (with_boot_rw: `mount -o remount,rw`, then `remount,bind,ro`), in the same unit (PrivateMounts=yes). The first makes the file system
+    writable everywhere, the second makes only this unit's mount read-only again: greenboot leaves /boot so at every start, and this adds
+    nothing to it."""
     was = boot_writable()
     if was is False:
         run(["mount", "-o", "remount,rw", "/boot"], EDITENV_WAIT)
@@ -497,8 +503,15 @@ def unfinalized() -> int:
     does what it did before."""
     if not OSTREE_BOOTED.exists():
         return 0
-    expected = grub_vars().get(TRIGGER[0], "")
+    env = grub_vars()
+    expected = env.get(TRIGGER[0], "")
     if not expected:
+        return 0
+    if env.get("boot_counter", "") != "":
+        # greenboot counts failed starts of the running version and goes back at the end of the count only while its trigger is set
+        # (health_check: "Boot counter exhausted and next-deployment-id is set"). Its own fallback step then goes back at once.
+        log(5, f"greenboot's trigger names {expected[:19]} as the next start while greenboot counts failed starts "
+               f"(boot_counter={env['boot_counter']}): left to greenboot")
         return 0
     now = running()
     if now is None:
@@ -513,9 +526,10 @@ def unfinalized() -> int:
                    "whether it is the default one: left alone")
         return 0                                            # GRUB's fallback or a choice in the boot menu: greenboot's own case
     clear_trigger()
-    log(4, f"the update {expected[:19]} was not written into the boot menu at the last shutdown, and {ident[:19]}, the default one, "
-           f"runs: greenboot's trigger ({', '.join(TRIGGER)}) is cleared, so that greenboot does not take this start for GRUB's "
-           f"fallback and make the version before it the next start ({manager}'s way back; KI-116, D-089)")
+    log(4, f"greenboot's trigger names {expected[:19]} as the next start, but {ident[:19]} runs and is the boot menu's first entry: the "
+           f"update was not written into the boot menu at the last shutdown (or is named another way now). The trigger "
+           f"({', '.join(TRIGGER)}) is cleared, so that greenboot does not take this start for GRUB's fallback and make the boot menu's "
+           f"other entry the next start ({manager}'s way back; KI-116, D-089)")
     return 0
 
 
@@ -623,7 +637,7 @@ def reply(question: str) -> bool:
     except (EOFError, KeyboardInterrupt):
         answer = ""
     if not sys.stdin.isatty():                              # an answer from a pipe is shown, so that a log says what was answered
-        print(answer)
+        print(answer, flush=True)                           # now: pkexec and back-now write to the same stream next (E-170's lab run)
     return answer.strip().lower().startswith("y")
 
 
@@ -662,6 +676,7 @@ def back() -> int:
     if os.geteuid() == 0:
         return main([SELF, *args])
     # pkexec asks for the password. It refuses a SHELL that is not in /etc/shells, as the other pkexec calls of `ujust tgos-updates` know.
+    sys.stdout.flush()                                      # what was said so far comes before anything pkexec writes
     try:
         rc = subprocess.run(["pkexec", SELF, *args], env=dict(os.environ, SHELL="/usr/bin/bash"), check=False).returncode
     except OSError as exc:

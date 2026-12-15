@@ -25,7 +25,7 @@
 #   6  the older version started from the boot menu: back makes it the next start, without a restart
 #   7  a shutdown while the daily update still runs, after bootc has loaded the skipped newer version and rpm-ostree's service has
 #      ended: TGOS asks bootc and has ostree keep the version out of the boot menu (E-173, D-086); at the next start TGOS clears
-#      greenboot's trigger for it, so that greenboot does not go back one version too far (KI-116, D-089, E-178)
+#      greenboot's trigger for it, so that greenboot does not start the skipped version again (KI-116, D-089, E-178)
 #   8  a third version, which fails a lab-only health check: greenboot goes back to the older version by itself, TGOS notes it, and
 #      the next daily update loads it again and removes it (E-087, D-036; KI-55's way back in a VM)
 # A choice in the boot menu is made as grub2-reboot makes it: GRUB's next_entry names the entry for one start (TGOS's block in custom.cfg
@@ -376,15 +376,15 @@ s=$(listed); echo "$s"; says "$s" "$B/user" "the newer version is still on the l
 o=$(gssh 'sudo test -e /var/lib/tgos/failed-updates.unchecked && echo "the note: still there" || echo "the note: gone"' 2>&1 || true)
 says "$o" "the note: gone" "the note of the shutdown (D-085) was used at this start and removed"
 # greenboot's trigger named the locked version as the next start all the same; before greenboot's check TGOS cleared it, because the
-# running version is the default one (KI-116, D-089). Without that greenboot takes this start for GRUB's fallback and goes back one
-# version too far: the boot menu above would begin with the newer version, and the start after this one would run neither.
-o=$(gssh 'sudo journalctl -b -u greenboot-healthcheck.service -o cat --no-pager 2>&1 | grep -E "tgos-failed-updates|was not written into the boot menu|GRUB kernel fallback|FALLBACK BOOT" | cut -c1-600
-  sudo grub2-editenv /boot/grub2/grubenv list | grep -E "^(greenboot_next_deployment_id|fallback)=" || echo "greenboot trigger: none"' 2>&1 || true); echo "$o"
+# running version is the default one (KI-116, D-089). Without that greenboot takes this start for GRUB's fallback and swaps the first two
+# entries (E-170's first lab run): the boot menu above would begin with the newer version, the start after this one would run it, and
+# that start would take it off the list.
+o=$(gssh 'sudo journalctl -b -u greenboot-healthcheck.service -o cat --no-pager 2>&1 | grep -E "tgos-failed-updates|greenboot.s trigger|was not written into the boot menu|GRUB kernel fallback|FALLBACK BOOT|rollback" | cut -c1-600' 2>&1 || true); echo "$o"
 says "$o" "was not written into the boot menu at the last shutdown" "TGOS cleared greenboot's trigger before greenboot's check (KI-116, D-089)"
 lacks "$o" "GRUB kernel fallback detected" "greenboot did not take this start for GRUB's fallback"
-says "$o" "greenboot trigger: none" "greenboot's trigger is gone from GRUB's environment"
 reboot_wait
-expect_state "*$A | $B" "after one more restart the older version still runs: greenboot did not go back one version too far"
+expect_state "*$A | $B" "after one more restart the older version still runs: greenboot did not start the version that was left"
+s=$(listed); echo "$s"; says "$s" "$B/user" "and the newer version is still on the list"
 
 step "case 8: a newer version that fails its start-up health check: greenboot goes back by itself, and the daily update does not load it again (E-087, D-036; KI-55)"
 # A third image, the next TGOS number after the newer one, with a lab-only check in /etc/greenboot/check/required.d that fails in it and

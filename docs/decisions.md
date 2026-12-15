@@ -119,6 +119,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-086](#d-086) | At a shutdown without rpm-ostree's service, bootc says what was loaded, and ostree keeps a listed version out of the boot menu | accepted | 2026-12-15 |
 | [D-087](#d-087) | A flag that a later Anaconda renames loses the kernel-key pages, but keeps the page for a missing password | accepted | 2026-12-15 |
 | [D-088](#d-088) | A take-back version gets a date no older than the bad version's, through a date floor in `lab/bases.sh` | accepted | 2026-12-15 |
+| [D-089](#d-089) | Before greenboot's check, TGOS clears greenboot's update trigger when the update it names never reached the boot menu (amends D-086) | accepted | 2026-12-15 |
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 
@@ -2595,8 +2596,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   ([source.txt](../evidence/fixes/bootc-shutdown/source.txt)). *Found on 2026-12-15 (E-177):* greenboot's trigger names the locked
   deployment as the next start all the same, and at the next start greenboot runs `bootc rollback` ([KI-116](known-issues.md)).
   *Later, 2026-12-15:* case 7 of E-170's lab run saw the lock hold at a real shutdown (VIRTUAL): ostree wrote nothing, and the next
-  start ran the older version. greenboot then ran `bootc rollback`, which made the kept-out version the next start (KI-116, high,
-  open). The fix needs an amendment of this decision. Never seen on a PC.
+  start ran the older version. greenboot then ran `bootc rollback`, which made the kept-out version the next start (KI-116, high).
+  *Amended by [D-089](#d-089) (E-178):* before greenboot's check, TGOS clears greenboot's trigger when the running deployment is the
+  default one; the lock itself stays. Never seen on a PC.
 - **Evidence:** `tests/test_failed_updates.py`, [record](../evidence/fixes/bootc-shutdown/README.md),
   [lab run](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15).
 
@@ -2660,6 +2662,52 @@ Open decisions that only the project's owner can take are not recorded here unti
   that, because it does not know the bad version's dates. An independent review found that gap before the record was written
   ([review](../evidence/fixes/take-back-date/review.md)).
 - **Evidence:** `tests/test_image_date_floor.py`, [record](../evidence/fixes/take-back-date/README.md).
+
+### D-089
+
+**Before greenboot's check, TGOS clears greenboot's update trigger when the update it names never reached the boot menu (amends D-086)**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 ([E-178](../DEVELOPMENT.md)), for KI-116: found in greenboot's source by the independent review of E-177 and
+  seen in case 7 of E-170's lab run (VIRTUAL, where it was first filed as KI-94).
+- **Context:** At every shutdown with a loaded (staged) update, greenboot 0.16.4 to 0.16.7 writes `greenboot_next_deployment_id` (the
+  update's id) and `fallback=1` into GRUB's environment. Its unit `greenboot-set-rollback-trigger.service` does not look at whether ostree
+  will write the update into the boot menu. At the next start, before its checks, greenboot compares the running deployment with that
+  id; when they differ it takes the start for GRUB's fallback and makes it permanent with bootc's or rpm-ostree's own way back, a swap of
+  the first two entries ([record](../evidence/fixes/boot-counting/README.md), facts 5 and 6). After a real fallback the running version
+  is entry 1, and the swap keeps it. When the update never reached the boot menu, the running version is the default one already, and
+  the swap makes the boot menu's other entry the next start. D-086 creates that state on purpose: at a shutdown on the bootc path,
+  `tgos-failed-updates after` has ostree keep a listed version out of the boot menu (`ostree admin lock-finalization`). E-170's lab run
+  saw the result after `back`: the other entry was the version the person had left, and it became the next start
+  ([journal](../evidence/fixes/updates-back/greenboot-journal.txt)). The same can follow D-061's removal of a loaded listed version at a
+  shutdown on the rpm-ostree path: in the lab's journal greenboot's trigger ran a second before TGOS's `after`, and nothing orders the
+  two. bootc's `--download-only` and a failed finalization leave the same state. greenboot's `main` (unreleased on 2026-12-15) tells this
+  case apart (`BootState::UnfinalizedUpdate`: the running deployment is the default one) and only clears the two variables.
+- **Decision:** a drop-in of `greenboot-healthcheck.service` (`20-tgos-unfinalized.conf`) runs `tgos-failed-updates unfinalized` as
+  `ExecStartPre=-`, before greenboot and after `tgos-bootentries.service` (which may rewrite GRUB's environment at the start). It does what
+  greenboot's `main` does. When the trigger names another deployment than the running one, and the running one is the default one, it
+  clears `greenboot_next_deployment_id` and `fallback` with `grub2-editenv` and says so in greenboot's journal. It names deployments and
+  asks for the order the way greenboot does: the image digest and bootc's `rollbackQueued` where bootc names the running image, otherwise
+  rpm-ostree's checksum and its first entry that is not a loaded update. While greenboot counts failed starts (`boot_counter` is set) it
+  leaves the trigger: greenboot goes back at the end of the count only while its trigger is set, and its fallback step then goes back at
+  once, as before (independent review of E-178, F1; greenboot's `main` clears the trigger there too). It makes a read-only `/boot`
+  writable for the write with greenboot's own commands, in greenboot's unit. Anything it cannot tell, or a command that fails, leaves the
+  trigger as it is, and greenboot then does what it did before. D-086's lock and D-061's removal stay as they are.
+- **Rejected alternatives and why:** (1) Clear the trigger at the shutdown, right after the lock or the removal: nothing orders
+  greenboot's trigger unit after the updater, so the trigger may be written after the clear, and /boot would have to be written at a
+  shutdown; it would not cover bootc's `--download-only` or a failed finalization either. (2) Undo greenboot's way back afterwards, in
+  `record` (the lab run's analysis): greenboot would still log a GRUB fallback and act first, and TGOS would have to tell its own
+  shutdown from a real fallback by a note. (3) Wait for a greenboot with `UnfinalizedUpdate`: it is not released, and the image accepts
+  only 0.16.4 to 0.16.7. (4) Drop D-086's lock: a listed version would then start once more after such a shutdown. (5) Clear the trigger
+  only for a version on TGOS's list: the swap is as wrong after `--download-only`.
+- **Consequences:** a version that never reached the boot menu no longer makes greenboot start the boot menu's other entry. A real GRUB
+  fallback, a choice of entry 1 in the boot menu, and a start while greenboot counts failed starts are left to greenboot, as before. When
+  greenboot's own fix arrives, both do the same, and the first one to run leaves the second nothing to do. `remount,rw` makes the /boot
+  file system writable outside the unit too, as greenboot's own step does at every start; this adds nothing to that. UNIT only: case 7
+  of `lab/updates-back-test.sh` checks it in a VM and has not been run with the fix. A PC with a deployment of another stateroot first in
+  the boot menu is handled as greenboot's `main` handles it: bootc compares only deployments of the running one's stateroot.
+- **Evidence:** `tests/test_unfinalized_trigger.py`, [record](../evidence/fixes/unfinalized-trigger/README.md),
+  [review](../evidence/fixes/unfinalized-trigger/review.md).
 
 ### D-095
 

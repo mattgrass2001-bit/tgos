@@ -129,7 +129,7 @@ def trigger(digest_or_checksum):
 # --- the case of KI-116 -------------------------------------------------------------------------------------------------------------------
 def test_an_update_kept_out_of_the_boot_menu_clears_the_trigger_and_the_running_version_stays(fu):
     # `after` locked the listed version at the shutdown (D-086); greenboot's trigger named it all the same. The running version is the
-    # default one, so the start after this one must run it again, not the version before it.
+    # default one, so the start after this one must run it again, not the boot menu's other entry.
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], trigger(LISTED)))
     assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
     assert "greenboot_next_deployment_id" not in pc.env and "fallback" not in pc.env
@@ -137,9 +137,19 @@ def test_an_update_kept_out_of_the_boot_menu_clears_the_trigger_and_the_running_
     assert fu.logged and "KI-116" in fu.logged[-1][1] and LISTED[:19] in fu.logged[-1][1]
 
 
-def test_without_the_step_greenboot_takes_the_pc_one_version_too_far(fu):
-    # The control for the test above: greenboot alone makes the version before the running one the next start.
+def test_without_the_step_greenboot_starts_the_boot_menus_other_entry_next(fu):
+    # The control for the test above: greenboot alone makes the other entry the next start.
     pc = PC([d(RUNNING, booted=True), d(OLDER)], trigger(LISTED))
+    assert pc.greenboot() == OLDER
+
+
+def test_after_back_the_left_version_does_not_come_back(fu):
+    # E-170's lab run, case 7: `back` left the newer version, which stays the second entry; the daily update loaded it again, and it was
+    # kept out at the shutdown. greenboot alone made the left version the next start (VIRTUAL: `0.1.9 | *0.1.8`).
+    pc = PC([d(OLDER, booted=True), d(LISTED)], trigger(LISTED))
+    assert pc.greenboot() == LISTED
+    pc = on(fu, PC([d(OLDER, booted=True), d(LISTED)], trigger(LISTED)))
+    fu.main(["tgos-failed-updates", "unfinalized"])
     assert pc.greenboot() == OLDER
 
 
@@ -158,10 +168,10 @@ def test_a_pinned_third_deployment_does_not_change_it(fu):
 
 
 def test_only_the_two_variables_of_the_trigger_are_cleared(fu):
-    env = trigger(LISTED) | {"boot_counter": "2", "boot_success": "0", "next_entry": "tgos-enroll-key"}
+    env = trigger(LISTED) | {"boot_success": "0", "next_entry": "tgos-enroll-key"}
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], env))
     fu.main(["tgos-failed-updates", "unfinalized"])
-    assert pc.env == {"saved_entry": "x", "boot_counter": "2", "boot_success": "0", "next_entry": "tgos-enroll-key"}
+    assert pc.env == {"saved_entry": "x", "boot_success": "0", "next_entry": "tgos-enroll-key"}
     assert [c for c in pc.calls if c[1:3] == ["/boot/grub2/grubenv", "unset"]] == [
         ["grub2-editenv", "/boot/grub2/grubenv", "unset", "greenboot_next_deployment_id", "fallback"]]
 
@@ -189,6 +199,17 @@ def test_a_real_grub_fallback_on_the_rpm_ostree_path_is_left_to_greenboot(fu):
     pc = on(fu, PC([d(LISTED), d(RUNNING, booted=True)], trigger(LISTED[7:]), local_changes=True))
     fu.main(["tgos-failed-updates", "unfinalized"])
     assert pc.env == trigger(LISTED[7:])
+
+
+@pytest.mark.parametrize("counter", ["2", "0", "-1"])
+def test_while_greenboot_counts_failed_starts_the_trigger_is_left_to_it(fu, counter):
+    # greenboot 0.16.x goes back at the end of the count only while its trigger is set (review of E-178, F1). Its own fallback step goes
+    # back at once instead, as it did before.
+    env = trigger(LISTED) | {"boot_counter": counter, "boot_success": "0"}
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], env))
+    assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
+    assert pc.env == env and pc.calls == [["grub2-editenv", "/boot/grub2/grubenv", "list"]]
+    assert fu.logged and "left to greenboot" in fu.logged[-1][1]
 
 
 def test_an_update_that_started_is_left_alone(fu):
@@ -297,6 +318,41 @@ def test_boot_is_made_read_only_again_when_the_write_fails(fu):
     assert pc.calls[-1] == ["mount", "-o", "remount,bind,ro", "/boot"] and pc.boot == "ro"
 
 
+def test_the_last_boot_line_counts(fu):
+    # A later mount covers an earlier one, as greenboot 0.16.7 reads /proc/mounts (review of E-178, F2).
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], trigger(LISTED), boot="ro"))
+    (fu.tmp / "mounts").write_text("systemd-1 /boot autofs rw,relatime,fd=48 0 0\n/dev/vda2 /boot ext4 ro,seclabel,relatime 0 0\n")
+    fu.main(["tgos-failed-updates", "unfinalized"])
+    assert ["mount", "-o", "remount,rw", "/boot"] in pc.calls and pc.boot == "ro" and "fallback" not in pc.env
+
+
+def test_a_failed_write_is_not_reported_as_a_clear(fu):
+    # Case 7 of the lab test reads the message as proof that the trigger was cleared (review of E-178, F4).
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], trigger(LISTED), boot="rw"))
+    real = pc.run
+
+    def run(cmd, timeout=30):
+        if cmd[:3] == ["grub2-editenv", "/boot/grub2/grubenv", "unset"]:
+            raise subprocess.CalledProcessError(1, cmd, "", "error: cannot open")
+        return real(cmd, timeout)
+    fu.run = run
+    fu.main(["tgos-failed-updates", "unfinalized"])
+    assert not [m for _, m in fu.logged if "is cleared" in m or "was not written into the boot menu" in m]
+
+
+def test_the_places_are_greenboots_own():
+    # The tests replace OSTREE_BOOTED and MOUNTS; here the real values are compared with greenboot's source (review of E-178, F3).
+    m = module()
+    src = REPO / "evidence/fixes/boot-counting/sources"
+    for tag in ("v0.16.4", "v0.16.6", "v0.16.7"):
+        assert f'static GRUB_PATH: &str = "{m.GRUBENV}";' in (src / f"{tag}-grub.rs").read_text()
+        assert f'Path::new("{m.OSTREE_BOOTED}").exists()' in (src / f"{tag}-handler.rs").read_text()
+        assert f'static MOUNT_INFO_PATH: &str = "{m.MOUNTS}";' in (src / f"{tag}-mount.rs").read_text()
+        grub = (src / f"{tag}-grub.rs").read_text()
+        assert f'set_grub_str_var("{m.TRIGGER[0]}", id, grub_path)' in grub
+        assert f'set_grub_var("{m.TRIGGER[1]}", 1, grub_path)' in grub
+
+
 def test_an_option_that_only_contains_ro_is_not_read_as_read_only(fu):
     # greenboot's own test is `contains("rw") && !contains("ro")` on the whole option string; an option such as "errors=remount-ro"
     # would make it read-only there. Each option is compared whole here.
@@ -309,7 +365,8 @@ def test_an_option_that_only_contains_ro_is_not_read_as_read_only(fu):
 # --- how it is started --------------------------------------------------------------------------------------------------------------------
 def test_the_drop_in_runs_it_before_greenboots_check_and_never_stops_the_check():
     lines = [ln.strip() for ln in DROPIN.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
-    assert lines == ["[Service]", "ExecStartPre=-/usr/libexec/tgos/tgos-failed-updates unfinalized"]
+    assert lines == ["[Unit]", "After=tgos-bootentries.service",
+                     "[Service]", "ExecStartPre=-/usr/libexec/tgos/tgos-failed-updates unfinalized"]
 
 
 def test_the_command_takes_no_argument(fu):
