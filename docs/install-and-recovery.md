@@ -548,8 +548,9 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   in your home folder stay as they are; system settings that changed since the update (a new password, a Wi-Fi network saved for all
   users) are as they were in the older version. Choosing the version you left once in the boot menu does not end the skip; to try it
   again for good, run `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) in the version you went back to,
-  then restart. With local rpm-ostree changes, a shutdown while the daily update loads the version you left was not tried in a VM
-  (KI-116, E-202): if that version is first in the boot menu after such a start, run `ujust tgos-updates back` once more **[UNTESTED]**.
+  then restart. With local rpm-ostree changes the same shutdown was tried in a VM for a version that greenboot took back, and `dev` kept
+  the older version (KI-116, E-202); 0.1.8 did not: the failed version became the default again (the next paragraph's way back, not
+  tried in this state **[UNTESTED]**; `hold` drops packages added with rpm-ostree and asks first).
   In 0.1.8 and older, which do not have `back`, do this instead,
   in this order: start the previous version from the boot menu (the entries with
   `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version

@@ -112,7 +112,9 @@ take.
 
 Not shown:
 
-- The order at a real shutdown, in a VM (VIRTUAL).
+- The order at a real shutdown, in a VM (VIRTUAL). *Seen since on the rpm-ostree path (E-202, VIRTUAL, [record](../rpmostree-shutdown/README.md)):
+  at a real shutdown rpm-ostree's service was still running for the removal, and the removal came before ostree's finalization. The
+  wait itself was not exercised (rpm-ostree was idle).*
 - On the bootc path, `bootc upgrade` runs inside the updater and needs no service. If rpm-ostree's service is not running then, and
   starting it during the shutdown is refused (not read), a listed version that bootc loaded just before the shutdown can still
   start once.
@@ -120,5 +122,6 @@ Not shown:
   source), and `after` then asks bootc and has ostree keep the version out of the boot menu.* *At a real shutdown in a VM the lock
   held, but greenboot then made the version the next start ([KI-116](../../../docs/known-issues.md), open), so it is not closed.*
   *Fixed on `dev` by E-178 and D-089, and seen to pass in a VM on the bootc path (E-201, VIRTUAL, [record](../updates-back/e201/README.md));
-  the rpm-ostree path is E-202's.*
+  on the rpm-ostree path, with a package layered, it held in a VM too, and 0.1.8 without it made the failed version the default again (E-202,
+  [record](../rpmostree-shutdown/README.md)).*
 - A transaction that runs longer than 120 s.
