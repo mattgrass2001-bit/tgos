@@ -33,6 +33,8 @@ entry in the boot menu got the bad version again from the next daily update: gre
   The removal reads the status right before, and `after` runs one at a time (`flock` on `/run/tgos/after.lock`).
 - When `after` cannot check an update at a shutdown (KI-55's gap on the bootc path), it leaves a note
   (`/var/lib/tgos/failed-updates.unchecked`); at the next start a person's entry stays listed although its version starts next, once.
+  Since E-173 (D-086) `after` checks such an update with bootc and keeps a listed version out of the boot menu; the note is left only
+  when bootc cannot tell either.
 - Bazzite's rollback helper (`brh`, the Portal) and the terminal tip now name `ujust tgos-updates back`.
 - `image/build/rollback-check.py` lists the program as TGOS's own place that changes the next start; another program with the same
   command still stops the build (test).

@@ -1,0 +1,21 @@
+# evidence/fixes/review-2-followups/mutants.py (E-172) run again after E-173 and its review (2026-12-15T12:56:30Z, cloud container); no pattern had to move
+none                                                       148 passed in 1.18s
+K1 the change is never named                               6 failed, 142 passed in 1.38s
+K2 a second line that is JSON but no object is used        1 failed, 147 passed in 1.29s
+K3 the running version's packages count too                4 failed, 144 passed in 1.22s
+K4 local packages are left out                             1 failed, 147 passed in 1.21s
+K5 the note keeps only the digest                          8 failed, 140 passed in 1.63s
+K6 after reads the second line as the digest               2 failed, 146 passed in 1.51s
+K7 removals and local replacements are left out            1 failed, 147 passed in 1.24s
+K8 initramfs settings are left out                         1 failed, 147 passed in 1.28s
+K9 the name of what was loaded is left out                 6 failed, 142 passed in 1.33s
+K10 an earlier run's note is not removed first             1 failed, 147 passed in 1.09s
+K11 a switch to another address is never seen              1 failed, 147 passed in 1.68s
+K12 a change by hand is never seen                         3 failed, 145 passed in 1.25s
+K13 every loaded version counts as a change by hand        3 failed, 145 passed in 1.17s
+K14 replacements from a repository are left out            1 failed, 147 passed in 1.20s
+K15 any shape of rpm-ostree's lists is read                1 failed, 147 passed in 1.15s
+K16 white space in a name is kept                          1 failed, 147 passed in 1.07s
+K17 a second line that is no JSON stops after              1 failed, 147 passed in 1.08s
+K18 an update's own changes are not asked to be made again 1 failed, 147 passed in 1.20s
+K19 the first entry counts as the running version          1 failed, 147 passed in 1.12s
