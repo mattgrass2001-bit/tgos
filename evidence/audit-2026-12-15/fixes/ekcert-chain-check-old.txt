@@ -1,0 +1,375 @@
+# ekcert_chain_check.py over ekcert.py with SHA-256 2ee33be581b8f711..., run 2026-12-15T06:13Z
+## 1. Vectors: swtpm EK certificates under the lab swtpm CA (virtual anchor)
+fc45-generic: ok=True trust=virtual model=swtpm chain=3 problems=- warnings=software/virtual TPM: proves the attestation path only, not physical platform trust
+fc45-mokmanager: ok=True trust=virtual model=swtpm chain=3 problems=- warnings=software/virtual TPM: proves the attestation path only, not physical platform trust
+fc45-mokpolicy: ok=True trust=virtual model=swtpm chain=3 problems=- warnings=software/virtual TPM: proves the attestation path only, not physical platform trust
+fc45-uki: ok=True trust=virtual model=swtpm chain=3 problems=- warnings=software/virtual TPM: proves the attestation path only, not physical platform trust
+tgos-dev-general: ok=True trust=virtual model=swtpm chain=3 problems=- warnings=software/virtual TPM: proves the attestation path only, not physical platform trust
+tgos-dev-protected: ok=True trust=virtual model=swtpm chain=3 problems=- warnings=software/virtual TPM: proves the attestation path only, not physical platform trust
+
+## 2. data/tpm-roots as the verifier loads it
+anchors=52 (lenient 14) strict intermediates=334 usable pinned non-strict intermediates=7
+  usable non-strict: intel/OnDie_CA_CSME_Intermediate.cer
+  usable non-strict: stmicro/STM_TPM_ECC_Intermediate_CA_01.crt
+  usable non-strict: stmicro/STM_TPM_EK_Intermediate_CA_01.crt
+  usable non-strict: stmicro/STM_TPM_EK_Intermediate_CA_02.crt
+  usable non-strict: stmicro/STM_TPM_EK_Intermediate_CA_03.crt
+  usable non-strict: stmicro/STM_TPM_EK_Intermediate_CA_04.crt
+  usable non-strict: stmicro/STM_TPM_EK_Intermediate_CA_05.crt
+
+## 3. Copied paths: an EK certificate under the copy of every stored intermediate
+copied trust set: anchors=52 strict intermediates=334 usable non-strict=7 skipped=0
+intermediates/amd/AMD-fTPM-ECC-ICA-AERFamily-6A668AE95CA8508559C3E1D872F2417D.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-CRDFamily-5B401A1127EA54E3685B06D275FE8399.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-GNFamily-403113170A425ABD6B04CE6BF21FD467.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-GNRFamily-842A9A2652E452CC63DBD8FA9C218ED4.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-HPTFamily-F21A726D76AF588151CA619A0596D812.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-KRKFamily-ACEB8D2B409157C74EB2EE08CED9B645.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-MDNFamily-87A9580E58935BBD40616CCF1820BEEF.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-PHX2Family-3887D9A52A04517246E45296FF1E2F8E.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-PHXFamily-3411EF15082F59EC465D7DEC188BB0A1.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-RMBFamily-D30EE6F7557055BA66AD1A1DD1157D2C.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-RPLFamily-5B8502F0A93A5B6E50D659FED374CF19.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-SHPFamily-EB7F6EC0482058DC50691212B414464A.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-STPFamily-DE88506F89845CC24D912DBA442CADCD.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-STXFamily-7C4760BD7AC95E2F5336A9D6028B1E10.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-ICA-STXHFamily-841ED9E18F875F705AFACAD1CEFAFE37.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-RNFamily.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-RVFamily.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-ECC-SSPFamily.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-AERFamily-CCB96594EB1D57D7560EFB6022F67275.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-CRDFamily-B7F5D6F2A3165E235FD1FFBE69F2BFA9.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-GNFamily-639A786220D457236F8C816E1555F565.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-GNRFamily-FE5429C191BE55C2613A0F7DC3360E89.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-HPTFamily-0B7F833A00D15BEB46BA18CCE36E0244.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-KRKFamily-C1C1ED276EC755E277AD88C79AAE8EE7.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-MDNFamily-D053AFB18A3059D86723CD7D018489D2.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-PHX2Family-D63C16CBD4705E5B5C91095FD728772B.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-PHXFamily-A993351137005452447E60D15764141E.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-RMBFamily-51ADE34A2F8253525E2321AD63F7B197.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-RPLFamily-1E34E7EF9C15FA479A9F398BC865D60.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-SHPFamily-56994D25E17B5ED968FDD36ABD64804E.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-STPFamily-E66DF8C15E99581D7EEFA04D9ECE369A.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-STXFamily-AC721D42534F54F84DBA160B17E1C920.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-ICA-STXHFamily-f9afd54db71d51bc482ed80e4a118f62.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-RNFamily.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-RVFamily.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD-fTPM-RSA-SSPFamily.crt [strict; issuer NOT in the trust set]: REFUSED trust=untrusted anchor=- path=0 problems=no trusted issuer found for CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering
+intermediates/amd/AMD_Pluton_Per-Product_Factory_FIPS-EKICA_DFID00B20F00.crt [strict; issuer in the trust set]: ok trust=physical anchor=amd/AMD-Pluton-Global-Factory-ICA.crt path=3 problems=-
+intermediates/amd/AMD_Pluton_Per-Product_Factory_FIPS-EKICA_DFID00B20F40.crt [strict; issuer in the trust set]: ok trust=physical anchor=amd/AMD-Pluton-Global-Factory-ICA.crt path=3 problems=-
+intermediates/amd/AMD_Pluton_Per-Product_Factory_FIPS-EKICA_DFID00B60F00.crt [strict; issuer in the trust set]: ok trust=physical anchor=amd/AMD-Pluton-Global-Factory-ICA.crt path=3 problems=-
+intermediates/amd/AMD_Pluton_Per-Product_Factory_FIPS-EKICA_DFID00B60F80.crt [strict; issuer in the trust set]: ok trust=physical anchor=amd/AMD-Pluton-Global-Factory-ICA.crt path=3 problems=-
+intermediates/amd/AMD_Pluton_Per-Product_Factory_FIPS-EKICA_DFID00B70F00.crt [strict; issuer in the trust set]: ok trust=physical anchor=amd/AMD-Pluton-Global-Factory-ICA.crt path=3 problems=-
+intermediates/amd/AMD_Pluton_Per-Product_Factory_NON-FIPS-EKICA_DFID00B20F00.crt [strict; issuer in the trust set]: ok trust=physical anchor=amd/AMD-Pluton-Global-Factory-ICA.crt path=3 problems=-
+intermediates/amd/AMD_Pluton_Per-Product_Factory_NON-FIPS-EKICA_DFID00B20F40.crt [strict; issuer in the trust set]: ok trust=physical anchor=amd/AMD-Pluton-Global-Factory-ICA.crt path=3 problems=-
+intermediates/amd/AMD_Pluton_Per-Product_Factory_NON-FIPS-EKICA_DFID00B60F00.crt [strict; issuer in the trust set]: ok trust=physical anchor=amd/AMD-Pluton-Global-Factory-ICA.crt path=3 problems=-
+intermediates/amd/AMD_Pluton_Per-Product_Factory_NON-FIPS-EKICA_DFID00B60F80.crt [strict; issuer in the trust set]: ok trust=physical anchor=amd/AMD-Pluton-Global-Factory-ICA.crt path=3 problems=-
+intermediates/amd/AMD_Pluton_Per-Product_Factory_NON-FIPS-EKICA_DFID00B70F00.crt [strict; issuer in the trust set]: ok trust=physical anchor=amd/AMD-Pluton-Global-Factory-ICA.crt path=3 problems=-
+intermediates/amd/AMD_fTPM_EK_MDS-02_CA_E3.cer [strict; issuer in the trust set]: ok trust=physical anchor=amd/AMD_fTPM_EK_Root_E3.cer path=3 problems=-
+intermediates/amd/AMD_fTPM_EK_MDS-02_CA_R2.cer [strict; issuer in the trust set]: ok trust=physical anchor=amd/AMD_fTPM_EK_Root_R2.cer path=3 problems=-
+intermediates/amd/Microsoft_Pluton_Policy_CA_A.cer [strict; issuer in the trust set]: ok trust=physical anchor=amd/Microsoft_Pluton_Root_CA_2021.cer path=3 problems=-
+intermediates/amd/Pluton-Factory-DEVICE-EK-ICA-DFID0001.cer [strict; issuer in the trust set]: ok trust=physical anchor=amd/Microsoft_Pluton_Root_CA_2021.cer path=4 problems=-
+intermediates/amd/Pluton-Factory-DEVICE-EK-ICA-DFID008A0F00.cer [strict; issuer in the trust set]: ok trust=physical anchor=amd/Microsoft_Pluton_Root_CA_2021.cer path=4 problems=-
+intermediates/amd/Pluton-Factory-DEVICE-EK-ICA-DFID00A60F11.cer [strict; issuer in the trust set]: ok trust=physical anchor=amd/Microsoft_Pluton_Root_CA_2021.cer path=4 problems=-
+intermediates/amd/Pluton-Factory-DEVICE-EK-ICA-DFID00A70F00.der [strict; issuer in the trust set]: ok trust=physical anchor=amd/Microsoft_Pluton_Root_CA_2021.cer path=4 problems=-
+intermediates/amd/Pluton-Factory-FIPS-EK-ICA-DFID0001.cer [strict; issuer in the trust set]: ok trust=physical anchor=amd/Microsoft_Pluton_Root_CA_2021.cer path=4 problems=-
+intermediates/amd/Pluton-Factory-FIPS-EK-ICA-DFID008A0F00.cer [strict; issuer in the trust set]: ok trust=physical anchor=amd/Microsoft_Pluton_Root_CA_2021.cer path=4 problems=-
+intermediates/amd/Pluton-Factory-FIPS-EK-ICA-DFID00A60F11.cer [strict; issuer in the trust set]: ok trust=physical anchor=amd/Microsoft_Pluton_Root_CA_2021.cer path=4 problems=-
+intermediates/amd/Pluton-Factory-FIPS-EK-ICA-DFID00A70F00.der [strict; issuer in the trust set]: ok trust=physical anchor=amd/Microsoft_Pluton_Root_CA_2021.cer path=4 problems=-
+intermediates/atmel/Atmel_Signing_Module_01.der [strict; issuer in the trust set]: ok trust=physical anchor=atmel/Atmel_TPM_Root_Signing_Module.der path=3 problems=-
+intermediates/atmel/Atmel_Signing_Module_02.der [strict; issuer in the trust set]: ok trust=physical anchor=atmel/Atmel_TPM_Root_Signing_Module.der path=3 problems=-
+intermediates/atmel/Atmel_Signing_Module_03.der [strict; issuer in the trust set]: ok trust=physical anchor=atmel/Atmel_TPM_Root_Signing_Module.der path=3 problems=-
+intermediates/atmel/Atmel_Signing_Module_04.der [strict; issuer in the trust set]: ok trust=physical anchor=atmel/Atmel_TPM_Root_Signing_Module.der path=3 problems=-
+intermediates/atmel/Atmel_Signing_Module_05.der [strict; issuer in the trust set]: ok trust=physical anchor=atmel/Atmel_TPM_Root_Signing_Module.der path=3 problems=-
+intermediates/atmel/Atmel_Signing_Module_11.der [strict; issuer in the trust set]: ok trust=physical anchor=atmel/Atmel_TPM_Root_Signing_Module.der path=3 problems=-
+intermediates/atmel/Atmel_Signing_Module_20.der [strict; issuer in the trust set]: ok trust=physical anchor=atmel/Atmel_TPM_Root_Signing_Module.der path=3 problems=-
+intermediates/atmel/Atmel_Signing_Module_21.der [strict; issuer in the trust set]: ok trust=physical anchor=atmel/Atmel_TPM_Root_Signing_Module.der path=3 problems=-
+intermediates/atmel/Atmel_Signing_Module_22.der [strict; issuer in the trust set]: ok trust=physical anchor=atmel/Atmel_TPM_Root_Signing_Module.der path=3 problems=-
+intermediates/atmel/Atmel_Signing_Module_23.der [strict; issuer in the trust set]: ok trust=physical anchor=atmel/Atmel_TPM_Root_Signing_Module.der path=3 problems=-
+intermediates/atmel/Atmel_Signing_Module_24.der [strict; issuer in the trust set]: ok trust=physical anchor=atmel/Atmel_TPM_Root_Signing_Module.der path=3 problems=-
+intermediates/atmel/Atmel_Signing_Module_25.der [strict; issuer in the trust set]: ok trust=physical anchor=atmel/Atmel_TPM_Root_Signing_Module.der path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_01.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_02.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_03.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_04.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_05.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_06.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_07.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_08.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_10.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_11.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_12.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_13.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_14.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_15.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_16.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_17.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_18.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_19.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_20.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_21.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_22.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_23.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_25.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_26.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_27.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_28.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_29.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_31.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_32.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_33.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_37.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_39.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_53.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_55.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/IFX_TPM_EK_Intermediate_CA_63.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/IFX_TPM_EK_Root_CA.cer path=3 problems=-
+intermediates/infineon/Infineon-OPTIGA-ECC-Manufacturing-CA_036-Issued_by_RootCA.crt-C-v01_00-EN.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon-OPTIGA-RSA-Manufacturing-CA_036_Issued_by_RootCA.crt-C-v01_00-EN.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_000.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_001.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_002.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_003.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_004.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_005.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_006.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_007.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_008.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_009.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_010.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_011.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_012.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_013.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_016.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_017.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_018.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_019.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_020.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_022.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_023.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_024.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_025.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_026.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_029.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_030.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_033.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_034.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_035.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_000.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_001.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_002.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_003.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_004.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_005.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_006.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_007.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_008.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_009.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_010.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_011.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_012.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_013.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_016.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_017.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_018.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_019.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_020.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_021.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_022.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_023.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_024.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_025.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_026.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_029_Issued_by_RootCA.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_030_Issued_by_RootCA.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_033_Issued_by_RootCA.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_034_Issued_by_RootCA.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_035_Issued_by_RootCA.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_TPM_2.0_ECC_CA_039.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_TPM_2.0_ECC_CA_040.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_TPM_2.0_ECC_CA_041.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_TPM_2.0_ECC_CA_042.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_TPM_2.0_ECC_CA_054.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_TPM_2.0_ECC_CA_056.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_TPM_2.0_RSA_CA_039.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_TPM_2.0_RSA_CA_040.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_TPM_2.0_RSA_CA_041.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_TPM_2.0_RSA_CA_042.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_TPM_2.0_RSA_CA_054.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/Infineon_OPTIGA(TM)_TPM_2.0_RSA_CA_056.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA029.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA030.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA033.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA034.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA035.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA036.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA039.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA042.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA052.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA053.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/OptigaEccRootCA3.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA055.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA061.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA062.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA064.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA065.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA067.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/OptigaEccRootCA3.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA069.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA070.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA072.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/OptigaEccRootCA3.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA079.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA080.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaEccMfrCA082.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/OptigaEccRootCA3.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA029.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA030.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA033.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA034.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA035.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA036.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA039.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA042.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA052.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA053.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/OptigaRsaRootCA3.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA055.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA061.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA062.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA064.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA065.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA067.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/OptigaRsaRootCA3.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA069.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA070.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA072.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/OptigaRsaRootCA3.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA079.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA080.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt path=3 problems=-
+intermediates/infineon/OptigaRsaMfrCA082.crt [strict; issuer in the trust set]: ok trust=physical anchor=infineon/OptigaRsaRootCA3.crt path=3 problems=-
+intermediates/intel/ADL_PROD_00002226_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/ADL_PROD_00002341_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/ADL_PROD_00002701_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/ADL_PROD_00002820_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/ADL_PROD_00002983_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/BXTEPIDA0PROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/BXTEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/BXT_EPID_A0_PROD_RK_0.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/CHVEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/CLPEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/CMLEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/CMPVEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/CNLEPIDLPB1PROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/CNLEPIDPOSTB1LPPROD2_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/CNLEPIDPOSTB1LPPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/CNLEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/CloverviewEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/DICE_CSME_NVL_P_00004632_001.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/Intel_DICE_SubCA_CAID343_1_001.cer path=3 problems=-
+intermediates/intel/DICE_CSME_NVL_P_00004647_001.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/Intel_DICE_SubCA_CAID343_1_001.cer path=3 problems=-
+intermediates/intel/DNVEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/EBG_PROD_00002001_OnDie_CA.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/OnDie_CA_RootCA_Certificate.cer path=4 problems=-
+intermediates/intel/EBG_PROD_00002483_OnDie_CA.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/OnDie_CA_RootCA_Certificate.cer path=4 problems=-
+intermediates/intel/EBG_PROD_00002600_OnDie_CA.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/OnDie_CA_RootCA_Certificate.cer path=4 problems=-
+intermediates/intel/GLKB0EPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/GLKEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/ICLEPIDA01PROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/ICLEPIDA0PROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/ICLEPIDPRODPRQ_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/ICLNEPIDPREPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/ICLNEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/JSLEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/LBGEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/LKFEPIDB0PROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/LKFEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/LNL_00003642_NZ_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_OSSE_Intermediate.cer path=3 problems=-
+intermediates/intel/LNL_00003642_ZE_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_OSSE_Intermediate.cer path=3 problems=-
+intermediates/intel/LNL_00003648_NZ_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/LNL_00003648_ZE_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/LPTEPIDLP_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/MCC_PROD_00001881_OnDie_CA.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/OnDie_CA_RootCA_Certificate.cer path=4 problems=-
+intermediates/intel/MTL_00003042_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/MTL_00003043_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/MTL_00003044_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/MTP_00003145_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/OnDie_CA_CSME_Intermediate.cer [non-strict; issuer in the trust set]: ok trust=physical anchor=intel/OnDie_CA_RootCA_Certificate.cer path=3 problems=-
+intermediates/intel/PTL_00004042_NZ_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/PTL_00004042_ZE_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/PTL_00004048_NZ_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_OSSE_Intermediate.cer path=3 problems=-
+intermediates/intel/PTL_00004048_ZE_ODCA_CA2.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_OSSE_Intermediate.cer path=3 problems=-
+intermediates/intel/PTL_00004506_NZ_ODCA_CA2.crt [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/PTL_00004506_ZE_ODCA_CA2.crt [strict; issuer in the trust set]: ok trust=physical anchor=intel/ODCA_CA2_CSME_Intermediate.cer path=3 problems=-
+intermediates/intel/SPT-H-LP_EPID_Prod_RK_0.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/SPTEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/SPTHEPIDPROD_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/SPTHLPEPIDProd_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/SPTH_EPID_PROD_RK_0.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/intel/TGL_PROD_00002004_OnDie_CA.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/OnDie_CA_RootCA_Certificate.cer path=4 problems=-
+intermediates/intel/WPTLPEPIDProd_EK_Platform_Public_Key.cer [strict; issuer in the trust set]: ok trust=physical anchor=intel/EKRootPublicKey.cer path=3 problems=-
+intermediates/nationz/EkMfrCA001.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/EkRootCA.crt path=3 problems=-
+intermediates/nationz/EkMfrCA001_2.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/EkRootCA.crt path=3 problems=-
+intermediates/nationz/EkMfrCA002.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/EkRootCA.crt path=3 problems=-
+intermediates/nationz/EkMfrCA002_2.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/EkRootCA.crt path=3 problems=-
+intermediates/nationz/EkMfrCA003.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/EkRootCA.crt path=3 problems=-
+intermediates/nationz/EkMfrCA003_2.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/EkRootCA.crt path=3 problems=-
+intermediates/nationz/NSEccEkCA001.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSEccRootCA001.crt path=3 problems=-
+intermediates/nationz/NSEccEkCA002.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSEccRootCA001.crt path=3 problems=-
+intermediates/nationz/NSEccEkCA003.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSEccRootCA001.crt path=3 problems=-
+intermediates/nationz/NSEccEkCA004.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSEccRootCA001.crt path=3 problems=-
+intermediates/nationz/NSEccEkCA005.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSEccRootCA001.crt path=3 problems=-
+intermediates/nationz/NSRsaEkCA001.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSRsaRootCA001.crt path=3 problems=-
+intermediates/nationz/NSRsaEkCA002.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSRsaRootCA001.crt path=3 problems=-
+intermediates/nationz/NSRsaEkCA003.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSRsaRootCA001.crt path=3 problems=-
+intermediates/nationz/NSRsaEkCA004.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSRsaRootCA001.crt path=3 problems=-
+intermediates/nationz/NSRsaEkCA005.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSRsaRootCA001.crt path=3 problems=-
+intermediates/nationz/NSTPMEccEkCA001.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSTPMEccRootCA001.crt path=3 problems=-
+intermediates/nationz/NSTPMEccEkCA002.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSTPMEccRootCA001.crt path=3 problems=-
+intermediates/nationz/NSTPMEccEkCA003.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSTPMEccRootCA001.crt path=3 problems=-
+intermediates/nationz/NSTPMEccEkCA004.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSTPMEccRootCA001.crt path=3 problems=-
+intermediates/nationz/NSTPMEccEkCA005.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSTPMEccRootCA001.crt path=3 problems=-
+intermediates/nationz/NSTPMRsaEkCA001.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSTPMRsaRootCA001.crt path=3 problems=-
+intermediates/nationz/NSTPMRsaEkCA002.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSTPMRsaRootCA001.crt path=3 problems=-
+intermediates/nationz/NSTPMRsaEkCA003.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSTPMRsaRootCA001.crt path=3 problems=-
+intermediates/nationz/NSTPMRsaEkCA004.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSTPMRsaRootCA001.crt path=3 problems=-
+intermediates/nationz/NSTPMRsaEkCA005.crt [strict; issuer in the trust set]: ok trust=physical anchor=nationz/NSTPMRsaRootCA001.crt path=3 problems=-
+intermediates/nuvoton/NPCTxxxECC384LeafCA012110.cer [strict; issuer in the trust set]: ok trust=physical anchor=nuvoton/NPCTxxxECC521RootCA.cer path=3 problems=-
+intermediates/nuvoton/NPCTxxxECC384LeafCA012111.cer [strict; issuer in the trust set]: ok trust=physical anchor=nuvoton/NPCTxxxECC521RootCA.cer path=3 problems=-
+intermediates/nuvoton/NPCTxxxECC384LeafCA022110.cer [strict; issuer in the trust set]: ok trust=physical anchor=nuvoton/NPCTxxxECC521RootCA.cer path=3 problems=-
+intermediates/nuvoton/NPCTxxxECC384LeafCA022111.cer [strict; issuer in the trust set]: ok trust=physical anchor=nuvoton/NPCTxxxECC521RootCA.cer path=3 problems=-
+intermediates/qc/Microsoft_TPM_Endorsement_Key_Service.cer [strict; issuer in the trust set]: ok trust=physical anchor=microsoft/Microsoft_TPM_Root_Certificate_Authority_2014.cer path=3 problems=-
+intermediates/qc/m1-eus2-prod-ekcert-signing-V1.cer [strict; issuer in the trust set]: ok trust=physical anchor=microsoft/Microsoft_TPM_Root_Certificate_Authority_2014.cer path=3 problems=-
+intermediates/qc/m1-wcus-prod-ekcert-signing-V1.cer [strict; issuer in the trust set]: ok trust=physical anchor=microsoft/Microsoft_TPM_Root_Certificate_Authority_2014.cer path=3 problems=-
+intermediates/qc/m1-wus-prod-ekcert-signing-V1.cer [strict; issuer in the trust set]: ok trust=physical anchor=microsoft/Microsoft_TPM_Root_Certificate_Authority_2014.cer path=3 problems=-
+intermediates/qc/m2-eus2-prod-ekcert-signing-V1.cer [strict; issuer in the trust set]: ok trust=physical anchor=microsoft/Microsoft_TPM_Root_Certificate_Authority_2014.cer path=3 problems=-
+intermediates/qc/m2-wcus-prod-ekcert-signing-V1.cer [strict; issuer in the trust set]: ok trust=physical anchor=microsoft/Microsoft_TPM_Root_Certificate_Authority_2014.cer path=3 problems=-
+intermediates/qc/m2-wus-prod-ekcert-signing-V1.cer [strict; issuer in the trust set]: ok trust=physical anchor=microsoft/Microsoft_TPM_Root_Certificate_Authority_2014.cer path=3 problems=-
+intermediates/qc/qcom_4.0.0.1.cer [strict; issuer in the trust set]: ok trust=physical anchor=qc/qwes_prod_ek_provisioning_root.cer path=3 problems=-
+intermediates/qc/qwes_prod_ek_provisioning_intermediate.crt [strict; issuer in the trust set]: ok trust=physical anchor=qc/qwes_prod_ek_provisioning_root.cer path=3 problems=-
+intermediates/qc/qwes_prod_ek_provisioning_intermediate_glymur_mahua_kalombo.crt [strict; issuer in the trust set]: ok trust=physical anchor=qc/qwes_prod_ek_provisioning_root.cer path=3 problems=-
+intermediates/stmicro/STM_TPM_ECC384_Intermediate_CA_01.der [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/STM_TPM_ECC_Root_CA_01.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_ECC384_Intermediate_CA_02.der [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/STM_TPM_ECC_Root_CA_01.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_ECC_Intermediate_CA_01.crt [non-strict; issuer in the trust set]: ok trust=physical anchor=stmicro/STM_TPM_ECC_Root_CA_01.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_ECC_Intermediate_CA_01_2.crt [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/STM_TPM_ECC_Root_CA_01.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_ECC_Intermediate_CA_02.der [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/STM_TPM_ECC_Root_CA_01.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_ECC_Intermediate_CA_03.der [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/STM_TPM_ECC_Root_CA_01.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_EK_Intermediate_CA_01.crt [non-strict; issuer in the trust set]: ok trust=physical anchor=stmicro/ST_TPM_Root_Certificate.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_EK_Intermediate_CA_01_2.crt [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/ST_TPM_Root_Certificate.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_EK_Intermediate_CA_02.crt [non-strict; issuer in the trust set]: ok trust=physical anchor=stmicro/ST_TPM_Root_Certificate.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_EK_Intermediate_CA_02_2.crt [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/ST_TPM_Root_Certificate.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_EK_Intermediate_CA_03.crt [non-strict; issuer in the trust set]: ok trust=physical anchor=stmicro/ST_TPM_Root_Certificate.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_EK_Intermediate_CA_03_2.crt [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/ST_TPM_Root_Certificate.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_EK_Intermediate_CA_04.crt [non-strict; issuer in the trust set]: ok trust=physical anchor=stmicro/ST_TPM_Root_Certificate.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_EK_Intermediate_CA_04_2.crt [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/ST_TPM_Root_Certificate.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_EK_Intermediate_CA_05.crt [non-strict; issuer in the trust set]: ok trust=physical anchor=stmicro/ST_TPM_Root_Certificate.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_EK_Intermediate_CA_05_2.crt [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/ST_TPM_Root_Certificate.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_EK_Intermediate_CA_06.CER [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/ST_TPM_Root_Certificate.crt path=3 problems=-
+intermediates/stmicro/STM_TPM_EK_Intermediate_CA_07.CER [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/ST_TPM_Root_Certificate.crt path=3 problems=-
+intermediates/stmicro/STSAFE_TPM_ECC384_Intermediate_CA_10.crt [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/STSAFE_ECC_Root_CA_02.cer path=3 problems=-
+intermediates/stmicro/STSAFE_TPM_ECC384_Intermediate_CA_11.crt [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/STSAFE_ECC_Root_CA_02.cer path=3 problems=-
+intermediates/stmicro/STSAFE_TPM_EK_Intermediate_CA_10.crt [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/STSAFE_RSA_Root_CA_02.cer path=3 problems=-
+intermediates/stmicro/stsafetpmrsaint11.crt [strict; issuer in the trust set]: ok trust=physical anchor=stmicro/STSAFE_RSA_Root_CA_02.cer path=3 problems=-
+
+total: 341 intermediates; REFUSED 36, ok 305
+
+## 4. Survey of the stored certificates and the vector certificates (this script's own DER reader)
+certificates: 401 (52 anchors, 341 intermediates, 8 vector)
+marked critical: 2.5.29.15 x396, 2.5.29.17 x6, 2.5.29.19 x401, 2.5.29.32 x90, 2.5.29.37 x31
+not critical:    1.3.6.1.4.1.311.20.2 x1, 1.3.6.1.4.1.311.21.1 x4, 1.3.6.1.4.1.311.21.43 x24, 1.3.6.1.5.5.7.1.1 x276, 2.5.29.14 x392, 2.5.29.15 x5, 2.5.29.31 x272, 2.5.29.32 x176, 2.5.29.35 x371, 2.5.29.37 x174, 2.5.29.9 x6
+strict certificates outside their validity period on 2026-12-15: 2
+  physical/infineon/IFX_TPM_RootCert_008.crt: 2003-11-20 to 2018-11-20
+  intermediates/infineon/IFX_TPM_EK_Intermediate_CA_01.crt: 2005-10-20 to 2025-10-20
+CA certificates with an extendedKeyUsage: 199; the purposes they name:
+  181 x 2.23.133.8.1
+  18 x 2.23.133.8.1, 1.3.6.1.4.1.311.122.2
