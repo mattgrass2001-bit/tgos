@@ -3,6 +3,7 @@
 The question comes at a moment when nothing on the screen says what to do, and it wants a password that a person cannot know: the first person who installed TGOS on a real PC did not,
 and TGOS did not start (2026-12-10, DEVELOPMENT.md E-063). So the installer says it while there is still time to write it down: the graphical one on a page after "Reboot System"
 (gui/spokes/kernel_key.py), the text one before the installation starts (tui/spokes/kernel_key.py; nothing of ours can follow its last page).
+When Secure Boot is off, no question comes; the same pages then say how to turn it on without locking TGOS out (OFF_*).
 
 This file has the facts and the words for both, and needs nothing of Anaconda."""
 import os
@@ -42,3 +43,20 @@ def key_is_queued(sysroot="/mnt/sysroot", efivars=EFIVARS):
 def secure_boot(efivars=EFIVARS):
     """Is Secure Boot on? (four bytes of attributes, then the value)"""
     return read(os.path.join(efivars, SECURE_BOOT))[4:] == b"\x01"
+
+
+def secure_boot_off(efivars=EFIVARS):
+    """Does the firmware say that Secure Boot is off? Only a variable that can be read and says 0 counts: without it (an old PC without
+    UEFI, or variables that cannot be read) nothing is said."""
+    return read(os.path.join(efivars, SECURE_BOOT))[4:] == b"\x00"
+
+
+# Secure Boot is off during the installation: no key is queued, so no blue screen comes, and TGOS starts with NOT_MET (SB-1). Turning
+# Secure Boot on before the key is trusted makes TGOS fail to start. The order of docs/install-and-recovery.md section 7.2, steps 2 to 5.
+OFF_TITLE = "SECURE BOOT IS OFF"
+OFF_INTRO = ("Secure Boot is off on this PC. TGOS starts, but it does not meet the anti-cheat requirements of games such as Fortnite "
+             "until Secure Boot is on. Turn it on in this order, or TGOS does not start:")
+OFF_STEPS = ("After the first start, open a terminal (Konsole) and type: ujust enroll-secure-boot-key (it asks for your password).",
+             "Restart. A blue screen asks whether the PC may trust TGOS's key. Answer as below. (If it does not come, the PC trusts the key already.)",
+             "Start TGOS, type in a terminal: systemctl reboot --firmware-setup. Turn Secure Boot on there, and save.")
+OFF_BITLOCKER = "If Windows with BitLocker is on this PC, have its BitLocker recovery key ready before you change a firmware setting."

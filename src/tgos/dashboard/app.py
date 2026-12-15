@@ -403,12 +403,14 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(card(mode_head, label(f"{md.source_check}: {md.detail}", "tgos-mono"),
                         label(md.explanation, "dim-label", "tgos-section-note"), btns, spacing=8, css="tgos-tile"))
 
-        # this PC's TPM and board (shown only; tgos.status.tpminfo and boardinfo, D-047, D-048)
+        # this PC's TPM, board and Secure Boot certificates (shown only; tgos.status.tpminfo, boardinfo, sbcerts: D-047, D-048, D-080)
         tp, bd = m.tpm, m.board
         box.append(info_card("This PC's TPM", tp.status, tp.text + (f", firmware {tp.firmware}" if tp.firmware else ""), [], tp.notes,
                              tp.note))
         box.append(info_card("This PC's board and BIOS", bd.status, bd.text,
                              [f"Kernel DMA Protection: {bd.dma_protection}"] if bd.dma_protection else [], bd.notes, bd.note))
+        sc = m.secure_boot_certs
+        box.append(info_card("Secure Boot certificates", sc.status, sc.text, sc.lines, sc.notes, sc.note))
 
         # tiles
         fb = Gtk.FlowBox()
@@ -514,7 +516,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             g = group(gm.title, f"{gm.publisher} - anti-cheat: {ac}")
             if gm.on_this_pc and gm.played_through:
                 g.set_header_suffix(flag_badge("PLAYED THROUGH A GAME ON THIS PC", "tgos-installed",
-                                               f"Played through {gm.played_through}, which is in your Steam library; this way of playing is not"))
+                                               f"Played through {gm.played_through}, which is in your Steam library. This way of playing has no "
+                                               "Steam app of its own, so TGOS cannot tell whether you use it."))
             elif gm.on_this_pc:
                 g.set_header_suffix(flag_badge("ON THIS PC", "tgos-installed", "Found in your game library"))
             pr = action_row("Platform readiness on this machine", gm.platform.label, gm.platform.status)

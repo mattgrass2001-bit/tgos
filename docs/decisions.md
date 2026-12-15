@@ -88,6 +88,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
 | [D-048](#d-048) | Known firmware flaws of the board and the TPM are shown, not judged, and only as far as a source states them | accepted | 2026-12-15 |
 | [D-049](#d-049) | Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner | accepted (drafts) | 2026-12-15 |
+| [D-050](#d-050) | A fix that gives something up is an opt-in file in the person's settings, not a default of the image | accepted | 2026-12-15 |
+| [D-051](#d-051) | The check of the game drives is read-only and does not set up mounts | accepted | 2026-12-15 |
+| [D-052](#d-052) | One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
@@ -96,6 +99,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-066](#d-066) | A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA | accepted | 2026-12-15 |
 | [D-062](#d-062) | One desktop notice at the login when this start does not meet the anti-cheat requirements | accepted | 2026-12-15 |
 | [D-063](#d-063) | From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch` | accepted | 2026-12-15 |
+| [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1738,3 +1742,55 @@ Open decisions that only the project's owner can take are not recorded here unti
   has tried it on a TGOS PC. (2) A recipe that changes the owner of the library: on a drive that holds other things it changes more than the games. (3) No check, only a paragraph: the causes look alike to the person (Steam shows "not installed" for most of them).
 - **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_game_drives.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
+
+### D-052
+
+**One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-112](../DEVELOPMENT.md)).
+- **Context:** Three complaints were looked at: a system that freezes when memory runs out, a desktop that stands still while `systemd-coredump` handles a crashed program, and a PlayStation controller's touchpad that moves the pointer.
+  Bazzite ships `systemd-oomd` with Fedora's configuration, swap on zram, and `ds-inhibit` for the DualSense (E-112). systemd copies up to 32 GiB of a crashed program's memory to disk, compresses it and reads it for a stack trace, when the program's core size limit allows it (not checked for Steam games), and a game under Proton may hold far more than 2 GiB (an estimate, not measured).
+  No source gives a confirmed cure for the freeze at full memory; the thread about the core dump freeze did not find its cause.
+- **Decision:** `/usr/lib/systemd/coredump.conf.d/90-tgos-core-size.conf` sets `ProcessSizeMax=` and `ExternalSizeMax=` to 2 GiB (both: systemd copies at most the larger one). `systemd-oomd`, zram, swap and the touchpad stay as the base has them.
+- **Rejected alternatives and why:** (1) `Storage=none` or a size of 0, no core dumps at all: it takes away the cores that `coredumpctl` and a developer use, for a problem that one thread reports. (2) A lower pressure limit or duration for `systemd-oomd`, a bigger zram, a swap file or `earlyoom`: no source gives
+  values that are better, a Bazzite maintainer refused a swap file as a default (issue 3409; Bazzite's guide tells a person how to make one), Fedora's bug about an oomd that kills too late was closed with its upstream issue open when the bug page was last updated, and a threshold chosen without a PC that runs out of memory could kill games sooner. (3) A udev rule that makes libinput ignore the DualSense's touchpad: `ds-inhibit` is
+  installed and enabled in Bazzite's desktop build and, by one forum answer, turns the touchpad off while Steam runs; what it does outside Steam was not read (KI-77, c). A rule would make that permanent, also for people who use the touchpad as a pointer, and the gap that it would close is not shown. (4) A recipe that turns the core limit on for people who want it: it writes in `/etc`, which D-050 rejected for a trade-off of one person.
+- **Consequences:** A core of a program over 2 GiB is cut and has no stacks (the kernel writes them last; seen with gdb on a small native program, [record](../evidence/fixes/memory-and-cores/cut-core-experiment.txt)): the crash is recorded, with `COREDUMP_TRUNCATED=1` in its journal entry, but gets no stack trace. It is a default although it gives something up (D-050), because what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file in `/etc`. The three open points are in KI-77. The limit was not run on a PC.
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md) (item 14 and the notes under "Already handled" and "Needs hardware"), `tests/test_coredump_limit.py`, [record](../evidence/fixes/memory-and-cores/README.md).
+
+### D-080
+
+**Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-105).
+- **Context:** Microsoft's Secure Boot certificates of 2011 expired in 2026: KEK CA 2011 on 2026-06-24, UEFI CA 2011 on 2026-06-27 and
+  Windows Production PCA 2011 on 2026-10-19 ([Microsoft KB5062710](https://support.microsoft.com/en-us/topic/windows-secure-boot-certificate-expiration-and-ca-updates-7ff40d33-95dc-4c3c-8725-a9b95457578e)).
+  Firmware does not check expiry dates, so TGOS's shim keeps starting. It is Fedora 45's shim-x64 16.1-7 and carries one signature under
+  each of UEFI CA 2011 and UEFI CA 2023 (`tests/fixtures/shim`, read by a test). But since 2026-06-26 Microsoft returns only binaries signed
+  with the 2023 UEFI CA ([Microsoft's signing article, "Update 6/26/26"](https://techcommunity.microsoft.com/blog/hardware-dev-center/signing-with-the-new-2023-microsoft-uefi-certificates-what-submitters-need-to-kn/4455787)),
+  so a future shim starts only where db holds Microsoft UEFI CA 2023. Microsoft also writes that PCs without the 2023 KEK "lose the ability
+  to install Secure Boot security updates after June 2026" ([Microsoft](https://techcommunity.microsoft.com/blog/windows-itpro-blog/act-now-securpire-in-june-2026/4426856)).
+  `TGOS-FW-1` and `WIN-1` ([requirements matrix](requirements-matrix.md)) asked for this check; nothing in TGOS read the firmware's
+  lists before.
+- **Decision:** `src/tgos/status/sbcerts.py` reads PK, KEK, db, SecureBoot and SetupMode from efivarfs and names which of Microsoft's
+  seven certificates (the three of 2011, the four of 2023) are in KEK and db. A certificate counts only when its DER bytes are exactly
+  Microsoft's file: their SHA-256 values come from Microsoft's PKI repository and are byte-identical in `microsoft/secureboot_objects`
+  ([fetch log](../evidence/secureboot-certs/fetch-2026-12-15.txt)). A missing Microsoft UEFI CA 2023 or KEK 2K CA 2023 is a warning;
+  a missing Windows UEFI CA 2023 or Option ROM UEFI CA 2023 is information. `tgos status`, the dashboard and the Windows pre-check show
+  it. The Windows pre-check reads the lists from the firmware's measurement log of this start and Windows' own state of the update
+  (`UEFICA2023Status`, [KB5068202](https://support.microsoft.com/en-us/kb/5068202)). Nothing of it changes a check, the verdict or an
+  exit code (as D-047 and D-048).
+- **Rejected alternatives and why:** (1) Matching certificates by subject name: a name can be copied, and the repository matches keys
+  by bytes, never by name (`data/wellknown-keys/`). (2) Counting the 2023 certificates in the verdict: Epic has not said whether it
+  requires them, and the Secure Boot policy files belong to the security audit's work. TGOS's own shim starts with either certificate.
+  (3) Installing the certificates from TGOS: a change of db or KEK changes PCR 7, can make Windows with BitLocker ask for its recovery
+  key, and the KEK needs the PC maker's signature. Windows Update, the maker's BIOS and fwupd do it; TGOS only says so. (4) Naming the
+  other entries of KEK and db: they are the PC maker's or owner's certificates and could identify the PC; they are counted, not named.
+  (5) Reading dbx as well: the revocation of a Microsoft certificate in dbx is not part of this record (KI-73).
+- **Consequences:** `tgos status` reads five more EFI variables, up to 256 KiB each. The texts advise Windows Update, a BIOS update or
+  `fwupdmgr update`; none of these was tried on a TGOS PC (**[UNTESTED]**). What a card does whose option ROM carries only the 2023
+  signature is inferred from how Secure Boot works, not seen. The limits are in [KI-73](known-issues.md).
+- **Evidence:** `tests/test_secure_boot_certs.py`, [record](../evidence/secureboot-certs/README.md),
+  [review](../evidence/secureboot-certs/review/REPORT.md).

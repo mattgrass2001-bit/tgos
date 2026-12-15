@@ -1,0 +1,33 @@
+# A core cut by the kernel at a size limit: what gdb can still read. Native test program (400 MiB heap, a 7-deep call chain, then a null write), not Proton, not run through systemd-coredump.
+# gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; GNU gdb (Ubuntu 15.1-1ubuntu1~24.04.1) 15.1; kernel.core_pattern=core
+# #include <stdlib.h>
+# #include <string.h>
+# #include <stdio.h>
+# #include <signal.h>
+# __attribute__((noinline)) void deep(int n, char *p) { volatile char buf[256]; buf[0]=n; if (n>0) deep(n-1,p); else *(volatile int*)0 = 1; }
+# int main(void){ size_t sz = 400UL<<20; char *p = malloc(sz); memset(p, 7, sz); /* 400 MiB heap, touched */
+#   for (size_t i=0;i<sz;i+=4096) p[i]=(char)(i*2654435761u>>13); /* not compressible-ish */
+#   deep(5,p); return 0; }
+/bin/bash: line 1: 12559 Segmentation fault      (core dumped) ./crash 2> /dev/null
+
+== ulimit -c unlimited (KiB): core file 419909632 bytes
+#0  0x000055edc414a1ea in deep (n=0, p=0x7f0e343ff010 "") at crash.c:5
+#0  0x000055edc414a1ea in deep (n=0, p=0x7f0e343ff010 "") at crash.c:5
+#1  0x000055edc414a1e3 in deep (n=1, p=0x7f0e343ff010 "") at crash.c:5
+#2  0x000055edc414a1e3 in deep (n=2, p=0x7f0e343ff010 "") at crash.c:5
+#3  0x000055edc414a1e3 in deep (n=3, p=0x7f0e343ff010 "") at crash.c:5
+#4  0x000055edc414a1e3 in deep (n=4, p=0x7f0e343ff010 "") at crash.c:5
+#5  0x000055edc414a1e3 in deep (n=5, p=0x7f0e343ff010 "") at crash.c:5
+#6  0x000055edc414a290 in main () at crash.c:8
+/bin/bash: line 1: 12573 Segmentation fault      (core dumped) ./crash 2> /dev/null
+
+== ulimit -c 409600 (KiB): core file 419561472 bytes
+#0  0x00005567657111ea in deep (n=<error reading variable: Cannot access memory at address 0x7ffffbe0476c>, p=<error reading variable: Cannot access memory at address 0x7ffffbe04760>) at crash.c:5
+#0  0x00005567657111ea in deep (n=<error reading variable: Cannot access memory at address 0x7ffffbe0476c>, p=<error reading variable: Cannot access memory at address 0x7ffffbe04760>) at crash.c:5
+Backtrace stopped: Cannot access memory at address 0x7ffffbe04888
+/bin/bash: line 1: 12587 Segmentation fault      (core dumped) ./crash 2> /dev/null
+
+== ulimit -c 102400 (KiB): core file 104988672 bytes
+#0  0x0000559e40c791ea in deep (n=<error reading variable: Cannot access memory at address 0x7ffee8fa8c7c>, p=<error reading variable: Cannot access memory at address 0x7ffee8fa8c70>) at crash.c:5
+#0  0x0000559e40c791ea in deep (n=<error reading variable: Cannot access memory at address 0x7ffee8fa8c7c>, p=<error reading variable: Cannot access memory at address 0x7ffee8fa8c70>) at crash.c:5
+Backtrace stopped: Cannot access memory at address 0x7ffee8fa8d98
