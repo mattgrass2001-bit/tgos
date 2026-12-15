@@ -12,7 +12,7 @@ project with it point by point.
 1. **On virtual hardware and on one physical PC, a Linux distribution meets the eight platform requirements Epic has published for EAC Linux v2, judged by TGOS's own
    checks, with keys whose owners are on Epic's list.** TGOS does it by default and adds no signing key of its own to the boot path; the user confirms
    Universal Blue's key once. Epic names key owners, not certificates, and has not confirmed that a derived image like TGOS counts.
-   On the physical PC the local status and an attestation signed by its Intel TPM, judged by the development verifier on that same PC, say `met` (PHYSICAL, E-064, [record](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of TGOS (§7).
+   On the physical PC the local status and an attestation signed by its Intel TPM, judged by the development verifier on that same PC, say `met` (PHYSICAL, E-064, [record](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of 0.1.7, repaired in 0.1.8 (§7).
    TGOS is Bazzite (bootc image, Universal-Blue-signed kernel, Microsoft → Fedora shim → Fedora GRUB) with one structural change: **Protected Gaming Mode is the default boot.** Every required kernel
    parameter is on the command line that GRUB measures into the TPM (PCR 8). A separate **General (developer) mode** stays available, and the
    measurements tell the two apart.
@@ -86,7 +86,8 @@ Of the negative tests, only the attacks on the attestation that need no restart 
 
 TGOS counts two things on top of Epic's list (decision D-009): no weakening or boot-controlling word on the measured command line (K-6), and, on
 its own protected boots, runtime enforcement (PM-2). Without them, root could add `init=/bin/sh` to the genuine protected entry and still "meet"
-every item above. On the physical PC both pass too, but PM-2 had failed in the check during the start (§7).
+every item above. On the physical PC both pass too, but PM-2 had failed in the check during the start (§7: a fault of
+0.1.7, repaired in 0.1.8, shown in a VM so far).
 
 ## 4. Blockers, classified (brief §1)
 
@@ -186,11 +187,11 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
   In the same start the attacks on the attestation that need no restart were repeated with the real TPM; each was refused (E-067, [record](../evidence/physical/security-2026-12-11.md)).
   **Not shown on real hardware:** a later start checked after the login, General mode and the negative tests that need a restart; a change of version; AMD fTPM, a discrete TPM, an NVIDIA card or any other PC; a verifier on a separate machine (it ran on the same PC).
   Every essential device of that PC has its driver, and the Radeon draws the desktop with acceleration. That is not a test of every function.
-- **Faults that the real PC showed, to be fixed in the next version** (E-062 to E-064):
-  - The status check that runs during the start said `not_met` (PM-2), because the boot splash had not ended yet. The same check after the login said `met`.
-  - Next to Windows the installer leaves the PC's clock chip in UTC, so Windows was six hours ahead.
-  - The password of the kernel key is not on the screen that asks for it, and the only ways back to that screen are turning Secure Boot off or using another system.
-  - The ISO of 0.1.7 stops if the EFI partition it shares still holds the GRUB file of an old Linux. The way out is in [install-and-recovery.md §7](install-and-recovery.md#7-recovery).
+- **Faults that the real PC showed in 0.1.7** (E-062 to E-064). 0.1.8 repairs each of them; the repairs are shown in a VM so far, not on a real PC:
+  - The status check that runs during the start said `not_met` (PM-2), because the boot splash had not ended yet. The same check after the login said `met`. Since 0.1.8 the check waits for the splash ([record](../evidence/fixes/real-pc/status/README.md), E-073).
+  - Next to Windows the installer leaves the PC's clock chip in UTC, so Windows was six hours ahead. Since 0.1.8 the installer leaves it on local time ([record](../evidence/fixes/real-pc/installer/README.md), E-075).
+  - The password of the kernel key is not on the screen that asks for it, and the only ways back to that screen are turning Secure Boot off or using another system. Since 0.1.8 the installer shows the questions and answers before the restart, the key lies on the EFI partition as a file, and the boot menu leads back to the key screen ([installer record](../evidence/fixes/real-pc/installer/README.md), [menu record](../evidence/fixes/real-pc/menu/README.md), E-072, E-075).
+  - The ISO of 0.1.7 stops if the EFI partition it shares still holds the GRUB file of an old Linux. The way out is in [install-and-recovery.md §7](install-and-recovery.md#7-recovery). The fix, `image/installer/shared-efi.ks`, is in both ISOs of 0.1.8 ([record](../evidence/fixes/real-pc/installer/README.md#4-the-boot-files-of-an-old-linux)).
 - **No whole match was played.** On that PC two games ran with their anti-cheat in Protected Gaming Mode (PHYSICAL, E-065, [record](../evidence/physical/games-2026-12-11.md)): Goose Goose Duck (Easy
   Anti-Cheat through Proton) joined an online room for at most 33 seconds, and the native client of Unturned stayed connected for 14 minutes and 45 seconds to a server of our own with BattlEye,
   without a player. No violation and no kick. Epic's launcher says "EAC readiness checked: 0 failing" (in lab VMs the same launcher names what is missing, E-068, [record](../evidence/M7/eac/launcher-check/README.md)); Fortnite was not started. The lab's VMs cannot do this: they have no graphics card, and the EAC
