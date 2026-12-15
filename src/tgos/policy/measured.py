@@ -213,33 +213,40 @@ class MeasuredBoot:
 
 
 def _cert_authority(name: str, data: bytes) -> Authority:
-    """Authority payloads come in two shapes: EFI_SIGNATURE_DATA (owner GUID + certificate or hash) for db/MokList
-    matches, and a bare DER certificate when shim (>= 16) matches its built-in vendor certificate ("Shim").
+    """Authority payloads come in two shapes, and the variable's name decides which, never the bytes. shim measures its
+    built-in vendor or build certificate as a bare DER certificate under the name "Shim" (shim 16.1 verify.c,
+    tpm_measure_variable(L"Shim", ..., vendor_cert)). Everything else is an EFI_SIGNATURE_DATA, a 16-byte owner GUID and
+    then the certificate or hash that verified the image: firmware for 'db' (TCG PFP), shim for 'db', 'vendor_db' and
+    'MokListRT' (check_db_cert_in_ram/check_db_hash_in_ram measure the whole EFI_SIGNATURE_DATA), firmware for the SPDM
+    'devdb'. Whoever enrols an entry chooses its owner GUID, so the whole EFI_SIGNATURE_DATA is never read as a
+    certificate: with the right 16 bytes it parses as a certificate that shows a well-known key, while the firmware or
+    shim used the certificate after them (status prover F1, 2026-12-15).
 
     The library refuses some certificates at once and others only when their key or a name is read (an unknown key
     algorithm, a name that is not valid text). Either way the authority stays "unparsed", and SB-2, SB-3 and K-1 fail."""
+    return _certificate_authority(name, data, data if name == "Shim" else data[16:])
+
+
+def _certificate_authority(name: str, raw: bytes, der: bytes) -> Authority:
+    """An Authority for the certificate `der`; `raw` is what the event or the list held. A `raw` that is not a certificate
+    is "unparsed", or "hash" if it has the size of an EFI_SIGNATURE_DATA with a SHA-256 image hash (db hash entry)."""
     from cryptography.hazmat.primitives import serialization
 
-    a = Authority(variable=name, raw_data=data, kind="unparsed")
-    candidates = []
-    if data[:1] == b"\x30":
-        candidates.append(data)
-    if len(data) > 16:
-        candidates.append(data[16:])
-    for der in candidates:
-        try:
-            cert = load_certificate(der)   # without the warning about a serial number that is not positive
-            spki = cert.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
-            subject, issuer = cert.subject.rfc4514_string(), cert.issuer.rfc4514_string()
-        except Exception:  # noqa: BLE001 - try the other shape
-            continue
-        a.subject, a.issuer = subject, issuer
-        a.spki_sha256 = hashlib.sha256(spki).hexdigest()
-        a.cert_sha256 = hashlib.sha256(der).hexdigest()
-        a.kind = "x509"
+    a = Authority(variable=name, raw_data=raw, kind="unparsed")
+    try:
+        if not der:
+            raise ValueError("no certificate")
+        cert = load_certificate(der)
+        spki = cert.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+        subject, issuer = cert.subject.rfc4514_string(), cert.issuer.rfc4514_string()
+    except Exception:  # noqa: BLE001 - not a certificate: SB-2, SB-3 and K-1 fail
+        if len(raw) == 16 + 32:
+            a.kind, a.subject = "hash", f"image hash {raw[16:].hex()[:16]}…"
         return a
-    if len(data) == 16 + 32:  # EFI_SIGNATURE_DATA carrying a SHA-256 image hash (db hash entry)
-        a.kind, a.subject = "hash", f"image hash {data[16:].hex()[:16]}…"
+    a.subject, a.issuer = subject, issuer
+    a.spki_sha256 = hashlib.sha256(spki).hexdigest()
+    a.cert_sha256 = hashlib.sha256(der).hexdigest()
+    a.kind = "x509"
     return a
 
 
@@ -716,8 +723,8 @@ def mok_certificates(raw: bytes) -> list[Authority]:
     for sl in uefi.parse_signature_lists(raw):
         for ent in sl.entries:
             if sl.type == "x509":
-                a = _cert_authority("MokListRT", uefi.guid_bytes(ent.owner) + ent.data)
-                out.append(a)
+                # The certificate is the entry's data; its owner GUID is never part of it (status prover F1).
+                out.append(_certificate_authority("MokListRT", uefi.guid_bytes(ent.owner) + ent.data, ent.data))
             else:
                 out.append(Authority(variable=f"MokListRT:{sl.type}", raw_data=ent.data))
     return out
