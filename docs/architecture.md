@@ -263,6 +263,7 @@ flowchart TB
 |---|---|---|
 | **Policy engine** — the 23 check IDs; local and remote paths share all but MB-3, which is remote only | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py` | **[VERIFIED]** unit suite: 1,717 passed, 1 skipped ([0.1.7](../evidence/M4/0.1.7/unit-tests.txt)) |
 | **Collectors** — runtime security state from kernel interfaces, plus the state of TGOS's enforcement units | [status/collectors.py](../src/tgos/status/collectors.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-052, E-054) |
+| **TPM type** — the TPM's maker and firmware (one TPM2_GetCapability) and firmware on a list of faulty versions; shown by `tgos status`, the dashboard and the Windows pre-check, never part of the verdict | [status/tpminfo.py](../src/tgos/status/tpminfo.py) | UNIT only (E-102, [D-047](decisions.md#d-047)) |
 | **Attestation agent** — gathers TPM-signed evidence (tpm2-tools) | [agent/agent.py](../src/tgos/agent/agent.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **Development verifier** — independent, pure-Python appraiser | [verifier/service.py](../src/tgos/verifier/service.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **TPM core** — quote, MakeCredential, EK-cert, structures | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |

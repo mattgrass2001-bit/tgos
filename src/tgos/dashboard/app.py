@@ -388,6 +388,21 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(card(mode_head, label(f"{md.source_check}: {md.detail}", "tgos-mono"),
                         label(md.explanation, "dim-label", "tgos-section-note"), btns, spacing=8, css="tgos-tile"))
 
+        # this PC's TPM (shown only; tgos.status.tpminfo, D-047)
+        tp = m.tpm
+        tpm_head = hbox(10, status_icon({"warn": "warn", "info": "n/a"}.get(tp.status, "unknown"), 24),
+                        vbox(2, label("This PC's TPM", "tgos-tile-title"),
+                             label(tp.text + (f", firmware {tp.firmware}" if tp.firmware else ""))))
+        tpm_head.append(Gtk.Box(hexpand=True))
+        tpm_head.append(provenance_badge("local"))
+        tpm_parts = [tpm_head]
+        for n in tp.notes:
+            tpm_parts.append(hbox(8, status_icon("warn" if n["level"] == "warn" else "n/a", 16), label(n["text"])))
+            if n["sources"]:
+                tpm_parts.append(label("Sources: " + ", ".join(n["sources"]), "dim-label", "tgos-section-note", selectable=True))
+        tpm_parts.append(label(tp.note, "dim-label", "tgos-section-note"))
+        box.append(card(*tpm_parts, spacing=8, css="tgos-tile"))
+
         # tiles
         fb = Gtk.FlowBox()
         fb.set_selection_mode(Gtk.SelectionMode.NONE)

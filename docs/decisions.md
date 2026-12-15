@@ -1048,6 +1048,35 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-101; [the second prover's findings and their fixes](../evidence/games/prover-2/FIXES.md),
   [tests](../evidence/games/prover-2/unit-tests.txt); `tests/test_games_library.py`.
 
+### D-047
+
+**This PC's TPM and faulty TPM firmware are shown, not judged: no check and no verdict depends on them**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-102).
+- **Context:** Activision names AMD fTPM firmware 3.\*.0.\* and Intel PTT 302.12/303.12 as needing a BIOS update for Call of Duty
+  (`RIC-4`); AMD says that 3.\*.0.\* may fail attestation on Windows (PA-420). The Linux kernel 6.3 and 6.4 had its own limits for
+  AMD fTPM firmware that stutters (PA-410). A player could not see which TPM their PC has, or whether its firmware is one of these.
+  [anti-cheat-trust-gap.md](anti-cheat-trust-gap.md) item 6 planned this as a warning that would also prevent a `met`.
+- **Decision:** `src/tgos/status/tpminfo.py` sends one TPM2_GetCapability for the fixed properties (maker, vendor string, firmware
+  version), names the kind of TPM (AMD fTPM, Intel PTT, Pluton, a separate chip, virtual, software) and adds a note for each list
+  entry that matches. `tgos status` prints it after the checks and adds a `tpm` block to `--json`; the dashboard shows it on the
+  overview; `tools/check-windows-pc.py` prints it as INFO lines. It never changes a check, the verdict or an exit code. The list has
+  only entries whose versions a primary source gives: AMD-FTPM-ATTEST and INTC-302-303 as warnings, AMD-FTPM-STUTTER (the kernel's
+  limits, whose notation is unclear) as information.
+- **Rejected alternatives and why:** (1) Making it part of the verdict, as item 6 planned: the verdict says whether the PC meets what
+  EAC Linux v2 publishes, and that names no TPM firmware version. Activision's and AMD's lists are about Windows attestation; a `not_met`
+  from them would claim a requirement that Epic did not set. The warning still tells the player. (2) A check row (WARN) in the policy
+  engine: the checks belong to the verifier and policy work, and a WARN row changes the dashboard's counts; a separate block keeps the
+  two apart. (3) `tpm2_getcap` from tpm2-tools: the Windows pre-check needs the same command without tpm2-tools, so one parser in
+  Python serves both. (4) Flagging Infineon's ROCA firmware, TPM-Fail (Intel PTT, ST33) or faulTPM by version: no primary source gives
+  their versions in the form the TPM reports, so a match could be wrong (KI-71). (5) A non-blocking read with a timeout: the kernel's
+  poll and close wait for the command anyway; the read waits like the PCR reads of the same command.
+- **Consequences:** `tgos status` sends one more TPM command; it reads no secret, needs no authorization (it cannot count towards a
+  lockout) and creates no handle. Its output names the TPM's maker and firmware version, which are model-level facts, not identifiers.
+- **Evidence:** E-102; [prover's report](../evidence/tpm/prover/REPORT.md), [fixes and sources](../evidence/tpm/FIXES.md),
+  [tests](../evidence/tpm/unit-tests.txt); `tests/test_tpm_info.py`.
+
 ### D-055
 
 **An AMD card that amdgpu would power down through ATPX on a desktop stays powered**
