@@ -44,8 +44,9 @@ with its level today:
   the Logitech question of KI-26, the installer's page against Anaconda at other screen sizes, over RDP and in German, and a real full
   or read-only EFI partition (KI-51).
 - **Genuine boot vectors of kernel 7.3.6** (KI-28): captured in the release run (E-144,
-  [record](../evidence/M5/0.1.8/handoff-8c/README.md)); still to be put into `tests/vectors/` under new names, because the 7.3.5
-  vectors stay for 0.1.7, so that a unit test reads them.
+  [record](../evidence/M5/0.1.8/handoff-8c/README.md)). **Done on `dev` on 2026-12-15** (E-214,
+  [record](../evidence/fixes/vectors-0.1.8/README.md)): they are `tests/vectors/tgos-0.1.8-protected` and `-general`, and the
+  end-to-end verdict tests read them next to the 7.3.5 vectors.
 - **One installation by hand from the 0.1.8 interactive ISO** next to a Windows-like disk, and one on an empty disk (step 8 (b) of the release run, not done; [disk.sh](../evidence/fixes/real-pc/installer/tools/disk.sh), [rtc-watch.py](../evidence/fixes/real-pc/installer/tools/rtc-watch.py)).
 - **On the real PC, at its first start of 0.1.8** (PHYSICAL once seen; task 3): `journalctl -b -u tgos-status` names the wait or nothing,
   there is no `CryptographyDeprecationWarning`, the dashboard says MET without "Refresh"; the event log of a start is 1,422 bytes longer

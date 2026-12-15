@@ -430,7 +430,7 @@ def test_pm2_remote_junk_from_the_attester_never_passes(harness, junk):
 
 
 @pytest.mark.parametrize("vm, expected", [("tgos-dev-general", "not_met"), ("fc45-generic", "not_met"),
-                                          ("fc45-uki", "not_met")])
+                                          ("fc45-uki", "not_met"), ("tgos-0.1.8-general", "not_met")])
 def test_genuine_non_protected_vectors_keep_their_verdicts_and_pm2_is_na(harness, vm, expected):
     res = S.appraise(harness, vm, S.raw_log(vm), S.quoted_pcrs(vm), S.raw_ima(vm), runtime={"virtualization": "kvm"})
     assert verdict(res)["state"] == expected

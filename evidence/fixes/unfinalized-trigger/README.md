@@ -2,7 +2,8 @@
 
 UNIT: written and tested in a cloud container on 2026-12-15, with stand-ins for `grub2-editenv`, bootc, rpm-ostree and `mount`. The fault
 itself was seen in a VM (case 7 of E-170's lab run, VIRTUAL). *Since then the fix was seen in a VM too:* case 7 of the second lab
-run passed (E-201, VIRTUAL, [record](../updates-back/e201/README.md)). Not on a PC.
+run passed (E-201, VIRTUAL, [record](../updates-back/e201/README.md)), and on the rpm-ostree path the fix held as well (E-202,
+VIRTUAL, [record](../rpmostree-shutdown/README.md)). Not on a PC.
 
 ## The fault
 
@@ -25,7 +26,8 @@ The same state follows `bootc upgrade --download-only`, a finalization that fail
 listed version at a shutdown on the rpm-ostree path, in 0.1.8 too: `after` waits for rpm-ostree and then runs
 `rpm-ostree cleanup --pending`, and nothing orders greenboot's trigger unit after it (in the lab's journal, on the bootc path, the
 trigger ran about a second before `after`). There `rpm-ostree rollback` puts the other entry first; after greenboot's own way back that
-entry is the failed version itself. THEORETICAL. greenboot's `main` (unreleased, read on 2026-12-15, `sources/main-2026-12-15-main.rs` in
+entry is the failed version itself. THEORETICAL. *Later (E-202, VIRTUAL, [record](../rpmostree-shutdown/README.md)):* seen on 0.1.8
+with a package layered; `dev` with this fix kept the older version. greenboot's `main` (unreleased, read on 2026-12-15, `sources/main-2026-12-15-main.rs` in
 the E-177 record) handles the case itself: `BootState::UnfinalizedUpdate`, when the running deployment is the default one.
 
 ## The change
@@ -81,5 +83,6 @@ changed:
 
 - A PC with the fix. In a VM it ran once: case 7 of `lab/updates-back-test.sh` and case 1's answer passed (E-201, VIRTUAL,
   [record](../updates-back/e201/README.md)).
-- The rpm-ostree path at a shutdown, in 0.1.8 or `dev`: read in the source, not seen.
+- *Seen since:* the rpm-ostree path at a shutdown (E-202, VIRTUAL, [record](../rpmostree-shutdown/README.md)): on 0.1.8 greenboot made the
+  failed version the default again; `dev` with the fix kept the older version.
 - A PC with deployments of two stateroots: bootc compares only deployments of the running one's stateroot, as greenboot's `main` does.

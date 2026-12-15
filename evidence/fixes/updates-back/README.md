@@ -120,7 +120,8 @@ starting a VM ([lab-run-analysis.md](lab-run-analysis.md)):
    greenboot's trigger, and after one more restart 0.1.8 still ran with 0.1.9 on the list. Released 0.1.8 has neither the lock nor `back`.
    The same greenboot step can follow the removal at a shutdown on the rpm-ostree path (`after` removes a loaded listed version with
    `rpm-ostree cleanup --pending`, and greenboot's trigger stops at the same time, as the journal shows), in 0.1.8 too: read in the
-   source by E-178, not seen ([KI-116](../../../docs/known-issues.md)).
+   source by E-178, and seen in a VM since (E-202, VIRTUAL, [record](../rpmostree-shutdown/README.md)): on 0.1.8 the failed version
+   became the default again after greenboot's forced way back; `dev` with D-089 kept the older version ([KI-116](../../../docs/known-issues.md)).
 3. **Case 8, one check.** The daily update loaded 0.1.10 in front of `0.1.9 | *0.1.8`, the order case 7 left, so the check that 0.1.8
    comes right behind it failed. This is case 7's fault seen a second time; every check of case 8's own behaviour passed.
 

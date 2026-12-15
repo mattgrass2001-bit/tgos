@@ -1,0 +1,144 @@
+[lab 19:21:14] ssh is up after ~9s
+running
+ -7 81fc866ce0924205b5a759658e56895b Tue 2026-12-15 19:14:55 UTC Tue 2026-12-15 19:15:05 UTC
+ -6 4d0045b271a34f148b5b182efaa28cb6 Tue 2026-12-15 19:15:17 UTC Tue 2026-12-15 19:15:27 UTC
+ -5 5eefa778c0ed4e91845619263ff02b0f Tue 2026-12-15 19:15:40 UTC Tue 2026-12-15 19:15:55 UTC
+ -4 8d8b7dcd84e941ab9d57a19d67c5ebf4 Tue 2026-12-15 19:16:07 UTC Tue 2026-12-15 19:18:29 UTC
+ -3 c1d53db3a3bc4728acf15de38c4d00cb Tue 2026-12-15 19:18:42 UTC Tue 2026-12-15 19:18:58 UTC
+ -2 db0533b129904381b158ea283af9f92e Tue 2026-12-15 19:19:10 UTC Tue 2026-12-15 19:19:25 UTC
+ -1 cfc1120bafd048549a413f3f2e22ea69 Tue 2026-12-15 19:20:19 UTC Tue 2026-12-15 19:20:35 UTC
+  0 eff3cb0c2fb14da18a3fff944921b85f Tue 2026-12-15 19:21:01 UTC Tue 2026-12-15 19:21:15 UTC
+##### the boot with the held updater: 8d8b7dcd84e941ab9d57a19d67c5ebf4
+2026-12-15T19:18:24.325636+00:00 tgos systemd[2403]: Stopping unity-gtk-module.service - Unity GTK Module Environment variables...
+2026-12-15T19:18:24.325704+00:00 tgos systemd[2403]: Stopping wireplumber.service - Multimedia Service Session Manager...
+2026-12-15T19:18:24.338099+00:00 tgos systemd[2403]: Stopping plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+2026-12-15T19:18:24.389150+00:00 tgos systemd[2687]: Stopped systemd-tmpfiles-clean.timer - Daily Cleanup of User's Temporary Directories.
+2026-12-15T19:18:24.390417+00:00 tgos systemd[2687]: Stopping dbus-broker.service - D-Bus User Message Bus...
+2026-12-15T19:18:24.392000+00:00 tgos systemd[2687]: Reached target shutdown.target - Shutdown.
+2026-12-15T19:18:24.394032+00:00 tgos systemd[2403]: Stopping pipewire.service - PipeWire Multimedia Service...
+2026-12-15T19:18:24.412249+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.98 unit:uupd.service uid:0) added; new total=1
+2026-12-15T19:18:24.415584+00:00 tgos greenboot[5342]:  INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+2026-12-15T19:18:24.421844+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.98 unit:uupd.service uid:0) vanished; remaining=0
+2026-12-15T19:18:24.442353+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.99 unit:greenboot-set-rollback-trigger.service uid:0) added; new total=1
+2026-12-15T19:18:24.442407+00:00 tgos systemd[1]: Stopping user-runtime-dir@1000.service - User Runtime Directory /run/user/1000...
+2026-12-15T19:18:24.442717+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.100 unit:uupd.service uid:0) added; new total=2
+2026-12-15T19:18:24.450169+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.99 unit:greenboot-set-rollback-trigger.service uid:0) vanished; remaining=1
+2026-12-15T19:18:24.452652+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.100 unit:uupd.service uid:0) vanished; remaining=0
+2026-12-15T19:18:24.460356+00:00 tgos greenboot[5342]:  INFO  greenboot          > Setting rollback trigger for deployment: a34d5f713ce3ac3b484e66b40b2510eba6207ab2e710b8dcdb2b7974cd7101b9
+2026-12-15T19:18:24.460450+00:00 tgos greenboot[5342]:  INFO  greenboot          > Initial /boot mount state: rw
+2026-12-15T19:18:24.460450+00:00 tgos greenboot[5342]:  INFO  greenboot          > /boot is already rw; no remount needed
+2026-12-15T19:18:24.466514+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.101 unit:uupd.service uid:0) added; new total=1
+2026-12-15T19:18:24.473134+00:00 tgos rpm-ostree[2254]: Initiated txn Cleanup for client(id:cli dbus:1.101 unit:uupd.service uid:0): /org/projectatomic/rpmostree1/default
+2026-12-15T19:18:24.474867+00:00 tgos rpm-ostree[2254]: Process [pid: 5459 uid: 0 unit: uupd.service] connected to transaction progress (1/64 peers)
+2026-12-15T19:18:24.716607+00:00 tgos systemd[2403]: Stopped systemd-tmpfiles-clean.timer - Daily Cleanup of User's Temporary Directories.
+2026-12-15T19:18:24.720579+00:00 tgos systemd[2403]: Stopping dbus-broker.service - D-Bus User Message Bus...
+2026-12-15T19:18:24.721200+00:00 tgos systemd[2403]: Reached target shutdown.target - Shutdown.
+2026-12-15T19:18:24.744915+00:00 tgos systemd[1]: Stopping systemd-oomd.service - Userspace Out-Of-Memory (OOM) Killer...
+2026-12-15T19:18:24.746509+00:00 tgos systemd[1]: Stopping systemd-user-sessions.service - Permit User Sessions...
+2026-12-15T19:18:24.746966+00:00 tgos systemd[1]: Stopping uresourced.service - User resource assignment daemon...
+2026-12-15T19:18:24.751828+00:00 tgos systemd[1]: Stopping user-runtime-dir@966.service - User Runtime Directory /run/user/966...
+2026-12-15T19:18:24.857049+00:00 tgos systemd[1]: Stopping gssproxy.service - GSSAPI Proxy Daemon...
+2026-12-15T19:18:24.858444+00:00 tgos systemd[1]: Stopping systemd-homed-activate.service - Home Area Activation...
+2026-12-15T19:18:24.858811+00:00 tgos systemd[1]: Stopping systemd-logind.service - User Login Management...
+2026-12-15T19:18:24.859090+00:00 tgos systemd[1]: Stopping tuned.service - Dynamic System Tuning Daemon...
+2026-12-15T19:18:24.892850+00:00 tgos systemd[1]: Stopping systemd-homed.service - Home Area Manager...
+2026-12-15T19:18:24.922102+00:00 tgos systemd[1]: Stopping polkit.service - Authorization Manager...
+2026-12-15T19:18:27.411443+00:00 tgos greenboot[5342]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=a34d5f713ce3ac3b484e66b40b2510eba6207ab2e710b8dcdb2b7974cd7101b9
+2026-12-15T19:18:27.528381+00:00 tgos greenboot[5342]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+2026-12-15T19:18:27.528381+00:00 tgos greenboot[5342]:  INFO  greenboot          > Rollback trigger set successfully.
+2026-12-15T19:18:27.529098+00:00 tgos systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+2026-12-15T19:18:27.529252+00:00 tgos systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+2026-12-15T19:18:27.528000+00:00 tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-set-rollback-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T19:18:28.734892+00:00 tgos rpm-ostree[2254]: Txn Cleanup on /org/projectatomic/rpmostree1/default successful
+2026-12-15T19:18:28.737706+00:00 tgos rpm-ostree[2254]: Process [pid: 5459 uid: 0 unit: uupd.service] disconnected from transaction progress
+2026-12-15T19:18:28.739612+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.101 unit:uupd.service uid:0) vanished; remaining=0
+2026-12-15T19:18:28.753750+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.103 unit:uupd.service uid:0) added; new total=1
+2026-12-15T19:18:28.757773+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.103 unit:uupd.service uid:0) vanished; remaining=0
+2026-12-15T19:18:28.759019+00:00 tgos tgos-failed-updates[5361]: the update loaded version 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:rpmostree-test, sha256:a47164b368f4) again, which failed its start-up health check on this PC on 2026-12-15T19:16:14Z and was taken back by greenboot. It was removed again; the next versi
+2026-12-15T19:18:28.802706+00:00 tgos systemd[1]: uupd.service: Failed with result 'signal'.
+2026-12-15T19:18:28.802877+00:00 tgos systemd[1]: Stopped uupd.service - Universal Blue Update Oneshot Service.
+2026-12-15T19:18:28.802000+00:00 tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=uupd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'
+2026-12-15T19:18:28.802000+00:00 tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T19:18:28.803274+00:00 tgos systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+2026-12-15T19:18:28.803405+00:00 tgos systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+2026-12-15T19:18:28.804223+00:00 tgos systemd[1]: Stopping NetworkManager.service - Network Manager...
+2026-12-15T19:18:28.804373+00:00 tgos systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+2026-12-15T19:18:28.842494+00:00 tgos systemd[1]: rpm-ostreed.service: Deactivated successfully.
+2026-12-15T19:18:28.842594+00:00 tgos systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+2026-12-15T19:18:28.841000+00:00 tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=rpm-ostreed comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T19:18:28.842671+00:00 tgos systemd[1]: rpm-ostreed.service: Consumed 1min 17.415s CPU time over 2min 14.789s wall clock time, 2.3G memory peak, 4K memory swap peak.
+2026-12-15T19:18:28.909198+00:00 tgos systemd[1]: Stopping firewalld.service - firewalld - dynamic firewall daemon...
+2026-12-15T19:18:28.939714+00:00 tgos systemd[1]: Stopping dbus-broker.service - D-Bus System Message Bus...
+2026-12-15T19:18:28.940558+00:00 tgos systemd[1]: Stopping ostree-finalize-staged.service - OSTree Finalize Staged Deployment...
+2026-12-15T19:18:28.977935+00:00 tgos systemd[1]: Stopping systemd-binfmt.service - Set Up Additional Binary Formats...
+2026-12-15T19:18:28.978211+00:00 tgos systemd[1]: Stopping systemd-nsresourced.service - Namespace Resource Manager...
+2026-12-15T19:18:28.988152+00:00 tgos systemd[1]: Stopping systemd-resolved.service - Network Name Resolution...
+2026-12-15T19:18:28.991447+00:00 tgos systemd[1]: Stopping systemd-update-utmp.service - Record System Boot/Shutdown in UTMP...
+2026-12-15T19:18:29.010799+00:00 tgos systemd[1]: Stopping auditd.service - Security Audit Logging Service...
+2026-12-15T19:18:29.222053+00:00 tgos ostree[5526]: No deployment staged for finalization or soft reboot
+2026-12-15T19:18:29.223605+00:00 tgos systemd[1]: ostree-finalize-staged.service: Deactivated successfully.
+2026-12-15T19:18:29.223776+00:00 tgos systemd[1]: Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+2026-12-15T19:18:29.222000+00:00 tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T19:18:29.223943+00:00 tgos kernel: audit: type=1131 audit(1797362309.222:724): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T19:18:29.224062+00:00 tgos systemd[1]: Stopping ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment...
+2026-12-15T19:18:29.224904+00:00 tgos systemd[1]: Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+2026-12-15T19:18:29.225089+00:00 tgos systemd[1]: ostree-finalize-staged-hold.service: Deactivated successfully.
+2026-12-15T19:18:29.225216+00:00 tgos systemd[1]: Stopped ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment.
+2026-12-15T19:18:29.224000+00:00 tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T19:18:29.225868+00:00 tgos kernel: audit: type=1131 audit(1797362309.224:725): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T19:18:29.271790+00:00 tgos systemd[1]: tgos-bootentries-finalize.service: Deactivated successfully.
+2026-12-15T19:18:29.271940+00:00 tgos systemd[1]: Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+2026-12-15T19:18:29.271000+00:00 tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T19:18:29.275278+00:00 tgos kernel: audit: type=1131 audit(1797362309.271:726): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T19:18:29.316712+00:00 tgos systemd[1]: Stopping systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+2026-12-15T19:18:29.357655+00:00 tgos systemd[1]: Stopping lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling...
+2026-12-15T19:18:29.404021+00:00 tgos systemd[1]: Reached target shutdown.target - System Shutdown.
+2026-12-15T19:18:29.404040+00:00 tgos systemd[1]: Reached target final.target - Late Shutdown Services.
+2026-12-15T19:18:29.404084+00:00 tgos systemd[1]: Reached target reboot.target - System Reboot.
+2026-12-15T19:18:29.454510+00:00 tgos systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+2026-12-15T19:18:29.529876+00:00 tgos systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+2026-12-15T19:18:29.529905+00:00 tgos systemd-shutdown[1]: Syncing filesystems and block devices.
+2026-12-15T19:18:29.603637+00:00 tgos systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+##### the start after it: greenboot
+2026-12-15T19:18:42.952895+00:00 bazzite kernel: Fallback order for Node 0: 0 
+2026-12-15T19:18:49.904315+00:00 tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+2026-12-15T19:18:50.367560+00:00 tgos rpm-ostree[2251]: client(id:cli dbus:1.27 unit:greenboot-healthcheck.service uid:0) added; new total=1
+2026-12-15T19:18:50.375779+00:00 tgos rpm-ostree[2251]: client(id:cli dbus:1.27 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+2026-12-15T19:18:50.671523+00:00 tgos tgos-failed-updates[2265]: greenboot's trigger names a34d5f713ce3ac3b484 as the next start, but 63f8856f12ddb0e3f08 runs and is the boot menu's first entry: the update was not written into the boot menu at the last shutdown (or is named another way now). The trigger (greenboot_next_deploymen
+2026-12-15T19:18:50.716088+00:00 tgos greenboot[2393]: none
+2026-12-15T19:18:51.003581+00:00 tgos greenboot[2387]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+2026-12-15T19:18:51.003581+00:00 tgos greenboot[2387]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+2026-12-15T19:18:51.018002+00:00 tgos rpm-ostree[2251]: client(id:cli dbus:1.34 unit:greenboot-healthcheck.service uid:0) added; new total=1
+2026-12-15T19:18:51.022188+00:00 tgos rpm-ostree[2251]: client(id:cli dbus:1.34 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: Identity:      iTCO_wdt [version 2]
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: Timeout:       30 seconds
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: Timeleft:      600 seconds
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: KEEPALIVEPING  Keep alive ping reply          0           0
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: MAGICCLOSE     Supports magic close char      0           0
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: SETTIMEOUT     Set timeout (in seconds)       0           0
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: Device:        /dev/watchdog0
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: Identity:      iTCO_wdt [version 2]
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: Timeout:       30 seconds
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: Timeleft:      600 seconds
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: KEEPALIVEPING  Keep alive ping reply          0           0
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: MAGICCLOSE     Supports magic close char      0           0
+2026-12-15T19:18:51.026047+00:00 tgos greenboot[2387]: SETTIMEOUT     Set timeout (in seconds)       0           0
+2026-12-15T19:18:51.026181+00:00 tgos greenboot[2387]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/50-tgos-lab-rpmostree-test.sh
+2026-12-15T19:18:51.041744+00:00 tgos rpm-ostree[2251]: client(id:cli dbus:1.36 unit:greenboot-healthcheck.service uid:0) added; new total=1
+2026-12-15T19:18:51.044866+00:00 tgos rpm-ostree[2251]: client(id:cli dbus:1.36 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+2026-12-15T19:18:51.118117+00:00 tgos greenboot[2387]:  INFO  greenboot::greenboot > required script /etc/greenboot/check/required.d/50-tgos-lab-rpmostree-test.sh success!
+2026-12-15T19:18:51.118178+00:00 tgos greenboot[2387]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+2026-12-15T19:18:51.118212+00:00 tgos greenboot[2387]:  INFO  greenboot            > greenboot health-check passed.
+2026-12-15T19:18:51.118243+00:00 tgos greenboot[2387]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+2026-12-15T19:18:51.159564+00:00 tgos rpm-ostree[2251]: client(id:cli dbus:1.38 unit:greenboot-healthcheck.service uid:0) added; new total=1
+2026-12-15T19:18:51.163701+00:00 tgos rpm-ostree[2251]: client(id:cli dbus:1.38 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+2026-12-15T19:18:51.171186+00:00 tgos greenboot[2387]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+2026-12-15T19:18:51.171340+00:00 tgos greenboot[2387]:  INFO  greenboot            > Initial /boot mount state: ro
+2026-12-15T19:18:51.171340+00:00 tgos greenboot[2387]:  INFO  greenboot            > Remounting /boot as rw for operation
+2026-12-15T19:18:51.354686+00:00 tgos greenboot[2387]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[lab 19:21:17] tgos-dev stopped
+##### e202-journal exit

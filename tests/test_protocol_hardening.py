@@ -181,7 +181,8 @@ def _vector_runtime(vm: str) -> dict:
 
 
 EXPECTED_VERDICT = {"fc45-generic": "not_met", "fc45-uki": "not_met", "tgos-dev-general": "not_met",
-                    "tgos-dev-protected": "met_on_virtual_tpm"}
+                    "tgos-dev-protected": "met_on_virtual_tpm", "tgos-0.1.8-general": "not_met",
+                    "tgos-0.1.8-protected": "met_on_virtual_tpm"}
 
 
 @pytest.mark.parametrize("vm", [v for v in GENUINE if v in EXPECTED_VERDICT and (VEC / v / "runtime.txt").exists()])

@@ -1,0 +1,49 @@
+F0 unchanged copy (control)
+    without the 0.1.8 cases: 1 failed, 843 passed, 4 skipped, 45 deselected in 31.17s
+        tests/test_boot_files.py::test_the_verifier_reads_its_own_list
+    only the 0.1.8 cases:    46 passed, 848 deselected in 1.12s
+F1 K-6 counts the base's rhgb (KI-25)
+    without the 0.1.8 cases: 2 failed, 842 passed, 4 skipped, 46 deselected in 31.36s
+        tests/test_verdict_r4.py::test_honest_protected_lines_keep_k6_and_the_verdict[rhgb]
+        tests/test_boot_files.py::test_the_verifier_reads_its_own_list
+    only the 0.1.8 cases:    3 failed, 43 passed, 848 deselected in 1.25s
+        tests/test_protocol_hardening.py::test_genuine_vectors_keep_their_verdicts_with_the_qualified_signer_enforced[tgos-0.1.8-protected]
+        tests/test_policy_honesty.py::test_e2e_genuine_tgos_image_vectors_keep_their_verdicts[tgos-0.1.8-protected-met_on_virtual_tpm]
+        tests/test_bootpath_anchor.py::test_genuine_tgos_vectors_are_on_the_accepted_path[tgos-0.1.8-protected]
+F2 K-6 counts the base's quiet
+    without the 0.1.8 cases: 2 failed, 842 passed, 4 skipped, 46 deselected in 30.89s
+        tests/test_verdict_r4.py::test_honest_protected_lines_keep_k6_and_the_verdict[quiet]
+        tests/test_boot_files.py::test_the_verifier_reads_its_own_list
+    only the 0.1.8 cases:    3 failed, 43 passed, 848 deselected in 1.19s
+        tests/test_protocol_hardening.py::test_genuine_vectors_keep_their_verdicts_with_the_qualified_signer_enforced[tgos-0.1.8-protected]
+        tests/test_policy_honesty.py::test_e2e_genuine_tgos_image_vectors_keep_their_verdicts[tgos-0.1.8-protected-met_on_virtual_tpm]
+        tests/test_bootpath_anchor.py::test_genuine_tgos_vectors_are_on_the_accepted_path[tgos-0.1.8-protected]
+F3 PCR 8: a foreign boot word anywhere in a command, also inside a menuentry's body
+    without the 0.1.8 cases: 3 failed, 841 passed, 4 skipped, 46 deselected in 29.91s
+        tests/test_bootentries.py::test_the_new_lines_change_no_verdict[tgos-dev-protected-met_on_virtual_tpm]
+        tests/test_bootentries.py::test_the_new_lines_change_no_verdict[tgos-dev-general-not_met]
+        tests/test_boot_files.py::test_the_verifier_reads_its_own_list
+    only the 0.1.8 cases:    4 failed, 42 passed, 848 deselected in 2.01s
+        tests/test_protocol_hardening.py::test_genuine_vectors_keep_their_verdicts_with_the_qualified_signer_enforced[tgos-0.1.8-protected]
+        tests/test_policy_honesty.py::test_e2e_genuine_tgos_image_vectors_keep_their_verdicts[tgos-0.1.8-protected-met_on_virtual_tpm]
+        tests/test_bootpath_anchor.py::test_genuine_tgos_vectors_are_on_the_accepted_path[tgos-0.1.8-protected]
+        tests/test_bootpath_anchor.py::test_genuine_tgos_vectors_are_on_the_accepted_path[tgos-0.1.8-general]
+F4 the key entry's text drifts from what 0.1.8's GRUB measured
+    without the 0.1.8 cases: 7 failed, 837 passed, 4 skipped, 46 deselected in 31.37s
+        tests/test_bootentries.py::test_key_entry_says_what_to_do_on_one_screen
+        tests/test_bootentries.py::test_a_certificate_without_a_readable_name_still_gets_its_fingerprint
+        tests/test_bootentries.py::test_the_name_is_shown_only_where_it_fits[ublue kernel-True]
+        tests/test_bootentries.py::test_the_name_is_shown_only_where_it_fits[xxxxxxxxxxxxxxxxxxxxxxx-True]
+        tests/test_bootentries.py::test_the_name_is_shown_only_where_it_fits[xxxxxxxxxxxxxxxxxxxxxxxx-False]
+        tests/test_bootentries.py::test_the_name_is_shown_only_where_it_fits[ublue\tkernel-False]
+        tests/test_boot_files.py::test_the_verifier_reads_its_own_list
+    only the 0.1.8 cases:    1 failed, 45 passed, 848 deselected in 1.85s
+        tests/test_bootentries.py::test_the_model_of_pcr8_is_what_grub_measured_in_0_1_8
+F5 the key entry's fallback id changes
+    without the 0.1.8 cases: 4 failed, 840 passed, 4 skipped, 46 deselected in 31.60s
+        tests/test_bootentries.py::test_key_entry_and_fallback_only_where_they_help[env0-None-yes-tgos-enroll-key]
+        tests/test_bootentries.py::test_key_entry_and_fallback_only_where_they_help[env1-None-yes-tgos-enroll-key]
+        tests/test_bootentries.py::test_what_the_key_entry_adds_to_pcr8
+        tests/test_boot_files.py::test_the_verifier_reads_its_own_list
+    only the 0.1.8 cases:    1 failed, 45 passed, 848 deselected in 1.92s
+        tests/test_bootentries.py::test_the_model_of_pcr8_is_what_grub_measured_in_0_1_8
