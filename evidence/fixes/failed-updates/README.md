@@ -54,13 +54,16 @@ tests, a priority prefix only where stdout is the journal, and no claim about a 
 
 ## Not shown
 
-- A real way back with the program in place: a VM where a new version fails greenboot's check under the same address that the PC
+- *Seen in the lab since (VIRTUAL; the end of this point).* A real way back with the program in place: a VM where a new version fails greenboot's check under the same address that the PC
   follows, then `uupd.service`, then the next start (VIRTUAL). `lab/image-update-test.sh fallback` cannot show it as it is: it
   moves the VM to another tag (`tgos:0.1.7`), and greenboot's way back restores the old tag, so uupd finds nothing to load there.
   Case 8 of [lab/updates-back-test.sh](../../../lab/updates-back-test.sh) (written on 2026-12-15) does it at one address:
-  a third version that fails a lab-only health check, greenboot's way back, TGOS's note, the next daily update and a restart; nobody
-  has run it yet **[UNTESTED]**. `tests/test_failed_updates.py` runs the case with its stand-in and checks the program's words in it. An independent review found no blocker; its five low points are
-  handled ([review-lab-case8.md](review-lab-case8.md)).
+  a third version that fails a lab-only health check, greenboot's way back, TGOS's note, the next daily update and a restart. An
+  independent review found no blocker; its five low points are handled ([review-lab-case8.md](review-lab-case8.md)).
+  `tests/test_failed_updates.py` runs the case with its stand-in and checks the program's words in it. It ran once
+  in the lab on 2026-12-15 (VIRTUAL, E-170's run, [record](../updates-back/README.md#the-lab-run-virtual-2026-12-15)): the
+  version started and failed its check four times, greenboot went back to the older version by itself, TGOS noted it, and the next
+  daily update's reload was removed. One check failed, because the case began from the boot order that case 7 left ([KI-94](../../../docs/known-issues.md)).
 - That greenboot's binary in the base logs these words (only the source was read; building greenboot here was not allowed), and
   that `green.d` runs where it can reach `rpm-ostree status` (D-Bus) during the start.
 - A shutdown or restart while an update is running on the bootc path, when rpm-ostree's service is not running: see below.

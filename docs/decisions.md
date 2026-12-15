@@ -2510,8 +2510,13 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** a listed version that bootc loaded right before a shutdown no longer starts once more. The next daily update loads
   it again (or a newer version) and removes it the usual way. ostree removes the unfinalized deployment's files at its next cleanup.
   The rpm-ostree path keeps D-061's wait. UNIT only: read in ostree's, bootc's, uupd's, systemd's and rpm-ostree's source
-  ([source.txt](../evidence/fixes/bootc-shutdown/source.txt)); never seen at a real shutdown, in a VM or on a PC.
-- **Evidence:** `tests/test_failed_updates.py`, [record](../evidence/fixes/bootc-shutdown/README.md).
+  ([source.txt](../evidence/fixes/bootc-shutdown/source.txt)). *Later, 2026-12-15:* case 7 of E-170's lab run saw the lock hold at a
+  real shutdown (VIRTUAL): ostree wrote nothing, and the next start ran the older version. It also found what this decision missed:
+  greenboot's own shutdown unit stores the locked deployment's digest, and at that start greenboot runs `bootc rollback`, which makes
+  the kept-out version the next start ([KI-94](known-issues.md), high, open). The fix needs an amendment of this decision. Never seen
+  on a PC.
+- **Evidence:** `tests/test_failed_updates.py`, [record](../evidence/fixes/bootc-shutdown/README.md),
+  [lab run](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15).
 
 ### D-087
 
