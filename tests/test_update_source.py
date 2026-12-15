@@ -719,8 +719,10 @@ SKOPEO = """#!/usr/bin/env bash
 policy=""; [[ "$1" == --policy ]] && policy=" [$(grep -o '"keyDatas":[^]]*' "$2")]"
 echo "$*$policy" >>"$LOG"
 case "$*$policy" in
-  *inspect*Created*--no-creds*|*inspect*--no-creds*Created*) echo "$NEW_DATE" ;;
+  *inspect*Created*tgos-nvidia:stable) echo "${STABLE_DATE_NVIDIA:-$STABLE_DATE}" ;;
   *inspect*Created*:stable) echo "$STABLE_DATE" ;;
+  *inspect*--no-creds*Created*tgos-nvidia:*) echo "${NEW_DATE_NVIDIA:-$NEW_DATE}" ;;
+  *inspect*--no-creds*Created*) echo "$NEW_DATE" ;;
   *inspect*--no-creds*) [[ "$PRIVATE" != 1 ]] || { echo denied >&2; exit 1; }; echo "$UPLOADED" ;;
   *inspect*io.tgos.version*) [[ -n "$NOW_STABLE" ]] || exit 1; echo "$NOW_STABLE" ;;
   *inspect*) echo "$UPLOADED" ;;
@@ -828,6 +830,17 @@ def test_stable_warns_but_moves_when_the_new_version_is_dated_before_the_current
     dates = [c for c in log if "Created" in c]
     assert len(dates) == 4 and all(c.endswith(":0.1.7") and "--no-creds" in c for c in dates[0::2]) and all(c.endswith(":stable") and "--authfile" in c for c in dates[1::2])
     assert [c for c in log if c.startswith("copy") and c.endswith(":stable")] == [log[-2], log[-1]]                   # moved all the same, as the very last steps
+
+
+@linux
+@pytest.mark.parametrize("floor, warned", [("1796618642 2026-12-07T04:44:02Z", []), ("1796618635 2026-12-07T04:43:55Z", ["tgos-nvidia"])])
+def test_each_image_is_compared_with_its_own_date(tmp_path, floor, warned):
+    """D-088: 0.1.8's NVIDIA image is dated 7 s after its desktop image. A take-back built with the later date as its floor reaches both; with the desktop's date,
+    PCs with the NVIDIA image and added packages would still refuse it, and the run must say so for that image only."""
+    r, _ = stable(tmp_path, NOW_STABLE="0.1.8", NEW_DATE=floor, STABLE_DATE=DEC07, STABLE_DATE_NVIDIA="1796618642 2026-12-07T04:44:02Z")
+    assert r.returncode == 0, r.stderr
+    assert [w.split("::warning::ghcr.io/somebody/")[1].split(":")[0] for w in r.stdout.splitlines() if w.startswith("::warning::")] == warned
+    assert "tgos-nvidia: image date of 0.1.7 %s, of 0.1.8 2026-12-07T04:44:02Z" % floor.split()[1] in r.stdout
 
 
 @linux

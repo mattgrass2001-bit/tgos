@@ -16,10 +16,16 @@ read, it warns that this is not known, and moves on.
 - [real-registry.txt](real-registry.txt): the function against ghcr.io, read-only and without a login, with the real 0.1.7 and
   0.1.8 images. Back to 0.1.7 warns for both images (`2026-11-25T15:40:35Z` and `15:40:48Z` against `2026-12-07T04:43:55Z` and
   `04:44:02Z`); 0.1.8 over 0.1.8 does not.
-- `tests/test_update_source.py`: 9 new cases (earlier, equal, later, the NVIDIA date 7 s after the desktop one, four kinds of
-  unreadable date, no `stable` yet). 8 fail on the old script ([old-code.txt](old-code.txt)); the one that passes checks that a
-  first `stable` reads no dates. With the new script all 17 tests of the job pass ([new-code.txt](new-code.txt)).
+- `tests/test_update_source.py`: 11 new cases. Earlier, equal and later dates, and a date 7 s later; four kinds of unreadable
+  date; no `stable` yet; and each image against its own date: 0.1.8's NVIDIA image is dated 7 s after its desktop image, so a
+  take-back with the later date as its floor warns for neither image, and one with the desktop's date warns for the NVIDIA image
+  only. 10 fail on the old script ([old-code.txt](old-code.txt)); the one that passes checks that a first `stable` reads no
+  dates. With the new script all 19 tests of the job pass ([new-code.txt](new-code.txt)).
 - [mutants.txt](mutants.txt): 10 of 10 planted faults caught ([mutate.py](mutate.py)).
+
+**Not covered.** A `stable` without the label `io.tgos.version` is treated like no `stable` at all: no dates are read and
+nothing is said. Every TGOS image has that label, and the job already said nothing about the signature check of such a `stable`.
+When the NVIDIA image then fails its checks, the desktop image's warning was printed for a move that does not happen.
 
 **Not shown.** No run of the job on GitHub: the job moves `stable` for every PC, so it runs only when a version is given to all
 PCs. Whether GitHub shows the `::warning::` lines that the tool container prints as annotations was not seen; the date line is in

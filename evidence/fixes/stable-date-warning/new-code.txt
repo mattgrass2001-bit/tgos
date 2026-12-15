@@ -1,2 +1,2 @@
 # The same tests with the new script
-17 passed, 169 deselected in 1.74s
+20 passed, 168 deselected in 11.81s

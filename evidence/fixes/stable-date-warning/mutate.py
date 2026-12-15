@@ -10,6 +10,7 @@ M = [
  ("the new date read from stable", "\"docker://$1:$VERSION\") && old", "\"docker://$1:stable\") && old"),
  ("unreadable dates pass silently", "echo \"::warning::The image dates", "true || echo \"::warning::The image dates"),
  ("a bare number accepted", "^[0-9]+\\ [0-9TZ:-]+$ && \"$old\"", "^[0-9]+ ?[0-9TZ:-]*$ && \"$old\""),
+ ("one date for both images", "\"docker://$1:stable\") || true", "\"docker://$REGISTRY/$OWNER/tgos:stable\") || true"),
  ("warning on stderr", "(KI-09). To take them back too, build the version with IMAGE_DATE_FLOOR in lab/bases.sh (D-088).\"", "(KI-09). To take them back too, build the version with IMAGE_DATE_FLOOR in lab/bases.sh (D-088).\" >&2"),
  ("no date line", "  echo \"$1: image date of", "  : \"$1: image date of"),
 ]
@@ -21,7 +22,7 @@ for name, *pairs in M:
         text = text.replace(a, b)
     p.write_text(text)
     r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_update_source.py", "-k",
-                        "stable_warns or first_stable or forwards_and_back or stable_does_not_move"], capture_output=True, text=True, env=os.environ | {"PYTHONPATH": "src"})
+                        "stable_warns or first_stable or forwards_and_back or stable_does_not_move or its_own_date"], capture_output=True, text=True, env=os.environ | {"PYTHONPATH": "src"})
     last = r.stdout.strip().splitlines()[-1]
     ok = r.returncode != 0; caught += ok
     print(f"{'caught' if ok else 'MISSED'}: {name}: {last}")
