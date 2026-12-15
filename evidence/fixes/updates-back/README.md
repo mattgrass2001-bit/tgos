@@ -1,6 +1,7 @@
 # `ujust tgos-updates back`: going back from a bad update without stopping updates (E-170, D-085)
 
-**Level: UNIT, and one VIRTUAL run with 3 of 84 checks failed (below).** Nothing here ran on a PC. In the tests rpm-ostree, ostree,
+**Level: UNIT, and two VIRTUAL runs: the first with 3 of 84 checks failed (below), the second, with E-178's fixes, 88 of 88 (E-201,
+[record](e201/README.md)).** Nothing here ran on a PC. In the tests rpm-ostree, ostree,
 journalctl and pkexec are stand-ins; the lab run used the real ones in a VM.
 
 ## The problem a newcomer had
@@ -99,7 +100,9 @@ starting a VM ([lab-run-analysis.md](lab-run-analysis.md)):
 1. **Case 1, low.** Run over ssh as the person, the answer `y` came after pkexec's error line instead of right after the question.
    `tgos-failed-updates` echoes an answer from a pipe with `print(answer)` without a flush, and pkexec writes at once to the same
    stream. Only the order of lines in a captured log is wrong; nothing changed, as it should when pkexec cannot ask. The fix is
-   `print(answer, flush=True)`; [case1-order-repro.py](case1-order-repro.py) is a test that fails on the old code. Not fixed yet.
+   `print(answer, flush=True)`; [case1-order-repro.py](case1-order-repro.py) is a test that fails on the old code. Fixed on `dev` by
+   E-178 (that flush, and one before pkexec starts; `tests/test_failed_updates.py`). In the second lab run (E-201, VIRTUAL,
+   [record](e201/README.md)) the answer came right after the question.
 2. **Case 7, high ([KI-116](../../../docs/known-issues.md)).** After the locked shutdown the boot menu read `0.1.9 | *0.1.8`: 0.1.8 ran,
    but the skipped 0.1.9 was first, so it would start next. The cause, found by the analysts in greenboot's source and then seen in the VM's kept journal: greenboot's own shutdown unit,
    `greenboot-set-rollback-trigger.service`, stores the loaded deployment's digest in grubenv without asking whether it is locked. At
@@ -111,10 +114,13 @@ starting a VM ([lab-run-analysis.md](lab-run-analysis.md)):
    sha256:fe1bff…, booted sha256:281381…`, `Making GRUB fallback permanent by rolling back to the currently booted deployment` and
    bootc's `Next boot: rollback deployment`. greenboot meant to keep the running version, but that version was already first, so
    `bootc rollback` put the other one first. The fix the analysts propose is in
-   [lab-run-analysis.md](lab-run-analysis.md); not fixed yet. Released 0.1.8 has neither the lock nor `back`.
-   Whether the same greenboot step can follow its removal at a shutdown on the rpm-ostree path (`after` removes a loaded listed version
-   with `rpm-ostree cleanup --pending`, and greenboot's trigger stops at the same time, as the journal shows) was not examined, for
-   0.1.8 or for `dev`'s own path through rpm-ostree's service.
+   [lab-run-analysis.md](lab-run-analysis.md). Fixed on `dev` another way by E-178 and
+   [D-089](../../../docs/decisions.md#d-089) (greenboot's trigger is cleared before its check; [record](../unfinalized-trigger/README.md)),
+   and seen in the second lab run (E-201, VIRTUAL, [record](e201/README.md)): the boot menu stayed `*0.1.8 | 0.1.9`, TGOS cleared
+   greenboot's trigger, and after one more restart 0.1.8 still ran with 0.1.9 on the list. Released 0.1.8 has neither the lock nor `back`.
+   The same greenboot step can follow the removal at a shutdown on the rpm-ostree path (`after` removes a loaded listed version with
+   `rpm-ostree cleanup --pending`, and greenboot's trigger stops at the same time, as the journal shows), in 0.1.8 too: read in the
+   source by E-178, not seen ([KI-116](../../../docs/known-issues.md)).
 3. **Case 8, one check.** The daily update loaded 0.1.10 in front of `0.1.9 | *0.1.8`, the order case 7 left, so the check that 0.1.8
    comes right behind it failed. This is case 7's fault seen a second time; every check of case 8's own behaviour passed.
 
@@ -124,7 +130,8 @@ one turned "0.1.8 is not affected" into "not examined".
 
 ## Not shown
 
-- A second lab run after the fixes for case 1 and case 7, and the start after case 7's first one (the run went on to case 8).
+- *Done since:* a second lab run after the fixes for case 1 and case 7, with the start after case 7's first one. All 88 checks
+  passed (E-201, VIRTUAL, [record](e201/README.md)).
 - Whether rpm-ostree's cleanup and ostree's set-default behave as read in their sources in every case; the lab run saw only the cases above.
 - That `pkexec` asks for the password as expected when started from `ujust` in Konsole, and that `ostree admin set-default` takes the
   index as the tests assume when the other version has local rpm-ostree changes (read in ostree's source; `ujust tgos-updates` has used the

@@ -1,6 +1,7 @@
 # A shutdown during an update on the bootc path no longer lets a skipped version start once more (E-173, D-086; but see KI-116)
 
-**Level: UNIT, and one VIRTUAL run of the case at a real shutdown (below), which found [KI-116](../../../docs/known-issues.md).**
+**Level: UNIT, and two VIRTUAL runs of the case at a real shutdown (below): the first found [KI-116](../../../docs/known-issues.md), the
+second, with its fix on `dev`, passed (E-201, [record](../updates-back/e201/README.md)).**
 Nothing here ran on a PC. What the change rests on was read in the upstream sources
 ([source.txt](source.txt)).
 
@@ -83,7 +84,7 @@ journal of the start before must be kept on disk), fixed with the rest ([review-
   that start then made the skipped version the next start: greenboot's own shutdown unit had stored the locked deployment's digest, and
   greenboot took the start of the older version for a failed one and ran `bootc rollback` (seen in the VM's
   [journal](../updates-back/greenboot-journal.txt); [KI-116](../../../docs/known-issues.md), high,
-  not fixed yet; [analysis](../updates-back/lab-run-analysis.md#case-7-a-product-defect-severity-high)). On a PC: **[UNTESTED]**.
+  fixed on `dev` by E-178 and D-089, and in a second VM run the case passed: E-201, VIRTUAL, [record](../updates-back/e201/README.md); [analysis](../updates-back/lab-run-analysis.md#case-7-a-product-defect-severity-high)). On a PC: **[UNTESTED]**.
 - Which bootc and ostree versions the base ships. The lock needs ostree 2023.8 or later; Fedora's current releases have later versions.
   A bootc without `downloadOnly` is covered by ostree's mark.
 - How often the gap happened: it needs a shutdown while uupd still runs after bootc has loaded a listed version (uupd's other parts,

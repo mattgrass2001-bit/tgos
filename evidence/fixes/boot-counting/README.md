@@ -55,7 +55,8 @@ THEORETICAL: read in greenboot's, bootupd's and GRUB's source, together with lab
    why another deployment runs.
    - `bootc rollback` swaps the first two deployments. That keeps the running version only when it is not already the default: after a
      real GRUB fallback, or a choice of entry 1 in the menu. When the update was never written into the boot menu, the running
-     version *is* the default, and the swap makes the version before it the next start (KI-116).
+     version *is* the default, and the swap makes the boot menu's other entry the next start (KI-116): the version before the
+     running one, or after `ujust tgos-updates back` the version that was left, as E-170's lab run saw (VIRTUAL). Fixed on `dev` by E-178.
    - `rpm-ostree rollback` puts the deployment after the running one on top when there is one. With two deployments it keeps the
      running one; with a pinned third one, after a start of entry 1, the third one becomes the default (review, F8).
    - greenboot's `main` (unreleased) handles the never-written update: when the running deployment is the default, it only clears the
@@ -85,7 +86,7 @@ The lab records agree with 1, 3 and 4:
 | GRUB cannot start the new kernel at the first start after the update ("bad shim signature", a damaged file) | Yes, in the same start, but not for long | `fallback=1` (fact 5), then fact 6. `tgos-failed-updates` does not note this start (D-036), so the daily update loads the same version again, and it happens again after every update until `ujust tgos-updates back` or `hold`. That start is `not_met`: GRUB measured two kernel loads in PCR 8, which the verdict refuses on purpose (`src/tgos/policy/measured.py`). Not tried in TGOS's lab **[UNTESTED]**. TGOS's key entry is not GRUB's fallback then (KI-115) |
 | The new version runs, but the screen stays black | No | Its health check passes |
 | At any start before the new version passes a check, the person chooses the previous version in the boot menu | It becomes the default (with two deployments; on the rpm-ostree path with a pinned third one, that one) | Fact 6: greenboot cannot tell this from GRUB's fallback. The daily update loads the new version again (D-036) |
-| The update was never written into the boot menu (ostree's finalization locked, as `tgos-failed-updates` does on `dev` for a listed version, D-086) | The PC goes back one version further than the one it ran | Facts 5 and 6: KI-116 |
+| The update was never written into the boot menu (ostree's finalization locked, as `tgos-failed-updates` does on `dev` for a listed version, D-086) | The boot menu's other entry starts next: the version before the running one, or after `back` the version that was left (seen in a VM, E-170) | Facts 5 and 6: KI-116, fixed on `dev` by E-178 |
 
 The boot menu shows for five seconds at every start where bootupd's defaults are in force, so the person can choose the previous
 version there (§7 of the guide).

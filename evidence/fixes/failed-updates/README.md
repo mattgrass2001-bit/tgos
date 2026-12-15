@@ -119,4 +119,6 @@ Not shown:
   *Closed on 2026-12-15 by E-173 ([record](../bootc-shutdown/README.md), D-086, UNIT): systemd refuses that start (read in its
   source), and `after` then asks bootc and has ostree keep the version out of the boot menu.* *At a real shutdown in a VM the lock
   held, but greenboot then made the version the next start ([KI-116](../../../docs/known-issues.md), open), so it is not closed.*
+  *Fixed on `dev` by E-178 and D-089, and seen to pass in a VM on the bootc path (E-201, VIRTUAL, [record](../updates-back/e201/README.md));
+  the rpm-ostree path is E-202's.*
 - A transaction that runs longer than 120 s.
