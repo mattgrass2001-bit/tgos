@@ -61,12 +61,14 @@ class Fake:
         self.active: dict[str, str] = {}
         self.system, self.at_reboot = "running", None          # `systemctl is-system-running`; what happens while `systemctl reboot` runs (E-179)
         self.grouped: list[list[str]] = []                      # the commands run in a process group of their own
+        self.envs: list[tuple[list[str], dict | None]] = []      # each command with the variables it was given
 
     def sh(self, *cmd, timeout=900, env=None, check=False, group=False):
         cmd = [str(c) for c in cmd]
         self.calls.append(cmd)
         if group:
             self.grouped.append(cmd)
+        self.envs.append((cmd, env))
         out, rc = "", 0
         if cmd[0] == "systemd-detect-virt":
             out = (self.virt if cmd[1:] == ["--vm"] else "podman") + "\n"
@@ -604,6 +606,37 @@ def test_systemctl_runs_in_a_process_group_of_its_own(pr, tmp_path, monkeypatch)
     with pytest.raises(Rebooted):
         pr.start(start_args(tmp_path))
     assert pr.fake.grouped == [["systemctl", "reboot"], ["systemctl", "is-system-running"]]
+
+
+# --- E-220: a full restart, never a soft reboot or a kexec ------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("where", ["first restart", "between two starts", "leave"])
+def test_every_restart_is_a_full_one(pr, tmp_path, monkeypatch, where):
+    """`systemctl reboot` would soft-reboot into /run/nextroot or kexec a loaded kernel (systemd 255 and later): the series needs the firmware and the boot
+    menu at every start, so each restart turns both off."""
+    if where == "first restart":
+        queue(pr, tmp_path, monkeypatch)
+        with pytest.raises(Rebooted):
+            pr.start(start_args(tmp_path))
+    elif where == "between two starts":
+        state(pr, next=1)
+        examined_ok(pr, monkeypatch)
+        with pytest.raises(Rebooted):
+            pr.boot()
+    else:
+        state(pr, began=time.time() - 4000)
+        changed(pr, "iommu=pt")
+        with pytest.raises(Rebooted):
+            pr.boot()
+    reboots = [env for cmd, env in pr.fake.envs if cmd[:2] == ["systemctl", "reboot"]]
+    assert reboots == [{"SYSTEMCTL_SKIP_AUTO_SOFT_REBOOT": "1", "SYSTEMCTL_SKIP_AUTO_KEXEC": "1"}]
+
+
+def test_the_variables_reach_systemctl(tmp_path):
+    """The real `sh` of lab/suite/physical.py gives the command the variables on top of the program's own environment."""
+    ph = load().ph
+    code = "import os; print(os.environ.get('SYSTEMCTL_SKIP_AUTO_SOFT_REBOOT'), os.environ.get('SYSTEMCTL_SKIP_AUTO_KEXEC'), 'PATH' in os.environ)"
+    m = load()
+    assert ph.sh(sys.executable, "-c", code, env=m.FULL_RESTART, group=True, check=True).stdout.split() == ["1", "1", "True"]
 
 
 def test_sh_can_start_a_command_in_a_process_group_of_its_own():

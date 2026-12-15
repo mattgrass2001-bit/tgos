@@ -230,6 +230,12 @@ def select(plan: tuple) -> None:
 
 
 HELD: list[int] = []                                               # stop signals that came while `systemctl reboot` ran
+# Since systemd 255, `systemctl reboot` turns into a soft reboot when an OS tree is prepared in /run/nextroot (from 256 only when it is a mount point;
+# ostree's `admin prepare-soft-reboot` and bootc's `--soft-reboot` prepare one), or into a kexec when a kexec kernel is loaded. Neither passes the
+# firmware and the boot menu: the start would not take the entry that select() chose, the TPM would not be reset, N-08a's traces would stay, and after a
+# soft reboot the boot id stays the same, so boot() would end at once without a word and leave the login locked. The `systemctl` client reads both
+# switches (E-220).
+FULL_RESTART = {"SYSTEMCTL_SKIP_AUTO_SOFT_REBOOT": "1", "SYSTEMCTL_SKIP_AUTO_KEXEC": "1"}
 
 
 def hold(n, _f) -> None:
@@ -250,7 +256,7 @@ def restart(message: str, *options: str) -> None:
     before = {s: signal.signal(s, hold) for s in ph.STOP_SIGNALS}
     queued, p = False, None
     try:
-        p = ph.sh("systemctl", "reboot", *options, group=True)
+        p = ph.sh("systemctl", "reboot", *options, group=True, env=FULL_RESTART)
         queued = not p.returncode or stopping()
     finally:
         if queued:
