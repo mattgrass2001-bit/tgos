@@ -27,13 +27,13 @@ MUTANTS = {
     "M6 the same image with other parameters is listed": [(SCRIPT, "if not digest(left[1]) or digest(left[1]) == digest(left[0]):", "if not digest(left[1]):")],
     "M7 the running version is listed": [(SCRIPT, "    return left[1]\n", "    return left[0]\n")],
     "M8 a staged deployment counts as the failed one": [(SCRIPT, 'left = [d for d in deps if d.get("staged") is not True]', "left = deps")],
-    "M9 a version that starts healthy stays listed": [(SCRIPT, '    if digest(running) in {e["digest"] for e in entries}:', "    if False:")],
+    "M9 a version that starts healthy stays listed": [(SCRIPT, "    elif mine is not None:", "    elif False:")],         # since E-170
     "M10 the list is readable by root only": [(SCRIPT, "    os.chmod(tmp, 0o644)\n", "")],
     "M11 the list grows for ever": [(SCRIPT, "entries[-KEEP:]", "entries")],
     "M12 before notes nothing": [(SCRIPT, 'before_file(unit).write_text(digest(loaded(deployments())) + "\\n")', 'before_file(unit).write_text("\\n")')],
     "M13 both updaters share one note": [(SCRIPT, 'return BEFORE / f"loaded-before-{unit}"', 'return BEFORE / "loaded-before"')],
     "M14 what was loaded before the update is removed too": [(SCRIPT, "    if was == digest(new):", "    if False:")],
-    "M15 nothing is removed": [(SCRIPT, '    run(["rpm-ostree", "cleanup", "--pending"], 90)\n', "")],
+    "M15 nothing is removed": [(SCRIPT, '        run(["rpm-ostree", "cleanup", "--pending"], 90)\n', "        pass\n")],   # since E-170 in drop_loaded()
     "M16 a failed removal is not noticed": [(SCRIPT, "    if digest(loaded(deployments())) == digest(new):", "    if False:")],
     "M17 errors reach greenboot and the updater": [(SCRIPT, "    except Exception as exc:  # noqa", "    except ZeroDivisionError as exc:  # noqa")],
     "M18 any unit name is taken": [(SCRIPT, 're.fullmatch(r"[A-Za-z0-9_.@-]{1,64}", unit)', "True")],

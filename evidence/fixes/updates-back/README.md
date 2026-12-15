@@ -12,35 +12,46 @@ entry in the boot menu got the bad version again from the next daily update: gre
 
 ## What changed (on `dev`)
 
-- `image/files/usr/libexec/tgos/tgos-failed-updates back`, started by `ujust tgos-updates back`. It reads `rpm-ostree status --json`,
-  names the version the person runs and the one it would go back to, and asks. Then it runs itself again through `pkexec`
-  (`back-now BAD-DIGEST GOOD-CHECKSUM`), which checks that the boot menu is still the same, removes a loaded copy of the version left
-  (`rpm-ostree cleanup --pending`), makes the other version the next start (`ostree admin set-default`, as `ujust tgos-updates` does for
-  the running one), and puts the version left on the list of `tgos-failed-updates` (`"by": "user"`). The daily update and the updater
-  app then remove it when they load it (D-036); the next version that is published is loaded as usual.
-- Three cases: run in the version that causes trouble (the previous version starts after a restart); run in an older version started
-  from the boot menu (it stays, no restart); run after a rollback that was queued already (only the skip is added).
-- It refuses, and changes nothing, when it cannot tell what to do: no other version, the other entry is the same image with other kernel
-  parameters, another update is loaded for the next start (restart into it first), the two versions' times cannot be compared, or the
-  version has no digest.
+- `image/files/usr/libexec/tgos/tgos-failed-updates back`, started by `ujust tgos-updates back`. It reads `rpm-ostree status --json` and
+  looks at two versions: the running one, and the one that starts next if that is another, else the next older entry with another image.
+  The newer TGOS version (by the number in `version`, `45.YYYYMMDD-tgos.X.Y.Z`) is left and the older one kept; it never goes forward.
+  It names both and asks. Then it runs itself again through `pkexec` (`back-now BAD-DIGEST GOOD-CHECKSUM`), which checks that nothing
+  changed, puts the older version first with `ostree admin set-default` if it is not first yet (this also drops a loaded copy of the
+  newer one: ostree drops a loaded deployment that is not first), checks the result, and puts the newer version on the list of
+  `tgos-failed-updates` (`"by": "user"`). The daily update and the updater app then remove it when they load it (D-036); the next version
+  that is published is loaded as usual. If the older version runs, no restart is needed.
+- It refuses, and changes nothing, when it cannot tell what to do: rpm-ostree is working, no other version, the next start is the same
+  image with other kernel parameters, another update is loaded for the next start (restart into it first), the TGOS numbers are equal or
+  missing (two developer builds of one version, or stock Bazzite), the older version is on the list itself, or there is no digest.
 - A version that a person left stays skipped when it is started once from the boot menu; it comes off the list when it starts as the next
-  start, which happens after `sudo bootc upgrade` (or `sudo rpm-ostree upgrade`) by hand. Entries from greenboot keep their rule.
+  start, which happens after `sudo bootc upgrade` (or `sudo rpm-ostree upgrade`) by hand in the older version. Entries from greenboot keep
+  their rule.
+- The daily update's removal of a listed version (`after`) uses `rpm-ostree cleanup --pending` only when the running version starts next,
+  as before; otherwise the same `ostree admin set-default`, because rpm-ostree's cleanup removes every deployment before the running one.
 - Bazzite's rollback helper (`brh`, the Portal) and the terminal tip now name `ujust tgos-updates back`.
 - `image/build/rollback-check.py` lists the program as TGOS's own place that changes the next start; another program with the same
   command still stops the build (test).
+
+## Review
+
+An independent reviewer found the first draft not ready ([review.md](review.md)): it could go forward to a newer version (R-1), it told
+versions apart by the commit time, which TGOS images take from their Bazzite base (R-2), and rpm-ostree's cleanup could remove the older
+version too (R-3). The table at the end of the review says how each finding was handled.
 
 ## Tests
 
 - `tests/test_failed_updates.py` (the `back` section) and `tests/test_update_source.py` (the recipe hands over to the program before it
   reads anything; the helper's and the tip's text; the build check).
-- [old-code.txt](old-code.txt): 37 of the tests fail on dev's image files. The new tests that pass there are the wrong calls (the old
-  program refuses them as well) and the test that shows the old behaviour (a choice in the boot menu is not noted, and the update loads
-  the version again).
+- [old-code.txt](old-code.txt): the tests fail on dev's image files (count in the file). The new tests that pass there are the wrong
+  calls (the old program refuses them as well), the test that shows the old behaviour (a choice in the boot menu is not noted, and the
+  update loads the version again) and the test that greenboot's entries still end at a healthy start.
+- [mutants.py](mutants.py): 28 planted faults in `back`, each caught by at least one test ([mutants.txt](mutants.txt)).
 - Whole suite on this branch: [whole-suite.txt](whole-suite.txt).
 
 ## Not shown
 
 - A VIRTUAL run: a VM with two TGOS versions, `ujust tgos-updates back` in each case, a restart, and the daily update afterwards.
+- What rpm-ostree really shows for two TGOS versions (`rpm-ostree status --json | jq '.deployments[] | [.version, .timestamp]'`), and that rpm-ostree's cleanup and ostree's set-default behave as read in their sources and as the stand-in does.
 - That `pkexec` asks for the password as expected when started from `ujust` in Konsole, and that `ostree admin set-default` takes the
   index as the tests assume when the other version has local rpm-ostree changes (read in ostree's source; `ujust tgos-updates` has used the
   same call since 0.1.7, E-057).

@@ -39,8 +39,9 @@ SKIP = ("usr/share/ublue-os/docs/",)                # Bazzite's handbook: pages 
 # (file, recipe): why this one may do it
 KNOWN = {
     ("usr/share/ublue-os/just/60-custom.just", "tgos-updates"): "TGOS's own helper",
-    ("usr/libexec/tgos/tgos-failed-updates", ""): "TGOS's own (D-085): `ujust tgos-updates back` moves an older version that is already in the boot menu to the "
-                                                 "top and notes the one left, so that updates skip it; it loads, switches and rebases nothing",
+    ("usr/libexec/tgos/tgos-failed-updates", ""): "TGOS's own (D-085): `ujust tgos-updates back` moves the older of two versions that are in the boot menu already "
+                                                 "to the top and notes the newer one, so that updates skip it, and a loaded copy of a skipped version is dropped "
+                                                 "by ostree's rule; it loads, switches and rebases nothing",
     ("usr/share/ublue-os/just/40-nvidia.just", "toggle-nvk"): "stays in the PC's own namespace, where TGOS's rule requires the signature (second review, GH-4)",
     ("usr/share/ublue-os/just/92-bazzite-verify.just", "verify-image"): "acts only on unverified ghcr.io/ublue-os origins, which no TGOS has (third review)",
 }
