@@ -1,7 +1,0 @@
-evidence/fixes/real-pc/status/REPORT.md: missing file evidence/fixes/real-pc/status/README.md
-evidence/fixes/real-pc/status/REPORT.md: missing file ../evidence/fixes/real-pc/status/README.md
-evidence/fixes/real-pc/status/REPORT.md: missing file evidence/fixes/real-pc/status/real-pc.txt
-evidence/fixes/real-pc/status/REPORT.md: missing file evidence/fixes/real-pc/status/strace.txt
-evidence/fixes/real-pc/status/REPORT.md: missing file evidence/fixes/real-pc/status/README.md
-evidence/fixes/real-pc/status/REPORT.md: missing file evidence/fixes/real-pc/status/11-emergency.txt
-6 broken links

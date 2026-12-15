@@ -1,5 +1,0 @@
-# grub-script-check (GRUB 2.12, Ubuntu 24.04) on the custom.cfg that the fixed code writes for the fake system of tests/test_bootentries.py
-# (the unchanged block: emu/custom-emu-new.cfg with 'set fallback=tgos-enroll-key' in place of 'set fallback=1')
-$ grub-script-check -v custom.cfg
-exit 0
-lines checked (-v output): 72

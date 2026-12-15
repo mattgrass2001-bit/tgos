@@ -34,7 +34,7 @@ MARK = "tgos.mode=protected"
 PROTECTED = cs.STOCK_ARGV + cs.PROTECTED
 GENERAL = cs.STOCK_ARGV + cs.without("tgos.mode")
 FIX = Path(__file__).resolve().parent / "fixtures" / "kernel"
-KERNELS = Path("/srv/tgos-lab/kernels")                 # RELEASE/{vmlinux,vmlinuz,System.map} of the TGOS kernels, taken from the base images (lab-local; COVER regen)
+KERNEL = Path("/srv/tgos-lab/r4b-verdict/kernel")       # vmlinux/vmlinuz/System.map of 7.3.5-ogc3.1 (lab-local; COVER regen)
 
 
 def counted(argv: list[str]) -> list[str]:
@@ -285,11 +285,10 @@ def test_d4bp2_honest_amd_apu_on_74_passes_io1_and_pm2():
         assert v["state"] == "met", v
 
 
-@pytest.mark.parametrize("release", ["7.3.5-ogc3.1.fc45.x86_64", "7.3.6-ogc4.1.fc45.x86_64"])
-def test_d4bp2_73_apu_still_passes_and_identity_elsewhere_still_fails(release):
-    """[control] On 7.3 the iGPU is translated (no identity group) and passes; a real identity group that is not the iGPU
+def test_d4bp2_735_apu_still_passes_and_identity_elsewhere_still_fails():
+    """[control] On 7.3.5 the iGPU is translated (no identity group) and passes; a real identity group that is not the iGPU
     still fails IO-1 - the script recording it does not change that."""
-    _, c, v = cs.appraise(PROTECTED, "remote", **_amd_apu(release, False))
+    _, c, v = cs.appraise(PROTECTED, "remote", **_amd_apu("7.3.5-ogc3.1.fc45.x86_64", False))
     assert c["IO-1"].status == PASS and c["PM-2"].status == PASS and v["state"] == "met"
     rt = _amd_apu("7.4.0", True)
     rt["iommu_group_devices"][-1]["devices"] = [cs._device("0000:03:00.0", "0x10de", "0x030000", driver="nvidia")]  # dGPU
@@ -369,16 +368,14 @@ def _reviewed_or_judged(word: str, value_forms=("", "=1", "=0", "=x", "=on", "=o
     return None
 
 
-# Every kernel's and every version's fixture (0.1.8 work, kernel part's needs: before, only the first one, 7.3.5 and 0.1.1, was read here).
-EARLY_FIXTURES = sorted(FIX.glob("early-words-*.tsv"))
-USER_FIXTURES = sorted(FIX.glob("userspace-keys-*.tsv"))
+EARLY_FIXTURE = next(iter(sorted(FIX.glob("early-words-*.tsv"))), None)
+USER_FIXTURE = next(iter(sorted(FIX.glob("userspace-keys-*.tsv"))), None)
 
 
-@pytest.mark.skipif(not EARLY_FIXTURES, reason="no early-words fixture")
-@pytest.mark.parametrize("fixture", EARLY_FIXTURES, ids=lambda p: p.name)
-def test_cover_every_early_word_is_counted_judged_or_reviewed(fixture):
+@pytest.mark.skipif(EARLY_FIXTURE is None, reason="no early-words fixture")
+def test_cover_every_early_word_is_counted_judged_or_reviewed():
     missed = []
-    for part, lookup, word, *_ in _tsv(fixture):
+    for part, lookup, word, *_ in _tsv(EARLY_FIXTURE):
         base = word.split("=", 1)[0]
         # words that are themselves a weakening switch, an IOMMU/mitigation word judged elsewhere, or reviewed-harmless
         if _reviewed_or_judged(word) is None and base not in ("console", "earlyprintk", "earlycon", "acpi"):
@@ -413,34 +410,26 @@ def test_cover_guard_flags_an_unreviewed_efi_element():
         kcmd.K6_REVIEWED["no5lvl"] = saved
 
 
-@pytest.mark.skipif(not USER_FIXTURES, reason="no userspace-keys fixture")
-@pytest.mark.parametrize("fixture", USER_FIXTURES, ids=lambda p: p.name)
-def test_cover_every_userspace_key_has_a_decision(fixture):
+@pytest.mark.skipif(USER_FIXTURE is None, reason="no userspace-keys fixture")
+def test_cover_every_userspace_key_has_a_decision():
     """Every key the image's user space reads is 'counted' or carries a reason in the fixture; the counted ones really are."""
-    rows = _tsv(fixture)
+    rows = _tsv(USER_FIXTURE)
     assert len(rows) > 200
     for key, why, *_ in rows:
         if why == "counted":
-            # "=4K@0xfe000000:5": a device at a physical address (virtio_mmio.device, counted since 0.1.8; test_cmdline_semantics.py)
-            assert any(counted(PROTECTED + [key + v]) for v in ("", "=1", "=x", "=always", "=reboot", "=/x", "=emergency.target",
-                                                                "=4K@0xfe000000:5")), key
+            assert any(counted(PROTECTED + [key + v]) for v in ("", "=1", "=x", "=always", "=reboot", "=/x", "=emergency.target")), key
         else:
             assert why.strip(), key
 
 
-@pytest.mark.parametrize("fixture", sorted(FIX.glob("early-words-*.tsv")), ids=lambda p: p.name)
-def test_cover_early_words_fixture_matches_the_kernel(fixture):
+@pytest.mark.skipif(not KERNEL.exists(), reason="kernel image not in the lab")
+def test_cover_early_words_fixture_matches_the_kernel():
     """The stored fixture is exactly what early_words_in_kernel.py reads from this kernel now (so it cannot go stale silently)."""
     import subprocess
     import sys
-    kernel = KERNELS / fixture.name.removeprefix("early-words-").removesuffix(".tsv")
-    if not kernel.exists():
-        pytest.skip(f"{kernel.name} is not in the lab")
     script = Path(__file__).resolve().parents[1] / "evidence/fixes/round4c/engineer/early_words_in_kernel.py"
-    got = subprocess.run([sys.executable, "-I", str(script), str(kernel)], capture_output=True, text=True, check=True).stdout
-    def rows(text):                                                  # the header names the image by hand; the kernel's hash in it must fit
-        return [ln.split(" (")[0] if ln.startswith("#") else ln for ln in text.splitlines()]
-    assert rows(got) == rows(fixture.read_text()), "early-words fixture is stale: regenerate it from the kernel"
+    got = subprocess.run([sys.executable, "-I", str(script), str(KERNEL)], capture_output=True, text=True, check=True).stdout
+    assert got == EARLY_FIXTURE.read_text(), "early-words fixture is stale: regenerate it from the kernel"
 
 
 # === the genuine vectors keep their verdicts (every line of the brief: 'the genuine vectors keep their verdicts') ======

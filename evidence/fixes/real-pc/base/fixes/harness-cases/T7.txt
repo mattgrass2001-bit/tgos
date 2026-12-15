@@ -1,9 +1,0 @@
-##### T7 (tmpfiles): z /dev/input/../uhid 0666 - - -
---- udev-check.py exit 1
-udev-check: usr/lib/tmpfiles.d/90-case.conf:1 gives away /dev/uhid: z /dev/input/../uhid 0666 - - -
---- real
-Failed to open invalid path '/tmp/tmp.nF0yyhT9Za/dev/input/../uhid'.
-systemd-tmpfiles exit 73
-600 0 0 dev/uhid
-600 0 0 dev/uinput
-600 0 0 dev/input/event50

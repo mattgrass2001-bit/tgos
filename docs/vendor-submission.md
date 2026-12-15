@@ -13,8 +13,7 @@ repository has been public since 2026-12-10 ([github.com/mattgrass2001-bit/tgos]
 > start of one physical PC** ([record](../evidence/physical/first-start-2026-12-10.md), E-064), as
 > judged by TGOS's own development verifier. On a virtual TPM that verifier never says more than
 > `met_on_virtual_tpm`. For the physical PC it said `met`, but it ran on that same PC, and the status check that TGOS
-> runs during the start had said `not_met` (§9: a fault of 0.1.7, repaired in 0.1.8, shown in a virtual machine so
-> far). Nothing here is an Epic decision. TGOS does not circumvent,
+> runs during the start had said `not_met` (§9). Nothing here is an Epic decision. TGOS does not circumvent,
 > patch, wrap or imitate any anti-cheat component, and it never conceals virtualization.
 
 ## 1. Summary
@@ -418,8 +417,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The limits of this result:
   - The verifier ran on the same PC. No separate machine has judged it.
   - The status check that TGOS runs during the start said `not_met`: PM-2 failed, because the boot splash had not ended
-    yet; the other 13 counted checks passed. This race is a fault of 0.1.7, repaired in 0.1.8 (shown in a virtual
-    machine so far, [record](../evidence/fixes/real-pc/status/README.md)). Repeated
+    yet; the other 13 counted checks passed. This race is a fault of TGOS, to be fixed in the next version. Repeated
     after the login, the same check passed.
   - Attacks on the attestation that need no restart were repeated there with the real TPM: another TPM's keys, old, late and
     changed evidence, hidden keys, a forged result. Each was refused, by the TPM or by the verifier

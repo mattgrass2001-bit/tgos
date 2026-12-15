@@ -1,7 +1,0 @@
-[  0.000] scenario many_holders tree new
-[  0.045] recorded 70; late pids [66, 67, 68, 69, 70, 71]
-[  0.375] helper rc=0 took 0.33 s; snapshot at 0.37 s
-[  0.375]   helper says: waited 0.32 s for the end of processes from before the capability drop: 2:plymouthd, 3:plymouthd, 4:plymouthd, 5:plymouthd, 6:plymouthd, 7:plymouthd, 8:plymouthd, 9:plymouthd, 10:plymouthd, 11:plymouthd, 12:plymouthd, 13:plymouthd, 14:plymouthd, 15:plymouthd, 16:plymouthd, 17:plymouthd, 18:plymouthd, 19:plymouthd, 20:plymouthd, 21:plymouthd, 22:plymouthd, 23:plymouthd, 24:
-[  0.375]   helper says: wrote run-many_holders-new/status.json: EAC v2 local verdict not_met
-[  0.375]   PM-2 holder failures at the snapshot: ["6 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 66:plymouthd (recorded at the drop), 67:plymouthd (recorded at the drop), 68:plymouthd (recorded at the drop), 69:plymouthd (recorded at the drop), 70:plymouthd (recorded at the drop), 71:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type un
-[  0.375] done

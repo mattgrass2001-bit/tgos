@@ -1,6 +1,0 @@
-# escaped and case-free values (base F1 follow-up, not from the prover)
-E1|udev|KERNEL==e"uh\\x69d", MODE="0666"
-E2|udev|KERNEL==e"\\165input", MODE=e"0\\x3666"
-E3|udev|KERNEL==ie"UH\\x49D", MODE="0666"
-E4|udev|KERNEL==ei"UINPUT", MODE="0666"
-E5|udev|KERNEL==i"UHID", MODE="0666"

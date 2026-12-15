@@ -118,11 +118,9 @@ most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 **How you see that the enforcement runs.** Check PM-2 of `tgos status` looks at the running system: the lock of this boot
 is active, neither `tgos-protected-hardening` nor `tgos-protected-sysctl` is masked or failed, no process from before the
 lock still holds the capability, and the measured sysctl values are unchanged. The boot splash holds the capability until
-the login screen appears, so run `tgos status` after logging in. Up to 0.1.7 TGOS's own check during the start could come too
-early: on the one physical PC it said `NOT_MET` because of the splash, and the dashboard shows that until the next check (E-064,
-[record](../evidence/physical/first-start-2026-12-10.md)). Since 0.1.8 that check waits for the processes that were recorded at
-the lock to end, 15 s at most; one that stays still fails PM-2 **[VERIFIED, virtual]** (E-073,
-[record](../evidence/fixes/real-pc/status/README.md)). A `tgos status` typed while the splash still runs does not wait. A masked unit gives `NOT_MET` **[VERIFIED, virtual]**
+the login screen appears, so run `tgos status` after logging in. TGOS's own check during the start can come too early: on the one
+physical PC it said `NOT_MET` because of the splash, and the dashboard shows that until the next check. To be fixed in the next
+version (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). A masked unit gives `NOT_MET` **[VERIFIED, virtual]**
 ([evidence](../evidence/M5/0.1.7/runtime-checks.txt), step a1). In remote attestation these facts are only what the
 machine reports about itself: they can add a failure, but they never prove that the enforcement is in force.
 
@@ -257,8 +255,6 @@ General mode is always for one boot: the next start is protected again.
 `tgos-general-1` to the previous one. They are in `/boot/grub2/custom.cfg`, which TGOS updates at every boot and shutdown.
 An entry is shown only while its kernel exists. If the default system is not TGOS, for example after you switched to stock
 Bazzite, there are no General entries, and `tgos mode general` refuses. `sudo tgos bootentries status` shows the entries.
-Since 0.1.8 the block ends with one entry that is not a system, `tgos-enroll-key`, the way back to the key screen
-([install-and-recovery.md §7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing)).
 `sudo tgos bootentries remove` deletes the TGOS block and leaves the rest of the file alone; a running TGOS writes it again
 at the next shutdown or boot.
 
@@ -273,9 +269,7 @@ disabled, so there is no way into a protected measurement without a fresh boot (
 TGOS keeps Bazzite's kernel and modules, which Universal Blue signed (D-002). Secure Boot accepts them only after the
 **Universal Blue key is enrolled as a Machine Owner Key (MOK), once**. The installer queues the key
 ([`image/installer/interactive.ks`](../image/installer/interactive.ks), password `universalblue`, the same as Bazzite's),
-and you confirm it in MokManager at the first boot ([install-and-recovery.md §2](install-and-recovery.md)). If that question
-was missed, the boot menu leads back to MokManager since 0.1.8
-([install-and-recovery.md §7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing)).
+and you confirm it in MokManager at the first boot ([install-and-recovery.md §2](install-and-recovery.md)).
 
 The MOK list is measured into PCR 14. Every key in it must be well-known (SB-3); on a fresh TGOS installation these are
 Fedora's and Universal Blue's. Any other key, for example a leftover local DKMS key, fails the verdict. Since 0.1.6 TGOS
@@ -376,7 +370,5 @@ are listed, on virtual hardware. The Wine test, the parameter review and the rev
 | 5 | - | result **not authenticated** (no verifier key pinned), whatever verdict it carries | no verifier key pinned |
 
 `tgos mode` and `tgos bootentries`: 0 done; 1 failed or refused, and for `tgos bootentries status` also "not up to date";
-since 0.1.8 `tgos bootentries status` returns 1 also when `TGOS-KERNEL-KEY.cer` on the EFI partition is missing, different
-from the image's certificate or not a regular file (a PC without an EFI partition, or a user who cannot read it, does not
-count; UNIT, [record](../evidence/fixes/real-pc/menu/FIXES.md)); 2 not run as root, or wrong command line. The two `status` actions do not need root, but may then be unable to read the boot
+2 not run as root, or wrong command line. The two `status` actions do not need root, but may then be unable to read the boot
 files (`tgos bootentries status` then returns 1).

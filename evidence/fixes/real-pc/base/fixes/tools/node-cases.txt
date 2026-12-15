@@ -1,7 +1,0 @@
-# a device node with the number of /dev/uhid or /dev/uinput under another name, made or copied by systemd-tmpfiles (base F1 follow-up, not from the prover)
-N1|tmpfiles|c /dev/myuhid 0666 - - - 10:239
-N2|tmpfiles|c /run/x/uinput 0660 - users - 10:223
-N3|tmpfiles|c /run/myuhid - - - - 10:239
-N4|tmpfiles|C /run/u 0666 - - - /dev/uhid
-N5|tmpfiles|C /run/inp - - - - /dev/input\nz /run/inp/event50 0666 - - -
-N6|tmpfiles|c! /dev/uhid 0600 - - - 10:239

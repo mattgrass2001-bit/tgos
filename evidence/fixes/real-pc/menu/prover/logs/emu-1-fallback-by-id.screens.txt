@@ -1,3 +1,0 @@
-===== 25.01s limit 'time limit; killing'
-|                             GNU GRUB  version 2.12
-| ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

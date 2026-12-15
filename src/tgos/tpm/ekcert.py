@@ -10,8 +10,6 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
-import threading
-import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,33 +18,6 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 
 from .structures import PublicArea
-
-# The library warns when a certificate's serial number is zero or negative, and says that a future release will raise an
-# exception instead. Real firmware and TPM vendors issue such certificates (E-064); nobody who reads `tgos status`, the
-# agent's output or the journal can do anything about them, and every caller below is ready for the exception.
-_NOT_POSITIVE_SERIAL = "Parsed a serial number which wasn't positive"
-# warnings.catch_warnings() changes the filters of the whole process unless Python runs with context-aware warnings, and
-# the verifier answers in threads: one thread at a time, or one thread's exit restores the filters while another loads.
-_WARNINGS_LOCK = threading.Lock()
-
-
-def _quietly(load, data: bytes):
-    with _WARNINGS_LOCK, warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message=_NOT_POSITIVE_SERIAL)
-        return load(data)
-
-
-def load_certificate(data: bytes, *, pem: bool = False) -> x509.Certificate:
-    """x509.load_der_x509_certificate() (pem: load_pem_x509_certificate()) without the warning about a serial number
-    that is not positive. It raises what the library raises. The one loader of TGOS: tgos.policy.measured, the agent and
-    this module use it."""
-    return _quietly(x509.load_pem_x509_certificate if pem else x509.load_der_x509_certificate, data)
-
-
-def load_pem_certificates(data: bytes) -> list[x509.Certificate]:
-    """x509.load_pem_x509_certificates() without that warning, as load_certificate()."""
-    return _quietly(x509.load_pem_x509_certificates, data)
-
 
 OID_TCG_KP_EK_CERTIFICATE = x509.ObjectIdentifier("2.23.133.8.1")
 OID_TPM_MANUFACTURER = x509.ObjectIdentifier("2.23.133.2.1")
@@ -331,22 +302,22 @@ class TrustStore:
         if not as_intermediate and klass not in ("physical", "virtual"):
             raise ValueError("trust class must be physical or virtual")
         if b"-----BEGIN" in data:
-            ders = [c.public_bytes(serialization.Encoding.DER) for c in load_pem_certificates(data)] \
+            ders = [c.public_bytes(serialization.Encoding.DER) for c in x509.load_pem_x509_certificates(data)] \
                 if not as_intermediate else []
             if as_intermediate:
-                self.intermediates.extend(load_pem_certificates(data))
+                self.intermediates.extend(x509.load_pem_x509_certificates(data))
                 return
         else:
             ders = [data]
             if as_intermediate:
                 try:
-                    self.intermediates.append(load_certificate(data))  # intermediates parse strictly...
+                    self.intermediates.append(x509.load_der_x509_certificate(data))  # intermediates parse strictly...
                 except ValueError as exc:
                     self._add_pinned_lenient(Path(path), data, label or Path(path).name, exc)   # ...unless pinned
                 return
         for der in ders:
             try:
-                c = load_certificate(der)
+                c = x509.load_der_x509_certificate(der)
                 self.anchors.append(TrustAnchor(c.subject.public_bytes(), c.public_key(), klass,
                                                 label or c.subject.rfc4514_string(), c.subject.rfc4514_string(),
                                                 c.not_valid_before_utc, c.not_valid_after_utc, subject_name=c.subject))
@@ -561,7 +532,7 @@ def validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
     res = EKCertResult()
     now = now or dt.datetime.now(dt.timezone.utc)
     try:
-        leaf = load_certificate(cert_der)
+        leaf = x509.load_der_x509_certificate(cert_der)
     except Exception as exc:
         res.problems.append(f"EK certificate is not valid DER X.509: {exc}")
         return res
@@ -590,7 +561,7 @@ def validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
     pinned_lenient = {li.sha256: li for li in lenient}
     for i, d in enumerate(extra_intermediates or [], 1):
         try:
-            pool.append(load_certificate(d))
+            pool.append(x509.load_der_x509_certificate(d))
         except Exception:  # noqa: BLE001 - TPM-supplied path material is untrusted: never lenient, never fatal (FF3-2)
             twin = pinned_lenient.get(hashlib.sha256(d).hexdigest()) if isinstance(d, (bytes, bytearray)) else None
             res.warnings.append(f"TPM-supplied chain certificate #{i} is byte-identical to the hash-pinned non-strict "

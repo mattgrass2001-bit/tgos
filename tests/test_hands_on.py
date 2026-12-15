@@ -146,7 +146,7 @@ def test_the_installer_asks_for_language_keyboard_and_time_zone(tmp_path):
     assert r.returncode == 0, r.stderr
     cfg = tomllib.loads((tmp_path / "cfg.toml").read_text(encoding="utf-8"))["customizations"]["installer"]
     assert {m.rsplit(".", 1)[1] for m in cfg["modules"]["enable"]} == {"Localization", "Timezone"}
-    for f in ("clock.ks", "shared-efi.ks", "protected-kargs.ks", "interactive.ks"):
+    for f in ("shared-efi.ks", "protected-kargs.ks", "interactive.ks"):
         assert (ks / f).read_text(encoding="utf-8").strip() in cfg["kickstart"]["contents"], f
     assert (tmp_path / "ev" / "bib-config-interactive.toml").read_bytes() == (tmp_path / "cfg.toml").read_bytes()
 

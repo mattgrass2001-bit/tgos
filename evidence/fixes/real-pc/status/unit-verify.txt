@@ -1,2 +1,0 @@
-systemd-analyze verify: exit 0
-only comments differ from the unit of 0.1.7

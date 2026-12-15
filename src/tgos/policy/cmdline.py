@@ -986,9 +986,6 @@ def _log_console_mmio(key: str, v: str) -> bool:
 
 
 _EFIFB_MODEL = re.compile(r"(i17|i20|i24|imac\d*|mini\d*|macbook\d*|mba\d*|mbp\d*)\Z")     # efifb_dmi_list[].optname
-# virtio_mmio.device=<size>@<baseaddr>:<irq>[:<id>] - drivers/virtio/virtio_mmio.c vm_cmdline_set() maps <baseaddr>. '@' then an address then the
-# irq ':' is what makes the kernel map memory; a value without them is rejected and maps nothing.
-_VIRTIO_MMIO = re.compile(r"[^@]*@[^:]+:")
 
 
 def _efifb_address(v: str) -> bool:
@@ -1014,23 +1011,10 @@ def log_address_findings(cmd: KernelCmdline) -> list[str]:
       video=efifb:...base:<address>   drivers/video/fbdev/efifb.c efifb_setup(): the frame buffer the console draws on, where
                         efifb drives the screen (simpledrm normally does). stride: and height: enlarge it beyond the real one, and the
                         names of old Macs (efifb:macbook, or video=macbook, because a value without ':' goes to every driver) set
-                        a fixed address (final review, FR-2). efifb:off, :nobgrt, :nowc, vesafb:off and modes are not counted.
-      virtio_mmio.device=<size>@<address>:<irq>   drivers/virtio/virtio_mmio.c vm_cmdline_set() (CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES=y): the kernel
-                        registers a platform device at <address>, maps it (ioremap), reads the magic and sets up a DMA-capable virtio device there.
-                        Shown live: evidence/fixes/real-pc/kernel/virtio_mmio.sh. Three things make it count where the HW-flagged module parameters
-                        (ramoops.mem_address) do not: the value's own parser is NOT module_param_hw, so lockdown=integrity does not refuse it
-                        (LOCKDOWN_MODULE_PARAMETERS is only for HWPARAM); the new base's systemd (262.2, has_virtio_mmio -> kmod_table) loads the
-                        driver by itself when the word is on the line, so it acts during the measured boot (262.1 did not); and it is a DMA-capable
-                        device at an address root chose. request_mem_region refuses System RAM and reserved ranges (so not kernel RAM), but the
-                        protected entry carries no such word and K-6 reads the measured line, like every other word here."""
+                        a fixed address (final review, FR-2). efifb:off, :nobgrt, :nowc, vesafb:off and modes are not counted."""
     out = []
     for k, v, tok in cmd.tokens:
         if not v:
-            continue
-        if k == "virtio_mmio.device" and _VIRTIO_MMIO.match(v):
-            out.append(f"{tok}: maps a physical memory address given on the command line and puts a DMA-capable virtio device there - the kernel "
-                       "reads and writes its registers, and the 0.1.8 base's systemd (262.2) loads the driver for this word on its own, although "
-                       "lockdown is on")
             continue
         if k in ("earlyprintk", "earlycon", "console") and _log_console_mmio(k, v):
             what = "a kernel log console - whoever writes to /dev/kmsg"

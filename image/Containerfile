@@ -14,8 +14,7 @@
 # The build needs no network: the base already ships every runtime dependency (build.sh would dnf-install only
 # packages a future base dropped).
 
-# The base has no default here: its digest stands only in lab/bases.sh, and lab/image-build.sh checks its signature before it starts this build. Without BASE_IMAGE the build stops.
-ARG BASE_IMAGE
+ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
 
 # Build context as a stage, bind-mounted into the RUN below: nothing from it lands in the image except what
 # build.sh installs explicitly.
@@ -27,17 +26,17 @@ COPY packaging /packaging
 
 FROM ${BASE_IMAGE}
 ARG BASE_IMAGE
-# Base identity for the labels below (lab/image-build.sh reads them from the pinned base).
-ARG BASE_NAME
-ARG BASE_DIGEST
-ARG BASE_VERSION
-ARG BASE_REVISION
+# Base identity for the labels below (lab/image-build.sh reads them from the pinned base; defaults = desktop base).
+ARG BASE_NAME=ghcr.io/ublue-os/bazzite
+ARG BASE_DIGEST=sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
+ARG BASE_VERSION=45.20261125
+ARG BASE_REVISION=b42cdec64f91b8218ff710724099cce6245805e0
 # desktop = Bazzite desktop (AMD/Intel graphics); nvidia-open = Bazzite's NVIDIA (open kernel modules) variant.
 ARG TGOS_VARIANT=desktop
-ARG TGOS_VERSION=0.1.8
-ARG TGOS_IMAGE_VERSION
+ARG TGOS_VERSION=0.1.7
+ARG TGOS_IMAGE_VERSION=45.20261125-tgos.0.1.7
 # The date of this TGOS version. Bazzite's updater warns every day once the running image is older than a month; without a date of its own every TGOS would be as old as its Bazzite.
-ARG TGOS_RELEASED=2026-12-11T00:00:00Z
+ARG TGOS_RELEASED=2026-12-10T00:00:00Z
 ARG TGOS_BUILD_ID=dev
 # sha256 over the build context's file list (lab/image-build.sh): part of the RUN cache key, so any change in the
 # bind-mounted context invalidates the cached layer.

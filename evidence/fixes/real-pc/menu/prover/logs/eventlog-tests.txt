@@ -1,6 +1,0 @@
-
-/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/dataclasses.py:814: AttributeError
-=========================== short test summary info ============================
-SKIPPED [1] tests/test_mode.py:35: grub2-editenv not installed
-SKIPPED [1] tests/test_hands_on.py:106: no German messages on this machine (glibc-langpack-de)
-3 failed, 653 passed, 2 skipped in 7.94s

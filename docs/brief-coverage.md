@@ -40,7 +40,7 @@ A later start checked after the login, General mode, the negative tests that nee
 
 1. **Only one physical PC has run TGOS, and its results come from its first start.** The brief asks for physical TPM support, IOMMU protection and trust in the platform. On the project
    lead's PC (Intel PTT, a Radeon and Intel graphics) TGOS's own check and an attestation signed by the real TPM say `met`
-   ([E-064](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of 0.1.7, repaired in 0.1.8 (shown in a VM so far, [record](../evidence/fixes/real-pc/status/README.md)).
+   ([E-064](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of TGOS that is still to be fixed.
    Attacks on the attestation that need no restart were refused there as well ([E-067](../evidence/physical/security-2026-12-11.md)).
    Not shown on real hardware: a later start checked after the login, General mode, the negative tests that need a restart, an AMD or discrete TPM, an NVIDIA card, and a verifier on a separate
    machine. Needed: more test machines and the rest of [physical-validation.md](physical-validation.md).

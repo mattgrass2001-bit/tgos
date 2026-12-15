@@ -124,9 +124,8 @@ mkdir -p /etc/containers/registries.conf.d
 printf '[[registry]]\nprefix = "ghcr.io/mattgrass2001-bit"\nlocation = "127.0.0.1:5000/mattgrass2001-bit"\ninsecure = true\n' > /etc/containers/registries.conf.d/99-helper-test.conf
 jq '.transports.docker["ghcr.io/mattgrass2001-bit"] = [{"type": "insecureAcceptAnything"}]' /etc/containers/policy.json > "$W/policy.json" && cp "$W/policy.json" /etc/containers/policy.json
 # The test registry has to answer before a scenario starts. --no-tags: otherwise skopeo also asks for the list of tags, which registries.conf does not redirect, at the
-# real ghcr.io (fifth review, HARN-10 and R5M-10: every scenario printed an error here and nothing judged it). 300 tries (60 s), not 50: on the lab's
-# hard disk the first start of Python alone took 11 s (0.1.8 base part). The loop ends at the first answer.
-for i in $(seq 1 300); do
+# real ghcr.io (fifth review, HARN-10 and R5M-10: every scenario printed an error here and nothing judged it).
+for i in $(seq 1 50); do
     r=$(skopeo inspect --no-tags --format '{{.Digest}} {{index .Labels "version"}}' docker://$NS/tgos:stable 2>&1 | tail -1)
     [[ $r == sha256:*" $V8" ]] && break
     sleep 0.2

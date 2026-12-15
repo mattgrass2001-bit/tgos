@@ -1,3 +1,0 @@
-
-Checking kickstart file new/interactive.ks
-

@@ -237,7 +237,7 @@ def _starttime(stat: str) -> int | None:
         return None
 
 
-def rawio_holders(root: str = "/", *, uncapped: bool = False) -> tuple[list[dict] | None, int, str | None]:
+def rawio_holders(root: str = "/") -> tuple[list[dict] | None, int, str | None]:
     """Live processes that can still use CAP_SYS_RAWIO in the INITIAL user namespace (review L4): any task of the
     process has bit 17 in CapInh/CapPrm/CapEff/CapBnd/CapAmb. After tgos-protected-hardening's drop no process PID 1 or
     the kernel's usermode helper starts can get it, so a holder predates the drop (or descends from such a process).
@@ -245,8 +245,7 @@ def rawio_holders(root: str = "/", *, uncapped: bool = False) -> tuple[list[dict
     Excluded: kernel threads (PF_KTHREAD), and tasks in another user namespace - a new user namespace starts with a
     full capability set, but cap_capable() never grants it in an ancestor namespace, and the IOMMU type write checks
     the initial one (an unprivileged `unshare -U` or a sandbox would otherwise look like a holder). A task whose
-    namespace cannot be read counts (fail closed). Returns (holders, total, error); holders is capped at
-    MAX_RAWIO_HOLDERS (the report), unless `uncapped` (the dashboard helper's wait, which reports none of them)."""
+    namespace cannot be read counts (fail closed). Returns (holders, total, error); holders is capped."""
     r = lambda p: os.path.join(root, p.lstrip("/"))  # noqa: E731
     try:
         init_ns = os.readlink(r("/proc/1/ns/user"))
@@ -283,7 +282,7 @@ def rawio_holders(root: str = "/", *, uncapped: bool = False) -> tuple[list[dict
                 comm = comm or fields.get("Name", "")
         if sets:
             total += 1
-            if uncapped or len(holders) < MAX_RAWIO_HOLDERS:
+            if len(holders) < MAX_RAWIO_HOLDERS:
                 holders.append({"pid": int(proc.name), "comm": comm, "starttime": _starttime(stat),
                                 "sets": [n for n in ("CapInh", "CapPrm", "CapEff", "CapBnd", "CapAmb") if n in sets],
                                 "user_ns": sorted(nses)[0] if len(nses) == 1 else sorted(nses)})

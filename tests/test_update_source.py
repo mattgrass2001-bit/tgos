@@ -610,7 +610,8 @@ def test_the_workflow_publishes_where_the_image_looks():
     assert [f"ghcr.io/{owner}/{m['name']}" for m in matrix] == [SRC["desktop"], SRC["nvidia-open"]] and [m["variant"] for m in matrix] == ["desktop", "nvidia-open"]
     assert list(ti.NAMES) == [SRC[v].rsplit("/", 1)[1] for v in ("desktop", "nvidia-open")]
     assert 'TOOLS="$DESKTOP_BASE"' in (GITHUB / "scripts/common.sh").read_text()                                     # the tools are pinned with the base
-    assert len(re.findall(r"@sha256:[0-9a-f]{64}\b", (REPO / "lab/bases.sh").read_text())) == 2                       # nowhere else: tests/test_base_checks.py
+    assert len(re.findall(r"@sha256:[0-9a-f]{64}\b", (REPO / "lab/bases.sh").read_text())) == 2
+    assert f"DESKTOP_BASE={re.search(r'^ARG BASE_IMAGE=(.*)$', (REPO / 'image/Containerfile').read_text(), re.M)[1]}\n" in (REPO / "lab/bases.sh").read_text()
 
 
 def test_every_variable_reaches_the_container_and_no_secret_is_on_a_command_line():

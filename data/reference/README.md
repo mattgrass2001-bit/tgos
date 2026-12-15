@@ -39,9 +39,7 @@ trailing data minus the attribute certificate table. Proof:
   file was read from the pinned Bazzite image
   (`podman run --rm --network=none --entrypoint cat ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d /usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi`;
   that image has no `/usr/lib/bootupd/updates/EFI`) and is byte-identical to the Fedora 45 `shim-x64-16.1-7` package
-  file. A compressed copy is the test fixture `tests/fixtures/shim/fedora-45-shim-x64-16.1-7.shimx64.efi.gz`. The base of
-  0.1.8, Bazzite 45.20261207, has the same shim, MokManager, fallback and GRUB (`evidence/M4/0.1.8/base/README.md`, E-060),
-  so the values here hold for it unchanged; the rows below still name 45.20261125 as their source.
+  file. A compressed copy is the test fixture `tests/fixtures/shim/fedora-45-shim-x64-16.1-7.shimx64.efi.gz`.
 - **Microsoft's signatures**: for every listed build, `refvalues.py` parses each embedded Authenticode signature
   (including nested ones), checks that the digest Microsoft signed (`SpcIndirectDataContent`) equals the computed
   Authenticode digest, verifies the PKCS#7 signature over the signed attributes, and verifies that the signer certificate

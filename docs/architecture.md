@@ -74,9 +74,6 @@ and the Fedora shim/GRUB **byte-for-byte**. Rationale and alternatives are in
   Fedora, where RPM Fusion akmods are signed by a *local* MOK that is not well-known
   ([research/R1 §2.2](../research/R1-eac-linux-v2.md), [research/R8 §1.4](../research/R8-distro-evaluation.md)).
 - The boot chain is Fedora's shim (Microsoft → Fedora CA) + GRUB 2.12, both already on Epic's list.
-- Since 0.1.8 the build takes a base only with Universal Blue's signature (`lab/ublue-os.pub`, its hash in `lab/bases.sh`),
-  in the lab and in every job on GitHub (`.github/scripts/base-rule.sh`). Shown in the lab **[VERIFIED, virtual]** (E-074,
-  [record](../evidence/fixes/real-pc/base/README.md)); not yet run on GitHub.
 - bootc 1.17 / ostree 2026.4 give an image-based, read-only, atomically-updated, rollback-capable system.
 
 ### 2.1 Gap that TGOS closes
@@ -216,17 +213,6 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
 - `tgos-bootentries.service` refreshes the block at every boot, and `tgos-bootentries-finalize.service` does so at shutdown,
   after a staged update has been written. `tgos bootentries status | regenerate | remove` does it by hand; on a TGOS
   system the services write a removed block again.
-- **The way back to the key screen (since 0.1.8).** The same block ends with the entry `tgos-enroll-key`. It is not a
-  system: it says what to do when the PC does not trust the kernel's key ("bad shim signature") and starts shim's
-  MokManager. GRUB opens it by itself when the automatic start fails (`fallback`), never instead of it, and shows it only
-  under Secure Boot and while MokManager and the key file are on the EFI partition. A GRUB password, if one is set, is
-  asked for. Its text asks the person to check the key ("View key 0", the name and the fingerprint) before it is enrolled.
-  The two services also keep `/boot/efi/TGOS-KERNEL-KEY.cer` equal to the certificate in the image that starts next. A
-  normal start measures four more commands in PCR 8; a start that opened the key screen ends in a restart and never
-  reaches TGOS **[VERIFIED, virtual]** (E-072, [record](../evidence/fixes/real-pc/menu/README.md)). The key check and the
-  safer writing of the key file came after an independent prover and are UNIT only (E-076,
-  [record](../evidence/fixes/real-pc/menu/FIXES.md)). The automatic opening rests on Fedora's GRUB, which takes an entry's
-  name as `fallback` ([known-issues.md](known-issues.md), KI-46).
 - On the TGOS image `tgos mode general --reboot` boots General once (K-3, K-4 and IO-1 then fail, PM-1 shows `general`),
   and the next boot is protected ([evidence](../evidence/M5/tgos-dev-general.txt)).
 
@@ -493,13 +479,8 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   PC, next to Windows, from a USB stick ([log](../evidence/physical/usb-stick-0.1.7.txt)). The first try stopped at an old
   Linux's GRUB file on the EFI partition that TGOS shares with Windows (E-062,
   [record](../evidence/physical/first-install-2026-12-10.md)); the fix, `image/installer/shared-efi.ks`, is not in the 0.1.7
-  ISO. It is in both ISOs of 0.1.8. The second, without that file, went through, and TGOS started once the kernel key was
-  enrolled **[VERIFIED, physical]** (E-063, E-064).
-  The installer of 0.1.8 adds `image/installer/clock.ks` (the clock chip stays as a Windows beside it keeps it), a password
-  rule for users and a page of its own in text mode, a page before the restart with the questions and answers of the blue
-  screen, the kernel's key as `TGOS-KERNEL-KEY.cer` on the EFI partition, and `xconfig --startxonboot`. Shown with the 0.1.7
-  ISOs and the changed files put in, in the lab **[VERIFIED, virtual]** (E-075,
-  [record](../evidence/fixes/real-pc/installer/README.md)); no ISO with the 0.1.8 image exists yet.
+  ISO. The second, without that file, went through, and TGOS started once the kernel key was enrolled
+  **[VERIFIED, physical]** (E-063, E-064).
   The lab installed the unattended variant of 0.1.7 without a person, in German and with the real MokManager step:
   `met_on_virtual_tpm` locally and remotely **[VERIFIED, virtual]** (E-057,
   [judgement](../evidence/M5/0.1.7/iso/judged-install.txt), [log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)). Both
@@ -634,8 +615,8 @@ does not stop the verdict.
 **The results in the table above are virtual-TPM only.** On a physical TPM the same boot earned `met`: one PC (Intel PTT),
 one start **[VERIFIED, physical]** (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). All 14 counted checks pass
 there, in `tgos status` and in `tgos attest` with `hardware_trust` `physical`; the verifier ran on the same PC. The check that
-runs during the start said `not_met`, because PM-2 found the boot splash still running: a fault of 0.1.7, repaired in 0.1.8
-(shown in a VM so far, E-073, [record](../evidence/fixes/real-pc/status/README.md)); the start of 2026-12-14 showed it again ([record](../evidence/physical/start-2026-12-14.txt)). The attacks of
+runs during the start said `not_met`, because PM-2 found the boot splash still running: a fault of TGOS, to be fixed in the
+next version; the start of 2026-12-14 showed it again ([record](../evidence/physical/start-2026-12-14.txt)). The attacks of
 the security suite that need no restart were repeated there with the real TPM: 13 passed, 0 failed **[VERIFIED, physical]**
 (E-067, [record](../evidence/physical/security-2026-12-11.md)). Not shown yet: `met` at a second start, General mode, the
 negative tests that need a restart or must run just before one (N-08a), and any other PC (AMD fTPM, a discrete TPM, an

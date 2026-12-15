@@ -1,3 +1,0 @@
-
-Checking kickstart file new/unattended.ks
-

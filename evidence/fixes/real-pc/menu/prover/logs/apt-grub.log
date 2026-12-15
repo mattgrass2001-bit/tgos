@@ -1,60 +1,0 @@
-Reading package lists...
-Building dependency tree...
-Reading state information...
-The following additional packages will be installed:
-  gettext-base libefiboot1t64 libefivar1t64 libfuse3-3
-Suggested packages:
-  multiboot-doc desktop-base console-setup fuse3
-Recommended packages:
-  os-prober
-The following NEW packages will be installed:
-  gettext-base grub-common grub-emu libefiboot1t64 libefivar1t64 libfuse3-3
-0 upgraded, 6 newly installed, 0 to remove and 147 not upgraded.
-Need to get 5748 kB of archives.
-After this operation, 29.1 MB of additional disk space will be used.
-Get:1 http://archive.ubuntu.com/ubuntu noble/main amd64 gettext-base amd64 0.21-14ubuntu2 [38.4 kB]
-Get:2 http://archive.ubuntu.com/ubuntu noble/main amd64 libfuse3-3 amd64 3.14.0-5build1 [83.1 kB]
-Get:3 http://archive.ubuntu.com/ubuntu noble/main amd64 libefivar1t64 amd64 38-3.1build1 [57.8 kB]
-Get:4 http://archive.ubuntu.com/ubuntu noble/main amd64 libefiboot1t64 amd64 38-3.1build1 [40.6 kB]
-Get:5 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 grub-common amd64 2.12-1ubuntu7.3 [2120 kB]
-Get:6 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 grub-emu amd64 2.12-1ubuntu7.3 [3408 kB]
-debconf: delaying package configuration, since apt-utils is not installed
-Fetched 5748 kB in 2s (3705 kB/s)
-Selecting previously unselected package gettext-base.
-(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 56584 files and directories currently installed.)
-Preparing to unpack .../0-gettext-base_0.21-14ubuntu2_amd64.deb ...
-Unpacking gettext-base (0.21-14ubuntu2) ...
-Selecting previously unselected package libfuse3-3:amd64.
-Preparing to unpack .../1-libfuse3-3_3.14.0-5build1_amd64.deb ...
-Unpacking libfuse3-3:amd64 (3.14.0-5build1) ...
-Selecting previously unselected package libefivar1t64:amd64.
-Preparing to unpack .../2-libefivar1t64_38-3.1build1_amd64.deb ...
-Unpacking libefivar1t64:amd64 (38-3.1build1) ...
-Selecting previously unselected package libefiboot1t64:amd64.
-Preparing to unpack .../3-libefiboot1t64_38-3.1build1_amd64.deb ...
-Unpacking libefiboot1t64:amd64 (38-3.1build1) ...
-Selecting previously unselected package grub-common.
-Preparing to unpack .../4-grub-common_2.12-1ubuntu7.3_amd64.deb ...
-Unpacking grub-common (2.12-1ubuntu7.3) ...
-Selecting previously unselected package grub-emu.
-Preparing to unpack .../5-grub-emu_2.12-1ubuntu7.3_amd64.deb ...
-Unpacking grub-emu (2.12-1ubuntu7.3) ...
-Setting up libefivar1t64:amd64 (38-3.1build1) ...
-Setting up gettext-base (0.21-14ubuntu2) ...
-Setting up libfuse3-3:amd64 (3.14.0-5build1) ...
-Setting up libefiboot1t64:amd64 (38-3.1build1) ...
-Setting up grub-common (2.12-1ubuntu7.3) ...
-update-rc.d: warning: start and stop actions are no longer supported; falling back to defaults
-invoke-rc.d: could not determine current runlevel
-invoke-rc.d: policy-rc.d denied execution of start.
-Created symlink /etc/systemd/system/multi-user.target.wants/grub-common.service → /usr/lib/systemd/system/grub-common.service.
-Created symlink /etc/systemd/system/suspend.target.wants/grub-common.service → /usr/lib/systemd/system/grub-common.service.
-Created symlink /etc/systemd/system/hibernate.target.wants/grub-common.service → /usr/lib/systemd/system/grub-common.service.
-Created symlink /etc/systemd/system/hybrid-sleep.target.wants/grub-common.service → /usr/lib/systemd/system/grub-common.service.
-Created symlink /etc/systemd/system/suspend-then-hibernate.target.wants/grub-common.service → /usr/lib/systemd/system/grub-common.service.
-Created symlink /etc/systemd/system/multi-user.target.wants/grub-initrd-fallback.service → /usr/lib/systemd/system/grub-initrd-fallback.service.
-Created symlink /etc/systemd/system/rescue.target.wants/grub-initrd-fallback.service → /usr/lib/systemd/system/grub-initrd-fallback.service.
-Created symlink /etc/systemd/system/emergency.target.wants/grub-initrd-fallback.service → /usr/lib/systemd/system/grub-initrd-fallback.service.
-Created symlink /etc/systemd/system/sleep.target.wants/grub-initrd-fallback.service → /usr/lib/systemd/system/grub-initrd-fallback.service.
-Setting up grub-emu (2.12-1ubuntu7.3) ...
-Processing triggers for libc-bin (2.39-0ubuntu8.12) ...

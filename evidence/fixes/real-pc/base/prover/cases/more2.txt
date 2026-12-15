@@ -1,2 +1,0 @@
-A28|udev|KERNEL=="uhid", ENV{C}="chmod"\nKERNEL=="uhid", PROGRAM="/usr/bin/$env{C} 0666 /dev/uhid"
-A29|udevd|KERNEL=="x", MODE="0666", OPTIONS+="static_node=char/10:239"
