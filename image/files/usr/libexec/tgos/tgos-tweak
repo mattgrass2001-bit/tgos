@@ -1,0 +1,218 @@
+#!/usr/bin/python3 -I
+"""Everyday fixes that a person turns on for themself: `ujust tgos-tweaks` (docs/linux-annoyances.md, items 6, 10 and 11).
+
+    tgos-tweak [list]               what there is, and which are on
+    tgos-tweak NAME [status]        one tweak: what it does, what it costs, and whether it is on
+    tgos-tweak NAME on|off          write or remove the tweak's file
+
+A tweak is one small file in the person's own settings folder (`$XDG_CONFIG_HOME`, else `~/.config`). Nothing is written below `/usr` or `/etc`, nothing needs an
+administrator password, and the image does not change. They are not defaults of the image because each one trades something away: a headset's own microphone, a sleeping
+sound device, battery. Turning a tweak off removes only a file whose text is exactly what this program writes (or wrote in an earlier version). A file of the same name that somebody else made or
+edited, a link (also a link as the folder it is in), and anything that is not a plain file are never touched. The program changes files only. It does not restart WirePlumber or log anybody out: it says what to do.
+
+Exit status: 0 done or shown, 1 refused (a file that is not ours, a link, a write that failed), 2 wrong use.
+"""
+import os
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+MARK = "# Written by `ujust tgos-tweaks`"
+# The whole text of every earlier version of a tweak's file, by name, so that `off` can still remove a file that an older version wrote. A file that has the mark but another text was
+# edited by somebody, and is left alone. (None yet.)
+EARLIER: dict[str, tuple[str, ...]] = {}
+
+
+@dataclass(frozen=True)
+class Tweak:
+    name: str
+    what: str      # the complaint, in the words of the people who have it
+    where: str     # path below the settings folder
+    text: str      # what the file says, below the mark line
+    cost: str
+    apply: str     # what to do for it to take effect now
+    off_apply: str
+
+
+BLUETOOTH = Tweak(
+    name="bluetooth-headset",
+    what="A Bluetooth headset drops to low-quality call sound when a game or an app opens a microphone.",
+    where="wireplumber/wireplumber.conf.d/60-tgos-bluetooth-keep-quality.conf",
+    text="""\
+# WirePlumber switches a Bluetooth headset from its music profile to the call profile (HSP/HFP) whenever a program records, and the call profile sounds worse.
+# With this file the headset stays in its music profile.
+# Cost: while it is in the music profile the headset offers no microphone. Use another microphone, or choose the call profile by hand in the sound settings.
+wireplumber.settings = {
+  bluetooth.autoswitch-to-headset-profile = false
+}
+""",
+    cost="The headset's own microphone is not offered while it plays music. Use another microphone, or choose the call profile by hand in the sound settings.",
+    apply="systemctl --user restart wireplumber   (the sound stops for a moment) or log out and in again",
+    off_apply="systemctl --user restart wireplumber, or log out and in again",
+)
+
+SOUND = Tweak(
+    name="sound-idle",
+    what="Sound starts with a pop, a crackle or a short delay after a pause.",
+    where="wireplumber/wireplumber.conf.d/60-tgos-sound-no-idle-suspend.conf",
+    text="""\
+# WirePlumber puts a sound device to sleep after 5 seconds without sound, and waking it can make a pop, a crackle or a delay on some hardware (some TVs, for example).
+# A timeout of 0 keeps the devices awake.
+# Cost: a device that never sleeps stays busy and uses a little more power.
+monitor.alsa.rules = [
+  {
+    matches = [
+      { node.name = "~alsa_output.*" }
+      { node.name = "~alsa_input.*" }
+    ]
+    actions = {
+      update-props = {
+        session.suspend-timeout-seconds = 0
+      }
+    }
+  }
+]
+""",
+    cost="Sound devices stay awake: a little more power, and the device stays busy while the session runs.",
+    apply="systemctl --user restart wireplumber   (the sound stops for a moment) or log out and in again",
+    off_apply="systemctl --user restart wireplumber, or log out and in again",
+)
+
+CURSOR = Tweak(
+    name="software-cursor",
+    what="The mouse cursor flickers or disappears (Plasma, on some graphics cards).",
+    where="environment.d/99-tgos-software-cursor.conf",
+    text="""\
+# KWin draws the mouse cursor itself instead of leaving it to the graphics card. Bazzite's page of common issues names this for a cursor that flickers or has
+# disappeared. Cost: Bazzite writes that this fix "may negatively affect the battery life of your laptop or handheld".
+KWIN_FORCE_SW_CURSOR=1
+""",
+    cost="Bazzite writes that it \"may negatively affect the battery life of your laptop or handheld\".",
+    apply="log out and in again",
+    off_apply="log out and in again",
+)
+
+TWEAKS = {t.name: t for t in (BLUETOOTH, SOUND, CURSOR)}
+
+
+def settings_dir() -> Path:
+    xdg = os.environ.get("XDG_CONFIG_HOME", "")
+    if xdg and os.path.isabs(xdg):
+        return Path(xdg)
+    home = os.environ.get("HOME", "")
+    if not home or not os.path.isabs(home):
+        raise SystemExit("tgos-tweak: no settings folder (neither XDG_CONFIG_HOME nor HOME is set)")
+    return Path(home) / ".config"
+
+
+def content(t: Tweak) -> str:
+    return f"{MARK} (tweak {t.name}). Turn it off again with: ujust tgos-tweaks {t.name} off\n{t.text}"
+
+
+def state(t: Tweak, root: Path) -> str:
+    """"off" (no file), "on" (this program's file as it is today), "old" (the file of an earlier version, whole), "foreign" (anything else: another text, an edited file, a link or a link in
+    the path below the settings folder, a folder, a pipe, a file that cannot be read)."""
+    p = root / t.where
+    try:
+        here = root
+        for part in Path(t.where).parts:                           # the settings folder itself may be a link (a settings manager); what is below it may not
+            here = here / part
+            if here.is_symlink():
+                return "foreign"
+        if not p.exists():
+            return "off"
+        if not p.is_file():
+            return "foreign"
+        have = p.read_bytes().decode("utf-8")                      # bytes, so that a copy with other line ends is another text
+    except (OSError, UnicodeDecodeError):
+        return "foreign"
+    if have == content(t):
+        return "on"
+    return "old" if have in EARLIER.get(t.name, ()) else "foreign"
+
+
+def write(p: Path, text: str) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=p.name + ".")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, p)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def show(t: Tweak, root: Path) -> None:
+    s = state(t, root)
+    word = {"on": "on", "off": "off", "old": "on (written by an older version; `on` writes it again)", "foreign": "not touched: something is there that this program did not write (or it was edited, or it is a link)"}[s]
+    print(f"{t.name}: {word}")
+    print(f"  Complaint: {t.what}")
+    print(f"  Cost:      {t.cost}")
+    print(f"  File:      {root / t.where}")
+
+
+def listing(root: Path) -> int:
+    print("Everyday fixes that you can turn on or off. They change only your own settings: no password, and the system is not touched.\n")
+    for t in TWEAKS.values():
+        s = state(t, root)
+        print(f"  {t.name:<18} {'on' if s in ('on', 'old') else ('off' if s == 'off' else '?'):<4} {t.what}")
+    print("\nujust tgos-tweaks NAME          what one does and what it costs")
+    print("ujust tgos-tweaks NAME on       turn it on")
+    print("ujust tgos-tweaks NAME off      turn it off again")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    root = settings_dir()
+    if not argv or argv == ["list"]:
+        return listing(root)
+    if len(argv) > 2 or argv[0] not in TWEAKS:
+        print(f"usage: ujust tgos-tweaks [NAME [on|off]]   (names: {', '.join(TWEAKS)})", file=sys.stderr)
+        return 2
+    t = TWEAKS[argv[0]]
+    action = argv[1] if len(argv) == 2 else "status"
+    if action not in ("on", "off", "status"):
+        print(f"usage: ujust tgos-tweaks {t.name} [on|off]", file=sys.stderr)
+        return 2
+    if action == "status":
+        show(t, root)
+        return 0
+    s = state(t, root)
+    path = root / t.where
+    if s == "foreign":
+        print(f"Nothing changed. {path} (or a folder above it) is there, and this program did not write it as it is: another text, an edited file, a link, or not a plain file. Look at it, and remove it yourself if you want this tweak.", file=sys.stderr)
+        return 1
+    if action == "on":
+        if s == "on":
+            print(f"{t.name} is on already. Nothing changed.")
+            return 0
+        try:
+            write(path, content(t))
+        except OSError as e:
+            print(f"Nothing changed: could not write {path}: {e}", file=sys.stderr)
+            return 1
+        print(f"Turned on: {t.name}\n  File: {path}\n  Cost: {t.cost}\n  To use it now: {t.apply}\n  To undo it: ujust tgos-tweaks {t.name} off")
+        return 0
+    if s == "off":
+        print(f"{t.name} is off already. Nothing changed.")
+        return 0
+    try:
+        path.unlink()
+    except FileNotFoundError:                                     # removed meanwhile, by another run
+        print(f"{t.name} is off already. Nothing changed.")
+        return 0
+    except OSError as e:
+        print(f"Nothing changed: could not remove {path}: {e}", file=sys.stderr)
+        return 1
+    print(f"Turned off: {t.name}\n  Removed: {path}\n  To use it now: {t.off_apply}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
