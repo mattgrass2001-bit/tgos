@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import sources
-from .model import _by_id, build_mode, check_rows
+from .model import _by_id, _id_list, build_mode, check_rows
 
 WAIT = 180            # seconds: tgos-status.service runs after the boot splash; a login can come before it is done
 STEP = 5
@@ -48,8 +48,8 @@ def notice_for(status: dict) -> LoginNotice | None:
     by = _by_id(rows)
     names = []
     for key in ("failing", "unverified", "not_evaluated"):
-        for cid in verdict.get(key) or []:
-            if isinstance(cid, str) and cid not in names:
+        for cid in _id_list(verdict.get(key)) or []:      # a list of another shape names nothing; the notice still comes (KI-69)
+            if cid not in names:
                 names.append(cid)
     if build_mode(by).current == "general":
         return LoginNotice("TGOS: General (developer) mode",
