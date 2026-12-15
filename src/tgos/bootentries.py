@@ -57,10 +57,19 @@ help. So the block ends with the entry ``tgos-enroll-key``: it says what to do a
 to GRUB on the EFI partition), where "Enroll key from disk" adds the key without a password.
   * The key file is TGOS-KERNEL-KEY.cer at the top of the EFI partition, where MokManager's file list begins. `regenerate`
     keeps it equal to the certificate in the image and touches nothing else there (the partition can be Windows' too).
-    Whatever goes wrong with it (no EFI partition, read-only, full, damaged) is a note, never a failed `regenerate`.
-  * GRUB starts the entry by itself when the automatic start of the default entry fails (``fallback``, grub-core/normal/
-    menu.c grub_menu_execute_with_fallback). A key pressed in the menu switches GRUB's automatic start and with it the
-    fallback off, so the title has to speak for itself, too.
+    Whatever goes wrong with it (no EFI partition, read-only, full, damaged) is a note, never a failed `regenerate`;
+    `tgos bootentries status` exits 1 when the file is missing, different or unusable (sync_key_file).
+  * GRUB starts the entry by itself when the automatic start of the default entry fails (``fallback``). The block names
+    the entry by its id, and that works only in Fedora's patched GRUB (seen in the lab VMs: evidence/fixes/real-pc/menu/
+    README.md, case missed-request). Upstream GRUB 2.12 reads ``fallback`` as entry numbers only (grub-core/normal/
+    menu.c get_and_remove_first_entry_number): with an id it gives up without a message, and the PC is back at 0.1.7's
+    dead end. No unit test can see this; the release run checks it on the real image (evidence/fixes/real-pc/menu/
+    FIXES.md, F5). A key pressed in the menu switches GRUB's automatic start and with it the fallback off, so the title
+    has to speak for itself, too.
+  * The text asks the person to check the key before it is enrolled ("View key 0": the subject's CN and MokManager's
+    SHA-1 [Fingerprint] of the file), computed from the same certificate that `regenerate` writes as the key file, so it
+    follows a change of the base's key. An EFI partition can be written from Windows, too, and a wrong key that is
+    enrolled is trusted by shim for every program it starts. Without a usable certificate in the image there is no entry.
   * Only under Secure Boot (GRUB then sets ``lockdown=y``; without it no kernel is refused), and only while MokManager and
     the key file are there: the same ``[ -f ]`` as above, no file is opened. Fedora's GRUB names the folder it was started
     from in ``fw_path`` and does not know upstream's ``cmdpath``; one of the two is empty.
@@ -82,10 +91,14 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import errno
+import fcntl
+import hashlib
 import json
 import os
 import platform
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -117,19 +130,26 @@ KEY_ENTRY_TITLE = "TGOS does not start: bad shim signature? Let this PC trust th
 KEY_FILE_NAME = "TGOS-KERNEL-KEY.cer"      # the installer (image/installer) writes the same file; MokManager takes .cer/.der/.crt
 KEY_SOURCE_REL = Path("etc/pki/akmods/certs/akmods-ublue.der")      # the certificate of Bazzite's kernel key, in the image
 KEY_WAIT_SECONDS = 3600
+KEY_TMP_PREFIX, KEY_TMP_SUFFIX = ".TGOS-KERNEL-KEY.", ".tmp"     # sync_key_file's temporary files (a random name between)
+KEY_OLD_TMP = "TGOS-KERNEL-KEY.tmp"     # the one fixed temporary name of the first 0.1.8 code; removed like the others
+KEY_SUBJECT_MAX = 23                    # longest CN that still fits its line of KEY_HELP; a longer one is left out of the text
 # What the entry prints. Many PCs give GRUB 80 x 25 characters, and GRUB's two error messages stay above the text there (with
 # the lines around them: ten rows), so at most 14 lines. It has to be true as well when TGOS failed for another reason (a
-# damaged kernel file gives the same "bad shim signature") and when somebody chose the entry by hand.
+# damaged kernel file gives the same "bad shim signature") and when somebody chose the entry by hand. {subject} and
+# {fingerprint1}/{fingerprint2} come from the certificate (key_help). MokManager (shim 15.8 and 16.1, MokManager.c
+# mok_enrollment_prompt) takes Esc at "Enroll the key(s)?" as yes, and Esc at "[Enroll MOK]" leads to that question: so the
+# way out is Continue, then No.
 KEY_HELP = (
     '"bad shim signature": this PC most likely does not trust the key of the TGOS',
     "kernel yet. You can add it now, without a password. Take a photo of the steps:",
-    "",
     "  1. Blue screen: press any key within 10 seconds",
     "  2. Enroll key from disk",
     f"  3. The disk with {KEY_FILE_NAME} (not in this one? Esc, then 2 again)",
-    f"  4. {KEY_FILE_NAME}",
+    f"  4. {KEY_FILE_NAME}, then View key 0. Go on only if it shows{{subject}}",
+    "     {fingerprint1}",
+    "     {fingerprint2}",
+    "     Not so? Continue, then No (Esc would say yes), then Continue boot.",
     "  5. Continue, then Yes, then Reboot",
-    "",
     "Another error, or the same one again after these steps? Restart the PC and",
     "choose another entry in the boot menu.",
     "",
@@ -516,11 +536,73 @@ def build_general_entries(entries: list[BlsEntry], sysroot: Path = SYSROOT, runn
     return out
 
 
-def _key_entry() -> list[str]:
-    """The block's last part: the entry that leads to shim's key screen (module docstring, "The way back"). Three things in
+def _der_items(der: bytes, start: int, end: int) -> list[tuple[int, int, int]]:
+    """(tag, start, end of the content) of each DER item in der[start:end]; ValueError if they do not fill it exactly."""
+    out, pos = [], start
+    while pos < end:
+        if pos + 2 > end:
+            raise ValueError("truncated DER item")
+        tag, size = der[pos], der[pos + 1]
+        pos += 2
+        if size & 0x80:
+            k = size & 0x7F
+            if not 1 <= k <= 3 or pos + k > end:
+                raise ValueError("unsupported DER length")
+            size = int.from_bytes(der[pos:pos + k], "big")
+            pos += k
+        if pos + size > end:
+            raise ValueError("truncated DER item")
+        out.append((tag, pos, pos + size))
+        pos += size
+    return out
+
+
+def certificate_subject_cn(der: bytes) -> str | None:
+    """The first common name of a DER certificate's subject: what MokManager's "View key" shows first under [Subject]
+    ("CN=...", shim 16.1 MokManager.c get_x509_name). None when it cannot be read or is not short printable ASCII."""
+    try:
+        ((tag, start, end),) = _der_items(der, 0, len(der))                     # Certificate
+        tbs = _der_items(der, start, end)[0]
+        fields = _der_items(der, tbs[1], tbs[2]) if tag == 0x30 and tbs[0] == 0x30 else []
+        if fields and fields[0][0] == 0xA0:                                     # [0] version
+            fields = fields[1:]
+        subject = fields[4]                                                     # serial, signature, issuer, validity, subject
+        for rdn in _der_items(der, subject[1], subject[2]) if subject[0] == 0x30 else []:
+            for atv in _der_items(der, rdn[1], rdn[2]) if rdn[0] == 0x31 else []:
+                oid, value = _der_items(der, atv[1], atv[2])[:2]
+                if oid[0] == 0x06 and der[oid[1]:oid[2]] == b"\x55\x04\x03":     # 2.5.4.3, commonName
+                    if value[0] not in (0x0C, 0x13, 0x16):                       # UTF8String, PrintableString, IA5String
+                        return None
+                    cn = der[value[1]:value[2]].decode("ascii")
+                    return cn if cn.isprintable() and 0 < len(cn) <= KEY_SUBJECT_MAX else None
+    except (ValueError, IndexError, UnicodeDecodeError):
+        pass
+    return None
+
+
+def mokmanager_fingerprint(der: bytes) -> tuple[str, str]:
+    """The two rows under [Fingerprint] in MokManager's "View key": the SHA-1 of the file, ten bytes a row, each byte as
+    lower-case hex and a blank (shim 15.8 and 16.1 MokManager.c show_x509_info, "%02x "; trailing blank left out)."""
+    digest = hashlib.sha1(der).digest()
+    return " ".join(f"{b:02x}" for b in digest[:10]), " ".join(f"{b:02x}" for b in digest[10:])
+
+
+def key_help(cert: bytes) -> list[str]:
+    """KEY_HELP for this certificate: what "View key 0" must show for the key file that `regenerate` writes from it."""
+    cn = certificate_subject_cn(cert)
+    row1, row2 = mokmanager_fingerprint(cert)
+    lead = f"CN={cn} and [Fingerprint] " if cn else "[Fingerprint] "
+    fields = {"subject": " [Subject]" if cn else "", "fingerprint1": lead + row1, "fingerprint2": " " * len(lead) + row2}
+    return [line.format(**fields) for line in KEY_HELP]
+
+
+def _key_entry(cert: bytes) -> list[str]:
+    """The block's last part: the entry that leads to shim's key screen (module docstring, "The way back"). Four things in
     its body are not obvious: `sleep --interruptible` ends early with Esc (also with F4, F8 and Shift) and then returns 1,
-    GRUB's nearest thing to "wait for a key"; `until sleep ...` waits until no key came for a second, because a second Esc
-    would close MokManager at once; MokManager comes back only if nothing was changed in it, hence `reboot` after `boot`."""
+    GRUB's nearest thing to "wait for a key"; the first `until sleep ...` empties the keyboard buffer, because an Esc
+    pressed at "Press any key to continue" or during "Falling back" is still waiting when the entry starts and would make
+    the text flash past (prover's F2); the second waits until no key came for a second, because a second Esc would close
+    MokManager at once; MokManager comes back only if nothing was changed in it, hence `reboot` after `boot`."""
     here = "${fw_path}${cmdpath}"
     return [
         f"# {KEY_ENTRY_ID}: not a system, but the way to shim's key screen when this PC does not trust the TGOS kernel's key. GRUB",
@@ -529,7 +611,8 @@ def _key_entry() -> list[str]:
         "# GRUB came from. A GRUB password, if there is one, is asked for (no --unrestricted).",
         f'if [ "${{lockdown}}" = "y" -a -f "{here}/mmx64.efi" -a -f "{here}/../../{KEY_FILE_NAME}" ]; then',
         f"menuentry {_grub_quote(KEY_ENTRY_TITLE)} --id {KEY_ENTRY_ID} {{",
-        *(f"\techo {_grub_quote(line)}" if line else "\techo" for line in KEY_HELP),
+        *(f"\techo {_grub_quote(line)}" if line else "\techo" for line in key_help(cert)),
+        "\tuntil sleep --interruptible 1; do true; done",
         f"\tif ! sleep --interruptible {KEY_WAIT_SECONDS}; then",
         "\t\techo 'Opening the blue screen ...'",
         "\t\tuntil sleep --interruptible 1; do echo -n '.'; done",
@@ -545,8 +628,9 @@ def _key_entry() -> list[str]:
     ]
 
 
-def render_block(general: list[GeneralEntry]) -> str:
-    """The TGOS block for `general`; "" when there is no General entry (no TGOS deployment: no block at all)."""
+def render_block(general: list[GeneralEntry], cert: bytes | None = None) -> str:
+    """The TGOS block for `general`; "" when there is no General entry (no TGOS deployment: no block at all). The key entry
+    only with `cert`, the certificate of the next start's kernel: without it the text could not say which key is right."""
     if not general:
         return ""
     lines = [
@@ -582,7 +666,8 @@ def render_block(general: list[GeneralEntry]) -> str:
             lines.append("\tinitrd " + " ".join(f"($root){p}" for p in g.initrd))
         lines.append("}")
         lines.append("fi")
-    lines += _key_entry()
+    if cert is not None:
+        lines += _key_entry(cert)
     lines.append(END_MARK)
     return "\n".join(lines) + "\n"
 
@@ -754,51 +839,116 @@ def kernel_certificate(roots: list[Path]) -> bytes:
     raise BootEntriesError(f"no usable certificate at /{KEY_SOURCE_REL} in this image")
 
 
+def _read_regular(path: Path, limit: int) -> bytes | None:
+    """At most limit + 1 bytes of `path`; None when there is nothing at that name. Never follows a symbolic link (O_NOFOLLOW)
+    and never waits on a FIFO (O_NONBLOCK): anything but a regular file is an error (prover's F3)."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except FileNotFoundError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(errno.EINVAL, f"{path} is not a regular file; left as it is")
+        chunks, size = [], 0
+        while size <= limit:
+            chunk = os.read(fd, limit + 1 - size)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+        return b"".join(chunks)
+    finally:
+        os.close(fd)
+
+
+def _write_new(dfd: int, esp: Path, data: bytes) -> str:
+    """Write `data` to a new file with a random name in `esp` (O_CREAT | O_EXCL | O_NOFOLLOW, mode 0600: whatever already lies
+    there is never used) and fsync it. Returns its path; on an error it is removed again."""
+    fd, tmp = tempfile.mkstemp(prefix=KEY_TMP_PREFIX, suffix=KEY_TMP_SUFFIX, dir=esp)
+    try:
+        view = memoryview(data)
+        while view:
+            view = view[os.write(fd, view):]
+        os.fsync(fd)
+    except BaseException:
+        os.close(fd)
+        with contextlib.suppress(OSError):
+            os.unlink(os.path.basename(tmp), dir_fd=dfd)
+        raise
+    os.close(fd)
+    return tmp
+
+
+def _remove_leftovers(dfd: int) -> None:
+    """Temporary files of runs that a power cut stopped: removed only when they are regular files (a link is not followed,
+    a directory stays). Runs hold the lock, so none of these belongs to a run that is still going."""
+    for name in os.listdir(dfd):
+        if name == KEY_OLD_TMP or (name.startswith(KEY_TMP_PREFIX) and name.endswith(KEY_TMP_SUFFIX)):
+            with contextlib.suppress(OSError):
+                if stat.S_ISREG(os.stat(name, dir_fd=dfd, follow_symlinks=False).st_mode):
+                    os.unlink(name, dir_fd=dfd)
+
+
 def sync_key_file(boot: Path, roots: list[Path], dry_run: bool = False) -> dict:
     """Keep the key file on the EFI partition (<boot>/efi) equal to the kernel's certificate. Returns {"path", "state", "note"},
     state = current | written | missing | different (the last two: dry_run, it would be written) | failed | unknown (not
-    readable by this user) | none (no EFI partition). Never raises: a PC must not fail to start or to shut down cleanly for it."""
+    readable by this user) | none (no EFI partition). Never raises: a PC must not fail to start or to shut down cleanly for it.
+
+    Hardened after the prover's F3 and F4 (evidence/fixes/real-pc/menu/FIXES.md): one run at a time (flock on the EFI
+    directory: the units, `tgos mode general` and a run by hand can overlap); the key file is read without following a link
+    or waiting on a FIFO and must be a regular file; the new content goes to a temporary file with a random name, then fsync,
+    rename and fsync of the directory; when the partition is full, a different old file is removed and the write tried once
+    more, because a wrong key file is worse than none (without one GRUB hides the entry)."""
     esp = boot / "efi"
     path = esp / KEY_FILE_NAME
-    tmp = path.with_suffix(".tmp")      # one fixed name: a power cut leaves at most this file, and the next run replaces it
 
     def result(state: str, note: str = "") -> dict:
         return {"path": str(path), "state": state, "note": note}
 
     if not os.path.ismount(esp):        # otherwise the file would land in /boot, where MokManager cannot see it
         return result("none", f"no EFI partition is mounted at {esp}")
+    dfd = None
     try:
         want = kernel_certificate(roots)
-        try:
-            have = path.read_bytes()
-        except FileNotFoundError:
-            have = None
+        if not dry_run:
+            dfd = os.open(esp, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+            fcntl.flock(dfd, fcntl.LOCK_EX)
+        have = _read_regular(path, len(want))
         if have == want:
             return result("current")
         if dry_run:
             return result("missing" if have is None else "different")
         if is_readonly(esp):            # not remounted as /boot is: the kernel makes a damaged FAT file system read-only
             return result("failed", f"{esp} is mounted read-only")
+        _remove_leftovers(dfd)
+        note = ""
         try:
-            with open(tmp, "wb") as f:
-                f.write(want)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(tmp, path)
+            tmp = _write_new(dfd, esp, want)
+        except OSError as exc:
+            if exc.errno != errno.ENOSPC or have is None:
+                raise
+            os.unlink(KEY_FILE_NAME, dir_fd=dfd)
+            os.fsync(dfd)
+            note = "the partition was full: the different old file was removed first"
+            try:
+                tmp = _write_new(dfd, esp, want)
+            except OSError as again:
+                raise OSError(again.errno, f"{again.strerror}; the different old file was removed") from again
+        try:
+            os.replace(os.path.basename(tmp), KEY_FILE_NAME, src_dir_fd=dfd, dst_dir_fd=dfd)
         except OSError:
             with contextlib.suppress(OSError):
-                tmp.unlink()
+                os.unlink(os.path.basename(tmp), dir_fd=dfd)
             raise
-        dfd = os.open(esp, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(dfd)
-        finally:
-            os.close(dfd)
-        return result("written")
+        os.fsync(dfd)
+        return result("written", note)
     except PermissionError as exc:
         return result("unknown" if dry_run else "failed", str(exc))
     except (OSError, BootEntriesError) as exc:
         return result("failed", str(exc))
+    finally:
+        if dfd is not None:
+            os.close(dfd)            # also releases the lock
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -836,7 +986,14 @@ def plan(boot: Path = BOOT, sysroot: Path = SYSROOT, running_root: Path = Path("
     if deployments_out is not None:
         deployments_out.extend(deps)
     general = build_general_entries(entries, sysroot, running_root, fallback, notes, deployments=deps)
-    return edir, general, render_block(general)
+    cert = None
+    if general:
+        try:
+            cert = kernel_certificate(_key_roots(deps, running_root))
+        except (BootEntriesError, OSError) as exc:
+            if notes is not None:
+                notes.append(f"no key entry in the boot menu: {exc}")
+    return edir, general, render_block(general, cert)
 
 
 def _write_cfg(cfg: Path, new: str, res: Result, remount) -> None:
@@ -910,7 +1067,9 @@ def status(boot: Path = BOOT, sysroot: Path = SYSROOT, running_root: Path = Path
 
     Up to date = custom.cfg holds exactly the block `regenerate` would write - or no block at all when no deployment
     gets a General entry (`tgos_deployments` == 0) - and no second (duplicate) block. `key_file` (see sync_key_file) is
-    reported next to it and does not count: a PC without an EFI partition can never have it."""
+    reported next to it and does not count for `up_to_date` (`tgos mode` reads that); `tgos bootentries status` exits 1 when
+    it is missing, different or unusable. A PC without an EFI partition ("none") or a user who cannot read it ("unknown")
+    is not an error."""
     cfg = boot / CUSTOM_CFG_REL
     out: dict = {"custom_cfg": str(cfg), "entries_dir": None, "default_entries": [], "general_entries": [],
                  "key_entry": False, "key_file": None,
@@ -980,10 +1139,14 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--quiet", action="store_true", help="print nothing unless something changed or failed")
 
 
-def _key_file_text(k: dict) -> str:
+KEY_FILE_WRONG = ("missing", "different", "failed")     # `tgos bootentries status` exits 1 for these (prover's F3)
+
+
+def _key_file_text(k: dict, status: bool = False) -> str:
     state = {"current": "up to date", "written": "written", "missing": "MISSING", "different": "DIFFERENT from the image's key",
-             "failed": "NOT WRITTEN", "unknown": "unknown (run as root)", "none": "not possible"}[k["state"]]
-    return f"{k['path']}: {state}" + (f" ({k['note']})" if k["note"] else "")
+             "failed": "UNUSABLE" if status else "NOT WRITTEN", "unknown": "unknown (run as root)", "none": "not possible"}[k["state"]]
+    fix = " - 'sudo tgos bootentries regenerate' writes it" if status and k["state"] in ("missing", "different") else ""
+    return f"{k['path']}: {state}" + (f" ({k['note']})" if k["note"] else "") + fix
 
 
 def _removed_text(res: Result, dry_run: bool) -> str:
@@ -1023,10 +1186,12 @@ def cli_main(args) -> int:
                 if st["key_entry"]:
                     print(f"  {KEY_ENTRY_ID}: {KEY_ENTRY_TITLE} (shown only under Secure Boot)")
                 if st["key_file"]:
-                    print(_key_file_text(st["key_file"]))
+                    print(_key_file_text(st["key_file"], status=True))
                 for err in st["errors"]:
                     print(f"error: {err}", file=sys.stderr)
-            return 0 if st["up_to_date"] and not st["errors"] else 1
+            # The key file counts here (the release test reads this exit code), never in the units: they run `regenerate`.
+            key_wrong = bool(st["key_file"]) and st["key_file"]["state"] in KEY_FILE_WRONG
+            return 0 if st["up_to_date"] and not st["errors"] and not key_wrong else 1
         if args.action in ("regenerate", "remove") and not args.dry_run and os.geteuid() != 0:
             print(f"error: 'tgos bootentries {args.action}' must run as root", file=sys.stderr)
             return 2
