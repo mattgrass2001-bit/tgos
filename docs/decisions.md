@@ -109,6 +109,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-072](#d-072) | The update keys stay in `/etc` and are put back from the image's copy at every start | accepted; UNIT | 2026-12-15 |
 | [D-073](#d-073) | The dashboard starts its units through a pkexec trigger with one word, not through a polkit rule for `manage-units` | accepted | 2026-12-15 |
 | [D-074](#d-074) | Attestation files named on the command line are untrusted; the pkexec dialog for `tgos` shows the command line; programs by absolute path | accepted | 2026-12-15 |
+| [D-075](#d-075) | Keyboards and mice lose the tag `uaccess` before systemd gives it; a hidraw node by its report descriptor | accepted | 2026-12-15 |
+| [D-076](#d-076) | input-remapper's service: only root owns its bus name, only root and `wheel` call it | accepted | 2026-12-15 |
+| [D-077](#d-077) | A Valve controller keeps a hidraw node that also declares lizard mode's keyboard; no other exception by maker | accepted | 2026-12-15 |
+| [D-078](#d-078) | A PCR 2 or PCR 4 measurement on Microsoft's dbx list fails K-1, whatever the PC's own dbx holds; the optional revocations count too | accepted; UNIT | 2026-12-15 |
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
 | [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
 | [D-085](#d-085) | A person goes back from a bad update with one command, and only the version left is skipped | accepted | 2026-12-15 |
@@ -1868,6 +1872,128 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-151; [record](../evidence/audit-2026-12-15/second-audit/fixes/local.md);
   `tests/test_audit2_local.py` (`test_l1_*`); [INV-10](security-invariants.md#inv-10), [INV-19](security-invariants.md#inv-19).
 
+### D-075
+
+**Keyboards and mice lose the tag `uaccess` before systemd gives it; a hidraw node by its report descriptor**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-15 (E-154, KI-83).
+- **Context:** `openrgb-udev-rules` tags every node below about 120 keyboards and many mice with `uaccess` (`SUBSYSTEMS=="usb|hidraw"` matches the USB
+  device as a parent), and Solaar's rule every hidraw node of a Logitech device. systemd's `73-seat-late.rules` then gives the person at the screen
+  read and write access to the event, mouse, hidraw, hiddev and USB nodes. Each of these carries keystrokes (the USB node after taking the interface
+  from usbhid, which needs no capability), and an event node also lets a program grab the keyboard and type into it ([KI-83](known-issues.md)).
+  OpenRGB needs the hidraw node of the interface it drives, a few of its detectors the USB node; Steam needs its controllers' hidraw and USB nodes;
+  games read controllers through event nodes. The desktop opens keyboards and mice through logind, not through these ACLs.
+- **Decision:** `72-tgos-input-access.rules`, read after every rule that tags and before 73-seat-late, takes the tag from nodes that have it: event and
+  mouse nodes with `ID_INPUT_KEY`, `ID_INPUT_KEYBOARD`, `ID_INPUT_MOUSE`, `ID_INPUT_POINTINGSTICK`, `ID_INPUT_TOUCHPAD`, `ID_INPUT_TOUCHSCREEN`,
+  `ID_INPUT_TABLET` or `ID_INPUT_TABLET_PAD` unless `ID_INPUT_JOYSTICK=1` (the four pointer kinds after the independent review, RI-5); USB nodes of
+  devices with a boot keyboard or boot mouse interface, except Valve's; hidraw and hiddev nodes whose HID device declares keyboard input, as
+  `/usr/libexec/tgos/tgos-hid-keyboard` reads the report descriptor (a Keyboard or Keypad collection, or a main item with a usage on the Keyboard/Keypad
+  page; when it cannot tell, the tag goes), with one exception for Valve's controllers ([D-077](#d-077)). With `uaccess` it takes systemd's own
+  `xaccess-debug-appliance` (70-uaccess.rules gives both to what its hardware database calls a debug appliance, and either starts the helper), and it
+  also looks at a node that has only that tag. The build refuses a udev older than 261, and `udev-check.py` stops a rule that gives the tag back
+  before systemd's step (to a USB node too, since the review's RI-3), an `xaccess-*` tag on such a node that the rule does not take away (or one given
+  after it), another start of the uaccess helper for it, and (since RI-4) a rule or hardware database entry read before the rule that changes a
+  property it reads (`ID_INPUT_JOYSTICK`, `ID_INPUT_KEY`, `ID_INPUT_KEYBOARD`, `ID_INPUT_MOUSE`, `ID_USB_INTERFACES`). The 14 such entries of systemd
+  v262.2's own `60-input-id.hwdb` were read and are named in its list; they call pedals, rudders and an RC adapter game controllers, and take keys
+  or the mouse from LED controllers and from Logitech keyboards and mice where input_id guessed wrong.
+- **Rejected alternatives and why:** (1) Event nodes only: hidraw, hiddev and USB nodes still carry every keystroke. (2) Every node below a tagged
+  device: RGB control of every keyboard and Steam's controllers would stop. (3) hidraw nodes by the interface's boot protocol only, without
+  reading the descriptor: keyboards that send keys on a second, non-boot interface (n-key rollover) would keep it. (4) Replacing or rewriting
+  `60-openrgb.rules`: over a thousand generated lines that change with every OpenRGB update, and it would not cover Solaar's file or the next package that does the
+  same. (5) A rule right after 60-openrgb that only undoes OpenRGB: the same problem with every other file. (6) Taking the hidraw nodes of every mouse
+  too: OpenRGB drives many mice through the mouse interface (147 of its detectors ask for the mouse collection), whose reports carry no keys. That
+  argument holds only for mice whose lighting interface declares no keyboard. As first written this entry said that mice keep their lighting; the
+  independent review (RI-2) showed that Logitech's G mice do not: they take HID++ (lighting, DPI) on an interface that also declares a keyboard
+  (a wired G502 X: interface 1; behind a Lightspeed receiver: the HID device that hid-logitech-dj makes for the mouse, which begins with a keyboard
+  descriptor), so this decision takes them (read in the sources and a published descriptor, not run). (7) Removing the package: the same loss of RGB,
+  and the next base brings it back. (8) Keeping the hidraw nodes of a USB device that has no boot keyboard interface (the review's suggestion for
+  RI-2): the boot protocol is a promise to the BIOS, not a list of what carries keys. Keyboards that send keys on a `03/00/00` interface (n-key
+  rollover; the G502 X's interface 1 is one) would keep them as long as the device has no boot keyboard interface, and a Bluetooth device has no USB
+  interfaces at all. No test can show that no real keyboard is built so. It would not even bring back Lightspeed mice: their receiver (`046d:c539`)
+  has a boot keyboard interface. (9) Leaving touchpads, touchscreens, tablets and pointing sticks out, as the first version did (RI-5): such a node
+  reads where the person touches or draws, and written to, it moves and clicks the desktop's pointer; the DualSense's touchpad is a node below a
+  device that OpenRGB names. Nothing of the desktop needs the ACL: KWin and gamescope open these devices through logind (gamescope's `wlserver.cpp`
+  creates a wlroots session and its libinput backend; wlroots' side was not read), and Steam reads the DualSense's touchpad through the controller's
+  hidraw node, which declares no keys and stays (read in SDL, not run). A program that reads a tablet or touchpad node itself loses it where a base rule
+  gave it; which ones the base has (OpenTabletDriver is not in it) was not checked.
+- **Consequences:** a program of the person at the screen can no longer read, grab or type into a keyboard's, mouse's or other pointer's event node,
+  or read keys from its hidraw, hiddev or USB node where the descriptor or the boot interface shows keys. Lighting and settings that a device takes on
+  an interface that also declares keys stop working in OpenRGB and Solaar: Logitech's G mice, wired and through a Lightspeed receiver, and a Logitech
+  keyboard's own HID device behind a receiver or over Bluetooth. The way back is a local rule for that one device, read after 72 and before 73, that names the device's own HID device; for a device
+  behind a receiver the receiver's USB numbers would also give back every keyboard paired with it (docs/linux-annoyances.md) [UNTESTED]. Left open:
+  a Logitech receiver's vendor interface (DJ reports carry the paired keyboards' keys), writable vendor interfaces, the USB node of a keyboard without
+  a boot interface, the keys of a Valve controller's lizard mode ([D-077](#d-077), KI-109), input-remapper's root reader-service while its GUI
+  is in use (KI-110), `/dev/uinput`, Xwayland and the group `input`.
+  `udev-check.py` does not follow a rule or hardware database entry that clears the touch and tablet properties: libwacom's database sets
+  `ID_INPUT_TABLET=0` on the keyboard and mouse nodes of the tablets it knows, which keep their key or mouse property. It relies on systemd 261's tag
+  semantics: on 255.4 and 259.5 the real udevadm still queued the uaccess helper (E-154).
+- **Evidence:** E-154; [record](../evidence/input-devices-2026-12-15/README.md); `tests/test_input_access.py`.
+
+### D-076
+
+**input-remapper's service: only root owns its bus name, only root and `wheel` call it**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-15 (E-154, KI-84).
+- **Context:** input-remapper's bus policy file allows every user to own `inputremapper.Control` and call it; the service runs as root (enabled by
+  Bazzite) and does not check the caller, so any account could make it grab devices and type into the session of the person at the screen
+  ([KI-84](known-issues.md)). Its users: the GUI and the autoload at login, which run as the person at the screen and call over the system bus; the
+  udev rule and the service, which run as root. TGOS's installer puts the person into `wheel`. dbus-broker reads `at_console` only for users compiled
+  into it.
+- **Decision:** TGOS replaces `/usr/share/dbus-1/system.d/inputremapper.Control.conf`: default `deny own` and `deny send_destination`; root
+  `allow own` and `allow send_destination`; group `wheel` `allow send_destination`. `image/build/dbus-check.py` reads the whole bus configuration as
+  the bus does and stops the build unless root may own and call, `wheel` may call, and nobody else may do either.
+- **Rejected alternatives and why:** (1) Root only: the GUI and the autoload at login stop working for the person at the screen. (2) `at_console`:
+  dbus-broker does not apply it to the person at the screen. (3) Disabling or masking the service: input-remapper stops loading key maps at boot,
+  the GUI starts it again with `pkexec` after a password, and while it runs the name is still open to everyone. (4) Removing input-remapper: a
+  feature of the base goes for a fault that a policy file narrows. (5) A caller check or polkit in the service, `set_config_dir` limited to the
+  caller's folder: the right fix, but it means changing input-remapper's Python code in the image, which every update of the package would undo
+  silently; it is left to upstream (draft in the record).
+- **Consequences:** other users and service accounts get `AccessDenied` and cannot own the name. A member of `wheel`, and so every program of the
+  person at the screen, can still call every method; the session is not protected from its own programs (as with `/dev/uinput`). A second account
+  that should use input-remapper must be in `wheel`. `rpm -V input-remapper` reports the file as changed. The bus is not the only way in: the
+  GUI's reader-service runs as root for up to 15 minutes after the GUI starts it and reads any device named on a pipe under `/tmp`. Every program
+  of the person's account can use those pipes, and another account can make them first ([KI-110](known-issues.md), medium; the independent
+  review's RI-6). This decision does not change that.
+- **Evidence:** E-154; [record](../evidence/input-devices-2026-12-15/README.md); `tests/test_input_access.py`;
+  [dbus runs](../evidence/input-devices-2026-12-15/dbus/summary.txt).
+
+### D-077
+
+**A Valve controller keeps a hidraw node that also declares lizard mode's keyboard; no other exception by maker**
+
+- **Status:** accepted. UNIT; the devices' side read in the sources, not run.
+- **Decided:** 2026-12-15 (E-154, the independent review's RI-1; [KI-109](known-issues.md)).
+- **Context:** [D-075](#d-075) takes every hidraw node whose report descriptor declares keys. Valve's controllers in "lizard mode" (without Steam)
+  make keys and a pointer from their buttons and pads, and their descriptors declare a keyboard for that. By cable, the 2015 Steam Controller, its
+  wireless dongle and the Steam Deck carry the keyboard and the mouse on USB interfaces of their own, and SDL reads the vendor interface, which
+  declares no keys (`HIDAPI_DriverSteam_IsSupportedDevice`: interface 2 by cable, 1 to 4 on the dongle; for the Deck SDL accepts every interface).
+  The Steam client's own code is closed and was not read; what it opens is inferred from SDL. Over Bluetooth the 2015 controller (`28DE:1106`, not
+  in hid-steam's table, so hid-generic) is one HID device for everything, and SDL takes any interface there. The 2026 controller
+  (`28DE:1302` by cable, `1303` over Bluetooth) has one interface for everything by cable too; hid-steam (Linux master) starts the
+  real device without a hidraw node and puts the node on a client HID device with the same descriptor and the same numbers. So D-075 as first written
+  would take these nodes from Steam Input. Valve's rule (steam-devices) gives them with `KERNELS=="000[356]:28DE:*"` and, in older versions,
+  `KERNELS=="*28DE:*"`. No real Valve controller's descriptor was read.
+- **Decision:** `tgos-hid-keyboard` answers `valve-controller` in place of `keyboard` for a hidraw node whose own HID device (the node's parent in
+  `/sys`, `BUS:28DE:PRODUCT.N`) carries Valve's vendor number and whose descriptor declares, besides the keyboard, a collection on a vendor-defined
+  page (0xFF00 to 0xFFFF; read strictly: every page that may count at the collection must be such a page). The rule keeps the tag on a hidraw node for
+  `none` or `valve-controller`; a hiddev node keeps it only for `none`. Event, mouse and USB nodes are not changed by this.
+- **Rejected alternatives and why:** (1) Valve's vendor number alone, as the review proposed (`KERNELS=="*:28DE:*"`): `KERNELS` matches any parent, so
+  a keyboard of another maker below a hub or a HID device with Valve's number would keep its node, and so would the Steam Deck's and the 2015
+  controller's keyboard interfaces, which Steam does not read. (2) Bluetooth only (bus `0005`): misses the 2026 controller by cable. (3) A list of
+  Valve's product numbers: it changes with every controller, and it does not tell a keyboard interface from the controller's own. (4) No exception:
+  Steam Input loses the 2015 controller over Bluetooth and the 2026 controller. (5) A vendor collection beside the keyboard for every maker: it gives
+  back every keyboard whose lighting collection is in the same HID device as its keys.
+- **Consequences:** Steam keeps these nodes; the tests show it in four cases, with Valve's older and current rules. A program of the person at the screen can
+  read the keys and pointer reports that such a controller makes in lizard mode, and write to it, as Steam does (KI-109). A device that claims Valve's
+  number and declares a keyboard and a vendor collection in one HID device keeps its hidraw node: the number is what the device says of itself. A
+  program cannot make up such a device (`/dev/uhid` is root's in TGOS); a keyboard built or reprogrammed to look like one can. The keyboard and mouse
+  interfaces of Valve's wired controllers, and every Valve HID device without a vendor collection, are taken as before. Not checked: the receivers
+  of the 2026 controller (`28DE:1304`, `1305`; SDL reads their interfaces 2 to 5), whose descriptors were not read; such an interface keeps its node
+  if it declares no keys or declares Valve's collection with them.
+- **Evidence:** E-154; [record](../evidence/input-devices-2026-12-15/README.md) section 9; `tests/test_input_access.py` (the `test_ri1_` tests).
+
 ### D-051
 
 **The check of the game drives is read-only and does not set up mounts**
@@ -2129,6 +2255,73 @@ Open decisions that only the project's owner can take are not recorded here unti
   [audit](../evidence/audit-2026-12-15/second-audit/helper-audit.md); `tests/test_audit2_dashboard.py`;
   [INV-18](security-invariants.md#inv-18).
 
+### D-078
+
+**A PCR 2 or PCR 4 measurement on Microsoft's dbx list fails K-1, whatever the PC's own dbx holds; the optional revocations count too**
+
+- **Status:** accepted. UNIT. No real PC and no firmware ran a revoked program for it; the logs are the test vectors and
+  the lab's saved logs (E-155).
+- **Decided:** 2026-12-15 (E-155).
+- **Context:** K-1 judges the boot path by digest: the shim allowlist, the GRUB allowlist and the kernel's place. Neither
+  allowlist was compared with the programs Microsoft revoked, and the firmware's dbx was only shown ([D-081](#d-081)). A
+  PC whose dbx is stale or empty still starts a revoked, signed boot program with a known flaw (BlackLotus used one). If
+  such a program is measured on a boot, the verdict should not depend on whether this PC's dbx caught it, and an
+  allowlist entry that Microsoft revoked later should not keep passing. `TGOS-REV-1` in the
+  [requirements matrix](requirements-matrix.md) asks for a verifier-side deny-list of PCR 4 digests; Microsoft's dbx
+  list is the first part of one. Where K-1 let such a program stand before: as a PCR 2 driver, and as a shim, MokManager or
+  GRUB build revoked after it was allowlisted. In the kernel's place it mostly failed already: every entry of the list
+  that names a signer (416 of 445) names UEFI CA 2011 or PCA 2011, and shim logs such a `db` CA in PCR 7 after its
+  SbatLevel when it verifies an image with it, which K-1 refuses (read in shim's source and `checks.py`, not seen on a
+  boot; the independent review, record item 2).
+- **Decision:**
+  - `src/tgos/policy/measured.py` builds `DBX_REVOKED` from both tables of `src/tgos/status/dbxlist.py`: `X64` (291
+    Authenticode hashes, what Microsoft's signed dbx updates carry) and `X64_OPTIONAL` (154 hashes, which they leave
+    out). `interpret()` records every PCR 2 and PCR 4 extension whose SHA-256 digest is on it (`MeasuredBoot.dbx_revoked`),
+    whatever its logged type: event types are not covered by the digest. `EV_NO_ACTION` records are skipped, because
+    they are never extended.
+  - `tgos_boot_path()` makes each distinct revoked digest a problem, listed first. So K-1 fails, and MB-2 too on a GRUB
+    boot. The detail names the first event that carries the digest and how many do, the digest, the table, the date
+    Microsoft added it, the list's date and its source, and says if the shim or GRUB allowlist lists it ("that allowlist
+    is out of date"). K-1's evidence gets `dbx_list`: the list's date, source, number of entries and the hits. A pass
+    says which list it was judged against. At most 8 digests are named, each once, and one more problem counts the
+    rest; the logged device path is cut to 256 characters (independent review RX-4: one text per hit made 20,000
+    appended events 33 MB of checks).
+  - An empty list fails closed: no boot is accepted.
+  - The same code judges `tgos status` and the verifier. The agent sends only evidence, never a list, so the
+    verifier's own copy of `dbxlist.py` decides a remote verdict.
+  - `tools/gen-dbx-list.py` stops, naming each digest, when Microsoft's list revokes a shim, MokManager or GRUB that
+    `data/reference/shim-allowlist.json` or `grub-allowlist.json` lists. The entry must be removed on purpose first.
+- **Rejected alternatives and why:**
+  - A new check id (for example `SB-5` or `REV-1`) in `VERDICT_CHECKS`: it changes [D-009](#d-009)'s list, the
+    dashboard and every stored result, for a rule that is part of what "the boot path is TGOS's" means.
+  - Only `X64`: the optional hashes are Windows boot managers signed under PCA 2011 and three GRUB files. None is on
+    TGOS's boot path, so counting them costs an honest TGOS boot nothing, and a PC that left out Microsoft's optional
+    update would otherwise start them with no mark.
+  - Only the PCR 4 applications that `_pcr4_applications()` classifies: it depends on the logged type, which an
+    attacker can change, and leaves out PCR 2, where firmware measures the drivers it loads from option ROMs and
+    `Driver####` entries. Which entries of Microsoft's list are such drivers is not known: the list names files,
+    companies and CVEs, not the kind of image.
+  - Judging the PC's own dbx (PCR 7) instead: a stale or empty dbx is exactly the case this decision is for. Showing
+    the PC's dbx stays as D-081 decided; its alternative (4), the PC's dbx in the verdict, is still rejected.
+  - Letting the agent send the list: an attester could then choose the list it is judged against.
+  - A warning only: a revoked program on the boot path is not a boot path TGOS accepts.
+- **Consequences:**
+  - An honest TGOS boot is not affected: no allowlisted build is on either table (a test), and none of the lab's 64
+    distinct saved logs has a hit ([E-155](../DEVELOPMENT.md)). On the physical PC, TGOS's PCR 4 held only shim, GRUB
+    and the kernel (E-064); its PCR 2 drivers are not in the repository's evidence. A Windows boot manager that ran
+    before shim already failed K-1 (FF3-6); now the detail names it as revoked too.
+  - A boot on which the firmware measured a revoked program and then refused to start it fails too, although the
+    program did not run: shim measures an image before it checks it (shim 16.1 `verify.c`), firmware may do the same,
+    and TGOS does not tell from the log whether it ran. The person then takes the program out of the boot order and
+    the ESP (K-1's remediation says so). Not seen on a real firmware.
+  - The list is a snapshot (`LIST_DATE` 2026-12-01). A later revocation counts only after the list is regenerated and
+    a new verifier is deployed: [KI-111](known-issues.md). When Microsoft revokes an allowlisted build, the refresh stops
+    until the allowlist entry is removed, and every boot through that build then fails K-1, by design.
+  - Only Authenticode SHA-256 hashes are used. Microsoft's revoked certificate (Windows Production PCA 2011), its SVNs
+    and images the firmware loads without measuring them are not judged (KI-111).
+- **Evidence:** E-155; [record](../evidence/dbx-verifier/README.md) with its independent review; `tests/test_dbx_verdict.py`,
+  `tests/test_dbx_verdict_review.py`; [INV-11](security-invariants.md#inv-11).
+
 ### D-052
 
 **One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad**
@@ -2259,7 +2452,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged**
 
-- **Status:** accepted.
+- **Status:** accepted. The firmware's dbx is still shown, not judged. Microsoft's list itself (`dbxlist.py`) is used
+  by the verdict too since [D-078](#d-078): a PCR 2 or PCR 4 measurement on it fails K-1.
 - **Decided:** 2026-12-15 (E-106).
 - **Context:** dbx is the firmware's list of revoked boot programs and certificates. A PC whose dbx lacks Microsoft's revocations still
   starts signed boot loaders with known flaws, which bootkits such as BlackLotus use to get around Secure Boot. `TGOS-SB-4` and `WIN-6`

@@ -1,0 +1,13 @@
+python3 evidence/dbx-verifier/lab-logs.py, 2026-12-15, cloud container (UNIT reading of VIRTUAL logs: all are from lab VMs with OVMF).
+After the independent review (record item 1): logs counted by distinct content, base64 logs in evidence JSON read too, files up to
+40 MB (the first count, 91 logs, read files up to 4 MB and counted copies).
+
+97 files that are logs (61 distinct) and 12 logs embedded as base64 in JSON (3 of them in no file): 64 distinct logs
+Microsoft's list as of 2026-12-01, 445 hashes
+PCR 2 and PCR 4 extensions of the distinct logs (events, distinct SHA-256 digests):
+    64   1 PCR 2 EV_EFI_BOOT_SERVICES_DRIVER
+    64   1 PCR 2 EV_SEPARATOR
+    64   1 PCR 4 EV_EFI_ACTION
+   186   7 PCR 4 EV_EFI_BOOT_SERVICES_APPLICATION
+    64   1 PCR 4 EV_SEPARATOR
+on the list: 0

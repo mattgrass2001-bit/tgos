@@ -1,0 +1,57 @@
+# tests/test_input_access.py on the old code: dev 5ad8a12's udev-check.py and build.sh, no 72-tgos-input-access.rules, input-remapper 2.2.1's own bus policy file.
+# The helper tgos-hid-keyboard and image/build/dbus-check.py are kept: the tests load them. Python 3.13.18, 2026-12-15T12:18Z
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a keyboard's event node under a device that openrgb-udev-rules names-node0-False]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a key-only node of the same keyboard (media keys)-node1-False]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a node that only the hardware database calls a keyboard-node2-False]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a mouse's event node-node3-False]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a mouse's old mouse node-node4-False]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[the keyboard's USB node (boot keyboard interface)-node5-False]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a mouse's USB node (boot mouse interface)-node6-False]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a keyboard node of what systemd calls a debug appliance (uaccess and xaccess-debug-appliance)-node7-False]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[the USB node of such a debug appliance with a boot keyboard interface-node8-False]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a game controller with keys, which 70-uaccess.rules gives-node9-True]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a game controller under a device that openrgb-udev-rules names-node10-True]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a Valve controller's USB node, although it has a keyboard interface-node11-True]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[the USB node of a device with no boot interface (KI-107: kept)-node12-True]
+FAILED tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[the USB node of a debug appliance without a keyboard or mouse interface-node13-True]
+FAILED tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw0-descriptors0-True]
+FAILED tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw1-descriptors1-False]
+FAILED tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw2-descriptors2-False]
+FAILED tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw3-descriptors3-False]
+FAILED tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw4-descriptors4-False]
+FAILED tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw5-descriptors5-False]
+FAILED tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw6-descriptors6-True]
+FAILED tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hiddev0-descriptors7-True]
+FAILED tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hiddev1-descriptors8-False]
+FAILED tests/test_input_access.py::test_solaar_and_valve_hidraw_nodes - FileN...
+FAILED tests/test_input_access.py::test_a_node_that_no_rule_gives_is_left_alone
+FAILED tests/test_input_access.py::test_the_rule_is_read_after_the_base_and_before_the_helper
+FAILED tests/test_input_access.py::test_an_xaccess_tag_brings_the_access_back
+FAILED tests/test_input_access.py::test_the_rule_takes_systemds_xaccess_tag_from_keyboards_also_alone
+FAILED tests/test_input_access.py::test_udev_check_passes_the_images_rule_and_systemds_last_step
+FAILED tests/test_input_access.py::test_udev_check_stops_the_build_without_the_rule
+FAILED tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[70-x.rules-TAG=="uaccess|xaccess-*", ENV{MAJOR}!="", RUN{builtin}+="uaccess"-starts the uaccess helper before 72-tgos-input-access.rules]
+FAILED tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[99-x.rules-SUBSYSTEM=="input", KERNEL=="event*", RUN{builtin}+="uaccess"-starts the uaccess helper before 72-tgos-input-access.rules, or without asking]
+FAILED tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[72-zz.rules-SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="046d", TAG+="uaccess"-gives the tag uaccess back after 72-tgos-input-access.rules]
+FAILED tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[73-a.rules-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", TAG+="uaccess"-gives the tag uaccess back after 72-tgos-input-access.rules]
+FAILED tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[60-x.rules-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", TAG+="xaccess-games"-gives an xaccess tag that 72-tgos-input-access.rules does not take away, or gives it after that file, to /dev/hidraw*]
+FAILED tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[99-x.rules-KERNEL=="mouse*", TAG+="xaccess-x"-gives an xaccess tag that 72-tgos-input-access.rules does not take away, or gives it after that file, to /dev/input/mouse*]
+FAILED tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[72-zz.rules-SUBSYSTEM=="input", ATTRS{idVendor}=="046d", TAG+="xaccess-debug-appliance"-gives an xaccess tag that 72-tgos-input-access.rules does not take away, or]
+FAILED tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[73-a.rules-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", TAG+="uaccess", TAG+="xaccess-debug-appliance"-gives an xaccess tag that]
+FAILED tests/test_input_access.py::test_udev_check_lets_other_rules_be[60-x.rules-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", TAG+="uaccess"]
+FAILED tests/test_input_access.py::test_udev_check_lets_other_rules_be[99-x.rules-SUBSYSTEM=="input", ATTRS{idVendor}=="046d", TAG+="uaccess"]
+FAILED tests/test_input_access.py::test_udev_check_lets_other_rules_be[70-x.rules-SUBSYSTEM=="drm", KERNEL=="renderD*", TAG+="uaccess", TAG+="xaccess-render"]
+FAILED tests/test_input_access.py::test_udev_check_lets_other_rules_be[70-x.rules-ENV{ID_DEBUG_APPLIANCE}=="?*", TAG+="uaccess", TAG+="xaccess-debug-appliance"]
+FAILED tests/test_input_access.py::test_udev_check_knows_the_rules_program_lines_only_as_they_stand
+FAILED tests/test_input_access.py::test_the_build_refuses_a_udev_that_would_ignore_the_rule
+FAILED tests/test_input_access.py::test_the_build_runs_both_checks_after_installing_the_files
+FAILED tests/test_input_access.py::test_tgos_policy_lets_root_own_and_call_and_wheel_call
+FAILED tests/test_input_access.py::test_dbus_check_passes_tgos_policy_and_refuses_input_remappers_own
+FAILED tests/test_input_access.py::test_dbus_check_reads_every_file_of_the_bus[<policy context="default"><allow send_interface="inputremapper.Control" send_member="quit"/></policy>-a user in no group but their own may call quit]
+FAILED tests/test_input_access.py::test_dbus_check_lets_other_rules_be[<policy context="default"><allow send_destination="org.freedesktop.other" send_interface="inputremapper.Control"/></policy>]
+FAILED tests/test_input_access.py::test_dbus_check_lets_other_rules_be[<policy context="default"><allow send_destination="inputremapper.Control" send_type="signal"/></policy>]
+FAILED tests/test_input_access.py::test_dbus_check_lets_other_rules_be[<policy context="default"><allow send_destination="inputremapper.Control" send_requested_reply="true"/></policy>]
+FAILED tests/test_input_access.py::test_dbus_check_lets_other_rules_be[<policy group="wheel"><allow own="org.freedesktop.other"/></policy>]
+FAILED tests/test_input_access.py::test_dbus_check_lets_other_rules_be[<policy context="default"><allow receive_sender="inputremapper.Control"/></policy>]
+SKIPPED [1] tests/test_input_access.py:355: no udevadm
+53 failed, 37 passed, 1 skipped in 2.17s

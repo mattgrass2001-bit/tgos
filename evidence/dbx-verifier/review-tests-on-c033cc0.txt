@@ -1,0 +1,84 @@
+tests/test_dbx_verdict_review.py (the review's tests, ported, and the tests of RX-3 and RX-4) run against c033cc0, the change before the
+review's fixes (only this test file added). 2026-12-15, cloud container (UNIT), Python 3.13.18, pytest 9.1.1.
+Command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_dbx_verdict_review.py -rA --tb=line
+Expected: the 36 gap tests and controls of RX-1, RX-2 and record item 1 pass (they pin what c033cc0 already does); the 7 new
+generator cases of RX-3 and the 6 tests of RX-4 fail. Lines are cut to 300 characters (an RX-4 failure message holds a 10 MB detail).
+
+E   TypeError: 'int' object is not iterable
+E   AttributeError: 'int' object has no attribute 'get'
+E   KeyError: 'authenticode_sha256'
+E   Failed: DID NOT RAISE SystemExit
+E   Failed: DID NOT RAISE SystemExit
+E   TypeError: 'int' object is not iterable
+E   KeyError: 'authenticode_sha256'
+E   AssertionError: boot path: PCR 4 #111 (Authenticode SHA-256 80b4d96931bf0d02fd91a61e19d14f1da452e66db2408ca8604d411f92659f0a, logged as 'EV_EFI_BOOT_SERVICES_APPLICATION') is revoked by Microsoft's dbx list for 64-bit x86 PCs (X64: carried by Microsoft's signed dbx updates; added 2018-04-01; the
+E   AssertionError: ['007f4c95125713b112093e21663e2d23e3c1ae9ce4b5de0d58a297332336a2d8', '0257ff710f2a16e489b37493c07604a7cda96129d8a8fd68...f09d734977c882a008fc056f43c309b9d2351f31792e', '03f64a29948a88beffdb035e0b09a7370ccf0cd9ce6bcf8e640c2107318fab87', ...]
+E   AssertionError: ['007f4c95125713b112093e21663e2d23e3c1ae9ce4b5de0d58a297332336a2d8', '0257ff710f2a16e489b37493c07604a7cda96129d8a8fd68...f09d734977c882a008fc056f43c309b9d2351f31792e', '03f64a29948a88beffdb035e0b09a7370ccf0cd9ce6bcf8e640c2107318fab87', ...]
+E   AssertionError: ['007f4c95125713b112093e21663e2d23e3c1ae9ce4b5de0d58a297332336a2d8', '0257ff710f2a16e489b37493c07604a7cda96129d8a8fd68...f09d734977c882a008fc056f43c309b9d2351f31792e', '03f64a29948a88beffdb035e0b09a7370ccf0cd9ce6bcf8e640c2107318fab87', ...]
+E   AssertionError: 300736
+E   AssertionError: boot path: PCR 4 #103 (Authenticode SHA-256 80b4d96931bf0d02fd91a61e19d14f1da452e66db2408ca8604d411f92659f0a, logged as 'EV_EFI_BOOT_SERVICES_APPLICATION') is revoked by Microsoft's dbx list for 64-bit x86 PCs (X64: carried by Microsoft's signed dbx updates; added 2018-04-01; the
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 4 kernel-EV_COMPACT_HASH]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 4 kernel-EV_EFI_HANDOFF_TABLES]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 4 kernel-EV_EFI_HCRTM_EVENT]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 4 kernel-EV_EFI_PLATFORM_FIRMWARE_BLOB2]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 4 kernel-EV_EFI_RUNTIME_SERVICES_DRIVER]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 4 kernel-EV_EFI_SPDM_FIRMWARE_BLOB]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 4 kernel-EV_EVENT_TAG]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 4 kernel-EV_IPL]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 4 kernel-EV_NONHOST_CODE]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 4 kernel-EV_POST_CODE]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 4 kernel-EV_S_CRTM_CONTENTS]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 4 kernel-vendor 0x7fff0001]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 2 driver-EV_COMPACT_HASH]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 2 driver-EV_EFI_HANDOFF_TABLES]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 2 driver-EV_EFI_HCRTM_EVENT]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 2 driver-EV_EFI_PLATFORM_FIRMWARE_BLOB2]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 2 driver-EV_EFI_RUNTIME_SERVICES_DRIVER]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 2 driver-EV_EFI_SPDM_FIRMWARE_BLOB]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 2 driver-EV_EVENT_TAG]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 2 driver-EV_IPL]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 2 driver-EV_NONHOST_CODE]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 2 driver-EV_POST_CODE]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 2 driver-EV_S_CRTM_CONTENTS]
+PASSED tests/test_dbx_verdict_review.py::test_rx_any_logged_type_is_looked_up[PCR 2 driver-vendor 0x7fff0001]
+PASSED tests/test_dbx_verdict_review.py::test_rx_optional_table_counts_in_pcr2[none]
+PASSED tests/test_dbx_verdict_review.py::test_rx_optional_table_counts_in_pcr2[kvm]
+PASSED tests/test_dbx_verdict_review.py::test_rx_every_hit_is_reported
+PASSED tests/test_dbx_verdict_review.py::test_rx_revocation_is_a_tpm_bound_problem_not_a_label
+PASSED tests/test_dbx_verdict_review.py::test_rx_relabelled_as_action_with_contradicting_data_is_still_looked_up
+PASSED tests/test_dbx_verdict_review.py::test_rx_empty_list_has_its_own_remediation
+PASSED tests/test_dbx_verdict_review.py::test_rx_generator_stops_on_an_unreadable_allowlist[missing]
+PASSED tests/test_dbx_verdict_review.py::test_rx_generator_stops_on_an_unreadable_allowlist[not-json]
+PASSED tests/test_dbx_verdict_review.py::test_rx_generator_stops_on_an_unreadable_allowlist[no-entries]
+PASSED tests/test_dbx_verdict_review.py::test_rx_generator_stops_on_an_unreadable_allowlist[document-is-a-list]
+PASSED tests/test_dbx_verdict_review.py::test_control_the_generator_reads_both_real_allowlists_whole
+PASSED tests/test_dbx_verdict_review.py::test_rx_lab_logs_have_no_hit_including_base64_embedded_logs
+FAILED tests/test_dbx_verdict_review.py::test_rx_generator_stops_on_an_unreadable_allowlist[entries-not-a-list]
+FAILED tests/test_dbx_verdict_review.py::test_rx_generator_stops_on_an_unreadable_allowlist[entry-not-an-object]
+FAILED tests/test_dbx_verdict_review.py::test_rx_generator_stops_on_an_unreadable_allowlist[entry-without-digest]
+FAILED tests/test_dbx_verdict_review.py::test_rx_generator_stops_on_an_unreadable_allowlist[digest-not-hex]
+FAILED tests/test_dbx_verdict_review.py::test_rx_generator_stops_on_an_unreadable_allowlist[digest-not-a-string]
+FAILED tests/test_dbx_verdict_review.py::test_rx_generator_stops_on_an_unreadable_allowlist[mokmanager-not-a-list]
+FAILED tests/test_dbx_verdict_review.py::test_rx_generator_stops_on_an_unreadable_allowlist[mokmanager-without-digest]
+FAILED tests/test_dbx_verdict_review.py::test_rx4_one_revoked_digest_measured_many_times_is_named_once
+FAILED tests/test_dbx_verdict_review.py::test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named[local-none]
+FAILED tests/test_dbx_verdict_review.py::test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named[local-kvm]
+FAILED tests/test_dbx_verdict_review.py::test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named[remote-none]
+FAILED tests/test_dbx_verdict_review.py::test_rx4_a_long_logged_device_path_is_cut
+FAILED tests/test_dbx_verdict_review.py::test_rx4_the_count_alone_still_fails
+13 failed, 36 passed in 1.52s
+
+tests/test_dbx_verdict.py as changed by the fix (K-1's evidence entries now carry 'events', and dbx_list 'revoked_digests' and
+'revoked_events'; RX-4) on c033cc0: the 9 cases that compare that evidence fail there for the new keys; the other 24 pass.
+Command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_dbx_verdict.py -rf --tb=line
+
+FAILED tests/test_dbx_verdict.py::test_a_revoked_program_in_the_kernels_place_is_not_met[local-none-X64]
+FAILED tests/test_dbx_verdict.py::test_a_revoked_program_in_the_kernels_place_is_not_met[local-none-X64_OPTIONAL]
+FAILED tests/test_dbx_verdict.py::test_a_revoked_program_in_the_kernels_place_is_not_met[local-kvm-X64]
+FAILED tests/test_dbx_verdict.py::test_a_revoked_program_in_the_kernels_place_is_not_met[local-kvm-X64_OPTIONAL]
+FAILED tests/test_dbx_verdict.py::test_a_revoked_program_in_the_kernels_place_is_not_met[remote-none-X64]
+FAILED tests/test_dbx_verdict.py::test_a_revoked_program_in_the_kernels_place_is_not_met[remote-none-X64_OPTIONAL]
+FAILED tests/test_dbx_verdict.py::test_a_pass_names_the_list_it_was_judged_against
+FAILED tests/test_dbx_verdict.py::test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm[X64]
+FAILED tests/test_dbx_verdict.py::test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm[X64_OPTIONAL]
+9 failed, 24 passed in 0.39s

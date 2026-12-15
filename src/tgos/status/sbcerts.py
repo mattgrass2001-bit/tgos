@@ -25,6 +25,9 @@ signed dbx updates carry are missing, by the date Microsoft added them; how many
 warning: Microsoft's updates leave them out); and which of Microsoft's certificates dbx revokes. EDK2's source refuses a boot program when any
 one of its signatures chains to a certificate in dbx (DxeImageVerificationLib, EDK2_DBX below); TGOS's shim carries a signature under each of
 Microsoft's UEFI CAs, so firmware that does the same refuses it when either is in dbx (read in the source, not tried).
+
+The comparison of this PC's dbx is shown only. Microsoft's list itself (dbxlist) is used by the verdict too (decision D-078): a PCR 2 or PCR 4
+measurement on it fails K-1 (src/tgos/policy/measured.py DBX_REVOKED), whatever this PC's dbx holds.
 """
 from __future__ import annotations
 
