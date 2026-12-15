@@ -10,7 +10,15 @@ It measures nothing and changes nothing. It shows a result only from /run/tgos/s
 start (sources.read_root_json, and meta.boot_id must be this boot's); anything else gives no notice. Nothing is shown when the
 verdict is met or met_on_virtual_tpm, or if the result does not come within WAIT seconds; a VM whose checks fail gets the
 notice like a PC. One notice per start and login: a mark in $XDG_RUNTIME_DIR, which the system removes when the user's last
-session ends, and which is taken back if the desktop's notification service never answered."""
+session ends, and which is taken back if the desktop's notification service never answered.
+
+`tgos-dashboard --update-notice` (org.tgos.UpdateNotice.desktop; E-222, D-110) is the same for an update: greenboot says only in
+/etc/motd.d, which a terminal shows and the desktop does not, that it took a new version back after failed start-up checks, or that
+GRUB started the previous version instead of the loaded one. tgos-failed-updates notes at every healthy start which of the two
+happened, or that neither did (/run/tgos/update-notice.json, root's only, with this start's boot id), and this shows one notice
+with both versions. It has no button: there is nothing in the dashboard about updates.
+
+Seen only with stand-ins for the desktop's notification service and for greenboot (UNIT)."""
 from __future__ import annotations
 
 import os
@@ -26,17 +34,21 @@ from .model import _by_id, _id_list, build_mode, check_rows
 
 WAIT = 180            # seconds: tgos-status.service runs after the boot splash; a login can come before it is done
 STEP = 5
+UPDATE_WAIT = 600     # seconds: greenboot's checks can take minutes, and its note comes only after them
 SHOWN = 30 * 60       # how long a click on the notice can open the dashboard
 TRIES = 7             # attempts to reach the desktop's notification service, STEP * 2 seconds apart
 OPEN = ("default", "open")
 APP = "TGOS"
 ICON = "org.tgos.Dashboard"
+UPDATE_NOTE = sources.RUN_DIR / "update-notice.json"      # tgos-failed-updates record, under greenboot after a healthy start
+UPDATE_FORMAT = "tgos-update-notice/1"
 
 
 @dataclass
 class LoginNotice:
     title: str
     body: str
+    opens_dashboard: bool = True
 
 
 def notice_for(status: dict) -> LoginNotice | None:
@@ -62,20 +74,48 @@ def notice_for(status: dict) -> LoginNotice | None:
                   f"{what}Games with Easy Anti-Cheat for Linux may not start. The TGOS Security Dashboard says what to do.")
 
 
-def wait_for_status(read=sources.read_root_json, boot_id=sources.local_boot_id, sleep=time.sleep,
-                    wait: float = WAIT, step: float = STEP) -> dict | None:
-    """The result that root wrote for THIS start, or None if none comes within `wait` seconds (or none can be trusted)."""
+def _version(value) -> str:
+    """A version from the note, as plain text: rpm-ostree's version of an image, shortened to TGOS's number by tgos-failed-updates."""
+    return value if isinstance(value, str) and 0 < len(value) <= 64 and value.isprintable() else ""
+
+
+def update_notice_for(note: dict) -> LoginNotice | None:
+    """What to say about the note of tgos-failed-updates for this start, or None (nothing happened, or not a note of this format)."""
+    if note.get("format") != UPDATE_FORMAT:
+        return None
+    left, now = _version(note.get("left")), _version(note.get("now"))
+    kind = note.get("kind")
+    went = (f"The update {left or 'that was loaded'} did not pass its checks at the start, so this PC runs "
+            f"{now or 'the previous version'} again.")
+    if kind == "went_back":                                 # the version left is on the list of versions that updates skip
+        return LoginNotice("TGOS went back to the previous version",
+                           f"{went} Updates skip {left or 'that version'}; the next version comes as usual.", opens_dashboard=False)
+    if kind == "went_back_unlisted":                        # greenboot went back, but nothing could be put on that list
+        return LoginNotice("TGOS went back to the previous version", went, opens_dashboard=False)
+    if kind == "not_started":
+        return LoginNotice("TGOS started the previous version",
+                           f"This start runs {now or 'the previous version'} instead of the update {left or 'that was loaded'}. "
+                           "Either the update could not start, or the previous version was chosen in the boot menu. The daily "
+                           "update can load it again. If the screen said \"bad shim signature\" at the start, see section 7.2 of "
+                           "TGOS's guide \"Installing, updating and recovering TGOS\". To keep the older of the two versions and "
+                           "skip the newer one, run: ujust tgos-updates back (it says what it will do and asks first)",
+                           opens_dashboard=False)
+    return None
+
+
+def _wait(path: Path, of_boot, read, boot_id, sleep, wait: float, step: float) -> dict | None:
+    """The JSON object that root wrote at `path` for THIS start (`of_boot` names the start it was written in), or None if none comes
+    within `wait` seconds or none can be trusted."""
     me = boot_id()
     if not me:
         return None
     waited = 0.0
     while True:
-        data, _err, refused = read(sources.STATUS_SNAPSHOT)
+        data, _err, refused = read(path)
         if refused:
             print(f"tgos login notice: {refused}; no notice", file=sys.stderr)
             return None
-        meta = data.get("meta") if isinstance(data, dict) else None
-        if isinstance(meta, dict) and meta.get("boot_id") == me:
+        if isinstance(data, dict) and of_boot(data) == me:
             return data
         if waited >= wait:
             return None
@@ -83,11 +123,26 @@ def wait_for_status(read=sources.read_root_json, boot_id=sources.local_boot_id, 
         waited += step
 
 
-def mark_path(boot_id: str | None, env=os.environ) -> Path | None:
+def wait_for_status(read=sources.read_root_json, boot_id=sources.local_boot_id, sleep=time.sleep,
+                    wait: float = WAIT, step: float = STEP) -> dict | None:
+    """The result that root wrote for THIS start, or None if none comes within `wait` seconds (or none can be trusted)."""
+    def of_boot(data):
+        meta = data.get("meta")
+        return meta.get("boot_id") if isinstance(meta, dict) else None
+    return _wait(sources.STATUS_SNAPSHOT, of_boot, read, boot_id, sleep, wait, step)
+
+
+def wait_for_update_note(read=sources.read_root_json, boot_id=sources.local_boot_id, sleep=time.sleep,
+                         wait: float = UPDATE_WAIT, step: float = STEP) -> dict | None:
+    """The note that tgos-failed-updates wrote for THIS start, or None if none comes within `wait` seconds (or none can be trusted)."""
+    return _wait(UPDATE_NOTE, lambda data: data.get("boot_id"), read, boot_id, sleep, wait, step)
+
+
+def mark_path(boot_id: str | None, env=os.environ, kind: str = "login-notice") -> Path | None:
     run = env.get("XDG_RUNTIME_DIR")
     if not run or not boot_id or not Path(run).is_absolute():
         return None
-    return Path(run) / "tgos" / f"login-notice-{boot_id}"
+    return Path(run) / "tgos" / f"{kind}-{boot_id}"
 
 
 def first_time(mark: Path | None) -> bool:
@@ -112,7 +167,8 @@ def open_dashboard() -> None:
 
 def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=open_dashboard) -> bool:
     """Send the notice over the desktop's notification service (org.freedesktop.Notifications) and open the dashboard if it is
-    clicked, or its button pressed, within `seconds`. False if the notice could not be sent (no PyGObject, no service yet)."""
+    clicked, or its button pressed, within `seconds`. False if the notice could not be sent (no PyGObject, no service yet). A notice
+    that opens nothing has no actions and returns as soon as it is sent."""
     name, path = "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
     try:
         if gi_modules is None:
@@ -134,7 +190,7 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=ope
 
         # Subscribed before the notice exists, so that no answer to it can come first. GDBus delivers only signals from the
         # current owner of the service's name.
-        for member in ("ActionInvoked", "NotificationClosed"):
+        for member in ("ActionInvoked", "NotificationClosed") if notice.opens_dashboard else ():
             bus.signal_subscribe(name, name, member, path, None, Gio.DBusSignalFlags.NONE, signal)
         caps = bus.call_sync(name, path, name, "GetCapabilities", None, GLib.VariantType("(as)"), Gio.DBusCallFlags.NONE,
                              10000, None).unpack()[0]
@@ -142,13 +198,15 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=ope
         hints = {"desktop-entry": GLib.Variant("s", "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 1)}
         # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
         # shows buttons. -1: the service's own time on the screen, after which Plasma keeps the notice in its history.
-        args = GLib.Variant("(susssasa{sv}i)", (APP, 0, ICON, notice.title, body,
-                                                ["default", "Open the dashboard", "open", "Open the dashboard"], hints, -1))
+        actions = ["default", "Open the dashboard", "open", "Open the dashboard"] if notice.opens_dashboard else []
+        args = GLib.Variant("(susssasa{sv}i)", (APP, 0, ICON, notice.title, body, actions, hints, -1))
         sent.append(bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000,
                                   None).unpack()[0])
     except Exception as exc:  # noqa: BLE001 - no PyGObject or no notification service: nothing to show, nothing to break
         print(f"tgos login notice: could not show the notice ({exc})", file=sys.stderr)
         return False
+    if not notice.opens_dashboard:
+        return True
     GLib.timeout_add_seconds(seconds, lambda: (loop.quit(), False)[1])
     loop.run()
     return True
@@ -161,7 +219,10 @@ def main(env=os.environ, sleep=time.sleep) -> int:
     notice = notice_for(status)
     if notice is None:
         return 0                                            # nothing to say, and no mark is used up
-    mark = mark_path(sources.local_boot_id(), env)
+    return tell(notice, mark_path(sources.local_boot_id(), env), sleep)
+
+
+def tell(notice: LoginNotice, mark: Path | None, sleep=time.sleep) -> int:
     if not first_time(mark):
         return 0
     # At an early login the desktop's notification service may not be there yet: try again for a while. If it never comes, the
@@ -174,3 +235,12 @@ def main(env=os.environ, sleep=time.sleep) -> int:
     if mark is not None:
         mark.unlink(missing_ok=True)
     return 0
+
+
+def update_main(env=os.environ, sleep=time.sleep) -> int:
+    """`tgos-dashboard --update-notice`: one notice per start and login if greenboot went back or GRUB started the previous version."""
+    note = wait_for_update_note()
+    notice = update_notice_for(note) if note is not None else None
+    if notice is None:
+        return 0                                            # nothing happened, or no note: no mark is used up
+    return tell(notice, mark_path(sources.local_boot_id(), env, "update-notice"), sleep)

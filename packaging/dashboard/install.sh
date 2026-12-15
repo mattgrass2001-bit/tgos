@@ -10,7 +10,7 @@
 #   LIBEXECDIR       default $PREFIX/libexec      -> tgos/tgos-dashboard-helper (root helper, used by the units),
 #                                                    tgos/tgos-dashboard-trigger (pkexec helper that starts the units)
 #   UNITDIR          default $PREFIX/lib/systemd/system
-#   SYSCONFDIR       default /etc                  -> xdg/autostart/org.tgos.LoginNotice.desktop
+#   SYSCONFDIR       default /etc                  -> xdg/autostart/org.tgos.LoginNotice.desktop, org.tgos.UpdateNotice.desktop
 #   PYTHON           default /usr/bin/python3
 #   TGOS_PYTHONPATH  directory that contains the `tgos` package, if it is not in $PYTHON's site-packages
 #                    (the launchers also probe /usr/lib/tgos/src, /usr/share/tgos/src, /usr/local/lib/tgos/src)
@@ -48,6 +48,9 @@ install -D -m 0644 "$HERE/org.tgos.Dashboard.svg" "$DESTDIR$PREFIX/share/icons/h
 # One notice at the login if this start does not meet the requirements (tgos-dashboard --login-notice; E-135, D-062). A
 # user switches it off in the desktop's autostart settings, which hide it for that user only.
 install -D -m 0644 "$HERE/org.tgos.LoginNotice.desktop" "$DESTDIR$SYSCONFDIR/xdg/autostart/org.tgos.LoginNotice.desktop"
+# One notice at the login if greenboot took an update back at this start, or GRUB started the previous version instead of it
+# (tgos-dashboard --update-notice; E-222, D-110). Switched off the same way.
+install -D -m 0644 "$HERE/org.tgos.UpdateNotice.desktop" "$DESTDIR$SYSCONFDIR/xdg/autostart/org.tgos.UpdateNotice.desktop"
 subst "$HERE/launcher.py.in" "$DESTDIR$BINDIR/tgos-dashboard" 0755
 sed -i -e 's|@MODULE@|tgos.dashboard.__main__|' "$DESTDIR$BINDIR/tgos-dashboard"
 

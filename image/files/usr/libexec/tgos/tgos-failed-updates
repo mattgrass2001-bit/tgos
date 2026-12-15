@@ -8,7 +8,10 @@ a list of the versions that failed here, by the digest of their image:
 
   record        greenboot runs it after a healthy start (/usr/lib/greenboot/green.d). If greenboot said in this start that it came
                 back from a version that failed its health check, that version's digest goes on the list. A listed version that has now
-                started healthy comes off it.
+                started healthy comes off it. At every healthy start it also leaves a note for the person at the screen in
+                /run/tgos/update-notice.json (E-222, D-110): whether greenboot went back, or GRUB started another version than the
+                loaded one, with both versions. greenboot itself says so only in /etc/motd.d, which a terminal shows and the desktop
+                does not; `tgos-dashboard --update-notice` shows the note at the login.
   before UNIT   runs before the daily update (uupd) and before an update started in Bazzite's updater app (uupd-manual): it notes,
                 for that unit, what is loaded for the next start.
   after UNIT    runs after them: if that run loaded a listed version for the next start, it is removed again (rpm-ostree cleanup
@@ -29,7 +32,8 @@ a list of the versions that failed here, by the digest of their image:
                 (boot_counter is set) it leaves them: greenboot needs the trigger to go back when the count ends.
 
 Only greenboot's own way back after failed health checks counts. When greenboot instead finds that GRUB started another version than
-the loaded one, the cause may be a version GRUB could not load, but also a choice in the boot menu: that is not noted.
+the loaded one, the cause may be a version GRUB could not load, but also a choice in the boot menu: that is not put on the list. The
+desktop is told of both (E-222).
 
 Nothing else changes. The PC keeps following its address and its signature rule, and the next version that is published is loaded as
 usual. This program never stops a start or an update: whatever goes wrong in it is only written to the journal.
@@ -80,6 +84,10 @@ TRIGGER = ("greenboot_next_deployment_id", "fallback")
 OSTREE_BOOTED = Path("/run/ostree-booted")
 MOUNTS = Path("/proc/mounts")
 EDITENV_WAIT = 10
+# The note for the person's desktop (E-222, D-110): src/tgos/dashboard/notice.py reads this format, and only from a file that root alone
+# can have written, for this start's boot id.
+NOTE_FORMAT = "tgos-update-notice/1"
+BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
 
 
 def to_journal() -> bool:
@@ -199,7 +207,7 @@ def record() -> int:
     said, grub = greenboot_said()
     if grub and not said:
         log(6, "greenboot kept the version that GRUB started instead of the loaded one (a version GRUB could not start, or a choice "
-               "in the boot menu): not noted")
+               "in the boot menu): not noted on the list; the desktop is told at the login")
     other = failed_one(deps) if said else None
     if said and other is None:
         log(4, f"greenboot went back ({said!r}), but the next start's second choice is no other image: nothing noted")
@@ -211,9 +219,62 @@ def record() -> int:
                f"{name(running or {})}. Updates will not load it again; the next version that is published is loaded as usual. "
                "To try it once more: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.")
         changed = True
+    on_disk = {e["digest"] for e in load(quiet=True)} if other is not None else set()
+    unsaved = None
     if changed:
-        save(entries)
+        try:
+            save(entries)
+        except OSError as exc:                              # the desktop is still told, below, and then the error counts as before
+            unsaved = exc
+    # What the person at the screen is told at the login (E-222, D-110). That updates skip the version left only when it is on the list
+    # on disk now; any other way back of greenboot's is told without it (review F-1, F-2). GRUB's choice is told as it is, a version that
+    # could not start or a choice in the boot menu, because nothing here can tell the two apart; greenboot's own step made the running
+    # version the next start, so the second entry is the update.
+    kind, left = "none", None
+    if other is not None and (unsaved is None or digest(other) in on_disk):
+        kind, left = "went_back", other
+    elif said:
+        kind, left = "went_back_unlisted", other
+    elif grub:
+        kind, left = "not_started", failed_one(deps)
+    try:
+        tell(kind, left, running)
+    except OSError as exc:
+        log(4, f"the note for the desktop could not be written ({exc}); no notice at the login")
+    if unsaved is not None:
+        raise unsaved
     return 0
+
+
+def note_file() -> Path:
+    return BEFORE / "update-notice.json"
+
+
+def label(d: dict, other: dict | None) -> str:
+    """TGOS's version number for the notice, with the start of the image's digest when the other version has the same number (two
+    developer builds of one version; review F-4)."""
+    if other is not None and short(d) == short(other) and digest(d) != digest(other):
+        return f"{short(d)} (build {digest(d)[7:19] or 'unknown'})"
+    return short(d)
+
+
+def tell(kind: str, left: dict | None, now: dict | None) -> None:
+    """The note for `tgos-dashboard --update-notice` (E-222, D-110). Written at every healthy start, also with nothing to tell ("none"),
+    so that the notice knows that this start has been looked at and need not wait any longer. 0644 in a folder that only root writes:
+    the notice trusts nothing else."""
+    doc = {"format": NOTE_FORMAT, "boot_id": BOOT_ID.read_text().strip(), "kind": kind,
+           "left": label(left, now) if left else "", "now": label(now, left) if now else ""}
+    note_file().parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=note_file().parent, prefix=".update-notice.")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(doc, f)
+            f.write("\n")
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, note_file())
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def loaded(deps: list[dict]) -> dict | None:

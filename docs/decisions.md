@@ -123,6 +123,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 | [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
+| [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted | 2026-12-15 |
 
 ## Records
 
@@ -2717,6 +2718,52 @@ Open decisions that only the project's owner can take are not recorded here unti
   the boot menu is handled as greenboot's `main` handles it: bootc compares only deployments of the running one's stateroot.
 - **Evidence:** `tests/test_unfinalized_trigger.py`, [record](../evidence/fixes/unfinalized-trigger/README.md),
   [review](../evidence/fixes/unfinalized-trigger/review.md).
+
+### D-110
+
+**At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 ([E-222](../DEVELOPMENT.md)).
+- **Context:** greenboot takes a new version back by itself after failed start-up health checks. When GRUB starts another
+  version than the loaded update, greenboot makes that start permanent. It tells the person of either only in
+  `/etc/motd.d/boot-status`, which a terminal's login shell shows and a desktop does not
+  ([sources](../evidence/fixes/boot-counting/sources/)). D-036's list keeps the daily update from loading a failed version
+  again, and its journal line is not seen on a desktop either. A player sees an update that did not arrive, and nothing says
+  why. In KI-115's case (an update whose kernel this PC does not trust) that repeats after every update, and the start in
+  which GRUB falls back is also `not_met`.
+- **Decision:**
+  - `tgos-failed-updates record` (greenboot's green.d, after every healthy start) writes `/run/tgos/update-notice.json`.
+    It holds this start's boot id, one of four kinds (`went_back`, `went_back_unlisted`, `not_started`, `none`) and TGOS's
+    numbers of the two versions.
+  - Updates are said to skip the version only when it is on the list on disk (`went_back`).
+  - The GRUB case is told with both causes, a version that could not start or a choice in the boot menu, because nothing
+    in `record` can tell them apart. It is still not put on the list (D-036).
+  - A second XDG autostart entry, `org.tgos.UpdateNotice.desktop`, runs `tgos-dashboard --update-notice`. It waits up to
+    600 s for the note and uses it only if root alone could have written it and it names this start.
+  - It shows one notice with no button, once per start and login (its own mark beside D-062's). For `not_started` the
+    notice points to section 7.2 of the guide for "bad shim signature", and to `ujust tgos-updates back`, which says what
+    it will do and asks first.
+  - Wording and the independent review: [record](../evidence/fixes/update-notice/README.md).
+- **Rejected alternatives and why:**
+  1. The same process as the status notice (D-062): that one waits up to 30 minutes for a click on its notice, and waiting
+     for both files in one process would delay the status notice whenever greenboot does not run.
+  2. A button that opens the dashboard: the dashboard shows nothing about updates.
+  3. Telling the GRUB case apart by GRUB's measurements (two kernel loads in PCR 8, KI-115): that reads the TPM's event log,
+     which belongs to the verdict's code, for a notice; and a choice in the boot menu would still need its own words.
+  4. Putting the GRUB case on the skip list: a person who chose the older version in the boot menu has not seen the new one
+     fail (D-036).
+  5. A notice from the root service itself: a system service has no desktop session (D-062, alternative 2).
+- **Consequences:**
+  - The notice says "this start"; like D-062's notice, it comes again at the next login of the same start.
+  - XDG autostart does not run in the gamescope (Steam) session, so a player who only uses that session is not told.
+  - Without a note (greenboot not run, a failed health check, or `record` stopped by an error) the notice process sleeps
+    between reads for 600 s at each login and shows nothing.
+  - A user switches it off as D-062's notice: in the desktop's autostart settings, or with a file
+    `~/.config/autostart/org.tgos.UpdateNotice.desktop` that says `Hidden=true`.
+  - UNIT only. KDE Plasma's notification service and a real way back of greenboot with the note are **[UNTESTED]**.
+- **Evidence:** E-222; `image/files/usr/libexec/tgos/tgos-failed-updates`, `src/tgos/dashboard/notice.py`,
+  `tests/test_failed_updates.py`, `tests/test_login_notice.py`, [record](../evidence/fixes/update-notice/README.md).
 
 ### D-095
 

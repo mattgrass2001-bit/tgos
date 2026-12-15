@@ -278,6 +278,10 @@ that ISO, §6). Set up the firmware (§1) first.
      brings Protected Gaming Mode back. It comes once per start and login, and never when everything is met. To switch it
      off for your account, use the desktop's autostart settings, or this line in a terminal **[UNTESTED]**:
      `mkdir -p ~/.config/autostart && printf '[Desktop Entry]\nHidden=true\n' > ~/.config/autostart/org.tgos.LoginNotice.desktop`
+   - **On `dev`, not in a released version yet** (E-222, D-110, UNIT only): after an update, a notice says so if TGOS went back to
+     the previous version because the update failed its checks at the start ("TGOS went back to the previous version"), or if the
+     previous version started instead of the update ("TGOS started the previous version"), with both version numbers (§6). It
+     is switched off the same way, with the file name `org.tgos.UpdateNotice.desktop` **[UNTESTED]**.
 
 **Custom partitioning [UNTESTED]:** create `/boot` as a partition of its own with ext4 (1 GB or more), also when `/` is
 btrfs, and let the installer format `/` **and** `/boot`. GRUB does not find its files inside a btrfs subvolume, and with an
@@ -577,7 +581,11 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   answer yes there, because the version you run is the good one. **On `dev` since 2026-12-15, not in a released version yet**
   (E-087: UNIT, and seen once in a lab VM, case 8 of E-170's run; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
   the updater app do not load it again. Then you need not hold; the next version that is published is loaded as usual
-  **[UNTESTED]**. A version that you left by choosing an older entry in the boot menu is not noted. `ujust update` does not show
+  **[UNTESTED]**. A notice at the login says that TGOS went back and names both versions (E-222, D-110, `dev` only, UNIT); without it,
+  greenboot says so only in a terminal ("FALLBACK BOOT DETECTED!"). A version that you left by choosing an older entry in the boot
+  menu is not noted. Right after an update was loaded, greenboot cannot tell that choice from an update that GRUB could not start,
+  and keeps the older version as the next start in both cases; on `dev` a notice at the login then says "TGOS started the previous
+  version", and `ujust tgos-updates back` skips the newer one. `ujust update` does not show
   that a version was removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does (seen for `uupd.service` in a lab VM). To try that
   version once more: `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) and restart; once it
   starts healthy it is taken off the list **[UNTESTED]**.

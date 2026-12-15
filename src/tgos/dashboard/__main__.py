@@ -40,6 +40,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--login-notice", action="store_true",
                    help="show one desktop notice if this start does not meet the anti-cheat requirements, then exit "
                         "(run at the login by org.tgos.LoginNotice.desktop)")
+    p.add_argument("--update-notice", action="store_true",
+                   help="show one desktop notice if greenboot took an update back at this start, or GRUB started the previous "
+                        "version instead of it, then exit (run at the login by org.tgos.UpdateNotice.desktop)")
     args = p.parse_args(argv)
     # RD-2: --now moves the clock the model measures ages and lifetimes against. With root's own files that would make an
     # expired result "current" and a three-day-old snapshot "fresh", labelled "Root status helper", and a ~/.local/share/applications
@@ -68,6 +71,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.login_notice:
         from .notice import main as login_notice
         return login_notice()
+    if args.update_notice:
+        from .notice import update_main as update_notice
+        return update_notice()
     if args.dump_model:
         return dump_model(args)
     if os.geteuid() == 0:
