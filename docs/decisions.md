@@ -2709,7 +2709,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   fallback, a choice of entry 1 in the boot menu, and a start while greenboot counts failed starts are left to greenboot, as before. When
   greenboot's own fix arrives, both do the same, and the first one to run leaves the second nothing to do. `remount,rw` makes the /boot
   file system writable outside the unit too, as greenboot's own step does at every start; this adds nothing to that. UNIT only: case 7
-  of `lab/updates-back-test.sh` checks it in a VM and has not been run with the fix. A PC with a deployment of another stateroot first in
+  of `lab/updates-back-test.sh` checks it in a VM and has not been run with the fix. *Later, 2026-12-15:* it has (E-201, VIRTUAL,
+  [record](../evidence/fixes/updates-back/e201/README.md)). TGOS cleared greenboot's trigger at the start after the locked shutdown, greenboot did not take that start for
+  GRUB's fallback, and after one more restart the older version still ran. Not on a PC; the rpm-ostree path is E-202's. A PC with a deployment of another stateroot first in
   the boot menu is handled as greenboot's `main` handles it: bootc compares only deployments of the running one's stateroot.
 - **Evidence:** `tests/test_unfinalized_trigger.py`, [record](../evidence/fixes/unfinalized-trigger/README.md),
   [review](../evidence/fixes/unfinalized-trigger/review.md).
