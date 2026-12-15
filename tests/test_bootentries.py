@@ -873,15 +873,20 @@ def test_key_entry_and_fallback_only_where_they_help(system, esp, env, gone, off
 
 
 @pytest.mark.parametrize("sleeps, fails, expected", [
-    ("0", "", ["sleep 3600"]),                                                              # nobody there: menu again
-    ("1 0", "", ["sleep 3600", "sleep 1", "chainloader", "boot", "reboot"]),
-    ("1 1 1 0", "", ["sleep 3600", "sleep 1", "sleep 1", "sleep 1", "chainloader", "boot", "reboot"]),   # impatient fingers
-    ("1 0", "chainloader", ["sleep 3600", "sleep 1", "chainloader"]),                       # the error stays readable
-    ("1 0", "boot", ["sleep 3600", "sleep 1", "chainloader", "boot"]),
+    ("0 0", "", ["sleep 1", "sleep 3600"]),                                                 # nobody there: menu again
+    ("0 1 0", "", ["sleep 1", "sleep 3600", "sleep 1", "chainloader", "boot", "reboot"]),
+    ("0 1 1 1 0", "", ["sleep 1", "sleep 3600", "sleep 1", "sleep 1", "sleep 1", "chainloader", "boot", "reboot"]),  # impatient fingers
+    ("0 1 0", "chainloader", ["sleep 1", "sleep 3600", "sleep 1", "chainloader"]),          # the error stays readable
+    ("0 1 0", "boot", ["sleep 1", "sleep 3600", "sleep 1", "chainloader", "boot"]),
+    # prover's F2: Esc twice at "Press any key to continue", or once during "Falling back": the keys still wait when the entry
+    # starts. They are used up first, so the text stays until somebody presses Esc again (here: nobody, so the menu comes back).
+    ("1 1 0 0", "", ["sleep 1", "sleep 1", "sleep 1", "sleep 3600"]),
+    ("1 0 1 0", "", ["sleep 1", "sleep 1", "sleep 3600", "sleep 1", "chainloader", "boot", "reboot"]),
 ])
 def test_key_entry_waits_for_esc_and_ends_in_a_restart(system, esp, sleeps, fails, expected):
     """GRUB's `sleep --interruptible` returns 1 when Esc was pressed. MokManager comes back when nothing was changed in it:
-    such a start has measured another program after GRUB and must not go on to TGOS."""
+    such a start has measured another program after GRUB and must not go on to TGOS. Keys pressed before the text was on the
+    screen do not count (`until sleep --interruptible 1` first)."""
     regen(system)
     tail = f"""
         results=({sleeps}); fails="{fails}"; log() {{ echo "@$*"; [ "${{1}}" != "$fails" ]; }}
@@ -1114,7 +1119,8 @@ def test_a_boot_that_ran_the_key_entry_is_still_refused(system, vfy):
 
     regen(system)
     lines = grub_measures(key_part(system), **GRUB_ENV)
-    ran = lines + ["sleep --interruptible 3600", "sleep --interruptible 1", "chainloader (hd0,gpt2)/EFI/fedora/mmx64.efi"]
+    ran = lines + ["sleep --interruptible 1", "sleep --interruptible 3600", "sleep --interruptible 1",
+                   "chainloader (hd0,gpt2)/EFI/fedora/mmx64.efi"]
     mokmanager = B.app(B.image_event("\\EFI\\fedora\\mmx64.efi"), B.MM)
     for commands, pcr4 in ((ran, [mokmanager]), (ran, []), (lines, [mokmanager])):
         assert B.verdict(B.honest(vfy, "tgos-dev-protected", boot_log("tgos-dev-protected", commands, pcr4)))["state"] == "not_met"

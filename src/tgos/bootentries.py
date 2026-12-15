@@ -587,10 +587,12 @@ def key_help(cert: bytes) -> list[str]:
 
 
 def _key_entry(cert: bytes) -> list[str]:
-    """The block's last part: the entry that leads to shim's key screen (module docstring, "The way back"). Three things in
+    """The block's last part: the entry that leads to shim's key screen (module docstring, "The way back"). Four things in
     its body are not obvious: `sleep --interruptible` ends early with Esc (also with F4, F8 and Shift) and then returns 1,
-    GRUB's nearest thing to "wait for a key"; `until sleep ...` waits until no key came for a second, because a second Esc
-    would close MokManager at once; MokManager comes back only if nothing was changed in it, hence `reboot` after `boot`."""
+    GRUB's nearest thing to "wait for a key"; the first `until sleep ...` empties the keyboard buffer, because an Esc
+    pressed at "Press any key to continue" or during "Falling back" is still waiting when the entry starts and would make
+    the text flash past (prover's F2); the second waits until no key came for a second, because a second Esc would close
+    MokManager at once; MokManager comes back only if nothing was changed in it, hence `reboot` after `boot`."""
     here = "${fw_path}${cmdpath}"
     return [
         f"# {KEY_ENTRY_ID}: not a system, but the way to shim's key screen when this PC does not trust the TGOS kernel's key. GRUB",
@@ -600,6 +602,7 @@ def _key_entry(cert: bytes) -> list[str]:
         f'if [ "${{lockdown}}" = "y" -a -f "{here}/mmx64.efi" -a -f "{here}/../../{KEY_FILE_NAME}" ]; then',
         f"menuentry {_grub_quote(KEY_ENTRY_TITLE)} --id {KEY_ENTRY_ID} {{",
         *(f"\techo {_grub_quote(line)}" if line else "\techo" for line in key_help(cert)),
+        "\tuntil sleep --interruptible 1; do true; done",
         f"\tif ! sleep --interruptible {KEY_WAIT_SECONDS}; then",
         "\t\techo 'Opening the blue screen ...'",
         "\t\tuntil sleep --interruptible 1; do echo -n '.'; done",
