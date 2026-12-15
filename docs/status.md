@@ -147,8 +147,9 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 
 ## Real hardware
 
-One PC so far: the development PC (Intel PTT, an AMD Radeon RX 9070 XT and Intel graphics). It ran TGOS 0.1.7 next to
-Windows 11 at the last record; whether it runs 0.1.8 now: TODO-RELEASE(first change of version on the PC, PHYSICAL, roadmap task 3). It belongs to the project's owner, who plays games on it. The rules for it are rule 5 of
+One PC so far: the development PC (Intel PTT, an AMD Radeon RX 9070 XT and Intel graphics). It runs TGOS 0.1.7 next to
+Windows 11. 0.1.8 is staged for its next start, by the PC's own update path, and has not been seen running there (E-148,
+PHYSICAL, [record](../evidence/physical/stage-0.1.8-2026-12-15.md); roadmap task 3). It belongs to the project's owner, who plays games on it. The rules for it are rule 5 of
 [CLAUDE.md](../CLAUDE.md). It is not "physically validated", because steps 4 to 6 of the protocol are not complete.
 
 | Step of [physical-validation.md](physical-validation.md) | State on this PC |
@@ -173,8 +174,9 @@ timer on 2026-12-11 (E-069) and found no newer version.
 The screen did not come back after the monitor had dropped its connection in 2 of these 10 starts: amdgpu powers the
 Radeon down through ATPX, a laptop's switch that this board's BIOS offers and cannot work (KI-80, E-120). Since
 2026-12-14 08:39 a workaround by hand keeps the card powered: `power/control` is `on` until the next start, and
-`amdgpu.runpm=0` is staged for the next start. Since then the screen came back twice, after 7 h 26 min and 57 min
-(PHYSICAL). The fix is in 0.1.8 (D-055); it has not run at a start of the real PC.
+`amdgpu.runpm=0` was staged for the next start. Since then the screen came back twice, after 7 h 26 min and 57 min
+(PHYSICAL). The fix is in 0.1.8 (D-055); it has not run at a start of the real PC. The 0.1.8 staged on the PC has
+`amdgpu.runpm=0` removed, so the fix, not the workaround, will keep the card powered (E-148).
 
 ## The lab
 

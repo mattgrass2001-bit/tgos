@@ -63,7 +63,9 @@ with its level today:
 No real PC has changed version yet. The first real PC follows `stable` and has a local package, so it takes the
 `rpm-ostree` path of the daily update (E-069).
 
-Done when, after `stable` moved to 0.1.8 (2026-12-15 07:45 CST), the first real PC loaded 0.1.8 by itself, started it, and was `met` three ways:
+`stable` moved to 0.1.8 on 2026-12-15 07:45 CST, and 0.1.8 was staged on the development PC the same morning by `sudo rpm-ostree
+upgrade`, the path its daily update takes (E-148, PHYSICAL); it starts at the PC's next restart. Done when the first real PC started a
+new version and was `met` three ways:
 the status check during the start (this also proves the PM-2 fix of 0.1.8 on real hardware), `sudo tgos status` after
 the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence.
 
@@ -118,7 +120,7 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | Move the spare update-signing key offline, and both private keys off the development PC | A stolen key is a stolen update channel (threat-model R8) | [known-issues.md](known-issues.md#security-residual-risks), KI-13 |
 | How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
 | A licence for the repository | The repository has none; needed before the vendor submission | [known-issues.md](known-issues.md#open-decisions), KI-16 |
-| After the update to the first version with the display-wake rule: remove the local workaround with `sudo rpm-ostree kargs --delete=amdgpu.runpm=0`, restart, and let the monitor sleep once | The only test of the rule at a real start (`journalctl -k -t tgos-gpu-runtime-pm` must say "switched off"); the workaround would hide a fault of the rule | [known-issues.md](known-issues.md), KI-80; [record](../evidence/fixes/real-pc/display-wake/README.md) |
+| Restart the development PC into the staged 0.1.8 (the local workaround `amdgpu.runpm=0` is already removed from it, E-148), and let the monitor sleep once | The only test of the rule at a real start (`journalctl -k -t tgos-gpu-runtime-pm` must say "switched off"); the workaround would hide a fault of the rule | [known-issues.md](known-issues.md), KI-80; [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to send the vendor submission | Draft, not sent | [vendor-submission.md](vendor-submission.md), KI-17 |
 | A longer time limit for `/boot` to appear on very slow disks | Raised by the 0.1.8 work | [known-issues.md](known-issues.md#defects-in-tgos), KI-22 |
