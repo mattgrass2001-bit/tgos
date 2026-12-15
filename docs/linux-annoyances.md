@@ -20,7 +20,7 @@ every entry there is a problem that users hit often enough for the maintainers t
 
 - No complaints were counted. The rank is a judgement from how often a problem shows up in those places, how badly it
   spoils a game session, and how small the fix is.
-- For items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and item 14, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well; for items 15 and 16 and the notes of round 4, Flatpak's source, the Flathub manifests of Lutris and Heroic, the Flathub page of Discord, the CachyOS script and the kernel patch for the split lock were read. Where this page says "the base does not do it", it means that
+- For items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and item 14, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well; for item 15 and the notes of round 4, the CachyOS script, Flatpak's source and manual, the Flathub pages of Heroic and Discord, Bazzite's own sysctl file, and TGOS's own records of this PC (E-125) were read as well. Where this page says "the base does not do it", it means that
   its documentation lists the fix as something the user must do. Each item gives a command that checks it on a running TGOS.
 - Problems that need a particular GPU, board or headset cannot be settled in a cloud container. They are listed below,
   under "Not done".
@@ -45,9 +45,7 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 | 12 | A second game drive that is not mounted at login, is read-only, belongs to root or is full: Steam cannot install there (the person's own words are in threads that were not read) | Medium to high: everybody with a second drive | The same read-only check | On `dev`, UNIT: [12](#12-a-game-drive-that-is-not-mounted-read-only-without-permission-or-full) |
 | 13 | A game library under `/var`, which Steam's container may not see (one news report) | Low: one report, not tried on TGOS | A note in the same check | On `dev`, UNIT: [13](#13-a-library-under-var) |
 | 14 | A desktop that stands still for a while after a program crashes, while systemd-coredump copies, compresses and reads its memory (one thread: Brave or Kodi; a game under Proton could be far bigger, not seen) | Low to medium: one thread, cause not found | One small config file | On `dev`, UNIT: [14](#14-a-desktop-that-stands-still-after-a-program-crashes) |
-| 15 | A guide for CachyOS puts `game-performance %command%` in a game's launch options; Bazzite has no such command, so the game does not start | Low to medium: one forum request found, no report of a failed start | One small script | On `dev`, UNIT: [15](#15-game-performance-from-cachyos-guides) |
-| 16 | Games that Lutris or Heroic start (both exist as Flatpaks) do not get the shader cache size of item 3: Flatpak starts an app with a cleared environment | Low to medium: found in Flatpak's source, no complaint seen | By hand, in the launcher or with one command | Not done in the image: [16](#16-flatpak-launchers-and-the-shader-cache-size) |
-| 17 | Some games run far below their Windows speed because the kernel slows a program that makes a "split lock" (one Fedora thread, one poster) | Unknown: one report | A system setting with a security cost | Not done, needs a decision: [E](#e-the-kernels-split-lock-slowdown) |
+| 15 | A guide for CachyOS puts `game-performance %command%` in a game's launch options; Bazzite has no such command, so the game does not start | Low: one forum thread found in which a mistyped copy of the line stopped a game; no report of the CachyOS line itself | One small script that only starts the game | On `dev`, UNIT: [15](#15-game-performance-from-cachyos-guides) |
 
 ## Already handled by the base or by Fedora
 
@@ -86,9 +84,15 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   want the touchpad as a mouse on the desktop image disable that service, so there it is what keeps the touchpad from acting as a mouse. A udev rule that makes libinput ignore the touchpad for good (`ENV{LIBINPUT_IGNORE_DEVICE}="1"`, the rule that users post) would make
   that permanent, also for people who use the touchpad as a pointer, and the gap that it would close is not shown, so none was added. `image/build/udev-check.py` accepts such a rule (tried on a draft: it passes), so the earlier note that a rule needs a change of that check
   was too careful. Check on a running TGOS: `systemctl status ds-inhibit`, then connect a DualSense and move a finger on its touchpad with Steam running and not running. [UNTESTED]
-- **Games on a second drive in Lutris and Heroic.** The Flatpak of each already opens the folders where KDE mounts a drive. Flathub's manifest of Lutris has `--filesystem=home`, `~/Games`, `/run/media` and
-  `/media`; Heroic's has `/run/media`, `/mnt`, `/media`, `~/Games/Heroic`, Documents and Desktop (read on 2026-12-15; the fetch tool served copies of November). A drive mounted somewhere else (say `/games`) is not visible
-  to them: `flatpak override --user --filesystem=/games net.lutris.Lutris`. Check: `flatpak info --show-permissions net.lutris.Lutris`. [UNTESTED] Steam is another case ([item 12](#12-a-game-drive-that-is-not-mounted-read-only-without-permission-or-full)).
+- **Games on a second drive in Lutris and Heroic.** Lutris is an RPM in the base (the manifest's layers `rpm/lutris` and `rpm/umu-launcher`, [manifest](../evidence/fixes/real-pc/base/prover/logs/desktop-manifest.json)), so it is not
+  sandboxed and sees every folder the person can. Heroic is a Flatpak if the person installs it from Flathub; its manifest opens `/run/media`, `/mnt`, `/media`, `~/Games/Heroic`, Documents and Desktop
+  ([manifest](https://raw.githubusercontent.com/flathub/com.heroicgameslauncher.hgl/master/com.heroicgameslauncher.hgl.yml), read on 2026-12-15). A drive mounted somewhere else (say `/games`) is not visible to it:
+  `flatpak override --user --filesystem=/games com.heroicgameslauncher.hgl`. Check: `flatpak info --show-permissions com.heroicgameslauncher.hgl`. [UNTESTED] Steam is another case ([item 12](#12-a-game-drive-that-is-not-mounted-read-only-without-permission-or-full)).
+- **A slowdown from the kernel's split-lock handling.** Unless `kernel.split_lock_mitigate` is 0, the kernel makes a program that does a split lock wait and lets one core at a time do it; the kernel's text adds that 0 "will also
+  increase system exposure to denial of service attacks from split lock users" ([sysctl text](https://github.com/torvalds/linux/blob/master/Documentation/admin-guide/sysctl/kernel.rst)). A player on Fedora 44 reports 60 to 80
+  jittery frames per second in The Division 2 that rose "to the 180's" with `sudo sysctl -w kernel.split_lock_mitigate=0` (one poster, no logs, nobody else tried it: [thread](https://discussion.fedoraproject.org/t/poor-performance-in-just-one-game/197907)). Bazzite already sets it:
+  its file [`60-kernel.conf`](https://raw.githubusercontent.com/ublue-os/bazzite/main/system_files/desktop/shared/usr/lib/sysctl.d/60-kernel.conf) is the one line `kernel.split_lock_mitigate=0`, and the development PC
+  shows 0 (PHYSICAL, [settings read](../evidence/physical/settings-2026-12-15.txt), E-125). Nothing to do. Check: `sysctl kernel.split_lock_mitigate`.
 
 ## The five fixes
 
@@ -156,7 +160,8 @@ a time; the table above says which are in.
 - **Cost.** A cache can now grow to 10 GB before shaders are dropped. Deleting `~/.cache/mesa_shader_cache` and NVIDIA's
   cache folder gives the space back.
 - **Not known.** Whether Steam overrides the Mesa value for the games it starts was not found (the page above names only the NVIDIA variable). The default matters most for
-  games started by other launchers and for NVIDIA's cache. Games that a Flatpak launcher starts do not get these variables at all: [item 16](#16-flatpak-launchers-and-the-shader-cache-size).
+  games started by other launchers and for NVIDIA's cache. Flatpak passes the caller's environment on to an app unless `--clear-env` is given
+  ([manual of `flatpak run`](https://github.com/flatpak/flatpak/blob/main/doc/flatpak-run.xml), read on 2026-12-15), so these variables should reach a launcher that is a Flatpak and was started from the session; that was not tried. [UNTESTED]
 - **Check on a running TGOS.** `systemctl --user show-environment | grep -E 'MESA_SHADER|__GL_SHADER'` after a login.
   [UNTESTED]
 - **Test.** `tests/test_shader_and_wifi_defaults.py`.
@@ -321,40 +326,28 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
 - **Check on a running TGOS.** `systemd-analyze cat-config systemd/coredump.conf` lists the file; `coredumpctl list` and `du -sh /var/lib/systemd/coredump` show what a crash left; after a crash of a big program `journalctl -t systemd-coredump -o verbose | grep COREDUMP_TRUNCATED` shows `COREDUMP_TRUNCATED=1` when the limit worked. [UNTESTED]
 - **Test.** `tests/test_coredump_limit.py` (the file is read byte by byte, and the real `systemd-analyze` is asked which files it reads for the whole image tree), [record](../evidence/fixes/memory-and-cores/README.md).
 
-## Pasted commands and non-Steam launchers
+## Pasted commands
 
 ### 15. `game-performance` from CachyOS guides
 
 - **What people see.** Guides for CachyOS put `game-performance %command%` in a game's Steam launch options. The program is CachyOS's
-  ([script](https://raw.githubusercontent.com/CachyOS/CachyOS-Settings/master/usr/bin/game-performance)): it needs `powerprofilesctl`, stops with an error if that is missing, and otherwise starts the game with
-  `powerprofilesctl launch -p performance`. Bazzite has no such command. A poster on Universal Blue's forum asked for the same on Bazzite; the answers wrote the profile switch by hand, and the version with a typo in
-  the command name made "the game fail to launch" ([thread](https://universal-blue.discourse.group/t/performance-mode-auto-apply-script/2875)). That a missing command stops a game from starting is what
-  Bazzite's page says for `gamemoderun` (item 2). No report of the CachyOS line failing on Bazzite itself was found, so how many people meet it is not known.
-- **The fix.** `image/files/usr/bin/game-performance` asks `powerprofilesctl list` for a `performance:` profile and then tries a hold with `powerprofilesctl launch -p performance -- true`, each within 5 seconds. If both
-  work, it starts the game under `powerprofilesctl launch -p performance -r "TGOS game-performance" -- GAME ARGUMENTS`, which holds the profile until the game ends. If either fails (no `powerprofilesctl`, no such profile,
-  a daemon that refuses or does not answer), it says so on standard error and starts the game as it is, with `exec`, once. It sets nothing that stays after the game, and it writes no file. If a later base ships a
-  `game-performance` of its own, the build leaves this one out and prints a note, as for `gamemoderun`.
-- **Not known.** (a) Whether the base has `powerprofilesctl` and a daemon that accepts a hold: the base's list of packages has `tuned` and no `power-profiles-daemon`
-  ([manifest](../evidence/fixes/real-pc/base/prover/logs/desktop-manifest.json)), and KDE's power profiles on the PC that was read came from TuneD
-  ([record](../evidence/fixes/hands-on/honest-machines.md)). Where the hold is refused, the stand-in only starts the game, which is what the tests cover. (b) Whether the performance profile speeds up any game: CachyOS's
-  own forum has a thread that asks what it does ([thread](https://discuss.cachyos.org/t/what-does-setting-the-power-profile-accomplish-in-game-performance-script/27545)). The file claims no speed-up. (c) The daemon may
-  refuse between the trial and the real hold; then `powerprofilesctl launch` fails and the game does not start. The window is a few milliseconds. (d) How the real `powerprofilesctl` passes on signals and exit codes
-  was not run; the tests use a fake client.
-- **Check on a running TGOS.** In one terminal `game-performance sleep 30`, in another `powerprofilesctl get`: it should say `performance` while the first runs. On a PC without the profile the first prints that it
-  starts `sleep` as it is. [UNTESTED]
-- **Test.** `tests/test_game_performance_shim.py` (a fake `powerprofilesctl` that holds, lacks the profile, refuses, or does not answer; and build.sh's install loop against a fake base).
-
-### 16. Flatpak launchers and the shader cache size
-
-- **What happens.** Lutris and Heroic exist as Flatpaks on Flathub (their manifests were read); Bazzite's [page of launchers](https://docs.bazzite.gg/Gaming/Game_Launchers/index.html) says that Lutris is
-  pre-installed and suggests Heroic, and does not say in which package form. Flatpak starts every app with a cleared environment: `flatpak run` builds the sandbox with bubblewrap's `--clearenv` and copies back only a short
-  list (`PWD`, `HOME`, `USER`, `TERM`, the locale variables and a few names of the desktop; `flatpak_run_get_minimal_env` in `common/flatpak-run.c`, read on 2026-12-15). So the variables of
-  `/usr/lib/environment.d/60-tgos-shader-cache.conf` (item 3) do not reach a game that a Flatpak launcher starts, and Mesa's limit of 1 GB stays there. That is a gap in item 3, not a reported complaint.
-- **By hand.** In Lutris, add `MESA_SHADER_CACHE_MAX_SIZE=10G` to the environment variables of the runner or the game (a player on Universal Blue's forum used Lutris's list the same way for HDR variables,
-  [thread](https://universal-blue.discourse.group/t/help-with-enabling-hdr-in-games/10425)). For one Flatpak app: `flatpak override --user --env=MESA_SHADER_CACHE_MAX_SIZE=10G net.lutris.Lutris` (the app's id is
-  in `flatpak list`). [UNTESTED]
-- **Why not in the image.** An override is state in the person's folder, and a global one would change every Flatpak app. Nobody was found who met the problem. If somebody does, it could become a fourth entry of
-  `ujust tgos-tweaks`.
+  ([script](https://raw.githubusercontent.com/CachyOS/CachyOS-Settings/master/usr/bin/game-performance)): it holds the `performance` profile of power-profiles-daemon with `powerprofilesctl launch` while the game runs, and by
+  default wraps the game in `systemd-inhibit` so that the screen does not lock. Bazzite has no such command. In a thread on Universal Blue's forum a player asked "Does Bazzite have something similar?"; the answer wrote
+  the profile switch by hand, a mistyped copy of it was tried, and the player wrote "I just tried that and the game failed to launch"
+  ([thread](https://universal-blue.discourse.group/t/performance-mode-auto-apply-script/2875), July 2024). That a missing command stops a game from starting is what Bazzite's page says for `gamemoderun` (item 2).
+  No report of the CachyOS line itself failing on Bazzite was found, so how many people meet it is not known.
+- **The fix.** `image/files/usr/bin/game-performance` says on standard error that it is not part of TGOS and starts the program it is given with `exec`: the same process, arguments, environment, signals and working
+  directory, as `gamemoderun` does. It asks no daemon, changes no setting and writes no file. If a later base ships a `game-performance` of its own, the build leaves this one out and prints a note.
+- **Why it does not switch the profile.** On this base the power profile is kept by tuned-ppd: the image's default is `balanced`, and a profile chosen after installation stays across starts (the development PC
+  was set to `performance` that way; [E-125](../DEVELOPMENT.md), [settings read on the PC](../evidence/physical/settings-2026-12-15.txt)). That read lists `tuned-adm` and `busctl` and no `powerprofilesctl`, and
+  TuneD's spec file lists no `powerprofilesctl` in its `ppd` package ([`tuned.spec`](https://raw.githubusercontent.com/redhat-performance/tuned/master/tuned.spec), `%files ppd`, read on 2026-12-15). A first version of this file held
+  the profile with `powerprofilesctl launch` when it was there and otherwise started the game. An independent reviewer pointed out that tuned-ppd's `HoldProfile` calls `switch_profile`, which sets TuneD's own profile
+  (`tuned/ppd/controller.py`, read again on 2026-12-15): even the trial hold would change TuneD's profile twice before the real hold, for a client that is probably not there. Whether a profile makes any game faster is not shown
+  either (CachyOS's own forum has [a thread that asks](https://discuss.cachyos.org/t/what-does-setting-the-power-profile-accomplish-in-game-performance-script/27545)). So the stand-in only keeps the launch from
+  failing. [UNTESTED] on a PC.
+- **What it leaves out.** CachyOS's hold of the profile, and its `systemd-inhibit`, which keeps the screen from locking during the game.
+- **Check on a running TGOS.** Put `game-performance %command%` in a game's launch options: it starts, and the Steam log shows the note.
+- **Test.** `tests/test_game_performance_shim.py` runs the script, and runs build.sh's install loop against a fake base with and without a `game-performance` and a `gamemoderun`.
 
 ## Not done
 
@@ -371,24 +364,6 @@ A policy module changes a security boundary of TGOS, so it needs a decision reco
 `prime-run` (NVIDIA laptops) is pasted the same way as `gamemoderun`. (`game-performance` from CachyOS is now [item 15](#15-game-performance-from-cachyos-guides).) A `prime-run`
 that sets NVIDIA's offload variables on a PC without an NVIDIA GPU would break OpenGL there, so it must check first. It
 needs a hybrid NVIDIA laptop to try on.
-
-### E. The kernel's split-lock slowdown
-
-- **What is known.** Since Linux 5.19 the kernel slows a program that makes a "split lock" (an atomic operation across two cache lines) on processors that can report it: by default (`kernel.split_lock_mitigate=1`)
-  the program sleeps 10 ms before the operation and only one core at a time may do it. The sysctl `kernel.split_lock_mitigate=0` only logs it. The patch that added the sysctl gives as its reason that the default regressed old and
-  proprietary programs, and the kernel's text for the sysctl says that 0 "may restore some application performance, but will also increase system exposure to denial of service attacks from split lock users"
-  ([patch](https://lore.kernel.org/all/20221024200254.635256-1-gpiccoli@igalia.com)). Phoronix called it a problem for "select Windows games running under Steam Play"
-  ([forum post](https://www.phoronix.com/forums/forum/hardware/processors-memory/1361915-linux-adding-new-control-since-its-splitlock-detector-is-wrecking-some-steam-play-games)).
-- **The one report found.** On Fedora Discussion a player of The Division 2 (Fedora 44, an RTX 3080 and an i9-14900K) got 60 to 80 jittery frames per second against 150 to 180 on Windows; the last reply of the thread says that
-  `sudo sysctl -w kernel.split_lock_mitigate=0` raised it "from the mid 70's to the 180's" ([thread](https://discussion.fedoraproject.org/t/poor-performance-in-just-one-game/197907)). Nobody else in the thread tried it, and earlier
-  replies had named other causes. One poster, one game, no logs: this is not a measured fix.
-- **Why it is not in the image.** The setting trades protection for speed (the kernel's own warning above), and a sysctl needs administrator rights, so it cannot be an opt-in file in the person's home (D-050). Whether TGOS
-  accepts that trade is Matt's decision. Options: leave it; a `ujust` recipe that asks and writes `/etc/sysctl.d/` (the person keeps the file); or a default. The first costs nothing and the third has the security cost for everybody.
-  TGOS's own policy already treats the matching kernel parameter as honest tuning: `split_lock_detect=off` passes the check of kernel parameters, with the reason that it is "a denial of service between processes; honest gaming
-  configurations switch it off" (`src/tgos/policy/cmdline.py`; [protected-gaming-mode.md](protected-gaming-mode.md)). `kernel.split_lock_mitigate` is not among the sysctls that Protected Gaming Mode measures
-  (the table in the same document), so setting it should not change the verdict; that was read, not run. [UNTESTED]
-- **What a run would need.** `sysctl kernel.split_lock_mitigate` and `journalctl -k | grep -i 'split'` on a PC with a game that stutters, then the same game with the sysctl at 0 and the frame times saved
-  (MangoHud). Without log lines the cause is not split locks. [UNTESTED]
 
 ### Needs hardware or work upstream
 

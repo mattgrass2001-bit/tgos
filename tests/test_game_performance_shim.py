@@ -1,191 +1,81 @@
 """Everyday annoyance 15 of docs/linux-annoyances.md: "game-performance %command%" (a CachyOS program that guides copy) in Steam's launch options stops a game from
-starting when the image has no program of that name. TGOS ships one that holds the "performance" power profile while the game runs if the system offers it, and
-otherwise starts the game as it is. UNIT: the script is run with bash here and a fake `powerprofilesctl`; nothing was started in Steam, and the real
-power-profiles-daemon (or TuneD's replacement for it) was never involved."""
+starting when the image has no program of that name. TGOS ships one that starts the program unchanged. UNIT: the script is run with bash here; nothing was started in Steam,
+and no power profile was ever asked for."""
 from __future__ import annotations
 
-import json
 import os
 import re
-import shutil
 import signal
 import stat
 import subprocess
 import sys
-import time
+import textwrap
 from pathlib import Path
-
-import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 FILES = Path(os.environ.get("TGOS_TEST_IMAGE_FILES") or REPO / "image" / "files")
 SHIM = FILES / "usr" / "bin" / "game-performance"
+ENV = {"PATH": os.environ["PATH"], "LC_ALL": "C"}
 # What bash itself puts into the environment of a program that a script starts (the script text sets none).
 BASH_ADDS = {"PWD", "SHLVL", "_", "OLDPWD"}
 
-# A fake client of power-profiles-daemon. It writes one JSON line per call to $FAKE_LOG and behaves as $FAKE_* say.
-FAKE = r'''#!{python}
-import json, os, subprocess, sys, time
-argv = sys.argv[1:]
-with open(os.environ["FAKE_LOG"], "a") as log:
-    log.write(json.dumps(argv) + "\n")
-mode = os.environ.get("FAKE_MODE", "ok")
-if argv[:1] == ["list"]:
-    if mode == "list-hangs":
-        time.sleep(60)
-    if mode == "no-performance":
-        sys.stdout.write("* balanced:\n    CpuDriver:\tamd_pstate\n\n  power-saver:\n    CpuDriver:\tamd_pstate\n")
-    else:
-        sys.stdout.write("  performance:\n    CpuDriver:\tamd_pstate\n    PlatformDriver:\tplaceholder\n\n* balanced:\n    CpuDriver:\tamd_pstate\n\n  power-saver:\n    CpuDriver:\tamd_pstate\n")
-    sys.exit(0)
-if argv[:1] == ["launch"]:
-    rest = argv[1:]
-    assert "--" in rest, rest
-    cmd = rest[rest.index("--") + 1:]
-    trial = cmd == ["true"]
-    if mode == "launch-refused" or (mode == "trial-refused" and trial):
-        sys.stderr.write("Failed to launch: the daemon refused the hold\n")
-        sys.exit(1)
-    if mode == "trial-hangs" and trial:
-        time.sleep(60)
-    sys.exit(subprocess.call(cmd))
-sys.exit(64)
-'''
+
+def run(*args: str, env: dict | None = None, stdin: str = "", cwd=None, **kw) -> subprocess.CompletedProcess:
+    return subprocess.run([str(SHIM), *args], capture_output=True, text=True, input=stdin, env=env if env is not None else ENV, timeout=20, cwd=cwd, **kw)
 
 
-@pytest.fixture()
-def box(tmp_path):
-    """A PATH that holds only what the script and the test programs need, and a fake powerprofilesctl next to it (not on PATH yet)."""
-    tools = tmp_path / "tools"
-    tools.mkdir()
-    for name in ("bash", "sh", "grep", "timeout", "true", "cat", "sleep"):
-        real = shutil.which(name)
-        assert real, name
-        (tools / name).symlink_to(real)
-    fake_dir = tmp_path / "fake"
-    fake_dir.mkdir()
-    fake = fake_dir / "powerprofilesctl"
-    fake.write_text(FAKE.format(python=sys.executable))
-    fake.chmod(0o755)
-    return {"tools": tools, "fake_dir": fake_dir, "log": tmp_path / "calls.jsonl", "tmp": tmp_path}
+def direct(*args: str, env: dict | None = None, cwd=None, **kw) -> subprocess.CompletedProcess:
+    """The same program started without the shim: the baseline."""
+    return subprocess.run(list(args), capture_output=True, text=True, env=env if env is not None else ENV, timeout=20, cwd=cwd, **kw)
 
 
-def env_for(box, *, with_fake: bool, mode: str = "ok", extra: dict | None = None) -> dict:
-    path = f"{box['fake_dir']}:{box['tools']}" if with_fake else str(box["tools"])
-    return {"PATH": path, "LC_ALL": "C", "FAKE_LOG": str(box["log"]), "FAKE_MODE": mode, **(extra or {})}
+# --- what the program sees ---------------------------------------------------------------------------------------------------------------
+
+def test_it_starts_the_program_and_hands_on_its_output_and_exit_status():
+    done = run("sh", "-c", "echo out; echo err >&2; exit 7")
+    assert done.returncode == 7
+    assert done.stdout == "out\n"
+    assert "err\n" in done.stderr
 
 
-def run(*args: str, env: dict, stdin: str = "", cwd=None, timeout: int = 40, **kw) -> subprocess.CompletedProcess:
-    return subprocess.run([str(SHIM), *args], capture_output=True, text=True, input=stdin, env=env, timeout=timeout, cwd=cwd, **kw)
-
-
-def calls(box) -> list[list[str]]:
-    return [json.loads(line) for line in box["log"].read_text().splitlines()] if box["log"].exists() else []
-
-
-def counting_program(box) -> list[str]:
-    """A program that appends one line to a file each time it starts, so a game that starts twice is seen."""
-    mark = box["tmp"] / "starts"
-    return [sys.executable, "-c", f"open({str(mark)!r}, 'a').write('x\\n'); import sys; sys.exit(0)"], mark
-
-
-# --- the performance profile is there and the daemon accepts it ------------------------------------------------------------------------------
-
-def test_with_a_performance_profile_the_game_is_started_under_a_hold_of_that_profile(box):
-    done = run("sh", "-c", "echo out; echo err >&2; exit 7", env=env_for(box, with_fake=True))
-    assert done.returncode == 7 and done.stdout == "out\n" and "err\n" in done.stderr
-    seen = calls(box)
-    assert seen[0] == ["list"]
-    assert seen[1][:5] == ["launch", "-p", "performance", "-r", "TGOS game-performance"] and seen[1][5:] == ["--", "true"]
-    assert seen[2][:5] == ["launch", "-p", "performance", "-r", "TGOS game-performance"] and seen[2][5:] == ["--", "sh", "-c", "echo out; echo err >&2; exit 7"]
-    assert len(seen) == 3
-    assert "starting" not in done.stderr, "nothing is said when the profile is held"
-
-
-def test_the_game_starts_exactly_once_when_the_profile_is_held(box):
-    program, mark = counting_program(box)
-    done = run(*program, env=env_for(box, with_fake=True))
-    assert done.returncode == 0
-    assert mark.read_text() == "x\n"
-
-
-def test_arguments_arrive_unchanged_spaces_quotes_and_all(box):
+def test_arguments_arrive_unchanged_spaces_quotes_and_all():
     awkward = ["a b", "c'd", 'e"f', "$HOME", "*", "-n", "", "g\nh", "--", "-h", "--version"]
-    done = run(sys.executable, "-c", "import sys; print(repr(sys.argv[1:]))", *awkward, env=env_for(box, with_fake=True))
-    assert done.returncode == 0 and done.stdout.strip() == repr(awkward)
-    assert calls(box)[-1][-len(awkward):] == awkward
-
-
-def test_standard_input_reaches_the_game_in_both_ways(box):
-    assert run("cat", stdin="in\n", env=env_for(box, with_fake=True)).stdout == "in\n"
-    assert run("cat", stdin="in\n", env=env_for(box, with_fake=False)).stdout == "in\n"
-
-
-# --- anything else: the game starts as it is, once -------------------------------------------------------------------------------------------
-
-@pytest.mark.parametrize("mode", ["no-performance", "trial-refused", "launch-refused"])
-def test_a_system_without_the_profile_or_with_a_refusing_daemon_starts_the_game_as_it_is(box, mode):
-    program, mark = counting_program(box)
-    done = run(*program, env=env_for(box, with_fake=True, mode=mode))
+    done = run(sys.executable, "-c", "import sys; print(repr(sys.argv[1:]))", *awkward)
     assert done.returncode == 0
-    assert mark.read_text() == "x\n", "the game must start once, not twice and not never"
-    assert f"starting {program[0]} as it is" in done.stderr
-    assert not any(c[:1] == ["launch"] and c[-1:] != ["true"] for c in calls(box)), calls(box)
+    assert done.stdout.strip() == repr(awkward)
 
 
-def test_no_powerprofilesctl_at_all_starts_the_game_as_it_is(box):
-    program, mark = counting_program(box)
-    done = run(*program, env=env_for(box, with_fake=False))
-    assert done.returncode == 0 and mark.read_text() == "x\n"
-    assert "no performance power profile" in done.stderr and f"starting {program[0]} as it is" in done.stderr
-    assert calls(box) == []
-
-
-def test_the_exit_status_and_output_of_the_game_are_the_games_own_without_the_profile(box):
-    done = run("sh", "-c", "echo out; echo err >&2; exit 9", env=env_for(box, with_fake=False))
-    assert done.returncode == 9 and done.stdout == "out\n" and "err\n" in done.stderr
-
-
-@pytest.mark.parametrize("mode", ["list-hangs", "trial-hangs"])
-def test_a_daemon_that_does_not_answer_holds_the_game_up_for_five_seconds_per_question_not_for_ever(box, mode):
-    program, mark = counting_program(box)
-    began = time.monotonic()
-    done = run(*program, env=env_for(box, with_fake=True, mode=mode), timeout=50)
-    took = time.monotonic() - began
-    assert done.returncode == 0 and mark.read_text() == "x\n"
-    assert 4.5 < took < 20, took
-    assert "starting" in done.stderr
-
-
-def test_a_program_name_that_looks_like_an_option_is_still_a_program(box):
-    done = run("-h", env=env_for(box, with_fake=False))
+def test_a_program_name_that_looks_like_an_option_is_still_a_program():
+    """`game-performance -h` must not be read by bash's exec as an option of exec."""
+    done = run("-h")
     assert done.returncode == 127 and "invalid option" not in done.stderr
 
 
-def test_without_a_program_it_prints_the_usage_and_fails(box):
-    done = run(env=env_for(box, with_fake=True))
-    assert done.returncode == 2 and done.stdout == "" and done.stderr.startswith("usage: game-performance")
-    assert calls(box) == [], "no question is asked of the daemon when there is nothing to start"
+def test_standard_input_passes_through():
+    assert run("cat", stdin="in\n").stdout == "in\n"
 
 
-def test_the_environment_is_unchanged_apart_from_what_bash_adds(box):
-    env = {**env_for(box, with_fake=False), "TGOS_PROBE": "kept", "LD_PRELOAD": "", "HOME": "/nonexistent-home", "DRI_PRIME": "0"}
+def test_the_environment_is_unchanged_apart_from_what_bash_adds():
+    env = {**ENV, "TGOS_PROBE": "kept", "LD_PRELOAD": "", "HOME": "/nonexistent-home", "LD_LIBRARY_PATH": "/x:/y", "DRI_PRIME": "0"}
     probe = [sys.executable, "-c", "import json, os; print(json.dumps(dict(os.environ)))"]
+    import json
     with_shim = json.loads(run(*probe, env=env).stdout)
-    without = json.loads(subprocess.run(probe, capture_output=True, text=True, env=env, timeout=20).stdout)
+    without = json.loads(direct(*probe, env=env).stdout)
     assert set(without) <= set(with_shim)
     assert set(with_shim) - set(without) <= BASH_ADDS, set(with_shim) - set(without)
     assert {k: v for k, v in with_shim.items() if k in without} == without
+    assert "LD_PRELOAD" in with_shim and with_shim["LD_PRELOAD"] == ""
 
 
-def test_without_the_profile_the_program_replaces_the_script_it_is_the_same_process(box):
-    pid_file = box["tmp"] / "pid"
-    proc = subprocess.Popen([str(SHIM), "sh", "-c", f"echo $$ > {pid_file}; sleep 30"], env=env_for(box, with_fake=False), stderr=subprocess.DEVNULL)
+def test_the_program_replaces_the_script_it_is_the_same_process(tmp_path):
+    """exec: the game is the process Steam started, so a signal sent to it reaches the game and no orphan is left behind."""
+    pid_file = tmp_path / "pid"
+    proc = subprocess.Popen([str(SHIM), "sh", "-c", f'echo $$ > {pid_file}; sleep 30'], env=ENV, stderr=subprocess.DEVNULL)
     try:
         for _ in range(100):
             if pid_file.exists() and pid_file.read_text().strip():
                 break
-            time.sleep(0.05)
+            subprocess.run(["sleep", "0.05"])
         assert int(pid_file.read_text()) == proc.pid
         proc.send_signal(signal.SIGTERM)
         assert proc.wait(timeout=10) == -signal.SIGTERM
@@ -194,27 +84,69 @@ def test_without_the_profile_the_program_replaces_the_script_it_is_the_same_proc
         proc.wait()
 
 
-def test_a_closed_standard_error_does_not_stop_the_game(box):
+def test_signal_dispositions_the_working_directory_and_the_umask_are_the_programs_own(tmp_path):
+    probe = ["sh", "-c", "grep -E '^(SigIgn|SigBlk):' /proc/self/status; pwd -P; umask"]
+    kw = dict(cwd=tmp_path, preexec_fn=lambda: (os.umask(0o027), signal.signal(signal.SIGHUP, signal.SIG_IGN)))
+    assert run(*probe, **kw).stdout == direct(*probe, **kw).stdout
+    assert "0027" in run(*probe, **kw).stdout and str(tmp_path.resolve()) in run(*probe, **kw).stdout
+
+
+def test_a_program_that_does_not_exist_ends_like_the_shell_ends_it():
+    done = run("/nonexistent/program-of-tgos")
+    assert done.returncode == 127
+
+
+# --- what the person is told ---------------------------------------------------------------------------------------------------------------
+
+def test_it_says_on_standard_error_that_it_is_not_part_of_tgos():
+    done = run("true")
+    assert done.returncode == 0 and done.stdout == ""
+    assert "not part of TGOS" in done.stderr and "true" in done.stderr
+
+
+def test_a_closed_standard_error_does_not_stop_the_game():
+    """A launcher that closes the read end of stderr must not kill the script with SIGPIPE before it starts the game."""
     r, w = os.pipe()
     os.close(r)
     try:
-        done = subprocess.run([str(SHIM), "sh", "-c", "echo started"], stdout=subprocess.PIPE, stderr=w, text=True, env=env_for(box, with_fake=False), timeout=20)
+        done = subprocess.run([str(SHIM), "sh", "-c", "echo started"], stdout=subprocess.PIPE, stderr=w, text=True, env=ENV, timeout=20)
     finally:
         os.close(w)
     assert done.returncode == 0 and done.stdout == "started\n"
 
 
-# --- what the script may touch ---------------------------------------------------------------------------------------------------------------
+def test_without_a_program_it_prints_the_usage_and_fails():
+    done = run()
+    assert done.returncode == 2
+    assert done.stdout == "" and done.stderr.startswith("usage: game-performance")
 
-def test_the_script_asks_the_daemon_for_a_hold_and_changes_nothing_itself():
-    text = SHIM.read_text()
-    code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
-    for word in ("sysctl", "/sys/", "/proc/", "cpupower", "tuned-adm", "sudo", "pkexec", "set performance"):
+
+def test_steams_launch_line_works_with_the_real_command_line_of_a_game():
+    """Steam runs `game-performance <game> <options>` for the line `game-performance %command% -windowed`."""
+    done = run("sh", "-c", 'echo "$@"', "game", "-windowed", "-novid")
+    assert done.stdout == "-windowed -novid\n" and done.returncode == 0
+
+
+# --- it asks nothing of any daemon and changes nothing ---------------------------------------------------------------------------------------
+
+def test_the_script_does_not_talk_to_a_power_daemon_or_change_a_setting():
+    code = "\n".join(line for line in SHIM.read_text().splitlines() if not line.lstrip().startswith("#"))
+    for word in ("powerprofilesctl", "tuned", "busctl", "dbus", "sysctl", "/sys/", "/proc/", "cpupower", "sudo", "pkexec", "systemd-inhibit", "timeout"):
         assert word not in code, word
-    # No file is written: the only redirections are to /dev/null and between the standard streams (the usage line and the note go to standard error).
-    rest = re.sub(r"[0-9]?>\s*/dev/null|[0-9]?>&[0-9]", "", code)
-    assert ">" not in rest.replace("</dev/null", ""), rest
-    assert "powerprofilesctl launch" in code and "powerprofilesctl set" not in code, "a hold that ends with the game, never a setting that stays"
+    rest = re.sub(r"[0-9]?>&[0-9]", "", code)
+    assert ">" not in rest, rest        # no file is written; the usage line and the note go to standard error
+
+
+def test_a_power_profile_client_on_the_path_is_never_called(tmp_path):
+    """The script must not call a `powerprofilesctl` even when there is one: it would flip the profile (tuned-ppd switches TuneD profiles for a hold)."""
+    log = tmp_path / "calls"
+    fake = tmp_path / "bin" / "powerprofilesctl"
+    fake.parent.mkdir()
+    fake.write_text(f"#!/bin/sh\necho \"$@\" >> {log}\nexit 0\n")
+    fake.chmod(0o755)
+    env = {"PATH": f"{fake.parent}:{os.environ['PATH']}", "LC_ALL": "C"}
+    assert run("true", env=env).returncode == 0
+    assert not log.exists()
 
 
 # --- the file and the build ------------------------------------------------------------------------------------------------------------------
@@ -232,8 +164,7 @@ def step3(root: Path, ctx: Path) -> subprocess.CompletedProcess:
     end = build.index('install -D -m 0644 "$CTX/image/README.md"')
     block = build[start:end].replace('"/$d"', '"$ROOT/$d"').replace('"/${f#./}"', '"$ROOT/${f#./}"')
     assert block.count("$ROOT") == 3, block
-    return subprocess.run(["bash", "-euo", "pipefail", "-c", block], env={"PATH": os.environ["PATH"], "LC_ALL": "C", "CTX": str(ctx), "ROOT": str(root)},
-                          capture_output=True, text=True, timeout=60)
+    return subprocess.run(["bash", "-euo", "pipefail", "-c", block], env={**ENV, "CTX": str(ctx), "ROOT": str(root)}, capture_output=True, text=True, timeout=60)
 
 
 def fake_context(tmp_path: Path) -> Path:
@@ -242,6 +173,7 @@ def fake_context(tmp_path: Path) -> Path:
     (ctx / "image" / "files" / "usr" / "bin" / "game-performance").write_text(SHIM.read_text())
     (ctx / "image" / "files" / "usr" / "bin" / "gamemoderun").write_text("#!/usr/bin/bash\n# stand-in\n")
     (ctx / "image" / "files" / "usr" / "bin" / "tgos").write_text("#!/bin/sh\n")
+    (ctx / "image" / "files" / "usr" / "bin" / "game-performance2").write_text("#!/bin/sh\n# another file whose name starts alike\n")
     (ctx / "image" / "files" / "etc").mkdir()
     (ctx / "image" / "files" / "etc" / "other.conf").write_text("x\n")
     return ctx
@@ -267,8 +199,9 @@ def test_the_build_leaves_a_real_game_performance_of_the_base_alone_and_still_in
     done = step3(root, fake_context(tmp_path))
     assert done.returncode == 0, done.stderr
     assert real.read_text() == "#!/bin/sh\n# the base's own\n"
-    assert re.search(r"NOTE: the base ships /usr/bin/game-performance", done.stdout)
+    assert re.search(r"NOTE: the base ships /usr/bin/game-performance;", done.stdout)
     assert (root / "usr" / "bin" / "gamemoderun").exists(), "the other stand-in is not affected"
+    assert (root / "usr" / "bin" / "game-performance2").exists(), "a file whose name only starts alike is installed"
     assert (root / "usr" / "bin" / "tgos").exists() and (root / "etc" / "other.conf").exists()
 
 
@@ -280,4 +213,4 @@ def test_a_real_gamemoderun_is_still_left_alone_and_game_performance_is_still_in
     assert done.returncode == 0, done.stderr
     assert (root / "usr" / "bin" / "gamemoderun").read_text() == "#!/bin/sh\n# real\n"
     assert (root / "usr" / "bin" / "game-performance").read_text() == SHIM.read_text()
-    assert re.search(r"NOTE: the base ships /usr/bin/gamemoderun", done.stdout)
+    assert re.search(r"NOTE: the base ships /usr/bin/gamemoderun;", done.stdout)

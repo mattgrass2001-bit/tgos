@@ -1,25 +1,18 @@
 #!/usr/bin/bash
-# TGOS: stand-in for CachyOS's `game-performance`. Starts the given program with the "performance" power profile held for as long as it runs, if the system offers that
-# profile, and otherwise starts it as it is. It never stops a game from starting.
+# TGOS: starts the given program as it is. `game-performance` is a CachyOS program; it is not part of Bazzite or TGOS.
 #
-# Guides for CachyOS tell people to put "game-performance %command%" in a game's Steam launch options. Bazzite has no program of that name, so the game does not start
-# (Universal Blue's forum has a request for the same thing on Bazzite; its answers write the profile switch by hand). The CachyOS script itself exits with an error
-# when `powerprofilesctl` is missing. This one does not.
-#
-# The profile is held with `powerprofilesctl launch` (power-profiles-daemon's own client, which holds the profile for the life of the program it starts and gives it up
-# when the program ends, whatever the reason). Nothing is written to the system's settings. Before it starts the game this way, it checks that the system lists a
-# "performance" profile and that the daemon accepts a hold: a trial `launch ... -- true`, each within 5 seconds. If either fails, the game is started without it, once.
-# What the profile does depends on the processor and its driver; this file does not claim a speed-up.
+# Guides for CachyOS tell people to put "game-performance %command%" in a game's Steam launch options. Without a program of that name the game does not start
+# (a mistyped copy of that line stopped a game in a thread on Universal Blue's forum; Bazzite's page says the same for `gamemoderun`). This file makes the line harmless.
+# CachyOS's program holds the "performance" power profile of power-profiles-daemon while the game runs. This one does not try: on this base the power profile is kept
+# by tuned-ppd (a profile chosen after installation stays across starts), `powerprofilesctl` is probably not installed, and a hold through tuned-ppd was not shown to
+# work and would switch TuneD's own profile. So it starts the program in its place with `exec`: same process, arguments, environment, signals and working
+# directory. Nothing is asked of any daemon and nothing is changed. docs/linux-annoyances.md, item 15.
+# (Like any bash script, bash adds PWD, SHLVL and _ to the environment of the program.)
 # image/build/build.sh does not install this file if the base ships a game-performance of its own.
 if (($# == 0)); then
     echo "usage: game-performance PROGRAM [ARGUMENTS...]" >&2
     exit 2
 fi
-reason="TGOS game-performance"
-if timeout 5 powerprofilesctl list 2>/dev/null </dev/null | grep -q 'performance:' \
-    && timeout 5 powerprofilesctl launch -p performance -r "$reason" -- true >/dev/null 2>&1 </dev/null; then
-    exec powerprofilesctl launch -p performance -r "$reason" -- "$@"
-fi
 # The message is a courtesy: if standard error is a closed pipe the subshell dies of SIGPIPE and the game still starts.
-( echo "game-performance: no performance power profile here; starting $1 as it is." >&2 ) || :
+( echo "game-performance: not part of TGOS; starting $1 as it is." >&2 ) || :
 exec -- "$@"

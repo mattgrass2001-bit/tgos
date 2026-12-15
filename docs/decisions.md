@@ -91,7 +91,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-050](#d-050) | A fix that gives something up is an opt-in file in the person's settings, not a default of the image | accepted | 2026-12-15 |
 | [D-051](#d-051) | The check of the game drives is read-only and does not set up mounts | accepted | 2026-12-15 |
 | [D-052](#d-052) | One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad | accepted | 2026-12-15 |
-| [D-053](#d-053) | A stand-in for a command that guides paste starts the game whatever happens; the one for `game-performance` holds the profile only if the daemon accepts it | accepted | 2026-12-15 |
+| [D-053](#d-053) | `game-performance`, a command from CachyOS guides, is a stand-in that starts the game and does not switch a power profile | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
@@ -1763,21 +1763,22 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 ### D-053
 
-**A stand-in for a command that guides paste starts the game whatever happens; the one for `game-performance` holds the profile only if the daemon accepts it**
+**`game-performance`, a command from CachyOS guides, is a stand-in that starts the game and does not switch a power profile**
 
 - **Status:** accepted.
 - **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-113](../DEVELOPMENT.md)).
-- **Context:** CachyOS guides tell people to put `game-performance %command%` in a game's launch options. Bazzite has no such program, and a launch line with a missing command stops the game from starting (Bazzite's page for
-  `gamemoderun`; a forum thread in which a mistyped copy of the line stopped a game). CachyOS's script holds the `performance` profile of power-profiles-daemon through `powerprofilesctl launch`, and exits with an error if
-  `powerprofilesctl` is missing. The base's package list names `tuned` and no `power-profiles-daemon`, so it is not known that the client or a daemon that accepts a hold is there.
-- **Decision:** `/usr/bin/game-performance` asks for the `performance` profile and for a trial hold (`powerprofilesctl launch -p performance -- true`), each within 5 seconds. If both work it starts the game under
-  `powerprofilesctl launch -p performance`, which gives the hold up when the game ends. In every other case it says so on standard error and starts the game as it is with `exec`, once. It writes no file and sets nothing
-  that stays. The build leaves it (and `gamemoderun`) out if the base ships a program of that name.
-- **Rejected alternatives and why:** (1) CachyOS's script as it is: with no `powerprofilesctl` it ends with an error, and the game does not start; it has no time limits. (2) A plain `exec`, as for `gamemoderun`: it
-  never changes the profile, so nobody who has the profile would get it; that is kept only as the fallback. (3) `powerprofilesctl set performance` before the game: the setting stays after the game ends and over a crash.
-  (4) Nothing, with a paragraph in the document: the person copies the line before reading anything.
-- **Consequences:** On a base without a client or without the profile the stand-in only starts the game. Whether the profile makes any game faster is not shown (CachyOS's own forum asks the same), and the file claims no speed-up.
-  The daemon may refuse between the trial and the real hold (a few milliseconds); then the game does not start. The tests use a fake client, so how the real `powerprofilesctl` passes on signals and exit codes is [UNTESTED] (KI-78).
+- **Context:** CachyOS guides tell people to put `game-performance %command%` in a game's launch options. Bazzite has no such program, and a launch line with a missing command stops the game from starting (Bazzite's
+  page for `gamemoderun`; one forum thread in which a mistyped copy of the line stopped a game). CachyOS's script holds the `performance` profile of power-profiles-daemon through `powerprofilesctl launch` and wraps the game in
+  `systemd-inhibit`. On this base the profile daemon is tuned-ppd (E-125: the image's default is `balanced`, a profile chosen after installation stays across starts); the read of the PC lists no `powerprofilesctl`, and
+  TuneD's spec file lists none in its `ppd` package. In tuned-ppd, `HoldProfile` calls `switch_profile`, which sets TuneD's own profile.
+- **Decision:** `/usr/bin/game-performance` says on standard error that it is not part of TGOS and starts the program with `exec`, as `gamemoderun` does. It asks no daemon, sets nothing and writes
+  nothing. The build leaves either stand-in out if the base ships a program of that name.
+- **Rejected alternatives and why:** (1) CachyOS's script as it is: with no `powerprofilesctl` it ends with an error and the game does not start. (2) A stand-in that holds the profile with `powerprofilesctl launch` when it is
+  there and otherwise starts the game (the first version of this change): the independent review showed that on tuned-ppd even the trial hold switches TuneD's profile, twice, for a client that is probably not installed, and that
+  the held path was the part of the script that the tests could not pin (directory, umask, environment, signals). Nobody has shown that a profile speeds up a game. (3) `powerprofilesctl set performance`: the setting would stay after the game ends. (4) Nothing, with a paragraph in
+  the document: the person copies the line before reading anything.
+- **Consequences:** The line works and does nothing for the profile. The person who wants `performance` chooses it for the system. How many people paste this line on Bazzite is not known (one thread; KI-78 a). If a
+  later base ships `game-performance` or `powerprofilesctl`, this decision should be looked at again.
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md#15-game-performance-from-cachyos-guides), `tests/test_game_performance_shim.py`, [record](../evidence/fixes/everyday-round4/README.md).
 
 ### D-080
