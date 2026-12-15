@@ -1474,7 +1474,7 @@ def from_the_menu(pc, digest):
 
 
 def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
-    """The six cases of lab/updates-back-test.sh, in its order, with the stand-in: (case, kind, what the program said) for each command of the
+    """The seven cases of lab/updates-back-test.sh, in its order, with the stand-in: (case, kind, what the program said) for each command of the
     VM test that is judged by the program's words: what `back` printed, or what went into the journal since the last such look."""
     said = []
 
@@ -1484,8 +1484,8 @@ def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
         assert fu.main(["x", "back"]) == rc
         said.append((case, "back", capsys.readouterr().out))
 
-    def journal(case):
-        said.append((case, "journal", "".join(msg + "\n" for _, msg in fu.logged)))
+    def journal(case, kind="journal"):
+        said.append((case, kind, "".join(msg + "\n" for _, msg in fu.logged)))
 
     def since_now():
         fu.logged.clear()
@@ -1524,6 +1524,13 @@ def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
     since_now()
     back(6)
     assert pc.next_start() == GOOD and by(fu) == [(BAD, "user")]
+    since_now()                                                 # 7: a shutdown while the daily update runs, after bootc loaded the newer
+    assert shutdown_after_bootc(fu, pc, BAD, v("0.1.9")) == 0  # version; rpm-ostree's service has ended (E-173)
+    journal(7, "journal_before")
+    restart(pc)
+    pc.state, pc.service = "running", True
+    fu.main(["x", "record"])
+    assert pc.next_start() == GOOD and by(fu) == [(BAD, "user")] and not fu.unchecked_file().exists()
     return said
 
 
@@ -1532,7 +1539,7 @@ def test_the_vm_test_of_back_looks_for_what_the_program_says(fu, monkeypatch, ca
     command by command, so that a sentence that changes in the program, or a wrong one in the lab test, fails here and not hours later in
     the lab (review of the lab test, L-5: matched per command, not per case)."""
     want = lab_words(LAB.read_text())
-    assert sorted({c for c, *_ in want}) == [1, 2, 3, 4, 5, 6] and sum(len(no) for *_, no in want) == 2
+    assert sorted({c for c, *_ in want}) == [1, 2, 3, 4, 5, 6, 7] and sum(len(no) for *_, no in want) == 3
     said = run_the_lab_cases(fu, monkeypatch, capsys)
     assert [(c, k) for c, k, *_ in want] == [(c, k) for c, k, _ in said]
     missing = [(c, w, out) for (c, _, ws, _), (_, _, out) in zip(want, said) for w in ws if w not in out]

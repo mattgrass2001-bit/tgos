@@ -29,8 +29,10 @@ class KernelKeySpoke(StandaloneTUISpoke):
     @property
     def completed(self):
         """No page (Anaconda asks this before it makes its list): an automatic installation has nobody who reads, and a PC that says nothing about
-        Secure Boot (no UEFI) has neither the question nor a Secure Boot to turn on."""
-        return flags.automatedInstall or not flags.ksprompt or not (facts.secure_boot() or facts.secure_boot_off())
+        Secure Boot (no UEFI) has neither the question nor a Secure Boot to turn on. A flag that a later Anaconda renamed counts as "nobody
+        there": the page is lost, not the installer (Anaconda catches only ImportError here, KI-52)."""
+        return (getattr(flags, "automatedInstall", True) or not getattr(flags, "ksprompt", False)
+                or not (facts.secure_boot() or facts.secure_boot_off()))
 
     def refresh(self, args=None):
         super().refresh(args)

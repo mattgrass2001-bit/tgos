@@ -58,7 +58,8 @@ cannot tell, or the service still runs).
 ## Review
 
 An independent review (Sonnet) re-read the upstream sources and planted 19 faults of its own. It found no high or medium point; its low
-points are handled ([review.md](review.md) has the report and a table).
+points are handled ([review.md](review.md) has the report and a table). VM case 7 had a review of its own, with one medium point (the
+journal of the start before must be kept on disk), fixed with the rest ([review-lab-case7.md](review-lab-case7.md)).
 
 ## Evidence
 
@@ -74,10 +75,12 @@ points are handled ([review.md](review.md) has the report and a table).
 
 ## Not shown
 
-- Any of it at a real shutdown **[UNTESTED]**: that systemd refuses rpm-ostree's service then; that `bootc status` and `ostree admin
+- Any of it at a real shutdown **[UNTESTED]**. Case 7 of [lab/updates-back-test.sh](../../../lab/updates-back-test.sh) (added after
+  PR 69 merged) restarts a VM while the daily update still runs after bootc loaded a skipped version, and checks the journal of that
+  shutdown (the VM must keep its journal on disk; the case checks that first); nobody has run it yet. What it would show: that systemd refuses rpm-ostree's service then; that `bootc status` and `ostree admin
   lock-finalization` work at that point (the lock command takes ostree's lock on `/sysroot` and may need it writable in a mount
   namespace of its own; `bootc status` may enter one too; SELinux runs the updater unconfined); and that ostree then writes nothing into
-  the boot menu. A VM test would shut the VM down while uupd runs after bootc has loaded a listed version.
+  the boot menu.
 - Which bootc and ostree versions the base ships. The lock needs ostree 2023.8 or later; Fedora's current releases have later versions.
   A bootc without `downloadOnly` is covered by ostree's mark.
 - How often the gap happened: it needs a shutdown while uupd still runs after bootc has loaded a listed version (uupd's other parts,
