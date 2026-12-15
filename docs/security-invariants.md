@@ -791,13 +791,17 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   in a FAIL or UNKNOWN row with a reason; never in a crash that skips a check, and never in a pass. Since 0.1.8 (audit EK-4, SB-3, TPM-3, VER-4, VER-5) this also holds
   for the EK certificate check (`validate_ek_certificate` never raises), for a bound `MokListRT` that cannot be read (SB-3
   fails with the reason), for a quote with a bank that TGOS cannot name, and for the JSON of the verifier's answers and
-  results (no `Infinity`, no deep nesting, no unpaired surrogate, base64 in one spelling: second round, RV-1 to RV-3). Refusing a request before the session is used is a fail-closed answer, as is a
+  results (no `Infinity`, no deep nesting, no unpaired surrogate, base64 in one spelling: second round, RV-1 to RV-3), also
+  where the dashboard reads them (E-104, KI-69: a result it cannot read, or one of an unexpected shape, is shown as
+  unreadable, never half read). Refusing a request before the session is used is a fail-closed answer, as is a
   signed `not_met`.
 - **Why:** [threat model §4.5](threat-model.md#45-development-verifier) (the parser is the attack surface).
 - **Enforced in:** `src/tgos/tpm/structures.py` `Reader`; `src/tgos/eventlog/tcg.py`; `src/tgos/eventlog/ima.py`
   `parse`; `src/tgos/policy/checks.py` (type checks on every attester value, `_holder_key`, the SB-3 handling of an unreadable
   `MokListRT`); `src/tgos/verifier/service.py` `parse_request_json`, `canonical`; `src/tgos/evidence.py` `strict_json_loads`, `refuse_unpaired_surrogates`, `strict_b64decode`;
-  `src/tgos/tpm/quote.py` `verify_quote`; `src/tgos/tpm/ekcert.py` `validate_ek_certificate`, `_extension_list`.
+  `src/tgos/tpm/quote.py` `verify_quote`; `src/tgos/tpm/ekcert.py` `validate_ek_certificate`, `_extension_list`;
+  `src/tgos/dashboard/sources.py` `parse_json_object`, `src/tgos/dashboard/model.py` `_result_shape_problem`, `_id_list`,
+  `finite_number`.
 - **Tests:** `tests/test_ima_seal.py::test_e2e_malformed_ima_list_fails_closed`,
   `tests/test_ima_seal.py::test_http_malformed_event_log_yields_signed_not_met`,
   `tests/test_ima_seal.py::test_tcg_parse_truncation_and_mutation_fuzz`,
@@ -808,9 +812,10 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_review_regressions.py::test_agent9_collector_reports_unusable_logs_instead_of_crashing`,
   `tests/test_audit_ekcert.py::test_ek4_*`, `tests/test_audit_policy.py::test_sb3_*`,
   `tests/test_audit_verifier.py::test_tpm3_*`, `test_ver4_*` and `test_ver5_*`, and since the second round `test_rv2_*`,
-  `test_rv3_*`, `test_rv4_*` and `test_evidence_from_json_*` (0.1.8).
+  `test_rv3_*`, `test_rv4_*` and `test_evidence_from_json_*` (0.1.8); `tests/test_dashboard_strict.py` (E-104).
 - **Level:** UNIT. Fuzzing: the truncation and mutation test above; since 0.1.8 also 600 seeded changes each in the extensions
   and in the whole EK certificate (in `test_ek4_no_change_to_an_unsigned_leaf_raises`) and, outside the suite, 3 runs of
   20,000 changes ([record](../evidence/audit-2026-12-15/fixes/ekcert.md)); about 2,000 random digest-consistent changes to the
-  six vector logs gave no crash and no `met` (E-090). No longer fuzzing run is recorded in this repository.
+  six vector logs gave no crash and no `met` (E-090); 42,000 changed status captures, results re-signed, gave no exception
+  in the dashboard's model (E-104). No longer fuzzing run is recorded in this repository.
 - **If broken:** a crafted input skips a check or stops the verifier.
