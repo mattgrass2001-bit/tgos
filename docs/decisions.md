@@ -104,6 +104,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-070](#d-070) | Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket | accepted | 2026-12-15 |
 | [D-071](#d-071) | rpm-ostree asks for an administrator's password before it changes what the next start runs, or keeps root's update from it | accepted; UNIT | 2026-12-15 |
 | [D-072](#d-072) | The update keys stay in `/etc` and are put back from the image's copy at every start | accepted; UNIT | 2026-12-15 |
+| [D-078](#d-078) | A PCR 2 or PCR 4 measurement on Microsoft's dbx list fails K-1, whatever the PC's own dbx holds; the optional revocations count too | accepted; UNIT | 2026-12-15 |
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
 | [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
@@ -1920,6 +1921,61 @@ Open decisions that only the project's owner can take are not recorded here unti
   [VIRTUAL](../evidence/fixes/real-pc/menu/update-and-key-file.txt),
   [PHYSICAL](../evidence/physical/settings-2026-12-15.txt).
 
+### D-078
+
+**A PCR 2 or PCR 4 measurement on Microsoft's dbx list fails K-1, whatever the PC's own dbx holds; the optional revocations count too**
+
+- **Status:** accepted. UNIT. No real PC and no firmware ran a revoked program for it; the logs are the test vectors and
+  the lab's saved logs (E-155).
+- **Decided:** 2026-12-15 (E-155).
+- **Context:** K-1 judges the boot path by digest: the shim allowlist, the GRUB allowlist and the kernel's place. Neither
+  allowlist was compared with the programs Microsoft revoked, and the firmware's dbx was only shown ([D-081](#d-081)). A
+  PC whose dbx is stale or empty still starts a revoked, signed boot program with a known flaw (BlackLotus used one). If
+  such a program is measured on a boot, the verdict should not depend on whether this PC's dbx caught it, and an
+  allowlist entry that Microsoft revoked later should not keep passing. `TGOS-REV-1` in the
+  [requirements matrix](requirements-matrix.md) asks for a verifier-side deny-list of PCR 4 digests; Microsoft's dbx
+  list is the first part of one.
+- **Decision:**
+  - `src/tgos/policy/measured.py` builds `DBX_REVOKED` from both tables of `src/tgos/status/dbxlist.py`: `X64` (291
+    Authenticode hashes, what Microsoft's signed dbx updates carry) and `X64_OPTIONAL` (154 hashes, which they leave
+    out). `interpret()` records every PCR 2 and PCR 4 extension whose SHA-256 digest is on it (`MeasuredBoot.dbx_revoked`),
+    whatever its logged type: event types are not covered by the digest. `EV_NO_ACTION` records are skipped, because
+    they are never extended.
+  - `tgos_boot_path()` makes each one a problem, listed first. So K-1 fails, and MB-2 too on a GRUB boot. The detail
+    names the PCR, the event, the digest, the table, the date Microsoft added it, the list's date and its source, and
+    says if the shim or GRUB allowlist lists it ("that allowlist is out of date"). K-1's evidence gets `dbx_list`: the
+    list's date, source, number of entries and the hits. A pass says which list it was judged against.
+  - An empty list fails closed: no boot is accepted.
+  - The same code judges `tgos status` and the verifier. The agent sends only evidence, never a list, so the
+    verifier's own copy of `dbxlist.py` decides a remote verdict.
+  - `tools/gen-dbx-list.py` stops, naming each digest, when Microsoft's list revokes a shim, MokManager or GRUB that
+    `data/reference/shim-allowlist.json` or `grub-allowlist.json` lists. The entry must be removed on purpose first.
+- **Rejected alternatives and why:**
+  - A new check id (for example `SB-5` or `REV-1`) in `VERDICT_CHECKS`: it changes [D-009](#d-009)'s list, the
+    dashboard and every stored result, for a rule that is part of what "the boot path is TGOS's" means.
+  - Only `X64`: the optional hashes are Windows boot managers signed under PCA 2011 and three GRUB files. None is on
+    TGOS's boot path, so counting them costs an honest TGOS boot nothing, and a PC that left out Microsoft's optional
+    update would otherwise start them with no mark.
+  - Only the PCR 4 applications that `_pcr4_applications()` classifies: it depends on the logged type, which an
+    attacker can change, and leaves out PCR 2, where firmware measures the drivers it loads (Microsoft's list has two
+    Intel entries named `HfiPcieGen3`, which look like such a driver).
+  - Judging the PC's own dbx (PCR 7) instead: a stale or empty dbx is exactly the case this decision is for. Showing
+    the PC's dbx stays as D-081 decided; its alternative (4), the PC's dbx in the verdict, is still rejected.
+  - Letting the agent send the list: an attester could then choose the list it is judged against.
+  - A warning only: a revoked program on the boot path is not a boot path TGOS accepts.
+- **Consequences:**
+  - An honest TGOS boot is not affected: no allowlisted build is on either table (a test), and none of the lab's 91
+    saved logs has a hit ([E-155](../DEVELOPMENT.md)). On the physical PC, TGOS's PCR 4 held only shim, GRUB and the
+    kernel (E-064). A Windows boot manager that ran before shim already failed K-1 (FF3-6); now the detail names it as
+    revoked too.
+  - The list is a snapshot (`LIST_DATE` 2026-12-01). A later revocation counts only after the list is regenerated and
+    a new verifier is deployed: [KI-111](known-issues.md). When Microsoft revokes an allowlisted build, the refresh stops
+    until the allowlist entry is removed, and every boot through that build then fails K-1, by design.
+  - Only Authenticode SHA-256 hashes are used. Microsoft's revoked certificate (Windows Production PCA 2011), its SVNs
+    and images the firmware loads without measuring them are not judged (KI-111).
+- **Evidence:** E-155; [record](../evidence/dbx-verifier/README.md); `tests/test_dbx_verdict.py`;
+  [INV-11](security-invariants.md#inv-11).
+
 ### D-052
 
 **One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad**
@@ -2009,7 +2065,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged**
 
-- **Status:** accepted.
+- **Status:** accepted. The firmware's dbx is still shown, not judged. Microsoft's list itself (`dbxlist.py`) is used
+  by the verdict too since [D-078](#d-078): a PCR 2 or PCR 4 measurement on it fails K-1.
 - **Decided:** 2026-12-15 (E-106).
 - **Context:** dbx is the firmware's list of revoked boot programs and certificates. A PC whose dbx lacks Microsoft's revocations still
   starts signed boot loaders with known flaws, which bootkits such as BlackLotus use to get around Secure Boot. `TGOS-SB-4` and `WIN-6`

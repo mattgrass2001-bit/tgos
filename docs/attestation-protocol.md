@@ -489,7 +489,12 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   - GRUB's PCR 9 measurements name the kernel and initrd and carry no EFI-stub tags (labels only);
   - every boot-path authority is well-known, and every authority that shim logs after its SbatLevel has the role `shim-vendor`,
     `mok` or `kernel-signer`. A firmware `db` CA such as Microsoft's UEFI CA, or an `option-rom` key, never verifies a
-    kernel, so it fails K-1 there.
+    kernel, so it fails K-1 there;
+  - no PCR 2 or PCR 4 extension (any logged type except `EV_NO_ACTION`) has the SHA-256 digest of a program on
+    Microsoft's dbx list for x64, the optional revocations included (`src/tgos/status/dbxlist.py`), whatever the PC's own
+    dbx holds ([D-078](decisions.md#d-078)). The verifier judges with its own copy of the list; the agent sends none. An
+    empty copy fails every boot. K-1's evidence `dbx_list` names the list's date, source and number of entries, and each
+    hit by PCR, event, digest, table and the date Microsoft added it. The list is a snapshot ([KI-111](known-issues.md)).
 
   K-1 does not compare the kernel or the initrd with a reference, so an old but validly signed kernel passes
   (threat-model R10). A GRUB build that the verifier's list does not have fails K-1 and MB-2 until the operator adds it
