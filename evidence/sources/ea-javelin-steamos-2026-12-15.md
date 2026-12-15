@@ -31,6 +31,16 @@ The page does not mention Proton or TPM. It names no requirements, no titles for
 - A job listing is a plan to hire, not a product commitment. Until EA publishes requirements, the three Javelin titles
   in the game matrix stay `blocked_proprietary_os_dependency`.
 - EA's stated reason for blocking Apex Legends on Linux in 2024 was that it could not tell a genuine Steam Deck from a
-  cheat claiming to be one (requirements-matrix.md, EA-2). The listing asks for knowledge of measured boot attestation.
-  So we assume, without evidence, that a Javelin for SteamOS would need attested platform evidence. Whether EA would
-  accept distributions other than SteamOS is unknown.
+  cheat claiming to be one (requirements-matrix.md, EA-2). The listing asks, as a bonus, for knowledge of Windows's
+  measured boot attestation. So we assume, without evidence, that a Javelin for SteamOS would need attested platform
+  evidence of some kind. Whether EA would accept distributions other than SteamOS is unknown.
+
+## 4. Other searches on 2026-12-15
+
+Web searches (one search engine, the first page of results) for new public statements since the game matrix's review:
+"Easy Anti-Cheat Linux v2 December 2026", "Fortnite Linux EAC v2 beta Bazzite news", "BattlEye Linux attestation 2026",
+"Riot Vanguard Linux support December 2026", "EA Javelin anticheat Linux Steam Deck 2026", "Call of Duty RICOCHET TPM
+Secure Boot Linux December 2026" and "FACEIT anti-cheat Linux 2026". Apart from the EA listing above, the results held
+nothing newer than what `docs/game-compatibility-matrix.md` and `evidence/sources/epic-eac-linux-v2-beta-2026-12-03.md`
+already record. GamingOnLinux's Fortnite beta article (2026-12-02, updated 2026-12-04) matches Epic's post as recorded
+there: https://www.gamingonlinux.com/2026/12/fortnite-arrives-on-linux-in-beta-but-not-for-steamos-yet/

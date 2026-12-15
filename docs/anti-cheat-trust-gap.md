@@ -37,19 +37,24 @@ Every statement carries one of these bases.
 contact with vendors: [roadmap.md](roadmap.md#waiting-for-the-owner)); the anti-cheat vendor; the publisher; Valve;
 Microsoft; or the upstream kernel.
 
-The vendor facts were reviewed for the game matrix between 2026-12-02 and 2026-12-11. On 2026-12-15 we searched again
-for new public statements by Epic, BattlEye, Riot, EA, Activision and FACEIT. Only EA had something new
-([EA Javelin](#ea-javelin)).
+The vendor facts were reviewed for the game matrix between 2026-12-02 and 2026-12-11. On 2026-12-15 we searched the web
+again for new public statements by Epic, BattlEye, Riot, EA, Activision and FACEIT. The searches found something new
+only for EA ([EA Javelin](#ea-javelin)); what was searched is listed in the
+[record](../evidence/sources/ea-javelin-steamos-2026-12-15.md#4-other-searches-on-2026-12-15). A search that finds
+nothing does not prove there is nothing.
 
 ## Summary
 
 - The game matrix tracks 45 titles. **None is `fully_verified`**: no title has been played for a whole match on TGOS
-  (KI-32). 23 have a Linux path whose requirements TGOS meets, 7 wait for their publisher, 13 are blocked because their
-  anti-cheat has no Linux client, and 2 are unresolved ([matrix](game-compatibility-matrix.md#summary)).
+  (KI-32). 23 have an open Linux path whose requirements TGOS meets, 7 wait for their publisher, 13 are blocked because
+  their anti-cheat has no Linux client, and 2 are unresolved ([matrix](game-compatibility-matrix.md#summary)). Of the 23,
+  only Fortnite's path publishes platform requirements; TGOS's own verifier finds them met on one PC (PHYSICAL). For the
+  other 22 no vendor publishes any, and TGOS checks only the preconditions that Proton itself needs (VIRTUAL, software
+  rendering).
 - The gap is of three kinds. TGOS controls only the first.
   1. **Proof gap, 23 titles.** The vendor and the publisher have opened a Linux path, and TGOS meets what the path asks
-     for. Missing: a whole match on TGOS, and evidence that Protected Gaming Mode keeps these paths working across
-     titles, PCs and updates. TGOS and its owner can close this.
+     for, at the levels above. Missing: a whole match on TGOS, and evidence that Protected Gaming Mode keeps these
+     paths working across titles, PCs and updates. TGOS and its owner can close this.
   2. **Authorization gap, 7 titles** (5 BattlEye, 2 EAC). The anti-cheat has a Linux path, but the publisher has not
      turned it on, or turned it off again. Publishers have named cheating from Linux as their reason (Press). TGOS can
      lower that risk and offer evidence. The decision stays with the publisher.
@@ -73,7 +78,7 @@ Unturned: BattlEye and VAC; THE FINALS: EAC and Denuvo Anti-Cheat), so the count
 | [EAC under Proton](#easy-anti-cheat-under-proton-the-older-linux-module) (older Linux module) | 13: 11 satisfied, 2 pending (Rust, FOR HONOR) | Per title, when the developer turns on EAC's Linux module (Vendor: `EAC-OPTIN`) | None published | EAC loaded and joined an online room for at most 33 s in Goose Goose Duck (PHYSICAL, E-065) | No whole match (owner). Rust and FOR HONOR: the publishers |
 | [BattlEye](#battleye) | 12: 6 satisfied (one is Fortnite), 5 pending, 1 unresolved (DayZ) | Proton BattlEye Runtime per title, or a native client; user space only (Vendor: `BE-1`, `BE-4`) | None for Linux. On Windows: no test-signing, no kernel debugger, no modified kernel, no known-vulnerable driver (Vendor: `BE-2`, `BE-3`) | Native BattlEye connected for 14 min 45 s to our own Unturned server (PHYSICAL, E-065). The Proton runtime was never run | 5 titles wait for their publishers. No deny-list of vulnerable signed kernels or modules (TGOS: `TGOS-REV-1`) |
 | [Riot Vanguard](#riot-vanguard) | 2 blocked | None. Riot refused Linux in 2024 (Vendor) | Boot-start driver; TPM 2.0 and Secure Boot; HVCI, VBS and IOMMU on demand; a record of drivers loaded after boot for its on-demand mode (Vendor: `VAN-1` to `VAN-4`) | Boot state attested on one PC (PHYSICAL). IMA records module loads, but the verifier ignores them (`WIN-17`). No HVCI | A Linux client (Riot). Module attestation (TGOS). HVCI (no upstream path) |
-| [EA Javelin](#ea-javelin) | 3 blocked | None. EA is "exploring SteamOS" (Vendor, a job listing, 2026-12) | Secure Boot, strict TPM 2.0; HVCI and VBS listed but not enforced; no VMs (Vendor: `EA-1`) | Secure Boot and TPM (PHYSICAL). The EK chain proves a physical TPM (PHYSICAL, Intel PTT) | A Linux client and its requirements (EA) |
+| [EA Javelin](#ea-javelin) | 3 blocked | None. EA is "exploring SteamOS" (Vendor: an undated job listing, reported on 2026-12-07) | Secure Boot, strict TPM 2.0; HVCI and VBS listed but not enforced; VMs and emulation named as threats (Vendor: `EA-1`) | Secure Boot and TPM (PHYSICAL). The EK chain proves a physical TPM (PHYSICAL, Intel PTT) | A Linux client and its requirements (EA) |
 | [Activision RICOCHET](#activision-ricochet) | 3 blocked | None | Kernel driver; TPM 2.0 and Secure Boot checked through Microsoft Azure Attestation (MAA), with an attestation key enrolled by a Windows tool; TPM firmware not on Activision's list; Windows 10 22H2 or later (Vendor: `RIC-1` to `RIC-4`) | TPM quote, event log and EK chain, judged by TGOS's own verifier (PHYSICAL). MAA not used. TPM firmware not checked | A Linux client and an MAA policy for Linux (Activision). A key-certification path for Linux (Microsoft) |
 | [FACEIT](#faceit) | 1 blocked | None, by design (Vendor) | Boot-start driver; TPM 2.0 and Secure Boot with TPM-signed boot measurements; IOMMU and VBS for some players (Vendor: `FCT-1` to `FCT-5`) | The same boot evidence. A Microsoft-signed shim and a current GRUB, which FACEIT needs on dual-boot PCs (`FCT-4`) | A Linux client (FACEIT). Whether FACEIT on the Windows side of a TGOS PC still passes: not tested (owner) |
 | [Others with a Linux path](#the-other-anti-cheats) | VAC 3, nProtect GameGuard 2, XIGNCODE3 2, NetEase Game Security 1, Denuvo Anti-Cheat 1 | Native client or per-title Proton runtime | None published | Proton's preconditions hold in Protected Gaming Mode (VIRTUAL, software rendering) | A whole match (owner) |
@@ -132,8 +137,8 @@ rendering; [matrix](game-compatibility-matrix.md#requirement-profiles)).
 - A whole match (owner, roadmap task 5).
 - **Assumption:** Protected Gaming Mode does not break EAC in the other ten titles. This was shown for one title only.
   The module can differ by title and version.
-- Rust and FOR HONOR: the publishers. Facepunch cited cheat developers exploiting Linux, and Ubisoft said it "cannot
-  meaningfully deploy protection on this platform" (Press, [matrix](game-compatibility-matrix.md#pending-publisher-authorization)).
+- Rust and FOR HONOR: the publishers. Both named cheating on Linux as their reason (Press,
+  [matrix](game-compatibility-matrix.md#pending-publisher-authorization)).
   The genuine route is that a publisher turns the module on again, or adopts EAC Linux v2 once Epic opens it. TGOS
   meets v2's published checks, but only the publisher can make that choice.
 
@@ -147,8 +152,8 @@ On Windows it refuses test-signing, kernel debugging and modified kernels, and i
 (`BE-2`, `BE-3`). Rainbow Six Siege X also has Ubisoft's ShieldGuard, built around Secure Boot, for top ranked play
 (`UBI-1`).
 
-**What TGOS gives.** BattlEye's native library (client 1.249) connected to a server of our own (BattlEye 1.218) and
-stayed for 14 minutes and 45 seconds with no kick; nobody played (PHYSICAL, E-065). The Proton BattlEye Runtime has
+**What TGOS gives.** BattlEye's native client in Unturned connected to a server of our own and stayed connected with no
+kick; nobody played (PHYSICAL, E-065, [record](../evidence/physical/games-2026-12-11.md)). The Proton BattlEye Runtime has
 never run on TGOS. The Linux counterparts of `BE-2`, kernel lockdown and signed modules only, pass on the real PC
 (PHYSICAL, K-1 to K-3). There is no deny-list for `BE-3` (`TGOS-REV-1` not built; `WIN-6`: SBAT covers boot loaders
 only).
@@ -181,8 +186,9 @@ kernel modules", and named distribution diversity, VMs and the small number of p
 - No check of TPM type (firmware or discrete) and no BIOS advisory check (`VAN-3`).
 - No VBS or HVCI (`WIN-7`, `WIN-8`).
 
-**What is missing.** A Linux client is Riot's decision. Of the technical reason Riot gave, boot state is answered and
-kernel modules are not. Runtime module attestation, reference values per release and firmware checks would answer the
+**What is missing.** A Linux client is Riot's decision. Of the technical reason Riot gave, boot state has been shown to
+TGOS's own verifier on one PC (PHYSICAL), though what boots is not yet pinned (KI-29) and Riot has seen no TGOS
+evidence. Kernel modules are not attested at all. Runtime module attestation, reference values per release and firmware checks would answer the
 second half (rank 4). HVCI has no bare-metal path upstream; the most TGOS can do is describe a profile without it that
 Riot could accept or refuse ([research-report.md §4.6](research-report.md#46-proposed-integration-architectures), part
 D). **Assumption:** even then, Riot's decision also rests on player numbers and risk, which engineering does not change.
@@ -204,15 +210,15 @@ E-015, E-064, [record](../evidence/physical/intel-ptt-ek-chain.md)). VMs are dis
 the local check relies on detecting the VM, KI-42).
 
 **What is missing.** A Linux client, and the requirements it will have: EA. **Assumption:** EA's 2024 reason was that it
-could not tell a genuine device from a false claim, and the listing asks for knowledge of measured boot attestation. So a
-Javelin for SteamOS would likely ask for attested platform evidence. Whether EA would accept distributions other than
+could not tell a genuine device from a false claim, and the listing asks for knowledge of Windows's measured boot
+attestation. So a Javelin for SteamOS would likely ask for attested platform evidence of some kind. Whether EA would accept distributions other than
 SteamOS is unknown. TGOS's part: keep its evidence vendor-neutral (rank 5), and have the owner contact EA once EA
 publishes requirements.
 
 ## Activision RICOCHET
 
-**What it asks for (Vendor).** A Windows kernel driver (`RIC-1`). TPM 2.0 and Secure Boot: Modern Warfare 4 and Warzone
-allow no online play without them, and Black Ops 7 restricts some modes; Windows 10 22H2 or Windows 11 only (`RIC-2`).
+**What it asks for (Vendor).** A Windows kernel driver (`RIC-1`). TPM 2.0 and Secure Boot, without which some or all
+online play is closed, and Windows 10 22H2 or Windows 11 (`RIC-2`).
 Remote attestation through MAA, with an attestation key enrolled by `enrollaik.exe` and a check of the TCG event log
 (`RIC-3`). TPM firmware that is not on Activision's list of versions that need a BIOS update (`RIC-4`).
 
@@ -292,33 +298,39 @@ project is the owner's ([roadmap.md](roadmap.md#waiting-for-the-owner)). Nothing
 | Riot | Runtime module attestation, once it exists | After rank 4 |
 | Activision and Microsoft | An MAA policy for Linux; key certification for Linux | After an MAA test (owner: an Azure subscription) |
 | FACEIT | A report on dual-boot PCs with TGOS | After rank 7 |
-| Valve | Secure Boot on Steam devices | Not a TGOS target |
+| Valve | Secure Boot on Steam devices, which Epic named as missing | Not a TGOS target: handhelds are not protected by default ([D-006](decisions.md#d-006)) |
 
 ## Ranked engineering work
 
-How the work is ranked: by the number of matrix titles whose state it could change, and by how much of the last step
-is TGOS's own. A title moves when it goes from `platform_requirements_satisfied` to `fully_verified`, or when a vendor's
-stated reason to refuse Linux loses ground. The counts are our estimate (**Assumption**). From rank 4 on, no work moves
-a title by itself: the vendor or the publisher decides.
+How the work is ranked. First by who takes the last step: work that TGOS and its owner can finish comes before work
+that changes nothing until a vendor acts. Then by how many titles it affects, and by what other work builds on it.
 
-| Rank | Work | Titles it could move | Who takes the last step | Roadmap |
+- Ranks 1 to 3 can be finished inside the project. They prove or protect titles that are open today.
+- Ranks 4 and 5 move no title until a vendor or publisher acts. They answer reasons that vendors have given, and rank 5
+  builds on rank 4.
+- Ranks 6 to 9 move no title on Linux. They keep TGOS's claims sound (6), keep Windows play working on a TGOS PC (7), or
+  help only if vendors take them up (8, 9).
+
+The effect on titles is our estimate (**Assumption**).
+
+| Rank | Work | Effect on titles | Who takes the last step | Roadmap |
 |---|---|---|---|---|
-| 1 | A whole match, and a check at every release on a real PC that Protected Gaming Mode keeps the open paths working | Up to 23, from `platform_requirements_satisfied` to `fully_verified` | Owner (accounts, play); TGOS builds the check | Task 5, extended |
+| 1 | A whole match, and a check at every release on a real PC that Protected Gaming Mode keeps the open paths working | Each whole match moves one title to `fully_verified`; 23 titles are eligible. The release check of three titles catches regressions by TGOS early, but it does not cover every title | Owner (accounts, play); TGOS builds the check | Task 5, extended |
 | 2 | Keep the EAC Linux v2 conditions true at every start and every update | Fortnite now, and each later EAC v2 title | TGOS | Tasks 2 and 3 |
 | 3 | More hardware: AMD fTPM, a discrete TPM, AMD-Vi, NVIDIA | The EAC v2 titles, on PCs without Intel PTT | Owner (hardware) | Task 4 |
-| 4 | Pin what boots, and attest kernel code loaded at run time | Vanguard 2; supports the case for the 5 pending BattlEye titles | Riot; publishers | Task 6 in part |
-| 5 | Evidence that any vendor can check, and a versioned TGOS baseline | Javelin 3, RICOCHET 3, FACEIT 1, if their vendors build Linux clients; the 7 pending titles | Vendors; publishers | Task 8 in part |
-| 6 | Firmware and TPM checks | None by itself | TGOS | Task 7 is related |
-| 7 | Proof that Windows anti-cheats still pass on a dual-boot TGOS PC | The 13 blocked titles stay playable on the Windows side | Owner (plays) | None |
+| 4 | Pin what boots, and attest kernel code loaded at run time | Answers Riot's stated reason (2 Vanguard titles) and BattlEye's rule on vulnerable drivers (5 pending titles) | Riot; publishers | Task 6 in part |
+| 5 | Evidence that any vendor can check, and a versioned TGOS baseline | Javelin 3, RICOCHET 3, FACEIT 1, if their vendors build Linux clients; the 7 pending titles, if their publishers want evidence | Vendors; publishers | Task 8 in part |
+| 6 | Firmware and TPM checks | None by itself | TGOS | None |
+| 7 | Proof that Windows anti-cheats still pass on a dual-boot TGOS PC | None on Linux. The 13 blocked titles stay playable on the Windows side | Owner (plays) | None |
 | 8 | A protected game-process policy | None by itself | Vendors | None |
-| 9 | A profile for vendors that ask for HVCI | Vanguard's on-demand mode, FACEIT's high tiers, EA if it enforces HVCI | Vendors; upstream | None |
+| 9 | A profile for vendors that ask for HVCI | None by itself; aimed at Vanguard's on-demand mode, FACEIT's high tiers, and EA if it enforces HVCI | Vendors; upstream | None |
 
 1. **A whole match, and a release check of the open paths.** One whole match in a protected session gives the matrix
    its first `fully_verified` row (roadmap task 5). The quickest is Goose Goose Duck; the one that matters for EAC v2
-   is Fortnite. Beyond one match, each release should be checked on a real PC with a graphics card: an EAC title under
-   Proton, a BattlEye title under Proton and Fortnite, each up to the anti-cheat's online session. So far two
-   anti-cheats were run once, on 0.1.7: EAC under Proton and BattlEye's native client (E-065). The scripts in [lab/games](../lab/games) are a start. This is the only work
-   that can move many titles without anyone outside the project.
+   is Fortnite. Every other title needs its own match. Beyond that, each release should be checked on a real PC with a
+   graphics card: an EAC title under Proton, a BattlEye title under Proton and Fortnite, each up to the anti-cheat's
+   online session. So far two anti-cheats were run once, on 0.1.7: EAC under Proton and BattlEye's native client
+   (E-065). The scripts in [lab/games](../lab/games) are a start. Its last step needs no one outside the project.
 2. **Keep the EAC Linux v2 conditions true.** Release 0.1.8 with the fix for the check during the start (KI-01). Make
    sure an update on the `rpm-ostree` path carries new protected parameters (KI-08), and that the base's
    `ujust check-anticheat --unset-kargs` cannot silently remove them (KI-25). Then the first real change of version
