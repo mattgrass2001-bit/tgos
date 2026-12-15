@@ -46,9 +46,10 @@ K-10's own test, which read the protected one from `evidence/`.
   and the quote prove.
 - The end-to-end verdict tests re-sign the vector's PCRs with the test's software TPM; the genuine quote's signature is
   checked by the tests that walk `tests/vectors` and by `test_protocol_hardening.py`.
-- Older tests that change one event of a genuine log (`test_bootpath_r4.py`, `test_dbx_verdict.py`, `test_audit_policy.py`,
-  `test_mok_owner_guid.py`, `test_round4c.py`, `test_verdict_r4b.py`, `test_image_runtime.py`) still start from the 0.1.1
-  vector only.
+- Older tests that change one event of a genuine log (`test_bootpath_r4.py`, `test_audit_policy.py`, `test_round4c.py`,
+  `test_verdict_r4b.py`, `test_image_runtime.py`) still start from the 0.1.1 vector only. Since the review (RV18-5),
+  `test_mok_owner_guid.py` runs every test on both protected boots, and the remote tests of `test_dbx_verdict.py` run on
+  both, with 0.1.8's kernel event (97).
 - The PCR 8 test shows the branch where `mmx64.efi` and the key file are present. It does not show that GRUB honours
   `set fallback=` (KI-46).
 
@@ -57,6 +58,6 @@ K-10's own test, which read the protected one from `evidence/`.
 An independent agent that did not write the change ([report](review/REPORT.md)): it could not break the claim, found no high
 or medium problem, and five lows. RV18-1 (the docstrings did not say that PM-2 is n/a), RV18-2 (a stale docstring), RV18-3
 (a list filter could drop a vector quietly: a test now asserts both names) and RV18-4 (the mode check read `/proc/cmdline`:
-it now reads the measured line) are fixed. RV18-5 (older tests still read only 0.1.1) is recorded above. Privacy: the
+it now reads the measured line) are fixed. RV18-5 (older tests still read only 0.1.1) is recorded above; the two one-word cases it named were extended afterwards. Privacy: the
 reviewer found nothing personal in the copied vectors; the only e-mail addresses are vendor contacts inside the public Red
 Hat and Universal Blue certificates, and the EK certificate is the lab's software TPM CA's.
