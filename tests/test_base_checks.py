@@ -300,6 +300,12 @@ def udev_root(root: Path, **rules) -> Path:
     ('SUBSYSTEM=="hidraw", KERNELS=="0003:046D:*", RUN+="/usr/bin/x"', "/dev/hidraw*"),                                         # has a USB parent or a hidraw node)
     ('KERNEL=="uhid", ENV{SYSTEMD_WANTS}+="x.service"', "/dev/uhid"),
     ('KERNEL=="uhid", ENV{REMOVE_CMD}="/usr/bin/x"', "/dev/uhid"),                                                            # (systemd's rule runs it when the device goes)
+    # values that udev reads with C escapes (e"...") or without case (i"...", ei"...", ie"...")
+    ('KERNEL==e"uh\\x69d", MODE="0666"', "/dev/uhid"),
+    ('KERNEL==e"\\165input", MODE=e"0\\x3666"', "/dev/uinput"),
+    ('KERNEL==ie"UH\\x49D", MODE="0666"', "/dev/uhid"),
+    ('KERNEL==ei"UINPUT", MODE="0666"', "/dev/uinput"),
+    ('KERNEL==i"UHID", MODE="0666"', "/dev/uhid"),
 ])
 def test_a_rule_that_gives_input_away_stops_the_build(tmp_path, rule, device):
     """The base of 0.1.8 made /dev/uhid writable for everybody: any program could have typed and aimed as a keyboard and mouse of any name."""

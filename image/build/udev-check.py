@@ -13,8 +13,9 @@ The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one raci
     (Rules about HID devices, such as the one that changes a Logitech wheel's driver, are not looked at: no program can make those up as long as /dev/uhid belongs to root.)
   * a rule with a part that this check cannot read, or a static node that it does not follow.
 
-Patterns are matched with the C library's fnmatch(), as udev and systemd-tmpfiles match them, and files are listed as systemd 262 lists them. The prover of 0.1.8 found 30 lines
-that the real udev 255 and systemd-tmpfiles acted on and an earlier version of this check passed (evidence/fixes/real-pc/base/prover, F1); they are in the tests.
+Patterns are matched with the C library's fnmatch(), as udev and systemd-tmpfiles match them, values written e"..." are unescaped as udev does it, and files are listed
+as systemd 262 lists them. The prover of 0.1.8 found 30 lines that the real udev 255 and systemd-tmpfiles acted on and an earlier version of this check passed
+(evidence/fixes/real-pc/base/prover, F1); they are in the tests.
 
 What was read and is all right stands in KNOWN with the reason, by the rule's whole text: a rule that changes has to be read again.
 
@@ -35,7 +36,10 @@ from pathlib import Path
 RULES = ("etc/udev/rules.d", "run/udev/rules.d", "usr/local/lib/udev/rules.d", "usr/lib/udev/rules.d")
 TMPFILES = ("etc/tmpfiles.d", "run/tmpfiles.d", "usr/local/lib/tmpfiles.d", "usr/lib/tmpfiles.d")
 HWDB = ("etc/udev/hwdb.d", "usr/lib/udev/hwdb.d")
-TOKEN = re.compile(r'([A-Z_]+)\s*(?:\{([^}]*)\})?\s*(==|!=|\+=|-=|:=|=)\s*([ei]?)"((?:[^"\\]|\\.)*)"')
+# A value may start with e (C escapes are read, as by udev's cunescape), i (case is ignored) or both, in either order
+TOKEN = re.compile(r'([A-Z_]+)\s*(?:\{([^}]*)\})?\s*(==|!=|\+=|-=|:=|=)\s*(ei|ie|e|i|)"((?:[^"\\]|\\.)*)"')
+ESCAPES = {"a": "\a", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v", "\\": "\\", '"': '"', "'": "'", "s": " "}
+ESCAPED = re.compile(r"\\(?:x([0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|([0-7]{3})|(.))", re.S)
 YES, MAYBE, NO = 2, 1, 0
 ASKS = ("==", "!=")
 NUMBERS = [*range(100), 100, 137, 255, 1023]
@@ -137,9 +141,26 @@ def rules(root: Path):
             whole += line[:-1] + " " if more else line
             if not more:
                 if whole.strip():
-                    out.append((f, start, re.sub(r"\s+", " ", whole).strip(), [(k, a, op, "i" in e, v) for k, a, op, e, v in TOKEN.findall(whole)]))
+                    out.append((f, start, re.sub(r"\s+", " ", whole).strip(), [(k, a, op, "i" in e, unescape(v) if "e" in e else v) for k, a, op, e, v in TOKEN.findall(whole)]))
                 start, whole = 0, ""
     return out
+
+
+def unescape(value: str) -> str:
+    """A value written e"...", read as udev reads it. udev refuses the line on an escape it does not know; the check then keeps the text as written."""
+    def one(m):
+        if m.group(5) is not None:
+            if m.group(5) not in ESCAPES:
+                raise ValueError(m.group(0))
+            return ESCAPES[m.group(5)]
+        code = int(m.group(1) or m.group(2) or m.group(3), 16) if m.group(4) is None else int(m.group(4), 8)
+        if not 0 < code < 0x110000 or (m.group(4) and code > 255):
+            raise ValueError(m.group(0))
+        return chr(code)
+    try:
+        return ESCAPED.sub(one, value)
+    except ValueError:
+        return value
 
 
 def hwdb_names(root: Path) -> set[str]:
