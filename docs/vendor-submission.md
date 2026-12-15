@@ -431,8 +431,9 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   Blue signature, but the lab has no GPU ([log](../evidence/M5/0.1.7/nvidia-open.txt)). The only real graphics card that
   has drawn the TGOS desktop is the Radeon RX 9070 XT of the PC above (E-064).
 - **No end-to-end game run.** Fortnite on TGOS is `platform_requirements_satisfied`, not `fully_verified`
-  ([game-compatibility-matrix.md](game-compatibility-matrix.md)): it has not been started, because that needs somebody with an
-  Epic account. Epic's verdict on a TGOS machine has never been observed. What was run on the PC above, in Protected Gaming
+  ([game-compatibility-matrix.md](game-compatibility-matrix.md)): no run of it is recorded. The owner reported on 2026-12-15
+  that it plays fully on TGOS, without a version, machine or log ([report](../evidence/owner-reports/fortnite-2026-12-15.md)).
+  Epic's verdict on a TGOS machine has never been observed in a record. What was run on the PC above, in Protected Gaming
   Mode ([record](../evidence/physical/games-2026-12-11.md), E-065):
   - Epic's launcher 0.133.0 for Linux, for 75 seconds, without an account and without installing anything. Its own check says
     "EAC readiness checked: 0 failing". In lab VMs the same launcher named what was missing wherever something that it looks at

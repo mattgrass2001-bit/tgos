@@ -133,6 +133,14 @@ def test_dashboard_profile_contract():
     (lambda g: g["runs"][0].update(result=" "), "a run needs"),
     (lambda g: g["runs"][0].update(evidence="evidence/physical/no-such-file.md"), "a run needs"),
     (lambda g: g.update(runs=["yesterday"]), "a run needs"),
+    (lambda g: g.update(reports=[{"date": "2026-12-15", "by": "x", "result": "x", "evidence": "README.md"}]), "a report needs"),
+    (lambda g: g["reports"][0].update(by=" "), "a report needs"),
+    (lambda g: g["reports"][0].update(result=""), "a report needs"),
+    (lambda g: g["reports"][0].update(evidence="evidence/owner-reports/no-such-file.md"), "a report needs"),
+    (lambda g: g.update(reports=["he said so"]), "a report needs"),
+    (lambda g: g["reports"][0].update(evidence="README.md"), "a report needs"),
+    (lambda g: g["reports"][0].update(evidence="../../../etc/hostname"), "a report needs"),
+    (lambda g: g.update(reports=5), "reports must be a list"),
 ])
 def test_validation_rejects_bad_entries(mutate, needle):
     doc = load_games()
@@ -155,6 +163,28 @@ def test_runs_are_shown_and_do_not_change_the_status():
     for g in bare["games"]:
         g.pop("runs", None)
     assert "## Run on TGOS" not in ggm.render(bare, None, "data/games/games.yaml")
+
+
+def test_reports_are_shown_apart_and_change_nothing():
+    """The owner's word that Fortnite plays on TGOS (2026-12-15) has no record of a run: it must neither count as a run nor change a status."""
+    doc = load_games()
+    told = [g for g in doc["games"] if g.get("reports")]
+    assert "fortnite" in {g["id"] for g in told} and all(g["status"] != "fully_verified" for g in told)
+    md = ggm.render(doc, None, "data/games/games.yaml")
+    section = md[md.index("## Reported, not recorded"):md.index("## Requirement profiles")]
+    for g in told:
+        for r in g["reports"]:
+            assert f"| {r['date']} | {g['title']} (" in section and r["evidence"] in section
+    assert "(#reported-not-recorded)" in md
+    bare = copy.deepcopy(doc)
+    for g in bare["games"]:
+        g.pop("reports", None)
+    md_bare = ggm.render(bare, None, "data/games/games.yaml")
+    assert "## Reported, not recorded" not in md_bare and "reported-not-recorded" not in md_bare
+    # Whatever a report adds is its own section and one sentence of the header. Take both out and nothing else may differ:
+    # no row in "Run on TGOS", no count, no status, no blocker text of another title.
+    without = md.replace(section, "").replace("What people reported without a record of the run ([below](#reported-not-recorded)) counts for nothing here. ", "")
+    assert without == md_bare
 
 
 def test_blocked_titles_have_no_linux_profile():

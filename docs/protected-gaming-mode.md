@@ -178,7 +178,7 @@ Runtime container (E-057, software rendering, [protected](../evidence/M7/proton-
 [General](../evidence/M7/proton-tgos-0.1.7/general.txt), [performance.md §5](performance.md)). The kernel accepts the NVIDIA
 driver's signature in protected mode (E-057, no GPU in the VM, [log](../evidence/M5/0.1.7/nvidia-open.txt)). The Steam client starts in protected mode and shows its sign-in window
 (E-051, TGOS 0.1.4). On a real PC it was used signed in, and two games have run there with their
-anti-cheat in this mode, none for a whole match ([record](../evidence/physical/games-2026-12-11.md), E-065); see the
+anti-cheat in this mode, none recorded for a whole match ([record](../evidence/physical/games-2026-12-11.md), E-065); see the
 [game compatibility matrix](game-compatibility-matrix.md).
 On the one physical PC a Radeon RX 9070 XT draws the desktop with acceleration (E-064, [record](../evidence/physical/first-start-2026-12-10.md)); no other real GPU has been tested.
 

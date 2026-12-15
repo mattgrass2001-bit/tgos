@@ -20,6 +20,8 @@
 # Optional extension fields (ignored by the dashboard): steam_appid, valve (Valve's SteamOS / Steam Deck rating and
 # reason token as fetched by bench/valve_compat.py; raw responses in evidence/M7/sources/valve/), linux_path, runs (what TGOS itself has
 # run of the title: date, where, result, evidence; a run does not change the status, only a whole protected match does).
+# `reports` (optional): what somebody told the project about the title on TGOS without a record of the run (date, by, result, evidence = a file
+# that says what is missing). A report is not a run and changes no status.
 # A Valve rating is evidence about the anti-cheat's Linux path on Valve's hardware, never proof that a title works on TGOS.
 schema: tgos-games/1
 profiles:
@@ -42,12 +44,17 @@ games:
     anti_cheat: [easy-anti-cheat, battleye]
     profile: eac-linux-v2
     status: platform_requirements_satisfied
-    blocker: "Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own development verifier finds every counted check met on one physical PC with its real TPM (met, DEVELOPMENT.md E-064) and in the lab on a virtual one (met_on_virtual_tpm). On that PC Epic's launcher for Linux finds nothing missing either ('EAC readiness checked: 0 failing', its own local check, 2026-12-11, E-065). Not run: that needs a person with an Epic account; Epic's server-side attestation verdict for a TGOS machine has not been observed; the anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr) and starts in Protected Gaming Mode without CAP_SYS_RAWIO (lab, install-only, E-031), but its behaviour during a protected game session is untested."
+    blocker: "Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own development verifier finds every counted check met on one physical PC with its real TPM (met, DEVELOPMENT.md E-064) and in the lab on a virtual one (met_on_virtual_tpm). On that PC Epic's launcher for Linux finds nothing missing either ('EAC readiness checked: 0 failing', its own local check, 2026-12-11, E-065). No record of a run: on 2026-12-15 the project's owner reported that Fortnite plays fully on TGOS with no issues, but gave no version, mode, machine, match or log (reported, not recorded: evidence/owner-reports/fortnite-2026-12-15.md; the status stays). Epic's server-side attestation verdict for a TGOS machine has not been observed in a record; the anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr) and starts in Protected Gaming Mode without CAP_SYS_RAWIO (lab, install-only, E-031), but its behaviour during a protected game session is untested."
     runs:
       - date: 2026-12-11
         where: "PHYSICAL, TGOS 0.1.7, Protected Gaming Mode"
         result: "Not the game: only Epic's launcher, for 75 seconds and without an account. Its own check of the PC for EAC Linux v2 found nothing missing."
         evidence: evidence/physical/games-2026-12-11.md
+    reports:
+      - date: 2026-12-15
+        by: "the project's owner"
+        result: "The owner wrote 'Fortnite runs perfectly on TGOS' and 'You can fully play with no issues'. No TGOS version, mode, machine, match or log was given, and no repeat by anyone else is recorded."
+        evidence: evidence/owner-reports/fortnite-2026-12-15.md
     sources:
       - "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta"
       - "https://www.easy.ac/support/articles#linux-setup"
