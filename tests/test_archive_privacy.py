@@ -125,10 +125,10 @@ def test_made_up_addresses_and_placeholders_pass(tmp_path):
     assert not ap.scan_archive(p, GENERIC).hits
 
 
-def test_binary_member_is_not_text_checked_but_names_are(tmp_path):
+def test_binary_member_strings_are_text_checked_and_names_are(tmp_path):
     body = b"\0\1" + MAIL.encode() + b"\0"
     p = make_tar(tmp_path / "a.tar.xz", [("f.bin", body)], uname="root", gname="root")
-    assert not ap.scan_archive(p, GENERIC).hits
+    assert kinds(ap.scan_archive(p, GENERIC)) == ["member content: e-mail address"]  # AP-6: before, binary members were not
     p2 = make_tar(tmp_path / "b.tar.xz", [("f.bin", b"\0" + NAME.encode())], uname="root", gname="root")
     assert kinds(ap.scan_archive(p2, NAMES)) == ["member content: listed name"]
 
@@ -173,7 +173,7 @@ def test_utf16_text_outside_ascii_with_a_mark_is_whole():
     name = "j\u00fcrgen"
     assert ("C:\\Users\\" + name).encode("utf-8") in ap.utf16_text(_u16("C:\\Users\\" + name, "utf-16-le", bom=True))
     assert ap.utf16_text(b"plain text") == b""
-    assert ap.utf16_text(b"\0\1\2 a\0b\0c\0") == b""  # three letters are not a run
+    assert ap.utf16_text(b"\0\1\2 a\0b\0") == b""  # two letters are not a run
 
 
 def test_utf16_runs_keep_spaces_so_a_short_name_between_words_is_found():
@@ -273,6 +273,135 @@ def test_plain_files_are_not_archives(tmp_path):
     (tmp_path / "t.txt").write_text("hello " + MAIL)
     assert ap.kind_of_file(tmp_path / "t.txt") is None
 
+
+
+# ---- the review of round 2 (AP-1 to AP-12, evidence/fixes/archive-privacy-2026-12-15/README.md) ---------------------------
+
+def _tar_bytes(members, uname="root"):
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w", format=tarfile.GNU_FORMAT) as tf:
+        for name, data in members:
+            ti = tarfile.TarInfo(name)
+            ti.uname = ti.gname = uname
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("comp", ["", "xz", "gz"])
+def test_ap1_a_second_tar_after_the_first_ones_end_is_read(tmp_path, comp):
+    data = _tar_bytes([("a", b"fine")]) + _tar_bytes([("b", ("x " + HOME).encode())])  # `cat a.tar b.tar`
+    data = {"": lambda d: d, "xz": lzma.compress, "gz": gzip.compress}[comp](data)
+    (tmp_path / "x").write_bytes(data)
+    assert kinds(ap.scan_archive(tmp_path / "x", GENERIC)) == ["member content: home path of someone else"]
+
+
+def test_ap2_a_zip_behind_a_stub_is_read(tmp_path):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("n.txt", HOME)
+    p = tmp_path / "self-extracting"
+    p.write_bytes(b"#!/bin/sh\nexit 0\n" + buf.getvalue())
+    assert ap.kind_of_file(p) == "zip"
+    assert kinds(ap.scan_archive(p, GENERIC)) == ["member content: home path of someone else"]
+
+
+@pytest.mark.parametrize("magic", [b"7z\xbc\xaf\x27\x1c", b"Rar!\x1a\x07\x00", b"070701", b"!<arch>\n", b"\x04\x22\x4d\x18",
+                                   b"MSCF\0\0\0\0"], ids=["7z", "rar", "cpio", "ar", "lz4", "cab"])
+def test_ap2_an_archive_kind_that_is_not_read_is_reported(tmp_path, magic):
+    p = tmp_path / "f"
+    p.write_bytes(magic + b"\0" * 600)
+    assert ap.kind_of_file(p) is not None
+    res = ap.scan_archive(p, GENERIC)
+    assert not res.hits and res.not_read and "not read" in res.not_read[0][1] or "cannot be read" in res.not_read[0][1]
+    r = _redact(tmp_path)
+    assert r.returncode == 3 and "ARCHIVE, not read:" in r.stdout
+
+
+@pytest.mark.parametrize("bad", [b"PK\x03\x04garbage", b"BZhgarbage", b"\x1f\x8bgarbage"])
+def test_ap3_a_damaged_inner_archive_does_not_hide_the_next_member(tmp_path, bad):
+    p = make_tar(tmp_path / "a.tar.xz", [("a", bad + b" " + NAME.encode()), ("b", ("x " + HOME).encode())],
+                 uname="root", gname="root")
+    res = ap.scan_archive(p, GENERIC)
+    assert ("a.tar.xz: member 2", "member content: home path of someone else") in res.hits
+    assert [w for w, _ in res.not_read] == ["a.tar.xz: member 1 > nested archive"]
+    assert "member content: listed name" in kinds(ap.scan_archive(p, NAMES))  # its own bytes are still read
+
+
+@pytest.mark.parametrize("data", [b"a" * 300_000, b"usb-" + b"a" * 300_000, b"a." * 150_000, b"@" + b"a" * 300_000],
+                         ids=["letters", "usb", "dots", "at"])
+def test_ap4_long_runs_take_linear_time(data):
+    t = time.monotonic()
+    GENERIC.hits(data)
+    assert time.monotonic() - t < 3.0
+
+
+def test_ap4_a_long_local_part_is_still_an_address():
+    assert GENERIC.hits(b"x" * 100 + MAIL.encode()) == ["e-mail address"]
+
+
+HOMES_SEEN = [
+    "C:" + "\\\\Users\\\\" + NAME + "\\\\x",             # JSON-escaped
+    "c:" + "\\users\\" + NAME,                         # lower case
+    "C:/Users/" + NAME + "/x",
+    "\\Device\\HarddiskVolume3\\Users\\" + NAME + "\\x",   # event logs, Sysmon
+    "/run/media/" + NAME + "/disk",
+    HOME.replace(NAME, "\u00fcnal"),                     # a name that starts outside ASCII
+]
+
+
+@pytest.mark.parametrize("text", HOMES_SEEN, ids=["json", "lower", "slash", "device", "run-media", "non-ascii"])
+def test_ap5_more_spellings_of_a_home_folder(text):
+    assert GENERIC.hits(text.encode("utf-8")) == ["home path of someone else"]
+
+
+@pytest.mark.parametrize("text", ["C:\\Users\\Public\\x", "C:\\Users\\Default\\x", "C:\\Users\\%USERNAME%\\x",
+                                  HOME.replace(NAME, "$USER"), HOME.replace(NAME, "${USER}"), HOME.replace(NAME, "<user>"),
+                                  "/Users/Shared/x", "C:\\Users\\user\\x", "/run/media/user/x"])
+def test_ap5_built_in_folders_and_placeholders_pass(text):
+    assert GENERIC.hits(text.encode()) == []
+
+
+@pytest.mark.parametrize("text", ["nvme-Samsung_SSD_980_PRO_1TB_S5GXNX0T" + "123456", "scsi-0ATA_ST2000DM008" + "-2FR1_ZFL0ABCD",
+                                  "scsi-SATA_WDC_WD10EZEX" + "-08W_WD-WCC6Y0ABCDEF"])
+def test_ap5_disk_ids_with_serial_numbers(text):
+    assert GENERIC.hits(("by-id/" + text).encode()) == ["disk id"]
+
+
+def test_ap5_a_qemu_disk_id_passes():
+    assert GENERIC.hits(b"by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0 nvme-eui is only a number") == []
+
+
+@pytest.mark.parametrize("marker", ["PRIVATE KEY", "RSA PRIVATE KEY", "EC PRIVATE KEY", "OPENSSH PRIVATE KEY",
+                                    "ENCRYPTED PRIVATE KEY", "PGP PRIVATE KEY BLOCK", "PGP MESSAGE"])
+def test_ap5_private_keys_and_pgp_blocks(marker):
+    assert GENERIC.hits(("-----BEGIN " + marker + "-----").encode()) == ["private key or PGP block"]
+
+
+def test_ap10_every_gzip_members_header_is_read(tmp_path):
+    def member(fname, data, extra=b""):
+        flags = 4 * bool(extra) | 8 * bool(fname)
+        head = b"\x1f\x8b\x08" + bytes([flags]) + b"\0\0\0\0\0\xff"
+        if extra:
+            head += len(extra).to_bytes(2, "little") + extra
+        if fname:
+            head += fname + b"\0"
+        c = zlib.compressobj(9, zlib.DEFLATED, -15)
+        return head + c.compress(data) + c.flush() + struct.pack("<II", zlib.crc32(data), len(data))
+    (tmp_path / "two.gz").write_bytes(member(b"", b"hi\n") + member((NAME + "-notes.txt").encode(), b"ho\n"))
+    (tmp_path / "big.gz").write_bytes(member((NAME + "-notes.txt").encode(), b"hi\n", extra=b"x" * 5000))
+    for f in ("two.gz", "big.gz"):
+        assert kinds(ap.scan_archive(tmp_path / f, NAMES)) == ["gzip header name: listed name"], f
+
+
+def test_ap11_zip_extra_fields_are_read(tmp_path):
+    p = tmp_path / "a.zip"
+    with zipfile.ZipFile(p, "w") as zf:
+        zi = zipfile.ZipInfo("n.txt")
+        name = NAME.encode()  # Info-ZIP's Unicode comment field (0x6375), which zipfile does not interpret
+        zi.extra = struct.pack("<HHB", 0x6375, 5 + len(name), 1) + struct.pack("<I", 0) + name
+        zf.writestr(zi, "fine")
+    assert kinds(ap.scan_archive(p, NAMES)) == ["zip extra field: listed name"]
 
 # ---- tools/redact.py -------------------------------------------------------------------------------------------------
 
@@ -392,6 +521,41 @@ def test_repository_archive_has_no_personal_data(rel):
     assert not res.hits, msg
     zst_unsupported = [x for x in res.not_read if "cannot read .zst" in x[1]]
     assert not [x for x in res.not_read if x not in zst_unsupported], res.not_read
+
+
+def test_ap7_redact_skips_links_and_never_writes_through_them(tmp_path):
+    outside = tmp_path / "outside.txt"
+    outside.write_text("hello " + NAME + "\n")
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "to-outside.txt").symlink_to(outside)
+    (root / "dangling").symlink_to(tmp_path / "no-such-file")
+    os.mkfifo(root / "pipe")
+    r = _redact(root, "--write")
+    assert r.returncode == 0 and "Traceback" not in r.stderr, r.stderr
+    assert "LINK, not followed: to-outside.txt" in r.stdout and "LINK, not followed: dangling" in r.stdout
+    assert "NOT A FILE, not read: pipe" in r.stdout
+    assert outside.read_text() == "hello " + NAME + "\n"
+
+
+def test_ap8_redact_prints_no_name_in_a_path(tmp_path):
+    d = tmp_path / ("ev-" + NAME)
+    d.mkdir()
+    make_tar(d / (NAME + "-logs.tar.xz"), [("f", b"x")], uname=NAME, gname="root")
+    (d / (NAME + ".bin")).write_bytes(b"\0\1" + NAME.encode() + b"\0")
+    (d / (NAME + "-out.txt")).write_bytes(_u16("pc\\" + NAME, "utf-16-le", bom=True))
+    (d / (NAME + ".txt")).write_text(NAME + "\n")
+    r = _redact(tmp_path)
+    out = r.stdout.lower()
+    assert NAME not in out and r.returncode == 1, r.stdout
+    assert out.count("ev-user/user") >= 3, r.stdout
+
+
+@pytest.mark.parametrize("data", ["bob".encode("utf-16-le") + b"\0\0\7", b"\7" + "bob".encode("utf-16-be")], ids=["le", "be"])
+def test_ap9_a_three_letter_name_alone_in_utf16_is_found(data):
+    # at the very start (little endian) or end (big endian), so the other byte order's pattern cannot find it one byte off
+    rules = ap.Rules(names=[re.compile(b"bob", re.I)])
+    assert rules.hits(ap.utf16_text(data)) == ["listed name"]
 
 
 def _repo_utf16_files():
