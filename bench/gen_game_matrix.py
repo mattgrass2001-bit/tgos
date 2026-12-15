@@ -8,7 +8,8 @@ usage: python3 bench/gen_game_matrix.py [--games data/games/games.yaml] [--envs 
 Validation rules (errors abort): required fields present; status is one of the five categories; profile is null or a
 defined profile; fully_verified only with an `evidence` list of existing repo paths; every non-fully_verified entry
 has a non-empty blocker; at least one http(s) source; ids unique; last_reviewed is a date; every entry of `runs` (what TGOS itself has run)
-names date, where (PHYSICAL or VIRTUAL), result and an existing evidence file.
+names date, where (PHYSICAL or VIRTUAL), result and an existing evidence file. An entry of `reports` (what somebody told the
+project about a title on TGOS, without a record of the run) names date, by, result and an existing evidence file; it never changes a status.
 """
 from __future__ import annotations
 
@@ -87,6 +88,11 @@ def validate(doc: dict) -> list[str]:
             if not isinstance(r, dict) or not isinstance(r.get("date"), dt.date) or not str(r.get("where") or "").startswith(("PHYSICAL", "VIRTUAL")) \
                     or not str(r.get("result") or "").strip() or not ev or not (REPO / ev).is_file():
                 errs.append(f"{where}: a run needs date, where (PHYSICAL or VIRTUAL ...), result and an existing evidence file")
+        for r in g.get("reports") or []:
+            r = r if isinstance(r, dict) else {}
+            if not isinstance(r.get("date"), dt.date) or not str(r.get("by") or "").strip() or not str(r.get("result") or "").strip() \
+                    or not str(r.get("evidence") or "") or not (REPO / str(r["evidence"])).is_file():
+                errs.append(f"{where}: a report needs date, by, result and an existing evidence file")
         if not any(str(s).startswith(("https://", "http://")) for s in g.get("sources") or []):
             errs.append(f"{where}: at least one http(s) source required")
         if not isinstance(g.get("last_reviewed"), dt.date):
@@ -139,9 +145,12 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
         "**platform security deficiency** and **publisher authorization** - and it never treats an executable that "
         "launches as a supported game.",
         "",
-        "> **Nothing here is fully verified.** No title has been played for a whole match on TGOS. So far "
+        "> **Nothing here is fully verified.** No title has a recorded whole match on TGOS. So far "
         f"{sum(1 for g in games if g.get('runs') and g.get('profile') != 'eac-linux-v2')} titles have been run with their anti-cheat on one "
-        "physical PC ([below](#run-on-tgos)); the lab's VMs have no graphics card and cannot do that. TGOS's Protected Gaming "
+        "physical PC ([below](#run-on-tgos)); the lab's VMs have no graphics card and cannot do that. "
+        + ("What people reported without a record of the run ([below](#reported-not-recorded)) counts for nothing here. "
+           if any(g.get("reports") for g in games) else "")
+        + "TGOS's Protected Gaming "
         "Mode meets the EAC Linux v2 platform checks on that PC (`met`, DEVELOPMENT.md E-064) and on the lab's VIRTUAL TPMs "
         "(`met_on_virtual_tpm`), as TGOS's own verifier judges them; Epic's servers have not judged a TGOS PC. "
         "A Valve SteamOS/Steam Deck rating is evidence about a title's Linux "
@@ -173,6 +182,14 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
                 "| Date | Title | Where | What happened | Evidence |", "|---|---|---|---|---|"]
         out += [f"| {r['date']} | {md_escape(g['title'])} ({ac_label(g['anti_cheat'])}) | {md_escape(r['where'])} | {md_escape(r['result'])} | "
                 f"[record](../{r['evidence']}) |" for r, g in ran]
+    told = sorted(((r, g) for g in games for r in g.get("reports") or []), key=lambda x: (str(x[0]["date"]), x[1]["title"].lower()))
+    if told:
+        out += ["", "## Reported, not recorded", "",
+                "What somebody told the project about a title on TGOS, without a record of the run (no log, no version, no named machine). "
+                "A report is not a run and never changes a title's status.", "",
+                "| Date | Title | Reported by | What was reported | Record |", "|---|---|---|---|---|"]
+        out += [f"| {r['date']} | {md_escape(g['title'])} ({ac_label(g['anti_cheat'])}) | {md_escape(r['by'])} | {md_escape(r['result'])} | "
+                f"[record](../{r['evidence']}) |" for r, g in told]
     out += ["", "## Requirement profiles", "",
             "A profile lists the TGOS checks (see `tgos status`) that the title's Linux anti-cheat path requires. "
             "`null` = no Linux path exists.", "",

@@ -30,7 +30,7 @@ environments:
     vendor: "Epic Games"
     offers: "Published requirements (eight items) and an Epic-maintained list of well-known signing-key owners. Live since 2026-12-02 for Fortnite (beta, Proton via the Epic Games Launcher). A public player guide gives per-distribution kernel parameters (Bazzite, Fedora, Debian/Ubuntu); Epic publishes the system-service installer (easyanticheat_eos_setup) for sandboxed launchers."
     access: "Players: any Epic account, the Epic Games Launcher (AppImage on Fedora-family systems) and Fortnite. Developers: EAC v2 for other games only after the Fortnite pilot; no public SDK or test service. Distribution maintainers: linux-gaming@epicgames.com."
-    tgos_status: "Reachable for an end-to-end test on a physical TGOS machine with an Epic account (Fortnite is free); that PC exists since 2026-12-10, and Epic's launcher finds nothing missing on it (its own local check, DEVELOPMENT.md E-065); the game itself has not been started. Contacting Epic is for the project lead."
+    tgos_status: "Reachable for an end-to-end test on a physical TGOS machine with an Epic account (Fortnite is free); that PC exists since 2026-12-10, and Epic's launcher finds nothing missing on it (its own local check, DEVELOPMENT.md E-065); the game itself has no record of a run: the project's owner reported on 2026-12-15 that it plays fully on TGOS, without a version, machine or log (evidence/owner-reports/fortnite-2026-12-15.md). Contacting Epic is for the project lead."
     notes: "TGOS validated the published platform requirements with its own development verifier, on one physical PC (met, DEVELOPMENT.md E-064) and in the lab (met_on_virtual_tpm). That is evidence about the platform, not an Epic acceptance decision: Epic's verdict is computed server-side and has not been observed for a TGOS machine. TGOS relies on Universal Blue/Fedora keys, which are on Epic's list, and adds no keys of its own."
     sources:
       - "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta"
@@ -87,7 +87,7 @@ conclusion: >-
   No vendor offers a public, account-free environment that exercises anti-cheat enforcement on Linux, and the lab's VMs cannot
   stand in for one (VIRTUAL TPM, no graphics card). What a player can do on a physical PC with a free account: run BattlEye against
   one's own Unturned server and EAC through Proton in a free game (both done on 2026-12-11, DEVELOPMENT.md E-065), and start
-  Fortnite, the only game whose EAC Linux v2 checks the platform itself (needs an Epic account, not done). Testing one's own game, and
+  Fortnite, the only game whose EAC Linux v2 checks the platform itself (needs an Epic account; the owner reports it plays on TGOS, but there is no record of the run, evidence/owner-reports/fortnite-2026-12-15.md). Testing one's own game, and
   server-side requirement enforcement, need a developer or publisher relationship (EOS organization with the Anti-Cheat
   agreement, BattlEye license, Steamworks partner, a paid EOS enterprise agreement). Without those, TGOS can also (1) reproduce the
   published EAC Linux v2 platform checks with its own verifier (DEVELOPMENT.md E-064 and the latest release test), (2) verify the
