@@ -78,6 +78,19 @@ check-anticheat ACTION="":
     esac
     exit 1
 
+# Fixes for everyday annoyances that you turn on yourself (a Bluetooth headset that drops to call quality, sound that pops after a pause, a cursor that flickers). They change only your own settings
+[group("gaming")]
+[no-exit-message]
+tgos-tweaks $NAME="" $ACTION="":
+    #!/usr/bin/bash
+    set -euo pipefail
+    # The files go into the settings of the person who plays: as root they would land in root's.
+    (( EUID != 0 )) || { echo "Run this as the person who plays, not as root: the files go into that person's own settings."; exit 1; }
+    args=()
+    [[ -z $NAME ]] || args+=("$NAME")
+    [[ -z $ACTION ]] || args+=("$ACTION")
+    exec /usr/libexec/tgos/tgos-tweak "${args[@]}"
+
 # Updates of TGOS: follow all new tested versions, "hold" this version (for example after going back from a bad one), follow the untested builds of the developer branch ("dev"), or change to the image for "nvidia" graphics or back to "desktop"
 [group("tgos")]
 tgos-updates WHAT="":
