@@ -181,6 +181,20 @@ class EvalContext:
     boot_seal_detail: str = ""
 
 
+# Changing a setting in firmware setup can make Windows ask for its BitLocker recovery key at its next start, and many
+# PCs have that encryption on without their owner knowing (Windows Home calls it "Device encryption"). The guide says so
+# before its firmware steps (docs/install-and-recovery.md section 1); every advice of a check that sends the person into
+# firmware setup says it too, once, at its end (with_bitlocker_note, applied by evaluate(); E-134).
+BITLOCKER_NOTE = "If Windows with BitLocker is on this PC, have its recovery key ready first."
+
+
+def with_bitlocker_note(text: str) -> str:
+    """`text` with BITLOCKER_NOTE at its end if it sends the person into firmware setup and does not warn about BitLocker yet."""
+    if "firmware setup" in text.lower() and "bitlocker" not in text.lower():
+        return f"{text.rstrip()} {BITLOCKER_NOTE}"
+    return text
+
+
 REMEDIATION = {
     # TGOS has no boot menu entry called "Protected Gaming Mode": it is the default entry. The texts must not send anybody looking for it.
     "lockdown": "Restart into Protected Gaming Mode, the default start of TGOS (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.",
@@ -1463,6 +1477,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             if c.id != "MB-1" and c.basis.startswith("measured") and c.status in (PASS, WARN, NA):
                 c.status = UNKNOWN
                 c.detail = f"UNVERIFIED: {why}. " + c.detail
+    for c in checks:
+        c.remediation = with_bitlocker_note(c.remediation)
     return checks
 
 

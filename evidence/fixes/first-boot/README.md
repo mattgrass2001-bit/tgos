@@ -1,0 +1,44 @@
+# Install and first start, read as a newcomer (2026-12-15)
+
+What an ordinary gamer meets between "I want to try TGOS" and "my game starts", and where such a person can get stuck. Read
+on `dev` at c710df5: [docs/install-and-recovery.md](../../../docs/install-and-recovery.md) sections 1 to 3 and 7, the
+installer's files ([image/installer](../../../image/installer)), its page before the restart, the boot menu's way back to
+the key, `tgos status`'s advice ([src/tgos/policy/checks.py](../../../src/tgos/policy/checks.py)), the Windows pre-check
+([tools/check-windows-pc.py](../../../tools/check-windows-pc.py)) and the dashboard's data. Nothing here was tried on a
+PC or in a VM: it is a reading (THEORETICAL), and the fixes are UNIT.
+
+## Where someone gets stuck
+
+| # | Where | What the person meets | State |
+|---|---|---|---|
+| 1 | Getting TGOS | The installer ISO is not published (D-027: "Only the updates are meant to be public"). A gamer who finds the project has no way to install it without building the ISO in the lab. A path through stock Bazzite (install Bazzite, then `bootc switch` to TGOS's signed address once) is THEORETICAL: `bootc switch` applies the protected parameters (D-027), Bazzite's installer enrolls the same kernel key, and TGOS writes its General entries and update rule at its start, but nobody has tried it, and that first switch is protected by HTTPS only, as in KI-11 | **Left**: the owner's decision; a VIRTUAL test of the Bazzite path would come first |
+| 2 | Firmware setup, PC with Windows | `tgos status` and the dashboard send the person into firmware setup for the commonest faults of a new PC (Secure Boot off: SB-1; no TPM: TPM-1; IOMMU off: IO-1), without a word about BitLocker. Changing those settings can make Windows ask for its recovery key, and many PCs have that encryption on without their owner knowing. Only 3 of 9 such advices warned; the guide warns once, in section 1 | **Fixed** (E-134): every advice that sends the person into firmware setup ends with the warning, once |
+| 3 | Windows pre-check | It warns about BitLocker only when it found something to change, and it cannot tell whether BitLocker is on: without administrator rights Windows offers only an undocumented property of Explorer for that, whose values nobody documents | **Left** on purpose: a guess would be worse than the general warning |
+| 4 | Starting Windows | The guide says to use the firmware's one-time boot menu each time. Bazzite's `boot-windows` (it sets the firmware's `BootNext` with `efibootmgr` and restarts) was not mentioned. Its Steam variant, `ujust setup-boot-windows-steam`, lets every administrator account change the firmware's boot entries without a password | **Fixed** in the guide (E-134), section 1; `boot-windows` read in Bazzite's source, **[UNTESTED]** on TGOS |
+| 5 | Windows starts instead of TGOS | After a firmware update (and, by reports, some Windows updates) Windows is first again. Section 7 had no row for it; the advice was only under MB-2 | **Fixed** in the guide (E-134): a row in section 7 |
+| 6 | Secure Boot off during the installation | The installer queues no key and says so only in `/root/tgos-ks-mok.log`; its page before the restart does not come. TGOS then starts with `NOT_MET` (SB-1) and nothing on the screen says so (row 7) | **Left** for the installer; row 7 would name SB-1 at the first login |
+| 7 | After the first login | Bazzite's welcome window and Steam come up. Whether this PC meets the requirements is only in the dashboard, which a newcomer does not know about. A PC with the IOMMU off in firmware (common on Intel boards) is `NOT_MET`, and the first sign is a game that does not start | **Next** (E-135): a notice at the login when this start does not meet them |
+| 8 | The blue screen after the installation | The wrong answer is preselected, and the password is not on that screen (E-063) | Fixed in 0.1.8 (E-072, E-075): the page before the restart, the key as a file, the boot menu's way back |
+| 9 | The clock with Windows | The installer of 0.1.7 put the clock on UTC (E-064) | Fixed in 0.1.8 (E-075) |
+| 10 | Boot files of an old Linux | The installer of 0.1.7 stopped after it had changed the disk (E-062) | Fixed in 0.1.8 (E-075) |
+| 11 | An administrator without a password | Possible in the installer of 0.1.7 | Fixed in 0.1.8 (E-075) |
+| 12 | The guide itself | Sections 6 and 7 are reached through about 100 lines of test history of 0.1.6 and 0.1.7 in section 6. A newcomer looking for "what do I do" reads past records | **Left**: a reorganisation of the guide, not a fix |
+
+Rows 8 to 11 are in [../real-pc/installer/README.md](../real-pc/installer/README.md) and
+[../real-pc/menu/README.md](../real-pc/menu/README.md).
+
+## What was changed (E-134, UNIT)
+
+- `src/tgos/policy/checks.py`: `BITLOCKER_NOTE` and `with_bitlocker_note()`. `evaluate()` ends every advice that names
+  firmware setup with "If Windows with BitLocker is on this PC, have its recovery key ready first.", unless it already
+  warns. One place, so that advices that IO-1 joins (the IOMMU, the firmware's DMA protection) say it once. The fixed texts
+  are unchanged, and so are the texts of `measured.py`; the remote verifier's results get the same ending.
+- `tests/test_firmware_advice.py`: 9 tests. All 9 fail on c710df5. Two older tests compared an advice with its fixed text
+  and now compare it with the text plus the ending.
+- `docs/install-and-recovery.md`: `boot-windows` in section 1, the warning in section 3 and in section 7's row for SB-1,
+  TPM-1 and IO-1, and section 7's row "Windows starts instead of TGOS".
+
+## Not shown
+
+No PC and no VM ran any of this. `boot-windows` was not run on TGOS. Whether a given firmware setting makes a given
+Windows ask for its recovery key was not tried; the warning is a precaution, as in the guide.
