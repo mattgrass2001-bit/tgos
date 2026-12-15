@@ -87,6 +87,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
 | [D-048](#d-048) | Known firmware flaws of the board and the TPM are shown, not judged, and only as far as a source states them | accepted | 2026-12-15 |
 | [D-049](#d-049) | Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner | accepted (drafts) | 2026-12-15 |
+| [D-050](#d-050) | A fix that gives something up is an opt-in file in the person's settings, not a default of the image | accepted | 2026-12-15 |
+| [D-051](#d-051) | The check of the game drives is read-only and does not set up mounts | accepted | 2026-12-15 |
+| [D-052](#d-052) | One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
@@ -1687,3 +1690,19 @@ Open decisions that only the project's owner can take are not recorded here unti
   has tried it on a TGOS PC. (2) A recipe that changes the owner of the library: on a drive that holds other things it changes more than the games. (3) No check, only a paragraph: the causes look alike to the person (Steam shows "not installed" for most of them).
 - **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_game_drives.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
+
+### D-052
+
+**One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-112](../DEVELOPMENT.md)).
+- **Context:** Three complaints were looked at: a system that freezes when memory runs out, a desktop that stands still while `systemd-coredump` handles a crashed program, and a PlayStation controller's touchpad that moves the pointer.
+  Bazzite ships `systemd-oomd` with Fedora's configuration, swap on zram, and `ds-inhibit` for the DualSense (E-112). systemd copies up to 32 GiB of a crashed program's memory to disk, compresses it and reads it for a stack trace, when the program's core size limit allows it (not checked for Steam games), and a game under Proton may hold far more than 2 GiB (an estimate, not measured).
+  No source gives a confirmed cure for the freeze at full memory; the thread about the core dump freeze did not find its cause.
+- **Decision:** `/usr/lib/systemd/coredump.conf.d/90-tgos-core-size.conf` sets `ProcessSizeMax=` and `ExternalSizeMax=` to 2 GiB (both: systemd copies at most the larger one). `systemd-oomd`, zram, swap and the touchpad stay as the base has them.
+- **Rejected alternatives and why:** (1) `Storage=none` or a size of 0, no core dumps at all: it takes away the cores that `coredumpctl` and a developer use, for a problem that one thread reports. (2) A lower pressure limit or duration for `systemd-oomd`, a bigger zram, a swap file or `earlyoom`: no source gives
+  values that are better, a Bazzite maintainer refused a swap file as a default (issue 3409; Bazzite's guide tells a person how to make one), Fedora's bug about an oomd that kills too late was closed with its upstream issue open when the bug page was last updated, and a threshold chosen without a PC that runs out of memory could kill games sooner. (3) A udev rule that makes libinput ignore the DualSense's touchpad: `ds-inhibit` is
+  installed and enabled in Bazzite's desktop build and, by one forum answer, turns the touchpad off while Steam runs; what it does outside Steam was not read (KI-77, c). A rule would make that permanent, also for people who use the touchpad as a pointer, and the gap that it would close is not shown. (4) A recipe that turns the core limit on for people who want it: it writes in `/etc`, which D-050 rejected for a trade-off of one person.
+- **Consequences:** A core of a program over 2 GiB is cut and has no stacks (the kernel writes them last; seen with gdb on a small native program, [record](../evidence/fixes/memory-and-cores/cut-core-experiment.txt)): the crash is recorded, with `COREDUMP_TRUNCATED=1` in its journal entry, but gets no stack trace. It is a default although it gives something up (D-050), because what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file in `/etc`. The three open points are in KI-77. The limit was not run on a PC.
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md) (item 14 and the notes under "Already handled" and "Needs hardware"), `tests/test_coredump_limit.py`, [record](../evidence/fixes/memory-and-cores/README.md).
