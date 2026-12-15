@@ -50,3 +50,44 @@ RESULT: PASS
 [lab 06:36:32] === TGOS 0.1.8: 2. release test
 [lab 06:36:32] stage update: tgos-dev from m6-protected-0.1.7 to 0.1.8
 [lab 06:36:32] reverted tgos-dev to m6-protected-0.1.7
+[lab 06:37:14] ssh is up after ~18s
+system state: running
+PASS  unsigned image: bootc switch failed: rc=1
+PASS  unsigned image: refused because of its signature: A signature was required, but no signature exists
+PASS  unsigned image: nothing staged: None
+PASS  foreign image: bootc switch failed: rc=1
+PASS  foreign image: refused because of its signature: cryptographic signature verification failed
+PASS  foreign image: nothing staged: None
+RESULT: PASS (6/6 facts)
+##### unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+PASS  before: booted tgos 0.1.7: 45.20261125-tgos.0.1.7
+PASS  before: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  signed switch accepted: rc=0
+PASS  after update: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
+PASS  after update: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  after update: updates accepted only with TGOS's signature: in force
+PASS  rolled back: booted tgos 0.1.7: 45.20261125-tgos.0.1.7
+PASS  rolled back: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  rolled back: updates accepted only with TGOS's signature: in force
+PASS  rolled forward: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
+PASS  rolled forward: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  rolled forward: updates accepted only with TGOS's signature: in force
+RESULT: PASS (12/12 facts)
+##### update 0.1.7 -> 0.1.8, rollback, roll-forward: RESULT: PASS (12/12 facts)
+[lab 06:47:38] snapshot m6-protected-0.1.8 created
+[lab 06:47:38] stage fallback (an update that does not come up)
+[lab 06:47:38] reverted tgos-dev to m6-protected-0.1.7
+[lab 06:48:19] ssh is up after ~18s
+system state: running
+PASS  before: booted tgos 0.1.7: 45.20261125-tgos.0.1.7
+PASS  signed switch accepted: rc=0
+PASS  0.1.8 started and failed its health check: 4 start(s)
+PASS  0.1.7 came back without a person: 0.1.7 pass
+PASS  after: booted tgos 0.1.7: 45.20261125-tgos.0.1.7
+PASS  after: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+RESULT: PASS (6/6 facts)
+##### 0.1.8 does not come up: back to 0.1.7 by itself: RESULT: PASS (6/6 facts)
+[lab 06:58:59] stage runtime
+[lab 06:59:02] reverted tgos-dev to m6-protected-0.1.8
+[lab 06:59:45] ssh is up after ~15s
+system state: running
