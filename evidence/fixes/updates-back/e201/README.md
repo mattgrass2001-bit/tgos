@@ -37,7 +37,7 @@ A review of these records found 11 points, all confirmed; 10 are handled, and th
 ## Not shown
 
 - A PC (PHYSICAL), and `pkexec`'s password window in a terminal on the desktop.
-- The rpm-ostree path at a shutdown, on 0.1.8 or on `dev`. That is E-202's question; its lab test is `lab/rpmostree-shutdown-test.sh`.
+- The rpm-ostree path at a shutdown, on 0.1.8 or on `dev`: E-202 ([record](../../rpmostree-shutdown/README.md)).
 - What the fix itself decides at a choice in the boot menu made while greenboot's trigger is set, at a GRUB fallback, and at the
   starts greenboot counts. It logs only when it clears. Case 8 did run four counted failed starts and GRUB's fallback with the fix in
   the image, and greenboot's way back still worked. The unit tests cover the branches (E-178).
