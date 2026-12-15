@@ -258,8 +258,11 @@ Residuals:
   That was 0.1.7, which waited only for the units that end the splash. Since 0.1.8 the check of the start waits for the end
   of the processes recorded at the drop, 15 s at most; one that stays still fails PM-2 (VIRTUAL, E-073,
   [record](../evidence/fixes/real-pc/status/README.md)). An independent prover repeated it with real processes (UNIT, E-077).
+- A second possible holder since [D-056](decisions.md#d-056): the `smartctl` of `tgos-disk-health`, if it is still
+  waiting in the kernel for a SATA disk that does not answer when the lock is set. PM-2 fails until it ends.
 - Tools that need `CAP_SYS_RAWIO` fail in protected mode (some smartctl/hdparm passthrough, MSR reads), and a program
-  file that carries it as a forced file capability does not start at all.
+  file that carries it as a forced file capability does not start at all. SATA disks' health is read once at each
+  start, before the drop ([D-056](decisions.md#d-056)).
 - Epic's anti-cheat service ran through 8 Fortnite matches without `CAP_SYS_RAWIO` and logged no error (R11, E-122, one PC).
 - The durable fix is upstream: lockdown should gate this sysfs write. Until then, the vendor's BPF LSM must watch
   it during play.

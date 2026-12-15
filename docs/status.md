@@ -212,6 +212,7 @@ was started as an image or on a PC. They are not in a release.
 |---|---|---|
 | The dashboard test that failed on every PC that runs TGOS (KI-20) | UNIT | E-080 |
 | An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | The fault and the workaround's effect PHYSICAL; the rule UNIT, and udev's test mode on the PC | E-120, [record](../evidence/fixes/real-pc/display-wake/README.md) |
+| The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock, with a desktop warning (KI-34, D-056) | UNIT; not started anywhere | E-124 |
 
 ### Restart tests (branch `wip/restart-tests`)
 

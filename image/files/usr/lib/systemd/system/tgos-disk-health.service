@@ -1,0 +1,50 @@
+[Unit]
+Description=TGOS Protected Gaming Mode: read the health of SATA disks once, before the capability lock
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-34, D-056. Reading a SATA disk's health (SMART) needs CAP_SYS_RAWIO, which tgos-protected-hardening takes from every process
+# for the rest of the start. This unit reads it once just before: tgos-protected-hardening is ordered after it and starts when its
+# program has ended. The program bounds itself (12 s for all disks); a smartctl that still waits in the kernel for a disk that does
+# not answer is not waited for (KillMode=process): it is then recorded as a holder of the capability at the drop, and PM-2 fails
+# until it ends (INV-13, fails closed). General mode keeps the usual disk monitors. A manual start after the lock could only read
+# "unknown", so it is refused.
+ConditionKernelCommandLine=tgos.mode=protected
+DefaultDependencies=no
+Before=tgos-protected-hardening.service sysinit.target shutdown.target
+Conflicts=shutdown.target
+RefuseManualStart=yes
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/tgos-disk-health check
+TimeoutStartSec=20
+TimeoutStopSec=5
+TimeoutStopFailureMode=kill
+KillMode=process
+# What it may do: open the sd disks and send them ATA commands (CAP_SYS_RAWIO: any command, writes included; the program sends only
+# read commands), and write its own directory /run/tgos-disk-health. Not /run/tgos, where the lock writes its results before the
+# drop. /sys is read-only for it (ProtectKernelTunables=), so even with CAP_SYS_RAWIO it cannot change an IOMMU group's type; the
+# rest of the file system is read-only too, there is no network, and no other capability. Left out on purpose: PrivateTmp=, which
+# orders a unit after systemd-tmpfiles-setup (that comes after udev, which comes after the lock): with
+# Before=tgos-protected-hardening that is an ordering cycle, and systemd breaks it by deleting a job (seen with systemd-analyze
+# verify). The program uses no /tmp.
+RuntimeDirectory=tgos-disk-health
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectHome=yes
+ProtectControlGroups=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_RAWIO
+DevicePolicy=closed
+# smartctl opens the disk read-only; CAP_SYS_RAWIO decides which commands it may send.
+DeviceAllow=block-sd r
+DeviceAllow=/dev/null rw
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
