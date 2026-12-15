@@ -12,7 +12,9 @@ a list of the versions that failed here, by the digest of their image:
   before UNIT   runs before the daily update (uupd) and before an update started in Bazzite's updater app (uupd-manual): it notes,
                 for that unit, what is loaded for the next start.
   after UNIT    runs after them: if that run loaded a listed version for the next start, it is removed again (rpm-ostree cleanup
-                --pending), and the journal says why. What was loaded before (by hand, to try it once more) stays.
+                --pending), and the journal says why. What was loaded before (by hand, to try it once more) stays. Another change
+                that was loaded before (`rpm-ostree install`, kernel parameters) was replaced by the update and is not loaded
+                afterwards either: the journal names it, so that it can be made again (KI-92).
 
 Only greenboot's own way back after failed health checks counts. When greenboot instead finds that GRUB started another version than
 the loaded one, the cause may be a version GRUB could not load, but also a choice in the boot menu: that is not noted.
@@ -196,9 +198,31 @@ def before_file(unit: str) -> Path:
     return BEFORE / f"loaded-before-{unit}"
 
 
+def own_changes(d: dict, base: dict | None) -> str:
+    """The local rpm-ostree changes of deployment D that BASE (the running one) does not have, in words; "" if none can be seen. Kernel
+    parameters are not in rpm-ostree's JSON."""
+    def kinds(x: dict) -> set[str]:
+        out = {f"package {v}" for k in ("requested-packages", "requested-local-packages", "requested-local-fileoverride-packages")
+               for v in (x.get(k) or [])}
+        out |= {f"removed {v}" for v in (x.get("requested-base-removals") or [])}
+        out |= {f"replaced {v}" for v in (x.get("requested-base-local-replacements") or [])}
+        if x.get("regenerate-initramfs") is True or x.get("initramfs-etc"):
+            out.add("initramfs settings")
+        return out
+    return ", ".join(sorted(kinds(d) - kinds(base or {})))
+
+
 def before(unit: str) -> int:
+    """Notes the digest of what is loaded for the next start, and in a second line that deployment in words with the changes it has of its
+    own, for `after` to name if the update replaces it."""
     BEFORE.mkdir(mode=0o755, parents=True, exist_ok=True)
-    before_file(unit).write_text(digest(loaded(deployments())) + "\n")
+    deps = deployments()
+    new = loaded(deps)
+    what = ""
+    if new is not None:
+        own = own_changes(new, next((d for d in deps if d.get("booted") is True), None))
+        what = name(new) + (f" with {own}" if own else "")
+    before_file(unit).write_text(digest(new) + "\n" + what + "\n")
     return 0
 
 
@@ -261,9 +285,11 @@ def after_locked(unit: str, entries: dict) -> int:
     if digest(new) not in entries:
         return 0
     try:
-        was = before_file(unit).read_text().strip()
+        note = before_file(unit).read_text().splitlines()
     except OSError:
-        was = ""
+        note = []
+    was = note[0].strip() if note else ""
+    what = note[1].strip() if len(note) > 1 else ""
     if was == digest(new):
         log(5, f"version {name(new)} failed on this PC before, but it was loaded before this update (by hand?): it stays")
         return 0
@@ -276,6 +302,10 @@ def after_locked(unit: str, entries: dict) -> int:
            f"which failed its start-up health check on this PC on {e.get('failed_at')} and was taken back by greenboot")
     log(4, f"the update loaded version {name(new)} again, {why}. It was removed again; the next version that is published is loaded "
            "as usual.")
+    if what:
+        log(4, f"what was loaded for the next start before this update, {what}, is not loaded any more either: the update replaced it, "
+               "and removing the update does not bring it back. Make that change again (for example `sudo rpm-ostree install NAME`, or "
+               "`sudo rpm-ostree kargs ...` for a kernel parameter), then restart.")
     return 0
 
 

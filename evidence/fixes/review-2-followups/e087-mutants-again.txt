@@ -1,0 +1,31 @@
+# evidence/fixes/failed-updates/mutants.py (E-087) run again after E-172, with its pattern M12 moved to the new note (2026-12-15T12:20:53Z, cloud container)
+old (dev at f4b2576)                                       6 failed, 3 passed, 107 errors in 4.19s
+E-087 only (dev at 05bdaff)                                70 failed, 46 passed in 2.07s
+none                                                       116 passed in 0.84s
+M1 the journal is not read                                 22 failed, 94 passed in 1.29s
+M2 the journal of every start is read                      26 failed, 90 passed in 1.42s
+M3 the journal of every unit is read                       26 failed, 90 passed in 1.50s
+M4 GRUB's choice is noted too                              2 failed, 114 passed in 0.75s
+M5 also when the running version does not start next       1 failed, 115 passed in 0.80s
+M6 the same image with other parameters is listed          1 failed, 115 passed in 0.80s
+M7 the running version is listed                           13 failed, 103 passed in 1.07s
+M8 a staged deployment counts as the failed one            1 failed, 115 passed in 0.78s
+M9 a version that starts healthy stays listed              5 failed, 111 passed in 1.04s
+M10 the list is readable by root only                      1 failed, 115 passed in 0.73s
+M11 the list grows for ever                                1 failed, 115 passed in 0.80s
+M12 before notes nothing                                   3 failed, 113 passed in 0.95s
+M13 both updaters share one note                           3 failed, 113 passed in 0.88s
+M14 what was loaded before the update is removed too       1 failed, 115 passed in 0.82s
+M15 nothing is removed                                     9 failed, 107 passed in 1.13s
+M16 a failed removal is not noticed                        1 failed, 115 passed in 0.73s
+M17 errors reach greenboot and the updater                 2 failed, 114 passed in 0.80s
+M18 any unit name is taken                                 4 failed, 112 passed in 1.06s
+M19 the priority prefix also outside the journal           1 failed, 115 passed in 0.76s
+M20 the drop-in passes no unit                             1 failed, 115 passed in 0.81s
+M21 the drop-in keeps the 15 s stop timeout                1 failed, 115 passed in 0.79s
+M22 the drop-in may let the update run before greenboot    1 failed, 115 passed in 0.83s
+M23 at a shutdown it does not wait for rpm-ostree          3 failed, 113 passed in 0.81s
+M24 it waits for rpm-ostree also without a shutdown        2 failed, 114 passed in 0.83s
+M25 the wait at a shutdown has no end                      1 failed, 115 passed in 0.92s
+M26 without rpm-ostree's service at a shutdown it fails    3 failed, 113 passed in 0.99s
+M27 the drop-in lets rpm-ostree's service stop first       1 failed, 115 passed in 0.83s

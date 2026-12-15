@@ -275,6 +275,52 @@ def test_a_retry_of_the_update_after_an_error_still_removes_it(fu):
     assert pc.next_start() == GOOD
 
 
+
+def test_a_change_loaded_by_hand_that_the_update_replaced_is_named(fu):
+    """KI-92 (second final review, B-2): a change loaded by hand and not yet started (`rpm-ostree install foo`, kernel parameters) is the starting
+    point of rpm-ostree's update, so the listed version it loads carries it. Removing that version removes the change too: only one deployment
+    can be loaded. The journal now says so and names it, so that it can be made again."""
+    by_hand = dep("0.1.8", GOOD, staged=True, checksum="d" * 64) | {"requested-packages": ["foo", "vlc"]}
+    pc = on(fu, PC([by_hand, dep("0.1.8", GOOD, booted=True) | {"requested-packages": ["vlc"]}, dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    assert (fu.BEFORE / "loaded-before-uupd").read_text().splitlines() == [GOOD, f"0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, {GOOD[:19]}) with package foo"]
+    pc.update(BAD, "0.1.9")
+    pc.deps[0]["requested-packages"] = ["foo", "vlc"]       # rpm-ostree builds the update on the loaded change
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert pc.next_start() == GOOD and not any(d.get("staged") for d in pc.deps)
+    said = [msg for _, msg in fu.logged]
+    assert any("It was removed again" in m for m in said)
+    assert any(m.startswith("what was loaded for the next start before this update, 0.1.8 (") and "with package foo, is not loaded any more" in m
+               and "sudo rpm-ostree install NAME" in m for m in said), said
+
+
+def test_a_kernel_parameter_loaded_by_hand_is_named_by_its_version(fu):
+    """rpm-ostree's JSON has no kernel parameters: a change of the running image with no package of its own is named by its version."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, staged=True, checksum="d" * 64), dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert pc.next_start() == GOOD
+    assert any(m.startswith(f"what was loaded for the next start before this update, 0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, {GOOD[:19]}), is not")
+               and "sudo rpm-ostree kargs" in m for _, m in fu.logged), fu.logged
+
+
+def test_with_nothing_loaded_before_the_update_only_the_removal_is_said(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert (fu.BEFORE / "loaded-before-uupd").read_text() == "\n\n"
+    assert [m for _, m in fu.logged if "removed again" in m] and not [m for _, m in fu.logged if "before this update" in m]
+
+
+def test_the_own_changes_are_those_the_running_version_does_not_have(fu):
+    running = dep("0.1.8", GOOD, booted=True) | {"requested-packages": ["vlc"], "requested-base-removals": ["firefox"]}
+    loaded_ = dep("0.1.8", GOOD, staged=True) | {"requested-packages": ["vlc", "foo"], "requested-local-packages": ["tool-1.0-1.fc45.x86_64"],
+                                                 "requested-base-removals": ["firefox"], "requested-base-local-replacements": ["mesa-25.0"],
+                                                 "initramfs-etc": ["/etc/crypttab"]}
+    assert fu.own_changes(loaded_, running) == "initramfs settings, package foo, package tool-1.0-1.fc45.x86_64, replaced mesa-25.0"
+    assert fu.own_changes(running, running) == "" and fu.own_changes(running, None) == "package vlc, removed firefox"
+
 # --- a shutdown while the update runs (D-036, corrected 2026-12-15) ---------------------------------------------------------------------
 def shutdown_during_update(fu, pc, digest, version, steps):
     """The daily update has asked rpm-ostree for the version; the PC starts to shut down, which stops uupd and its client. rpm-ostree's

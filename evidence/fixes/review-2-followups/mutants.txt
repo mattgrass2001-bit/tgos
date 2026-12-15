@@ -1,0 +1,10 @@
+none                                                       116 passed in 0.75s
+K1 the change is never named                               2 failed, 114 passed in 0.76s
+K2 it is named also when nothing was loaded                1 failed, 115 passed in 0.93s
+K3 the running version's packages count too                2 failed, 114 passed in 0.73s
+K4 local packages are left out                             1 failed, 115 passed in 0.82s
+K5 the note keeps only the digest                          3 failed, 113 passed in 0.89s
+K6 after reads the second line as the digest               1 failed, 115 passed in 0.92s
+K7 removals and replacements are left out                  1 failed, 115 passed in 0.77s
+K8 initramfs settings are left out                         1 failed, 115 passed in 0.75s
+K9 the name of what was loaded is left out                 2 failed, 114 passed in 0.94s

@@ -1,0 +1,18 @@
+# The new tests of E-171 (KI-93) and E-172 (KI-92) on the code before the fixes (dev 621d39e) and after. 2026-12-15T12:19:26Z, cloud container, UNIT.
+
+## before the fixes (the image files of dev 621d39e)
+FAILED tests/test_installer.py::test_a_folder_under_the_temporary_name_is_left_alone[no-key-file]
+FAILED tests/test_installer.py::test_a_folder_under_the_temporary_name_is_left_alone[an-older-key-file]
+2 failed, 47 deselected
+FAILED tests/test_failed_updates.py::test_a_change_loaded_by_hand_that_the_update_replaced_is_named
+FAILED tests/test_failed_updates.py::test_a_kernel_parameter_loaded_by_hand_is_named_by_its_version
+FAILED tests/test_failed_updates.py::test_with_nothing_loaded_before_the_update_only_the_removal_is_said
+FAILED tests/test_failed_updates.py::test_the_own_changes_are_those_the_running_version_does_not_have
+4 failed, 112 deselected
+
+## after the fixes
+2 passed, 47 deselected
+4 passed, 112 deselected
+
+## the two whole files after the fixes
+165 passed
