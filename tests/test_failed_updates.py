@@ -1445,7 +1445,8 @@ def test_an_updater_state_that_cannot_be_read_counts_as_running(fu, monkeypatch,
 
 # --- the VM test of back (lab/updates-back-test.sh) ------------------------------------------------------------------------------------------------------------------------------
 LAB = REPO / "lab/updates-back-test.sh"
-LAB_VERSIONS = {"VA": v("0.1.8"), "VB": v("0.1.9"), "SA": "0.1.8", "SB": "0.1.9"}   # its older and newer version, as the stand-in's
+LAB_VERSIONS = {"VA": v("0.1.8"), "VB": v("0.1.9"), "VC": v("0.1.10"), "SA": "0.1.8", "SB": "0.1.9", "SC": "0.1.10"}   # its versions, as the
+# stand-in's: older, newer, and the one that fails its health check (case 8)
 
 
 def lab_words(text: str) -> list[tuple[int, str, list[str], list[str]]]:
@@ -1462,7 +1463,7 @@ def lab_words(text: str) -> list[tuple[int, str, list[str], list[str]]]:
         m = re.match(r'\s*(prog|lacks) "\$o" "((?:[^"\\]|\\.)*)" "', line)
         if m:
             assert case is not None and found, line
-            words = re.sub(r"\$\{?(VA|VB|SA|SB)\}?", lambda x: LAB_VERSIONS[x[1]], re.sub(r"\\(.)", r"\1", m[2]))
+            words = re.sub(r"\$\{?(VA|VB|VC|SA|SB|SC)\}?", lambda x: LAB_VERSIONS[x[1]], re.sub(r"\\(.)", r"\1", m[2]))
             assert "$" not in words, line
             found[-1][2 if m[1] == "prog" else 3].append(words)
     return [(c, kind, ws, no) for c, kind, ws, no in found if ws]
@@ -1474,7 +1475,7 @@ def from_the_menu(pc, digest):
 
 
 def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
-    """The seven cases of lab/updates-back-test.sh, in its order, with the stand-in: (case, kind, what the program said) for each command of the
+    """The eight cases of lab/updates-back-test.sh, in its order, with the stand-in: (case, kind, what the program said) for each command of the
     VM test that is judged by the program's words: what `back` printed, or what went into the journal since the last such look."""
     said = []
 
@@ -1531,6 +1532,20 @@ def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
     pc.state, pc.service = "running", True
     fu.main(["x", "record"])
     assert pc.next_start() == GOOD and by(fu) == [(BAD, "user")] and not fu.unchecked_file().exists()
+    daily_update(fu, pc, NEXT, v("0.1.10"))                    # 8: a third version, which fails its health check: loaded as usual,
+    assert pc.next_start() == NEXT                              # then greenboot goes back by itself (the older version starts next)
+    old, new = (next(d for d in pc.deps if d["container-image-reference-digest"] == x) for x in (GOOD, NEXT))
+    pc.deps, pc.journal = [dict(old, booted=True, staged=False), dict(new, booted=False, staged=False)], BACK
+    since_now()
+    fu.main(["x", "record"])
+    journal(8)
+    pc.journal = NORMAL
+    assert by(fu) == [(BAD, "user"), (NEXT, None)]
+    since_now()
+    assert daily_update(fu, pc, NEXT, v("0.1.10")) == 0         # assumed, as in case 2: bootc loads the second entry's image again
+    journal(8)
+    restart(pc)
+    assert pc.next_start() == GOOD and [d["container-image-reference-digest"] for d in pc.deps] == [GOOD, NEXT]
     return said
 
 
@@ -1539,7 +1554,7 @@ def test_the_vm_test_of_back_looks_for_what_the_program_says(fu, monkeypatch, ca
     command by command, so that a sentence that changes in the program, or a wrong one in the lab test, fails here and not hours later in
     the lab (review of the lab test, L-5: matched per command, not per case)."""
     want = lab_words(LAB.read_text())
-    assert sorted({c for c, *_ in want}) == [1, 2, 3, 4, 5, 6, 7] and sum(len(no) for *_, no in want) == 3
+    assert sorted({c for c, *_ in want}) == [1, 2, 3, 4, 5, 6, 7, 8] and sum(len(no) for *_, no in want) == 3
     said = run_the_lab_cases(fu, monkeypatch, capsys)
     assert [(c, k) for c, k, *_ in want] == [(c, k) for c, k, _ in said]
     missing = [(c, w, out) for (c, _, ws, _), (_, _, out) in zip(want, said) for w in ws if w not in out]

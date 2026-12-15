@@ -9,6 +9,11 @@ Nothing here was run on a real PC. A few statements cite TGOS's own earlier VM r
 the image (or runs the helper program) ([status.md](status.md#verification-levels)). Whether the fix works on a PC is **[UNTESTED]** and each item
 says how to check it.
 
+**Before a default here is changed to make games faster, measure it.** The rule, and the tool that measures frame times,
+shader-compile stalls and boot time, are in [game-performance-measurement.md](game-performance-measurement.md) (D-054, E-114).
+The changes in this list that were made before that rule (the shader-cache sizes, Wi-Fi power saving and the rest) were not
+measured and are not shown to help; the harness is how to find out.
+
 ## How the list was made, and what it cannot show
 
 The research was done on 2026-12-15 from public pages: Bazzite's own documentation of known problems, Universal Blue's
