@@ -506,7 +506,9 @@ As for 0.1.7 on 2026-12-10 ([record](../evidence/M4/0.1.7/github-publish.txt), E
 
    OLD-UNATTENDED-ISO is the previous version's `…-LAB-unattended.iso`; `--by-itself` is for a previous version that already
    follows the published address (0.1.6 and later). For 0.1.7 both passed, 33 and 17 checks, from 17:23 UTC on (E-059 c and d).
-7. Bring `main` to the released commit. For 0.1.7, `main` was merged into the developer line and then moved forward to it
+7. Add the release to `data/reference/boot-files.json` with the two published digests (`tools/bootfiles.py add ...
+   --published`, [Changing the base](#changing-the-base)) on `dev`, so that the next verifier knows the release.
+8. Bring `main` to the released commit. For 0.1.7, `main` was merged into the developer line and then moved forward to it
    ([branches](#branches)).
 
 An installed PC looks at `stable` once a day. A run by hand with an older version takes every PC back, except two kinds of
@@ -532,6 +534,31 @@ registry as `tgos:0.1.7-floor`, and `lab/layered-update-test.sh 0.1.8 cowsay 0.1
 The run that moves `stable` prints both images' dates and, when the new version is dated
 before the one `stable` holds, shows a warning for each image that names KI-09 and the floor; it moves `stable` all the same, because the
 other PCs do go back (`.github/scripts/stable-in-container.sh`; E-149, UNIT, and the dates of 0.1.7 and 0.1.8 read from ghcr.io).
+
+### Changing the base
+
+The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kernel and initramfs unchanged, and since 0.1.9
+every image lists them in `data/reference/boot-files.json` (K-10, [D-106](decisions.md#d-106)). The image build stops when
+the image's own kernel or initramfs is not listed for its variant (`image/build/build.sh`, section 8b, report
+`/usr/share/tgos/build/boot-files.txt`). So a base change and its entries land in the same commit:
+
+```
+python3 -I tools/bootfiles.py add --image tgos --release NEXT_VERSION --base NEW_DESKTOP_BASE --registry NEW_DESKTOP_BASE
+python3 -I tools/bootfiles.py add --image tgos-nvidia --release NEXT_VERSION --base NEW_NVIDIA_BASE --registry NEW_NVIDIA_BASE
+python3 -I tools/bootfiles.py verify
+```
+
+Each `NEW_..._BASE` is the pinned reference from `lab/bases.sh` (`ghcr.io/ublue-os/bazzite@sha256:...`). `--registry` streams
+only the kernel and initramfs layers (Bazzite's layers are zstd: the `zstd` command must be installed) and checks every
+digest; `--root DIR` reads a mounted image instead (`podman image mount`). The values of the 0.1.8 bases equal those of the
+published 0.1.8 images (E-211, [record](../evidence/fixes/boot-files/README.md)). When a version is published, add its
+release name and the published digests to the entries it uses (`add --published ghcr.io/OWNER/tgos@sha256:...`, the same
+command with the image's own reference); `tests/test_boot_files.py` checks that every version in
+`release/tested-images.json` is listed for both images. A verifier must have the list of a PC's release: an older one
+gives `not_met`.
+
+To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn` of its entries to the reason by hand,
+run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list.
 
 ### Developer builds
 

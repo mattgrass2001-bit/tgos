@@ -9,8 +9,10 @@ PCR 9's sequence of extensions; PCR 9's labels and event types are not.
 Genuine data: tests/vectors/tgos-dev-protected (a TGOS dev build in Protected Gaming Mode on the base of 0.1.6 and 0.1.7,
 kernel 7.3.5-ogc3.1) and evidence/M5/0.1.8/handoff-8c/vectors-7.3.6/tgos-dev-protected (0.1.8's kernel 7.3.6-ogc4.1). Both
 are lab VMs (OVMF + swtpm), so all of this is UNIT/VIRTUAL. The list's digests were read from the published images and
-their Bazzite bases with tools/bootfiles.py (evidence/fixes/boot-files/). Tests named test_control_* pass on the code
-before the change too (dev 8054a83); every other test fails there (evidence/fixes/boot-files/tests-on-8054a83.txt).
+their Bazzite bases with tools/bootfiles.py (evidence/fixes/boot-files/). Of the first 47 tests (sections 1 to 6), those
+named test_control_* pass on the code before the change too (dev 8054a83); every other one fails there
+(evidence/fixes/boot-files/tests-on-8054a83.txt). Section 7 and the tests after it came with the independent review's fixes
+(evidence/fixes/boot-files/review/REPORT.md); planted faults: evidence/fixes/boot-files/planted-faults.txt.
 """
 from __future__ import annotations
 

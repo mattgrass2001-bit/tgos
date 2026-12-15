@@ -260,3 +260,17 @@ Before listing a new GRUB build, confirm on a genuine boot that it still enters 
 protocol: no Linux EFI-stub `EV_EVENT_TAG` (`LOADED_IMAGE::LoadOptions` 0x8F3B22ED, `Linux initrd` 0x8F3B22EC) in PCR 9
 and exactly one PCR 4 measurement of the kernel. A GRUB that starts the kernel through LoadImage/StartImage would need the
 LoadOptions tag BOUND to the PCR 8 command line instead (not implemented: no genuine vector shows that path).
+
+## `boot-files.json`: the kernel and the initrd of each release (K-10, D-106)
+
+Each entry names one image variant's kernel and initrd for the releases that boot them: `vmlinuz_authenticode_sha256`
+(what shim extends into PCR 4 for the kernel, computed by `src/tgos/policy/authenticode.py`), `vmlinuz_sha256` and
+`initrd[].sha256` (what GRUB extends into PCR 9 when it opens the files), `releases`, the `base` they come from, the
+`published_images` they were read from, and `withdrawn` (non-empty: the kernel is refused, with the reason). Written by
+`tools/bootfiles.py` from the published images and their Bazzite bases (2026-12-15: 0.1.6 to 0.1.8, both variants;
+[record](../../evidence/fixes/boot-files/README.md)). The values equal the PCR 4 and PCR 9 digests of the genuine lab boots
+in `tests/vectors/tgos-dev-protected` (the 0.1.7 base) and `evidence/M5/0.1.8/handoff-8c/vectors-7.3.6` (0.1.8), so GRUB
+measures the raw file (VIRTUAL). `tgos.policy.bootfiles.BootFilesList` loads it; a missing or unreadable file lists
+nothing and K-10 fails (fail closed); a bad entry is skipped and named. A verifier with a `boot-files.json` next to its
+shim allowlist reads only that copy. The image build checks its own files against the installed copy
+(`image/build/build.sh`, section 8b); a base change adds its entries first ([build-and-test.md](../../docs/build-and-test.md#changing-the-base)).

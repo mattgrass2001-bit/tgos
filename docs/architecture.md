@@ -618,7 +618,9 @@ The verdict `eac_linux_v2_platform_requirements` (decision **D-009**) counts `VE
 - **K-6**: no parameter on the measured command line weakens the platform or, on the protected entry, takes control of the
   boot;
 - **PM-2**: the runtime enforcement of Protected Gaming Mode is in force. It applies only to boots whose measured line has
-  `tgos.mode=protected`, and is n/a elsewhere, so other distributions are judged by the first two points.
+  `tgos.mode=protected`, and is n/a elsewhere, so other distributions are judged by the first two points;
+- **K-10** (since 0.1.9, on `dev`; decision **D-106**): on the same protected boots only, the kernel (PCR 4) and the initrd
+  (PCR 9) are those of a published TGOS release (`data/reference/boot-files.json`); n/a elsewhere.
 
 | Verdict | Meaning | Exit code of `tgos status` |
 |---|---|---|
@@ -640,8 +642,9 @@ All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1) are info
 | 8 BPF LSM active | K-5 | measured `lsm=` (the request) + reported active LSMs | **[VERIFIED, virtual]** PASS |
 | — (TGOS, D-009) | K-6 | measured cmdline | **[VERIFIED, virtual]** PASS |
 | — (TGOS, D-009) | PM-2 | local: runtime; remote: attester-reported | **[VERIFIED, virtual]** PASS |
+| — (TGOS, D-106) | K-10 | measured (PCR 4 kernel, PCR 9 files, PCR 8 `initrd` command) | UNIT: PASS on the genuine VIRTUAL vectors of the 0.1.7 base and of 0.1.8 (E-211); not yet in a release |
 
-The results are those of TGOS 0.1.7 (E-057, [attestation](../evidence/M5/0.1.7/update-after-0.1.7-attest.json)).
+The results are those of TGOS 0.1.7 (E-057, [attestation](../evidence/M5/0.1.7/update-after-0.1.7-attest.json)), except K-10.
 
 **What K-6 does and does not do.** K-6 is a reject list, not an allowlist. It knows the parameters that switch off the
 IOMMU, kernel protections or CPU mitigations, replace init, open a debugger, or steer systemd on the protected entry, for
