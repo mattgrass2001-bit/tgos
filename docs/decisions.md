@@ -1871,6 +1871,65 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** `tests/test_secure_boot_dbx.py`, [record](../evidence/secureboot-dbx/README.md),
   [review](../evidence/secureboot-dbx/review-REPORT.md).
 
+### D-085
+
+**A person goes back from a bad update with one command, and only the version left is skipped**
+
+- **Status:** accepted. It adds to [D-036](#d-036) and changes none of it.
+- **Decided:** 2026-12-15 ([E-170](../DEVELOPMENT.md)).
+- **Context:** When a new version causes trouble that greenboot's health check does not see (a game that crashes, a black screen, a
+  device that stops working), the way back in [install-and-recovery.md](install-and-recovery.md) §6 was: the previous version from the
+  boot menu, `ujust tgos-updates hold`, a restart. A newcomer has to know the `ostree:1` entries, and Bazzite's rollback button only
+  explains this way in TGOS. `hold` then stops every later version, security fixes included, until the person runs `ujust tgos-updates`
+  again. Without `hold`, the next daily update loads the bad version again, because D-036 notes only greenboot's own way back.
+- **Decision:** `ujust tgos-updates back` starts `tgos-failed-updates back`. It looks at two versions: the running one, and the one that
+  starts next if that is another, else the next older entry with another image. Of the two, the newer TGOS version (by the number in
+  rpm-ostree's `version`, `45.YYYYMMDD-tgos.X.Y.Z`) is left and the older one kept: `back` never goes forward. It names both and asks;
+  then, as root through `pkexec`, it puts the older one first in the boot menu if it is not first yet (`ostree admin set-default`, the
+  call `ujust tgos-updates` already uses; a loaded copy of the newer one is dropped by the same call, because ostree drops a loaded
+  deployment that is not first), checks the result, and puts the newer one on D-036's list with `"by": "user"`. If the older one runs,
+  no restart is needed. It changes nothing, and says why, while an update runs (an rpm-ostree transaction, or one of the updaters' units
+  `uupd`, `uupd-manual` and `bootc-fetch-apply-updates`: bootc's update is no rpm-ostree transaction, but it holds ostree's lock, and
+  `ostree admin` would wait for it and then use an old index), when another update is loaded for the next start, when the two versions
+  follow different addresses (going back would change where updates come from: a held version, the developer builds, the other image),
+  when the two numbers are equal or missing (two developer builds of one version, or a version that is not TGOS's), when the older one
+  is itself on the list, and without a digest. Right before the call it reads the status and plans again, and acts only if the plan is
+  the same. Such an entry stays when that version is
+  started once from the boot menu, and comes off when it starts as the next start (after `sudo bootc upgrade` by hand in the older one).
+  The daily update removes a loaded copy of a listed version with `rpm-ostree cleanup --pending` only when the running version starts
+  next, as before; otherwise with the same ostree call, because rpm-ostree's cleanup removes every deployment before the running one,
+  the older version included; that removal reads the status itself right before, and `after` runs one at a time (a lock in
+  `/run/tgos`), because the same call on an old list would move another entry. When an update at a shutdown could not be checked (the
+  gap of KI-55 on the bootc path), a note in `/var/lib/tgos` keeps a person's entry at the next start, once. Bazzite's rollback helper
+  and the terminal tip name `back`. `image/build/rollback-check.py` lists the
+  program as TGOS's own place that changes the next start.
+- **Rejected alternatives and why:** (1) Keep `hold` as the advice: it stops security fixes for as long as the person forgets to end it.
+  (2) Make Bazzite's rollback button (`brh rollback -y && reboot`, the Portal) run `back`: the Portal restarts right after it without a
+  question, and the third review of 0.1.6 (F1) made that button explain instead of act; that stays. (3) Note every choice of an older
+  entry in the boot menu as a skipped version (from greenboot's "GRUB kernel fallback detected" line): D-036 (4) rejected that, because
+  a person who picked the older entry may only have wanted to look. `back` is the person saying so. (4) `bootc rollback` or `rpm-ostree
+  rollback` instead of `ostree admin set-default`: bootc refuses when the other version has local rpm-ostree changes, and rpm-ostree's
+  rollback picks the entry after the running one, which is the wrong one when a third version is there (the fourth review, read with
+  the real programs; fixed in `ujust tgos-updates` for 0.1.7, E-057). (5) The commit time to tell the newer version (the first draft):
+  TGOS images carry their Bazzite base's date, so versions on one base have the same time, a later version on an older base an earlier
+  one, and on a PC with local rpm-ostree changes the time is when the PC made the commit (independent review, R-2; read in ostree-ext's
+  source, not seen). (6) "The running version when it starts next" as the one to leave (the first draft): after greenboot's way back, a
+  choice of the older entry on the first start after an update (greenboot makes it permanent), `hold` or a rollback, the running version
+  is the older one, and `back` went forward (review, R-1). (7) `rpm-ostree cleanup --pending` to drop a loaded copy (the first draft):
+  it also removes the version that starts next when the running one is not first (review, R-3; read in rpm-ostree's source). (8) Skip by
+  version number: every developer build has the same number, and a digest names exactly one image. (9) End the skip at any healthy start,
+  as for greenboot's entries: a person who left a version did not leave it for a failed health check, and a start from the boot menu to
+  look at it again would end the skip.
+- **Consequences:** The skip lasts until a newer version is published or the person loads that version by hand; if the project moves
+  `stable` back to a version on the list (D-028), this PC does not take it (as in D-036). Developer builds of one version cannot use
+  `back`; `hold` stays for them. Going back to an existing version means its own `/etc`: system settings changed since the update (a
+  password, a Wi-Fi network for all users) are as they were, and the question says so. An update that starts between the last look
+  and the `ostree` call can still move the index; the result is checked and reported (with what starts next), not undone. `back` looks
+  at two versions only; going back further takes the boot menu and `hold`. Until this lands in a
+  release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it.
+- **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md),
+  [first review](../evidence/fixes/updates-back/review.md), [second review](../evidence/fixes/updates-back/review-2.md).
+
 ### D-095
 
 **What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status**

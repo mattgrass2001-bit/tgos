@@ -39,6 +39,9 @@ SKIP = ("usr/share/ublue-os/docs/",)                # Bazzite's handbook: pages 
 # (file, recipe): why this one may do it
 KNOWN = {
     ("usr/share/ublue-os/just/60-custom.just", "tgos-updates"): "TGOS's own helper",
+    ("usr/libexec/tgos/tgos-failed-updates", ""): "TGOS's own (D-085): `ujust tgos-updates back` moves the older of two versions that are in the boot menu already "
+                                                 "to the top and notes the newer one, so that updates skip it, and a loaded copy of a skipped version is dropped "
+                                                 "by ostree's rule; it loads, switches and rebases nothing",
     ("usr/share/ublue-os/just/40-nvidia.just", "toggle-nvk"): "stays in the PC's own namespace, where TGOS's rule requires the signature (second review, GH-4)",
     ("usr/share/ublue-os/just/92-bazzite-verify.just", "verify-image"): "acts only on unverified ghcr.io/ublue-os origins, which no TGOS has (third review)",
 }
@@ -209,7 +212,7 @@ def main() -> int:
     for f in found:
         print("rollback-check:", f, file=sys.stderr)
     if not found:
-        print(f"rollback-check: only TGOS's helper and {len(KNOWN) - 1} read recipes roll back, rebase or switch, "
+        print(f"rollback-check: only TGOS's helpers and {len(KNOWN) - 2} read recipes roll back, rebase or switch, "
               f"and only {len(KNOWN_WORDS)} read places can take kernel parameters away")
     return 1 if found else 0
 
