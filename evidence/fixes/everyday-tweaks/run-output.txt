@@ -1,37 +1,92 @@
 == the new test files on this tree
-tests/test_everyday_tweaks.py                    57 passed in 5.70s
+tests/test_everyday_tweaks.py                    57 passed in 5.51s
+tests/test_game_drives.py                        65 passed in 1.71s
 == the same tests on an image without the new files (the old image)
-tests/test_everyday_tweaks.py                    57 failed in 1.60s
+tests/test_everyday_tweaks.py                    57 failed in 1.82s
+tests/test_game_drives.py                        65 failed in 1.56s
 == mutants: a copy of image/files with one change; every line must say 'failed'
-bluetooth: autoswitch stays true               4 failed, 53 passed in 5.16s
-bluetooth: setting renamed                     2 failed, 55 passed in 5.39s
-sound: timeout 5                               1 failed, 56 passed in 5.28s
-sound: inputs left out                         1 failed, 56 passed in 5.02s
-sound: no pattern mark                         1 failed, 56 passed in 5.81s
-cursor: variable 0                             1 failed, 56 passed in 5.70s
-no mark line in the files                      1 failed, 56 passed in 5.17s
-foreign files overwritten and removed          21 failed, 36 passed in 4.43s
-links followed                                 3 failed, 54 passed in 4.58s
-mode 0600                                      1 failed, 56 passed in 5.23s
-on writes again when it is on                  1 failed, 56 passed in 5.17s
-relative XDG_CONFIG_HOME accepted              1 failed, 56 passed in 4.79s
-restarts WirePlumber itself                    1 failed, 56 passed in 5.93s
-writes beside the settings folder instead      37 failed, 20 passed in 3.83s
-a folder or a pipe at the path is read         2 failed, 55 passed in 65.40s (0:01:05)
-a text that cannot be decoded counts as off    2 failed, 55 passed in 5.07s
-an error while looking (folder not searchable) is not caught 4 failed, 53 passed in 4.97s
-off removes the whole folder                   2 failed, 55 passed in 5.08s
-a file with our mark counts as ours            7 failed, 50 passed in 5.50s
-other line ends read as ours                   2 failed, 55 passed in 5.48s
-a relative HOME accepted                       1 failed, 56 passed in 5.47s
-a failed removal exits 0                       1 failed, 56 passed in 5.75s
-list calls a foreign file off                  1 failed, 56 passed in 5.78s
-a link above the file is written through       1 failed, 56 passed in 5.23s
-temporary file in another folder               1 failed, 56 passed in 5.30s
-temporary file left behind                     1 failed, 56 passed in 5.52s
-a parallel removal is an error                 1 failed, 56 passed in 5.37s
-recipe: the name is split and expanded         1 failed, 56 passed in 5.54s
-recipe: the arguments are split and expanded   1 failed, 56 passed in 5.12s
-recipe: typed words reach the shell            2 failed, 55 passed in 4.89s
-recipe: root allowed                           1 failed, 56 passed in 5.95s
-recipe: asks for a password                    2 failed, 55 passed in 4.62s
+bluetooth: autoswitch stays true               4 failed, 53 passed in 5.23s
+bluetooth: setting renamed                     2 failed, 55 passed in 5.49s
+sound: timeout 5                               1 failed, 56 passed in 5.27s
+sound: inputs left out                         1 failed, 56 passed in 5.21s
+sound: no pattern mark                         1 failed, 56 passed in 5.58s
+cursor: variable 0                             1 failed, 56 passed in 5.13s
+no mark line in the files                      1 failed, 56 passed in 5.07s
+foreign files overwritten and removed          21 failed, 36 passed in 4.79s
+links followed                                 3 failed, 54 passed in 5.45s
+mode 0600                                      1 failed, 56 passed in 5.30s
+on writes again when it is on                  1 failed, 56 passed in 5.68s
+relative XDG_CONFIG_HOME accepted              1 failed, 56 passed in 5.44s
+restarts WirePlumber itself                    1 failed, 56 passed in 6.09s
+writes beside the settings folder instead      37 failed, 20 passed in 4.02s
+a folder or a pipe at the path is read         2 failed, 55 passed in 69.32s (0:01:09)
+a text that cannot be decoded counts as off    2 failed, 55 passed in 5.34s
+an error while looking (folder not searchable) is not caught 4 failed, 53 passed in 5.72s
+off removes the whole folder                   2 failed, 55 passed in 5.22s
+a file with our mark counts as ours            7 failed, 50 passed in 5.36s
+other line ends read as ours                   2 failed, 55 passed in 5.71s
+a relative HOME accepted                       1 failed, 56 passed in 5.64s
+a failed removal exits 0                       1 failed, 56 passed in 5.28s
+list calls a foreign file off                  1 failed, 56 passed in 5.39s
+a link above the file is written through       1 failed, 56 passed in 5.68s
+temporary file in another folder               1 failed, 56 passed in 5.01s
+temporary file left behind                     1 failed, 56 passed in 5.58s
+a parallel removal is an error                 1 failed, 56 passed in 5.57s
+recipe: the name is split and expanded         1 failed, 56 passed in 4.78s
+recipe: the arguments are split and expanded   1 failed, 56 passed in 5.08s
+recipe: typed words reach the shell            2 failed, 55 passed in 4.92s
+recipe: root allowed                           1 failed, 56 passed in 5.33s
+recipe: asks for a password                    2 failed, 55 passed in 4.83s
+drives: ntfs3 not a Windows format             7 failed, 58 passed in 1.83s
+drives: fuseblk not recognised                 2 failed, 63 passed in 1.65s
+drives: exfat not recognised                   3 failed, 62 passed in 1.83s
+drives: read-only only from the mount options  1 failed, 64 passed in 1.70s
+drives: noexec ignored                         1 failed, 64 passed in 1.63s
+drives: a missing folder passes                2 failed, 63 passed in 1.78s
+drives: links not resolved                     2 failed, 63 passed in 1.66s
+drives: partial names count as inside a mount  1 failed, 64 passed in 1.63s
+drives: the earlier mount covers the later     2 failed, 63 passed in 1.76s
+drives: the older list format ignored          2 failed, 63 passed in 1.77s
+drives: a problem exits with 0                 22 failed, 43 passed in 1.94s
+drives: no Steam is a clean bill               1 failed, 64 passed in 1.69s
+drives: little space is a problem              3 failed, 62 passed in 1.94s
+drives: the home folder also gets the /var note 1 failed, 64 passed in 1.77s
+drives: write permission not checked           2 failed, 63 passed in 1.60s
+drives: unmounted drive folder not noticed     5 failed, 60 passed in 1.82s
+drives: Flatpak's list not looked for          1 failed, 64 passed in 1.61s
+drives: escapes in mount points not read       2 failed, 63 passed in 1.71s
+drives: one list counted twice                 2 failed, 63 passed in 1.79s
+drives: an unreadable mount table is a clean bill 1 failed, 64 passed in 1.80s
+drives: a cut list is skipped                  1 failed, 64 passed in 2.03s
+drives: it creates a folder                    7 failed, 58 passed in 1.90s
+drives: escapes of the list not read           1 failed, 64 passed in 1.54s
+drives: comments of the list read as words     1 failed, 64 passed in 1.66s
+drives: recipe shows an error banner           2 failed, 63 passed in 1.72s
+drives: control characters printed as they are 2 failed, 63 passed in 1.74s
+drives: a byte order mark breaks the list      1 failed, 64 passed in 1.84s
+drives: deep nesting is a traceback            1 failed, 64 passed in 1.75s
+drives: /var not a system mount                2 failed, 63 passed in 1.78s
+drives: the table is not read again after the folder was looked at 1 failed, 64 passed in 1.84s
+drives: a note counts as a problem             2 failed, 63 passed in 1.63s
+drives: /media is not a place for drives       1 failed, 64 passed in 1.64s
+drives: /run/media is not a place for drives   1 failed, 64 passed in 1.71s
+drives: /mnt is not a place for drives         1 failed, 64 passed in 1.70s
+drives: a failing look at the free space is a traceback 1 failed, 64 passed in 1.82s
+drives: a library is a file: not told          1 failed, 64 passed in 1.59s
+drives: another person's home counts as ours   1 failed, 64 passed in 1.66s
+drives: search permission not asked            1 failed, 64 passed in 1.81s
+drives: exactly 10 GiB is too little           1 failed, 64 passed in 1.54s
+drives: fuse.exfat not recognised              1 failed, 64 passed in 1.69s
+drives: control characters in the drive line   1 failed, 64 passed in 1.63s
+drives: control characters in a finding        1 failed, 64 passed in 1.89s
+drives: control characters in the name of the list 1 failed, 64 passed in 1.76s
+drives: letters other than ASCII hidden        1 failed, 64 passed in 1.71s
+drives: the same folder counted twice          32 failed, 33 passed in 2.26s
+drives: a list without a library is a clean bill 1 failed, 64 passed in 1.54s
+drives: an empty mount table is accepted       1 failed, 64 passed in 1.76s
+drives: an unclosed quote is read as a path    1 failed, 64 passed in 1.75s
+drives: an automount entry not noted           1 failed, 64 passed in 1.84s
+drives: a folder that Steam used is a problem  4 failed, 61 passed in 1.63s
+drives: it writes a probe file                 6 failed, 59 passed in 1.96s
+drives: it touches the folder                  6 failed, 59 passed in 1.93s
+drives: the message says more than the FAQ     1 failed, 64 passed in 1.74s
