@@ -1,0 +1,44 @@
+without a fault: 191 passed in 1.52s
+caught  no note at all: 12 failed, 179 passed in 2.28s
+caught  no note for a normal start: 2 failed, 189 passed in 1.63s
+caught  a way back told although nothing was listed: 3 failed, 188 passed in 2.01s
+caught  GRUB's choice not told: 2 failed, 189 passed in 1.81s
+caught  a list that cannot be saved stops the note (F-1): 2 failed, 189 passed in 1.84s
+caught  an unsaved version said to be skipped (F-1): 1 failed, 190 passed in 2.03s
+caught  a version on disk not counted when the save fails (F-1): 1 failed, 190 passed in 1.66s
+caught  the error of a failed save swallowed (F-1): 2 failed, 189 passed in 1.71s
+caught  a way back with nothing listed not told (F-2): 3 failed, 188 passed in 2.28s
+caught  two builds of one version not told apart (F-4): 1 failed, 190 passed in 1.76s
+caught  a way back with nothing listed said to be skipped (F-2): 1 failed, 190 passed in 2.26s
+caught  a boot id compared by its start (F-6): 1 failed, 190 passed in 1.79s
+caught  GRUB's choice names the running version as the update: 1 failed, 190 passed in 1.89s
+caught  rpm-ostree's whole version, not TGOS's number: 3 failed, 188 passed in 1.85s
+caught  the boot id with its newline: 2 failed, 189 passed in 1.90s
+caught  the note only root can read: 1 failed, 190 passed in 1.56s
+caught  the folder only root can read: 1 failed, 190 passed in 1.67s
+caught  a temporary file left when the note fails: 1 failed, 190 passed in 1.53s
+caught  a note that cannot be written stops record: 1 failed, 190 passed in 1.65s
+caught  another format: 4 failed, 187 passed in 1.80s
+caught  another file: 3 failed, 188 passed in 1.78s
+caught  no word that updates skip the version: 7 failed, 184 passed in 1.79s
+caught  no word of the boot menu: 1 failed, 190 passed in 1.67s
+caught  `hold` instead of `back`: 1 failed, 190 passed in 1.64s
+caught  a note of another format shown: 1 failed, 190 passed in 1.76s
+caught  a version with a line break shown: 1 failed, 190 passed in 1.82s
+caught  a long version shown: 1 failed, 190 passed in 1.73s
+caught  a version that is no text used: 3 failed, 188 passed in 1.73s
+caught  a note of another start shown: 2 failed, 189 passed in 1.70s
+caught  the status file read for the note: 2 failed, 189 passed in 1.67s
+caught  no longer wait for the note than for the status: 1 failed, 190 passed in 1.58s
+caught  a note that others could write is waited for: 3 failed, 188 passed in 1.99s
+caught  buttons on the update notice: 1 failed, 190 passed in 1.76s
+caught  the update notice waits for a click: 1 failed, 190 passed in 1.71s
+caught  signals subscribed for the update notice: 1 failed, 190 passed in 1.56s
+caught  the status notice without its button: 2 failed, 189 passed in 1.90s
+caught  the update notice opens the dashboard: 2 failed, 189 passed in 1.52s
+caught  one mark for both notices: 2 failed, 189 passed in 1.54s
+caught  a mark kept although the desktop never answered: 2 failed, 189 passed in 2.04s
+caught  --update-notice runs the status notice: 1 failed, 190 passed in 2.02s
+caught  the autostart entry not installed: 1 failed, 190 passed in 1.80s
+caught  the autostart entry starts the status notice: 1 failed, 190 passed in 1.65s
+42 of 42 caught
