@@ -1,0 +1,705 @@
+VIRTUAL: the single cases of README.md in the small VM (tools/cases.sh, 2026-12-11). Taken from the serial console, which shows the text screen of the firmware, shim, MokManager and GRUB: only the
+lines that say where the PC is, without lines that were there a moment ago (tools/serial.py). A star stands before the marked line of GRUB's menu. "MINI" is the test's own first program under the
+real TGOS kernel: it only says that the kernel runs. The names of the two systems in the menu are made up by the test.
+
+All cases ran twice: with the boot files of the 0.1.7 image (09:32 to 10:36 UTC), and with those of the 0.1.8 image as it was in the lab at 10:00 UTC (localhost/tgos:0.1.8-wip; 10:02 to 10:28).
+Between the two only the kernel differs (and a line break at the end of greenboot's part of GRUB's configuration). The judgements and all lines below except the kernel's own are the same.
+The texts are those of the second pass. Its boot files:
+351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  efi/shim/16.1-7/EFI/fedora/shimx64.efi
+ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27  efi/shim/16.1-7/EFI/fedora/mmx64.efi
+49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi
+bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562  modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz
+4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1  akmods-ublue.der
+4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016  modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz   (0.1.7)
+
+== tools/judge.py over the texts. "Would also pass as": these cases look the same on the screen
+PASS  old   (would also pass as: no-key-file, no-mokmanager)
+PASS  no-key-file   (would also pass as: old, no-mokmanager)
+PASS  no-mokmanager   (would also pass as: old, no-key-file)
+PASS  not-secure
+PASS  missed-request
+PASS  by-hand
+PASS  boot-password
+PASS  time-over
+PASS  missed-countdown
+PASS  esc-three-times
+PASS  general-next
+PASS  own-fallback
+PASS  damaged-kernel   (would also pass as: screen-80x25)
+PASS  no-name
+PASS  nvme-no-name
+PASS  two-disks
+PASS  counter-2
+PASS  counter-0
+PASS  screen-80x25
+
+####################################################################################################
+== old
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Failed to boot both default and fallback entries.
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+
+####################################################################################################
+== no-key-file
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Failed to boot both default and fallback entries.
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+
+####################################################################################################
+== no-mokmanager
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Failed to boot both default and fallback entries.
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+
+####################################################################################################
+== not-secure
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+MINI: THE TGOS KERNEL RUNS[ 0.649564] x86/mm: Checked W+X mappings: passed, no W+X pages found.
+MINI: BOOT_IMAGE=(hd0,gpt3)/ostree/default-a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ...
+MINI: THE TGOS KERNEL RUNS
+
+####################################################################################################
+== missed-request
+Shim UEFI key management
+Press any key to perform MOK management
+Booting in 10 seconds
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+Opening the blue screen ...
+Shim UEFI key management
+Press any key to perform MOK management
+Booting in 10 seconds
+Perform MOK management
+Continue boot
+Enroll key from disk
+Enroll hash from disk
+Select Key
+Remember to make sure it is a genuine key before Enrolling it
+EFI-SYSTEM
+TGOS-KERNEL-KEY.cer
+[Enroll MOK]
+View key 0
+Continue
+Enroll the key(s)?
+Reboot
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+MINI: THE TGOS KERNEL RUNS
+MINI: BOOT_IMAGE=(hd0,gpt3)/ostree/default-a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ...
+
+####################################################################################################
+== by-hand
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+*TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+*TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+*UEFI Firmware Settings
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+*TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+*TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+Opening the blue screen ...
+Shim UEFI key management
+Press any key to perform MOK management
+Booting in 10 seconds
+Perform MOK management
+Continue boot
+Enroll key from disk
+Enroll hash from disk
+Select Key
+Remember to make sure it is a genuine key before Enrolling it
+EFI-SYSTEM
+TGOS-KERNEL-KEY.cer
+[Enroll MOK]
+View key 0
+Continue
+Enroll the key(s)?
+Reboot
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+MINI: THE TGOS KERNEL RUNS
+MINI: BOOT_IMAGE=(hd0,gpt3)/ostree/default-a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ...
+
+####################################################################################################
+== boot-password
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+Enter username:
+Enter password:
+error: Authentication error.
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+*TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+*UEFI Firmware Settings
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+*TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+*TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+Enter username:
+Enter password:
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+
+####################################################################################################
+== time-over
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+
+####################################################################################################
+== missed-countdown
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+Opening the blue screen ...
+Shim UEFI key management
+Press any key to perform MOK management
+Booting in 10 seconds
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+
+####################################################################################################
+== esc-three-times
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+Opening the blue screen ...
+Shim UEFI key management
+Press any key to perform MOK management
+Booting in 10 seconds
+Perform MOK management
+Continue boot
+Enroll key from disk
+Enroll hash from disk
+
+####################################################################################################
+== general-next
+Press any key to stop system reset
+GRUB version 2.12
+TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+(afterwards in grubenv: next_entry= boot_success=0 )
+
+####################################################################################################
+== own-fallback
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS 45.20261124-tgos.0.1.6 (ostree:1)'
+Failed to boot both default and fallback entries.
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+
+####################################################################################################
+== damaged-kernel
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+
+####################################################################################################
+== no-name
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+Opening the blue screen ...
+Shim UEFI key management
+Press any key to perform MOK management
+Booting in 10 seconds
+Perform MOK management
+Continue boot
+Enroll key from disk
+Enroll hash from disk
+Select Key
+Remember to make sure it is a genuine key before Enrolling it
+PciRoot(0)/Pci(0x1,0x0)/HD(2,GPT,(a GUID))
+TGOS-KERNEL-KEY.cer
+
+####################################################################################################
+== nvme-no-name
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+Opening the blue screen ...
+Shim UEFI key management
+Press any key to perform MOK management
+Booting in 10 seconds
+Perform MOK management
+Continue boot
+Enroll key from disk
+Enroll hash from disk
+Select Key
+Remember to make sure it is a genuine key before Enrolling it
+EFI-SYSTEM
+PciRoot(0)/Pci(0x5,0x0)/Path(131,23,0x01000000000000000000000084012C00)/HD(1,GPT,(a GUID))
+TGOS-KERNEL-KEY.cer
+[Enroll MOK]
+View key 0
+Continue
+Enroll the key(s)?
+Perform MOK management
+Reboot
+Enroll key from disk
+Enroll hash from disk
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+MINI: THE TGOS KERNEL RUNS
+MINI: BOOT_IMAGE=(hd1,gpt3)/ostree/default-a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ...
+
+####################################################################################################
+== two-disks
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+Opening the blue screen ...
+Shim UEFI key management
+Press any key to perform MOK management
+Booting in 10 seconds
+Perform MOK management
+Continue boot
+Enroll key from disk
+Enroll hash from disk
+Select Key
+Remember to make sure it is a genuine key before Enrolling it
+EFI-SYSTEM
+WINDOWS
+TGOS-KERNEL-KEY.cer
+
+####################################################################################################
+== counter-2
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+Opening the blue screen ...
+Shim UEFI key management
+Press any key to perform MOK management
+Booting in 10 seconds
+Perform MOK management
+Continue boot
+Enroll key from disk
+Enroll hash from disk
+Select Key
+Remember to make sure it is a genuine key before Enrolling it
+EFI-SYSTEM
+TGOS-KERNEL-KEY.cer
+[Enroll MOK]
+View key 0
+Continue
+Enroll the key(s)?
+Reboot
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+MINI: THE TGOS KERNEL RUNS
+MINI: BOOT_IMAGE=(hd0,gpt3)/ostree/default-a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ...
+(afterwards in grubenv: boot_counter=0 boot_success=0 )
+
+####################################################################################################
+== counter-0
+Press any key to stop system reset
+GRUB version 2.12
+TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+*TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261124-tgos.0.1.6 (ostree:1)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel first.
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
+Opening the blue screen ...
+Shim UEFI key management
+Press any key to perform MOK management
+Booting in 10 seconds
+Perform MOK management
+Continue boot
+Enroll key from disk
+Enroll hash from disk
+Select Key
+Remember to make sure it is a genuine key before Enrolling it
+EFI-SYSTEM
+TGOS-KERNEL-KEY.cer
+[Enroll MOK]
+View key 0
+Continue
+Enroll the key(s)?
+Reboot
+GRUB version 2.12
+TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+*TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261124-tgos.0.1.6 (ostree:1)'
+MINI: THE TGOS KERNEL RUNS
+MINI: BOOT_IMAGE=(hd0,gpt3)/ostree/default-b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ...
+(afterwards in grubenv: boot_counter=-1 boot_success=0 )
+
+####################################################################################################
+== screen-80x25
+Press any key to stop system reset
+GRUB version 2.12
+*TGOS 45.20261125-tgos.0.1.7 (ostree:0)
+TGOS 45.20261124-tgos.0.1.6 (ostree:1)
+UEFI Firmware Settings
+TGOS 45.20261125-tgos.0.1.7 (ostree:0) - General (developer) mode
+TGOS 45.20261124-tgos.0.1.6 (ostree:1) - General (developer) mode
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+The highlighted entry will be executed automatically in 5s.
+Booting `TGOS 45.20261125-tgos.0.1.7 (ostree:0)'
+error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim
+error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to
+Press any key to continue...
+Falling back to `TGOS does not start: bad shim signature? Let this PC trust
+"bad shim signature": this PC most likely does not trust the key of the TGOS
+2. Enroll key from disk
+3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+4. TGOS-KERNEL-KEY.cer
+5. Continue, then Yes, then Reboot
+Press Esc once to open the blue screen.
