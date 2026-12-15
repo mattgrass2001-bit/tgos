@@ -229,19 +229,66 @@ def select(plan: tuple) -> None:
         t.select_next_boot(mode, add, drop)
 
 
+HELD: list[int] = []                                               # stop signals that came while `systemctl reboot` ran
+
+
+def hold(n, _f) -> None:
+    HELD.append(n)
+
+
 def restart(message: str, *options: str) -> None:
+    """Queue the restart, then wait for the shutdown to end the program. A stop signal that comes while `systemctl reboot` runs waits until it is clear whether
+    the restart is queued (the lab rehearsal's lost series, E-179). Queued: the series must stay for the next start, so the signal ends the program without
+    start()'s cleanup. Not queued: it does what it would have done, in start() the cleanup of safety review S1. A system that is shutting down counts as
+    queued, because the shutdown can end `systemctl` before it says so; when that shutdown is a power-off, the series goes on at the next start, or ends
+    there at its time limit. `systemctl` runs in a process group of its own, so that Ctrl+C or a closed terminal reaches only this program."""
     try:
         print(message, flush=True)
     except OSError:                                                # a terminal that is gone
         pass
-    p = ph.sh("systemctl", "reboot", *options)
-    if not p.returncode:
-        # Queued: the shutdown ends this program with SIGTERM (and SIGHUP), which must not run start()'s cleanup now. Before this point a signal
-        # still runs it (safety review of S1, L2).
-        for s in ph.STOP_SIGNALS[1:]:
-            signal.signal(s, signal.SIG_DFL)
+    HELD.clear()
+    before = {s: signal.signal(s, hold) for s in ph.STOP_SIGNALS}
+    queued, p = False, None
+    try:
+        p = ph.sh("systemctl", "reboot", *options, group=True)
+        queued = not p.returncode or stopping()
+    finally:
+        if queued:
+            # The shutdown ends this program with SIGTERM (and SIGHUP), by default: start()'s cleanup must not take away what the next start needs. Ctrl+C
+            # stops nothing any more, because the restart comes all the same.
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            for s in ph.STOP_SIGNALS[1:]:
+                signal.signal(s, signal.SIG_DFL)
+            for n in HELD:
+                if n != signal.SIGINT:
+                    end_quietly(n)
+            try:
+                print("The restart is under way: Ctrl+C no longer stops the tests.", flush=True)
+            except OSError:
+                pass
+        else:
+            for s, h in before.items():
+                signal.signal(s, signal.SIG_DFL if h is None else h)
+            if HELD:
+                signal.raise_signal(HELD[0])                       # its own handler runs now: in start() that is stopped(), or Ctrl+C's KeyboardInterrupt
+    if queued:
         time.sleep(120)
     raise RuntimeError(f"the PC did not restart; perhaps a program blocks it (systemd-inhibit --list). {p.stderr.strip()}")
+
+
+def stopping() -> bool:
+    """Whether systemd is shutting down, for a restart or a power-off: either way the shutdown ends this program, even when `systemctl reboot` did not live
+    to say so."""
+    try:
+        return ph.sh("systemctl", "is-system-running", timeout=30, group=True).stdout.strip() == "stopping"
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def end_quietly(n: int) -> None:
+    """The restart is queued: end as this signal ends any program, without start()'s cleanup."""
+    signal.signal(n, signal.SIG_DFL)
+    signal.raise_signal(n)
 
 
 def remove(restarting: bool = False) -> None:

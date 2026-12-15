@@ -92,7 +92,9 @@ run stopped after the false alarm without printing it. The "One series" runs pri
    before the handlers are reset "runs the cleanup while the PC shuts down: the safe side"; its notes name the Ctrl+C case too). The
    rehearsal shows what that costs. The series is lost, the PC does an ordinary start with nothing of the tests left, and no
    summary says so. The program has already printed its warning about the module traces, and the restart clears them. Nothing
-   is left in a changed start. **Not changed here.** The hand-off's step 4, the safety review with the VM, should decide whether
+   is left in a changed start. **Not changed here.** *Changed later by E-179 (UNIT, [record](../README.md#e-179-a-stop-signal-while-the-restart-is-queued)):
+   the signals are held by a handler that only notes them, rather than blocked, and `systemctl` runs in its own process group.*
+   The hand-off's step 4, the safety review with the VM, should decide whether
    to keep L2's trade-off. A change would have to cover all of `STOP_SIGNALS`, and block the signals rather than ignore them: an
    ignored SIGTERM from the shutdown is lost, and the program would then wait for the stop timeout. One way:
    - Call `signal.pthread_sigmask(SIG_BLOCK, ...)` just before `systemctl reboot`; `systemctl` inherits the mask.
