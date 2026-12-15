@@ -1058,8 +1058,10 @@ TRUST_CHECKS = {"secure_boot": ("SB-1",), "tpm": ("TPM-1",), "attestation": ("MB
 
 
 def trust_on_this_pc(signals: list[str], by: dict[str, CheckRow], att: AttestationView, platform: PlatformView,
-                     untrusted_source: bool) -> tuple[str, str, list[str]]:
-    """(text, status, check ids): what `tgos status` measured on this PC for the signals a publisher names. Never more than the checks say."""
+                     untrusted_source: bool, stale: bool = False) -> tuple[str, str, list[str]]:
+    """(text, status, check ids): what `tgos status` measured on this PC for the signals a publisher names. Never more than the checks say:
+    green only for a physical PC (VIRT-1 says so), measured here as root (not a status file or test data) and not stale, and for attestation only with a current
+    result of the configured verifier that says met on a physical TPM."""
     ids = [c for sig in signals for c in TRUST_CHECKS.get(sig, ())]
     if not by:
         return "Not measured on this PC yet: no status data (Refresh measures it).", "unknown", ids
@@ -1073,19 +1075,26 @@ def trust_on_this_pc(signals: list[str], by: dict[str, CheckRow], att: Attestati
             parts.append(f"{cid} {row.title}: {row.status_label}")
             statuses.append(row.status if row.status in ("pass", "warn", "fail") else "unknown")
     head = ("As the status file shown says (not measured on this machine by the dashboard): " if untrusted_source
-            else "On this PC, as `tgos status` measured it: ")
+            else "On this PC, as `tgos status` measured it here: ")
     text = head + "; ".join(parts) + "."
     if "attestation" in signals:
         if att.usable and att.current:
-            text += (f" This boot was attested by {att.verifier_name or 'a verifier'}, the verifier configured for TGOS, not one of "
-                     "the publisher's.")
+            text += (f" The verifier configured for TGOS ({att.verifier_name or 'unnamed'}), not one of the publisher's, checked this boot: "
+                     f"{att.headline}.")
+            statuses.append(att.status if att.status in ("pass", "warn", "fail") else "unknown")
         else:
-            text += " This boot has no current attestation by the verifier configured for TGOS."
+            text += (" The checks above are this PC's own; this boot has no current attestation by the verifier configured for TGOS, "
+                     "so nobody outside this PC has checked them.")
+            statuses.append("unknown")
+    if stale:
+        text += " The snapshot may be out of date (see the source above); Refresh measures again."
     if platform.is_virtual:
         text += " This is a virtual machine: its TPM is virtual and proves nothing about a physical PC."
+    elif platform.is_virtual is None:
+        text += " Whether this is a virtual machine is not known (VIRT-1)."
     status = min(statuses, key=lambda x: SEVERITY[x]) if statuses else "unknown"
-    if status == "pass" and (platform.is_virtual or untrusted_source):
-        status = "warn"          # never green for a virtual TPM (KI-42) or for a status that this machine's root helper did not write
+    if status == "pass" and (platform.is_virtual is not False or untrusted_source or stale):
+        status = "warn"          # green only for a known physical PC (KI-42), measured here as root, not stale
     return text, status, ids
 
 
@@ -1110,7 +1119,7 @@ def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryV
 
 
 def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView, platform: PlatformView,
-                mode: str = "unknown") -> GamesView:
+                mode: str = "unknown", stale: bool = False) -> GamesView:
     path = inp.games_path
     if inp.games is None:
         msg = inp.games_error or "Game list not installed."
@@ -1168,7 +1177,7 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
         a = _games.advice(e, mode if mode in ("protected", "general", "unmarked") else None)
         items[-1].advice_kind, items[-1].advice_headline, items[-1].advice = a.kind, a.headline, a.text
         for t in _games.trust_statements(e):
-            text, st, ids = trust_on_this_pc(t.signals, local_by, att, platform, inp.status_source in UNTRUSTED_SOURCES)
+            text, st, ids = trust_on_this_pc(t.signals, local_by, att, platform, inp.status_source in UNTRUSTED_SOURCES, stale)
             meaning = _games.trust_meaning(t.kind, _str(e.get("publisher"))[:_games.MAX_TEXT], dashboard=True)
             items[-1].trust.append(TrustView(t.kind, t.label, t.signals, t.signal_names, t.said, t.by, t.date, t.source, meaning,
                                              text, st, ids))
@@ -1410,7 +1419,7 @@ def build_model(inp: Inputs) -> DashboardModel:
     summary = ([mode_tile] + tiles + [att_tile]) if status else [att_tile]
     if inp.config.problems:
         notices.extend(Notice("warning", p) for p in inp.config.problems)
-    games = build_games(inp, by, att, platform, mode.current)
+    games = build_games(inp, by, att, platform, mode.current, source.stale)
     return DashboardModel(
         format=MODEL_FORMAT, generated_at=now, source=source, platform=platform, verdict=verdict, mode=mode,
         summary=summary, groups=build_groups(rows), problems=build_problems(rows), attestation=att, games=games,

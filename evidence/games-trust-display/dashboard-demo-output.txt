@@ -1,0 +1,23 @@
+status source: root helper | stale: False | virtual machine: True
+
+== Fortnite
+  Publisher on Secure Boot, TPM 2.0: Requires it on Linux
+    Epic Games, 2026-10-14: Requirements 2 and 3 of EAC Linux v2: a TPM 2.0 present and enabled in firmware, and UEFI Secure Boot enforcing, with only well-known keys verifying the boot ch... Source: https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2
+  This PC, for Secure Boot, TPM 2.0  [warn]
+    On this PC, as `tgos status` measured it here: SB-1 UEFI Secure Boot enabled: PASS; TPM-1 TPM 2.0 present: PASS. This is a virtual machine: its TPM is virtual and proves nothing about a physical PC. The game's Linux path asks for this; the platform readiness above counts everything that TGOS checks for it.
+
+== Battlefield 6
+  Publisher on Secure Boot, TPM 2.0: Requires it on Windows
+    Electronic Arts, 2025-08-04: 'Secure Boot is a requirement to play Battlefield 6 on PC'; it lets EA's team use 'related dependent security features like TPM'. EA lists 'Virtual Machines and... Source: https://www.ea.com/games/battlefield/battlefield-6/news/secure-boot-information
+  This PC, for Secure Boot, TPM 2.0  [warn]
+    On this PC, as `tgos status` measured it here: SB-1 UEFI Secure Boot enabled: PASS; TPM-1 TPM 2.0 present: PASS. This is a virtual machine: its TPM is virtual and proves nothing about a physical PC. A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list records no Linux path of the game that asks for them.
+
+== VALORANT
+  Publisher on attestation: Says Linux lacks it
+    Riot Games (a Vanguard developer, League of Legends dev blog), 2024-04-11: 'Linux does not currently afford us sufficient ability to attest boot state or kernel modules, and the difficulty in securing it is only compounded by all the f... Source: https://www.leagueoflegends.com/en-us/news/dev/dev-vanguard-x-lol/
+  This PC, for attestation  [unknown]
+    On this PC, as `tgos status` measured it here: MB-1 Measured boot log bound to TPM: PASS; MB-2 Boot chain measurements present and consistent: PASS. The checks above are this PC's own; this boot has no current attestation by the verifier configured for TGOS, so nobody outside this PC has checked them. This is a virtual machine: its TPM is virtual and proves nothing about a physical PC. TGOS's Protected Gaming Mode is built to give a verifier proof of the boot (Secure Boot, the TPM, the measured boot; not which kernel modules were loaded), but no verifier of Riot Games is known to check a TGOS PC, so this changes nothing for the game on Linux.
+  Publisher on Secure Boot, TPM 2.0: Requires it on Windows
+    Riot Games (VALORANT patch notes 13.11), 2026-12-01: '(PC only) On December 11th, we're requiring all Ascendant and above players to have TPM and Secureboot enabled'; 'TPM and Secureboot are already required for p... Source: https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-11/
+  This PC, for Secure Boot, TPM 2.0  [warn]
+    On this PC, as `tgos status` measured it here: SB-1 UEFI Secure Boot enabled: PASS; TPM-1 TPM 2.0 present: PASS. This is a virtual machine: its TPM is virtual and proves nothing about a physical PC. A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list records no Linux path of the game that asks for them.

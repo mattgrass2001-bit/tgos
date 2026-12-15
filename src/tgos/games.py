@@ -28,6 +28,7 @@ and the Riot Client on Windows (decision D-046).
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import re
@@ -64,7 +65,8 @@ MAX_VDF_DEPTH = 32
 MAX_MANIFESTS = 20000                   # per library: more is not a Steam library
 MAX_LIBRARIES = 64
 MAX_TEXT = 300                          # a problem or a name taken from a file is cut to this length
-DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")   # a statement's date, when the list was read as JSON (YAML gives a date)
+DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", re.ASCII)
+URL = re.compile(r"https?://[!-~]+", re.ASCII)  # a statement's source: printable ASCII, no spaces or control characters   # a statement's date, when the list was read as JSON (YAML gives a date)
 DIGITS = re.compile(r"[0-9]{1,10}")     # ASCII only: str.isdigit() also takes '²' and Arabic-Indic digits, which int() refuses or reads
 STATE_FULLY_INSTALLED = 4               # EAppState k_EAppStateFullyInstalled in an appmanifest's StateFlags
 # Steam's own tools are apps with manifests too. They are not games, and the two anti-cheat runtimes are installed by Steam itself when a
@@ -733,11 +735,12 @@ def trust_meaning(kind: str, publisher: str, dashboard: bool = False) -> str:
     """What a statement of this kind means for the game on TGOS. The dashboard shows this PC's checks next to it, `tgos games` points there."""
     who = publisher or "the publisher"
     if kind == "said_missing_on_linux":
-        return (f"TGOS's Protected Gaming Mode is built to give a verifier proof of the boot (Secure Boot, the TPM, the measured boot), but "
-                f"no verifier of {who} checks a TGOS PC, so this changes nothing for the game on Linux.")
+        return (f"TGOS's Protected Gaming Mode is built to give a verifier proof of the boot (Secure Boot, the TPM, the measured boot; not "
+                f"which kernel modules were loaded), but no verifier of {who} is known to check a TGOS PC, so this changes nothing for the "
+                "game on Linux.")
     if kind == "required_on_windows":
-        return ("A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: no Linux path of the "
-                "game asks for them.")
+        return ("A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list "
+                "records no Linux path of the game that asks for them.")
     if dashboard:
         return "The game's Linux path asks for this; the platform readiness above counts everything that TGOS checks for it."
     return "The game's Linux path asks for this; whether this PC meets it is shown by `ujust tgos-status`."
@@ -748,7 +751,7 @@ def trust_statements(entry: dict) -> list[TrustStatement]:
     raw = entry.get("trust_signals")
     if not isinstance(raw, list):
         return []
-    publisher = entry.get("publisher") if isinstance(entry.get("publisher"), str) else ""
+    publisher = clean(entry["publisher"]) if isinstance(entry.get("publisher"), str) else ""
     out = []
     for t in raw:
         if not isinstance(t, dict):
@@ -758,13 +761,14 @@ def trust_statements(entry: dict) -> list[TrustStatement]:
         if not isinstance(kind, str) or kind not in TRUST_KINDS or not isinstance(sig, list) or not sig \
                 or not all(isinstance(x, str) and x in TRUST_SIGNALS for x in sig):
             continue
-        if not all(isinstance(x, str) and x.strip() for x in (said, by, source)) or not source.startswith(("https://", "http://")) \
-                or (not hasattr(date, "isoformat") and not (isinstance(date, str) and DATE.fullmatch(date))):
+        if not all(isinstance(x, str) and x.strip() for x in (said, by, source)) or not URL.fullmatch(source) or len(source) > MAX_TEXT \
+                or not (isinstance(date, dt.date) or (isinstance(date, str) and DATE.fullmatch(date))):
             continue
         sig = list(dict.fromkeys(sig))
-        out.append(TrustStatement(kind, TRUST_KINDS[kind], sig, [TRUST_SIGNALS[x] for x in sig], said.strip()[:MAX_STATEMENT],
-                                  by.strip()[:MAX_TEXT], date.isoformat() if hasattr(date, "isoformat") else date, source.strip()[:MAX_TEXT],
-                                  trust_meaning(kind, publisher.strip()[:MAX_TEXT])))
+        day = (date.date() if isinstance(date, dt.datetime) else date).isoformat() if isinstance(date, dt.date) else date
+        # the list may come from --games: its words reach a terminal, so no control characters (clean)
+        out.append(TrustStatement(kind, TRUST_KINDS[kind], sig, [TRUST_SIGNALS[x] for x in sig], clean(said, MAX_STATEMENT), clean(by),
+                                  day, source, trust_meaning(kind, publisher)))
     return out
 
 
@@ -883,7 +887,8 @@ def current_mode(cmdline_path: Path = Path("/proc/cmdline")) -> str | None:
 def add_arguments(p) -> None:
     p.add_argument("--json", action="store_true", help="print the report as JSON (format tgos-games-on-this-pc/1)")
     p.add_argument("--all", action="store_true", help="also list every game on TGOS's list, installed or not (for games from other launchers)")
-    p.add_argument("--details", action="store_true", help="also print each listed game's blocker text from the game list")
+    p.add_argument("--details", action="store_true",
+                   help="also print each listed game's blocker text, and the words and source of what its publisher said, from the game list")
     p.add_argument("--games", help="game list (default: the installed data/games/games.yaml)")
     p.add_argument("--home", help="read the game libraries (Steam, Heroic, legendary) below this home directory (default: $HOME)")
 
@@ -925,8 +930,9 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
                         w(f"        {t.said} {t.meaning} Source: {t.source}")
             w()
         if any(m.trust for m in rep.listed):
-            w("Where a publisher names Secure Boot, a TPM or attestation, it is shown under the game as TGOS's list records it")
-            w("(tgos games --details for the words and the source). " + SEE_STATUS)
+            w("Where a publisher names Secure Boot, a TPM or attestation, it is shown under the game as TGOS's list records it; which of")
+            w("the three a statement is about is the list's reading" + ("." if details else " (tgos games --details gives their words and the source).")
+              + " " + SEE_STATUS)
             w()
         if rep.not_listed:
             w(f"Not on TGOS's list ({len(rep.not_listed)}): TGOS has no information about these games.")
