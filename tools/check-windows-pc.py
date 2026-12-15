@@ -259,12 +259,12 @@ def closing(facts: dict) -> list[str]:
                        "Windows Update adds them on most PCs, in stages: keep Windows up to date, and look for a BIOS update from the maker.")
     if any(n.get("id") == "DBX-UEFI-CA" for n in notes("sb_certs")):
         out.append("The firmware's list of revoked boot programs (dbx) revokes a certificate of Microsoft's that TGOS's boot loader is signed under (the "
-                   "INFO lines above), so TGOS does not start here while Secure Boot is on. Restoring the factory keys in firmware setup brings back the "
-                   "maker's lists; if Windows uses BitLocker, have its recovery key ready first.")
+                   "INFO lines above), so this firmware likely refuses TGOS while Secure Boot is on. Before you change the firmware's keys, read those "
+                   "lines: restoring the factory keys also removes what Windows Update has written since.")
     elif any(n.get("id") == "DBX-OLD" for n in notes("sb_certs")):
         out.append("The firmware's list of revoked boot programs (dbx) lacks some of Microsoft's revocations (the INFO lines above). That does not stop "
-                   "TGOS, but keep Windows up to date, which installs Microsoft's updates of dbx, some of them in stages, and look for a BIOS update from "
-                   "the maker.")
+                   "TGOS, but keep Windows up to date: Windows Update installs Microsoft's updates of dbx, some of them in stages. A BIOS update from the "
+                   "maker may bring a newer dbx too.")
     if any(n.get("id") == "PREBOOT-DMA" and n.get("level") == "warn" for n in notes("board_info")):
         out.append("This board's BIOS is older than the fix for the pre-boot DMA flaw (the INFO lines above). That does not stop TGOS, but the newest BIOS "
                    "from the board's maker is worth installing first, for Windows too.")

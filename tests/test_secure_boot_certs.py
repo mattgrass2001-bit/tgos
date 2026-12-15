@@ -276,7 +276,7 @@ def test_only_the_four_lists_and_the_secure_boot_switches_are_opened(tmp_path, m
     real_open = open
     monkeypatch.setattr("builtins.open", lambda path, *a, **k: opened.append(os.path.basename(str(path)).split("-")[0]) or real_open(path, *a, **k))
     S.read_linux("none", root)
-    assert sorted(opened) == ["KEK", "PK", "SecureBoot", "SetupMode", "db", "dbx"]
+    assert sorted(opened) == ["KEK", "PK", "SecureBoot", "SetupMode", "db", "dbx", "fw_platform_size"]
 
 
 # =============================================================================================================================================
@@ -352,7 +352,8 @@ def test_the_windows_precheck_reads_the_certificates_from_the_log():
                        "KEK: Microsoft Corporation KEK CA 2011, Microsoft Corporation KEK 2K CA 2023, and 1 other entry",
                        "db: Microsoft Windows Production PCA 2011, Windows UEFI CA 2023, Microsoft Corporation UEFI CA 2011, Microsoft UEFI CA 2023, "
                        "Microsoft Option ROM UEFI CA 2023",
-                       "dbx: all 445 revocations in Microsoft's list of 2026-12-01 for 64-bit PCs"] and len(lab) == 4
+                       "dbx: all 291 of Microsoft's revocations for 64-bit x86 PCs (its list as of 2026-12-01); all of its 154 optional ones"] \
+        and len(lab) == 4
     old = _with_lists(esl(*OLD_KEK), esl(*OLD_DB))
     lines = [(k, t) for k, w, t in check.assess(old) if w == "Secure Boot certificates"]
     assert all(k == check.INFO for k, _ in lines) and len(lines) == 8

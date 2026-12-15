@@ -39,8 +39,9 @@ from dataclasses import asdict, dataclass, field
 from .. import games as _games
 from ..evidence import strict_b64decode
 from ..policy import checks as policy_checks
-from ..status.dbxlist import X64 as DBX_X64
-from ..status.sbcerts import BY_ID as SB_CERT_IDS, dbx_line as sb_dbx_line, store_line as sb_store_line
+from ..status.dbxlist import LIST_DATE as DBX_LIST_DATE, X64 as DBX_X64
+from ..status.sbcerts import BY_ID as SB_CERT_IDS, DBX_KNOWN as SB_DBX_KNOWN, DBX_OPTIONAL_KNOWN as SB_DBX_OPTIONAL_KNOWN
+from ..status.sbcerts import dbx_line as sb_dbx_line, store_line as sb_store_line
 from .actions import attest_command, mode_command, refresh_command
 
 MODEL_FORMAT = "tgos-dashboard-model/1"
@@ -209,8 +210,9 @@ BOARD_NOTE = ("Read from the firmware by `tgos status` (the board's maker and mo
               "information: no check and no verdict depends on it. The board makers name chipsets, not BIOS versions, so TGOS can tell "
               "only that a BIOS from before 2025 lacks the fix.")
 SB_CERTS_NOTE = ("Read from the firmware's KEK, db and dbx by `tgos status` and shown for information: no check and no verdict depends on "
-                 "it. A certificate counts when its bytes are exactly Microsoft's, a revocation in dbx when its hash is on Microsoft's list; "
-                 "other entries are counted, never named.")
+                 "it. A certificate counts when its bytes are exactly Microsoft's, a revocation in dbx when its hash is on Microsoft's list "
+                 "(the ones that Microsoft's list marks optional are counted apart and never warned about); other entries are counted, never "
+                 "named.")
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -1280,17 +1282,22 @@ def build_secure_boot_certs(status: dict | None) -> SbCertsView:
 
 def _sb_dbx_line(raw: dict) -> str:
     """The dbx line of a `secure_boot_certs` block, rebuilt from its fields: the missing counts only for dates and up to the counts of
-    Microsoft's list (tgos.status.dbxlist), the certificates only by id. A count that does not fit makes the line say so."""
+    Microsoft's list (tgos.status.dbxlist), the certificates only by id. A status compared with another list than this dashboard's, or a
+    count that does not fit, makes the line say so."""
     error = raw.get("dbx_error") if isinstance(raw.get("dbx_error"), str) else ""
     if error:
-        return sb_dbx_line({}, [], 0, error)
-    missing = raw.get("dbx_missing")
+        return sb_dbx_line({}, 0, [], 0, error)
+    if raw.get("dbx_list_date") != DBX_LIST_DATE or raw.get("dbx_known") != SB_DBX_KNOWN:
+        return "not shown: the status was compared with another list of Microsoft's than this dashboard has"
+    missing, optional = raw.get("dbx_missing"), raw.get("dbx_optional")
     if not isinstance(missing, dict) or not all(
-            isinstance(d, str) and d in DBX_X64 and type(n) is int and 0 < n <= len(DBX_X64[d]) for d, n in missing.items()):
-        return "not read: the status has an odd list of missing revocations"
+            isinstance(d, str) and d in DBX_X64 and type(n) is int and 0 < n <= len(DBX_X64[d]) for d, n in missing.items()) \
+            or type(optional) is not int or not 0 <= optional <= SB_DBX_OPTIONAL_KNOWN:
+        return "not shown: the status has odd counts of revocations"
     revoked = raw.get("dbx_revoked") if isinstance(raw.get("dbx_revoked"), list) else []
     other = raw.get("dbx_other")
-    return sb_dbx_line(missing, [i for i in SB_CERT_IDS if i in revoked], other if type(other) is int and 0 <= other < 100000 else 0, "")
+    return sb_dbx_line(missing, optional, [i for i in SB_CERT_IDS if i in revoked],
+                       other if type(other) is int and 0 <= other < 100000 else 0, "")
 
 
 def _short_text(text: str, limit: int = 300) -> str:

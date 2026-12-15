@@ -1,6 +1,7 @@
 """dbx, the firmware's list of revoked boot programs, compared with Microsoft's own list (src/tgos/status/sbcerts.py and dbxlist.py, D-081):
-shown by `tgos status`, the dashboard and the Windows pre-check, never counted. Microsoft's list is a copy of microsoft/secureboot_objects's
-dbx_info_msft_latest.json in tests/fixtures/secureboot-dbx/; the lab VMs' dbx (tests/vectors/*/mok/dbx) and the lab's log hold all of it."""
+shown by `tgos status`, the dashboard and the Windows pre-check, never counted. tests/fixtures/secureboot-dbx/ holds copies of two files of
+microsoft/secureboot_objects at commit 81b51ff: its list (dbx_info_msft_latest.json) and its signed dbx update for 64-bit x86 PCs under the
+2023 KEK (dbx_x64.efiauth2). The lab VMs' dbx (tests/vectors/*/mok/dbx) and the lab's log hold all of the list, the optional ones too."""
 from __future__ import annotations
 
 import hashlib
@@ -28,6 +29,8 @@ SHA256 = uefi.guid_bytes(uefi.EFI_CERT_SHA256_GUID)
 MS = uefi.guid_bytes(uefi.MICROSOFT_OWNER_GUID)
 OEM = uefi.guid_bytes("11111111-2222-3333-4444-555555555555")
 ALL = [h for d in sorted(dbxlist.X64) for h in dbxlist.X64[d]]
+OPTIONAL = [h for d in sorted(dbxlist.X64_OPTIONAL) for h in dbxlist.X64_OPTIONAL[d]]
+LINE_ALL = "dbx: all 291 of Microsoft's revocations for 64-bit x86 PCs (its list as of 2026-12-01)"
 ALL_DB = ("windows-2011", "windows-2023", "uefi-2011", "uefi-2023", "option-rom-2023")
 
 
@@ -79,17 +82,41 @@ def test_the_module_is_microsofts_list_and_the_generator_makes_it():
     with pytest.raises(SystemExit):
         gen.render(raw + b" ")                                  # another list needs a new commit and hash in the generator, on purpose
     entries = json.loads(raw)["images"]["x64"]
-    assert {e["authenticodeHash"].lower(): e["dateOfAddition"] for e in entries} == S.DBX_X64
+    assert {e["authenticodeHash"].lower(): e["dateOfAddition"] for e in entries} == S.DBX_X64 | S.DBX_OPTIONAL
+    assert {e["authenticodeHash"].lower() for e in entries if e.get("isOptional") == "true"} == set(S.DBX_OPTIONAL)
     assert gen.COMMIT in dbxlist.SOURCE and dbxlist.LIST_DATE == gen.COMMIT_DATE
+    changed = json.loads(raw)
+    changed["images"]["x64"][0]["isOptional"] = "false"                     # an unknown value of the flag stops the generator
+    gen.JSON_SHA256 = hashlib.sha256(json.dumps(changed).encode()).hexdigest()
+    with pytest.raises(SystemExit, match="unexpected entry"):
+        gen.render(json.dumps(changed).encode())
+
+
+def _auth2_payload(raw: bytes) -> bytes:
+    """The EFI_SIGNATURE_LISTs of an EFI_VARIABLE_AUTHENTICATION_2 file: after its EFI_TIME and its WIN_CERTIFICATE (dwLength)."""
+    return raw[16 + struct.unpack_from("<I", raw, 16)[0]:]
+
+
+def test_microsofts_signed_update_carries_exactly_the_ones_that_are_not_optional():
+    raw = (ROOT / "tests/fixtures/secureboot-dbx/dbx_x64.efiauth2").read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == "524c796ade42db0048b656f6cf3863832174ae7f58cad6986d1ccae1e3d3ecd1"
+    lists = uefi.parse_signature_lists(_auth2_payload(raw))
+    assert {e.data.hex() for sl in lists for e in sl.entries if sl.type == "sha256"} == set(S.DBX_X64)
+    i = pc(_auth2_payload(raw))                     # a PC with Microsoft's standard update and nothing else: no warning
+    assert i.dbx_missing == {} and i.dbx_optional == 0 and ids(i) == [] and S.store_lines(i)[2] == LINE_ALL
 
 
 def test_the_module_is_sorted_unique_and_complete():
-    assert list(dbxlist.X64) == sorted(dbxlist.X64) and S.DBX_KNOWN == len(ALL) == len(set(ALL)) == 445
-    for d, hs in dbxlist.X64.items():
-        assert list(hs) == sorted(hs) and all(len(h) == 64 and h == h.lower() and bytes.fromhex(h) for h in hs)
+    assert S.DBX_KNOWN == len(ALL) == len(set(ALL)) == 291 and S.DBX_OPTIONAL_KNOWN == len(OPTIONAL) == len(set(OPTIONAL)) == 154
+    assert not set(ALL) & set(OPTIONAL)
+    for table in (dbxlist.X64, dbxlist.X64_OPTIONAL):
+        assert list(table) == sorted(table)
+        for d, hs in table.items():
+            assert list(hs) == sorted(hs) and all(len(h) == 64 and h == h.lower() and bytes.fromhex(h) for h in hs)
     assert {d: len(h) for d, h in dbxlist.X64.items()} == {
-        "2018-04-01": 27, "2018-06-01": 6, "2020-07-01": 151, "2021-04-01": 31, "2022-08-01": 7, "2023-03-01": 2, "2023-05-01": 151,
+        "2018-04-01": 27, "2018-06-01": 6, "2020-07-01": 148, "2021-04-01": 31, "2022-08-01": 7, "2023-03-01": 2,
         "2024-03-01": 40, "2024-11-01": 1, "2025-05-07": 14, "2025-09-02": 1, "2026-04-02": 1, "2026-04-09": 11, "2026-07-07": 2}
+    assert {d: len(h) for d, h in dbxlist.X64_OPTIONAL.items()} == {"2020-07-01": 3, "2023-05-01": 151}
 
 
 def test_microsofts_revoked_certificate_is_the_windows_pca_2011_of_the_table():
@@ -113,10 +140,11 @@ def test_no_shim_that_tgos_allows_is_on_microsofts_list():
 @pytest.mark.parametrize("path", LAB_DBX, ids=lambda p: p.parent.parent.name)
 def test_the_lab_vms_dbx_holds_all_of_microsofts_list(path):
     raw = path.read_bytes()
-    assert S.read_dbx(raw) == ({}, [], 0, "")
+    assert S.read_dbx(raw) == ({}, 154, [], 0, "")
     i = pc(raw)
-    assert i.dbx_checked and i.dbx_missing == {} and i.dbx_known == 445 and i.dbx_list_date == dbxlist.LIST_DATE and ids(i) == []
-    assert S.store_lines(i)[2] == "dbx: all 445 revocations in Microsoft's list of 2026-12-01 for 64-bit PCs"
+    assert i.dbx_checked and i.dbx_missing == {} and i.dbx_known == 291 and i.dbx_list_date == dbxlist.LIST_DATE and ids(i) == []
+    assert i.dbx_optional == i.dbx_optional_known == 154
+    assert S.store_lines(i)[2] == LINE_ALL + "; all of its 154 optional ones"
     assert i.text == "the firmware holds Microsoft's 2023 certificates" and i.status == "info"
 
 
@@ -127,11 +155,11 @@ def test_six_lab_dbx_files():
 def test_the_newest_revocations_missing():
     i = pc(hashes(*without("2026-07-07")))
     assert i.dbx_missing == {"2026-07-07": 2} and ids(i) == ["DBX-OLD"] and i.status == "warn"
-    assert i.text == "the firmware holds Microsoft's 2023 certificates; its dbx lacks 2 of the 445 revocations in Microsoft's list"
+    assert i.text == "the firmware holds Microsoft's 2023 certificates; its dbx lacks 2 of Microsoft's 291 revocations"
     line = S.store_lines(i)[2]
-    assert line == "dbx: 443 of the 445 revocations in Microsoft's list of 2026-12-01 for 64-bit PCs; missing: 2 added 2026-07-07"
+    assert line == ("dbx: 289 of Microsoft's 291 revocations for 64-bit x86 PCs (its list as of 2026-12-01); missing: 2 added 2026-07-07")
     n = i.notes[0]
-    assert "lacks 2 of the 445 boot programs that Microsoft has revoked for 64-bit PCs (its list of 2026-12-01)" in n.text
+    assert "lacks 2 of the 291 revocations that Microsoft's signed dbx updates for 64-bit x86 PCs carry (its list as of 2026-12-01)" in n.text
     assert "Microsoft added them on 2026-07-07." in n.text and "fwupdmgr update" in n.text and n.text.endswith(S.BITLOCKER_NOTE)
     assert n.sources == [dbxlist.SOURCE, S.FWUPD_DB]
 
@@ -142,8 +170,17 @@ def test_revocations_of_three_and_of_four_dates_missing():
     assert S.store_lines(i)[2].endswith("; missing: 27 added 2018-04-01, 1 added 2024-11-01, 11 added 2026-04-09")
     assert "Microsoft added the oldest of them on 2018-04-01, the newest on 2026-04-09." in i.notes[0].text
     i = pc(hashes(*without("2018-04-01", "2020-07-01", "2024-11-01", "2026-04-09")))
-    assert S.store_lines(i)[2] == ("dbx: 255 of the 445 revocations in Microsoft's list of 2026-12-01 for 64-bit PCs; missing: 190 added between "
-                                   "2018-04-01 and 2026-04-09")
+    assert S.store_lines(i)[2] == ("dbx: 104 of Microsoft's 291 revocations for 64-bit x86 PCs (its list as of 2026-12-01); missing: 187 added "
+                                   "between 2018-04-01 and 2026-04-09")
+
+
+def test_the_optional_ones_are_counted_apart_and_never_warned_about():
+    i = pc(hashes(*ALL, *OPTIONAL[:10]))
+    assert i.dbx_missing == {} and i.dbx_optional == 10 and ids(i) == [] and i.status == "info"
+    assert S.store_lines(i)[2] == LINE_ALL + "; 10 of its 154 optional ones" and i.dbx_other == 0
+    i = pc(hashes(*OPTIONAL))                                   # only the optional ones: the ones Microsoft's updates carry are missing
+    assert sum(i.dbx_missing.values()) == 291 and i.dbx_optional == 154 and ids(i) == ["DBX-OLD"]
+    assert "holds none of the 291" in i.notes[0].text and "is empty" not in i.notes[0].text + i.text
 
 
 def test_one_hash_missing_in_an_old_batch_counts():
@@ -156,17 +193,20 @@ def test_one_hash_missing_in_an_old_batch_counts():
 @pytest.mark.parametrize("value", [None, b"", bytearray()])
 def test_an_empty_or_missing_dbx(value):
     i = pc(value)
-    assert sum(i.dbx_missing.values()) == 445 and ids(i) == ["DBX-OLD"]
+    assert sum(i.dbx_missing.values()) == 291 and ids(i) == ["DBX-OLD"]
     assert S.store_lines(i)[2] == "dbx: empty"
     assert i.text.endswith("; its dbx (the list of revoked boot programs) is empty")
-    assert "is empty, so it refuses none of the 445 boot programs" in i.notes[0].text and "Microsoft added" not in i.notes[0].text
+    assert "is empty, so it refuses none of the 291 revocations" in i.notes[0].text and "Microsoft added" not in i.notes[0].text
 
 
 def test_a_dbx_with_only_other_entries():
     i = pc(hashes(bytes(32), b"\x01" * 32, b"\x02" * 32, owner=OEM))
     assert i.dbx_other == 3 and S.store_lines(i)[2] == (
-        "dbx: none of the 445 revocations in Microsoft's list of 2026-12-01 for 64-bit PCs; 3 other entries")
-    assert i.text.endswith("; its dbx lacks 445 of the 445 revocations in Microsoft's list")
+        "dbx: none of Microsoft's 291 revocations for 64-bit x86 PCs (its list as of 2026-12-01); 3 other entries")
+    assert i.text.endswith("; its dbx lacks 291 of Microsoft's 291 revocations")
+    assert "holds none of the 291 revocations" in i.notes[0].text and "empty" not in i.notes[0].text
+    i = pc(certs("windows-2011"))
+    assert "holds none of the 291" in next(n for n in i.notes if n.id == "DBX-OLD").text and "empty" not in i.text
 
 
 def test_owner_duplicates_and_list_types():
@@ -174,7 +214,7 @@ def test_owner_duplicates_and_list_types():
     SignatureSize is not a revocation of Microsoft's list."""
     i = pc(hashes(*ALL[:100], owner=OEM) + hashes(*ALL[100:]) + hashes(*ALL[:3]) + hashes(b"\x05" * 32))
     assert i.dbx_missing == {} and i.dbx_other == 1
-    assert S.store_lines(i)[2] == "dbx: all 445 revocations in Microsoft's list of 2026-12-01 for 64-bit PCs; 1 other entry"
+    assert S.store_lines(i)[2] == LINE_ALL + "; 1 other entry"
     i = pc(hashes(*ALL[1:]) + certs(bytes.fromhex(ALL[0])))
     assert i.dbx_missing and i.dbx_other == 1
     i = pc(hashes(*ALL[1:]) + hashes(ALL[0], size=64))
@@ -204,13 +244,14 @@ def test_a_dbx_that_cannot_be_read(value, error):
 
 
 @pytest.mark.parametrize("machine, ok", [("x86_64", True), ("AMD64", True), ("x64", True), ("aarch64", False), ("ARM64", False),
-                                         ("", False), (None, False), (7, False), ("i686\n" * 20, False)])
+                                         ("i686", False), ("ia32", False), ("x86", False), ("", False), (None, False), (7, False),
+                                         ("i686\n" * 20, False)])
 def test_only_on_64_bit_x86(machine, ok):
     i = pc(hashes(*without("2026-07-07")), machine=machine)
     assert (ids(i) == ["DBX-OLD"]) is ok and bool(i.dbx_error) is not ok
     if not ok:
-        assert i.dbx_error.startswith("TGOS has Microsoft's list only for 64-bit x86 PCs (this one: ")
-        assert "\n" not in i.dbx_error and len(i.dbx_error) < 100
+        assert i.dbx_error.startswith("not compared: TGOS has Microsoft's list only for 64-bit x86 firmware (this one: ")
+        assert "\n" not in i.dbx_error and len(i.dbx_error) < 120 and S.store_lines(i)[2] == "dbx: " + i.dbx_error
 
 
 def test_without_a_dbx_key_nothing_about_dbx():
@@ -228,31 +269,40 @@ def test_a_revoked_uefi_ca_stops_tgoss_shim(ca):
     assert i.dbx_revoked == [ca] and ids(i) == ["DBX-UEFI-CA"] and i.status == "warn" and i.dbx_other == 0
     name = S.BY_ID[ca].name
     assert i.text == f"the firmware holds Microsoft's 2023 certificates; its dbx revokes {name}"
-    assert S.store_lines(i)[2] == f"dbx: all 445 revocations in Microsoft's list of 2026-12-01 for 64-bit PCs; revokes {name}"
+    assert S.store_lines(i)[2] == f"{LINE_ALL}; revokes {name}"
     n = i.notes[0]
-    assert "does not start here while Secure Boot is on" in n.text and S.EDK2_DBX in n.sources
-    assert "firmware setup" in n.text and n.text.endswith(S.BITLOCKER_NOTE)
+    assert "refuses it while Secure Boot is on (read in the source; TGOS has not tried it)" in n.text and S.EDK2_DBX in n.sources
+    assert "Microsoft's own list revokes neither." in n.text
+    assert "Windows may then not start" in n.text and "firmware setup" in n.text and n.text.endswith(S.BITLOCKER_NOTE)
 
 
 def test_the_edk2_source_is_pinned():
     assert "/blob/873230250d05237f97054ceed30b45845c8eef0f/SecurityPkg/Library/DxeImageVerificationLib/" in S.EDK2_DBX
 
 
+def _pca(i):
+    return next(n for n in i.notes if n.id == "DBX-PCA-2011")
+
+
 def test_the_windows_pca_2011_revoked_as_microsoft_does():
-    i = pc(hashes(*ALL) + certs("windows-2011"))
+    i = pc(hashes(*ALL, *OPTIONAL) + certs("windows-2011"))
     assert ids(i) == ["DBX-PCA-2011"] and i.notes[0].level == "info" and i.status == "info"
-    assert "TGOS is not affected" in i.notes[0].text and "Windows starts with a boot manager signed under Windows UEFI CA 2023" in i.notes[0].text
+    assert "TGOS is not affected" in i.notes[0].text and "The firmware's db holds Windows UEFI CA 2023" in i.notes[0].text
     i = pc(hashes(*ALL) + certs("windows-2011"), db=("windows-2011", "uefi-2011", "uefi-2023", "option-rom-2023"))
-    pca = next(n for n in i.notes if n.id == "DBX-PCA-2011")
-    assert pca.level == "warn" and "no Windows boot manager starts here" in pca.text
-    i = pc(hashes(*ALL) + certs("windows-2011"), db=())             # db empty: nothing known of it, so no claim that Windows cannot start
-    assert next(n for n in i.notes if n.id == "DBX-PCA-2011").level == "warn"
+    assert _pca(i).level == "warn" and "Windows' boot manager is likely refused here as well" in _pca(i).text
+    for db in ((), "db: not in the measurement log of this start"):    # db empty or unread: nothing known of it, so no claim either way
+        stores = {"PK": certs(b"\x30\x03\x02\x01\x01"), "KEK": certs("kek-2023"), "db": esl_db() if db == () else db,
+                  "dbx": hashes(*ALL) + certs("windows-2011")}
+        n = _pca(S.describe(stores, "on"))
+        assert n.level == "info" and "Windows then needs a boot manager signed under Windows UEFI CA 2023, in db." in n.text
+        assert "holds" not in n.text and "lacks" not in n.text
 
 
 def test_another_revoked_certificate_of_microsofts():
     i = pc(hashes(*ALL) + certs("option-rom-2023", "kek-2023"))
     assert i.dbx_revoked == ["kek-2023", "option-rom-2023"] and ids(i) == ["DBX-REVOKED"] and i.notes[0].level == "info"
     assert "Microsoft Corporation KEK 2K CA 2023, Microsoft Option ROM UEFI CA 2023" in i.notes[0].text
+    assert "refuses what carries a signature under it" in i.notes[0].text
 
 
 def test_padded_certificate_in_dbx_is_still_microsofts():
@@ -276,12 +326,21 @@ def test_setup_mode_without_keys_says_nothing_of_dbx():
 def test_secure_boot_off_adds_its_note_after_dbx():
     i = pc(hashes(*without("2026-07-07")), sb="off")
     assert ids(i) == ["DBX-OLD", "SECURE-BOOT-OFF"]
-    assert i.text.endswith("; its dbx lacks 2 of the 445 revocations in Microsoft's list (Secure Boot is off)")
+    assert i.text.endswith("; its dbx lacks 2 of Microsoft's 291 revocations (Secure Boot is off)")
 
 
 def test_notes_come_after_the_certificate_notes():
     i = pc(None, db=("windows-2011", "uefi-2011"), kek=("kek-2011",))
     assert ids(i) == ["UEFI-CA-2023", "WINDOWS-CA-2023", "OPTION-ROM-CA-2023", "KEK-2023", "DBX-OLD"]
+
+
+def test_every_note_fits_the_dashboards_800_characters():
+    """The dashboard cuts a note at 800 characters: the longest wordings must keep their last sentence (the BitLocker advice)."""
+    cases = [pc(None), pc(hashes(*OPTIONAL)), pc(hashes(*ALL[:10])), pc(hashes(*ALL[:-1])), pc(hashes(*without("2018-04-01", "2026-07-07"))),
+             pc(certs("uefi-2011", "uefi-2023", "windows-2011", "kek-2011", "kek-2023", "option-rom-2023", "windows-2023"), sb="off"),
+             pc(certs("windows-2011"), db=("uefi-2011",))]
+    longest = max(len(n.text) for i in cases for n in i.notes)
+    assert 600 < longest <= 760
 
 
 def test_describe_never_raises_on_odd_dbx_values():
@@ -308,13 +367,22 @@ def test_read_linux_reads_dbx(tmp_path):
     i = S.read_linux("none", root)
     assert i.dbx_checked and i.dbx_missing == {} and ids(i) == []
     i = S.read_linux("none", root, machine="aarch64")
-    assert i.dbx_error.startswith("TGOS has Microsoft's list only for 64-bit x86 PCs")
+    assert i.dbx_error.startswith("not compared: TGOS has Microsoft's list only for 64-bit x86 firmware")
+
+
+def test_read_linux_on_32_bit_firmware(tmp_path):
+    """A 64-bit kernel on 32-bit UEFI: the firmware's dbx holds the revocations for 32-bit PCs, so it is not compared with the x64 list."""
+    root = efivars(tmp_path, PK=certs(b"\x30\x03\x02\x01\x01"), KEK=certs("kek-2023"), db=certs(*ALL_DB), SecureBoot=b"\x01")
+    (tmp_path / "fw_platform_size").write_text("32\n")
+    assert S.read_linux("none", root).dbx_error.endswith("(this one: ia32)")
+    (tmp_path / "fw_platform_size").write_text("64\n")
+    assert S.read_linux("none", root).dbx_error == ""
 
 
 def test_read_linux_without_a_dbx_variable(tmp_path):
     root = efivars(tmp_path, PK=certs(b"\x30\x03\x02\x01\x01"), KEK=certs("kek-2023"), db=certs(*ALL_DB), SecureBoot=b"\x01")
     i = S.read_linux("none", root)
-    assert i.dbx_checked and sum(i.dbx_missing.values()) == 445 and ids(i) == ["DBX-OLD"]
+    assert i.dbx_checked and sum(i.dbx_missing.values()) == 291 and ids(i) == ["DBX-OLD"]
 
 
 # =============================================================================================================================================
@@ -328,27 +396,38 @@ def test_the_json_and_the_dashboard_line():
     i = pc(hashes(*without("2026-04-09", "2026-07-07")) + certs("windows-2011") + hashes(b"\x09" * 32))
     block = _status(i)["secure_boot_certs"]
     assert block["dbx_missing"] == {"2026-04-09": 11, "2026-07-07": 2} and block["dbx_revoked"] == ["windows-2011"]
-    assert block["dbx_known"] == 445 and block["dbx_list_date"] == "2026-12-01" and block["dbx_other"] == 1
+    assert block["dbx_known"] == 291 and block["dbx_list_date"] == "2026-12-01" and block["dbx_other"] == 1
+    assert block["dbx_optional"] == 0 and block["dbx_optional_known"] == 154
     v = M.build_secure_boot_certs(_status(i))
-    assert v.lines == S.store_lines(i) and v.lines[2].startswith("dbx: 432 of the 445") and v.status == "warn"
+    assert v.lines == S.store_lines(i) and v.lines[2].startswith("dbx: 278 of Microsoft's 291") and v.status == "warn"
+    i = pc(hashes(*ALL, *OPTIONAL[:7]))
+    assert M.build_secure_boot_certs(_status(i)).lines == S.store_lines(i)
     assert [n["id"] for n in v.notes] == ["DBX-PCA-2011", "DBX-OLD"] and "dbx" in v.note
 
 
 @pytest.mark.parametrize("change", [
     {"dbx_missing": {"2026-07-08": 1}}, {"dbx_missing": {"2026-07-07": 3}}, {"dbx_missing": {"2026-07-07": 0}},
     {"dbx_missing": {"2026-07-07": -1}}, {"dbx_missing": {"2026-07-07": True}}, {"dbx_missing": {"2026-07-07": 1.0}},
-    {"dbx_missing": ["2026-07-07"]}, {"dbx_missing": None},
+    {"dbx_missing": {"2023-05-01": 1}}, {"dbx_missing": ["2026-07-07"]}, {"dbx_missing": None},
+    {"dbx_optional": 155}, {"dbx_optional": -1}, {"dbx_optional": True}, {"dbx_optional": None},
 ])
-def test_the_dashboard_refuses_odd_missing_counts(change):
+def test_the_dashboard_refuses_odd_counts(change):
     block = _status(pc(hashes(*ALL)))["secure_boot_certs"] | change
     v = M.build_secure_boot_certs({"secure_boot_certs": block})
-    assert v.lines[2] == "dbx: not read: the status has an odd list of missing revocations"
+    assert v.lines[2] == "dbx: not shown: the status has odd counts of revocations"
+
+
+@pytest.mark.parametrize("change", [{"dbx_list_date": "2027-01-01"}, {"dbx_known": 292}, {"dbx_list_date": None}, {"dbx_known": "291"}])
+def test_the_dashboard_refuses_a_status_of_another_list(change):
+    block = _status(pc(hashes(*ALL)))["secure_boot_certs"] | change
+    assert M.build_secure_boot_certs({"secure_boot_certs": block}).lines[2] == (
+        "dbx: not shown: the status was compared with another list of Microsoft's than this dashboard has")
 
 
 def test_the_dashboard_checks_the_other_fields():
     block = _status(pc(hashes(*ALL)))["secure_boot_certs"]
     v = M.build_secure_boot_certs({"secure_boot_certs": block | {"dbx_revoked": ["uefi-2011", "x" * 999, 5, None], "dbx_other": -4}})
-    assert v.lines[2] == "dbx: all 445 revocations in Microsoft's list of 2026-12-01 for 64-bit PCs; revokes Microsoft Corporation UEFI CA 2011"
+    assert v.lines[2] == LINE_ALL + "; revokes Microsoft Corporation UEFI CA 2011"
     v = M.build_secure_boot_certs({"secure_boot_certs": block | {"dbx_error": "e\x1b[31m" + "y" * 900}})
     assert v.lines[2].startswith("dbx: not read: e[31m") and len(v.lines[2]) <= 5 + 300 and "\x1b" not in v.lines[2]
     for checked in (False, None, 1, "true"):
@@ -369,7 +448,7 @@ def test_tgos_status_prints_the_dbx_line(monkeypatch, capsys):
     monkeypatch.setattr(S, "read_linux", lambda virt: pc(hashes(*without("2026-07-07"))))
     rc = cli.main(["status"])
     out = capsys.readouterr().out
-    assert "  dbx: 443 of the 445 revocations in Microsoft's list of 2026-12-01 for 64-bit PCs; missing: 2 added 2026-07-07" in out
+    assert "  dbx: 289 of Microsoft's 291 revocations for 64-bit x86 PCs (its list as of 2026-12-01); missing: 2 added 2026-07-07" in out
     assert "  [WARN] The firmware's dbx" in out
     cli.main(["status", "--json"])
     assert json.loads(capsys.readouterr().out)["secure_boot_certs"]["dbx_missing"] == {"2026-07-07": 2}
@@ -399,7 +478,7 @@ def _with_dbx(dbx: bytes):
 def test_the_windows_precheck_reads_dbx_from_the_log():
     facts, check = _precheck()
     lab = [t for k, w, t in check.assess(facts()) if w == "Secure Boot certificates"]
-    assert lab[3] == "dbx: all 445 revocations in Microsoft's list of 2026-12-01 for 64-bit PCs" and check.closing(facts()) == []
+    assert lab[3] == LINE_ALL + "; all of its 154 optional ones" and check.closing(facts()) == []
     old = _with_dbx(hashes(*without("2026-07-07")))
     lines = [(k, t) for k, w, t in check.assess(old) if w == "Secure Boot certificates"]
     assert all(k == check.INFO for k, _ in lines)
@@ -414,7 +493,7 @@ def test_the_windows_precheck_closing_for_a_revoked_uefi_ca():
     f = _with_dbx(hashes(*ALL) + certs("uefi-2011"))
     check.assess(f)
     closing = check.closing(f)
-    assert len([s for s in closing if "dbx" in s]) == 1 and "TGOS does not start here while Secure Boot is on" in closing[0]
+    assert len([s for s in closing if "dbx" in s]) == 1 and "this firmware likely refuses TGOS while Secure Boot is on" in closing[0]
     f = _with_dbx(hashes(*without("2026-07-07")) + certs("uefi-2023"))
     check.assess(f)
     assert len([s for s in check.closing(f) if "dbx" in s]) == 1                # the revoked CA is said; the missing ones are in the INFO lines
@@ -424,7 +503,7 @@ def test_the_windows_precheck_on_arm_and_without_dbx_in_the_log():
     facts, check = _precheck()
     arm = facts(machine="ARM64")
     lines = [t for k, w, t in check.assess(arm) if w == "Secure Boot certificates"]
-    assert lines[3] == "dbx: not read: TGOS has Microsoft's list only for 64-bit x86 PCs (this one: ARM64)" and check.closing(arm) == []
+    assert lines[3] == "dbx: not compared: TGOS has Microsoft's list only for 64-bit x86 firmware (this one: ARM64)" and check.closing(arm) == []
     from test_check_windows_pc import events
     evs = [e for e in events() if not (e.pcr == 7 and e.type == tcg.EV_EFI_VARIABLE_DRIVER_CONFIG and b"d\x00b\x00x\x00" in e.data[32:40])]
     f = facts(evs)
