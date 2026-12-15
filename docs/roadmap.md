@@ -51,7 +51,9 @@ with its level today:
 - **On the real PC, at its first start of 0.1.8** (PHYSICAL once seen; task 3): `journalctl -b -u tgos-status` names the wait or nothing,
   there is no `CryptographyDeprecationWarning`, the dashboard says MET without "Refresh"; the event log of a start is 1,422 bytes longer
   with the key entry, so compare its size with the firmware's log area; on a PC with Windows installed from the 0.1.8 ISO, check
-  `/root/tgos-ks-clock.log` and Windows' time ([physical-validation.md](physical-validation.md)).
+  `/root/tgos-ks-clock.log` and Windows' time ([physical-validation.md](physical-validation.md)). `sudo python3 -I
+  tools/first-start-report.py` checks these at once, read-only, and writes a folder ready to commit (E-225, UNIT,
+  [record](../evidence/fixes/first-start-report/README.md)); the dashboard and Windows' time stay checks by eye.
 - **Suspend and resume on the real PC, with the monitor off** (needs the owner; THEORETICAL until then). The development PC has
   never been suspended; its kernel's default sleep is `deep` (S3). After the resume the screen must come back, and the AMD card's
   `power/control` must still read `on`. The rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it
@@ -69,7 +71,8 @@ No real PC has changed version yet. The first real PC follows `stable` and has a
 upgrade`, the path its daily update takes (E-148, PHYSICAL); it starts at the PC's next restart. Done when the first real PC started a
 new version and was `met` three ways:
 the status check during the start (this also proves the PM-2 fix of 0.1.8 on real hardware), `sudo tgos status` after
-the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence.
+the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence. The first two, and the rest of task 2's list, are
+in the report of `tools/first-start-report.py` (E-225); the attestation is not.
 
 ### 4. Physical validation beyond one PC — owner
 
