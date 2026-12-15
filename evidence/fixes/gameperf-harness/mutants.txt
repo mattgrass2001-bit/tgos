@@ -1,0 +1,130 @@
+A01	killed	the observed split is not counted in the permutation p
+A02	killed	a p-value from one run
+A03	killed	no correction for four metrics
+A04	killed	a verdict when only one group is large enough
+A05	killed	no minimum effect
+A06	killed	better and worse swapped
+A07	killed	a mixed result is called better
+A08	killed	too few runs gives a verdict
+A09	killed	differences that nobody declared are accepted
+A10	killed	the invocation id counts as a difference
+A11	killed	the caller's own variables are not compared
+A12	killed	p is not looked at
+B01	killed	a minute counts as a second
+B02	killed	the initrd is left out
+B03	killed	a boot is recorded twice
+B04	killed	boots of different setups share a group
+B-1a	killed	bare metal is UNKNOWN: systemd-detect-virt exits 1 there
+B-1b	killed	a program that answers with a non-zero exit status is ignored
+B-1c	killed	a degraded system has no recorded state
+C01	killed	8G is 8M
+C02	killed	variants are not reversed every second round
+C03	killed	a warm-up of 0 means never log
+C04	killed	the frame limiter variable stays in the game's environment
+C05	killed	the cold cache overrides what the person set
+C06	killed	a cache folder is removed without the marker
+C07	killed	a folder outside the cache root is removed
+C08	killed	a loose ambient limit counts as the cap
+C09	killed	swap is not capped
+C10	killed	a cap that failed its trial is used anyway
+C11	killed	only the game is stopped, not what it started
+C12	killed	the group is not killed when SIGTERM is ignored
+C13	killed	the smallest log is used
+C14	killed	a kill is not reported
+C15	killed	a run without a log counts as a good run
+C16	killed	the cache directories are left behind
+C17	killed	the cold run does not get its fresh cache
+C18b	killed	the harness's own MangoHud variables are recorded as the caller's
+C18	killed	paths of the caller's variables are recorded
+C19	killed	the end of the log is not noticed
+CM1	killed	two different commands are comparable
+CM2	killed	another driver or MangoHud version is comparable
+CM3	killed	a removed frame limiter is not compared
+CM5	killed	an unknown machine is comparable
+CM6	killed	a sampled p-value is shown as exact
+CM7	killed	a GPU name with a comma is not compared
+D1	killed	runs of two sessions are mixed in one group
+D2	killed	logs of another setup are added to a group
+D3	killed	stalls accepts a warm group as A
+F01	killed	a sampled log passes as per-frame
+F02	killed	average fps as the mean of rates (MangoHud's own mistake)
+F03	killed	mean of the FASTEST 1 % instead of the slowest
+F04	killed	no floor under the hitch rule
+F05	killed	every frame above the median is a hitch
+F06	killed	hitch frames in a row are not merged into one event
+F07	killed	time lost counts the whole frame, not the excess
+F08	killed	the gap between hitch frames is measured from the wrong end
+F09	killed	off by one when trimming the start
+F10	killed	a frame time of zero is kept
+F11	killed	time lost divided by the wrong thing
+F12	killed	events per minute not per minute
+F13	killed	no warning for a log with few frames
+F14	killed	elapsed read in the wrong unit
+F15	killed	coverage counts the frame before the log started
+F16	killed	any header with frametime is accepted
+F17	killed	rows that are not numbers are not dropped
+G01	killed	an unjudged comparison exits with 0
+G02	killed	the 8 GB cap is not the default
+G03	killed	run without a command goes on
+K1	killed	a cap is believed without reading the limit back
+K2	killed	the memory cap is planned but not applied
+K3	killed	a variable for every run overrides a variant's
+K4	killed	the record names the wrong variable value
+K5	killed	a link inside the cache root is followed
+K6	killed	the mangohud wrapper is never used
+K7	killed	--no-wrapper is ignored
+K8	killed	a warm run does not record its cache
+K9	killed	a command is not given time to end by itself
+K10	killed	the 0.1 % low is the 1 % low
+K11	killed	a variant label that leaves the folder is accepted
+L1	killed	software rendering is missed when the GPU name has a comma
+L2	killed	a boot report talks about software rendering
+P1	killed	a path typed as the scene reaches the record
+P2	killed	a path typed as a setting or variable reaches the record
+P3	killed	a path typed in a note reaches the record
+P4	killed	the name of a person in /run/media is recorded
+P5	killed	a MAC address with dashes is recorded
+P6	killed	the user name and host name are recorded
+P7	killed	a macOS-style home folder is recorded
+P8	killed	a mount or device unit names the person's storage
+P9	killed	a service instance names a disk or a user
+R01	killed	groups that differ are judged
+R02	killed	one filled cache makes all cold runs cold
+R03	killed	an absolute home path in a report
+R04	killed	cold and warm cannot be compared
+S01	killed	kernel words that nobody listed are written out
+S02	killed	UUIDs are not scrubbed
+S03	killed	a virtual machine is called PHYSICAL
+S04	killed	the loosest limit counts, not the tightest
+S05	killed	no graphics card is not noticed
+S06	killed	the home folder is not removed
+SA1	killed	SIGTERM leaves the game running
+SA2	killed	an interrupted run leaves its temporary folder
+SA3	killed	an interrupted run leaves its cold caches
+SA4	killed	a launcher that ended leaves its game running
+SA5	killed	zombies count as live processes
+SA6	killed	a command that does not exist ends in a traceback
+SA7	killed	children left by a launcher are not reported
+SA8	killed	a command that ended counts as finished while its children run
+U1	killed	a sampled log counts as a run
+U2	killed	a run of a few frames counts
+U3	killed	a log of a crashed game counts as a full run
+U4	killed	a log with no frames counts
+U5	killed	a boot that had not finished counts
+U6	killed	left-out runs are not shown in the comparison
+U7	killed	the report does not say that a run was left out
+V1	killed	--seconds 0 (never stop) is accepted
+V2	killed	--runs 0 is accepted
+V3	killed	a negative warm-up is accepted
+V4	killed	a name that leaves the results folder is accepted
+V5	killed	a name that starts with a dot is accepted
+V6	killed	a size that is no size is accepted
+V7	killed	8 means 8 bytes
+V8	killed	report on a wrong folder ends in a traceback
+V9	killed	a Steam line with a space in the folder breaks
+Z1	killed	sysctls are read from the wrong place
+Z2	killed	sysctls that do not exist are recorded as missing values
+Z3	killed	zram is not recorded
+Z4	killed	hugepages are not recorded
+# 128 killed, 0 survived, 0 not applied, of 128
+# unchanged copy: pytest exit 0 in all three shards (0 = the tests pass, which they must)

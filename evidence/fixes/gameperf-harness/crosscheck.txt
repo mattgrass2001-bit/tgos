@@ -1,0 +1,15 @@
+# log: 5872 frames; MangoHud's own summary: {'0.1% Min FPS': '440.3', '1% Min FPS': '626.4', '97% Percentile FPS': '1433.1', 'Average FPS': '1025.9', 'GPU Load': '0.0', 'CPU Load': '53.5'}
+# frame times add up to 99.987 % of the log's wall-clock span (per frame: True)
+
+quantity                                    MangoHud summary  recomputed  how it is recomputed
+Average FPS                                           1025.9      1025.9  mean of the fps column (a mean of rates)
+1% Min FPS                                             626.4       626.4  mean fps of the slowest ceil(1 % of frames)
+0.1% Min FPS                                           440.3       440.3  mean fps of the slowest ceil(0.1 % of frames)
+97% Percentile FPS                                    1433.1      1433.3  97th percentile of fps (linear interpolation)
+
+# what the harness reports instead (docs/game-performance-measurement.md section 2):
+avg_fps (frames / time)                                            995.2  MangoHud's average is 3.1 % higher
+fps_1pct_low (1000 / p99 frame time)                               701.9
+fps_1pct_low_mean (1000 / mean worst 1 %)                          614.1  MangoHud's 1 % Min FPS is 2.0 % higher
+fps_0_1pct_low (1000 / p99.9 frame time)                           545.4
+fps_0_1pct_low_mean (1000 / mean worst 0.1 %)                         435.1
