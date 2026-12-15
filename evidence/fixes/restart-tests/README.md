@@ -97,7 +97,7 @@ process group and so ends `systemctl` too.
 | 4 (low) | The docstrings say that `stopping` means any shutdown, and what that means for the next start |
 | 5 (low) | After the restart is queued the program prints "The restart is under way: Ctrl+C no longer stops the tests." |
 | 6 (low) | This section, the L2 row above, the rehearsal's finding 2, the hand-off's steps 3 and 4, docs/status.md and DEVELOPMENT.md E-179 |
-| Older | Not changed: a `systemctl reboot` becomes a soft reboot when `/run/nextroot` is a mount point, and the boot id then stays the same, so the series would wait (read in systemd's source by the reviewer, THEORETICAL; not expected on ostree). `leave()` does not catch `KeyboardInterrupt`; it runs only in the service |
+| Older | Not changed by E-179: a `systemctl reboot` becomes a soft reboot when `/run/nextroot` is a mount point, and the boot id then stays the same, so the series would wait (read in systemd's source by the reviewer, THEORETICAL; not expected on ostree). *Changed by E-220 (below).* `leave()` does not catch `KeyboardInterrupt`; it runs only in the service |
 
 Also found while doing this: two of E-175's planted faults ("S2: an unreadable command line counts as ordinary", "L4: the
 update timer not started again at the end") broke the program's syntax, so they were caught for the wrong reason. Both are
@@ -114,6 +114,39 @@ fixed, and `mutants.py` now refuses a fault that does not compile ("VOID").
 
 **Not shown.** Any of it in a VM or on a PC: step 4 of the [hand-off](../../../HANDOFF-restart-tests.md) tries it in the VM.
 That `systemctl reboot` works from a process group of its own on the PC was not tried (no terminal input is needed as root).
+
+## E-220: a full restart, never a soft reboot or a kexec
+
+**Level: UNIT**, from systemd's source (THEORETICAL for what a real `systemctl` does). Nothing of it has run in a VM or on a PC.
+
+**Why.** Since systemd 255, `systemctl reboot` asks logind for a soft reboot when an OS tree is prepared in `/run/nextroot`
+(from 256 only when it is a mount point), and for a kexec when a kexec kernel is loaded (`/sys/kernel/kexec_loaded`; a kdump
+crash kernel does not count). ostree's `admin prepare-soft-reboot` and bootc's `upgrade --soft-reboot` prepare `/run/nextroot`
+(their documentation, read on 2026-12-15). Neither turn passes the firmware and the boot menu. The series needs both at every
+start: the boot menu takes the entry that `select()` chose once, the TPM is reset, and N-08a's traces go. After a soft reboot the
+boot id stays the same, so `boot()` would end at once without a word and leave the login locked. Read in systemd's
+`src/systemctl/systemctl-logind.c` at the tags v254 to v258 (v254 has neither turn, v255 has both with a switch each) and
+`src/login/logind-dbus.c` on `main`.
+
+**What changed.** `restart()` runs `systemctl reboot` with `SYSTEMCTL_SKIP_AUTO_SOFT_REBOOT=1` and `SYSTEMCTL_SKIP_AUTO_KEXEC=1`
+(`FULL_RESTART`). The `systemctl` client reads both; logind only acts on the flags the client sends, so nothing else needs them.
+`systemctl --force reboot` (systemd's own `systemd-reboot.service`) calls PID 1 directly and sets neither flag.
+
+**The review** ([review-e220.md](review-e220.md), verdict "ready", no blocker or high point):
+
+| | What changed |
+|---|---|
+| 1 (medium) | This section and DEVELOPMENT.md E-220, marked UNIT; what a real `systemctl` does with the switches is [UNTESTED] |
+| 2 (low) | The comment above `FULL_RESTART` says "from 256 only when it is a mount point" and what `boot()` does after a soft reboot. The two tool names were read in ostree's man page `ostree-admin-prepare-soft-reboot` and bootc's `bootc-upgrade` page |
+| 3 (low) | Not done: a refusal in `start()` when a kexec kernel is loaded or `/run/nextroot` is mounted. The switches cover every restart that the program asks for; a restart that someone else asks for during the series is outside it, as before |
+
+**Results**
+
+| What | Result | Output |
+|---|---|---|
+| `tests/test_physical_restarts.py` with this change | 80 passed (4 new) | |
+| The new tests on `dev` 7ebaeaa's program | 4 failed, 76 passed | [old-code-e220.txt](old-code-e220.txt) |
+| Planted faults: 81, among them 5 for E-220 | 81 of 81 caught, none void | [mutants.txt](mutants.txt) |
 
 ## Not shown
 

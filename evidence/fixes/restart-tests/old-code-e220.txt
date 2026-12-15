@@ -1,0 +1,7 @@
+# tests/test_physical_restarts.py of E-220 run against lab/suite/physical_restarts.py of dev 7ebaeaa (before E-220)
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rfE tests/test_physical_restarts.py
+FAILED tests/test_physical_restarts.py::test_every_restart_is_a_full_one[first restart]
+FAILED tests/test_physical_restarts.py::test_every_restart_is_a_full_one[between two starts]
+FAILED tests/test_physical_restarts.py::test_every_restart_is_a_full_one[leave]
+FAILED tests/test_physical_restarts.py::test_the_variables_reach_systemctl
+4 failed, 76 passed in 13.53s
