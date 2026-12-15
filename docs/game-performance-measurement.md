@@ -48,7 +48,8 @@ columns) and computes:
   its reading of the file is right, and then reports frames over time. In 0.7.2 (source read, not run) "Average FPS" is 1000
   divided by the mean frame time, as here, and "1% Min FPS" is 1000 divided by the mean frame time of the slowest 1 % (the
   harness's `fps_1pct_low_mean`); from 0.8.1 the percentiles come from another class that takes 1000 divided by the frame time
-  at a rank of the sorted list (close to `fps_1pct_low`). So do not compare a number from the harness with one from MangoHud's
+  at a rank of the sorted list (close to `fps_1pct_low`). The base lists of TGOS 0.1.7 and 0.1.8 both hold `terra-mangohud` 0.8.4 for 64 and 32 bits
+  ([0.1.8 list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt)), so a TGOS PC has the 0.8.x definition unless the person installed another MangoHud (a package-list fact, not read on a PC). The definition above was read in the source of other 0.8.x versions (the lab has 0.8.3); the summary code of 0.8.4 was not read, and none was run. So do not compare a number from the harness with one from MangoHud's
   summary file or from a review site's chart without knowing the version and the definition.
 - `fps_1pct_low` and `fps_0_1pct_low`: 1000 divided by the 99th and the 99.9th percentile frame time (linear interpolation, as
   `bench/guest/latency.py`). `fps_1pct_low_mean` is the other common definition, 1000 divided by the mean frame time of the

@@ -25,7 +25,7 @@ every entry there is a problem that users hit often enough for the maintainers t
 
 - No complaints were counted. The rank is a judgement from how often a problem shows up in those places, how badly it
   spoils a game session, and how small the fix is.
-- For items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and item 14, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well; for item 15 and the notes of round 4, the CachyOS script, Flatpak's source and manual, the Flathub pages of Heroic and Discord, Bazzite's own sysctl file, and TGOS's own records of this PC (E-125) were read as well. Where this page says "the base does not do it", it means that
+- For items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and item 14, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well; for item 15 and the notes of round 4, the CachyOS script, Flatpak's source and manual, the Flathub pages of Heroic and Discord, Bazzite's own sysctl file, and TGOS's own records of this PC (E-125) were read as well; for the notes added in E-116 (item 1, the memory maps, the shutdown wait and section D), the package lists of the base of 0.1.8, Bazzite's `timeout.conf` and systemd v262's `50-default.conf`. Where this page says "the base does not do it", it means that
   its documentation lists the fix as something the user must do. Each item gives a command that checks it on a running TGOS.
 - Problems that need a particular GPU, board or headset cannot be settled in a cloud container. They are listed below,
   under "Not done".
@@ -57,9 +57,11 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 These came up in the research and need nothing from TGOS. "Seen" means TGOS has evidence of its own.
 
 - **Too few memory maps** (games such as The Finals, Hogwarts Legacy, DayZ and Counter-Strike 2 crashed with the old limit
-  of 65530). Fedora and Ubuntu raised `vm.max_map_count` to 1048576 in 2024
-  ([GamingOnLinux](https://www.gamingonlinux.com/2024/04/arch-linux-changes-vmmax-map-count-to-match-fedora-ubuntu-for-better-gaming)).
-  The base is Fedora 45. Check on a running TGOS: `sysctl vm.max_map_count`. [UNTESTED]
+  of 65530). Fedora's change to 1048576 was accepted for Fedora 39 in 2023 (the page says to add the new default to `/usr/lib/sysctl.d/` and does not say that it shipped;
+  [change page](https://fedoraproject.org/wiki/Changes/IncreaseVmMaxMapCount)), and Arch followed in 2024
+  ([GamingOnLinux](https://www.gamingonlinux.com/2024/04/arch-linux-changes-vmmax-map-count-to-match-fedora-ubuntu-for-better-gaming); its address ends "to-match-fedora-ubuntu"). Both pages were read through a tool that summarises a page.
+  The development PC shows 2147483642 (PHYSICAL, 0.1.7 on Bazzite 45.20261125, [settings read](../evidence/physical/settings-2026-12-15.txt)), far above 65530 and above Fedora's value. What sets it was not read: it is not in systemd v262's
+  `sysctl.d/50-default.conf` (the only systemd file read), and Bazzite's `60-kernel.conf` holds one other line (below). Nothing to do. Check on a running TGOS of 0.1.8: `sysctl vm.max_map_count`. [UNTESTED]
 - **NVIDIA does not wake from sleep** after the card's memory was not saved. The NVIDIA image loads the driver with
   `NVreg_PreserveVideoMemoryAllocations=1` (seen in the boot of the NVIDIA variant, VIRTUAL, without an NVIDIA card:
   [record](../evidence/M5/nvidia-variant-boot-0.1.1.txt)). Other sleep problems of NVIDIA cards (the "flip event timeout"
@@ -76,8 +78,11 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
 - **Controllers that move the pointer and press keys on the desktop** ("Allow using as pointer and keyboard", on in Plasma 6.7.0; Start opened the menu, the sticks moved the mouse). The KDE maintainer called it an oversight and
   turned it off by default in 6.7.1 ([KDE forum](https://discuss.kde.org/t/controller-setting-allow-using-as-pointer-and-keyboard-should-not-be-default/47983)); one user in that thread says an update turned it on again. Same check as above.
 - **Shutdown that waits 90 seconds for a service** ("a stop job is running"). Fedora's change for Fedora 38 cut the wait to 45 seconds
-  ([change page](https://fedoraproject.org/wiki/Changes/Shorter_Shutdown_Timer)); a Fedora forum thread is titled "45 second timeout at shutdown". That the base has it was not checked:
-  `systemctl show -p DefaultTimeoutStopUSec`. [UNTESTED]
+  ([change page](https://fedoraproject.org/wiki/Changes/Shorter_Shutdown_Timer)); a Fedora forum thread is titled "45 second timeout at shutdown". Bazzite goes further: its source has
+  `etc/systemd/system.conf.d/timeout.conf` in the desktop build with `DefaultTimeoutStopSec=15s`
+  ([file](https://raw.githubusercontent.com/ublue-os/bazzite/main/system_files/desktop/shared/etc/systemd/system.conf.d/timeout.conf), read on 2026-12-15 on the `main` branch, as the second audit also read it; the pinned base was not read).
+  Nothing to do, except that a unit with its own longer limit keeps it: `uupd` and `uupd-manual` have 600 s and `tgos-bootentries-finalize` 2 minutes, on purpose
+  (`image/files/usr/lib/systemd/system/`). Check on a running TGOS: `systemctl show -p DefaultTimeoutStopUSec`. [UNTESTED]
 - **The file indexer (Baloo) reading the whole home folder.** Fedora's package narrows the default folders to Documents, Music, Pictures, Videos and Downloads (a participant in
   [KDE's forum](https://discuss.kde.org/t/discussion-on-baloo-defaults/39526); their role is not named there). The base was not read.
 - **A PlayStation controller's touchpad that moves the desktop pointer.** Handled in Steam, as far as one forum answer says; not known elsewhere (KI-77, c). Bazzite's build script installs the package `ds-inhibit` and enables `ds-inhibit.service` in the desktop build
@@ -115,6 +120,8 @@ a time; the table above says which are in.
   Bazzite lists the manual fix under "Desktop environment" on its issues page. A KDE bug report about the same component
   (plasma-keyboard 6.7.6) says the switch also stops a stuck-key fault
   ([bug 529307](http://www.mail-archive.com/kde-bugs-dist@kde.org/msg1235675.html)).
+  The base has the component: its package list of 0.1.8 holds `plasma-keyboard` 6.8.4 next to `plasma-workspace` 6.8.4
+  ([list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt)). Whether the pop-up is still on by default in 6.8.x was not read.
 - **The fix.** `image/files/etc/xdg/plasmakeyboardrc` sets `diacriticsPopupEnabled=false` in `[General]`. That is the
   key that the settings page writes when the box is cleared, in `~/.config/plasmakeyboardrc` (read from the same two
   sources above). `/etc/xdg` is the system-wide default of KDE's configuration, and the person's own file wins over it.
@@ -369,6 +376,17 @@ A policy module changes a security boundary of TGOS, so it needs a decision reco
 `prime-run` (NVIDIA laptops) is pasted the same way as `gamemoderun`. (`game-performance` from CachyOS is now [item 15](#15-game-performance-from-cachyos-guides).) A `prime-run`
 that sets NVIDIA's offload variables on a PC without an NVIDIA GPU would break OpenGL there, so it must check first. It
 needs a hybrid NVIDIA laptop to try on.
+
+**Looked at again on 2026-12-15, and not built.** The search was thin: three web searches for `prime-run` and Bazzite on hybrid NVIDIA laptops, and the two Universal Blue threads below read through a tool that summarises a page.
+Bazzite's issue tracker, Reddit and other forums were not searched. In neither thread was a missing `prime-run` the problem; both are about the NVIDIA card not being used at all
+([June 2024](https://universal-blue.discourse.group/t/nvidia-optimus-wont-work-with-steam-games/2347), no fix confirmed; [December 2024 to July 2025](https://universal-blue.discourse.group/t/nvidia-gpu-not-being-used-bazzite-41-nvidia-edition/5907)).
+The answers there were the "Run using dedicated graphics card" option of the shortcut, `switcherooctl`, the variables `__NV_PRIME_RENDER_OFFLOAD=1`, `__GLX_VENDOR_LIBRARY_NAME=nvidia` and `__VK_LAYER_NV_optimus=NVIDIA_only` in the launch options or in
+`~/.config/environment.d`, and, for the one fix that a second user confirmed, enrolling the NVIDIA driver's signing key for Secure Boot (how TGOS handles that key: [install-and-recovery.md](install-and-recovery.md)).
+The base's package lists of 0.1.8 (desktop and NVIDIA) have no package whose name holds `prime`, `switcheroo` or `optimus`
+([desktop list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt), [NVIDIA list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-nvidia.txt), searched by name). That does not show that `prime-run` or `switcherooctl` is absent,
+because Bazzite also copies scripts into the image that no package list shows, and it leaves open whether the shortcut option and `switcherooctl` work on the base at all (KDE's option is understood to use the service `switcheroo-control`, from memory and not read here, and the lists do not name it).
+If they do not, `switcherooctl` is itself a command from guides that the image lacks. Check on a running TGOS: `command -v prime-run switcherooctl`, `systemctl status switcheroo-control`. [UNTESTED]
+A `prime-run` would not have helped the people in those threads, and it could break OpenGL on a PC where it is pasted by mistake, so none was written.
 
 ### Needs hardware or work upstream
 
