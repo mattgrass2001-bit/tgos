@@ -8,9 +8,10 @@ Before=uupd.service uupd-manual.service
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/tgos/tgos-update-rule
-# It may write one folder, has no network and no capability.
+# It may write two folders (the rule, and the two keys it names: KI-101), has no network and no capability. "-": a missing key folder
+# does not stop the unit; the program then names the keys it cannot put back.
 ProtectSystem=strict
-ReadWritePaths=/etc/containers
+ReadWritePaths=/etc/containers -/etc/pki/containers
 # read-only: the program looks whether root has a policy.json of its own, and says so
 ProtectHome=read-only
 PrivateNetwork=yes

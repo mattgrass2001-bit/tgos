@@ -570,7 +570,16 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   shared. Each version has its own `/etc`, so system settings you changed after the update are not in the older one.
 - If you changed `/etc/containers/policy.json` yourself, TGOS puts its own rule for updates back at every start
   (`tgos-update-rule.service`) and leaves your rules alone, except rules for single images under `ghcr.io/mattgrass2001-bit`:
-  they would win over TGOS's rule, so they are removed, and the journal names them.
+  they would win over TGOS's rule, so they are removed, and the journal names them. On `dev` (unreleased, UNIT only; KI-101,
+  D-072) it also puts back TGOS's two keys in `/etc/pki/containers` (`tgos-updates.pub`, `tgos-updates-backup.pub`) if they
+  were changed, removed or made links: a key of your own there is replaced at the next start **[UNTESTED]**. For images of your
+  own, use another address with a key file of another name.
+- **`rpm-ostree` without `sudo` asks for the password.** On `dev` (unreleased, UNIT only; KI-96, D-071), `rpm-ostree rollback`,
+  `cleanup`, `cancel`, `install` and `uninstall`, typed without `sudo` or started by a program of your desktop, ask for an
+  administrator's password in the desktop's password window, as `kargs`, `rebase` and `deploy` already did. Bazzite let any
+  program of yours run them without one, and so make an older version the next start or drop a loaded update. In a terminal
+  without the desktop, use `sudo`. `rpm-ostree upgrade` and `rpm-ostree status` ask nothing, as before, and the daily update,
+  the updater app's "Start update" (both run as root) and `ujust tgos-updates` are not changed **[UNTESTED]**.
 
 0.1.6 was tested on virtual hardware with a lab registry and a lab key: the signed update 0.1.5 → 0.1.6, the two refusals,
 rollback and roll-forward, with `met_on_virtual_tpm` after every boot and the rule for signed updates in force afterwards

@@ -5,7 +5,11 @@ The rule comes with the image. But if somebody has changed that file (a registry
 never arrives: the PC would accept every image from the address, and a stolen key would stay trusted for ever. bootc's "signed" mark in the system's origin does not help, because it looks
 only at the default rule of the file. So at every start this program compares the rule for TGOS's namespace with that of the running version (/usr/share/tgos/update-rules.json) and
 puts it back. A rule for a single repository, tag or digest under the namespace would win over it, so such a rule is removed. Every other rule stays as it is. A file that is right is
-not written. A file that cannot be read is left alone: nothing can be loaded with it. A policy.json in root's home is only named in the journal.
+not written. A file that cannot be read is left alone: nothing can be loaded with it. A byte that is not UTF-8 does not make a file unreadable: the container tools (Go's
+encoding/json) read it as U+FFFD and go on, and so does this program (KI-100). A policy.json in root's home is only named in the journal.
+
+The two keys that the rule names are files in /etc too, and an update keeps a changed one in the same way: a new key of a new version (after a theft, threat model R8) would never
+arrive (KI-101). So they are compared with the image's own copy in /usr/etc, which ostree keeps as the image has it, and put back if they differ, are missing or are links (D-072).
 """
 import json
 import os
@@ -17,10 +21,65 @@ RULES = Path("/usr/share/tgos/update-rules.json")
 POLICY = Path("/etc/containers/policy.json")
 FROM_IMAGE = Path("/usr/etc/containers/policy.json")
 ROOTS_OWN = Path("/root/.config/containers/policy.json")          # /root is a link to /var/roothome: the file survives every update
+ETC = Path("/etc")
+IMAGE_ETC = Path("/usr/etc")                                       # the image's own /etc, as ostree keeps it
 
 
 def log(prio: int, msg: str) -> None:
     print(f"<{prio}>{msg}", flush=True)
+
+
+def write(path: Path, data: bytes) -> None:
+    """DATA into PATH with mode 0644, in one step: a reader sees the old file or the new one."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+            os.fchmod(f.fileno(), 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def text_of(path: Path) -> str:
+    """The text of PATH as the container tools read it: a byte that is not UTF-8 becomes U+FFFD (KI-100)."""
+    data = path.read_bytes()
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        log(4, f"{path} has bytes that are not UTF-8: read as the container tools read them, as U+FFFD")
+        return data.decode("utf-8", "replace")
+
+
+def keys(rules: dict) -> tuple[list[str], list[str]]:
+    """Put back the key files in /etc that RULES name, from the image's copy in /usr/etc, if they differ, are missing or are links. Returns the files put back, and the
+    files that could not be checked or put back."""
+    put, failed = [], []
+    for name in sorted({k for rule in rules.values() for r in rule for k in r.get("keyPaths", []) + [r.get("keyPath")] if k}):
+        if not Path(name).is_relative_to("/etc"):
+            continue                                                # only /etc changes between two versions
+        mine, image = ETC / Path(name).relative_to("/etc"), IMAGE_ETC / Path(name).relative_to("/etc")
+        try:
+            want = image.read_bytes()
+        except OSError as e:
+            log(3, f"{image} cannot be read ({e}): {name} is not checked")
+            failed.append(name)
+            continue
+        try:
+            if not mine.is_symlink() and mine.read_bytes() == want:
+                continue
+        except OSError:
+            pass
+        try:
+            write(mine, want)
+        except OSError as e:
+            log(3, f"{name} is not the image's key and cannot be put back ({e}): updates are checked with a key that is not TGOS's")
+            failed.append(name)
+            continue
+        log(5, f"{name}: put back the key of this version (the file was missing, a link or different)")
+        put.append(name)
+    return put, failed
 
 
 def repair(policy: dict, rules: dict) -> tuple[list[str], list[str]]:
@@ -54,29 +113,27 @@ def roots_own() -> None:
 def main() -> int:
     roots_own()
     rules = json.loads(RULES.read_text())
+    put, failed = keys(rules)
     if not POLICY.exists() and FROM_IMAGE.exists():
-        text, why = FROM_IMAGE.read_text(), "the file was missing"
+        source, why = FROM_IMAGE, "the file was missing"
     else:
-        text, why = POLICY.read_text(), ""
+        source, why = POLICY, ""
     try:
-        policy = json.loads(text)
+        policy = json.loads(text_of(source))
         wrong, removed = repair(policy, rules)
-    except (ValueError, AttributeError) as e:
+    except (OSError, ValueError, AttributeError) as e:
         log(3, f"{POLICY} cannot be read ({e}): updates cannot be loaded. The original is {FROM_IMAGE}")
         return 1
     if not wrong and not removed and not why:
-        log(6, "updates are accepted only with TGOS's signature")
-        return 0
-    fd, tmp = tempfile.mkstemp(dir=POLICY.parent, prefix=".policy.json.")
-    with os.fdopen(fd, "w") as f:
-        f.write(json.dumps(policy, indent=4) + "\n")
-        os.fchmod(f.fileno(), 0o644)
-    os.replace(tmp, POLICY)
+        if not put and not failed:
+            log(6, "updates are accepted only with TGOS's signature")
+        return 1 if failed else 0
+    write(POLICY, (json.dumps(policy, indent=4) + "\n").encode())
     if wrong or why:
         log(5, f"{POLICY}: put back the rule that updates must be signed ({why or 'missing or different for ' + ', '.join(wrong)})")
     if removed:
         log(5, f"{POLICY}: written without {len(removed)} rule(s) that would have won over TGOS's rule: {', '.join(removed)}")
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

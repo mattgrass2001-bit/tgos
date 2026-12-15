@@ -1,0 +1,31 @@
+// TGOS (KI-96, D-071): rpm-ostree asks for an administrator's password before it changes what the next start runs.
+//
+// The base's org.projectatomic.rpmostree1.rules answers yes, without a password, for rollback, cleanup, cancel and
+// install-uninstall-packages, among others. Then any program of the logged-in administrator could make the previous,
+// older TGOS the next start (rpm-ostree rollback), drop the update that the daily updater loaded (rpm-ostree cleanup -p),
+// stop root's update or kernel parameter change (rpm-ostree cancel), or add packages to the next start (rpm-ostree install).
+// polkitd reads the rules files in the order of their names, and the first rule that answers decides: this file is read
+// before the base's. For the actions below it gives back rpm-ostree's own defaults (its .policy file): an administrator's
+// password, kept for a few minutes in an active local session. Nothing is forbidden, and root is never asked.
+//
+// Left to the base: upgrade (the newest signed version from this PC's own address, what the daily updater loads),
+// repo-refresh, reload-daemon and client-management (every rpm-ostree command registers as a client, `rpm-ostree status`
+// too). polkitd runs this file with duktape: ECMAScript 5.1 only (no let, const or arrow functions).
+polkit.addRule(function(action, subject) {
+    var nextStart = [
+        "org.projectatomic.rpmostree1.rollback",
+        "org.projectatomic.rpmostree1.cleanup",
+        "org.projectatomic.rpmostree1.cancel",
+        "org.projectatomic.rpmostree1.install-uninstall-packages",
+        "org.projectatomic.rpmostree1.install-local-packages",
+        "org.projectatomic.rpmostree1.override",
+        "org.projectatomic.rpmostree1.deploy",
+        "org.projectatomic.rpmostree1.rebase",
+        "org.projectatomic.rpmostree1.bootconfig",
+        "org.projectatomic.rpmostree1.finalize-deployment",
+        "org.projectatomic.rpmostree1.repo-modify"
+    ];
+    if (nextStart.indexOf(action.id) >= 0) {
+        return subject.local && subject.active ? polkit.Result.AUTH_ADMIN_KEEP : polkit.Result.AUTH_ADMIN;
+    }
+});

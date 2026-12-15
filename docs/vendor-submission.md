@@ -68,7 +68,7 @@ A system installed from the ISO of 0.1.6 or 0.1.7 is set to take its updates fro
 - **Rule and keys.** The image ships one signature rule in `/etc/containers/policy.json` for the whole namespace
   `ghcr.io/mattgrass2001-bit`, with two public keys, a main key and a spare
   ([rule on an installed system](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)). A service puts the rule back at every
-  start. These are TGOS's own keys, for update images only. They are not in the boot chain, which is unchanged.
+  start, and on `dev` (unreleased, UNIT only) also the two key files. These are TGOS's own keys, for update images only. They are not in the boot chain, which is unchanged.
 - **What gets signed.** The workflow on GitHub builds both images of a version again and signs them only if their
   digests equal those that the lab recorded after its release run had passed every step
   ([release/tested-images.json](../release/tested-images.json)). GitHub's builds of the 0.1.6 and 0.1.7 sources had
