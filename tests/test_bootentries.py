@@ -863,6 +863,17 @@ def test_the_name_is_shown_only_where_it_fits(cn, shown):
     assert len(text) <= 14 and all(len(t) <= 79 and t.isascii() for t in text), text
 
 
+def test_the_name_reader_never_fails_on_a_damaged_certificate():
+    """certificate_subject_cn reads DER by hand: every cut and every changed byte of the real certificate gives a short printable
+    name or None, never an exception (security invariant INV-21: malformed input fails closed)."""
+    for n in range(len(CERT)):
+        assert be.certificate_subject_cn(CERT[:n]) is None
+    for n in range(len(CERT)):
+        for flip in (0x01, 0x80, 0xFF):
+            cn = be.certificate_subject_cn(CERT[:n] + bytes([CERT[n] ^ flip]) + CERT[n + 1:])
+            assert cn is None or (cn.isprintable() and cn.isascii() and 0 < len(cn) <= SUBJECT_MAX), (n, flip, cn)
+
+
 def test_no_key_entry_without_the_images_certificate(system, esp, monkeypatch):
     """Fail closed: without the image's certificate the text could not say which key is right, and the key file was not written
     by this image. Then the block has no key entry and no fallback; the General entries stay."""
