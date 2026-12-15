@@ -282,11 +282,25 @@ def test_the_error_section_runs_the_clock_section_line_for_line_after_its_check(
                       "echo >/run/tgos-clock-onerror-ran"]
 
 
+@pytest.mark.parametrize("kind", ["interactive", "unattended"])
+def test_pykickstart_reads_the_error_section_as_anaconda_runs_it(tmp_path, kind):
+    """Outside the new system, never fatal, its log in the installer. pykickstart is not needed for the other tests; the lab has it (lab/image-inspect.sh)."""
+    parser = pytest.importorskip("pykickstart.parser")
+    version = pytest.importorskip("pykickstart.version")
+    constants = pytest.importorskip("pykickstart.constants")
+    handler = version.makeVersion()
+    parser.KickstartParser(handler, followIncludes=False).readKickstartFromString(kickstart(tmp_path, kind))
+    clock = [s for s in handler.scripts if s.type == constants.KS_SCRIPT_ONERROR and s.logfile == "/tmp/tgos-ks-clock-onerror.log"]
+    assert len(clock) == 1 and not clock[0].inChroot and not clock[0].errorOnFail and clock[0].interp == "/bin/sh"
+
+
 @needs_zones
+@pytest.mark.parametrize("kind", ["interactive", "unattended"])
 @pytest.mark.parametrize("network", [True, False])
-def test_windows_finds_its_local_time_in_the_chip_after_an_installation_that_stopped(tmp_path, network):
-    """KI-51: the installation stops after Anaconda's own step for the clock, which left UTC in the chip, and before TGOS's clock section."""
-    pc = Pc(tmp_path, kickstart(tmp_path, "interactive"), windows=True)
+def test_windows_finds_its_local_time_in_the_chip_after_an_installation_that_stopped(tmp_path, network, kind):
+    """KI-51: the installation stops after Anaconda's own step for the clock, which left UTC in the chip, and before TGOS's clock section. (The lab's automatic
+    installation says LOCAL itself, `timezone Europe/Berlin` without --utc: Anaconda looks for no Windows there.)"""
+    pc = Pc(tmp_path, kickstart(tmp_path, kind), windows=True)
     pc.set_clock(0 if network else chicago())                                                                            # without network: the kernel has read the chip
     pc.start()
     (tmp_path / "chronyd").write_text("Normal" if network else "Not synchronised")

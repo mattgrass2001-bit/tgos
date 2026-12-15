@@ -23,7 +23,10 @@ The section runs the clock section's code, line for line (a test compares them),
 
 1. If the new system's `/etc/adjtime` does not say `LOCAL`, it writes nothing. Before Anaconda's step (an early error, or Quit) nobody
    has written the chip: TGOS's `%pre` keeps the kernel out of it. Written then, it would get the installer's clock, which on a PC
-   with Windows is Windows' local time taken for UTC. Without Windows, Anaconda's UTC is right.
+   with Windows is Windows' local time taken for UTC. When Anaconda chose UTC (it found no Windows), its UTC is right. This takes the
+   image to bring no `/etc/adjtime` of its own: TGOS's files have none; the Bazzite base was not checked (review F1). The lab's
+   automatic installation says `LOCAL` itself (`timezone Europe/Berlin` without `--utc`; Anaconda looks for no Windows there), so
+   there the section writes local time, as the clock section does (review F2).
 2. If the clock section has run (Anaconda has opened its log `/mnt/sysroot/root/tgos-ks-clock.log`), or this section has run
    (`/run/tgos-clock-onerror-ran`), it writes nothing. Found while testing: run a second time, without chronyd, the code can take a
    clock that came from the network for one that nobody knows and write UTC over the right local time (a chip that was in UTC
@@ -34,13 +37,26 @@ Its log is `/tmp/tgos-ks-clock-onerror.log` in the installer. Like the clock sec
 
 ## Tests and planted faults
 
-- 9 new tests (with their cases) in `tests/test_installer.py`: an installation that stopped after Anaconda's step, with and without
-  the network time; an error before Anaconda's step or Quit; no Windows; an error after the clock section; a second run; a chip that
-  cannot be set; the section's options and its code equal to the clock section's. All 9 fail on the old `clock.ks`
-  ([old-code.txt](old-code.txt)). Three of them (before Anaconda's step, no Windows, after the clock section) fail there only because
-  the old code says nothing: it wrote nothing in those cases either.
-- 15 planted faults, every one caught ([mutants.txt](mutants.txt), harness [mutants.py](mutants.py)).
-- The whole suite passed (see the pull request).
+- 7 new tests, 13 cases, in `tests/test_installer.py`: an installation that stopped after Anaconda's step, with and without the
+  network time, in both installers; an error before Anaconda's step or Quit; no Windows; an error after the clock section; a second
+  run; a chip that cannot be set; the section's options and its code equal to the clock section's; and pykickstart's reading of the
+  whole kickstart (outside the new system, never fatal; skipped where pykickstart is not installed, as in the cloud and CI). All 13
+  cases fail on the old `clock.ks` ([old-code.txt](old-code.txt)). Three of them (before Anaconda's step, no Windows, after the clock
+  section) fail there only because the old code says nothing: it wrote nothing in those cases either.
+- 15 planted faults, every one caught ([mutants.txt](mutants.txt), harness [mutants.py](mutants.py)), with pykickstart absent.
+
+## The review
+
+An independent review (Sonnet) said "ready", with 5 low findings ([review.md](review.md)). It checked the claims about Anaconda
+45.30 and pykickstart in their sources, parsed both kickstarts with pykickstart, walked each path, and planted faults of its own.
+
+| Finding | Answer |
+|---|---|
+| F1 the check takes `LOCAL` in `/etc/adjtime` for proof that Anaconda's step ran; an image's own `adjtime` would break that | Written down in `clock.ks` and above. Not hardened with a file time: chronyd can step the clock back after the `%pre`, which would make Anaconda's file look older |
+| F2 "without Windows UTC is right" holds for the interactive installer only | Reworded; the test of a stopped installation runs on both installers |
+| F3 `old-code.txt` named a test that was renamed, and another base | Made again on 723e853 |
+| F4 no test parses the kickstart with pykickstart | Added, skipped where pykickstart is missing; it passed with pykickstart 3.78 |
+| F5 an old `tgos-ks-clock.log` kept from an earlier installation would skip a needed write | Named under "Not shown"; the chip then keeps UTC, as before this change |
 
 ## What the lab can run (VIRTUAL)
 
@@ -59,4 +75,5 @@ TGOS's `%onerror` comes earlier in the file, so it runs first. Two cases:
 - Anaconda's real error path with this section, Quit in the graphical installer, and a real clock chip (**[UNTESTED]**).
 - A failure inside `ConfigureTimezoneTask`, after Anaconda's step and before `/etc/adjtime` says `LOCAL`: then this section writes
   nothing and the chip keeps UTC (THEORETICAL; one file write).
-- No independent review yet (see the pull request).
+- An earlier installation's `/root/tgos-ks-clock.log` on a kept `/var` (review F5): the section would then write nothing, and the chip
+  keeps UTC, as without this change.

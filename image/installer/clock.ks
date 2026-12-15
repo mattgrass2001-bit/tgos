@@ -58,7 +58,8 @@ exit 0
 # `%post --erroronfail`) leaves UTC in the chip of a PC with Windows. After a fatal error, and when somebody quits the installer, Anaconda runs the %onerror sections outside
 # the new system (45.30: pyanaconda/exception.py, _run_kickstart_scripts; pyanaconda/core/util.py, ipmi_abort). Anaconda writes LOCAL into the new system's /etc/adjtime
 # right after its own step for the chip (pyanaconda/modules/timezone: ConfigureHardwareClockTask, then ConfigureTimezoneTask). Only then does the chip need the section above,
-# and this section runs the same code, line for line. Before that nobody has written the chip (the %pre above), and without Windows UTC is right: it writes nothing.
+# and this section runs the same code, line for line. Before that nobody has written the chip (the %pre above), and when Anaconda chose UTC (it found no Windows),
+# UTC is right: it writes nothing. (This takes the image to bring no /etc/adjtime of its own; TGOS's files have none.)
 # It also writes nothing once the section above or this one has run: a second run, without chronyd, could take a clock that came from the network for one nobody knows,
 # and write UTC over the right time. The section above has run when Anaconda has opened its log. Never fatal.
 %onerror --log=/tmp/tgos-ks-clock-onerror.log
