@@ -31,7 +31,7 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 
 | Rank | Annoyance | Impact | Effort | State |
 |---|---|---|---|---|
-| 1 | Holding a letter key in a game opens a pop-up of accented characters (Plasma 6.7 and later); movement stops | High: every KDE user who holds W, A, S or D | One config file | Planned: [1](#1-the-hold-a-key-pop-up-interrupts-games) |
+| 1 | Holding a letter key in a game opens a pop-up of accented characters (Plasma 6.7 and later); movement stops | High: every KDE user who holds W, A, S or D | One config file | On `dev`, UNIT: [1](#1-the-hold-a-key-pop-up-interrupts-games) |
 | 2 | A game closes at once after it was started, because its launch options begin with `gamemoderun` | High: the line is copied from guides and videos | One small script | Planned: [2](#2-games-that-close-at-once-because-of-gamemoderun) |
 | 3 | Shader stutter comes back because the shader caches are full (1 GB by default in Mesa and in NVIDIA's driver) | Medium to high | One config file | Planned: [3](#3-shader-stutter-from-full-shader-caches) |
 | 4 | Lag spikes on Wi-Fi from the adapter's power saving | Medium: only Wi-Fi users | One config file | Planned: [4](#4-wi-fi-lag-spikes) |
