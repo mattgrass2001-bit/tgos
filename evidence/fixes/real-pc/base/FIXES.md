@@ -303,3 +303,21 @@ node and the CUPS lines no longer showed. What changed afterwards:
 Tests: `test_what_a_node_of_real_hardware_is_asked_about_itself` (its three cases that must pass failed on the check of PR 15) and the
 seventeen new entries in `test_every_rule_that_was_read_is_named_as_it_stands_there`, which must each be found by the check and stop the
 build once changed. On a folder with the 433 printed lines, the check now passes; the real base is tried by the next build on GitHub. UNIT.
+
+### The second prover, 2026-12-15
+
+An independent prover tried to break the three relaxations above (the ones of PR 15 and the first version of PR 16), in a cloud
+container with udev 255 (`udevadm test` on a real device there) and systemd's source: verdict needs_fixes
+([report](prover2/REPORT.md)). What was done with each finding:
+
+| Finding | What was done |
+|---|---|
+| F1 high: `ATTR{/device/x}`, `.//`, `//` and names with `%` or `$` (filled in by udev) reach the parent, and the new exact answer let them pass | Only a plain name (`x` or `power/x`) is answered exactly; everything else is "maybe". For the other devices, leading `/` and `./` are cut and names with `%` or `$` are "maybe" (E4, older than 0.1.8) |
+| F2 medium: DEVNAME can be changed by the hardware database, `IMPORT{cmdline}` and `IMPORT{parent}` patterns that udev fills in | `devname_fixed()` fails on all three. `$devnode` and `%N` always pass. Open: whether an `IMPORT{program}` can print a `DEVNAME=` line (B5, KI-49) |
+| F3 low to medium: `ENV{DEVNAME}` and `ENV{SUBSYSTEM}` answered exactly after an import that may have set them; event numbers 256 to 1022 never tried | Exact only while no import can have set them; `NUMBERS` now reaches 1023. The two rules of `80-gpu-reset.rules` were read and stand in `KNOWN` in case an import in the base makes their question "maybe" |
+| F4 medium: `KNOWN` matches a rule's text, not its file; `99-razer.rules`' test of Razer's number was not seen | The reason now says what happens without that test (every input node to `plugdev`, as every input node goes to `input`); KI-53 says the same. Pinning an entry to its whole file needs the file, which was not seen |
+| F5 medium: a program for another device can open input nodes by path (`chmod 0666 /dev/hidraw*` for a USB device) | Every rule's programs are searched for the input nodes' names and for `uaccess`, whatever device the rule is for (`NAMES_INPUT`). A script's insides are still not read |
+
+Tests: `test_what_the_second_prover_found_stops_the_build` (18 of the prover's cases) and
+`test_the_shapes_of_the_real_base_still_pass_with_a_hardware_database`: 19 failed on the check before (PR 16's first commit),
+all pass after. Whole suite as given in the pull request. The real base is tried by the next build on GitHub. UNIT.

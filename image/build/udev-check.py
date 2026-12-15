@@ -43,7 +43,7 @@ ESCAPES = {"a": "\a", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v"
 ESCAPED = re.compile(r"\\(?:x([0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|([0-7]{3})|(.))", re.S)
 YES, MAYBE, NO = 2, 1, 0
 ASKS = ("==", "!=")
-NUMBERS = [*range(100), 100, 137, 255, 1023]
+NUMBERS = [*range(100), *range(100, 1024, 7), 255, 256, 999, 1000, 1023]      # names go up to event1023 (second prover, A11)
 FNM_CASEFOLD = 1 << 4
 
 
@@ -205,13 +205,14 @@ def asks(token, dev: Device, env: set[str]) -> int:
         return answer([dev.subsystem], op, nocase, value)
     if key == "ENV" and attr == "DEVTYPE" and attr not in env:                                                # none of these kinds of devices has one
         return answer([""], op, nocase, value)
-    if key == "ENV" and attr in ("DEVNAME", "SUBSYSTEM"):                                                     # the kernel's, for real hardware too (a rule cannot rename a node)
+    if key == "ENV" and attr in ("DEVNAME", "SUBSYSTEM") and not any(fnmatch(e, attr) for e in env):
+        # the kernel's, for real hardware too (a rule cannot rename a node), as long as no import can have given the property another value (second prover, F3)
         return answer((dev.nodes or [""]) if attr == "DEVNAME" else [dev.subsystem], op, nocase, value)
-    if key == "ATTR" and dev.parents is None and not re.match(r"\[|(\./)*(device|subsystem|driver)(/|$)|.*\.\.", attr):
+    if key == "ATTR" and dev.parents is None and re.fullmatch(r"(power/)?[A-Za-z0-9_-]+", attr) and attr not in ("device", "subsystem", "driver", "module"):
         # ATTR asks the device itself, ATTRS its parents too. The node of real hardware is a class device whose own attributes the kernel fixes: dev, uevent and power/...
-        # (an idVendor is the USB device's, so 40-usb_modeswitch.rules' ATTR{idVendor}=="..." is not about it; the first builds on GitHub, 2026-12-15)
-        plain = re.sub(r"^(\./)+", "", attr)
-        return MAYBE if plain in dev.attrs or plain.startswith("power/") else NO
+        # (an idVendor is the USB device's, so 40-usb_modeswitch.rules' ATTR{idVendor}=="..." is not about it; the first builds on GitHub, 2026-12-15). Only a plain name is
+        # answered so: udev also reads "/device/x", ".//device/x", and names with % or $ that it fills in first, such as "%Pdevice/x" (second prover, F1)
+        return MAYBE if attr in dev.attrs or attr.startswith("power/") else NO
     if dev.parents is None:
         return MAYBE
     if key == "KERNELS":                                                                                      # the keys with an S at the end also ask the parents
@@ -221,7 +222,9 @@ def asks(token, dev: Device, env: set[str]) -> int:
     if key in ("DRIVER", "DRIVERS"):
         return answer([""], op, nocase, value)
     if key in ("ATTR", "ATTRS"):                                                                              # an attribute that is missing fits neither == nor !=
-        plain = re.sub(r"^(\./|device/)+", "", attr)
+        if re.search(r"[%$]", attr):                                                                          # udev fills in % and $ first (second prover, E4)
+            return MAYBE
+        plain = re.sub(r"^(/+|\./+|device/+)+", "", attr)                                                     # udev reads "/name", ".//name" and "device/name" as well
         return MAYBE if plain in dev.attrs or re.match(r"\[|power/|.*\.\.", plain) else NO                    # ("[dmi/id]board_name" asks another device)
     if key == "ENV" and attr not in env and not any("*" in e and fnmatch(e, attr) for e in env):
         return answer([""], op, nocase, value)                                                                # nothing sets it, so it is empty
@@ -338,7 +341,7 @@ def for_device(all_rules, dev: Device, hwdb: set[str], wide: set[str] = frozense
                 if name == "hwdb" and every:
                     broad.update(wide)
             elif key == "IMPORT" and attr in ("db", "parent", "cmdline"):
-                env.add(value)
+                env.add("*" if attr == "parent" and re.search(r"[%$]", value) else value)
                 if attr == "cmdline" and every:                                  # the same boot line for every device
                     broad.add(value)
             elif key == "IMPORT" and attr == "file":                             # (what a program prints is for the person who reads the rule)
@@ -380,26 +383,41 @@ def runs_as_root(tokens) -> bool:
 
 
 # A program that only removes the device's own node takes access away and gives none. Bazzite 45.20261207's 51-these-are-not-joysticks-rm.rules does it for hundreds of
-# keyboards and other devices that call themselves joysticks (the first build on GitHub, 2026-12-15). The node's name is the kernel's (DEVNAME), so this holds only while no rule
-# can give the property another value: none sets ENV{DEVNAME}, none imports a file (IMPORT{file}), and none imports it from a parent or the database (IMPORT{parent}, IMPORT{db}).
-# Not followed: what a program run with IMPORT{program} prints; each such program for an input device is read (KNOWN).
+# keyboards and other devices that call themselves joysticks (the first build on GitHub, 2026-12-15). $devnode and %N are always the node's own name. %E{DEVNAME} and
+# $env{DEVNAME} are the property, which udev 255 let a hardware database, an imported file and a program's output change (second prover, F2, UNIT): they pass only while no
+# rule can give it another value: none sets ENV{DEVNAME} (udev refuses that), none imports a file, none imports a pattern that fits DEVNAME or that udev fills in first
+# (IMPORT{parent}, IMPORT{db}, IMPORT{cmdline}), and the hardware database sets no DEVNAME. Not followed: what a program run with IMPORT{program} prints; each such program
+# for an input device is read (KNOWN), but whether one can print a line of its own (from a name that a device chose) was not checked (KI-49).
 REMOVES_NODE = re.compile(r"(?:/usr)?/bin/rm (?:%E\{DEVNAME\}|\$env\{DEVNAME\}|\$devnode|%N)")
 
 
-def devname_fixed(all_rules) -> bool:
+def devname_fixed(all_rules, hwdb=frozenset()) -> bool:
     """Can no rule change DEVNAME? (Fail closed: an import of a file, or of a pattern that fits DEVNAME, counts as a change.)"""
     for *_, tokens in all_rules:
         for key, attr, op, _, value in tokens:
             if op in ASKS:
                 continue
-            if key == "ENV" and attr == "DEVNAME" or key == "IMPORT" and (attr == "file" or attr in ("parent", "db") and any(fnmatch(p, "DEVNAME") for p in value.split("|"))):
+            if key == "ENV" and attr == "DEVNAME" or key == "IMPORT" and (attr == "file" or attr in ("parent", "db", "cmdline") and any(fnmatch(p, "DEVNAME") for p in value.split("|"))):
                 return False
-    return True
+            if key == "IMPORT" and attr == "parent" and re.search(r"[%$]", value):                               # udev fills in this pattern first
+                return False
+    return not any(fnmatch(n, "DEVNAME") for n in hwdb)
 
 
 def without_removal(tokens, fixed: bool):
-    """The rule without the programs that only remove the device's own node (REMOVES_NODE), while DEVNAME cannot be changed."""
-    return [t for t in tokens if not (fixed and t[0] == "RUN" and t[1] in ("", "program") and t[2] not in ASKS and REMOVES_NODE.fullmatch(t[4]))]
+    """The rule without the programs that only remove the device's own node (REMOVES_NODE): by $devnode or %N always, by DEVNAME while no rule can change it."""
+    return [t for t in tokens if not (t[0] == "RUN" and t[1] in ("", "program") and t[2] not in ASKS and REMOVES_NODE.fullmatch(t[4])
+                                      and (fixed or re.search(r"\$devnode|%N", t[4])))]
+
+
+# A program that root runs for some other device can still open an input node by its path: "chmod 0666 /dev/hidraw*" in a rule for a USB device. Which device a rule is for
+# does not matter then, so the programs of every rule are searched for the input nodes and for uaccess (second prover, F5). What a script does inside is not read (KI-49).
+NAMES_INPUT = re.compile(r"/dev/(?:uhid|uinput|vhci|hidraw|usb/hiddev|usbmon|input)|hidraw|hiddev|usbmon|uaccess|xaccess")
+
+
+def names_input(tokens) -> bool:
+    return any((key in ("RUN", "PROGRAM") and attr in ("", "program") or key == "IMPORT" and attr == "program" or key == "ENV" and attr in LATER and op not in ASKS)
+               and NAMES_INPUT.search(value) for key, attr, op, _, value in tokens)
 
 
 def fields(line: str) -> list[str]:
@@ -412,7 +430,7 @@ def fields(line: str) -> list[str]:
 def found(root: Path) -> list[tuple[Path, int, str, str]]:
     """(file, line, text, what is wrong) for every rule that gives input away or runs a program for a made-up device. One line for each rule and kind of wrong."""
     all_rules, hwdb, wide, out = rules(root), hwdb_names(root), hwdb_wide(root), {}
-    fixed = devname_fixed(all_rules)
+    fixed = devname_fixed(all_rules, hwdb)
     for name in sorted(hwdb & set(LATER)):
         out[root / HWDB[-1], 0, name, "the hardware database sets a property with which root runs a program"] = []
     for f, n, text, tokens in all_rules:
@@ -420,6 +438,8 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
             out[f, n, text, "has a part that this check cannot read"] = []
         if any(static_node(v) is None for v in static_nodes(tokens)):
             out[f, n, text, "names a static node in a way that this check does not follow"] = []
+        if names_input(without_removal(tokens, True)):
+            out[f, n, text, "runs a program that names an input node or uaccess, for whatever device"] = []
     for dev in NODES:
         for f, n, text, tokens, every in for_device(all_rules, dev, hwdb, wide):
             if gives_away(dev, without_removal(tokens, fixed), every):
@@ -447,7 +467,7 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
 
 # (file, the rule's whole text): why it is all right. The first fifteen were read in the bases of 0.1.8; all of them were in the base of 0.1.7 too, except the one of
 # logitech-trueforce. The next six were added when owner, group, every program and every unit came to count (prover of 0.1.8, F1). The last seventeen were printed by the first
-# builds on GitHub, 2026-12-15. Their text is systemd 262.2's as it stands in
+# builds on GitHub, 2026-12-15, and the two of 80-gpu-reset.rules after them. Their text is systemd 262.2's as it stands in
 # systemd's source, and the package's as evidence/fixes/real-pc/base/wheel-package.txt shows it. Whether Fedora's text is the same shows at the next build of the image.
 WHEEL = "only a real racing wheel with this maker's USB number: its axes and buttons can be read and turned by other users' programs too"
 SETTINGS = " ".join("/sys/class/hidraw/%k/device/" + name for name in (
@@ -508,9 +528,12 @@ KNOWN = {
     ("99-fanatec.rules", 'SUBSYSTEMS=="usb", ATTRS{idVendor}=="0eb7", GROUP="games", MODE="0660"'):
         "only a real racing wheel with this maker's USB number: its nodes go to the group games. TGOS's installer puts its user into wheel only; whoever is put into games "
         "can read and write them (KI-53)",
-    ("99-razer.rules", 'SUBSYSTEM=="usb|input|hid", GROUP:="plugdev"'): "openrazer's: the nodes that this file reaches (its test of Razer's USB number was not seen) go "
-        "to the group plugdev, as 50-udev-default.rules gives every input node to the group input. TGOS's installer puts its user into wheel only; whoever is put into "
-        "plugdev can read and write those nodes (KI-53)",
+    ("99-razer.rules", 'SUBSYSTEM=="usb|input|hid", GROUP:="plugdev"'): "openrazer's: the nodes that this file reaches go to the group plugdev. Its test of Razer's USB "
+        "number was not seen; without it every input node goes to plugdev, as 50-udev-default.rules gives every input node to the group input. TGOS's installer puts its user "
+        "into wheel only; whoever is put into plugdev can read and write those nodes (KI-53)",
+    **{("80-gpu-reset.rules", f'ACTION=="change", ENV{{DEVNAME}}=="/dev/dri/card0", ENV{{RESET}}=="1", {cond}, RUN+="{run}"'): "the GPU's reset event: kills the process that the "
+       "event names, or restarts the login screen; it changes no rights on any node. (The check answers its DEVNAME question exactly only while no import can have set it)"
+       for cond, run in (('ENV{PID}!="0"', "/sbin/kill -9 %E{PID}"), ('ENV{FLAGS}=="1"', "/usr/sbin/systemctl restart sddm"))},
 }
 
 
