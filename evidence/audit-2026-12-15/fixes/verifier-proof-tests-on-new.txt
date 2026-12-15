@@ -1,0 +1,40 @@
+# Auditors' proof tests (proof-tests/tpm/ and proof-tests/verifier/, unchanged) on the FIXED code, level UNIT
+# Python 3.13.18, cryptography 50.0.1, cloud container, no VM, no TPM
+# command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider --tb=line -rA evidence/audit-2026-12-15/proof-tests/tpm/ evidence/audit-2026-12-15/proof-tests/verifier/
+# (paths shortened: repository root, <tmp>). The 4 failures are refusals (VerifierError, HTTP 400, session left open)
+# before the session is used, where the proof tests expected a signed result; see verifier.md.
+
+F...FF.....F                                                             [100%]
+=================================== FAILURES ===================================
+E   tgos.verifier.service.VerifierError: the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): malformed quote: TPML_PCR_SELECTION: 16 entries, more than the 7 known hash algorithms (session left open)
+src/tgos/verifier/service.py:626: tgos.verifier.service.VerifierError: the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): malformed quote: TPML_PCR_SELECTION: 16 entries, more than the 7 known hash algorithms (session left open)
+E   tgos.verifier.service.VerifierError: the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): malformed quote: TPMS_PCR_SELECTION: unsupported hash algorithm 0x0012 (session left open)
+src/tgos/verifier/service.py:626: tgos.verifier.service.VerifierError: the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): malformed quote: TPMS_PCR_SELECTION: unsupported hash algorithm 0x0012 (session left open)
+E   tgos.verifier.service.VerifierError: the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): malformed quote: TPML_PCR_SELECTION: 16 entries, more than the 7 known hash algorithms (session left open)
+src/tgos/verifier/service.py:626: tgos.verifier.service.VerifierError: the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): malformed quote: TPML_PCR_SELECTION: 16 entries, more than the 7 known hash algorithms (session left open)
+E   tgos.verifier.service.VerifierError: request body is not valid JSON: number 1e999 is not finite
+src/tgos/verifier/service.py:231: tgos.verifier.service.VerifierError: request body is not valid JSON: number 1e999 is not finite
+==================================== PASSES ====================================
+_ test_ver4a_unauthenticated_answer_that_passes_the_shape_check_exits_5_not_a_traceback _
+----------------------------- Captured stderr call -----------------------------
+attestation failed: verifier result is malformed (verdict, checks, verifier, platform or disclaimer missing or not text)
+_____ test_ver4b_attest_turns_a_deeply_nested_verifier_answer_into_exit_2 ______
+----------------------------- Captured stderr call -----------------------------
+attestation failed: verifier answer is not usable JSON: JSON document is nested too deeply
+_______ test_ver4c_verify_result_turns_a_deeply_nested_file_into_exit_2 ________
+----------------------------- Captured stderr call -----------------------------
+cannot check <tmp>/test_ver4c_verify_result_turns0/deep.json: JSON document is nested too deeply
+=========================== short test summary info ============================
+PASSED evidence/audit-2026-12-15/proof-tests/tpm/test_tpm_audit.py::test_tpm1_parser_refuses_selections_no_tpm_produces
+PASSED evidence/audit-2026-12-15/proof-tests/tpm/test_tpm_audit.py::test_tpm2_one_tpm_has_one_ek_pseudonym_with_the_qualified_signer_enforced
+PASSED evidence/audit-2026-12-15/proof-tests/tpm/test_tpm_audit.py::test_tpm2_report_mode_gives_unlimited_pseudonyms_for_one_certified_ek
+PASSED evidence/audit-2026-12-15/proof-tests/verifier/test_ver_audit.py::test_ver2_one_tpm_has_one_ek_pseudonym_whatever_the_encoding
+PASSED evidence/audit-2026-12-15/proof-tests/verifier/test_ver_audit.py::test_ver3_verify_result_refuses_a_file_with_duplicate_keys
+PASSED evidence/audit-2026-12-15/proof-tests/verifier/test_ver_audit.py::test_ver4a_unauthenticated_answer_that_passes_the_shape_check_exits_5_not_a_traceback
+PASSED evidence/audit-2026-12-15/proof-tests/verifier/test_ver_audit.py::test_ver4b_attest_turns_a_deeply_nested_verifier_answer_into_exit_2
+PASSED evidence/audit-2026-12-15/proof-tests/verifier/test_ver_audit.py::test_ver4c_verify_result_turns_a_deeply_nested_file_into_exit_2
+FAILED evidence/audit-2026-12-15/proof-tests/tpm/test_tpm_audit.py::test_tpm1_appraisal_work_does_not_scale_with_an_impossible_pcr_selection
+FAILED evidence/audit-2026-12-15/proof-tests/tpm/test_tpm_audit.py::test_tpm3_unnamed_bank_in_the_quote_ends_in_a_signed_not_met_not_a_crash
+FAILED evidence/audit-2026-12-15/proof-tests/verifier/test_ver_audit.py::test_ver1_appraisal_cost_does_not_grow_with_the_attackers_pcr_selection
+FAILED evidence/audit-2026-12-15/proof-tests/verifier/test_ver_audit.py::test_ver5_signed_results_are_standard_json_whatever_the_attester_reports
+4 failed, 8 passed in 1.81s
