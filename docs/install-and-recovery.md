@@ -406,8 +406,10 @@ Windows expects
 you installed with Heroic or legendary, and says for each installed game that is on TGOS's [game list](game-compatibility-matrix.md) what that list knows: "Linux path open", "No Linux path
 yet" or "Needs Windows" (play those on Windows), with the anti-cheat. `ujust tgos-games all` also lists every game on the list, for
 games from other launchers (the Epic Games Launcher run through Wine or Proton, Lutris), which are not read yet
-([known-issues.md](known-issues.md), KI-70). For Fortnite from Heroic it adds that Epic names its own launcher as the way. The dashboard's Games page shows the
-same, your games first. None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
+([known-issues.md](known-issues.md), KI-70). For Fortnite from Heroic it adds that Epic names its own launcher as the way. Where the game's publisher has said
+something about Secure Boot, a TPM or attestation, a line under the game names it, and `tgos games --details` gives the words and the
+source; `tgos games` measures nothing, so it points to `ujust tgos-status` for what your PC proves. The dashboard's Games page shows the
+same, your games first, and puts your PC's own Secure Boot, TPM and measured-boot checks next to each such statement (E-108). None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
 servers. Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it. Unit-tested only,
 with libraries written by the tests (E-100, E-101); **[UNTESTED]** on a PC.
 

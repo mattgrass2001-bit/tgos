@@ -251,6 +251,14 @@ def test_trust_signals_are_shown_apart_and_change_nothing():
     assert md.replace(section, "").replace(sentence, "") == md_bare
 
 
+def test_tgos_games_names_the_kinds_and_signals_as_the_matrix_does():
+    """`tgos games` and the dashboard (src/tgos/games.py) show trust_signals with the matrix's labels (D-096)."""
+    sys.path.insert(0, str(REPO / "src"))
+    from tgos import games as G
+    assert G.TRUST_KINDS == {k: v[0] for k, v in ggm.TRUST_KINDS.items()}
+    assert G.TRUST_SIGNALS == dict(ggm.TRUST_SIGNALS)
+
+
 def test_blocked_titles_have_no_linux_profile():
     doc = load_games()
     bad = copy.deepcopy(doc)

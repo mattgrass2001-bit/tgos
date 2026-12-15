@@ -776,3 +776,158 @@ def test_no_text_says_that_no_match_was_recorded_once_one_was():
 def test_the_played_through_tooltip_is_a_whole_sentence():
     text = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
     assert "this way of playing is not\"" not in text and "so TGOS cannot tell whether you use it.\"" in text
+
+
+# --- what publishers said about Secure Boot, a TPM or attestation (the list's trust_signals; E-107, D-095, D-096) ----------------------------
+FORBIDDEN_WORDS = ("playable", "supported", "works on", "compatible")
+GOOD = {"kind": "required_on_windows", "signals": ["secure_boot", "tpm"], "said": "'Both are required'", "by": "A publisher",
+        "date": "2026-01-02", "source": "https://example.org/req"}
+
+
+def test_publisher_statements_are_read_as_the_list_holds_them_and_change_no_advice():
+    entries = real_entries()
+    by_id = {e["id"]: e for e in entries}
+    for e in entries:
+        got = G.trust_statements(e)
+        assert len(got) == len(e.get("trust_signals") or []), e["id"]          # the real list has no malformed statement
+        bare = {k: v for k, v in e.items() if k != "trust_signals"}
+        assert G.advice(e) == G.advice(bare) and G.advice(e, "general") == G.advice(bare, "general")
+        for t, raw in zip(got, e.get("trust_signals") or []):
+            assert (t.kind, t.signals, t.said, t.by, t.source) == (raw["kind"], raw["signals"], raw["said"], raw["by"], raw["source"])
+            assert t.date == raw["date"].isoformat() and t.label == G.TRUST_KINDS[t.kind]
+            assert not any(w in t.meaning.lower() for w in FORBIDDEN_WORDS)
+    riot = G.trust_statements(by_id["valorant"])
+    assert [t.kind for t in riot] == ["said_missing_on_linux", "required_on_windows"]
+    assert "no verifier of Riot Games is known to check a TGOS PC" in riot[0].meaning and "attest boot state" in riot[0].said
+    assert "not which kernel modules were loaded" in riot[0].meaning              # TGOS does not attest them (VAN-1, TGOS-IMA-1)
+    assert "game list records no Linux path" in riot[1].meaning
+    assert "ujust tgos-status" in G.trust_statements(by_id["fortnite"])[0].meaning
+
+
+@pytest.mark.parametrize("bad", [
+    {"kind": "wanted"}, {"kind": ["required_on_windows"]}, {"signals": "tpm"}, {"signals": []}, {"signals": [["tpm"]]},
+    {"signals": ["hvci"]}, {"said": " "}, {"said": None}, {"by": 5}, {"source": "evidence/x.md"}, {"source": None},
+    {"date": "yesterday"}, {"date": 2026}, {"date": None},
+])
+def test_a_malformed_statement_is_left_out(bad):
+    e = entry(trust_signals=[dict(GOOD, **bad), GOOD])
+    got = G.trust_statements(e)
+    assert [t.source for t in got] == [GOOD["source"]] and got[0].date == "2026-01-02"
+    assert G.trust_statements(entry(trust_signals="Secure Boot")) == [] and G.trust_statements(entry(trust_signals=[None, 3])) == []
+    long = G.trust_statements(entry(trust_signals=[dict(GOOD, said="x" * 5000, signals=["tpm", "tpm"])]))[0]
+    assert long.said == "x" * G.MAX_STATEMENT + "..." and long.signals == ["tpm"]
+
+
+@pytest.mark.parametrize("source", ["https://example.org/a b", "https://example.org/\x1b[2J", "https://example.org/\nfake line",
+                                    "https://example.org/\u202e", "https://" + "a" * 400, "javascript:alert(1)"])
+def test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters(source):
+    """Review finding 1: a list given with --games is not TGOS's; its words are printed, so escape sequences must not survive."""
+    bad = dict(GOOD, said="'x'\x1b]0;title\x07 \x1b[31mred\r\nFake: line", by="A\x1b[2Jpublisher",
+               source=source.encode().decode("unicode_escape"))
+    assert G.trust_statements(entry(trust_signals=[bad])) == []
+    t = G.trust_statements(entry(publisher="P\x1b[31m", trust_signals=[dict(bad, source=GOOD["source"])]))[0]
+    assert not any(ord(c) < 32 or 0x7f <= ord(c) <= 0x9f for c in t.said + t.by + t.meaning)
+    assert "Fake: line" in t.said and t.by == "A [2Jpublisher"         # the escape character is gone; what is left is printable text
+
+
+def test_a_statement_date_is_a_day():
+    import datetime as dt
+    t = G.trust_statements(entry(trust_signals=[dict(GOOD, date=dt.datetime(2026, 1, 2, 10, 0))]))[0]
+    assert t.date == "2026-01-02"
+    assert G.trust_statements(entry(trust_signals=[dict(GOOD, date="２０２６-01-02")])) == []    # full-width digits are not a date
+
+
+def test_cli_shows_publisher_statements_and_points_to_tgos_status(user, capsys, tmp_path):
+    root = steam(tmp_path)
+    manifest(root, 1172470, "Apex Legends")
+    manifest(root, 2807960, "Battlefield 6")
+    rc, out, _ = run(capsys, "--home", str(tmp_path))
+    assert rc == 0 and "Publisher on attestation: says Linux lacks it (Apex Legends anti-cheat team" in out
+    assert "Publisher on Secure Boot, TPM 2.0: requires it on Windows (Electronic Arts, 2025-08-04)" in out
+    assert G.SEE_STATUS in out and "https://www.ea.com/" not in out                       # the words and the source only with --details
+    assert "the list's reading (tgos games --details gives their words and the source)." in out
+    rc, out, _ = run(capsys, "--home", str(tmp_path), "--details")
+    assert "the list's reading. " in out and "--details gives" not in out
+    assert "Source: https://www.ea.com/games/battlefield/battlefield-6/news/secure-boot-information" in out
+    assert "'Secure Boot is a requirement to play Battlefield 6 on PC'" in out
+    rc, out, _ = run(capsys, "--home", str(tmp_path), "--json", "--all")
+    d = json.loads(out)
+    apex = next(m for m in d["listed"] if m["id"] == "apex-legends")
+    assert [t["kind"] for t in apex["trust"]] == ["said_missing_on_linux"] and apex["trust"][0]["date"] == "2024-10-31"
+    assert sum(bool(a["trust"]) for a in d["all"]) == sum(bool(e.get("trust_signals")) for e in real_entries()) == 11
+    other = tmp_path / "other"
+    manifest(steam(other), 1245620, "ELDEN RING")
+    rc, out, _ = run(capsys, "--home", str(other))
+    assert rc == 0 and "Publisher on" not in out and G.SEE_STATUS not in out
+
+
+def _status_with(**statuses):
+    """The lab capture of a Protected Gaming Mode boot (VIRTUAL), with some checks set to other results."""
+    st = json.loads((REPO / "tests/fixtures/status-dash-fc45-protected-attested.json").read_text())
+    for c in st["checks"]:
+        if c["id"] in statuses:
+            c["status"] = statuses[c["id"]]
+    return st
+
+
+def test_dashboard_shows_each_statement_next_to_this_pcs_checks(tmp_path):
+    root = steam(tmp_path)
+    manifest(root, 1172470, "Apex Legends")
+    gv = dashboard(G.read_library(tmp_path), status=_status_with()).games
+    val = next(g for g in gv.items if g.id == "valorant")
+    missing, windows = val.trust
+    assert (missing.kind, missing.this_pc_checks, windows.kind, windows.this_pc_checks) == \
+        ("said_missing_on_linux", ["MB-1", "MB-2"], "required_on_windows", ["SB-1", "TPM-1"])
+    assert "SB-1 UEFI Secure Boot enabled: PASS" in windows.this_pc and "TPM-1 TPM 2.0 present" in windows.this_pc
+    assert "no current attestation by the verifier configured for TGOS" in missing.this_pc and "not one of the publisher's" not in missing.this_pc
+    # the lab's VM: a virtual TPM is never green (KI-42), and the text says why
+    assert windows.this_pc_status == "warn" and "virtual machine" in windows.this_pc
+    assert "the platform readiness above" in next(g for g in gv.items if g.id == "fortnite").trust[0].meaning
+    from tgos.dashboard.model import Inputs as _In
+    stale = build_model(_In(status=_status_with(), status_source="helper", games=G.load_game_list(str(REAL_LIST))[0], games_path="g",
+                            library=G.read_library(tmp_path), now=1796300000.0, local_boot_id="another-boot"))
+    assert stale.source.stale and "may be out of date" in next(g for g in stale.games.items if g.id == "valorant").trust[1].this_pc
+    failing = dashboard(G.read_library(tmp_path), status=_status_with(**{"SB-1": "fail"})).games
+    assert next(g for g in failing.items if g.id == "valorant").trust[1].this_pc_status == "fail"
+    none = dashboard(G.read_library(tmp_path)).games
+    t = next(g for g in none.items if g.id == "apex-legends").trust[0]
+    assert t.this_pc_status == "unknown" and t.this_pc.startswith("Not measured on this PC yet")
+    listed = {e["id"]: e for e in real_entries()}
+    for g in gv.items:
+        assert [x.kind for x in g.trust] == [x.kind for x in G.trust_statements(listed[g.id])]
+        for x in g.trust:
+            assert not any(w in (x.this_pc + x.meaning).lower() for w in FORBIDDEN_WORDS), g.id
+
+
+def test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper():
+    from tgos.dashboard import model as M
+    row = lambda cid, st: M.CheckRow(cid, cid + " title", st, M.STATUS_LABEL[st], st, "measured", "measured", "", "local", "", "", "", "", False)  # noqa: E731
+    by = {c: row(c, "pass") for c in ("SB-1", "TPM-1", "MB-1", "MB-2")}
+    att = M.AttestationView(False, False, "unknown", "", "not-checked", "")
+    real = M.PlatformView(False, "none", "")
+    sb_tpm = ["secure_boot", "tpm"]
+    assert M.trust_on_this_pc(sb_tpm, by, att, real, False)[1] == "pass"
+    assert M.trust_on_this_pc(sb_tpm, by, att, real, True)[1] == "warn"                    # a status file, not this machine
+    assert M.trust_on_this_pc(sb_tpm, by, att, M.PlatformView(True, "kvm", ""), False)[1] == "warn"
+    unknown_vm = M.trust_on_this_pc(sb_tpm, by, att, M.PlatformView(None, "", ""), False)      # review finding 2: VIRT-1 missing
+    assert unknown_vm[1] == "warn" and "not known (VIRT-1)" in unknown_vm[0]
+    stale = M.trust_on_this_pc(sb_tpm, by, att, real, False, stale=True)                     # review finding 3
+    assert stale[1] == "warn" and "may be out of date" in stale[0]
+    assert M.trust_on_this_pc(["secure_boot"], dict(by, **{"SB-1": row("SB-1", "unknown")}), att, real, False)[1] == "unknown"
+    assert M.trust_on_this_pc(["secure_boot"], dict(by, **{"SB-1": row("SB-1", "n/a")}), att, real, False)[1] == "unknown"
+    assert M.trust_on_this_pc(["tpm"], {"SB-1": by["SB-1"]}, att, real, False)[1] == "unknown"   # TPM-1 not in the data
+    # review finding 4: the measured-boot checks alone are this PC's own word; attestation needs a current result that says met
+    alone = M.trust_on_this_pc(["attestation"], by, att, real, False)
+    assert alone[1] == "unknown" and "nobody outside this PC has checked them" in alone[0]
+    met = M.AttestationView(True, True, "pass", "MET - physical TPM", "valid", "", verifier_name="lab-verifier", current=True)
+    text, st, _ = M.trust_on_this_pc(["attestation"], by, met, real, False)
+    assert st == "pass" and "The verifier configured for TGOS (lab-verifier), not one of the publisher's, checked this boot: MET - physical TPM" in text
+    not_met = M.AttestationView(True, True, "fail", "NOT MET - failing SB-2", "valid", "", verifier_name="lab-verifier", current=True)
+    assert M.trust_on_this_pc(["attestation"], by, not_met, real, False)[1] == "fail"
+    virtual = M.AttestationView(True, True, "warn", "MET ON VIRTUAL TPM", "valid", "", verifier_name="lab-verifier", current=True)
+    assert M.trust_on_this_pc(["attestation"], by, virtual, real, False)[1] == "warn"
+
+
+def test_the_dashboard_renders_the_publisher_and_this_pc_rows():
+    text = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
+    assert 'f"Publisher on {' in text and 'f"This PC, for {' in text and "t.this_pc_status" in text

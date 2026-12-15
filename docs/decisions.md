@@ -104,6 +104,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
 | [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
+| [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1976,9 +1977,45 @@ Open decisions that only the project's owner can take are not recorded here unti
   kind: the Windows requirements show where TGOS already has the same firmware features and only the vendor's Linux client or verifier is
   missing, which is the other half of the question. (4) Reading the signal from the text by a program: the statements use different
   words (EA names none of the three), so the reading is a person's, written down and reviewed.
-- **Consequences:** `tgos games` and the dashboard ignore the field. A statement is a dated quote: it must be read again when a list
+- **Consequences:** `tgos games` and the dashboard ignored the field at first; since [D-096](#d-096) they show it, still without changing
+  advice, a status or the verdict. A statement is a dated quote: it must be read again when a list
   refresh touches its title, and a newer statement is added, not written over. The kinds do not say how hard a gap is to close; that is
   in [anti-cheat-trust-gap.md](anti-cheat-trust-gap.md).
 - **Evidence:** `bench/tests/test_bench.py` (`test_trust_signals_are_shown_apart_and_change_nothing`, the `trust_signals` cases of
   `test_validation_rejects_bad_entries`), [record](../evidence/games-refresh-2026-12-15/README.md),
   [review](../evidence/games-refresh-2026-12-15/review-REPORT.md).
+
+### D-096
+
+**`tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-108).
+- **Context:** Since [D-095](#d-095) the game list records, for 11 titles, what the publisher said about Secure Boot, a TPM or
+  attestation. Only the generated matrix showed it. A player looks at `tgos games` and the dashboard's Games page, and the useful question
+  there is the pair: what does the publisher ask for or say is missing, and what has TGOS shown about this PC for the same thing. The two
+  tools differ: `tgos games` runs without root and reads no measurements ([D-045](#d-045)); the dashboard already shows `tgos status`'s
+  checks and the last attestation.
+- **Decision:** Both read the field through one parser, `tgos.games.trust_statements`, which drops a malformed statement, makes the text
+  safe to print (no control characters, cut to a length) and accepts only an `http(s)://` source of printable ASCII. `tgos games` prints
+  one line per statement under the game (the signals, the kind, who, when); `--details` adds the words, what the statement means for a TGOS
+  PC and the source; below the games it says that the signals are the list's reading and that `ujust tgos-status` shows what this PC
+  proves. The dashboard shows each statement and, next to it, the checks of `tgos status` for the same signals: SB-1 for Secure Boot, TPM-1
+  for the TPM, MB-1 and MB-2 for attestation, and for attestation also the current result of the verifier configured for TGOS, named as
+  not the publisher's. That row is green only if every check passes, VIRT-1 says the PC is physical, the status was measured on this machine as
+  root (the root helper's snapshot or `pkexec tgos status`) and is current, and, for attestation, a current result says MET; otherwise it is at most WARNING (a virtual machine, an unknown platform,
+  a status file or test data, a stale snapshot) or UNKNOWN (a check missing, no current attestation), and the text says which.
+- **Rejected alternatives and why:** (1) Reading `/run/tgos/status.json` in `tgos games`: it would break D-045's promise that
+  `tgos games` reads no measurements, and a file read without the dashboard's source and staleness checks could show an old or untrusted
+  result as this PC's. A pointer to `ujust tgos-status` costs one line. (2) Folding a statement into the game's advice or status (for
+  example "needs Windows" because a publisher requires a TPM there): a statement opens or closes no Linux path ([D-095](#d-095)); advice
+  stays the status's. (3) One green or red mark per game for "the publisher's requirement is met": no publisher checks a TGOS PC, so a
+  mark would claim the publisher's verdict. The row shows TGOS's own checks, labelled as such. (4) Counting MB-1 and MB-2 alone as
+  attestation: they are this PC's own checks of its event log; nobody outside the PC has seen them until a verifier checks the boot.
+- **Consequences:** The statements change no advice, status or verdict (tested for every real entry). The texts avoid "playable",
+  "supported", "works on" and "compatible" (tested). The mapping of signals to checks (`TRUST_CHECKS` in `src/tgos/dashboard/model.py`)
+  must follow the checks if their ids change. Only UNIT: the dashboard's window was not opened.
+- **Evidence:** `tests/test_games_library.py` (`test_publisher_statements_are_read_as_the_list_holds_them_and_change_no_advice`,
+  `test_a_malformed_statement_is_left_out`, `test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters`,
+  `test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper` and others),
+  [record](../evidence/games-trust-display/README.md), [review](../evidence/games-trust-display/review-REPORT.md).
