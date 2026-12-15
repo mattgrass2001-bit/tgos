@@ -63,5 +63,9 @@ and `python3 evidence/fixes/restart-tests/mutants.py` (about one minute).
 - Any start: the order of the unit before the login screen and the update timer, the lock of the login, `leave()`'s extra
   restart, the condition that silences the unit in the deployment before an update, a closed terminal, a full disk, an update
   during the series. Each has a case for the VM rehearsal (hand-off section 5 and step 3, `lab/suite/provoke_restarts.py`).
+  *Since 2026-12-15 (VIRTUAL, [rehearsal](rehearsal-2026-12-15/README.md)):* the unit's order before the login screen, `leave()`'s
+  extra restart (`limit`, `damaged`), a hang and a reset during the series, and the cases of the hand-off's section 5 were
+  seen in a lab VM. Not run there: a closed terminal (S1), an update during the series (S3), a failed attestation (S4), a full
+  disk (S6), the unit's condition in the deployment before an update, and a login attempt while the login is locked.
 - Whether a start that logs in by itself (autologin) honours `/run/nologin` **[UNVERIFIED]**.
 - The real PC (E-070 is kept for that run).
