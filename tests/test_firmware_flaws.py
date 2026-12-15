@@ -22,6 +22,14 @@ from tgos.status import boardinfo as B
 from tgos.status import ekroca as R
 from tgos.status import tpminfo as T
 
+
+@pytest.fixture(autouse=True)
+def _never_this_computers_processor(monkeypatch):
+    """No test reads the real /proc/cpuinfo: read_linux() without `cpu` reads it, and on GitHub's AMD EPYC runners (Zen 2 or
+    3) an AMD fTPM then got the faulTPM note. A path given to read_cpu() is still read."""
+    real = T.read_cpu
+    monkeypatch.setattr(T, "read_cpu", lambda path=None: None if path is None else real(path))
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
