@@ -16,15 +16,16 @@ does not prove that nothing exists.
 
 ## Summary
 
-- **No other project found does what TGOS does as a whole:** an image that keeps EAC Linux v2's conditions true across
+- **No other project was found that does what TGOS does as a whole:** an image that keeps EAC Linux v2's conditions true across
   starts and updates, a separate protected boot entry next to a general one, and attestation evidence that a vendor
   could check. The closest are Bazzite (TGOS's base, which now sets up EAC v2 itself), CachyOS (its own EAC kernel,
   signed by a CA that is not on Epic's public list) and `linux-game-attestation` (an attestation profile for game
   sessions, one commit old).
-- **Bazzite has caught up with TGOS's starting point.** Since 45.20261203 (2026-12-03) Bazzite's
-  `ujust check-anticheat` checks Epic's eight conditions, and the Bazzite Portal shows it. Since 45.20261205 its
-  `--set-kargs` option sets the kernel parameters. A stock Bazzite user can now meet EAC v2 with one command. TGOS's
-  value is what Bazzite does not do (see [Keep building](#keep-building-nobody-else-does-it)).
+- **Bazzite has caught up with TGOS's starting point.** Its `ujust check-anticheat` reports on Epic's eight
+  conditions (added 2026-10-16, [R8](../research/R8-distro-evaluation.md); updated for the go-live in 45.20261203), and the
+  Bazzite Portal shows it. Since 45.20261205 its `--set-kargs` option sets the kernel parameters, so a stock Bazzite user
+  can set them with one command; some handhelds still need lockdown off. TGOS's value is what Bazzite does not do (see
+  [Not found elsewhere](#not-found-elsewhere)).
 - **Four general-purpose tools that TGOS partly rebuilt are maintained elsewhere and are already on, or available
   for, a TGOS PC:** fwupd (firmware and Secure Boot checks; installed in the base), `systemd-report` (TPM-signed
   reports; systemd 262 is in the base), game anti-cheat lists (AreWeAntiCheatYet, GamingOnLinux) and MangoHud-based
@@ -37,11 +38,11 @@ does not prove that nothing exists.
 
 | Project | What it does that is like TGOS | Where it stands (date of source) | What it means for TGOS |
 |---|---|---|---|
-| **Bazzite** (Universal Blue) | TGOS's base. Signs its kernel with a key Epic accepted. `ujust check-anticheat` checks Epic's eight conditions; `--set-kargs` and `--unset-kargs` change the boot entry; the Bazzite Portal shows the check. EAC is not preinstalled; Fortnite installs it on first start. Some handhelds should keep lockdown off. | Check: 45.20261203, PRs #6478, #6481, #6483 (2026-12-03). Options and Portal: 45.20261205 (2026-12-05). | The basic EAC v2 setup is now upstream. TGOS already makes the recipe only look, because `--unset-kargs` would remove TGOS's protected parameters ([KI-25](known-issues.md)). |
+| **Bazzite** (Universal Blue) | TGOS's base. Signs its kernel with a key that Bazzite says Epic accepted ([R8](../research/R8-distro-evaluation.md)). `ujust check-anticheat` reports on Epic's eight conditions; `--set-kargs` and `--unset-kargs` change the boot entry; the Bazzite Portal shows the check. EAC is not preinstalled; Fortnite installs it on first start. Some handhelds should keep lockdown off. | Check: 45.20261203, PRs #6478, #6481, #6483 (2026-12-03). Options and Portal: 45.20261205 (2026-12-05). | The basic EAC v2 setup is now upstream. TGOS already makes the recipe only look, because `--unset-kargs` would remove TGOS's protected parameters ([KI-25](known-issues.md)). |
 | **CachyOS** | A separate EAC kernel and a guide; systemd-boot or Limine with a UKI; an `eac-status` tool. | An EAC kernel came with the November 2026 release (seen only in a search result's title). Its CA was not on Epic's public list on 2026-12-01 ([R8](../research/R8-distro-evaluation.md)). A forum post of 2026-11-05 lists the onboarding problems: Setup Mode in the firmware, key enrolment that can remove Microsoft's keys, a boot loader change, a decoy boot entry. | A different path (own keys, UKI) that TGOS rejected ([D-019](decisions.md#d-019)). Its users' complaints are a checklist for TGOS's install work. |
 | **Nobara** | Gaming distribution with its own Secure Boot keys and local MOKs. | As in [R8](../research/R8-distro-evaluation.md). | Nothing to reuse for EAC v2. |
-| **SteamOS** (Steam Deck, Steam Machine) | Valve's gaming system. | Epic, 2026-12-02: "Steam Deck and Steam Machine do not currently support the Secure Boot features that Easy Anti-Cheat v2 relies on"; "The ball is in Valve's court." | No overlap today. If Valve adds Secure Boot, SteamOS becomes the largest competitor for EAC v2 titles. |
-| **Fedora** | Upstream of Bazzite. | Fedora's project leader, 2026-10-15: "you should be just some kernel commandline settings away". RPM Fusion will not ship pre-signed NVIDIA modules (2026-10-16). No Fedora change proposal found. | Nothing to reuse yet. |
+| **SteamOS** (Steam Deck, Steam Machine) | Valve's gaming system. | Epic, 2026-12-02: "Steam Deck and Steam Machine do not currently support the Secure Boot features that Easy Anti-Cheat v2 relies on"; "The ball is in Valve's court." | No overlap today: without Secure Boot, SteamOS has no EAC v2 path. |
+| **Fedora** | Upstream of Bazzite. | Jef Spaleta (Fedora's project leader, as R1 and R8 call him), 2026-10-15: "you should be just some kernel commandline settings away". An RPM Fusion maintainer, 2026-10-16: "I have zero interest in providing pre-compiled signed modules to satisfy EACv2 requirement". No Fedora change proposal found. | Nothing to reuse yet. |
 | **Playtron GameOS** | Gaming OS, OGC partner. | GameOS 1.0 release notes name no anti-cheat, Secure Boot or TPM work. | No overlap found. |
 | **Amutable Foundations** | Signed images; boot measurements in a TPM; a control plane checks each machine against its declared state. | Sign-ups for a private preview opened in late October 2026. For Linux fleets; no gaming. Licence not stated. | Same ideas, different users. Watch it; nothing to reuse now. |
 | **Open Gaming Collective (OGC)** | Gaming distributions sharing a kernel and other components. Founding members: Bazzite (Universal Blue), PikaOS, ASUS Linux, ShadowBlip, Fyra Labs; partners: ChimeraOS, Nobara, Playtron. Its rule: code "must be submitted to the original upstream projects". | Formed 2026-01-29. Bazzite's kernel is the OGC kernel. | The channel for TGOS's kernel proposals and gaming fixes. |
@@ -66,7 +67,8 @@ does not prove that nothing exists.
 - **Others:**
   - **Keylime** and the other verifiers of [R9](../research/R9-attestation-prior-art.md). D-004 chose not to use
     Keylime; nothing found since changes that.
-  - **`systemd-report` with the `tpm2` signing backend** (systemd 262; the 0.1.8 base has systemd 262.2). It signs a
+  - **`systemd-report` with the `tpm2` signing backend** (systemd 262; the 0.1.8 base has systemd 262.2, E-060 and E-071 on `dev`; whether `systemd-report` itself is in the
+    image was not checked). It signs a
     report with a TPM: a `TPM2_Quote` over the firmware PCRs except PCR 6 and the S-RTM PCRs except IMA's, the measurement
     event log, and JSON output. Its key is created when none exists and kept in `/var/lib/systemd/report.sign.tpm2/`; an
     optional "voucher" is described as proof that the key is genuine. Its manual page does not say how a verifier checks
@@ -77,7 +79,8 @@ does not prove that nothing exists.
     Fedora VM. Not done: IMA, the result format, any hardware TPM. Its four assurance levels (development, virtual,
     hardware, qualified) and its rule "An implementation must not present development or virtual evidence as
     hardware-rooted" match TGOS's levels and KI-42.
-  - **TPM-Attest** (arXiv 2609.20909, 2026-09; code on GitHub). Its forum post (2026-06-25) says it intercepts
+  - **TPM-Attest** (arXiv 2609.20909, 2026-09; its forum post names the code at GitHub `grsanudeep42-cmd/tpm-attest`).
+    The post (2026-06-25) says it intercepts
     anti-cheat calls with an `LD_PRELOAD` library against mocked EOS SDK symbols, and its author wrote that the server
     "just checks PCRs are non-zero". Nothing to reuse, and intercepting an anti-cheat's calls is outside
     [CLAUDE.md](../CLAUDE.md) rule 1.
@@ -109,9 +112,10 @@ does not prove that nothing exists.
 - **Others:** **fwupd**, which the base image already contains (`fwupd` and `fwupd-efi` layers in the
   [base's manifest](../evidence/fixes/real-pc/base/prover/logs/desktop-manifest.json)). Its Host Security ID report
   (`fwupdmgr security`) has attributes for most of what TGOS checks or plans to check: `Uefi.SecureBoot`, `Uefi.Pk`,
-  `Uefi.Db` (the 2023 certificate), `Tpm.Version20`, `Tpm.EmptyPcr`, `Tpm.ReconstructionPcr0`, `Kernel.Lockdown`,
-  `Kernel.Tainted`, `Iommu`, `PrebootDma`, and firmware checks TGOS does not have: Intel BootGuard, SPI write
-  protection, Intel ME state, AMD SMM lock (Sinkclose), AMD Platform Secure Boot, and AMD's microcode signature flaw
+  `Uefi.Db` (its "valid" result means db holds Microsoft's UEFI 2023 certificate), `Tpm.Version20`, `Tpm.EmptyPcr`, `Tpm.ReconstructionPcr0`, `Kernel.Lockdown`,
+  `Kernel.Tainted`, `Iommu`, `PrebootDma`, and firmware checks TGOS does not have: Intel BootGuard
+  (`IntelBootguard.*`), SPI write protection (`Spi.*`, `Amd.SpiWriteProtection`), Intel ME (`Mei.*`), AMD's SMM lock
+  (`Amd.SmmLocked`, Sinkclose), AMD Platform Secure Boot (`Amd.PlatformSecureBoot`) and AMD's microcode signature flaw
   (`Amd.EntrySign`). fwupd also installs the 2023 certificates and dbx updates, which TGOS leaves to it (D-080, D-081).
 - **Overlap:** the 2023 certificate in db. TGOS's checks are more exact there (KEK too, exact bytes, dbx per date).
 - **Recommendation:** keep what is built. For the firmware checks still open ([trust gap](anti-cheat-trust-gap.md#ranked-engineering-work),
@@ -120,8 +124,8 @@ does not prove that nothing exists.
 
 ### 5. Which games work with which anti-cheat
 
-- **TGOS:** [`data/games/games.yaml`](../data/games/games.yaml), 53 titles, with TGOS's own recorded matches and, on `dev`,
-  a `trust_signals` field (what each title's anti-cheat would need).
+- **TGOS:** [`data/games/games.yaml`](../data/games/games.yaml): 45 titles on `main`, 53 on `dev`, with TGOS's own
+  recorded matches; on `dev`, 11 of them have a `trust_signals` field (what the title's anti-cheat would need).
 - **Others:** AreWeAntiCheatYet (already one of TGOS's sources); GamingOnLinux's anti-cheat list (296 games, last entry
   2026-12-11; columns: compatibility, developer, anti-cheat); ProtonDB; Valve's Steam Deck reports (already read by
   `bench/valve_compat.py`).
@@ -181,9 +185,10 @@ does not prove that nothing exists.
 - **Recommendation:** offer each default upstream to Bazzite. Each one it takes is one file less that TGOS has to check
   at every new base, and every Bazzite user gets it.
 
-## Keep building: nobody else does it
+## Not found elsewhere
 
-No other project found does these:
+A short search found no other project that does these. `linux-game-attestation` plans the third one (a hardware-TPM
+demonstration is listed as planned).
 
 - a protected boot entry next to a general one, with the protected parameters kept true across updates and rollbacks;
 - a verdict that also counts the measured command line's integrity, runtime enforcement and VM detection, and never
@@ -194,7 +199,9 @@ No other project found does these:
 
 ## Sources
 
-Read on 2026-12-15 unless a date says otherwise.
+Searched and read on 2026-12-15. Some pages came from the fetch service's stored copies: the Bazzite 45.20261203
+changelog (copy of 2026-12-04), MangoHudPy (2026-10-01), the TPM-Attest abstract (2026-10-07) and the Libertix article
+(2026-12-14).
 
 - Bazzite 45.20261203 changelog: <https://github.com/ublue-os/bazzite/releases/tag/45.20261203>; report of 2026-12-04:
   <https://www.linuxcompatible.org/story/bazzite-linux-4520261203-stable-release-ships-kernel-736-and-anticheat-readiness-tool/>
@@ -214,6 +221,7 @@ Read on 2026-12-15 unless a date says otherwise.
 - GamingOnLinux anti-cheat list: <https://www.gamingonlinux.com/anticheat>
 - MangoHudPy: <https://pypi.org/project/mangohudpy/>; CapFrameX for Linux, 2026-01-15:
   <https://www.hardwareluxx.de/index.php/news/software/anwendungsprogramme/67983-capframex-beliebtes-benchmarktool-soll-linux-version-erhalten.html>
+- Bazzite's key and its first check: [R1](../research/R1-eac-linux-v2.md), [R8](../research/R8-distro-evaluation.md)
 - Libertix, 2026-11-02: <https://itsfoss.com/libertix/>
 - Sealed Fedora Atomic images (2026): <https://planet.kde.org/siosms-blog-2026-04-27-sealed-fedora-atomic-desktop-bootable-container-images/>;
   Red Hat, 2026-12-03: <https://developers.redhat.com/articles/2026/12/03/deploying-a-sealed-image-mode-system-on-aws-with-secure-boot>
