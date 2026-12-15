@@ -1,4 +1,4 @@
-"""KI-107 and KI-108 (E-154, D-075, D-076): the person at the screen gets no keyboard and no mouse node of their own, and only root and wheel may call input-remapper's service.
+"""KI-83 and KI-84 (E-154, D-075, D-076): the person at the screen gets no keyboard and no mouse node of their own, and only root and wheel may call input-remapper's service.
 
 Part 1 tests tgos-hid-keyboard, which reads a HID report descriptor. Part 2 runs the rules through a small model of udev: the base's kinds of rules (openrgb-udev-rules, Solaar,
 Valve, systemd's 70-uaccess.rules), TGOS's 72-tgos-input-access.rules and systemd's 73-seat-late.rules, for made-up devices whose properties are those that input_id and
@@ -251,7 +251,7 @@ RGB_KEYBOARD = [("hid", "0003:1A2B:3C4D.0001", {}), ("usb", "1-1:1.0", {}), usb(
                                                                             [("hid", "0003:1A2B:3C50.0003", {}), usb("1a2b", "3c50")]), True),
     ("a Valve controller's USB node, although it has a keyboard interface", Node("usb", "1-2", {"DEVTYPE": "usb_device", "ID_USB_INTERFACES": ":030101:030102:030000:"},
                                                                               {"idVendor": "28de", "idProduct": "1102"}, [("usb", "usb1", {})]), True),
-    ("the USB node of a device with no boot interface (KI-107: kept)", Node("usb", "1-1", {"DEVTYPE": "usb_device", "ID_USB_INTERFACES": ":030000:"},
+    ("the USB node of a device with no boot interface (KI-83: kept)", Node("usb", "1-1", {"DEVTYPE": "usb_device", "ID_USB_INTERFACES": ":030000:"},
                                                                            {"idVendor": "1a2b", "idProduct": "3c4d"}, [("usb", "usb1", {})]), True),
     ("the USB node of a debug appliance without a keyboard or mouse interface", Node("usb", "1-3", {"DEVTYPE": "usb_device", "ID_USB_INTERFACES": ":ff4201:",
                                                                                     "ID_DEBUG_APPLIANCE": "test"}, {"idVendor": "1a2b", "idProduct": "3c53"},
@@ -292,7 +292,7 @@ def test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys(tmp_path, ker
 @linux
 def test_solaar_and_valve_hidraw_nodes(tmp_path):
     """Solaar's rule gives every hidraw node of a Logitech device, Valve's every hidraw node of Valve's: their keyboard interfaces go, the others stay. A Logitech receiver's
-    vendor interface stays, although its reports carry the keystrokes of the keyboards paired with it (KI-107, residual)."""
+    vendor interface stays, although its reports carry the keystrokes of the keyboards paired with it (KI-83, residual)."""
     d = rules_root(tmp_path)
     for vendor in ("046d", "28de"):
         for kernel, descriptor, kept in (("hidraw10", BOOT_KEYBOARD, False), ("hidraw11", VENDOR, True)):

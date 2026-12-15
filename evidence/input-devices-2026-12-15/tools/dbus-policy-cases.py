@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Ask a real D-Bus daemon who may own and call inputremapper.Control, under input-remapper's own policy file and under TGOS's (KI-108, D-076, E-154).
+"""Ask a real D-Bus daemon who may own and call inputremapper.Control, under input-remapper's own policy file and under TGOS's (KI-84, D-076, E-154).
 
 Usage, as root:  dbus-policy-cases.py REPO UPSTREAM_POLICY OUT_DIR ECHO [BROKER_BIN_DIR]
   REPO             the TGOS worktree (image/files/usr/share/dbus-1/system.d/inputremapper.Control.conf)

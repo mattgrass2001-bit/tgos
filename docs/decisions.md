@@ -1869,11 +1869,11 @@ Open decisions that only the project's owner can take are not recorded here unti
 **Keyboards and mice lose the tag `uaccess` before systemd gives it; a hidraw node by its report descriptor**
 
 - **Status:** accepted. UNIT.
-- **Decided:** 2026-12-15 (E-154, KI-107).
+- **Decided:** 2026-12-15 (E-154, KI-83).
 - **Context:** `openrgb-udev-rules` tags every node below about 120 keyboards and many mice with `uaccess` (`SUBSYSTEMS=="usb|hidraw"` matches the USB
   device as a parent), and Solaar's rule every hidraw node of a Logitech device. systemd's `73-seat-late.rules` then gives the person at the screen
   read and write access to the event, mouse, hidraw, hiddev and USB nodes. Each of these carries keystrokes (the USB node after taking the interface
-  from usbhid, which needs no capability), and an event node also lets a program grab the keyboard and type into it ([KI-107](known-issues.md)).
+  from usbhid, which needs no capability), and an event node also lets a program grab the keyboard and type into it ([KI-83](known-issues.md)).
   OpenRGB needs the hidraw node of the interface it drives, a few of its detectors the USB node; Steam needs its controllers' hidraw and USB nodes;
   games read controllers through event nodes. The desktop opens keyboards and mice through logind, not through these ACLs.
 - **Decision:** `72-tgos-input-access.rules`, read after every rule that tags and before 73-seat-late, takes the tag from nodes that have it: event and
@@ -1927,10 +1927,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 **input-remapper's service: only root owns its bus name, only root and `wheel` call it**
 
 - **Status:** accepted. UNIT.
-- **Decided:** 2026-12-15 (E-154, KI-108).
+- **Decided:** 2026-12-15 (E-154, KI-84).
 - **Context:** input-remapper's bus policy file allows every user to own `inputremapper.Control` and call it; the service runs as root (enabled by
   Bazzite) and does not check the caller, so any account could make it grab devices and type into the session of the person at the screen
-  ([KI-108](known-issues.md)). Its users: the GUI and the autoload at login, which run as the person at the screen and call over the system bus; the
+  ([KI-84](known-issues.md)). Its users: the GUI and the autoload at login, which run as the person at the screen and call over the system bus; the
   udev rule and the service, which run as root. TGOS's installer puts the person into `wheel`. dbus-broker reads `at_console` only for users compiled
   into it.
 - **Decision:** TGOS replaces `/usr/share/dbus-1/system.d/inputremapper.Control.conf`: default `deny own` and `deny send_destination`; root

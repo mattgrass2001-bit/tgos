@@ -13,7 +13,7 @@ The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one raci
     (Rules about HID devices, such as the one that changes a Logitech wheel's driver, are not looked at: no program can make those up as long as /dev/uhid belongs to root.)
   * a line in tmpfiles.d that makes a device node (c, b) that others may open, or copies one (C): a node is opened by its number, whatever its name;
   * a rule with a part that this check cannot read, or a static node that it does not follow;
-  * anything that undoes TGOS's 72-tgos-input-access.rules, which takes keyboards and mice away from the person at the screen (KI-107, D-075): the file is missing, masked or
+  * anything that undoes TGOS's 72-tgos-input-access.rules, which takes keyboards and mice away from the person at the screen (KI-83, D-075): the file is missing, masked or
     hidden by another of its name; systemd's uaccess helper is started in a file read before it; a later rule, read before that helper, gives a hidraw, hiddev, event, mouse or
     USB node the tag again; a rule gives such a node an xaccess-... tag that 72-tgos-input-access.rules does not take away, or gives it after that file (the helper then asks for
     the tag "uaccess" among the tags that the node ever had, which a rule cannot take away); a rule starts the helper for such a node without asking for the tag; or a rule read
@@ -434,7 +434,7 @@ def fields(line: str) -> list[str]:
         return line.split()
 
 
-TAKER = "72-tgos-input-access.rules"                                           # TGOS's: takes the tag "uaccess" from keyboards and mice (KI-107, D-075)
+TAKER = "72-tgos-input-access.rules"                                           # TGOS's: takes the tag "uaccess" from keyboards and mice (KI-83, D-075)
 TAKEN = ("/dev/hidraw*", "/dev/usb/hiddev*", "/dev/input/event*", "/dev/input/mouse*", "/dev/bus/usb/*")
 # A USB device's own node (/dev/bus/usb/BBB/DDD), which TAKER takes from keyboards and mice. It is not among NODES: the base gives many USB devices to their users, and that
 # is not what the rest of this check is about. (Independent review of E-154, RI-3: a later rule could give it back unseen.)
@@ -442,7 +442,7 @@ USB_DEVICE = Device("/dev/bus/usb/*", ["usb1", "usb2", "1-1", "1-2", "2-1", "1-1
 # The properties that TAKER reads, for each kind of node: a value that may pass a keyboard or a mouse over. ID_INPUT_JOYSTICK set (other than to "" or "0") makes TAKER keep
 # the node, as a game controller; ID_INPUT_KEY, ID_INPUT_KEYBOARD and ID_INPUT_MOUSE set to anything but "1" take away what it asks for; ID_USB_INTERFACES is usb_id's alone.
 # (The touch and tablet properties that TAKER also asks for are not followed: libwacom's database sets ID_INPUT_TABLET=0 on the keyboard and mouse nodes of the tablets it knows, which
-# still have ID_INPUT_KEY or ID_INPUT_MOUSE. A residual of KI-107.)
+# still have ID_INPUT_KEY or ID_INPUT_MOUSE. A residual of KI-83.)
 READS = {"/dev/input/event*": ("ID_INPUT_JOYSTICK", "ID_INPUT_KEY", "ID_INPUT_KEYBOARD", "ID_INPUT_MOUSE"),
          "/dev/input/mouse*": ("ID_INPUT_JOYSTICK", "ID_INPUT_KEY", "ID_INPUT_KEYBOARD", "ID_INPUT_MOUSE"), "/dev/bus/usb/*": ("ID_USB_INTERFACES",)}
 
@@ -506,7 +506,7 @@ def undoes_taker(root: Path, all_rules, hwdb, wide) -> dict:
     out = {}
     listed = {f.name: f for f in files(root, RULES, ".rules")}
     if listed.get(TAKER) != root / RULES[-1] / TAKER:
-        out[root / RULES[-1] / TAKER, 0, TAKER, "TGOS's rule that takes keyboards and mice from the person at the screen is missing, masked or hidden by another file (KI-107)"] = []
+        out[root / RULES[-1] / TAKER, 0, TAKER, "TGOS's rule that takes keyboards and mice from the person at the screen is missing, masked or hidden by another file (KI-83)"] = []
     helper = max((f.name for f, _, _, tokens in all_rules if starts_uaccess(tokens)), default="")
     taken = {value for f, _, _, tokens in all_rules if f.name == TAKER for key, _, op, _, value in tokens if key == "TAG" and op == "-="}       # the tags that TAKER takes away
     for dev in [*NODES, USB_DEVICE]:
@@ -633,7 +633,7 @@ KNOWN = {
         "number was not seen; without it every input node goes to plugdev, as 50-udev-default.rules gives every input node to the group input. TGOS's installer puts its user "
         "into wheel only; whoever is put into plugdev can read and write those nodes (KI-53)",
     **{("72-tgos-input-access.rules", f'SUBSYSTEM=="{s}", KERNEL=="{k}*", PROGRAM=="/usr/libexec/tgos/tgos-hid-keyboard %S%p", RESULT=="{r}", '
-        'GOTO="tgos_input_access_end"'): "TGOS's own (KI-107, D-075, D-077): reads the report descriptors of the node's HID device in /sys and prints keyboard, none or "
+        'GOTO="tgos_input_access_end"'): "TGOS's own (KI-83, D-075, D-077): reads the report descriptors of the node's HID device in /sys and prints keyboard, none or "
        "valve-controller; it changes no rights, and unless it prints none (or, for a hidraw node, valve-controller) the next line takes the node away from the person at the "
        "screen" for s, k, r in (("hidraw", "hidraw", "none|valve-controller"), ("usbmisc", "hiddev", "none"))},
     **{("80-gpu-reset.rules", f'ACTION=="change", ENV{{DEVNAME}}=="/dev/dri/card0", ENV{{RESET}}=="1", {cond}, RUN+="{run}"'): "the GPU's reset event: kills the process that the "

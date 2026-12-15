@@ -347,7 +347,7 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
 
 Not an annoyance that TGOS fixes, but one it causes. The base gave every program of the person at the screen the device nodes of hundreds of
 keyboards and mice, so that RGB programs could reach them; any program could then also read every keystroke ([known-issues.md](known-issues.md),
-KI-107). From 0.1.9 (on `dev`, unreleased) `72-tgos-input-access.rules` keeps the nodes that carry keys or pointer movements away from those
+KI-83). From 0.1.9 (on `dev`, unreleased) `72-tgos-input-access.rules` keeps the nodes that carry keys or pointer movements away from those
 programs: event nodes of keyboards, mice, touchpads, touchscreens, tablets and pointing sticks, and every hidraw or hiddev node whose report
 descriptor declares keys. Interfaces that declare no keys stay as they were ([D-075](decisions.md#d-075)). Nothing below was tried on a PC: what
 each program does was read in its sources, not run. [UNTESTED]
@@ -385,7 +385,7 @@ each program does was read in its sources, not run. [UNTESTED]
      those would also give back every keyboard paired with the same receiver.
   3. `sudo udevadm control --reload` and `sudo udevadm trigger --action=change --subsystem-match=hidraw`.
 - **input-remapper** works for the person at the screen as before (TGOS's installer puts that person into `wheel`), but no longer for another
-  account outside `wheel`: only root and `wheel` may call its service ([D-076](decisions.md#d-076), KI-108). [UNTESTED]
+  account outside `wheel`: only root and `wheel` may call its service ([D-076](decisions.md#d-076), KI-84). [UNTESTED]
 - **Record:** [E-154](../evidence/input-devices-2026-12-15/README.md), with the independent review's fixes (section 9).
 
 ## Pasted commands

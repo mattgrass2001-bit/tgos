@@ -1,4 +1,4 @@
-# Response to the independent review of `b0cfa60` (E-154, KI-107, KI-108)
+# Response to the independent review of `b0cfa60` (E-154, KI-83, KI-84)
 
 The review's verdict was "needs fixes". Each finding below says what changed and which tests show it. The tests are in part 5 of
 `tests/test_input_access.py`. A test whose name has "control" passes on `b0cfa60` too and shows what must not change; every other new
@@ -16,7 +16,7 @@ Tests: `test_ri1_steam_keeps_a_valve_controllers_hidraw_node_that_also_declares_
 `test_ri1_control_a_keyboard_on_a_hub_with_valves_number_loses_its_event_and_usb_nodes`, `test_ri1_control_a_valve_hiddev_node_that_declares_a_keyboard_is_taken`.
 
 **RI-2 (Logitech G mice lose their HID++ interface; wrong claims).** Written down, no exception. The rule's comment, D-075 alternative (6), the
-test comment, KI-107, the record and [linux-annoyances.md](../../docs/linux-annoyances.md#what-a-security-fix-costs-lighting-of-some-keyboards-and-mice-input-remapper-for-other-accounts)
+test comment, KI-83, the record and [linux-annoyances.md](../../docs/linux-annoyances.md#what-a-security-fix-costs-lighting-of-some-keyboards-and-mice-input-remapper-for-other-accounts)
 now say that OpenRGB and Solaar lose these mice and Logitech keyboards behind a receiver or over Bluetooth. They also give the way back for one device:
 name its own HID device, never the receiver's USB numbers. The "no boot keyboard interface" exception is rejected as D-075 alternative (8): a boot
 interface does not show where keys are, and it would not help Lightspeed mice. Tests (all controls, by design): `test_ri2_control_logitech_g_mice_lose_the_interface_that_also_declares_a_keyboard` (3),
@@ -30,7 +30,7 @@ count, so a rule that names them is followed. Tests: `test_ri3_udev_check_stops_
 any hardware database entry, that sets `ID_INPUT_JOYSTICK`, takes away `ID_INPUT_KEY`, `ID_INPUT_KEYBOARD` or `ID_INPUT_MOUSE`, sets
 `ID_USB_INTERFACES`, or imports what may do so. The 14 such lines of systemd v262.2's own `60-input-id.hwdb` were read and are listed
 (`KNOWN_HWDB`; [base-like run](udev-check-base-like-review.txt)). Clearing the touch and tablet properties is not followed: libwacom does
-that on purpose (residual in KI-107). Tests: `test_ri4_udev_check_stops_a_rule_that_changes_what_the_file_reads` (8),
+that on purpose (residual in KI-83). Tests: `test_ri4_udev_check_stops_a_rule_that_changes_what_the_file_reads` (8),
 `test_ri4_a_keyboard_called_a_game_controller_keeps_its_access_in_the_model`, `test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads` (5);
 controls `test_ri4_control_udev_check_lets_harmless_settings_be` (5), `test_ri4_control_systemds_own_hardware_database_passes`.
 

@@ -1,19 +1,19 @@
-# Keyboards and mice that the base gives to every program of the person at the screen, and input-remapper's open bus name (KI-107, KI-108)
+# Keyboards and mice that the base gives to every program of the person at the screen, and input-remapper's open bus name (KI-83, KI-84)
 
 Fix record of E-154, decisions [D-075](../../docs/decisions.md#d-075), [D-076](../../docs/decisions.md#d-076) and [D-077](../../docs/decisions.md#d-077). Branch `local/fix-input`, based on `dev` at `5ad8a12`.
-An independent review of the first commit (`b0cfa60`) asked for fixes; they are in sections 3 to 7 and listed in section 9 and [review-response.md](review-response.md).
+The same two faults were also found, read-only, on the development PC ([PHYSICAL record](../physical/base-input-access-2026-12-15.md), E-127), which gave them the numbers KI-83 and KI-84; this fix first called them KI-107 and KI-108, and the saved test outputs (`tests-on-*.txt`) still show the old number in one test name. An independent review of the first commit (`b0cfa60`) asked for fixes; they are in sections 3 to 7 and listed in section 9 and [review-response.md](review-response.md).
 Everything here ran in a cloud container as root (Linux 6.18, Python 3.13.18), without a VM, a lab or the development PC. The fix is **UNIT**. Nothing of it
 was built into an image, booted or tried on a PC: every check on real hardware below is **[UNTESTED]**.
 
 ## 1. The findings, as reported
 
-Both were reported by a read-only sweep of the development PC on 2026-12-15 (PHYSICAL, not re-checked here). The PC runs TGOS 0.1.7.
+Both were reported by a read-only sweep of the development PC on 2026-12-15 (PHYSICAL, E-127, [record](../physical/base-input-access-2026-12-15.md); not re-checked here). The PC runs TGOS 0.1.7.
 
-- **KI-107 (Medium).** The base package `openrgb-udev-rules` installs `/usr/lib/udev/rules.d/60-openrgb.rules`. About 120 of its lines name keyboards by
+- **KI-83 (Medium).** The base package `openrgb-udev-rules` installs `/usr/lib/udev/rules.d/60-openrgb.rules`. About 120 of its lines name keyboards by
   their USB numbers and add the tag `uaccess`. On the development PC the sweep saw, for a USB keyboard with RGB lighting, ACLs that give the logged-in
   user read and write access to its two event nodes, and access to its hidraw and USB nodes. With such a node any program of that user, one without a
   window too, can read every keystroke, take the keyboard away from the desktop, and type into the device's own node.
-- **KI-108 (Medium).** `input-remapper.service` runs as root. Its bus policy file `/usr/share/dbus-1/system.d/inputremapper.Control.conf` allows `own` and
+- **KI-84 (Medium).** `input-remapper.service` runs as root. Its bus policy file `/usr/share/dbus-1/system.d/inputremapper.Control.conf` allows `own` and
   `send_destination` for `inputremapper.Control` in `context="default"`, that is for every user. The service does not ask who calls it. (The same kind
   of fault as InputPlumber's CVE-2025-66005, where any local user could reach a root input service over D-Bus.)
 
@@ -32,12 +32,12 @@ Both were reported by a read-only sweep of the development PC on 2026-12-15 (PHY
 | input-remapper ([GitHub](https://github.com/sezanzeb/input-remapper/tree/2.2.1)), `data/inputremapper.Control.conf`, `data/input-remapper.service`, `data/99-input-remapper.rules`, `data/input-remapper-autoload.desktop`, `data/input-remapper.policy`, `inputremapper/daemon.py` | tag `2.2.1` (the base has 2.2.1-2.fc45); the policy file's sha256 `17cd1135...` | Methods `stop_injecting`, `get_state`, `start_injecting(group_key, preset)`, `stop_all`, `set_config_dir(path)`, `autoload`, `autoload_single`, `hello`, `quit`, with no check of the caller. `set_config_dir` makes root load `config.json` from any existing folder; `start_injecting` builds `config_dir/presets/<group>/<preset>.json` and does not clean `preset` (a path with `../` reaches other `.json` files). The GUI and the autoload at login run as the user and call over the system bus (the GUI calls `set_config_dir` with the user's folder, and starts the service with `pkexec input-remapper-control --command start-daemon`, `auth_admin_keep`, when it is not running). The udev rule runs `input-remapper-control --command autoload --device` as root |
 | dbus-broker ([GitHub](https://github.com/bus1/dbus-broker/tree/v37)) | tag `v37` (the base has 37-9) | Policy files in an `includedir` are read in the order of their names. `at_console` applies only to the users compiled in, not to the person at the screen, and is marked as going away: not a way to name that person |
 
-What follows for KI-107 (THEORETICAL, from the sources): taking only the event nodes would leave keylogging through the keyboard's hidraw node, its
+What follows for KI-83 (THEORETICAL, from the sources): taking only the event nodes would leave keylogging through the keyboard's hidraw node, its
 hiddev node where it has one, and its USB node. Taking everything below a tagged USB device would stop RGB control and break Steam's controllers, whose
 rule tags their USB and hidraw nodes the same way. What breaks: lighting and settings on devices whose lighting interface also declares keys,
 Logitech's G mice among them (sections 6 and 9).
 
-What follows for KI-108 (THEORETICAL; the bus part UNIT, section 4): any account on the PC (a second user, a service account, a program in a
+What follows for KI-84 (THEORETICAL; the bus part UNIT, section 4): any account on the PC (a second user, a service account, a program in a
 compromised daemon) can make the root service take any input device away from the desktop, load key maps from a folder it chose, and map keys to
 macros, so that the person's next key press types what the caller wants into the window that has the focus. `quit` and `stop_all` end the
 service's work; after `quit` any user could take the name and answer the GUI in the service's place. The service never sends keystrokes back over the
@@ -45,7 +45,7 @@ bus, so it is no keylogger by itself.
 
 ## 3. The fix
 
-**KI-107, D-075:** `image/files/usr/lib/udev/rules.d/72-tgos-input-access.rules` and the helper `image/files/usr/libexec/tgos/tgos-hid-keyboard`.
+**KI-83, D-075:** `image/files/usr/lib/udev/rules.d/72-tgos-input-access.rules` and the helper `image/files/usr/libexec/tgos/tgos-hid-keyboard`.
 The rule is read after every rule that tags (42 Solaar, 60 OpenRGB and Steam, 70 systemd) and before 73-seat-late. For nodes that have the tag it
 takes the tag from:
 1. event and mouse nodes with `ID_INPUT_KEY`, `ID_INPUT_KEYBOARD`, `ID_INPUT_MOUSE`, `ID_INPUT_POINTINGSTICK`, `ID_INPUT_TOUCHPAD`,
@@ -76,7 +76,7 @@ changes a property that the file reads: `ID_INPUT_JOYSTICK` set, `ID_INPUT_KEY`,
 `ID_USB_INTERFACES` set at all, or an `IMPORT` that may bring any of them (RI-4). The 14 such entries of systemd v262.2's own `60-input-id.hwdb` are in
 its list of what was read ([base-like run](udev-check-base-like-review.txt)). Its two `PROGRAM` lines are in that list too.
 
-**KI-108, D-076:** `image/files/usr/share/dbus-1/system.d/inputremapper.Control.conf` replaces the package's file: in the default context `deny own`
+**KI-84, D-076:** `image/files/usr/share/dbus-1/system.d/inputremapper.Control.conf` replaces the package's file: in the default context `deny own`
 and `deny send_destination`; for `user="root"` `allow own` and `allow send_destination`; for `group="wheel"` `allow send_destination`.
 `image/build/dbus-check.py` (run by `build.sh` after udev-check) reads `system.conf` with its includes and every policy file as the bus does (context
 default, then group, user, at_console, mandatory; the last fitting rule wins) and stops the build unless root may own and call every method and a
@@ -157,7 +157,7 @@ none", "helper says none for a truncated descriptor") were rewritten for the hel
   input_id or the hardware database calls a joystick keeps its access; OpenRGB's i2c line. A device that systemd's hardware database calls a debug
   appliance loses `xaccess-debug-appliance` with `uaccess` on its keyboard and mouse nodes; whether a real one has such nodes was not checked. Another
   `xaccess-*` tag on an input node (none in systemd v262.2; Bazzite's own rules were not read) stops the build.
-- **KI-108:** a member of `wheel` can still call the service; the person at the screen is in `wheel`, so their own programs (not Flatpak apps,
+- **KI-84:** a member of `wheel` can still call the service; the person at the screen is in `wheel`, so their own programs (not Flatpak apps,
   whose system bus is filtered) can still do all of section 2 to their own session. Owning the name and calling it from other accounts is closed.
   The service itself still has no caller check, `set_config_dir` still takes any folder, and preset names are still not cleaned: those need
   input-remapper ([draft](upstream-drafts/input-remapper-dbus.md)). Whether input-remapper's issue tracker already has a report was not checked

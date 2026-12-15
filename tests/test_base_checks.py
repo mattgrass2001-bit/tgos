@@ -246,7 +246,7 @@ def test_the_rule_on_github_is_tried_with_a_foreign_key(tmp_path, podman, rc, sa
 # --- /dev/uhid and the other ways to make input -----------------------------------------------------------------------------------------------------------------------------
 uc = module("udev_check", REPO / "image" / "build" / "udev-check.py")
 OURS = "usr/lib/udev/rules.d/71-logi-ffb-uhid.rules"
-TAKER = "usr/lib/udev/rules.d/72-tgos-input-access.rules"                     # TGOS's: udev-check stops the build without it (KI-107)
+TAKER = "usr/lib/udev/rules.d/72-tgos-input-access.rules"                     # TGOS's: udev-check stops the build without it (KI-83)
 BASE_RULES = {"50-udev-default.rules": 'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\nSUBSYSTEM=="input", GROUP="input"\nSUBSYSTEM=="input", KERNEL=="js[0-9]*", MODE="0664"\n',
               "60-steam-input.rules": 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"\n'
                                       'KERNEL=="hidraw*", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"\n'}
@@ -662,7 +662,7 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
         # read on 2026-12-15, from the first builds on GitHub
         "11-dm-lvm.rules", "95-dm-notify.rules", "70-uaccess.rules", "80-stelladaptor-joystick.rules", "90-dolphin-motion.rules", "99-fanatec.rules", "99-razer.rules",
         "80-gpu-reset.rules",
-        "72-tgos-input-access.rules"}                                                                   # TGOS's own (KI-107)
+        "72-tgos-input-access.rules"}                                                                   # TGOS's own (KI-83)
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):
         for change, expect in ((text, 0), (text + ', ENV{X}="1"', 1)):

@@ -1,5 +1,5 @@
 # TGOS: the programs of the person at the screen get no node of a keyboard, a mouse or another pointer that reads, grabs or makes keystrokes or pointer input
-# (KI-107, D-075, D-077).
+# (KI-83, D-075, D-077).
 #
 # Rules of the base give the person at the screen ("uaccess") the device nodes of hundreds of keyboards and mice, named by their USB numbers. openrgb-udev-rules
 # (60-openrgb.rules) asks SUBSYSTEMS=="usb|hidraw" together with the USB numbers, which holds for every node below the USB device: its event and mouse nodes, its hidraw and

@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Plant one fault at a time in a copy of the worktree and run the tests of KI-107 and KI-108 on it (E-154). A fault counts as caught when at least one test fails.
+"""Plant one fault at a time in a copy of the worktree and run the tests of KI-83 and KI-84 on it (E-154). A fault counts as caught when at least one test fails.
 The faults after "b0cfa60 code" were added with the fixes for the independent review (RI-1 to RI-5, the Keypad usage that the review saw missed). Two older faults
 ("helper always says none", "helper says none for a truncated descriptor") were rewritten for the helper's new main() and declares(); they plant the same fault.
 

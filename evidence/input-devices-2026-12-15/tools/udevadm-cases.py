@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Run the real udevadm on made-up keyboards, mice and controllers, with and without 72-tgos-input-access.rules (KI-107, D-075, E-154).
+"""Run the real udevadm on made-up keyboards, mice and controllers, with and without 72-tgos-input-access.rules (KI-83, D-075, E-154).
 
 Usage, as root:  udevadm-cases.py SYSTEMD_RULES_DIR REPO OUT_DIR UDEVADM [ARG...]
   SYSTEMD_RULES_DIR  systemd's rules.d sources (E-154: tag v262.2): 60-input-id.rules, 70-uaccess.rules.in, 73-seat-late.rules.in

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Stop the build if the system bus lets anybody but root and the group wheel call input-remapper's service, or anybody but root own its name (KI-108, D-076).
+"""Stop the build if the system bus lets anybody but root and the group wheel call input-remapper's service, or anybody but root own its name (KI-84, D-076).
 
 input-remapper's service runs as root, takes input devices away from the desktop and types in their place what it is told; it does not ask who calls it. Its own policy file let
 every user call and own it. TGOS replaces that file (image/files/usr/share/dbus-1/system.d/inputremapper.Control.conf). This check reads the bus's configuration as the bus does:

@@ -1,4 +1,4 @@
-"""Reviewer's tests for branch local/fix-input (b0cfa60), KI-107/KI-108. Each test FAILS on the branch; the failure is the finding.
+"""Reviewer's tests for branch local/fix-input (b0cfa60), KI-83/KI-84. Each test FAILS on the branch; the failure is the finding.
 (Copied into the TGOS repository from the independent review of E-154; only the paths were changed: the worktree's root and the folder of the kernel source.)
 
 Run from the repository's root (the tests reuse the branch's own udev model and helper):

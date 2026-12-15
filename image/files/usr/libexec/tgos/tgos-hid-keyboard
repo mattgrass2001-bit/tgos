@@ -18,7 +18,7 @@ input report of a HID device to its hidraw node, and every field of it to its hi
 keystrokes there. Where the descriptor puts a Usage before its Usage Page, the page in force at the Usage and the page in force at the main item are both tried.
 
 Not seen by this program: keystrokes that a device wraps in reports of a vendor-defined page. Logitech's receivers do that for the keyboards paired with them once
-hid-logitech-dj has switched them to DJ mode (drivers/hid/hid-logitech-dj.c); such an interface declares only vendor-defined usages and keeps its access (KI-107).
+hid-logitech-dj has switched them to DJ mode (drivers/hid/hid-logitech-dj.c); such an interface declares only vendor-defined usages and keeps its access (KI-83).
 
 The program only reads files under the node's folder in /sys and writes one word.
 """
