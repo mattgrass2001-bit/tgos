@@ -91,6 +91,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-050](#d-050) | A fix that gives something up is an opt-in file in the person's settings, not a default of the image | accepted | 2026-12-15 |
 | [D-051](#d-051) | The check of the game drives is read-only and does not set up mounts | accepted | 2026-12-15 |
 | [D-052](#d-052) | One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad | accepted | 2026-12-15 |
+| [D-053](#d-053) | `game-performance`, a command from CachyOS guides, is a stand-in that starts the game and does not switch a power profile | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
@@ -102,6 +103,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-070](#d-070) | Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket | accepted | 2026-12-15 |
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
 | [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
+| [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1800,6 +1802,27 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** A core of a program over 2 GiB is cut and has no stacks (the kernel writes them last; seen with gdb on a small native program, [record](../evidence/fixes/memory-and-cores/cut-core-experiment.txt)): the crash is recorded, with `COREDUMP_TRUNCATED=1` in its journal entry, but gets no stack trace. It is a default although it gives something up (D-050), because what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file in `/etc`. The three open points are in KI-77. The limit was not run on a PC.
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md) (item 14 and the notes under "Already handled" and "Needs hardware"), `tests/test_coredump_limit.py`, [record](../evidence/fixes/memory-and-cores/README.md).
 
+
+### D-053
+
+**`game-performance`, a command from CachyOS guides, is a stand-in that starts the game and does not switch a power profile**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-113](../DEVELOPMENT.md)).
+- **Context:** CachyOS guides tell people to put `game-performance %command%` in a game's launch options. Bazzite has no such program, and a launch line with a missing command stops the game from starting (Bazzite's
+  page for `gamemoderun`; one forum thread in which a mistyped copy of the line stopped a game). CachyOS's script holds the `performance` profile of power-profiles-daemon through `powerprofilesctl launch` and wraps the game in
+  `systemd-inhibit`. On this base the profile daemon is tuned-ppd (E-125: the image's default is `balanced`, a profile chosen after installation stays across starts); the read of the PC lists no `powerprofilesctl`, and
+  TuneD's spec file lists none in its `ppd` package. In tuned-ppd, `HoldProfile` calls `switch_profile`, which sets TuneD's own profile.
+- **Decision:** `/usr/bin/game-performance` says on standard error that it is not part of TGOS and starts the program with `exec`, as `gamemoderun` does. It asks no daemon, sets nothing and writes
+  nothing. The build leaves either stand-in out if the base ships a program of that name.
+- **Rejected alternatives and why:** (1) CachyOS's script as it is: with no `powerprofilesctl` it ends with an error and the game does not start. (2) A stand-in that holds the profile with `powerprofilesctl launch` when it is
+  there and otherwise starts the game (the first version of this change): the independent review showed that on tuned-ppd even the trial hold switches TuneD's profile, twice, for a client that is probably not installed, and that
+  the held path was the part of the script that the tests could not pin (directory, umask, environment, signals). Nobody has shown that a profile speeds up a game. (3) `powerprofilesctl set performance`: the setting would stay after the game ends. (4) Nothing, with a paragraph in
+  the document: the person copies the line before reading anything.
+- **Consequences:** The line works and does nothing for the profile. The person who wants `performance` chooses it for the system. How many people paste this line on Bazzite is not known (one thread; KI-78 a). If a
+  later base ships `game-performance` or `powerprofilesctl`, this decision should be looked at again.
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md#15-game-performance-from-cachyos-guides), `tests/test_game_performance_shim.py`, [record](../evidence/fixes/everyday-round4/README.md).
+
 ### D-080
 
 **Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes**
@@ -1928,3 +1951,34 @@ Open decisions that only the project's owner can take are not recorded here unti
   release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it.
 - **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md),
   [first review](../evidence/fixes/updates-back/review.md), [second review](../evidence/fixes/updates-back/review-2.md).
+
+### D-095
+
+**What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-107).
+- **Context:** TGOS is built to give what anti-cheats ask of a PC's boot: Secure Boot, a TPM 2.0 and a measured boot that a verifier can
+  check. For several titles the publisher or the anti-cheat's maker has said something about exactly that: Riot and EA said that Linux
+  cannot prove the PC's state (`VAN-1`, `EA-2`), and Activision, EA, FACEIT, Riot, Ubisoft and the Delta Force team require Secure Boot or a
+  TPM of Windows PCs. These statements were spread over blocker texts and the [requirements matrix](requirements-matrix.md); the game list
+  could not say for which titles TGOS's own work is what a publisher names as missing.
+- **Decision:** An optional field `trust_signals` in `data/games/games.yaml`: per statement its kind (`said_missing_on_linux`,
+  `required_on_windows`, `required_on_linux`), the signals it is about (`secure_boot`, `tpm`, `attestation`), what was said (their words in
+  quotation marks, our summary outside them), by whom, the statement's date, an http(s) source and, optionally, rows of the requirements
+  matrix. `bench/gen_game_matrix.py` checks it (rows must exist in the requirements matrix; a Linux requirement needs a title with a
+  Linux path) and lists it in its own section of the game matrix. Which signal a statement is about is our reading, and the matrix says so.
+  Like a report (D-034), a statement never changes a status, a count or a blocker; a test checks that the matrix without the field differs
+  only by that section and one sentence.
+- **Rejected alternatives and why:** (1) A new status such as "blocked by platform trust": the status says whether a Linux path is open,
+  and a statement does not open one; a second axis in the status would mix the two. (2) A separate file of statements: the statements
+  belong to titles, and a separate file would repeat titles, ids and sources that can drift apart. (3) Only the "said missing on Linux"
+  kind: the Windows requirements show where TGOS already has the same firmware features and only the vendor's Linux client or verifier is
+  missing, which is the other half of the question. (4) Reading the signal from the text by a program: the statements use different
+  words (EA names none of the three), so the reading is a person's, written down and reviewed.
+- **Consequences:** `tgos games` and the dashboard ignore the field. A statement is a dated quote: it must be read again when a list
+  refresh touches its title, and a newer statement is added, not written over. The kinds do not say how hard a gap is to close; that is
+  in [anti-cheat-trust-gap.md](anti-cheat-trust-gap.md).
+- **Evidence:** `bench/tests/test_bench.py` (`test_trust_signals_are_shown_apart_and_change_nothing`, the `trust_signals` cases of
+  `test_validation_rejects_bad_entries`), [record](../evidence/games-refresh-2026-12-15/README.md),
+  [review](../evidence/games-refresh-2026-12-15/review-REPORT.md).
