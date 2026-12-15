@@ -75,6 +75,8 @@ a scan that takes linear time for every body bounds the structure.
 | Measured command line | the first 16 KiB are read; the kernel accepts 2,047 bytes | malformed: MB-2, K-2, K-3, K-4, IO-1 and K-6 fail |
 | Time to deliver a request | 30 s per socket operation, 120 s in total | connection closed |
 | Session | 120 s, single use | `400` |
+| Disk: evidence and signed results kept in `<state>/results/` | 1 GiB in all (`--store-limit`, in MiB; [D-108](decisions.md#d-108)) | the oldest files are removed first; an evidence body larger than the whole limit is not kept (the appraisal still runs); the audit record says what is kept |
+| Disk: `<state>/audit.jsonl` | 64 MiB, then renamed to `.1` (three old files kept); each field cut to 300 characters and 10 list items | the oldest audit file is removed |
 
 `503` means that the verifier is at its limit, `429` that this client address is at its own. Both carry `Retry-After: 5`.
 Neither is a verdict: nothing is signed, and a session that was open stays open until it expires.
@@ -99,9 +101,9 @@ served ([measurement](../evidence/fixes/round4b/protocol/psess_nat_burst.txt)).
 off) and limit clients in the proxy.
 
 **What these limits do not stop:** two client addresses together can occupy all connection slots, and 16 can fill the
-session table. CPU time per address is not limited. Every appraised evidence body is kept on disk in `<state>/results/`
-without a size limit. A verifier on a public network needs a proxy with its own limits and a quota for its state directory
-([threat-model.md §4.5](threat-model.md#45-development-verifier)).
+session table. CPU time per address is not limited. The disk limits ([D-108](decisions.md#d-108)) keep the state directory
+bounded, but a client that sends enough pushes older evidence, results and audit lines out. A verifier on a public network
+needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-development-verifier)).
 
 ---
 
