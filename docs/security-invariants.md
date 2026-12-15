@@ -403,16 +403,23 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   shim fails closed). Since the second round (E-095, RP-1): SB-2 and K-1 also fail on a PCR 7 configuration event for a
   variable other than `SecureBoot`, `PK`, `KEK`, `db`, `dbx`, `dbt` and `dbr`, on shim's `SbatLevel` before the PCR 7
   separator (the separator must come before shim's `SbatLevel`), and on a log with PCR 7 events and no PCR 7 separator;
-  an option ROM's authority before the separator still only warns.
+  an option ROM's authority before the separator still only warns. Since E-155 ([D-078](decisions.md#d-078)): K-1
+  fails, whatever the PC's own dbx holds, if any PCR 2 or PCR 4 extension (any logged type except `EV_NO_ACTION`) has the
+  SHA-256 digest of a program on Microsoft's dbx list for 64-bit x86 PCs, the optional revocations included (`X64` and
+  `X64_OPTIONAL` in `src/tgos/status/dbxlist.py`); the appraiser's own copy of the list decides, never one the attester
+  sends; an empty copy fails every boot; no build on the shim or GRUB allowlist may be on the list, and
+  `tools/gen-dbx-list.py` stops when a refresh would put one there.
 - **Why:** [D-007](decisions.md#d-007), [D-002](decisions.md#d-002), [D-019](decisions.md#d-019) (shim, GRUB and
-  kernel, no signed UKI), [D-026](decisions.md#d-026) (the firmware-log rules stay strict);
+  kernel, no signed UKI), [D-026](decisions.md#d-026) (the firmware-log rules stay strict), [D-078](decisions.md#d-078)
+  (revoked programs);
   [threat model §4.1](threat-model.md#41-firmware--boot-chain-shim--grub--kernel),
   [R9](threat-model.md#r9--a-user-enrolled-mok-loads-modules-in-protected-mode--partial-detected-not-prevented);
-  requirements EAC-1, EAC-3, TGOS-REF-1, TGOS-MOK-1.
-- **Enforced in:** `src/tgos/policy/measured.py` `tgos_boot_path`, `GrubAllowlist`, `pcr7_unexplained`; `src/tgos/policy/wellknown.py`
+  requirements EAC-1, EAC-3, TGOS-REF-1, TGOS-MOK-1, TGOS-REV-1.
+- **Enforced in:** `src/tgos/policy/measured.py` `tgos_boot_path`, `GrubAllowlist`, `pcr7_unexplained`, `DBX_REVOKED`,
+  `_dbx_revoked`, `dbx_problems`; `src/tgos/policy/wellknown.py`
   `WellKnownKeys`, `KERNEL_PATH_ROLES`, `ShimBuild.carries` (loading fails if a file does not match its pinned fingerprint); `src/tgos/policy/checks.py` `evaluate`
-  (K-1, SB-1 to SB-3); the lists in `data/reference/` and `data/wellknown-keys/`; `lab/image-build.sh` refuses an image
-  whose shim or GRUB is not listed.
+  (K-1, SB-1 to SB-3; K-1's evidence `dbx_list`); the lists in `data/reference/` and `data/wellknown-keys/`;
+  `lab/image-build.sh` refuses an image whose shim or GRUB is not listed; `tools/gen-dbx-list.py` (`allowlisted`).
 - **Tests:** `tests/test_bootpath_anchor.py::test_pcr4_must_be_exactly_shim_grub_kernel`,
   `tests/test_bootpath_anchor.py::test_fedora_signed_grub_that_measures_no_pcr8_cannot_stand_in_for_tgos_grub`,
   `tests/test_bootpath_anchor.py::test_db_authority_appended_after_shim_ran_fails_k1_without_the_seal`,
@@ -422,7 +429,10 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_mok_owner_guid.py` (a crafted owner GUID; 0.1.8),
   `tests/test_policy.py::test_mok_list_substitution_is_detected`,
   `tests/test_append_attack.py::test_appended_benign_moklist_is_rejected`,
-  `tests/test_audit_policy.py` (87 tests: `test_sb1_*`, `test_sb2_*`, `test_sb4_*`, `test_rp1_*`, `test_holds_*` and controls; 0.1.8).
+  `tests/test_audit_policy.py` (87 tests: `test_sb1_*`, `test_sb2_*`, `test_sb4_*`, `test_rp1_*`, `test_holds_*` and controls; 0.1.8),
+  `tests/test_dbx_verdict.py` (33 tests, local and remote, real and virtual TPM; E-155),
+  `tests/test_dbx_verdict_review.py` (49 tests: any logged type, both tables in PCR 2, every hit, a bounded detail; E-155's
+  independent review).
   Two cases stay open and THEORETICAL: a `db` authority relabelled as the first `db` configuration event, and a device
   authority relabelled as the first `devdb` policy ([record](../evidence/audit-2026-12-15/fixes/policy.md)).
 - **Level:** VIRTUAL: N-01 (Secure Boot off), N-07 (a self-made MOK; the kernel loaded a module signed with it, and only
@@ -432,8 +442,14 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   ([result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json)); hiding part or all of the
   enrolled-key list from the evidence fails SB-3 there (N-10p, N-10p2,
   [record](../evidence/physical/security-2026-12-11.md)). Needs physical: a changed boot path on a real PC (it needs a
-  restart).
-- **If broken:** an unlisted boot loader, or a kernel signed by a key that is not well-known, passes as a protected boot.
+  restart). The dbx rule (E-155) is UNIT only: no real PC and no firmware ran a revoked program for it, and the lab's 64
+  distinct saved VM logs have no hit ([record](../evidence/dbx-verifier/README.md)); the list is a snapshot
+  ([KI-111](known-issues.md)).
+- **If broken:** an unlisted boot loader, or a kernel signed by a key that is not well-known, passes as a protected boot;
+  on a PC whose dbx is stale, a program or driver that Microsoft revoked passes wherever the other rules let it stand: a
+  PCR 2 driver, or a shim, MokManager or GRUB build revoked after it was allowlisted. (In the kernel's place, a program
+  signed by one of Microsoft's CAs already fails K-1 through the `db` authority that shim logs after its SbatLevel; read
+  in shim's source, not seen.)
 
 ## INV-12
 

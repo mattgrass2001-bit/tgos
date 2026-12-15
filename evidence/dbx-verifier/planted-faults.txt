@@ -1,0 +1,42 @@
+Planted faults, 2026-12-15, cloud container (UNIT), Python 3.13.18: python3 evidence/dbx-verifier/planted-faults.py <repository> <scratch>.
+Each fault alone, in a copy of the working tree with this change (E-155); caught = a test of tests/test_dbx_verdict.py fails. 'by' names the failing tests.
+
+CAUGHT P1 only X64 counts (X64_OPTIONAL dropped): 11 failed, 22 passed in 0.39s
+         by test_a_pass_names_the_list_it_was_judged_against, test_a_revoked_program_in_the_kernels_place_is_not_met, test_a_windows_boot_manager_before_shim_is_named_as_revoked, test_an_allowlisted_grub_that_microsoft_revoked_fails, test_the_verdicts_table_is_both_of_microsofts_lists, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm
+CAUGHT P2 digest case: X64 keys in upper case: 12 failed, 21 passed in 0.59s
+         by test_a_revoked_program_in_the_kernels_place_is_not_met, test_an_allowlisted_mokmanager_that_microsoft_revoked_fails, test_an_allowlisted_shim_that_microsoft_revoked_later_fails, test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest, test_the_verdicts_table_is_both_of_microsofts_lists, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm
+CAUGHT P3 optional ones labelled X64: 7 failed, 26 passed in 0.46s
+         by test_a_revoked_program_in_the_kernels_place_is_not_met, test_a_windows_boot_manager_before_shim_is_named_as_revoked, test_an_allowlisted_grub_that_microsoft_revoked_fails, test_the_verdicts_table_is_both_of_microsofts_lists, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm
+CAUGHT P4 wrong bank: SHA-1 digest looked up: 18 failed, 15 passed in 0.52s
+         by test_a_revoked_program_in_the_kernels_place_is_not_met, test_a_windows_boot_manager_before_shim_is_named_as_revoked, test_an_allowlisted_grub_that_microsoft_revoked_fails, test_an_allowlisted_mokmanager_that_microsoft_revoked_fails, test_an_allowlisted_shim_that_microsoft_revoked_later_fails, test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm, test_the_verifiers_own_list_counts
+CAUGHT P5 PCR 2 not scanned: 2 failed, 31 passed in 0.39s
+         by test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest
+CAUGHT P6 scan by logged type (applications and drivers only): 1 failed, 32 passed in 0.43s
+         by test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest
+CAUGHT P7 EV_NO_ACTION records counted: 1 failed, 32 passed in 0.41s
+         by test_control_an_ev_no_action_record_is_not_a_measurement
+CAUGHT P8 scan never called: 18 failed, 15 passed in 0.54s
+         by test_a_revoked_program_in_the_kernels_place_is_not_met, test_a_windows_boot_manager_before_shim_is_named_as_revoked, test_an_allowlisted_grub_that_microsoft_revoked_fails, test_an_allowlisted_mokmanager_that_microsoft_revoked_fails, test_an_allowlisted_shim_that_microsoft_revoked_later_fails, test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm, test_the_verifiers_own_list_counts
+CAUGHT P9 revocations judged only on the GRUB path (after the early return): 1 failed, 32 passed in 0.44s
+         by test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest
+CAUGHT P10 empty list does not fail closed: 1 failed, 32 passed in 0.45s
+         by test_an_empty_list_fails_closed
+CAUGHT P11 detail without the list's date and source: 18 failed, 15 passed in 0.51s
+         by test_a_revoked_program_in_the_kernels_place_is_not_met, test_a_windows_boot_manager_before_shim_is_named_as_revoked, test_an_allowlisted_grub_that_microsoft_revoked_fails, test_an_allowlisted_mokmanager_that_microsoft_revoked_fails, test_an_allowlisted_shim_that_microsoft_revoked_later_fails, test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm, test_the_verifiers_own_list_counts
+CAUGHT P12 allowlisted GRUB not named: 2 failed, 31 passed in 0.41s
+         by test_an_allowlisted_grub_that_microsoft_revoked_fails, test_the_verifiers_own_list_counts
+CAUGHT P13 no specific remediation: 6 failed, 27 passed in 0.37s
+         by test_a_revoked_program_in_the_kernels_place_is_not_met
+CAUGHT P14 K-1 skips revocations on a virtual TPM (met_on_virtual_tpm path): 5 failed, 28 passed in 0.45s
+         by test_a_revoked_program_in_the_kernels_place_is_not_met, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm, test_the_verifiers_own_list_counts
+CAUGHT P15 K-1 evidence lists no revocation: 8 failed, 25 passed in 0.55s
+         by test_a_revoked_program_in_the_kernels_place_is_not_met, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm
+CAUGHT P16 the verifier drops the revocations (verifier path missing): 3 failed, 30 passed in 0.41s
+         by test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm, test_the_verifiers_own_list_counts
+CAUGHT P17 generator guard removed: 6 failed, 27 passed in 0.42s
+         by test_the_generator_refuses_a_list_that_revokes_an_allowlisted_build
+CAUGHT P18 generator guard reads the shim allowlist only: 2 failed, 31 passed in 0.41s
+         by test_the_generator_refuses_a_list_that_revokes_an_allowlisted_build
+CAUGHT P19 generator guard ignores MokManagers: 2 failed, 31 passed in 0.50s
+         by test_the_generator_refuses_a_list_that_revokes_an_allowlisted_build
+19/19 caught

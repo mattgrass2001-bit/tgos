@@ -338,6 +338,18 @@ def _status_of(port: int, request: bytes = b"GET /healthz HTTP/1.0\r\n\r\n") -> 
         sock.close()
 
 
+def _reply_status(sock: socket.socket) -> int:
+    """The status code of the answer already sent on SOCK (the socket's own timeout applies), or 0 if none came."""
+    data = b""
+    while b"\r\n" not in data:
+        chunk = sock.recv(4096)
+        if not chunk:
+            break
+        data += chunk
+    parts = data.split(b" ", 2)
+    return int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
+
+
 def _wait(cond, timeout: float = 10.0) -> bool:
     end = time.monotonic() + timeout
     while time.monotonic() < end:
@@ -364,10 +376,14 @@ def test_concurrency_cap_answers_503_and_bounds_threads(tmp_path):
         before = threading.active_count()
         extra = [_stall(port) for _ in range(20)]
         assert _wait(lambda: threading.active_count() <= before + 2, timeout=8), threading.active_count() - before
+        # Every stalled extra has had its 503 before the held clients go: an extra whose handler had not yet looked for a
+        # slot could otherwise take one of the freed slots, and the check for 200 below could meet a 503 (a race, seen as
+        # a rare failure under load, not reproduced: E-156).
+        assert [_reply_status(sock) for sock in extra] == [503] * len(extra)
         for sock in held + extra:
             sock.close()
         assert _wait(lambda: v.http_slots._value == 2)    # slots come back when clients go away
-        assert _status_of(port) == 200
+        assert _wait(lambda: _status_of(port) == 200)
         assert any(json.loads(x)["event"] == "busy" for x in (v.state / "audit.jsonl").read_text().splitlines())
     finally:
         for sock in held + extra:

@@ -1,0 +1,17 @@
+[Unit]
+Description=Greenboot Rollback trigger
+DefaultDependencies=no
+After=ostree-finalize-staged.service rpm-ostreed.service
+Conflicts=final.target
+Before=final.target
+RequiresMountsFor=/boot
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStop=/usr/libexec/greenboot/greenboot set-rollback-trigger
+PrivateMounts=yes
+
+[Install]
+RequiredBy=ostree-finalize-staged.service

@@ -1,0 +1,12 @@
+# The new tests and the old checks of the job "stable", with .github/scripts/stable-in-container.sh as it was before E-149 (dev 13b2e4c)
+FAILED tests/test_update_source.py::test_stable_warns_but_moves_when_the_new_version_is_dated_before_the_current_one[1795621235 2026-11-25T15:40:35Z-1796618635 2026-12-07T04:43:55Z-True]
+FAILED tests/test_update_source.py::test_stable_warns_but_moves_when_the_new_version_is_dated_before_the_current_one[1796618635 2026-12-07T04:43:55Z-1796618635 2026-12-07T04:43:55Z-False]
+FAILED tests/test_update_source.py::test_stable_warns_but_moves_when_the_new_version_is_dated_before_the_current_one[1796618635 2026-12-07T04:43:55Z-1795621235 2026-11-25T15:40:35Z-False]
+FAILED tests/test_update_source.py::test_stable_warns_but_moves_when_the_new_version_is_dated_before_the_current_one[1796618642 2026-12-07T04:44:02Z-1796618635 2026-12-07T04:43:55Z-False]
+FAILED tests/test_update_source.py::test_each_image_is_compared_with_its_own_date[1796618642 2026-12-07T04:44:02Z-warned0]
+FAILED tests/test_update_source.py::test_each_image_is_compared_with_its_own_date[1796618635 2026-12-07T04:43:55Z-warned1]
+FAILED tests/test_update_source.py::test_stable_warns_but_moves_when_the_dates_cannot_be_read[-1796618635 2026-12-07T04:43:55Z]
+FAILED tests/test_update_source.py::test_stable_warns_but_moves_when_the_dates_cannot_be_read[1796618635 2026-12-07T04:43:55Z-]
+FAILED tests/test_update_source.py::test_stable_warns_but_moves_when_the_dates_cannot_be_read[not a date-1796618635 2026-12-07T04:43:55Z]
+FAILED tests/test_update_source.py::test_stable_warns_but_moves_when_the_dates_cannot_be_read[1796618635-1796618635 2026-12-07T04:43:55Z]
+10 failed, 10 passed, 168 deselected in 2.56s

@@ -1,0 +1,27 @@
+Output sizes, 2026-12-15, cloud container (UNIT), Python 3.13.18. Independent review RX-4.
+1) The review's own script, review/amp.py 20000, run from the root of each tree:
+
+c033cc0:
+N=20000 log=1490720 bytes checks_json=33109664 bytes K-1 detail=10169440 state=not_met 0.3s
+this fix:
+N=20000 log=1490720 bytes checks_json=93969 bytes K-1 detail=792 state=not_met 0.1s
+
+2) python3 evidence/dbx-verifier/output-size.py <tree> <label>, on c033cc0 and on this fix:
+
+tree: c033cc0
+one revoked digest appended      1 times: log    50,792 bytes; checks JSON      13,577 bytes; K-1 detail        709 characters; K-1 fail; verdict not_met; 0.0 s
+one revoked digest appended  1,000 times: log   122,720 bytes; checks JSON   1,662,217 bytes; K-1 detail    507,328 characters; K-1 fail; verdict not_met; 0.0 s
+one revoked digest appended 20,000 times: log 1,490,720 bytes; checks JSON  33,109,664 bytes; K-1 detail 10,169,440 characters; K-1 fail; verdict not_met; 0.3 s
+one revoked digest appended 99,890 times: log 7,242,800 bytes; checks JSON 165,487,398 bytes; K-1 detail 50,833,451 characters; K-1 fail; verdict not_met; 2.1 s
+all 445 digests of the list appended once each: log    82,760 bytes; checks JSON     760,435 bytes; K-1 detail    229,989 characters; K-1 fail; verdict not_met; 0.0 s
+one revoked image with a device path of 300,059 characters: log   650,988 bytes; checks JSON   1,513,844 bytes; K-1 detail    300,736 characters; K-1 fail; verdict not_met; 0.0 s
+pre-existing, no revoked digest: 20,000 appended 'Returning from EFI Application' actions: log 2,430,720 bytes; checks JSON  19,328,451 bytes; K-1 detail  4,609,253 characters; K-1 fail; verdict not_met; 0.2 s
+
+tree: this fix
+one revoked digest appended      1 times: log    50,792 bytes; checks JSON      13,633 bytes; K-1 detail        709 characters; K-1 fail; verdict not_met; 0.0 s
+one revoked digest appended  1,000 times: log   122,720 bytes; checks JSON      17,955 bytes; K-1 detail        789 characters; K-1 fail; verdict not_met; 0.0 s
+one revoked digest appended 20,000 times: log 1,490,720 bytes; checks JSON      93,969 bytes; K-1 detail        792 characters; K-1 fail; verdict not_met; 0.2 s
+one revoked digest appended 99,890 times: log 7,242,800 bytes; checks JSON     413,529 bytes; K-1 detail        792 characters; K-1 fail; verdict not_met; 0.7 s
+all 445 digests of the list appended once each: log    82,760 bytes; checks JSON      28,572 bytes; K-1 detail      4,509 characters; K-1 fail; verdict not_met; 0.0 s
+one revoked image with a device path of 300,059 characters: log   650,988 bytes; checks JSON     314,720 bytes; K-1 detail        954 characters; K-1 fail; verdict not_met; 0.0 s
+pre-existing, no revoked digest: 20,000 appended 'Returning from EFI Application' actions: log 2,430,720 bytes; checks JSON  19,328,494 bytes; K-1 detail  4,609,253 characters; K-1 fail; verdict not_met; 0.2 s

@@ -112,6 +112,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-075](#d-075) | Keyboards and mice lose the tag `uaccess` before systemd gives it; a hidraw node by its report descriptor | accepted | 2026-12-15 |
 | [D-076](#d-076) | input-remapper's service: only root owns its bus name, only root and `wheel` call it | accepted | 2026-12-15 |
 | [D-077](#d-077) | A Valve controller keeps a hidraw node that also declares lizard mode's keyboard; no other exception by maker | accepted | 2026-12-15 |
+| [D-078](#d-078) | A PCR 2 or PCR 4 measurement on Microsoft's dbx list fails K-1, whatever the PC's own dbx holds; the optional revocations count too | accepted; UNIT | 2026-12-15 |
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
 | [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
 | [D-085](#d-085) | A person goes back from a bad update with one command, and only the version left is skipped | accepted | 2026-12-15 |
@@ -861,7 +862,11 @@ Open decisions that only the project's owner can take are not recorded here unti
   reasons in the context. An active health check: not added; the review left it at documentation (UY-7), and the records
   give no further reason.
 - **Consequences:** a hang or a black screen does not trigger the way back; the user picks the previous version in the
-  boot menu ([protected-gaming-mode.md](protected-gaming-mode.md) §6). Since 0.1.7 every release build runs the helper
+  boot menu ([protected-gaming-mode.md](protected-gaming-mode.md) §6). *Corrected on 2026-12-15 (E-177, read in greenboot's
+  source):* a hang at a new version's first start is never counted, because greenboot sets its counter only after a failed
+  check. A hang after a failed check is counted, one start per restart. A kernel that GRUB cannot start at the first start
+  after an update brings the previous version back in the same start, until the daily update loads it again
+  ([KI-10](known-issues.md), [record](../evidence/fixes/boot-counting/README.md)). Since 0.1.7 every release build runs the helper
   against the real bootc, ostree and rpm-ostree in containers: 241 facts in 28 scenarios (VIRTUAL, E-057).
 - **Evidence:** [review record](../evidence/fixes/updates/review-0.1.6.md); [architecture.md](architecture.md) §7;
   E-055, E-057.
@@ -1038,7 +1043,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   (VIRTUAL); greenboot's words were read in its source, not seen in the program. *Later, 2026-12-15:* both were seen once in a VM
   (VIRTUAL, case 8 of E-170's lab run, [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)): greenboot 0.16.6 went back by itself, the
   program noted the version from greenboot's words, and the next daily update's reload was removed. Its one failed check is
-  [KI-94](known-issues.md)'s. The update's stop before ostree's finalization was seen at case 7's shutdown. Not shown on a PC.
+  [KI-116](known-issues.md)'s. The update's stop before ostree's finalization was seen at case 7's shutdown. Not shown on a PC.
 - **Evidence:** E-087, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
   [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).
 
@@ -1552,7 +1557,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   finalization, alternative 2 below with bootc's status as the second way to read the digest.* A wait longer than 120 s is not covered. UNIT only: the order at a shutdown
   was read in the units and not seen in a VM. *Later, 2026-12-15:* at a real shutdown in a VM (VIRTUAL, case 7 of E-170's lab run,
   [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)) the updater's stop came before ostree's finalization and the lock held, but greenboot
-  then made the kept-out version the next start ([KI-94](known-issues.md), open): the gap is not closed. The wait on the
+  then made the kept-out version the next start ([KI-116](known-issues.md), open): the gap is not closed. The wait on the
   rpm-ostree path is still not seen.
 - **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
   [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
@@ -2257,6 +2262,73 @@ Open decisions that only the project's owner can take are not recorded here unti
   [audit](../evidence/audit-2026-12-15/second-audit/helper-audit.md); `tests/test_audit2_dashboard.py`;
   [INV-18](security-invariants.md#inv-18).
 
+### D-078
+
+**A PCR 2 or PCR 4 measurement on Microsoft's dbx list fails K-1, whatever the PC's own dbx holds; the optional revocations count too**
+
+- **Status:** accepted. UNIT. No real PC and no firmware ran a revoked program for it; the logs are the test vectors and
+  the lab's saved logs (E-155).
+- **Decided:** 2026-12-15 (E-155).
+- **Context:** K-1 judges the boot path by digest: the shim allowlist, the GRUB allowlist and the kernel's place. Neither
+  allowlist was compared with the programs Microsoft revoked, and the firmware's dbx was only shown ([D-081](#d-081)). A
+  PC whose dbx is stale or empty still starts a revoked, signed boot program with a known flaw (BlackLotus used one). If
+  such a program is measured on a boot, the verdict should not depend on whether this PC's dbx caught it, and an
+  allowlist entry that Microsoft revoked later should not keep passing. `TGOS-REV-1` in the
+  [requirements matrix](requirements-matrix.md) asks for a verifier-side deny-list of PCR 4 digests; Microsoft's dbx
+  list is the first part of one. Where K-1 let such a program stand before: as a PCR 2 driver, and as a shim, MokManager or
+  GRUB build revoked after it was allowlisted. In the kernel's place it mostly failed already: every entry of the list
+  that names a signer (416 of 445) names UEFI CA 2011 or PCA 2011, and shim logs such a `db` CA in PCR 7 after its
+  SbatLevel when it verifies an image with it, which K-1 refuses (read in shim's source and `checks.py`, not seen on a
+  boot; the independent review, record item 2).
+- **Decision:**
+  - `src/tgos/policy/measured.py` builds `DBX_REVOKED` from both tables of `src/tgos/status/dbxlist.py`: `X64` (291
+    Authenticode hashes, what Microsoft's signed dbx updates carry) and `X64_OPTIONAL` (154 hashes, which they leave
+    out). `interpret()` records every PCR 2 and PCR 4 extension whose SHA-256 digest is on it (`MeasuredBoot.dbx_revoked`),
+    whatever its logged type: event types are not covered by the digest. `EV_NO_ACTION` records are skipped, because
+    they are never extended.
+  - `tgos_boot_path()` makes each distinct revoked digest a problem, listed first. So K-1 fails, and MB-2 too on a GRUB
+    boot. The detail names the first event that carries the digest and how many do, the digest, the table, the date
+    Microsoft added it, the list's date and its source, and says if the shim or GRUB allowlist lists it ("that allowlist
+    is out of date"). K-1's evidence gets `dbx_list`: the list's date, source, number of entries and the hits. A pass
+    says which list it was judged against. At most 8 digests are named, each once, and one more problem counts the
+    rest; the logged device path is cut to 256 characters (independent review RX-4: one text per hit made 20,000
+    appended events 33 MB of checks).
+  - An empty list fails closed: no boot is accepted.
+  - The same code judges `tgos status` and the verifier. The agent sends only evidence, never a list, so the
+    verifier's own copy of `dbxlist.py` decides a remote verdict.
+  - `tools/gen-dbx-list.py` stops, naming each digest, when Microsoft's list revokes a shim, MokManager or GRUB that
+    `data/reference/shim-allowlist.json` or `grub-allowlist.json` lists. The entry must be removed on purpose first.
+- **Rejected alternatives and why:**
+  - A new check id (for example `SB-5` or `REV-1`) in `VERDICT_CHECKS`: it changes [D-009](#d-009)'s list, the
+    dashboard and every stored result, for a rule that is part of what "the boot path is TGOS's" means.
+  - Only `X64`: the optional hashes are Windows boot managers signed under PCA 2011 and three GRUB files. None is on
+    TGOS's boot path, so counting them costs an honest TGOS boot nothing, and a PC that left out Microsoft's optional
+    update would otherwise start them with no mark.
+  - Only the PCR 4 applications that `_pcr4_applications()` classifies: it depends on the logged type, which an
+    attacker can change, and leaves out PCR 2, where firmware measures the drivers it loads from option ROMs and
+    `Driver####` entries. Which entries of Microsoft's list are such drivers is not known: the list names files,
+    companies and CVEs, not the kind of image.
+  - Judging the PC's own dbx (PCR 7) instead: a stale or empty dbx is exactly the case this decision is for. Showing
+    the PC's dbx stays as D-081 decided; its alternative (4), the PC's dbx in the verdict, is still rejected.
+  - Letting the agent send the list: an attester could then choose the list it is judged against.
+  - A warning only: a revoked program on the boot path is not a boot path TGOS accepts.
+- **Consequences:**
+  - An honest TGOS boot is not affected: no allowlisted build is on either table (a test), and none of the lab's 64
+    distinct saved logs has a hit ([E-155](../DEVELOPMENT.md)). On the physical PC, TGOS's PCR 4 held only shim, GRUB
+    and the kernel (E-064); its PCR 2 drivers are not in the repository's evidence. A Windows boot manager that ran
+    before shim already failed K-1 (FF3-6); now the detail names it as revoked too.
+  - A boot on which the firmware measured a revoked program and then refused to start it fails too, although the
+    program did not run: shim measures an image before it checks it (shim 16.1 `verify.c`), firmware may do the same,
+    and TGOS does not tell from the log whether it ran. The person then takes the program out of the boot order and
+    the ESP (K-1's remediation says so). Not seen on a real firmware.
+  - The list is a snapshot (`LIST_DATE` 2026-12-01). A later revocation counts only after the list is regenerated and
+    a new verifier is deployed: [KI-111](known-issues.md). When Microsoft revokes an allowlisted build, the refresh stops
+    until the allowlist entry is removed, and every boot through that build then fails K-1, by design.
+  - Only Authenticode SHA-256 hashes are used. Microsoft's revoked certificate (Windows Production PCA 2011), its SVNs
+    and images the firmware loads without measuring them are not judged (KI-111).
+- **Evidence:** E-155; [record](../evidence/dbx-verifier/README.md) with its independent review; `tests/test_dbx_verdict.py`,
+  `tests/test_dbx_verdict_review.py`; [INV-11](security-invariants.md#inv-11).
+
 ### D-052
 
 **One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad**
@@ -2387,7 +2459,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged**
 
-- **Status:** accepted.
+- **Status:** accepted. The firmware's dbx is still shown, not judged. Microsoft's list itself (`dbxlist.py`) is used
+  by the verdict too since [D-078](#d-078): a PCR 2 or PCR 4 measurement on it fails K-1.
 - **Decided:** 2026-12-15 (E-106).
 - **Context:** dbx is the firmware's list of revoked boot programs and certificates. A PC whose dbx lacks Microsoft's revocations still
   starts signed boot loaders with known flaws, which bootkits such as BlackLotus use to get around Secure Boot. `TGOS-SB-4` and `WIN-6`
@@ -2475,7 +2548,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   at two versions only; going back further takes the boot menu and `hold`. Until this lands in a
   release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it. *Later, 2026-12-15:* one
   VIRTUAL run of `lab/updates-back-test.sh` (E-170, [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)): 81 of 84 checks
-  ok. Open: the answer echoed from a pipe comes after pkexec's line in a log (low), and [KI-94](known-issues.md) (high), which can
+  ok. Open: the answer echoed from a pipe comes after pkexec's line in a log (low), and [KI-116](known-issues.md) (high), which can
   undo `back` after a shutdown during the daily update. Not run on a PC.
 - **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md),
   [first review](../evidence/fixes/updates-back/review.md), [second review](../evidence/fixes/updates-back/review-2.md).
@@ -2519,11 +2592,11 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** a listed version that bootc loaded right before a shutdown no longer starts once more. The next daily update loads
   it again (or a newer version) and removes it the usual way. ostree removes the unfinalized deployment's files at its next cleanup.
   The rpm-ostree path keeps D-061's wait. UNIT only: read in ostree's, bootc's, uupd's, systemd's and rpm-ostree's source
-  ([source.txt](../evidence/fixes/bootc-shutdown/source.txt)). *Later, 2026-12-15:* case 7 of E-170's lab run saw the lock hold at a
-  real shutdown (VIRTUAL): ostree wrote nothing, and the next start ran the older version. It also found what this decision missed:
-  greenboot's own shutdown unit stores the locked deployment's digest, and at that start greenboot runs `bootc rollback`, which makes
-  the kept-out version the next start ([KI-94](known-issues.md), high, open). The fix needs an amendment of this decision. Never seen
-  on a PC.
+  ([source.txt](../evidence/fixes/bootc-shutdown/source.txt)). *Found on 2026-12-15 (E-177):* greenboot's trigger names the locked
+  deployment as the next start all the same, and at the next start greenboot runs `bootc rollback` ([KI-116](known-issues.md)).
+  *Later, 2026-12-15:* case 7 of E-170's lab run saw the lock hold at a real shutdown (VIRTUAL): ostree wrote nothing, and the next
+  start ran the older version. greenboot then ran `bootc rollback`, which made the kept-out version the next start (KI-116, high,
+  open). The fix needs an amendment of this decision. Never seen on a PC.
 - **Evidence:** `tests/test_failed_updates.py`, [record](../evidence/fixes/bootc-shutdown/README.md),
   [lab run](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15).
 

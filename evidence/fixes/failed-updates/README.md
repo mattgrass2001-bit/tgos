@@ -64,7 +64,7 @@ tests, a priority prefix only where stdout is the journal, and no claim about a 
   `tests/test_failed_updates.py` runs the case with its stand-in and checks the program's words in it. It ran once
   in the lab on 2026-12-15 (VIRTUAL, E-170's run, [record](../updates-back/README.md#the-lab-run-virtual-2026-12-15)): the
   version started and failed its check four times, greenboot went back to the older version by itself, TGOS noted it, and the next
-  daily update's reload was removed. One check failed, because the case began from the boot order that case 7 left ([KI-94](../../../docs/known-issues.md)).
+  daily update's reload was removed. One check failed, because the case began from the boot order that case 7 left ([KI-116](../../../docs/known-issues.md)).
 - *Seen in a VM since (VIRTUAL, case 8 of E-170's lab run, greenboot 0.16.6); on a PC not shown:* that greenboot's binary in the base logs these words (only the source was read; building greenboot here was not allowed), and
   that `green.d` runs where it can reach `rpm-ostree status` (D-Bus) during the start.
 - A shutdown or restart while an update is running on the bootc path, when rpm-ostree's service is not running: see below.
@@ -118,5 +118,5 @@ Not shown:
   start once.
   *Closed on 2026-12-15 by E-173 ([record](../bootc-shutdown/README.md), D-086, UNIT): systemd refuses that start (read in its
   source), and `after` then asks bootc and has ostree keep the version out of the boot menu.* *At a real shutdown in a VM the lock
-  held, but greenboot then made the version the next start ([KI-94](../../../docs/known-issues.md), open), so it is not closed.*
+  held, but greenboot then made the version the next start ([KI-116](../../../docs/known-issues.md), open), so it is not closed.*
 - A transaction that runs longer than 120 s.

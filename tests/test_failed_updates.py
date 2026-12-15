@@ -689,7 +689,7 @@ def test_at_a_shutdown_on_the_bootc_path_a_listed_version_loaded_before_stays(fu
 
 def test_at_a_shutdown_on_the_bootc_path_a_person_s_skip_holds(fu, monkeypatch):
     """Review S-4 of E-170 needed a note because the version could start once more; on the bootc path the lock now keeps it out at the
-    shutdown. greenboot's rollback at the next start (KI-94) is not modelled: this stand-in has no greenboot step."""
+    shutdown. greenboot's rollback at the next start (KI-116) is not modelled: this stand-in has no greenboot step."""
     pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
     ask(fu, monkeypatch, "y")
     fu.main(["x", "back"])

@@ -2,6 +2,16 @@
 # Runs in the tool container of stable.sh. Environment: registry.sh's, and VERSION, D_tgos, D_nvidia, KEYS (JSON: version -> its public keys).
 source /registry.sh
 keys() { python3 -I -c 'import json, os, sys; print(json.dumps(json.loads(os.environ["KEYS"]).get(sys.argv[1], [])))' "$1"; }
+DATE='{{.Created.Unix}} {{.Created.UTC.Format "2006-01-02T15:04:05Z"}}'
+older() {  # older REF NOW: only a warning. rpm-ostree, which updates a PC with local changes such as added packages, refuses an image dated before the one the PC runs (KI-09)
+  local new="" old=""
+  new=$(skopeo inspect --no-creds --no-tags --format "$DATE" "docker://$1:$VERSION") && old=$(skopeo inspect --authfile "$AUTH" --no-tags --format "$DATE" "docker://$1:stable") || true
+  if ! [[ "$new" =~ ^[0-9]+\ [0-9TZ:-]+$ && "$old" =~ ^[0-9]+\ [0-9TZ:-]+$ ]]; then
+    echo "::warning::The image dates of $1:$VERSION and $1:stable could not be read, so it is not known whether PCs with added packages take $VERSION (KI-09)."; return 0
+  fi
+  echo "$1: image date of $VERSION ${new#* }, of $2 ${old#* }"
+  (( ${new%% *} >= ${old%% *} )) || echo "::warning::$1:$VERSION is dated ${new#* }, before $2 (${old#* }). PCs with added packages (local rpm-ostree changes) refuse an older image and stay on $2 (KI-09). To take them back too, build the version with IMAGE_DATE_FLOOR in lab/bases.sh (D-088)."
+}
 check() {  # check NAME DIGEST: can a PC load this version from the registry, without a login, and does it accept the signature?
   local ref="$REGISTRY/$OWNER/$1" got now
   is_digest "$2" || return 1
@@ -13,6 +23,7 @@ check() {  # check NAME DIGEST: can a PC load this version from the registry, wi
   now=$(skopeo inspect --authfile "$AUTH" --no-tags --format '{{index .Labels "io.tgos.version"}}' "docker://$ref:stable" 2>/dev/null) || now=""
   if [[ -n "$now" ]]; then
     accepts "$(keys "$now")" "$1:$VERSION" || { echo "PCs with $now would refuse $ref:$VERSION" >&2; return 1; }
+    older "$ref" "$now"
   fi
   echo "$ref: ${now:-nothing} -> $VERSION is possible"
 }

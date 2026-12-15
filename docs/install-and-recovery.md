@@ -534,7 +534,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   in your home folder stay as they are; system settings that changed since the update (a new password, a Wi-Fi network saved for all
   users) are as they were in the older version. Choosing the version you left once in the boot menu does not end the skip; to try it
   again for good, run `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) in the version you went back to,
-  then restart. A known fault on `dev` ([KI-94](known-issues.md), open): if the PC shuts down while the daily update is loading the
+  then restart. A known fault on `dev` ([KI-116](known-issues.md), open): if the PC shuts down while the daily update is loading the
   version you left, the start after next can run that version again. Run `ujust tgos-updates back` once more then **[UNTESTED]**.
   In 0.1.8 and older, which do not have `back`, do this instead,
   in this order: start the previous version from the boot menu (the entries with
@@ -566,7 +566,10 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   whole PC ([record](../evidence/fixes/updates/taken-back/README.md), E-055): bootc took the older version; rpm-ostree took
   it only if both had the same image date, or with `--allow-downgrade`. In TGOS the image date is that of the Bazzite base.
 - **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
-  trigger that check: a black screen or a hang is not counted. Choose the previous version in the boot menu then (§7,
+  trigger that check. A new version whose first start never gets that far (it hangs, the kernel panics, or an emergency shell
+  opens) starts again at every restart, and a black screen on a running system is not noticed either (KI-10, read in greenboot's
+  source, E-177). Choose the previous version in the boot menu then; it shows for five seconds at every start, unless the
+  menu was hidden or its time changed (§7,
   [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `back` (on `dev`) or `hold`
   as above. Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
@@ -702,7 +705,8 @@ because it uses the same kernel.
 **Since 0.1.8 the boot menu leads back to the blue screen,** with Secure Boot on and without a password. When the start fails,
 its last entry, "TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel", opens by itself and shows these
 steps ([picture](../evidence/fixes/real-pc/menu/pictures/1-the-entry-opens-by-itself.png)). You can also choose it yourself.
-**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md))
+**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md)) Right after an update the previous version may start
+instead, or the menu stays on the screen: choose the entry there ([KI-115](known-issues.md), read in the source, not tried).
 
 1. Take a photo of the steps on the screen, then press **Esc** once. The blue screen comes: press any key within 10 seconds.
    Too late? The PC restarts and shows the steps again.

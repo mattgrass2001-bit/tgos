@@ -67,6 +67,9 @@ person's skip (S-4). The tables at the end of both reviews say how each finding 
 
 ## The lab run (VIRTUAL, 2026-12-15)
 
+*Numbering:* the run and its review filed case 7's defect as KI-94. It is the same defect as KI-116, which reached `dev` from E-177
+while the records were written, so the records now name KI-116; the files written during the run and its review keep the old number as written.
+
 `lab/updates-back-test.sh --from m6-protected-0.1.8` ran once in the lab on the development PC, with `dev` at `0a90a9e` and an image
 built from it there (`localhost/tgos:dev`, [dev-image-build.txt](dev-image-build.txt)). The versions are that image under the lab labels
 `0.1.8` and `0.1.9` (and `0.1.10` for case 8), served signed from the lab's registry at one address. Output: [vm.txt](vm.txt); the run's
@@ -97,7 +100,7 @@ starting a VM ([lab-run-analysis.md](lab-run-analysis.md)):
    `tgos-failed-updates` echoes an answer from a pipe with `print(answer)` without a flush, and pkexec writes at once to the same
    stream. Only the order of lines in a captured log is wrong; nothing changed, as it should when pkexec cannot ask. The fix is
    `print(answer, flush=True)`; [case1-order-repro.py](case1-order-repro.py) is a test that fails on the old code. Not fixed yet.
-2. **Case 7, high ([KI-94](../../../docs/known-issues.md)).** After the locked shutdown the boot menu read `0.1.9 | *0.1.8`: 0.1.8 ran,
+2. **Case 7, high ([KI-116](../../../docs/known-issues.md)).** After the locked shutdown the boot menu read `0.1.9 | *0.1.8`: 0.1.8 ran,
    but the skipped 0.1.9 was first, so it would start next. The cause, found by the analysts in greenboot's source and then seen in the VM's kept journal: greenboot's own shutdown unit,
    `greenboot-set-rollback-trigger.service`, stores the loaded deployment's digest in grubenv without asking whether it is locked. At
    the next start greenboot sees another deployment booted than the one it stored, takes that for a failed start (`GrubFallback`) and
