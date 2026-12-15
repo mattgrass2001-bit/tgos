@@ -19,8 +19,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         "/run/tgos. Shown as UNTRUSTED test data; privileged actions are disabled. Without this flag "
                         "TGOS_RUN_DIR is ignored")
     p.add_argument("--games", help="game list (default: packaged data/games/games.yaml)")
-    p.add_argument("--library-home", help="show the Steam libraries below this home directory on the Games page (default: your own)")
-    p.add_argument("--no-library", action="store_true", help="do not read any Steam library (for screenshots of test data)")
+    p.add_argument("--library-home", help="show the game libraries (Steam, Heroic, legendary) below this home directory on the Games page (default: your own)")
+    p.add_argument("--no-library", action="store_true", help="do not read any game library (for screenshots of test data)")
     p.add_argument("--attestation-file", help="signed attestation result (default: from the status snapshot or "
                                               "/var/lib/tgos/attestation/latest.json)")
     p.add_argument("--attestation-conf", help="attestation configuration (default /etc/tgos/attestation.conf)")

@@ -182,7 +182,7 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
     """Collect every input. status_override is used for data obtained directly from `pkexec tgos status --json`.
     env_run_dir (--testing-env-run-dir): read status.json / attest-last.json from $TGOS_RUN_DIR, shown as UNTRUSTED test
     data (source 'testing'); without it TGOS_RUN_DIR is ignored and only the root helper's /run/tgos is read.
-    library_home: whose Steam libraries the Games page shows (default: the user who runs the dashboard; never root's)."""
+    library_home: whose game libraries the Games page shows (default: the user who runs the dashboard; never root's)."""
     from .actions import ATTEST_UNIT, STATUS_UNIT, mode_helper, unit_installed
     inp = Inputs(tgos_command=tgos_command(), local_boot_id=local_boot_id(), mode_helper=mode_helper(),
                  status_unit=unit_installed(STATUS_UNIT), attest_unit=unit_installed(ATTEST_UNIT))

@@ -314,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("bootentries", help="regenerate/show the General (developer) mode GRUB entries")
     _be.add_arguments(s); s.set_defaults(fn=cmd_bootentries)
     from . import games as _games
-    s = sub.add_parser("games", help="which of your installed games have a Linux path, and which need Windows (reads your Steam libraries)",
+    s = sub.add_parser("games", help="which of your installed games have a Linux path, and which need Windows (reads your Steam libraries and the Epic games of Heroic and legendary)",
                        epilog="Exit codes: 0 a Steam library was read, 1 none was found, 2 the game list could not be read, or run as root.")
     _games.add_arguments(s); s.set_defaults(fn=cmd_games)
     args = p.parse_args(argv)
