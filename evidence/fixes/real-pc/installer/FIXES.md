@@ -154,3 +154,10 @@ From "Proposed texts" above:
 | The installer's record, "any fault in it is caught" | The record is kept as written; the narrower words "a fault while the page is filled is caught" are in E-079 and in HANDOFF-0.1.8.md §3 |
 | HANDOFF-0.1.8.md, the installer's open points | Done in HANDOFF-0.1.8.md |
 | DEVELOPMENT.md section 4 | Done as E-079 |
+
+## The final review's finding L-1 (2026-12-15)
+
+The final review ([REVIEW-2026-12-15.md](../REVIEW-2026-12-15.md)) found that with a folder named `TGOS-KERNEL-KEY.cer` on the EFI
+partition, `mv -f` moved the new file into that folder. **Fixed:** `image/installer/interactive.ks` uses `mv -fT`, which refuses.
+Test: `tests/test_installer.py::test_a_folder_under_the_key_name_gets_nothing_moved_into_it`, 1 failed on the code before, 41 of 41
+passed after (UNIT). Not shown: a real FAT partition in a VM.

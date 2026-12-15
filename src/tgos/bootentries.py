@@ -612,7 +612,7 @@ def _key_entry(cert: bytes) -> list[str]:
         f'if [ "${{lockdown}}" = "y" -a -f "{here}/mmx64.efi" -a -f "{here}/../../{KEY_FILE_NAME}" ]; then',
         f"menuentry {_grub_quote(KEY_ENTRY_TITLE)} --id {KEY_ENTRY_ID} {{",
         *(f"\techo {_grub_quote(line)}" if line else "\techo" for line in key_help(cert)),
-        "\tuntil sleep --interruptible 1; do true; done",
+        "\tuntil sleep --interruptible 1; do echo -n; done",
         f"\tif ! sleep --interruptible {KEY_WAIT_SECONDS}; then",
         "\t\techo 'Opening the blue screen ...'",
         "\t\tuntil sleep --interruptible 1; do echo -n '.'; done",

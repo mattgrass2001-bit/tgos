@@ -53,7 +53,7 @@ set -u
 KEY=/etc/pki/akmods/certs/akmods-ublue.der; FILE=/boot/efi/TGOS-KERNEL-KEY.cer
 if ! mountpoint -q /boot/efi; then
   echo "TGOS: no EFI partition at /boot/efi - no key file"
-elif cmp -s "$KEY" "$FILE" || { cp "$KEY" "$FILE.new" && mv -f "$FILE.new" "$FILE" && cmp "$KEY" "$FILE"; }; then
+elif cmp -s "$KEY" "$FILE" || { cp "$KEY" "$FILE.new" && mv -fT "$FILE.new" "$FILE" && cmp "$KEY" "$FILE"; }; then
   echo "TGOS: the kernel key is on the EFI partition as ${FILE##*/}"
 else
   rm -f "$FILE.new"

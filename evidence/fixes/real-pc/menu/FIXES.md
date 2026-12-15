@@ -323,3 +323,11 @@ From "Proposed texts" above:
 | `evidence/fixes/real-pc/menu/README.md` | Done, [README.md](README.md) lines 41-43 and 85-86, each marked "Added on 2026-12-15" |
 | The installer's page, the key check | Not done: code under `image/installer/`, see above |
 | DEVELOPMENT.md section 4 | Done as E-076; the engineer's row is E-072 |
+
+## After the final review (2026-12-15)
+
+The final review ([REVIEW-2026-12-15.md](../REVIEW-2026-12-15.md)) could not confirm that Fedora's signed GRUB has the command `true`
+used by the drain line of F2. The line is now `until sleep --interruptible 1; do echo -n; done` (the block already relies on `echo`).
+Repeated in grub-emu 2.12: [Esc twice](fixes/emu/emu-echo-escesc.txt) (the text stays to the end) and
+[Esc during "Falling back", then Esc](fixes/emu/emu-echo-escfall-then-esc.txt) (MokManager 1.0 s after the new Esc), as with `true`.
+UNIT. Fedora's real GRUB is still a check of the release run.

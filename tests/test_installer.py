@@ -558,3 +558,16 @@ def test_text_mode_asks_for_a_missing_password_before_the_installation(facts):
     for automatic, ksprompt in ((True, True), (False, False)):                                                           # nobody is there to answer
         a.flags.automatedInstall, a.flags.ksprompt = automatic, ksprompt
         assert page.completed
+
+
+def test_a_folder_under_the_key_name_gets_nothing_moved_into_it(tmp_path):
+    """A folder named TGOS-KERNEL-KEY.cer on the EFI partition, with cp and mv working: a plain `mv -f` would move the new file INTO the folder and leave
+    TGOS-KERNEL-KEY.cer/TGOS-KERNEL-KEY.cer.new on the partition that Windows shares (final review, finding L-1). `mv -T` refuses instead."""
+    (tmp_path / "akmods-ublue.der").write_bytes(b"\x30\x82certificate")
+    f = tmp_path / "boot/efi/TGOS-KERNEL-KEY.cer"
+    f.mkdir(parents=True)
+    (f / "inside").write_bytes(b"x")
+    r, _ = key_file(tmp_path)
+    assert r.returncode == 0 and "WARNING: the kernel key could not be copied" in r.stdout, r.stdout + r.stderr
+    assert sorted(p.name for p in f.iterdir()) == ["inside"] and (f / "inside").read_bytes() == b"x"                  # nothing moved into the folder
+    assert sorted(p.name for p in f.parent.iterdir()) == ["TGOS-KERNEL-KEY.cer"]                                      # and no temporary file left beside it

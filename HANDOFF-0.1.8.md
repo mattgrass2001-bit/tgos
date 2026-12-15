@@ -373,6 +373,9 @@ Commit and push after every step: a usage limit can stop any run at any moment.
     rules ([DEVELOPMENT.md section 0](DEVELOPMENT.md#0-ground-rules-from-the-project-brief)) and the project's security invariants,
     with care for the installer (it sets the PC's clock and writes to the EFI partition that it shares with Windows). *Accepted when:*
     the review is written into the repository and no critical or high finding is open.
+    *State, 2026-12-15:* a first final review of the code at `335cd30` ran without VMs:
+    [REVIEW-2026-12-15.md](evidence/fixes/real-pc/REVIEW-2026-12-15.md), verdict "ready", one low finding (L-1), fixed the same day
+    with a test. Review again whatever the release run (step 8) and step 9 change.
 11. **Tag and publish** (the owner; it needs the GitHub account): commit `release/tested-images.json`, `git tag v0.1.8`, push the tag.
     GitHub builds both images again, compares their digests with that file and signs `:0.1.8`. Try it on one PC with `sudo bootc
     switch --enforce-container-sigpolicy ghcr.io/OWNER/tgos:0.1.8`, then run the workflow by hand with 0.1.8, which moves `stable`
@@ -454,9 +457,8 @@ Commit and push after every step: a usage limit can stop any run at any moment.
   release test's check d reads it. Anything else that reads this exit code now sees 1 on such a PC. Keep?
 - **The stricter udev check** (base F1, risk 3): a false stop at the first real build is likely to need a person. Accept that, or
   loosen the check before the build?
-- **A security invariant for the authority's shape** (status FIXES.md): an authority's shape is taken from the variable's name
-  (`"Shim"` bare, everything else an `EFI_SIGNATURE_DATA`), never from its bytes. Make it an invariant in
-  [security-invariants.md](docs/security-invariants.md), with `tests/test_mok_owner_guid.py` as its test?
+- **A security invariant for the authority's shape:** done on 2026-12-15, in [INV-11](docs/security-invariants.md#inv-11), with
+  `tests/test_mok_owner_guid.py` as its test (it strengthens the invariant; no decision record needed).
 - **KI-47 before 0.1.8 is out:** the repository is public, so pushing this work (step 7) describes the fault in public before a
   release fixes it. Push it as it is, wait, or tell the users of 0.1.7 first?
 - **KI-50**: write nothing into the chip when the network time is known and the chip's time at the start is within 60 s of it
