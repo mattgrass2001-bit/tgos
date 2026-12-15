@@ -1,0 +1,28 @@
+# The PC's state in the two starts with Fortnite sessions (boot -2: 2026-12-13, boot 0: 2026-12-14), read on 2026-12-15 without root.
+# TGOS 0.1.7, kernel 7.3.5-ogc3.1.fc45; the device-unique parts of the command line (root=UUID=..., ostree=...) are left out.
+
+## boot -2 (its /run/tgos/status.json is gone with the start; the journal keeps only the verdict line below)
+protected parameters on the kernel command line: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+tgos-status.service at the start: wrote /run/tgos/status.json: EAC v2 local verdict not_met
+tgos-protected-hardening: IOMMU domain type lock active: CAP_SYS_RAWIO dropped from PID 1's bounding set (CapBnd 000001ffffffffff -> 000001fffffdffff), self-test: refused group=0 error=Permission denied; 30 IOMMU groups (DMA )
+plymouth-quit-wait finished at: [   11.456060]
+tgos-protected-hardening also logged: started before the bounding-set drop and still holding CAP_SYS_RAWIO (pid:starttime:comm; recorded in /run/tgos/protected-hardening.json, tgos status fails PM-2 while one is alive): 737:394:plymouthd
+tgos-protected-sysctl: measured sysctl parameters in force: 6 of 6 (kernel.kexec_load_disabled=1, kernel.yama.ptrace_scope=1, kernel.kptr_restrict=1, kernel.dmesg_restrict=1, kernel.unprivileged_bpf_disabled=1, kernel.perf_event_paranoid=2); /run/sysctl.d/99-tgos-protected.conf: written (6 keys)
+
+## boot 0
+protected parameters on the kernel command line: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected 
+tgos-status.service at the start: wrote /run/tgos/status.json: EAC v2 local verdict not_met
+tgos-protected-hardening: IOMMU domain type lock active: CAP_SYS_RAWIO dropped from PID 1's bounding set (CapBnd 000001ffffffffff -> 000001fffffdffff), self-test: refused group=0 error=Permission denied; 30 IOMMU groups (DMA )
+plymouth-quit-wait finished at: [   11.447555]
+tgos-protected-hardening also logged: started before the bounding-set drop and still holding CAP_SYS_RAWIO (pid:starttime:comm; recorded in /run/tgos/protected-hardening.json, tgos status fails PM-2 while one is alive): 733:398:plymouthd
+tgos-protected-sysctl: measured sysctl parameters in force: 6 of 6 (kernel.kexec_load_disabled=1, kernel.yama.ptrace_scope=1, kernel.kptr_restrict=1, kernel.dmesg_restrict=1, kernel.unprivileged_bpf_disabled=1, kernel.perf_event_paranoid=2); /run/sysctl.d/99-tgos-protected.conf: written (6 keys)
+
+## boot 0, /run/tgos/status.json (written at 2026-12-14 08:34 CST by tgos-status.service, 12 s after the start)
+verdict: not_met | failing: ['PM-2']
+counted checks: TPM-1=pass MB-1=pass MB-2=pass SB-1=pass SB-2=pass SB-3=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=pass IO-1=pass K-6=pass PM-2=fail
+PM-2 detail: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): 1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 733:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started bef
+
+## boot 0, /run/tgos/protected-hardening.json
+result: ok | IOMMU type lock active: True | processes that kept CAP_SYS_RAWIO at the drop: [{'pid': 733, 'comm': 'plymouthd', 'starttime': 398}]
+plymouth-quit.service started at 11.4 s; plymouthd still held the capability when the check ran at 12 s (KI-01). It was no longer
+running on 2026-12-15 (ps); exactly when it exited in that start is not recorded. The check was not run again before or after the matches.

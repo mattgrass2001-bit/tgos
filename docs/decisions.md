@@ -920,7 +920,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   launches. `bench/gen_game_matrix.py --check` refuses `fully_verified` without an evidence list of existing files.
 - **Rejected alternatives and why:** the earlier definition, which asked only for joining a protected session (E-065).
 - **Consequences:** no title is `fully_verified` ([game-compatibility-matrix.md](game-compatibility-matrix.md)). The
-  first one is roadmap task 5.
+  first one is roadmap task 5. *(Updated on 2026-12-15: Fortnite became the first, from two whole matches won on the
+  development PC in Protected Gaming Mode, E-122.)*
 - **Evidence:** E-065; [games record](../evidence/physical/games-2026-12-11.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py).
 - Written down on 2026-12-14 from: DEVELOPMENT.md E-065; bench/gen_game_matrix.py lines 24-30 and 79-84; the same file
@@ -946,6 +947,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   words now contradict, so silence would make them wrong in the other direction.
 - **Consequences:** Fortnite stays `platform_requirements_satisfied`. One recorded match, with the list in the report,
   turns the report into a run and, if the match was whole, into the first `fully_verified` row (roadmap task 5).
+  *(Updated on 2026-12-15: the PC's own logs were read afterwards and recorded the runs; E-122 made Fortnite
+  `fully_verified`. The report itself still counts for nothing.)*
 - **Evidence:** [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
   [bench/tests/test_bench.py](../bench/tests/test_bench.py).
