@@ -15,8 +15,8 @@ Every check states its *basis*:
 Requirement IDs (EAC-n, TGOS-n) refer to docs/requirements-matrix.md.
 
 The verdict (eac_v2_verdict, decision D-009) counts VERDICT_CHECKS: Epic's published EAC Linux v2 list (12 checks),
-the measured command-line integrity K-6, and PM-2, Protected Gaming Mode's runtime enforcement (n/a off TGOS
-protected boots). UNKNOWN, missing, or any status other than pass, warn and n/a in any of them means not_met.
+the measured command-line integrity K-6, PM-2, Protected Gaming Mode's runtime enforcement, and K-10, the published
+kernel and initrd of a TGOS release (both n/a off TGOS protected boots). UNKNOWN, missing, or any status other than pass, warn and n/a in any of them means not_met.
 """
 from __future__ import annotations
 
@@ -695,6 +695,43 @@ def protected_enforcement_check(cmd: kcmd.KernelCmdline | None, rt: "RuntimeStat
                                             "Run tgos status as root on the machine; for remote attestation update the "
                                             "agent (tgos 0.1.2 or later) so that it reports every fact."),
                  req, {"applies": True, "reported": True, "failures": fails, "not_reported": missing})
+
+
+def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys) -> Check:
+    """K-10 (D-106, threat-model R10): on a measured TGOS Protected Gaming Mode boot, the kernel and the initrd are those
+    of a published TGOS release (data/reference/boot-files.json; bootfiles.boot_files_finding() for the rule). n/a on
+    every other boot, as PM-2 is, so a distribution that meets Epic's list is judged by the same rules as TGOS. Only
+    digests that replay binds are read: the kernel's Authenticode digest in PCR 4 and PCR 9's sequence of digests."""
+    from .bootfiles import boot_files_finding, boot_files_for
+    title, req = "Kernel and initrd of a published TGOS release", "TGOS-K-10"
+    if mb is None or cmd is None:
+        return Check("K-10", title, NA, "measured", "No measured kernel command line, so this is not a measured TGOS "
+                     "Protected Gaming Mode boot: TGOS's reference values for the kernel and the initrd do not apply.", "",
+                     req, {"applies": False})
+    if not cmd.protected:
+        return Check("K-10", title, NA, "measured", "Not a TGOS Protected Gaming Mode boot (the measured command line "
+                     "does not carry tgos.mode=protected): TGOS's reference values for the kernel and the initrd do not "
+                     "apply, and the verdict rests on Epic's checks and K-6 as for any distribution.", "", req,
+                     {"applies": False})
+    path = measured.tgos_boot_path(mb, wk.shims, measured.grub_allowlist_for(wk))
+    on_path = path.kernel is not None and mb.bootloader == "grub" and mb.kernel_loads == 1
+    reference = boot_files_for(wk)
+    f = boot_files_finding(mb.pcr9_digests, path.kernel.sha256 if on_path else None, reference)
+    evidence = {"applies": True, "kernel_authenticode_sha256": f.kernel_authenticode or None,
+                "pcr9_kernel_event": f.pcr9_kernel_index, "pcr9_after_kernel": f.pcr9_initrd[:4],
+                "reference": reference.source, "matched": None, "problems": f.problems}
+    if f.ok:
+        e = f.entry
+        evidence["matched"] = {"image": e.image, "kernel_version": e.kernel_version, "releases": list(e.releases)}
+        return Check("K-10", title, PASS, "measured",
+                     f"The kernel (PCR 4 Authenticode {f.kernel_authenticode[:16]}...) and its initrd (PCR 9, directly "
+                     f"after the kernel file #{f.pcr9_kernel_index}, nothing after them) are those of {e.label}, as "
+                     f"published in {reference.source}.", "", req, evidence)
+    return Check("K-10", title, FAIL, "measured", "; ".join(f.problems) + ".",
+                 "Boot an unchanged TGOS release in Protected Gaming Mode. An initramfs built on this PC is not the "
+                 "release's: `rpm-ostree initramfs --disable` (and `rpm-ostree initramfs-etc --untrack-all`), then "
+                 "reboot. A verifier must know the release: update its TGOS package (data/reference/boot-files.json).",
+                 req, evidence)
 
 
 def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys, ctx: EvalContext) -> list[Check]:
@@ -1389,6 +1426,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   "No measured kernel command line (no GRUB kernel_cmdline event in the event log), so whether a "
                   "weakening or boot-control parameter was passed cannot be shown.", REMEDIATION["measured" if ctx.log_bound else "no_cmdline"], "TGOS-K-6",
                   {"counted": [], "not_counted": []}))
+    add(boot_files_check(mb, cmd, wk))
     if rt.selinux is not None:
         st = PASS if rt.selinux == "enforcing" else FAIL
         add(Check("K-7", "SELinux enforcing", st, "runtime", f"SELinux mode: {rt.selinux}.",
@@ -1546,16 +1584,18 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
 #     are a WARN and do not count);
 #  3. PM-2: Protected Gaming Mode's runtime enforcement - n/a on everything but a measured TGOS protected boot, so a
 #     distribution that meets Epic's list is judged by the same rules as TGOS.
+#  4. K-10 (D-106): on a measured TGOS protected boot, the kernel and the initrd are a published release's; n/a elsewhere.
 # PM-1, K-7, K-8, K-9, IO-2, CPU-1, VIRT-1 (and the verifier's MB-3) stay informational. A FAIL, an UNKNOWN, any other
 # status than pass, warn and n/a (SATISFIED), or a missing check among VERDICT_CHECKS means not_met.
 EPIC_EAC_V2_CHECKS = ("TPM-1", "MB-1", "MB-2", "SB-1", "SB-2", "SB-3", "K-1", "K-2", "K-3", "K-4", "K-5", "IO-1")
-VERDICT_CHECKS = EPIC_EAC_V2_CHECKS + ("K-6", "PM-2")
+VERDICT_CHECKS = EPIC_EAC_V2_CHECKS + ("K-6", "PM-2", "K-10")
 EAC_V2_CHECKS = VERDICT_CHECKS    # former name, kept for importers: now the verdict's whole check list (D-009)
 VERDICT_NOTE = ("Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, "
                 "MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no "
                 "integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime "
-                "enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat "
-                "decision: Epic's service performs its own checks.")
+                "enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and "
+                "initrd of a TGOS release (K-10, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs "
+                "its own checks.")
 
 
 def eac_v2_verdict(checks: list[Check]) -> dict:

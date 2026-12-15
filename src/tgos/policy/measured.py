@@ -247,6 +247,9 @@ class MeasuredBoot:
     initrd_images: list[str] = field(default_factory=list)   # files of the GRUB 'initrd' command after it (digest-bound)
     grub_files: list[tuple[str, str]] = field(default_factory=list)   # (path, sha256) measured into PCR 9
     pcr9_foreign: list[str] = field(default_factory=list)    # PCR 9 events GRUB never logs (EFI-stub tags); labels only
+    # D-106 (K-10): (event index, SHA-256 hex) of every PCR 9 extension in log order, whatever its logged type: what
+    # replay binds. Empty when PCR 9 is not among the bound PCRs.
+    pcr9_digests: list[tuple[int, str]] = field(default_factory=list)
     uki_sections: list[str] = field(default_factory=list)
     mok_event_digests: dict[str, str] = field(default_factory=dict)  # MokList/MokListX/MokListTrusted -> sha256
     separator_errors: list[int] = field(default_factory=list)
@@ -338,6 +341,10 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
     seen_config: set[str] = set()
     seen_spdm_policy: set[str] = set()
     for ev in log.events:
+        # D-106: PCR 9's digest sequence as replay extends it (every type but EV_NO_ACTION), before any label is read
+        if ev.pcr == 9 and ev.type != tcg.EV_NO_ACTION and (bound_pcrs is None or 9 in bound_pcrs):
+            d = ev.digests.get("sha256")
+            mb.pcr9_digests.append((ev.index, d.hex() if isinstance(d, (bytes, bytearray)) else ""))
         if ev.index in bad:
             continue
         if ev.type == tcg.EV_SEPARATOR:

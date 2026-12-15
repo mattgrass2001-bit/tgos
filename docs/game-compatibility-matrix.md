@@ -52,7 +52,7 @@ A profile lists the TGOS checks (see `tgos status`) that the title's Linux anti-
 
 | Profile | Meaning | TGOS checks |
 |---|---|---|
-| `eac-linux-v2` | Easy Anti-Cheat Linux v2 | TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1, K-2, K-3, K-4, K-5, IO-1, K-6, PM-2 |
+| `eac-linux-v2` | Easy Anti-Cheat Linux v2 | TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1, K-2, K-3, K-4, K-5, IO-1, K-6, PM-2, K-10 |
 | `proton-runtime` | User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published) | none published |
 | `native-linux` | Native Linux client (no platform security requirements published) | none published |
 
