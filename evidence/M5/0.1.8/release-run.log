@@ -91,3 +91,45 @@ RESULT: PASS (6/6 facts)
 [lab 06:59:02] reverted tgos-dev to m6-protected-0.1.8
 [lab 06:59:45] ssh is up after ~15s
 system state: running
+>>> 0 baseline: PASS - local met_on_virtual_tpm with PM-2 pass, remote met_on_virtual_tpm
+>>> d (baseline): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> a1 masked: PASS - local not_met with PM-2 failing
+>>> d (a-masked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> a2 unmasked: PASS - local met_on_virtual_tpm with PM-2 pass (remote: met_on_virtual_tpm)
+>>> d (a-unmasked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> b sysctl restart: PASS - ptrace_scope stays 1, PM-2 pass, K-9 pass (verdict met_on_virtual_tpm)
+>>> c1 karg remote: PASS - remote attestation not_met naming K-6
+>>> c1 karg local: PASS - local status not_met naming K-6 (PM-2 fail)
+>>> d (c-karg): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> c2 karg deleted: PASS - remote and local met_on_virtual_tpm
+>>> d (c-clean): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+##### runtime enforcement: RESULT: PASS (every runtime check)
+[lab 07:08:15] stage suite (complete security suite)
+[lab 07:08:18] reverted tgos-dev to m6-protected-0.1.8
+[lab 07:08:56] ssh is up after ~15s
+system state: running
+PASS  complete suite: 35 tests recorded, at least 35 expected
+PASS  no failed or errored test: 30 passed
+PASS  only the tests no lab VM can run (X-*) not executable: X-01, X-02, X-03, X-04, X-05
+RESULT: PASS (3/3 facts)
+##### security suite: RESULT: PASS (3/3 facts)
+[lab 07:19:25] stage leave (stock Bazzite)
+[lab 07:19:30] reverted tgos-dev to m6-protected-0.1.8
+[lab 07:20:07] ssh is up after ~12s
+system state: running
+PASS  switch to stock Bazzite accepted: rc=0
+PASS  stock Bazzite booted: NAME="Bazzite" VERSION="45.20261207 (Kinoite)" BUILD_ID="Sta
+PASS  no TGOS protected parameter on the command line: none left
+PASS  General-mode block removed from custom.cfg: no TGOS block
+PASS  no TGOS software or units: tgos=absent; units: 
+PASS  back: rollback accepted: rc=0
+PASS  back: TGOS booted: NAME="TGOS" VERSION="45.20261207-tgos.0.1.8 (Bazzite 45.2026
+PASS  back: Protected Gaming Mode: protected parameters present
+PASS  back: General-mode entries written again: TGOS block present
+PASS  back: verdict: MET_ON_VIRTUAL_TPM
+RESULT: PASS (10/10 facts)
+##### leaving TGOS: RESULT: PASS (10/10 facts)
+[lab 07:29:43] stage nvidia (NVIDIA-open image, no GPU)
+[lab 07:29:47] reverted tgos-dev to m6-protected-0.1.8
+[lab 07:30:25] ssh is up after ~15s
+system state: running
