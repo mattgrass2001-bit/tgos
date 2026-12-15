@@ -240,7 +240,9 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
     out += ["",
             "What \"TGOS meets the platform requirements\" rests on: for `eac-linux-v2`, every check that counts in TGOS's EAC v2 "
             "verdict (TGOS's 12 checks for Epic's published requirements, K-6 and PM-2), met in Protected Gaming Mode on one physical PC "
-            "(DEVELOPMENT.md E-064) and in the lab on a VIRTUAL TPM (latest release test). For `proton-runtime` and "
+            "(DEVELOPMENT.md E-064, TGOS 0.1.7) and in the lab on a VIRTUAL TPM (latest release test); since 0.1.9 the verdict "
+            "also counts K-10 (the kernel and initrd of a published release, D-106), which has not run on a physical PC yet. "
+            "For `proton-runtime` and "
             "`native-linux` no vendor publishes platform requirements, so TGOS checks the preconditions the Proton path "
             "itself needs, in Protected Gaming Mode: unprivileged user namespaces (pressure-vessel), `/dev/ntsync`, Wine's "
             "cross-process memory access under Yama `ptrace_scope=1`, and Direct3D 9-12 with pixel read-back through the real "

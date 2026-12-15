@@ -1,0 +1,28 @@
+{
+ "image": "tgos-nvidia",
+ "version": "0.1.7",
+ "image_digest": "sha256:aa0e9781e7fe7ab8e62a85df2de97b495fa03e8e26dd2779e44d0120fcae5177",
+ "layers": [
+  {
+   "digest": "sha256:3bca523e5c5ce52b6994fe5908be0823cdab535916b54dceb0b6f2f71d5c60bd",
+   "history": "chunkah rpm/kernel-core"
+  },
+  {
+   "digest": "sha256:fc99f1bf7f2f4b8cb0bb98dee1d03e0040ac2d3797945fd55196918e5c6ebf9b",
+   "history": "chunkah bigfiles/initramfs.img"
+  }
+ ],
+ "files": [
+  {
+   "path": "/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/initramfs.img",
+   "size": 235039379,
+   "sha256": "2851f5a561624c4fe1aadb7a9e178fc82cde8d43447b00ded09a22b48b26f775"
+  },
+  {
+   "path": "/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz",
+   "size": 19659792,
+   "sha256": "4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016",
+   "authenticode_sha256": "ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330"
+  }
+ ]
+}

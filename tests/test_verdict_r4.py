@@ -85,18 +85,19 @@ def local_pm2(record_changes: dict | None = None, argv: list[str] | None = None,
 
 
 # === D-009: one definition of what the verdict counts ==============================================================
-def test_verdict_counts_epics_twelve_plus_k6_and_pm2():
-    assert checks.VERDICT_CHECKS == EPIC + ("K-6", "PM-2")
+def test_verdict_counts_epics_twelve_plus_k6_pm2_and_k10():
+    assert checks.VERDICT_CHECKS == EPIC + ("K-6", "PM-2", "K-10")
     assert tuple(checks.EAC_V2_CHECKS) == checks.VERDICT_CHECKS          # the former name is the whole set now
     passing = [Check(i, i, PASS, "measured", "") for i in EPIC]
     v = eac_v2_verdict(passing)
-    assert v["state"] == "not_met" and v["not_evaluated"] == ["K-6", "PM-2"]     # missing means not met
-    for note in ("Epic's published", "K-6", "PM-2", "Not an Easy Anti-Cheat decision"):
+    assert v["state"] == "not_met" and v["not_evaluated"] == ["K-6", "PM-2", "K-10"]     # missing means not met
+    for note in ("Epic's published", "K-6", "PM-2", "K-10", "Not an Easy Anti-Cheat decision"):
         assert note in v["note"], v["note"]
     assert v["counted_checks"] == list(checks.VERDICT_CHECKS)
-    full = passing + [Check("K-6", "", PASS, "measured", ""), Check("PM-2", "", NA, "measured", "")]
+    full = passing + [Check("K-6", "", PASS, "measured", ""), Check("PM-2", "", NA, "measured", ""),
+                      Check("K-10", "", NA, "measured", "")]
     assert eac_v2_verdict(full)["state"] == "met"
-    for gate in ("K-6", "PM-2"):
+    for gate in ("K-6", "PM-2", "K-10"):
         for status, key in ((FAIL, "failing"), (UNKNOWN, "unverified")):
             v = eac_v2_verdict([c if c.id != gate else Check(gate, "", status, "measured", "") for c in full])
             assert v["state"] == "not_met" and v[key] == [gate], (gate, status, v)

@@ -85,7 +85,7 @@ without explicit permission. For that first PC the project lead gave it.
    ```
    sudo tgos status --json > status-protected.json; echo "exit $?"
    ```
-   Expected: verdict `met`, exit code 0. See "What to expect from K-6 and PM-2" below.
+   Expected: verdict `met`, exit code 0. See "What to expect from K-6, PM-2 and K-10" below.
 4. **Attest** against a verifier on a second machine that trusts only physical anchors. On the verifier machine, in this
    repository (Python 3 with the `cryptography` package, version 42 or newer):
    ```
@@ -173,9 +173,15 @@ without explicit permission. For that first PC the project lead gave it.
    default), with the dGPU. Compare the two modes with each other. The VM numbers say nothing about the cost on real
    hardware ([performance.md](performance.md)).
 
-## What to expect from K-6 and PM-2
+## What to expect from K-6, PM-2 and K-10
 
-Both count in the verdict (decision D-009), in addition to the 12 checks for Epic's list.
+They count in the verdict (decisions D-009 and, for K-10 since 0.1.9, D-106), in addition to the 12 checks for Epic's list.
+
+**K-10 (kernel and initrd of a published release; 0.1.9 on)** should pass on an unchanged installation of a release, in
+Protected Gaming Mode; elsewhere it is n/a. It fails if the PC built its own initramfs (`rpm-ostree initramfs --enable`,
+`initramfs-etc`, or a TPM disk unlock set up with `ujust setup-luks-tpm-unlock`: KI-135), and if the verifier does not
+know the release (an older `tgos` as the verifier, or a developer build on a newer base). Record the detail: it names the
+PCR 9 event and the digest **[UNTESTED]** on real hardware.
 
 **K-6 (measured kernel command line)** should pass on an unchanged installation, as it did in the lab. It fails if
 somebody added a parameter that weakens the platform, even for an honest reason: `mitigations=off`, `nokaslr`,

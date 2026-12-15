@@ -532,12 +532,14 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   line; `unknown` if they are equal, because the report proves nothing, or if one of them is missing.
 - **EAC v2 verdict** (`eac_v2_verdict`, decision D-009). It counts `VERDICT_CHECKS` in
   [policy/checks.py](../src/tgos/policy/checks.py): Epic's 12 published checks (TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1,
-  K-2, K-3, K-4, K-5, IO-1), **K-6**, and **PM-2**, which applies to TGOS protected boots only.
-  - `not_met` — any of the 14 fails, is `unknown` or is missing, or has a status other than `pass`, `warn` and `n/a`;
+  K-2, K-3, K-4, K-5, IO-1), **K-6**, and **PM-2** and **K-10** (the kernel and the initrd of a published TGOS release,
+  D-106; since 0.1.9), which apply to TGOS protected boots only.
+  - `not_met` — any of the 15 fails, is `unknown` or is missing, or has a status other than `pass`, `warn` and `n/a`;
   - `met_on_virtual_tpm` — none of that, but TPM-1 is `warn` (virtual TPM);
   - `met` — none of that, on a physical TPM.
 
-  `warn` in SB-2 or K-6 and `n/a` in PM-2 do not prevent a `met`. All other checks are informational.
+  `warn` in SB-2 or K-6 and `n/a` in PM-2 or K-10 do not prevent a `met`. All other checks are informational. K-10 reads
+  the verifier's own list (its copy next to its shim allowlist, else the installed one); the evidence carries none.
 
 In remote attestation a TPM whose EK chains to a virtual anchor can therefore **never** yield `met`, only
 `met_on_virtual_tpm` — the honesty invariant. `tgos status` checks no EK certificate and recognises a virtual TPM only by

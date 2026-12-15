@@ -175,5 +175,26 @@ BOOT_AFTER=$(boot_path_digest)
 echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR/boot-path-digest.txt"
 [[ "$BOOT_BEFORE" == "$BOOT_AFTER" ]] || { echo "boot payload changed by the TGOS build - refusing" >&2; exit 1; }
 
+# --- 8b. the kernel and the initramfs are a published pair (K-10, D-106) -------------------------------------
+# The image's own list (data/reference/boot-files.json) must name this variant's kernel and initramfs as they are here, by their PCR 4 and
+# PCR 9 digests: an image whose files it does not list would boot to K-10 FAIL. At a change of base, add the new base's values first
+# (tools/bootfiles.py add, docs/build-and-test.md "Changing the base").
+TGOS_VARIANT="$TGOS_VARIANT" python3 -I -B - <<'PY' | tee "$REPORT_DIR/boot-files.txt"
+import os, sys
+from pathlib import Path
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos.policy.bootfiles import IMAGES, BootFilesList, check_image_root, image_boot_files
+listed = BootFilesList.load("/usr/lib/tgos/data/reference/boot-files.json")
+image = IMAGES[os.environ["TGOS_VARIANT"]]
+for b in image_boot_files(Path("/")):
+    print(image, b["kernel_version"], "vmlinuz", b["vmlinuz_sha256"], "authenticode", b["vmlinuz_authenticode_sha256"],
+          "initramfs", b["initrd"][0]["sha256"])
+problems = list(listed.skipped) + check_image_root(Path("/"), image, listed)
+for p in problems:
+    print("boot files:", p, file=sys.stderr)
+print(f"{len(listed)} entries in {listed.source}; {len(problems)} problems")
+sys.exit(1 if problems else 0)
+PY
+
 # --- 9. cleanup (bootc lint: no leftovers in /var, /tmp) ------------------------------------------------------
 rm -rf /var/tmp/* /var/cache/dnf /var/log/dnf* /var/lib/dnf/history* 2>/dev/null || true

@@ -1,0 +1,94 @@
+{
+  "format": "tgos-boot-files/1",
+  "description": "Reference values for the kernel and the initrd of each TGOS release (D-106, check K-10). TGOS boots the kernel and the initramfs of its Bazzite base unchanged (image/build/build.sh), so one entry covers every image built on that base. vmlinuz_authenticode_sha256 is what PCR 4 holds for the kernel, vmlinuz_sha256 and initrd what GRUB measures into PCR 9. Written by tools/bootfiles.py from the published images' files; a non-empty 'withdrawn' refuses an entry.",
+  "entries": [
+    {
+      "image": "tgos",
+      "kernel_version": "7.3.5-ogc3.1.fc45.x86_64",
+      "base": "ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d",
+      "vmlinuz_sha256": "4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016",
+      "vmlinuz_authenticode_sha256": "ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330",
+      "vmlinuz_size": 19659792,
+      "initrd": [
+        {
+          "sha256": "82821ce657efe784e5ee93ff4c9005b801cf3a0bf207921fd3791a588054fff8",
+          "size": 266184319
+        }
+      ],
+      "releases": [
+        "0.1.6",
+        "0.1.7"
+      ],
+      "published_images": [
+        "ghcr.io/mattgrass2001-bit/tgos@sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e",
+        "ghcr.io/mattgrass2001-bit/tgos@sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822"
+      ],
+      "withdrawn": ""
+    },
+    {
+      "image": "tgos-nvidia",
+      "kernel_version": "7.3.5-ogc3.1.fc45.x86_64",
+      "base": "ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89",
+      "vmlinuz_sha256": "4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016",
+      "vmlinuz_authenticode_sha256": "ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330",
+      "vmlinuz_size": 19659792,
+      "initrd": [
+        {
+          "sha256": "2851f5a561624c4fe1aadb7a9e178fc82cde8d43447b00ded09a22b48b26f775",
+          "size": 235039379
+        }
+      ],
+      "releases": [
+        "0.1.6",
+        "0.1.7"
+      ],
+      "published_images": [
+        "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:c688e5b281e9a2061b1992f59b6fd6c2001cb604639d03184ae04c4e76a9a074",
+        "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:aa0e9781e7fe7ab8e62a85df2de97b495fa03e8e26dd2779e44d0120fcae5177"
+      ],
+      "withdrawn": ""
+    },
+    {
+      "image": "tgos",
+      "kernel_version": "7.3.6-ogc4.1.fc45.x86_64",
+      "base": "ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f",
+      "vmlinuz_sha256": "bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562",
+      "vmlinuz_authenticode_sha256": "b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2",
+      "vmlinuz_size": 19680272,
+      "initrd": [
+        {
+          "sha256": "25cacde12b1dd17406dd8765d910ce4db7485e4c606f6a37d937d1506b2f3553",
+          "size": 266771319
+        }
+      ],
+      "releases": [
+        "0.1.8"
+      ],
+      "published_images": [
+        "ghcr.io/mattgrass2001-bit/tgos@sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73"
+      ],
+      "withdrawn": ""
+    },
+    {
+      "image": "tgos-nvidia",
+      "kernel_version": "7.3.6-ogc4.1.fc45.x86_64",
+      "base": "ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07",
+      "vmlinuz_sha256": "bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562",
+      "vmlinuz_authenticode_sha256": "b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2",
+      "vmlinuz_size": 19680272,
+      "initrd": [
+        {
+          "sha256": "40beac2fe20a60ba7080b629f8efaa8bf07adcac9f6a5467bc3f06d757e8a836",
+          "size": 235677195
+        }
+      ],
+      "releases": [
+        "0.1.8"
+      ],
+      "published_images": [
+        "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a"
+      ],
+      "withdrawn": ""
+    }
+  ]
+}

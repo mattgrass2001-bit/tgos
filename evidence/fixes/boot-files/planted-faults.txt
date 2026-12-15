@@ -1,0 +1,28 @@
+# evidence/fixes/boot-files/planted-faults.py on the fixed code (before commit), PYTHONDONTWRITEBYTECODE=1
+F00 unchanged copy (control): passes: 60 passed, 1 deselected in 1.42s
+F01 trailing PCR 9 extensions allowed: CAUGHT by tests/test_boot_files.py::test_a_second_initrd_after_the_published_one_fails
+F02 kernel file twice allowed: CAUGHT by tests/test_boot_files.py::test_the_kernel_file_measured_twice_fails
+F03 withdrawn ignored: CAUGHT by tests/test_boot_files.py::test_a_withdrawn_kernel_fails
+F04 EV_NO_ACTION counted in PCR 9: CAUGHT by tests/test_boot_files.py::test_no_action_records_in_pcr9_are_not_extensions
+F05 PCR 9 binding ignored: CAUGHT by tests/test_boot_files.py::test_an_unbound_pcr9_proves_nothing
+F06 only EV_IPL counted in PCR 9 (labels read): CAUGHT by tests/test_boot_files.py::test_labels_and_event_types_of_pcr9_do_not_count
+F07 kernel_loads not required: passes at first; CAUGHT by tests/test_boot_files.py::test_two_grub_linux_commands_fail after that test was added (rerun of F00 and F07 alone)
+F08 kernel file not tied to the matched entry: CAUGHT by tests/test_boot_files.py::test_the_matched_entry_is_the_one_with_this_kernel_file
+F09 K-10 applies to every boot: CAUGHT by tests/test_boot_files.py::test_control_any_distribution_without_the_protected_mode_is_judged_without_k10
+F10 union keeps duplicates: passes: 60 passed, 1 deselected in 1.43s
+F11 no deployment lists: CAUGHT by tests/test_boot_files.py::test_an_older_deployments_list_cannot_undo_a_withdrawal
+F12 deployment lists also for a pinned verifier: CAUGHT by tests/test_boot_files.py::test_a_verifier_pinned_to_its_own_list_ignores_the_hosts_deployments
+F13 empty list passes: CAUGHT by tests/test_boot_files.py::test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails[missing]
+F14 gate ignores the initrd: CAUGHT by tests/test_boot_files.py::test_the_gate_stops_an_image_whose_files_are_not_listed[initrd]
+F15 gate ignores withdrawn: CAUGHT by tests/test_boot_files.py::test_the_gate_stops_an_image_whose_files_are_not_listed[withdrawn]
+F16 last kernel occurrence of several taken: passes: 60 passed, 1 deselected in 1.48s
+F17 withdrawal only if every entry withdraws (RB-2): CAUGHT by tests/test_boot_files.py::test_a_withdrawal_in_any_list_wins
+F18 GRUB's initrd command not compared (RB-5): CAUGHT by tests/test_boot_files.py::test_the_initrd_read_by_another_grub_command_fails
+F19 initrd command count off by one: CAUGHT by tests/test_boot_files.py::test_the_initrd_read_by_another_grub_command_fails
+F20 only PCR 9 must be bound (RB-12): CAUGHT by tests/test_boot_files.py::test_k10_passes_only_when_pcr_4_8_and_9_are_bound[4]
+F21 the result names the list's path (RB-6): CAUGHT by tests/test_boot_files.py::test_a_result_names_no_path_of_the_verifier
+F22 gate follows symbolic links (RB-11): CAUGHT by tests/test_boot_files.py::test_the_gate_refuses_a_symbolic_link_in_the_image_root
+F23 tool writes before it verifies (RB-11): CAUGHT by tests/test_boot_files.py::test_the_tool_does_not_change_the_list_when_verify_fails
+F24 the dashboard files K-10 under other checks (RB-7): CAUGHT by tests/test_boot_files.py::test_the_dashboard_shows_k10_with_the_kernel_checks_and_says_it_counts
+F25 gate's Authenticode not compared: CAUGHT by tests/test_boot_files.py::test_the_gate_stops_an_image_whose_files_are_not_listed[authenticode]
+# F10 and F16 cannot change a result: F10 (union keeps duplicates) since a withdrawal wins in boot_files_finding itself; F16 (last of several kernel file measurements) since two measurements fail before it is read.

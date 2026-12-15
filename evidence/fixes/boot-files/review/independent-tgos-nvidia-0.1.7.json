@@ -1,0 +1,52 @@
+{
+ "repo": "mattgrass2001-bit/tgos-nvidia",
+ "digest": "sha256:aa0e9781e7fe7ab8e62a85df2de97b495fa03e8e26dd2779e44d0120fcae5177",
+ "layers_total": 258,
+ "layers": [
+  {
+   "label": "chunkah rpm/kernel-core",
+   "digest": "sha256:3bca523e5c5ce52b6994fe5908be0823cdab535916b54dceb0b6f2f71d5c60bd",
+   "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+   "digest_ok": true
+  },
+  {
+   "label": "chunkah rpm/kernel",
+   "digest": "sha256:84e34849df99d1fdb9e91221685de4a8211e11ce3a320f81fabc835fee2b0453",
+   "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+   "digest_ok": true
+  },
+  {
+   "label": "chunkah rpm/7zip rpm/aardvark-dns rpm/apr-util rpm/fonts-rpm-macros rpm/freeglut rpm/gzip rpm/hyphen",
+   "digest": "sha256:085b73563898a3b547dd7d5d7129049df086a136042081990c348b01721f6fe3",
+   "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+   "digest_ok": true
+  },
+  {
+   "label": "chunkah bigfiles/initramfs.img",
+   "digest": "sha256:fc99f1bf7f2f4b8cb0bb98dee1d03e0040ac2d3797945fd55196918e5c6ebf9b",
+   "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+   "digest_ok": true
+  },
+  {
+   "label": "chunkah bigfiles/_nvngx.dll bigfiles/dlsnetparams.csv bigfiles/libnvidia-ngx.so.620.73.04 bigfiles/u",
+   "digest": "sha256:3b0feb66d048b62f9a9b63d77c84a6490558f84246d7d7671ed8fe542c46cb2c",
+   "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+   "digest_ok": true
+  }
+ ],
+ "files": [
+  {
+   "path": "usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz",
+   "type": "file",
+   "size": 19659792,
+   "sha256": "4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016",
+   "authenticode_sha256": "ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330"
+  },
+  {
+   "path": "usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/initramfs.img",
+   "type": "file",
+   "size": 235039379,
+   "sha256": "2851f5a561624c4fe1aadb7a9e178fc82cde8d43447b00ded09a22b48b26f775"
+  }
+ ]
+}

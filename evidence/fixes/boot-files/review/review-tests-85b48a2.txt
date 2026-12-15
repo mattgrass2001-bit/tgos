@@ -1,0 +1,25 @@
+# PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:tests python3 -m pytest -q -p no:cacheprovider -rA evidence/fixes/boot-files/review/test_k10_review.py (on 85b48a2)
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_a_hidden_exchanged_initrd_relabelled_no_action_does_not_pass
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_an_initrd_measurement_moved_to_an_unquoted_pcr_does_not_pass
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_the_published_initrd_extended_after_boot_fails_locally
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_no_action_records_between_kernel_and_initrd_change_nothing
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_an_entry_with_two_initrds_needs_both_and_nothing_else
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_duplicate_entries_and_a_skipped_bad_entry_change_nothing
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_a_malformed_list_next_to_the_shim_allowlist_does_not_fall_back_to_the_default
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_the_kernel_of_another_release_with_this_releases_initrd_fails
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_the_kernel_file_of_another_release_under_this_pcr4_kernel_fails
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb1_demo_without_the_protected_marker_an_exchanged_initrd_still_gives_met
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb2_control_the_withdrawal_works_without_another_deployment
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb2_demo_the_union_lets_an_older_list_undo_the_withdrawal
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb3_demo_any_file_under_the_deploy_root_counts_locally
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb4_demo_a_verifier_on_an_ostree_host_also_reads_its_deployments_lists
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_a_verifier_pinned_to_its_own_list_ignores_the_hosts_deployments
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb4_demo_on_a_tgos_host_the_repository_tests_read_the_installed_lists
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb5_demo_the_initrd_file_read_by_another_grub_command_passes
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb6_demo_a_remote_result_names_the_verifiers_file_path
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb7_demo_the_dashboard_files_k10_under_other_checks
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb1_demo_k10_does_not_pin_the_deployment
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb12_demo_k10_reads_unbound_pcr4_and_pcr8_facts
+XFAIL evidence/fixes/boot-files/review/test_k10_review.py::test_rb2_a_withdrawal_survives_the_union_with_older_deployments - RB-2: the union keeps the older list's copy of the entry, so a withdrawal in the installed list is undone by any deployment that still lists it
+XFAIL evidence/fixes/boot-files/review/test_k10_review.py::test_rb5_k10_requires_grubs_initrd_command - RB-5: K-10 does not require GRUB's PCR 8 'initrd' command to have loaded the files it finds after the kernel in PCR 9
+21 passed, 2 xfailed, 2 warnings in 10.35s

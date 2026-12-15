@@ -1,0 +1,315 @@
+"""Reference values for the kernel and the initrd of each TGOS release (roadmap task 6, threat-model risk R10, D-106).
+
+The TGOS build never touches the kernel or the initramfs: both come from the pinned Bazzite base, and image/build/build.sh
+stops when the boot payload changes. So every image built on one base boots the same two files, and their digests can be
+published per release in data/reference/boot-files.json (written by tools/bootfiles.py from a published image or an image
+root). Each entry pairs one kernel with the initrd(s) of one image variant:
+
+  vmlinuz_authenticode_sha256  what shim extends into PCR 4 when GRUB has it verify the kernel (the third PCR 4 boot
+                               application of TGOS's path, measured.tgos_boot_path(); the same digest firmware would use)
+  vmlinuz_sha256               what GRUB extends into PCR 9 when its `linux` command opens the kernel file
+  initrd                       the SHA-256 of each file of GRUB's `initrd` command, in order (PCR 9)
+
+K-10 (checks.py) judges a measured TGOS Protected Gaming Mode boot with boot_files_finding(). It reads only digests that
+replay binds: PCR 4's kernel application and the sequence of PCR 9 extensions. PCR 9's labels and event types are not
+covered by the digests, so they are never read. The rule: the PCR 4 kernel is a listed kernel that is not withdrawn; its
+file digest occurs exactly once in PCR 9; directly after it come the initrd digests of an entry with that kernel; and PCR 9
+holds nothing after them. GRUB's `initrd` command is the last thing it measures before it boots, so a second cpio after the
+initrd (an initrd that overrides files), an exchanged initrd, the kernel read twice, or anything extended into PCR 9 after
+boot fails. And GRUB's last `initrd` command after its `linux` command (PCR 8, digest-bound) names as many files as the
+entry has, so the files cannot be read by another command while the kernel gets no initrd (review RB-5). Shown on genuine
+lab boots (VIRTUAL): the vectors in tests/vectors/tgos-dev-* (the base of 0.1.6 and 0.1.7) and the 0.1.8 lab vector
+(evidence/M5/0.1.8/handoff-8c/vectors-7.3.6) carry exactly the digests of the published images' files.
+
+A withdrawal wins: a kernel that any entry of any list withdraws is refused, also where another list (an older deployment's)
+still names it (review RB-2). The default list is the installed (or repository) copy. On a booted ostree system every
+installed deployment's list counts too, as the GRUB allowlist's extra entries do (FF3-1): after a rollback the booted
+deployment is an older release. That applies to local appraisal and to a verifier that runs from the installed copy on a
+TGOS PC; a verifier pinned to its own copy (a boot-files.json next to its shim allowlist, or an explicit `wk.bootfiles`)
+reads only that. The attester's evidence never carries a list. A file that is missing or unreadable gives an empty list,
+and K-10 then fails (fail closed). Results name a list by its file name, entry count and SHA-256, never by its path
+(review RB-6: a verifier's path can hold an account name).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from tgos.policy.authenticode import authenticode_digest
+
+FORMAT = "tgos-boot-files/1"
+DEFAULT_BOOT_FILES = Path(__file__).resolve().parents[3] / "data" / "reference" / "boot-files.json"
+DEPLOYMENT_BOOT_FILES = "usr/lib/tgos/data/reference/boot-files.json"
+OSTREE_BOOTED = Path("/run/ostree-booted")
+OSTREE_DEPLOY_ROOT = Path("/ostree/deploy")
+IMAGES = {"desktop": "tgos", "nvidia-open": "tgos-nvidia"}      # TGOS_VARIANT -> published image name
+MAX_ENTRIES = 1000
+MAX_INITRDS = 8
+_HEX64 = re.compile(r"[0-9a-f]{64}")
+_KVER = re.compile(r"[0-9A-Za-z._+~-]{1,128}")
+_TEXT_LIMIT = 300
+
+
+@dataclass(frozen=True)
+class BootFiles:
+    """One published kernel and the initrd(s) an image variant boots with it."""
+    image: str
+    kernel_version: str
+    vmlinuz_sha256: str
+    vmlinuz_authenticode_sha256: str
+    initrd_sha256: tuple[str, ...]
+    releases: tuple[str, ...] = ()
+    base: str = ""
+    withdrawn: str = ""          # non-empty: no longer accepted, and why (the home of a BYOVK deny-list, R10)
+
+    @property
+    def label(self) -> str:
+        return f"{self.image} {self.kernel_version} ({', '.join(self.releases) or 'no release named'})"
+
+
+def _entry(raw: object) -> BootFiles:
+    """One entry of the file, checked; ValueError names what is wrong."""
+    if not isinstance(raw, dict):
+        raise ValueError("an entry is not an object")
+    def text(key: str, pattern: re.Pattern | None = None, optional: bool = False) -> str:
+        v = raw.get(key, "" if optional else None)
+        if not isinstance(v, str) or (not optional and not v) or len(v) > _TEXT_LIMIT:
+            raise ValueError(f"{key!r} is missing or not a short string")
+        if pattern is not None and not pattern.fullmatch(v):
+            raise ValueError(f"{key!r} is not of the expected form")
+        return v
+    initrd = raw.get("initrd")
+    if not isinstance(initrd, list) or not 1 <= len(initrd) <= MAX_INITRDS:
+        raise ValueError(f"'initrd' must list 1 to {MAX_INITRDS} files")
+    digests = []
+    for f in initrd:
+        d = f.get("sha256") if isinstance(f, dict) else None
+        if not isinstance(d, str) or not _HEX64.fullmatch(d):
+            raise ValueError("an initrd file has no lower-case hex SHA-256")
+        digests.append(d)
+    releases = raw.get("releases", [])
+    if not isinstance(releases, list) or not all(isinstance(r, str) and 0 < len(r) <= 64 for r in releases):
+        raise ValueError("'releases' must be a list of short strings")
+    return BootFiles(image=text("image"), kernel_version=text("kernel_version", _KVER),
+                     vmlinuz_sha256=text("vmlinuz_sha256", _HEX64),
+                     vmlinuz_authenticode_sha256=text("vmlinuz_authenticode_sha256", _HEX64),
+                     initrd_sha256=tuple(digests), releases=tuple(releases), base=text("base", optional=True),
+                     withdrawn=text("withdrawn", optional=True))
+
+
+@dataclass
+class BootFilesList:
+    entries: list[BootFiles] = field(default_factory=list)
+    source: str = ""             # where it came from (a path: for this process only, never in a result)
+    skipped: list[str] = field(default_factory=list)
+    label: str = ""              # what a result may show: file name, entries, SHA-256 of the file
+
+    def __post_init__(self) -> None:
+        if not self.label:
+            self.label = f"{self.source or 'no list'} ({len(self.entries)} entries)"
+
+    def __len__(self) -> int:
+        return len(self.entries)
+
+    @classmethod
+    def load(cls, path: Path | str) -> "BootFilesList":
+        """The entries of one file. A file that cannot be read or is not this format gives an empty list (fail closed);
+        a bad entry is skipped and named, the others count."""
+        path = Path(path)
+        try:
+            blob = path.read_bytes()
+            data = json.loads(blob.decode("utf-8"))
+        except FileNotFoundError:
+            return cls([], f"{path} (missing)", [], f"{path.name} (missing)")
+        except (OSError, ValueError, UnicodeDecodeError) as exc:
+            return cls([], f"{path} (unreadable)", [f"{path.name}: {type(exc).__name__}"], f"{path.name} (unreadable)")
+        if not isinstance(data, dict) or data.get("format") != FORMAT or not isinstance(data.get("entries"), list):
+            return cls([], f"{path} (unreadable)", [f"{path.name}: not a {FORMAT} file"], f"{path.name} (unreadable)")
+        out, skipped = [], []
+        for i, raw in enumerate(data["entries"][:MAX_ENTRIES]):
+            try:
+                out.append(_entry(raw))
+            except ValueError as exc:
+                skipped.append(f"{path.name} entry {i}: {exc}")
+        if len(data["entries"]) > MAX_ENTRIES:
+            skipped.append(f"{path.name}: entries after the first {MAX_ENTRIES} ignored")
+        label = f"{path.name} ({len(out)} entries, SHA-256 {hashlib.sha256(blob).hexdigest()[:16]}...)"
+        return cls(out, str(path), skipped, label)
+
+    @classmethod
+    def union(cls, lists: list["BootFilesList"]) -> "BootFilesList":
+        seen, out, skipped = set(), [], []
+        for lst in lists:
+            skipped += lst.skipped
+            for e in lst.entries:
+                if e not in seen:
+                    seen.add(e)
+                    out.append(e)
+        label = lists[0].label if len(lists) == 1 else (
+            f"{lists[0].label} + {len(lists) - 1} installed deployment list(s) ({len(out)} entries in all)")
+        return cls(out, " + ".join(lst.source for lst in lists), skipped, label)
+
+    def kernels(self, authenticode_sha256: str) -> list[BootFiles]:
+        return [e for e in self.entries if e.vmlinuz_authenticode_sha256 == authenticode_sha256]
+
+
+def local_boot_files_sources() -> list[Path]:
+    """LOCAL appraisal on a booted ostree/bootc system: every installed deployment's list (a rollback boots an older
+    release, whose list names its own files). Elsewhere, or unreadable (not root): none."""
+    try:
+        if not OSTREE_BOOTED.exists():
+            return []
+        return sorted(p for p in OSTREE_DEPLOY_ROOT.glob("*/deploy/*/" + DEPLOYMENT_BOOT_FILES) if p.is_file())
+    except OSError:
+        return []
+
+
+def boot_files_for(wk) -> BootFilesList:
+    """The list that travels with a WellKnownKeys `wk`: an explicit `wk.bootfiles`, else boot-files.json next to the shim
+    allowlist `wk` was loaded with, else the default copy; with the default copy on a booted ostree system, the lists of
+    every installed deployment too."""
+    explicit = getattr(wk, "bootfiles", None)
+    if isinstance(explicit, BootFilesList):
+        return explicit
+    base = DEFAULT_BOOT_FILES
+    src = str(getattr(getattr(wk, "shims", None), "source", "") or "")
+    if src and not src.endswith(("(missing)", "(unreadable)")):
+        sibling = Path(src).parent / "boot-files.json"
+        if sibling.exists():
+            base = sibling
+    primary = BootFilesList.load(base)
+    try:
+        is_default = Path(base).resolve() == DEFAULT_BOOT_FILES.resolve()
+    except OSError:
+        is_default = False
+    extras = local_boot_files_sources() if is_default else []
+    return BootFilesList.union([primary] + [BootFilesList.load(p) for p in extras]) if extras else primary
+
+
+@dataclass
+class BootFilesFinding:
+    ok: bool
+    problems: list[str] = field(default_factory=list)
+    entry: BootFiles | None = None
+    kernel_authenticode: str = ""
+    pcr9_kernel_index: int | None = None
+    pcr9_initrd: list[str] = field(default_factory=list)
+
+
+def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | None,
+                       reference: BootFilesList, initrd_files: int | None = None) -> BootFilesFinding:
+    """Judge one boot's kernel and initrd against `reference`. `pcr9`: (event index, SHA-256 hex) of every PCR 9
+    extension in log order (what replay binds); `kernel_authenticode`: the PCR 4 application GRUB had shim verify;
+    `initrd_files`: the number of files of GRUB's last `initrd` command after its `linux` command (PCR 8), or None
+    where no GRUB command is known (then not compared)."""
+    f = BootFilesFinding(ok=False, kernel_authenticode=kernel_authenticode or "")
+    if not reference.entries:
+        f.problems.append(f"no reference values for the kernel and the initrd ({reference.label}): "
+                          "nothing can be compared, so nothing passes")
+        return f
+    if not kernel_authenticode:
+        f.problems.append("no kernel on TGOS's boot path in PCR 4 (shim -> GRUB -> kernel), so no kernel to compare")
+        return f
+    kernels = reference.kernels(kernel_authenticode)
+    if not kernels:
+        f.problems.append(f"the kernel (PCR 4 Authenticode {kernel_authenticode[:16]}...) is not the kernel of a "
+                          f"published TGOS release in {reference.label}")
+        return f
+    withdrawn = [e for e in kernels if e.withdrawn]
+    if withdrawn:             # in any list: an older deployment's list cannot undo it (review RB-2)
+        f.problems.append(f"the kernel {withdrawn[0].label} was withdrawn: {withdrawn[0].withdrawn}")
+        return f
+    accepted = kernels
+    file_digests = {e.vmlinuz_sha256 for e in accepted}
+    at = [i for i, (_, d) in enumerate(pcr9) if d in file_digests]
+    if not at:
+        f.problems.append(f"PCR 9 holds no measurement of the kernel file of {accepted[0].label}: GRUB did not load "
+                          "this kernel's file, or PCR 9 was not bound")
+        return f
+    if len(at) > 1:
+        f.problems.append(f"the kernel file is measured {len(at)} times in PCR 9 (#{', #'.join(str(pcr9[i][0]) for i in at[:4])}):"
+                          " GRUB reads it once; a second read or an extension after boot cannot be told apart")
+        return f
+    pos = at[0]
+    f.pcr9_kernel_index = pcr9[pos][0]
+    after = [d for _, d in pcr9[pos + 1:]]
+    f.pcr9_initrd = after
+    kernel_digest = pcr9[pos][1]
+    match = next((e for e in accepted if e.vmlinuz_sha256 == kernel_digest and list(e.initrd_sha256) == after), None)
+    if match is None:
+        wanted = sorted({e.initrd_sha256 for e in accepted if e.vmlinuz_sha256 == kernel_digest})
+        if not after:
+            f.problems.append("PCR 9 holds no initrd after the kernel file")
+        elif any(tuple(after[:len(w)]) == w for w in wanted):
+            n = next(len(w) for w in wanted if tuple(after[:len(w)]) == w)
+            f.problems.append(f"PCR 9 holds {len(after) - n} more measurement(s) after the published initrd "
+                              f"(#{', #'.join(str(i) for i, _ in pcr9[pos + 1 + n:pos + 4 + n])}): a further initrd "
+                              "file overrides the published one, or PCR 9 was extended after boot")
+        else:
+            f.problems.append(f"the initrd measured after the kernel file (PCR 9 #{pcr9[pos + 1][0]}, SHA-256 "
+                              f"{after[0][:16]}...) is not the published initrd of {accepted[0].label}: it was "
+                              "exchanged or built on this PC (rpm-ostree initramfs --enable)")
+        return f
+    if initrd_files is not None and initrd_files != len(match.initrd_sha256):
+        f.problems.append(f"GRUB's last 'initrd' command after 'linux' (PCR 8) names {initrd_files} file(s), but "
+                          f"{match.label} boots with {len(match.initrd_sha256)}: the files in PCR 9 were not all "
+                          "given to the kernel as its initrd")
+        return f
+    f.ok, f.entry = True, match
+    return f
+
+
+# --- the build's gate (image/build/build.sh) and the tool's reader -----------------------------------------------------
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def image_boot_files(root: Path) -> list[dict]:
+    """The kernel and initramfs of every /usr/lib/modules/<version>/ of an image root that holds both, with the
+    kernel's PCR 4 (Authenticode) and PCR 9 (file) digests. AuthenticodeError if a vmlinuz is no PE image."""
+    out = []
+    for d in sorted((Path(root) / "usr/lib/modules").glob("*")):
+        vmlinuz, initrd = d / "vmlinuz", d / "initramfs.img"
+        if any(p.is_symlink() for p in (d, vmlinuz, initrd)):
+            raise ValueError(f"{d.name}: a symbolic link among vmlinuz and initramfs.img (a mounted image's absolute link "
+                             "would read this machine's file); not read")
+        if vmlinuz.is_file() and initrd.is_file():
+            data = vmlinuz.read_bytes()
+            out.append({"kernel_version": d.name, "vmlinuz_sha256": hashlib.sha256(data).hexdigest(),
+                        "vmlinuz_authenticode_sha256": authenticode_digest(data).hex(), "vmlinuz_size": len(data),
+                        "initrd": [{"sha256": sha256_file(initrd), "size": initrd.stat().st_size}]})
+    return out
+
+
+def check_image_root(root: Path, image: str, reference: BootFilesList) -> list[str]:
+    """Why the image at `root` is not covered by `reference` (empty: every kernel and initramfs it holds is listed for
+    `image`, not withdrawn). The build stops on any reason: an image whose own files are not published boots to K-10
+    FAIL."""
+    try:
+        found = image_boot_files(root)
+    except ValueError as exc:             # a symbolic link, or a vmlinuz that is no PE image (AuthenticodeError)
+        return [str(exc)]
+    if not found:
+        return [f"no /usr/lib/modules/<version>/ with vmlinuz and initramfs.img under {root}"]
+    problems = []
+    for b in found:
+        initrd = tuple(f["sha256"] for f in b["initrd"])
+        listed = [e for e in reference.entries if e.image == image and e.kernel_version == b["kernel_version"]
+                  and e.vmlinuz_sha256 == b["vmlinuz_sha256"] and e.initrd_sha256 == initrd
+                  and e.vmlinuz_authenticode_sha256 == b["vmlinuz_authenticode_sha256"]]
+        if not listed:
+            problems.append(f"{image} {b['kernel_version']}: vmlinuz {b['vmlinuz_sha256']} (Authenticode "
+                            f"{b['vmlinuz_authenticode_sha256']}) with initramfs {initrd[0]} is not in "
+                            f"{reference.label}; add the base's values with tools/bootfiles.py")
+        else:
+            withdrawn = [e for e in reference.kernels(b["vmlinuz_authenticode_sha256"]) if e.withdrawn]
+            if withdrawn:
+                problems.append(f"{image} {b['kernel_version']}: withdrawn ({withdrawn[0].withdrawn})")
+    return problems

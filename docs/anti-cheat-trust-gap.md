@@ -104,7 +104,7 @@ Epic has not published the evidence format its server checks
   guide and more. TGOS re-signs nothing: the boot chain is Microsoft, then Fedora, then Universal Blue, and all three
   owners are on Epic's list (`TGOS-KEY-1`). Whether Epic counts an unchanged Bazzite derivative under "Universal Blue"
   is not confirmed (blocker B1).
-- All 14 checks that count in TGOS's verdict are `met` on one PC with Intel PTT, locally and by remote attestation
+- All 14 checks that counted in 0.1.7's verdict are `met` on one PC with Intel PTT, locally and by remote attestation
   with the verifier on the same PC (PHYSICAL, E-064, [record](../evidence/physical/first-start-2026-12-10.md)). Virtual
   TPMs give `met_on_virtual_tpm`, never `met` (VIRTUAL).
 - Epic's launcher 0.133.0 says "EAC readiness checked: 0 failing" on that PC (PHYSICAL, E-065,

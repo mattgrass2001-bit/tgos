@@ -91,6 +91,13 @@ Threat-model risk R10: the deployment is not pinned, and an exchanged initrd is 
 release publishes reference digests for its kernel and initrd, the verifier can compare them, a test shows that an
 exchanged initrd fails, and [threat-model.md](threat-model.md) R10 is updated.
 
+**Done on `dev` on 2026-12-15 (0.1.9, unreleased; E-211, [D-106](decisions.md#d-106), UNIT on VIRTUAL vectors):**
+`data/reference/boot-files.json` lists the kernel and initrd of 0.1.6 to 0.1.8 for both images; check K-10 counts in the
+verdict on TGOS protected boots; an exchanged initrd gives `not_met`, also through the real verifier
+(`tests/test_boot_files.py`); the image build stops when its own files are not listed; R10 is updated. What is left: a
+boot without `tgos.mode=protected` is still judged without K-10, the deployment and user space are not pinned (R10), K-10
+has not run on a physical PC, and the release steps must add each version (build-and-test.md, "Changing the base").
+
 ### 7. PCs with an incomplete firmware log
 
 Review finding HW-1 and risk R13: some firmware logs cannot be replayed completely, and such PCs are `not_met` today.
