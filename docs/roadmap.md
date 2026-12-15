@@ -32,8 +32,14 @@ Done when:
 ### 2. Finish version 0.1.8 and release it — owner for root on the development PC
 
 0.1.8 fixes the faults the first real PC showed and moves to the newer Bazzite base (45.20261207, kernel
-7.3.6-ogc4.1). The work is on the branch `wip/0.1.8`; nothing of it is reviewed. `HANDOFF-0.1.8.md` there gives the
-state of each part and the remaining steps in detail.
+7.3.6-ogc4.1). It also fixes a critical fault of 0.1.5 to 0.1.7 in how enrolled keys are read
+([known-issues.md](known-issues.md), KI-47). The work is on the branch `wip/0.1.8`. On 2026-12-15 independent provers
+checked four of its parts without a VM (UNIT), their findings were fixed or listed as known issues, the parts' needs were
+applied, and the experiments were recorded as E-071 to E-079 ([status.md](status.md#work-in-progress)). What is left needs
+the lab and then the owner: the lab's unit tests, the push to `dev`, the release run with what the provers could not show
+without a VM, the update with a layered package, a final review, the tag. `HANDOFF-0.1.8.md` there gives the state of each
+part and the remaining steps in detail. Its section 7 lists the decisions for the owner that the 2026-12-15 work raised,
+among them whether the description of KI-47 may go public, with the push to `dev`, before a release fixes it.
 
 Done when:
 - each of the five parts (kernel, menu, status, base, installer) has an independent prover's report that found no
@@ -43,7 +49,8 @@ Done when:
 - all unit tests pass in the lab, and every new test was shown to fail on the code of 0.1.7;
 - `dev` was brought up to `main`, the work was pushed to `dev`, and GitHub's developer build of both images succeeded;
 - the release run (`lab/release-all.sh`) passed every stage, including a missed MOK screen on purpose and the new boot-menu
-  entry, and `release/tested-images.json` holds the new digests;
+  entry, and what the provers could only read or test without a VM is shown in one (`HANDOFF-0.1.8.md`, step 8 (d)), and
+  `release/tested-images.json` holds the new digests;
 - a 0.1.7 VM with a locally layered package (like the real PC) found 0.1.8 through its daily update and was
   `met_on_virtual_tpm` afterwards (VIRTUAL);
 - the tag `v0.1.8` is pushed, GitHub's build had the tested digests and signed them, and `stable` was moved by hand

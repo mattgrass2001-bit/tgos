@@ -305,8 +305,9 @@ Commit and push after every step: a usage limit can stop any run at any moment.
    ([record](evidence/fixes/real-pc/status/unit-tests.txt)). One lab run at 11:47 UTC that day failed
    `tests/test_protocol_hardening.py::test_concurrency_cap_answers_503_and_bounds_threads` once **[UNVERIFIED]**: find out whether it
    fails under load.
-   *State (2026-12-15):* in part. In the cloud container (Python 3.14), the whole suite before step 4: 2104 passed, 9 skipped; after
-   steps 4 and 5: 2107 passed, 9 skipped, no failure (Python 3.14.6, 89 s). `python3 -I bench/gen_game_matrix.py --check`: OK. Not yet run in the lab container or on
+   *State (2026-12-15):* in part. In the cloud container (Python 3.14), the whole suite before step 4: 2104 passed, 9 skipped (no log kept); after
+   steps 4 and 5: 2107 passed, 9 skipped, no failure (Python 3.14.6, 89 s;
+   [log](evidence/fixes/real-pc/unit-tests-2026-12-15.txt)). `python3 -I bench/gen_game_matrix.py --check`: OK. Not yet run in the lab container or on
    the development PC; the concurrency test under load was not looked at.
 7. **Bring `dev` up and push this work to it.** `dev` (`224162a`) is an ancestor of `main`: fast-forward it to `main`, then push this
    branch, with steps 1 to 6 done, to `dev`. Every push to `dev` builds both images on GitHub and publishes them, signed and untested,

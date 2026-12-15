@@ -1,6 +1,6 @@
 # Where TGOS stands
 
-**As of 2026-12-14.** This page is the home of the current state: versions, branches, what is proven and how well, the
+**As of 2026-12-15.** This page is the home of the current state: versions, branches, what is proven and how well, the
 real hardware, the lab and the unfinished work. What comes next is in [roadmap.md](roadmap.md); what is broken or
 unsolved is in [known-issues.md](known-issues.md). When a fact here changes, change it here first, then search the
 other documents for the old wording (see [CLAUDE.md](../CLAUDE.md), "Record it").
@@ -37,9 +37,14 @@ Older tags in the documents map to these levels:
 | **0.1.7** | Released, the current version. `stable` has pointed to it since 2026-12-10 11:23 CST. Base: Bazzite 45.20261125 with kernel 7.3.5-ogc3.1.fc45. Two images: `tgos` (desktop) and `tgos-nvidia`. | Digests of both images and the update keys: [release/tested-images.json](../release/tested-images.json). Release run: E-057 ([summary](../evidence/M5/0.1.7/summary.txt)). Publication: E-059. |
 | 0.1.7 ISO | Built and tested in the lab and on one PC; **not published**. It lacks the fix for an old GRUB file on the shared EFI partition ([known-issues.md](known-issues.md), KI-05). | [artifacts.txt](../evidence/M4/0.1.7/iso/artifacts.txt) |
 | 0.1.6 | Previous release. Its digests are also in `release/tested-images.json`. | E-054 to E-056 |
-| **0.1.8** | **Unfinished, unreleased, unreviewed.** It fixes the faults the first real PC showed and moves to Bazzite 45.20261207 with kernel 7.3.6-ogc4.1. | Branch `wip/0.1.8`, see [Work in progress](#work-in-progress) |
+| **0.1.8** | **Unfinished, unreleased; no release run.** It fixes the faults the first real PC showed and moves to Bazzite 45.20261207 with kernel 7.3.6-ogc4.1. Independent provers checked four of its five parts on 2026-12-15, without a VM (UNIT). | Branch `wip/0.1.8`, see [Work in progress](#work-in-progress) |
 
 The version history, experiment by experiment, is in [DEVELOPMENT.md](../DEVELOPMENT.md) section 4.
+
+**A critical fault in 0.1.5 to 0.1.7, the current version included:** an enrolled key whose owner GUID was chosen as a DER header
+reads as the Universal Blue kernel key, so the verifier can say `met_on_virtual_tpm` for a kernel signed with that key (UNIT,
+through the real verifier; that shim and MokManager keep such a GUID is THEORETICAL). Enrolling such a key needs the MOK password
+at the next start. Only the unreleased 0.1.8 fixes it ([known-issues.md](known-issues.md), KI-47; E-077).
 
 ## Branches
 
@@ -161,17 +166,20 @@ named `tgos-lab` (decision [D-010](decisions.md#d-010), E-066). How to start, us
 
 ### 0.1.8 (branch `wip/0.1.8`)
 
-Five parts, written by engineer agents on 2026-12-11. Independent provers stopped at a usage limit before they finished.
-Nothing in 0.1.8 is PHYSICAL, and nothing is independently proven. Details, prover findings and the remaining steps
-with acceptance criteria are in `HANDOFF-0.1.8.md` on the branch.
+Five parts, written by engineer agents on 2026-12-11 (E-071 to E-075). The first provers stopped at a usage limit. On
+2026-12-15 new independent provers checked menu, status, base and installer, their findings were fixed or listed as known
+issues, and every part's needs were applied to the documents and lab scripts (E-076 to E-079). That work ran in a cloud
+container without a VM, a lab or a TPM, so it is UNIT or THEORETICAL. Nothing in 0.1.8 is PHYSICAL, no release run has used
+it, and it is not on `dev`. The remaining steps, with acceptance criteria, are in `HANDOFF-0.1.8.md` on the branch: next are
+the lab's release run, which must also show in a VM what the provers could not, and a final review.
 
-| Part | What it changes | Highest level | Prover |
+| Part | What it changes | Highest level | Prover (2026-12-15, UNIT) |
 |---|---|---|---|
-| status | The status check during the start waits for processes recorded at the drop (KI-01); the certificate warning is gone (KI-02) | VIRTUAL; the fault itself is PHYSICAL | Stopped; repeated the VM result |
-| menu | A boot-menu entry that leads back to the MOK screen, and the key file on the EFI partition (KI-04) | VIRTUAL (OVMF only) | Stopped, with findings that are not yet confirmed |
-| base | Bazzite 45.20261207, kernel 7.3.6-ogc4.1, the base image's signature checked, `/dev/uhid` closed | VIRTUAL in the lab; the GitHub path THEORETICAL. Trial images never started | Stopped, with a finding |
-| kernel | Tables and tests for kernel 7.3.6 | UNIT and VIRTUAL; genuine 7.3.6 boot vectors are missing | None, by design |
-| installer | Clock chip, a required password, a page with the MOK answers, the key file, text mode (KI-03, KI-04, KI-07) | VIRTUAL on 0.1.7 ISOs with the changed files; **no report, unfinished** | Never started |
+| status | The status check during the start waits for processes recorded at the drop (KI-01); the certificate warning is gone (KI-02); an owner GUID chosen by the attacker no longer makes an enrolled key read as a well-known one (KI-47, critical, also in 0.1.7) | VIRTUAL; the fault itself is PHYSICAL; the KI-47 fix UNIT | needs_fixes: F1 critical (KI-47), F2 to F4 low, all fixed; F5 (links in the report) left as written ([result](../evidence/fixes/real-pc/status/prover/PROVER.md), [fixes](../evidence/fixes/real-pc/status/FIXES.md)) |
+| menu | A boot-menu entry that leads back to the MOK screen, with a check of the key before it is enrolled, and the key file on the EFI partition (KI-04) | VIRTUAL (OVMF only); the key check UNIT, read in shim's source | needs_fixes: F1 medium, F2 to F6 low, all fixed; the fallback rests on Fedora's GRUB (KI-46) ([result](../evidence/fixes/real-pc/menu/prover/PROVER.md), [fixes](../evidence/fixes/real-pc/menu/FIXES.md)) |
+| base | Bazzite 45.20261207, kernel 7.3.6-ogc4.1, the base image's signature checked, `/dev/uhid` closed, build checks for udev rules and for ways out of the protected parameters | VIRTUAL in the lab; the GitHub path THEORETICAL. Trial images never started; the fixed build checks never saw a real base | needs_fixes: F1 high, F3 and F4 low, fixed; F2 medium fixed for the six forms found, the rest open (KI-48); the udev check's limits (KI-49) ([result](../evidence/fixes/real-pc/base/prover/PROVER.md), [fixes](../evidence/fixes/real-pc/base/FIXES.md)) |
+| kernel | Tables and tests for kernel 7.3.6; K-6 counts `virtio_mmio.device` | UNIT and VIRTUAL; genuine 7.3.6 boot vectors are missing | None, by design; needs applied ([record](../evidence/fixes/real-pc/kernel/FIXES.md)) |
+| installer | Clock chip, a required password, a page with the MOK answers, the key file, text mode (KI-03, KI-04, KI-07) | VIRTUAL on 0.1.7 ISOs with the changed files; report written afterwards from the record | good, six low findings: F1, F4 and F5 fixed; F2, F3 and F6 open (KI-50 to KI-52) ([result](../evidence/fixes/real-pc/installer/prover/PROVER.md), [fixes](../evidence/fixes/real-pc/installer/FIXES.md)) |
 
 ### Restart tests (branch `wip/restart-tests`)
 
@@ -188,6 +196,7 @@ bad cases (`lab/suite/provoke_restarts.py`) never ran, and nothing about it is r
 | Unit tests, `main` (`9fbe38f`), in the lab container, 2026-12-11 | 1,748 passed, 5 skipped | [lab README](../evidence/fixes/real-pc/lab/README.md) |
 | Unit tests of the 0.1.7 release build | 1,717 passed, 1 skipped | [unit-tests.txt](../evidence/M4/0.1.7/unit-tests.txt) |
 | Unit tests, `wip/0.1.8`, on the development PC outside the lab, 2026-12-14 | 1 failed (KI-20), 1,911 passed, 48 skipped | `HANDOFF-0.1.8.md` on the branch |
+| Unit tests, the 0.1.8 work after the provers' fixes, in a cloud container (Python 3.14), 2026-12-15 | 2,107 passed, 9 skipped (the lab's kernels and packages are missing there) | [log](../evidence/fixes/real-pc/unit-tests-2026-12-15.txt) |
 | Security suite, 0.1.7 (VIRTUAL) | 35 tests: 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) |
 | Attacks without a restart on the real PC (PHYSICAL) | 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md) |
 
