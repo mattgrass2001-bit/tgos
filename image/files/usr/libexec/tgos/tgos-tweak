@@ -113,7 +113,7 @@ def content(t: Tweak) -> str:
 
 def state(t: Tweak, root: Path) -> str:
     """"off" (no file), "on" (this program's file as it is today), "old" (the file of an earlier version, whole), "foreign" (anything else: another text, an edited file, a link or a link in
-    the path below the settings folder, a folder, a pipe, a file that cannot be read)."""
+    the path below the settings folder, a folder, a pipe, a file that cannot be read, a folder on the way that cannot be searched)."""
     p = root / t.where
     try:
         here = root
@@ -191,7 +191,7 @@ def main(argv: list[str]) -> int:
     s = state(t, root)
     path = root / t.where
     if s == "foreign":
-        print(f"Nothing changed. {path} (or a folder above it) is there, and this program did not write it as it is: another text, an edited file, a link, or not a plain file. Look at it, and remove it yourself if you want this tweak.", file=sys.stderr)
+        print(f"Nothing changed. {path} (or a folder above it) is there, and this program did not write it as it is: another text, an edited file, a link, or not a plain file; or a folder on the way cannot be searched. Look at it, and remove it yourself if you want this tweak.", file=sys.stderr)
         return 1
     if action == "on":
         if s == "on":

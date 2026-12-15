@@ -386,6 +386,8 @@ def test_a_file_that_cannot_be_removed_is_an_error_not_a_success():
 
 @pytest.mark.parametrize("args", [[], ["sound-idle"], ["sound-idle", "on"], ["sound-idle", "off"]])
 def test_a_folder_that_cannot_be_searched_is_reported_not_a_traceback(args):
+    if os.geteuid() != 0 or shutil.which("setpriv") is None:     # before the chown below, which only root may do
+        pytest.skip("needs root and setpriv, to act as another user")
     d = readable_dir()
     try:
         home = d / "home"
@@ -401,6 +403,27 @@ def test_a_folder_that_cannot_be_searched_is_reported_not_a_traceback(args):
     finally:
         (d / "home" / ".config" / "wireplumber").chmod(0o755)
         shutil.rmtree(d, ignore_errors=True)
+
+
+def test_an_own_folder_that_cannot_be_searched_is_not_off(home):
+    """The same as the user, without root: in Python 3.15 (the image's) Path.exists() answers False for a path in a folder that cannot be
+    searched, and the old helper took the file for absent: `off` said "off already" and exited 0 (the release run of candidate 3, 2026-12-15)."""
+    if os.geteuid() == 0:
+        pytest.skip("root can search any folder")
+    wp = home / ".config" / "wireplumber"
+    wp.mkdir(parents=True)
+    try:
+        wp.chmod(0)
+        for action in ("on", "off"):
+            done = tweak(home, "sound-idle", action)
+            assert "Traceback" not in done.stderr, done.stderr
+            assert done.returncode == 1 and "Nothing changed" in done.stderr, (action, done.returncode, done.stdout, done.stderr)
+        status = tweak(home, "sound-idle")
+        assert status.returncode == 0 and "sound-idle: off" not in status.stdout, status.stdout
+        listing = tweak(home)
+        assert re.search(r"^\s+sound-idle\s+\?\s", listing.stdout, re.M), listing.stdout
+    finally:
+        wp.chmod(0o755)
 
 
 def test_a_failed_write_leaves_no_half_file_and_says_so(home):
