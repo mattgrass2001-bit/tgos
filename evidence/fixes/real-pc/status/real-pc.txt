@@ -1,0 +1,21 @@
+# PHYSICAL. The two faults on the first real PC: lines of its journal, start of 2026-12-10 23:30 CST, TGOS 0.1.7 in Protected Gaming Mode (E-064), read there on 2026-12-11.
+# Seconds since the start of the kernel. The check at 2908 s is the one after the login. Which certificate of the firmware causes the warning is not recorded here.
+[   11.863500] systemd[1]: Starting plymouth-quit-wait.service - Hold until boot process finishes up...
+[   11.864033] systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+[   11.887256] systemd[1]: Finished plymouth-quit-wait.service - Hold until boot process finishes up.
+[   11.887545] systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+[   11.897503] systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+[   12.056227] tgos-dashboard-helper[3718]: /usr/lib/tgos/src/tgos/policy/measured.py:293: CryptographyDeprecationWarning: Parsed a serial number which wasn't positive (i.e., it was negative or zero), which is disallowed by RFC 5280. Loading this certificate will cause an exception in a future release of cryptography.
+[   12.056227] tgos-dashboard-helper[3718]:   mb.db_certs.append(x509.load_der_x509_certificate(ent.data).subject.rfc4514_string())
+[   12.107261] tgos-dashboard-helper[3718]: wrote /run/tgos/status.json: EAC v2 local verdict not_met
+[   12.119242] systemd[1]: tgos-status.service: Deactivated successfully.
+[   12.119441] systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+[ 2908.350269] systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+[ 2908.552518] tgos-dashboard-helper[75615]: /usr/lib/tgos/src/tgos/policy/measured.py:293: CryptographyDeprecationWarning: Parsed a serial number which wasn't positive (i.e., it was negative or zero), which is disallowed by RFC 5280. Loading this certificate will cause an exception in a future release of cryptography.
+[ 2908.552518] tgos-dashboard-helper[75615]:   mb.db_certs.append(x509.load_der_x509_certificate(ent.data).subject.rfc4514_string())
+[ 2908.620413] tgos-dashboard-helper[75615]: wrote /run/tgos/status.json: EAC v2 local verdict met
+[ 2908.638410] systemd[1]: tgos-status.service: Deactivated successfully.
+[ 2908.638687] systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+
+# systemctl show plymouth-start.service (microseconds): when the process itself, plymouthd, was gone
+ExecMainExitTimestampMonotonic=12078217

@@ -1,0 +1,33 @@
+# VIRTUAL. The start of 2026-12-11T10:29:50Z, image 0.1.7, in the lab VM while the lab's disk was overloaded. It ended in emergency mode (emergency.png).
+# Some lines of systemd (PID 1), in seconds since the start of the kernel. The ids of the VM's disk are masked. Enter was pressed after 861 s, and the start went on.
+[   23.588901] systemd[1]: Switching root.
+[  152.470418] systemd[1]: Queued start job for default target graphical.target.
+[  161.935882] systemd[1]: Starting tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot)...
+[  165.610044] systemd[1]: Reexecution requested from client PID 664 ('systemctl') (unit tgos-protected-hardening.service)...
+[  187.430074] systemd[1]: Finished tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot).
+[  187.437441] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[  197.985992] systemd[1]: Timed out waiting for device dev-disk-by-uuid-(masked).device
+[  197.986076] systemd[1]: Dependency failed for boot-efi.mount - /boot/efi.
+[  197.986185] systemd[1]: Timed out waiting for device dev-disk-by-uuid-(masked).device
+[  197.986196] systemd[1]: Dependency failed for boot.mount - /boot.
+[  197.986208] systemd[1]: Dependency failed for local-fs.target - Local File Systems.
+[  199.277925] systemd[1]: Started emergency.service - Emergency Shell.
+[  232.486080] systemd[1]: systemd-udevd.service: start operation timed out. Terminating.
+[  236.737271] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[  862.036911] systemd[1]: Stopped target emergency.target - Emergency Mode.
+[  863.525606] systemd[1]: Mounted boot.mount - /boot.
+[  863.537315] systemd[1]: Mounted boot-efi.mount - /boot/efi.
+[  959.236228] systemd[1]: cardwired.service: start operation timed out. Terminating.
+[  972.236215] systemd[1]: tuned.service: start operation timed out. Terminating.
+[  976.692682] systemd[1]: Finished plymouth-quit-wait.service - Hold until boot process finishes up.
+[  976.706848] systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+[  979.235974] systemd[1]: systemd-hostnamed.service: start operation timed out. Terminating.
+[ 1009.532021] systemd[1]: cardwired.service: start operation timed out. Terminating.
+[ 1044.236033] systemd[1]: uresourced.service: start operation timed out. Terminating.
+[ 1096.736122] systemd[1]: tgos-status.service: start operation timed out. Terminating.
+[ 1136.236033] systemd[1]: cardwired.service: start operation timed out. Terminating.
+
+# Read in the VM afterwards:
+# systemctl show: DefaultDeviceTimeoutUSec=45s; systemd-udevd.service TimeoutStartUSec=45s
+# systemctl show plymouth-start.service: ExecMainExitTimestampMonotonic=204365352 (the splash had ended 772 s before the status check began, so the check had nothing to wait for)
+# a second `systemctl start tgos-status` took 23.8 s: [ 1220.306519] tgos-dashboard-helper[3159]: wrote /run/tgos/status.json: EAC v2 local verdict met_on_virtual_tpm

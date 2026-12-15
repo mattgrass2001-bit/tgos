@@ -1,0 +1,47 @@
+# VIRTUAL (lab VM, vTPM). Code of tgos-status.service: new. Splash process: stays.
+# 45.20261125-tgos.0.1.7, kernel 7.3.5-ogc3.1.fc45.x86_64, SecureBoot enabled, boot of 2026-12-11T08:51:36Z
+# the service sees these two changed files:
+94ae6b9ae13e4807c07e0fc6ace20dd75e9678a358032d2f7b3634aca4b02486  helper.py
+aa714c51a58849d64cc09a29230188b112a94d2f244984943ad5f19bb1afcf1d  measured.py
+
+## recorded at the capability drop (/run/tgos/protected-hardening.json), and the same start?
+result ok | this start: True | rawio_holders [{"pid": 471, "comm": "plymouthd", "starttime": 79}, {"pid": 643, "comm": "sleep", "starttime": 230}, {"pid": 651, "comm": "sleep", "starttime": 231}]
+
+## journal (seconds since the start of the kernel)
+[    0.795048] systemd[1]: Starting plymouth-start.service - Show Plymouth Boot Screen...
+[    0.842257] systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+[    2.648277] tgos-protected-hardening[650]: started before the bounding-set drop and still holding CAP_SYS_RAWIO (pid:starttime:comm; recorded in /run/tgos/protected-hardening.json, tgos status fails PM-2 while one is alive): 471:79:plymouthd 643:230:sleep 651:231:sleep
+[    2.650853] tgos-protected-hardening[650]: IOMMU domain type lock active: CAP_SYS_RAWIO dropped from PID 1's bounding set (CapBnd 000001ffffffffff -> 000001fffffdffff), self-test: refused group=1 error=Permission denied; 6 IOMMU groups (DMA ); dev.tty.ldisc_autoload=0
+[    2.651487] systemd[1]: Finished tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot).
+[    5.736928] systemd[1]: Starting plymouth-quit-wait.service - Hold until boot process finishes up...
+[    5.738091] systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+[    5.785669] systemd[1]: Finished plymouth-quit-wait.service - Hold until boot process finishes up.
+[    5.785929] systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+[    5.799136] systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+[   21.072889] tgos-dashboard-helper[2401]: waited 15.02 s for the end of processes from before the capability drop: 643:sleep, 651:sleep; gave up, still there: 643:sleep, 651:sleep (PM-2 counts them)
+[   21.072889] tgos-dashboard-helper[2401]: wrote /run/tgos/status.json: EAC v2 local verdict not_met
+[   21.090103] systemd[1]: tgos-status.service: Deactivated successfully.
+[   21.090339] systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+[   21.090551] systemd[1]: tgos-status.service: Consumed 1.514s CPU time over 15.291s wall clock time, 28.7M memory peak.
+
+## when plymouthd was gone (systemctl show plymouth-start.service, microseconds since the start of the kernel)
+ExecMainExitTimestampMonotonic=5821949
+ExecMainPID=471
+
+## the recorded processes now
+471 plymouthd | gone
+643 sleep | Name sleep; State S (sleeping); CapBnd 000001ffffffffff
+651 sleep | Name sleep; State Z (zombie); CapBnd 000001ffffffffff
+
+## active since (microseconds since the start of the kernel)
+Id=plymouth-quit-wait.service ActiveEnterTimestampMonotonic=5785657
+Id=plasmalogin.service ActiveEnterTimestampMonotonic=5809745
+Id=multi-user.target ActiveEnterTimestampMonotonic=21091299
+Id=graphical.target ActiveEnterTimestampMonotonic=21091425
+
+## the snapshot that the dashboard shows
+verdict: not_met | not passed: ['TPM-1 warn', 'PM-2 fail', 'VIRT-1 warn']
+PM-2 fail: Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): 2 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 643:sleep (recorded at the drop), 651:sleep (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability).
+
+## the dashboard of the user, without its window (tgos-dashboard --dump-model)
+{'state': 'not_met', 'label': 'NOT MET'}
