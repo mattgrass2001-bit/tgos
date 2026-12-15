@@ -151,6 +151,8 @@ def test_dashboard_profile_contract():
     (lambda g: g.update(trust_signals=[]), "trust_signals must be a non-empty list"),
     (lambda g: g.update(trust_signals="Secure Boot"), "trust_signals must be a non-empty list"),
     (lambda g: g["trust_signals"][0].update(kind="wanted"), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(kind=["required_on_linux"]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(signals=[["tpm"]]), "a trust_signals entry needs"),
     (lambda g: g["trust_signals"][0].update(signals=["hvci"]), "a trust_signals entry needs"),
     (lambda g: g["trust_signals"][0].update(signals=[]), "a trust_signals entry needs"),
     (lambda g: g["trust_signals"][0].update(signals="tpm"), "a trust_signals entry needs"),
@@ -162,6 +164,7 @@ def test_dashboard_profile_contract():
     (lambda g: g.update(trust_signals=["Epic said so"]), "a trust_signals entry needs"),
     (lambda g: g["trust_signals"][0].update(rows=["EAC-99"]), "trust_signals rows must be rows"),
     (lambda g: g["trust_signals"][0].update(rows="EAC-2"), "trust_signals rows must be rows"),
+    (lambda g: g["trust_signals"][0].update(rows=[["EAC-2"]]), "trust_signals rows must be rows"),
     (lambda g: g.update(profile=None), "required_on_linux needs the profile"),
 ])
 def test_validation_rejects_bad_entries(mutate, needle):
@@ -239,6 +242,7 @@ def test_trust_signals_are_shown_apart_and_change_nothing():
             assert f"]({t['source']}) |" in section and f"{t['date']}]" in section
     sentence = ggm.trust_sentence(doc["games"])
     assert sentence.startswith(f"For {len(named)} titles ") and "for 3 of them" in sentence and sentence in md
+    assert "attestation" in named["apex-legends"]["trust_signals"][0]["said"]   # EA never named it: the entry says the reading is ours
     bare = copy.deepcopy(doc)
     for g in bare["games"]:
         g.pop("trust_signals", None)

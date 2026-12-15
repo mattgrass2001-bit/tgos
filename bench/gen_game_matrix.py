@@ -99,14 +99,15 @@ def validate_trust(g: dict, where: str, rows: set[str]) -> list[str]:
     for t in trust:
         t = t if isinstance(t, dict) else {}
         sig = t.get("signals")
-        if t.get("kind") not in TRUST_KINDS or not isinstance(sig, list) or not sig or not all(x in TRUST_SIGNALS for x in sig) \
+        if not isinstance(t.get("kind"), str) or t["kind"] not in TRUST_KINDS or not isinstance(sig, list) or not sig \
+                or not all(isinstance(x, str) and x in TRUST_SIGNALS for x in sig) \
                 or len(set(sig)) != len(sig) or not str(t.get("said") or "").strip() or not str(t.get("by") or "").strip() \
                 or not isinstance(t.get("date"), dt.date) or not str(t.get("source") or "").startswith(("https://", "http://")):
             errs.append(f"{where}: a trust_signals entry needs kind ({', '.join(TRUST_KINDS)}), signals ({', '.join(TRUST_SIGNALS)}), "
                         "said, by, date and an http(s) source")
             continue
         named = t.get("rows", [])
-        if not isinstance(named, list) or any(r not in rows for r in named):
+        if not isinstance(named, list) or any(not isinstance(r, str) or r not in rows for r in named):
             errs.append(f"{where}: trust_signals rows must be rows of docs/requirements-matrix.md, got {named!r}")
         if t["kind"] == "required_on_linux" and g.get("profile") is None:
             errs.append(f"{where}: trust_signals kind required_on_linux needs the profile of the title's Linux path")
@@ -314,8 +315,9 @@ def trust_sentence(games: list[dict]) -> str:
     if not named:
         return ""
     missing = sum(1 for g in named if any(t["kind"] == "said_missing_on_linux" for t in g["trust_signals"]))
-    return (f"For {len(named)} titles a publisher or an anti-cheat's maker names Secure Boot, a TPM or attestation, and for {missing} of "
-            "them it said that Linux lacks that proof ([below](#where-a-publisher-names-secure-boot-tpm-or-attestation)). ")
+    return (f"For {len(named)} titles a publisher or an anti-cheat's maker names Secure Boot, a TPM or attestation, or, as we read it, the "
+            f"proof they give; for {missing} of them it said that Linux cannot give that proof "
+            "([below](#where-a-publisher-names-secure-boot-tpm-or-attestation)). ")
 
 
 def render_trust(games: list[dict]) -> list[str]:

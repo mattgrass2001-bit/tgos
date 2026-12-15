@@ -271,7 +271,7 @@ games:
     anti_cheat: [easy-anti-cheat]
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Not run end-to-end by TGOS. Linux path: Psyonix made Easy Anti-Cheat required for online play on PC on 2026-04-28 and wrote 'Steam Deck and Linux are also supported'; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (read 2026-12-15). No platform requirements are published for this path."
+    blocker: "Not run end-to-end by TGOS. Linux path: Psyonix made Easy Anti-Cheat required for online play on PC on 2026-04-28 and wrote 'Steam Deck and Linux are also supported'; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (read 2026-12-15 through a web-fetch tool; raw report not saved). No platform requirements are published for this path."
     sources:
       - "https://www.rocketleague.com/news/easy-anti-cheat-comes-to-rocket-league-on-pc-today?lang=en"
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=252950&l=english"
@@ -285,7 +285,7 @@ games:
     anti_cheat: [easy-anti-cheat]
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS, with no anti-cheat token (read 2026-12-15 from a stored copy of 2026-10-01, so it may be older than the review date). No statement by Embark about Linux was found."
+    blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS, with no anti-cheat token (read 2026-12-15 through a web-fetch tool, which gave its stored copy of 2026-10-01; raw report not saved). No statement by Embark about Linux was found."
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1808500&l=english"
       - "https://areweanticheatyet.com/"
@@ -299,7 +299,7 @@ games:
     anti_cheat: [easy-anti-cheat]
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (read 2026-12-15)."
+    blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (read 2026-12-15 through a web-fetch tool; raw report not saved). No statement by Rare about Linux was found."
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1172620&l=english"
       - "https://areweanticheatyet.com/"
@@ -313,7 +313,7 @@ games:
     anti_cheat: [easy-anti-cheat, vac]
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (read 2026-12-15). Community reports of Linux play since 2019 (AreWeAntiCheatYet); no statement by Offworld was found."
+    blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (read 2026-12-15 through a web-fetch tool; raw report not saved). Community reports of Linux play since 2019 (AreWeAntiCheatYet); no statement by Offworld was found."
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=393380&l=english"
       - "https://areweanticheatyet.com/"
@@ -327,7 +327,7 @@ games:
     anti_cheat: [easy-anti-cheat]
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton (EAC's Linux files have been in the game's depot since 2022, per AreWeAntiCheatYet); Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (read 2026-12-15). No statement by the publisher was found."
+    blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton (EAC's Linux files have been in the game's depot since 2022, per AreWeAntiCheatYet); Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (read 2026-12-15 through a web-fetch tool; raw report not saved). No statement by the publisher was found."
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=686810&l=english"
       - "https://areweanticheatyet.com/"
@@ -341,10 +341,10 @@ games:
     anti_cheat: [easy-anti-cheat]
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Not run end-to-end by TGOS. Linux path: Ubisoft's Steam announcement of 2023-01-18 says it added Proton EAC support; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (read 2026-12-15 from a stored copy of 2026-09-24). Ubisoft withdrew another title's Linux path in 2026 (FOR HONOR, docs/requirements-matrix.md UBI-2), so this path can end without notice."
+    blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (read 2026-12-15 through a web-fetch tool, which gave its stored copy of 2026-09-24; raw report not saved). Ubisoft's Steam update of 2023-01-18 'Fixed an issue that caused the game to be unable to boot on Steam Deck'; AreWeAntiCheatYet dates EAC's Proton support from it, but the update itself does not name EAC or Proton. Ubisoft withdrew another title's Linux path in 2026 (FOR HONOR, docs/requirements-matrix.md UBI-2), so this path can end without notice."
     sources:
-      - "https://steamcommunity.com/games/2221490/announcements/detail/3632750190483497137"
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2221490&l=english"
+      - "https://steamcommunity.com/games/2221490/announcements/detail/3632750190483497137"
     last_reviewed: 2026-12-15
     steam_appid: 2221490
     valve: {steamos: playable, deck: playable}
@@ -364,7 +364,7 @@ games:
     trust_signals:
       - kind: said_missing_on_linux
         signals: [attestation]
-        said: "'There is currently no reliable way for us to differentiate a legitimate Steam Deck from a malicious cheat' 'claiming to be a Steam Deck (via Linux)'; 'The openness of the Linux operating systems makes it an attractive one for cheaters and cheat developers.'"
+        said: "'There is currently no reliable way for us to differentiate a legitimate Steam Deck from a malicious cheat' 'claiming to be a Steam Deck (via Linux)'; 'The openness of the Linux operating systems makes it an attractive one for cheaters and cheat developers.' EA names neither attestation, Secure Boot nor a TPM; that it cannot verify which platform it talks to is our reading of what is missing."
         by: "Apex Legends anti-cheat team (EA / Respawn), quoted by PC Gamer"
         date: 2024-10-31
         source: "https://www.pcgamer.com/games/battle-royale/apex-legends-ditches-steam-deck-support-ea-says-linux-is-a-path-for-a-variety-of-impactful-exploits-and-cheats/"
@@ -768,7 +768,7 @@ games:
     trust_signals:
       - kind: required_on_windows
         signals: [secure_boot, tpm]
-        said: "ACE checks two switches only, whether TPM 2.0 is on and whether Secure Boot is on, once when the player enters the Game Lobby; the status is kept for one week for Player Support and then deleted (our summary); 'We do not check your personal files.'"
+        said: "'We verify only the status of two switches: \"Is TPM 2.0 On?\" and \"Is Secure Boot On?\"'; 'This verification happens only once when you enter the Game Lobby.' The status is kept for one week for Player Support and then deleted (our summary)."
         by: "Delta Force team (Garena), Security Brief Vol. 3"
         date: 2025-12-19
         source: "https://deltaforce.garena.com/en/news/announcement/CYM3EF"
@@ -904,7 +904,7 @@ games:
     anti_cheat: [blizzard-warden]
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with Blizzard's own anti-cheat (AreWeAntiCheatYet names it Warden; the Steam page disclosed none on 2026-12-03); Valve rates Steam app 2357570, named 'Overwatch' there (formerly Overwatch 2), Playable on Steam Deck, SteamOS and Steam Machine (2026-12-03). A Blizzard forum answer of 2018 said that playing on Linux is not bannable; no newer Blizzard statement was found."
+    blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with Blizzard's own anti-cheat (AreWeAntiCheatYet names it Warden; the Steam page disclosed none on 2026-12-03); Valve rates Steam app 2357570, named 'Overwatch' there (formerly Overwatch 2), Playable on Steam Deck, SteamOS and Steam Machine (2026-12-03). On Blizzard's forum in 2018 a poster who wrote 'We at Blizzard can't support it directly' (not marked as staff on the page) said 'playing on Linux or even a Mac while on an emulated Windows environment is not bannable'; no newer Blizzard statement was found."
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2357570&l=english"
       - "https://us.forums.blizzard.com/en/overwatch/en/overwatch/t/can-we-get-banned-for-playing-on-linux/70929/4"

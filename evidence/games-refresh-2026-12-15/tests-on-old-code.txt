@@ -12,10 +12,13 @@ FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a
 FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs7]
 FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs8]
 FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs9]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs10]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs11]
 FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-trust_signals rows must be rows0]
 FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-trust_signals rows must be rows1]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-trust_signals rows must be rows2]
 FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-required_on_linux needs the profile]
 FAILED bench/tests/test_bench.py::test_trust_signals_are_shown_apart_and_change_nothing
 FAILED bench/tests/test_bench.py::test_generated_markdown_is_current - Assert...
 FAILED tests/test_games_library.py::test_every_status_of_the_real_list_has_a_kind_and_every_anti_cheat_a_name
-18 failed, 116 passed, 8 skipped in 11.55s
+21 failed, 116 passed, 8 skipped in 6.50s
