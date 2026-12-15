@@ -13,6 +13,7 @@ edited, a link (also a link as the folder it is in), and anything that is not a 
 Exit status: 0 done or shown, 1 refused (a file that is not ours, a link, a write that failed), 2 wrong use.
 """
 import os
+import stat
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -118,11 +119,15 @@ def state(t: Tweak, root: Path) -> str:
         here = root
         for part in Path(t.where).parts:                           # the settings folder itself may be a link (a settings manager); what is below it may not
             here = here / part
-            if here.is_symlink():
+            # os.lstat, not Path.is_symlink()/exists(): in the image's Python 3.15 those answer False when a folder on the way cannot be searched, and the
+            # file would count as absent ("off already") although it may be there. A folder that cannot be searched is "foreign" (OSError below).
+            try:
+                st = os.lstat(here)
+            except (FileNotFoundError, NotADirectoryError):        # nothing there: no file can be below it either
+                return "off"
+            if stat.S_ISLNK(st.st_mode):
                 return "foreign"
-        if not p.exists():
-            return "off"
-        if not p.is_file():
+        if not stat.S_ISREG(st.st_mode):
             return "foreign"
         have = p.read_bytes().decode("utf-8")                      # bytes, so that a copy with other line ends is another text
     except (OSError, UnicodeDecodeError):
