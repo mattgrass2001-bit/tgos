@@ -110,7 +110,8 @@ CAP_SYS_RAWIO is removed from the capability bounding set early in every protect
 afterwards, root included, can switch an IOMMU group to passthrough (`/sys/kernel/iommu_groups/*/type`). Under lockdown
 most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 - raw ATA/SCSI commands, so SMART data of SATA disks and `hdparm` settings, and MSR *reads* (`turbostat`). This comes
-  from the kernel source; for SMART it was seen on the development PC (E-121), the rest was not tested;
+  from the kernel source; for SMART it was seen on the development PC (E-121), the rest was not tested. Since `dev` (D-056;
+  UNIT only, never started) a unit reads the SATA disks' health once at each start, just before the drop, and ends before it;
 - programs installed with a **forced** `cap_sys_rawio` file capability (`getcap` shows `cap_sys_rawio=ep`). They do not
   start at all, even for root (DEVELOPMENT.md E-040; Fedora's `cyclictest` is one). No program in the TGOS images has
   it (both 0.1.1 images were scanned).
@@ -146,7 +147,7 @@ above takes away. On 0.1.7 root cannot open it in protected mode and can in Gene
 | **GPU passthrough to a VM** (VFIO) | **[UNTESTED]**. `iommu=pt`, which many guides add, makes the verdict fail (IO-1, K-6). `vfio-pci.ids=` alone gives a warning that does not count. | Leave out `iommu=pt`, or use **General mode**. |
 | **kdump crash dumps / kexec fast-reboot** | **Unavailable** (kexec disabled). | General mode. |
 | **Hibernate (suspend-to-disk)** | **Unavailable** (lockdown). Suspend-to-RAM is not blocked. | Suspend. **Do not hibernate in General mode either:** General is used for one start only, so the PC comes back in protected mode, which refuses the saved session, and unsaved work is lost. It needs a swap partition, which a normal installation does not have. |
-| **Read SMART data of a SATA disk, use `hdparm`** | **Does not work** for SMART: udisks logs "SGIO v3 ioctl failed: Operation not permitted" every 10 minutes, and smartd skips the disk (PHYSICAL, E-121). KDE's disk health warnings need the same access (not seen). `hdparm` not tested. | Check the disk's health in General mode **[UNTESTED]**. |
+| **Read SMART data of a SATA disk, use `hdparm`** | **Not while the PC runs**: udisks logs "SGIO v3 ioctl failed: Operation not permitted" every 10 minutes, and smartd skips the disk (PHYSICAL, E-121). KDE's disk health warnings need the same access (not seen). On `dev` (not yet in a version), `tgos-disk-health` reads the health of every SATA disk that the kernel's ATA layer drives (not USB) once at each start, before the lock, writes `/run/tgos-disk-health/disk-health.json` and shows a desktop warning for a disk that is failing or suspect (D-056; UNIT only, **[UNTESTED]** at a real start). `hdparm` not tested. | Look at the warning, or `cat /run/tgos-disk-health/disk-health.json` **[UNTESTED]**; for a full `smartctl` report, General mode **[UNTESTED]**. |
 | **Attach a debugger to a program that already runs** | Refused for a normal user (`ptrace_scope=1`). | Start the program from the debugger, or attach as root. |
 | Run a tool installed with a forced `cap_sys_rawio` file capability (e.g. `cyclictest` from `realtime-tests`) | **Does not start**: "Operation not permitted", even as root (§2). | General mode; or, as root, run a copy without the capability (`cp /usr/bin/cyclictest /var/tmp/`, without `-a`, then run the copy). |
 | Let **cardwire** (Bazzite's GPU manager) block a GPU, e.g. keep a laptop's discrete GPU off | **[UNTESTED]**. The daemon runs, but lockdown denies its eBPF programs the `bpf_probe_write_user` helper: 10 kernel-log lines "use of bpf to write user RAM is restricted" per protected boot (DEVELOPMENT.md E-041). Whether GPU blocking still works needs a hybrid-GPU machine. | If GPU blocking matters on your laptop, compare both modes and report the result. |
@@ -195,7 +196,7 @@ using them. Examples:
 | Hiding memory, also as a workaround for bad RAM | `memmap=…`, `mem=…` |
 | IOMMU and interrupts | `intel_iommu=off`, `amd_iommu=off`, `iommu=pt`, `iommu=soft`, `iommu.strict=0`, `nointremap`, `noapic`, `nolapic`, `acpi=off` |
 | Firmware and CPU microcode | `efi=noruntime`, `dis_ucode_ldr`, `microcode.amd_sha_check=off`, `clearcpuid=…` |
-| Debugging and rescue shells | `init=…`, `rd.break`, `systemd.debug_shell`, `kgdboc=…`, `debugfs=on` |
+| Debugging and rescue shells | `init=…`, `rd.break`, `systemd.debug_shell`, `systemd.wants=debug-shell.service` (also `systemd.unit=`, `rd.systemd.wants=`, `rd.systemd.unit=` and the `breakpoint-*.service` units), `kgdboc=…`, `debugfs=on` |
 | Skipping kernel start-up steps | `initcall_blacklist=…`, except for a short list of harmless names such as `simpledrm_platform_driver_init` |
 | Controlling systemd (protected entry only) | `systemd.unit=…`, `systemd.mask=…`, `emergency`, `rescue`, `single` |
 
@@ -368,9 +369,9 @@ are listed, on virtual hardware. The Wine test, the parameter review and the rev
 
 | Code | `tgos status` | `tgos attest` | `tgos verify-result` |
 |---|---|---|---|
-| 0 | met | met | signature valid for the pinned key, result within its lifetime, every `--challenge`/`--expect-ak-name`/`--expect-ek-pseudonym` matches |
+| 0 | met | met | signature valid for the pinned key, result within its lifetime, every `--challenge`/`--expect-ak-name`/`--expect-ek-pseudonym` matches ; the output ends with the signed verdict and `hardware_trust` (0.1.8), and 0 does not mean `met` |
 | 1 | not met | not met | signature invalid, result expired or without a valid expiry time, or a mismatch |
-| 2 | wrong command line | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer, wrong pinned key | file or `--challenge` unreadable |
+| 2 | wrong command line | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer (since 0.1.8 also one that cannot be shown, such as a missing or non-text field, a key twice, nesting too deep or an unpaired surrogate), wrong pinned key (also one in another base64 spelling), and any unexpected error (a traceback would exit 1, which means "not met") | file or `--challenge` unreadable (since 0.1.8 also a file with a key twice in an object, nesting too deep or an unpaired surrogate) |
 | 3 | met, but only on a virtual TPM | met, but only on a virtual TPM | - |
 | 4 | not run as root | - | - |
 | 5 | - | result **not authenticated** (no verifier key pinned), whatever verdict it carries | no verifier key pinned |
