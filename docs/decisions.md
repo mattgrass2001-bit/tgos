@@ -1472,7 +1472,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Context:** Games on a second drive fail in several ways: the drive is not mounted at login, it is NTFS, it is read-only, it belongs to root, or it was mounted with `noexec`. A cure would mean writing `/etc/fstab` or a mount unit, or changing
   an owner, for a drive that a program cannot identify in a cloud container and that may hold Windows' data.
 - **Decision:** `ujust check-game-drives` only reads Steam's list of libraries and the table of mounts, and prints what is wrong and the command to run (`chown`, an `/etc/fstab` entry with `nofail`). It changes nothing, starts nothing and asks
-  for no password; a test reads its source for anything that writes.
+  for no password; a test runs it, over runs that reach every branch, under an audit hook that fails on any write, rename, removal or started program.
 - **Rejected alternatives and why:** (1) A recipe that mounts the drive at every start (an `/etc/fstab` line or a unit): a wrong line can stop a start, the drive may be a Windows drive that must not be touched (CLAUDE.md rule 5), and nobody
   has tried it on a TGOS PC. (2) A recipe that changes the owner of the library: on a drive that holds other things it changes more than the games. (3) No check, only a paragraph: the causes look alike to the person (Steam shows "not installed" for most of them).
 - **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
