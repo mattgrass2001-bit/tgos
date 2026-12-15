@@ -1,0 +1,83 @@
+# Expected on the old code: every test_control_* passes on purpose, every other new test fails; in test_round4_protocol.py only the new _flip_in_extensions case fails; the proof tests fail except their control.
+# On the OLD code: src/tgos/tpm/ekcert.py with SHA-256 2ee33be581b8f711..., tests of local/fix-ekcert, 2026-12-15T06:12Z
+# Python 3.13.18, cryptography 50.0.1, pytest 9.1.1, a cloud container (UNIT)
+
+## tests/test_audit_ekcert.py: COLUMNS=250 PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA --tb=no tests/test_audit_ekcert.py
+PASSED tests/test_audit_ekcert.py::test_control_a_non_strict_intel_like_ek_certificate_is_accepted
+PASSED tests/test_audit_ekcert.py::test_control_a_leaf_without_eku_but_with_the_tpm_san_is_still_accepted
+PASSED tests/test_audit_ekcert.py::test_control_a_genuine_ek_profile_under_a_physical_anchor_is_met
+PASSED tests/test_audit_ekcert.py::test_control_a_renewed_intermediate_is_used_instead_of_its_expired_copy
+PASSED tests/test_audit_ekcert.py::test_control_path_length_constraints_that_are_met_are_accepted[2-1]
+PASSED tests/test_audit_ekcert.py::test_control_path_length_constraints_that_are_met_are_accepted[None-1]
+PASSED tests/test_audit_ekcert.py::test_control_path_length_constraints_that_are_met_are_accepted[None-None]
+PASSED tests/test_audit_ekcert.py::test_control_a_self_issued_ca_does_not_count_against_the_path_length
+PASSED tests/test_audit_ekcert.py::test_control_a_pinned_non_strict_intermediate_built_here_is_used
+PASSED tests/test_audit_ekcert.py::test_control_der_helpers_already_refused_a_cut_length_or_content[long-length-cut]
+PASSED tests/test_audit_ekcert.py::test_control_der_helpers_already_refused_a_cut_length_or_content[content-cut]
+PASSED tests/test_audit_ekcert.py::test_control_the_critical_extensions_real_tpm_certificates_carry_are_accepted
+FAILED tests/test_audit_ekcert.py::test_ek1_an_eku_without_the_ek_purpose_is_not_an_ek_certificate - AssertionError: (True, 'physical', [], ['EK certificate lacks the tcg-kp-EKCertificate EKU'])
+FAILED tests/test_audit_ekcert.py::test_ek1_any_extended_key_usage_is_not_the_ek_purpose - assert False
+FAILED tests/test_audit_ekcert.py::test_ek1_a_leaf_without_eku_and_without_the_tpm_san_is_not_an_ek_certificate - AssertionError: (True, 'physical', [], ['EK certificate has no EKU (common on older TPMs)'])
+FAILED tests/test_audit_ekcert.py::test_ek1_a_certificate_signing_key_is_not_an_ek[True-key_usage0-CA certificate] - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek1_a_certificate_signing_key_is_not_an_ek[True-None-CA certificate] - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek1_a_certificate_signing_key_is_not_an_ek[False-key_usage2-keyCertSign] - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek1_a_certificate_signing_key_is_not_an_ek[None-key_usage3-cRLSign] - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek1_a_non_strict_leaf_is_judged_from_its_signed_tbs - AssertionError: ([], ['EK certificate is not strict DER (encoded DEFAULT); extensions read leniently from the signed TBS', 'EK certificate lacks the tcg-...
+FAILED tests/test_audit_ekcert.py::test_ek1_e2e_a_dice_alias_style_certificate_never_gives_met - assert not True
+FAILED tests/test_audit_ekcert.py::test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[expired-tpm] - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[expired-store] - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[not-yet-valid-tpm] - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[not-yet-valid-store] - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek3_path_length_constraint_is_enforced - AssertionError: (True, 'physical', ['', 'CN=Sub CA', 'CN=Issuing CA pathlen 0', 'CN=Vendor TPM Root'], [])
+FAILED tests/test_audit_ekcert.py::test_ek3_path_length_counts_every_ca_below[1-None] - AssertionError: (['', 'CN=Issuing CA', 'CN=Middle CA', 'CN=Top CA', 'CN=Vendor TPM Root'], [])
+FAILED tests/test_audit_ekcert.py::test_ek3_path_length_counts_every_ca_below[0-None] - AssertionError: (['', 'CN=Issuing CA', 'CN=Middle CA', 'CN=Top CA', 'CN=Vendor TPM Root'], [])
+FAILED tests/test_audit_ekcert.py::test_ek3_path_length_counts_every_ca_below[None-0] - AssertionError: (['', 'CN=Issuing CA', 'CN=Middle CA', 'CN=Top CA', 'CN=Vendor TPM Root'], [])
+FAILED tests/test_audit_ekcert.py::test_ek3_an_intermediate_without_keycertsign_cannot_issue - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek3_the_path_length_of_a_pinned_non_strict_intermediate_is_read_from_its_signed_tbs - AttributeError: 'LenientIntermediate' object has no attribute 'path_length'
+FAILED tests/test_audit_ekcert.py::test_ek3_a_pinned_non_strict_intermediate_without_keycertsign_is_not_used - AssertionError: []
+FAILED tests/test_audit_ekcert.py::test_ek3_a_pinned_non_strict_intermediate_keeps_its_path_length - AssertionError: (['', 'CN=Sub CA', 'CN=Pinned Lenient CA (non-strict encoding; hash-pinned test/lenient.cer; signature verified with test/root.pem...
+FAILED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[san-no-value] - Failed: validate_ek_certificate raised IndexError: index out of range
+FAILED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[san-empty-oid] - Failed: validate_ek_certificate raised IndexError: index out of range
+FAILED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[eku-empty-oid] - Failed: validate_ek_certificate raised IndexError: index out of range
+FAILED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[eku-not-an-oid] - AssertionError: ['no trusted issuer found for CN=nobody']
+FAILED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[bc-empty-boolean] - AssertionError: ['no trusted issuer found for CN=nobody']
+FAILED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[bc-negative-pathlen] - AssertionError: ['no trusted issuer found for CN=nobody']
+FAILED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[ku-unused-bit-set] - AssertionError: ['no trusted issuer found for CN=nobody']
+FAILED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[eku-twice] - Failed: validate_ek_certificate raised DuplicateExtension: Duplicate 2.5.29.37 extension found
+FAILED tests/test_audit_ekcert.py::test_ek4_der_helpers_raise_value_error_on_short_input[empty] - IndexError: index out of range
+FAILED tests/test_audit_ekcert.py::test_ek4_der_helpers_raise_value_error_on_short_input[tag-only] - IndexError: index out of range
+FAILED tests/test_audit_ekcert.py::test_ek4_der_helpers_raise_value_error_on_short_input[empty-oid] - IndexError: index out of range
+FAILED tests/test_audit_ekcert.py::test_ek4_der_helpers_raise_value_error_on_short_input[open-oid] - Failed: DID NOT RAISE ValueError
+FAILED tests/test_audit_ekcert.py::test_ek4_der_helpers_raise_value_error_on_short_input[child-overruns-parent] - Failed: DID NOT RAISE ValueError
+FAILED tests/test_audit_ekcert.py::test_ek4_create_session_answers_rather_than_raising_an_internal_error - Failed: create_session raised IndexError: index out of range
+FAILED tests/test_audit_ekcert.py::test_ek4_no_change_to_an_unsigned_leaf_raises[extensions] - AssertionError: [(43, 476, 'ValueError', 'DER element exceeds buffer'), (71, 525, 'ValueError', 'DER element exceeds buffer'), (87, 53...), (172, 532, '...
+FAILED tests/test_audit_ekcert.py::test_ek4_no_change_to_an_unsigned_leaf_raises[certificate] - AssertionError: [(35, 60, 'ValueError', 'error parsing asn1 value: ParseError { kind: InvalidValue, location: ["issuer"] '), (112, 134...n key type: 0....
+FAILED tests/test_audit_ekcert.py::test_ek4_an_unsupported_public_key_gives_a_result - Failed: validate_ek_certificate raised UnsupportedAlgorithm: Unknown key type: 1.2.840.10045.2.9
+FAILED tests/test_audit_ekcert.py::test_ek5_an_unknown_critical_extension_is_refused[leaf] - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek5_an_unknown_critical_extension_is_refused[intermediate] - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek5_an_unknown_critical_extension_is_refused[non-strict leaf] - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek5_an_unknown_critical_extension_is_refused[intermediate from the store] - AssertionError: (True, 'physical', [])
+FAILED tests/test_audit_ekcert.py::test_ek5_a_pinned_non_strict_intermediate_with_an_unknown_critical_extension_is_not_used - AssertionError: []
+FAILED tests/test_audit_ekcert.py::test_ek5_every_critical_extension_of_the_stored_trust_set_and_the_vectors_is_known - AttributeError: module 'tgos.tpm.ekcert' has no attribute '_extension_list'
+44 failed, 12 passed in 0.90s
+
+## tests/test_round4_protocol.py, the tests of the pinned non-strict intermediates: -k "ondie or lenient or tampered or non_strict or csme"
+FAILED tests/test_round4_protocol.py::test_a_tampered_lenient_intermediate_is_never_used[_flip_in_extensions-True-critical flag is not a BOOLEAN] - AssertionError: ['intel/OnDie_CA_CSME_Intermediate.cer: pinned non-strict intermediate NOT used: no...
+1 failed, 13 passed, 28 deselected in 1.07s
+
+## The auditor's proof tests, evidence/audit-2026-12-15/proof-tests/ekcert/ (unchanged)
+PASSED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_control_a_genuine_ek_profile_under_a_physical_anchor_is_met
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek1_an_eku_without_the_ek_purpose_is_not_an_ek_certificate - AssertionError: (True, 'physical', [], ['EK certificate lacks the tcg-kp-EKCertificate EKU'])
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek1_a_ca_certificate_is_not_an_ek_certificate - AssertionError: (True, 'physical', [], [])
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek1_e2e_a_dice_alias_style_certificate_never_gives_met - AssertionError: ({'ok': True, 'trust': 'physical', 'manufacturer': 'unknown', 'model': '', ...}, 'pass', 'met', 'ph...
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[expired] - AssertionError: (True, 'physical', [])
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[not-yet-valid] - AssertionError: (True, 'physical', [])
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek3_path_length_constraint_is_enforced - AssertionError: (True, 'physical', ['', 'CN=Sub CA', 'CN=Issuing CA pathlen 0', 'CN=Vendor Root'], [])
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek3_an_intermediate_without_keycertsign_cannot_issue - AssertionError: (True, 'physical', [])
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[2.5.29.17-0\t\xa4\x070\x051\x030\x01\x06\x00] - Failed: validate_ek_certificate raised IndexError: index out of range
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[2.5.29.17-0\x0b\xa4\t0\x071\x050\x03\x06\x00\x00] - Failed: validate_ek_certificate raised IndexError: index out of ...
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[2.5.29.37-0\x02\x06\x00] - Failed: validate_ek_certificate raised IndexError: index out of range
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek4_create_session_refuses_rather_than_raising_an_internal_error - Failed: create_session raised IndexError: index out of range
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek5_an_unknown_critical_extension_is_refused[leaf] - AssertionError: (True, 'physical', [], [])
+FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek5_an_unknown_critical_extension_is_refused[intermediate] - AssertionError: (True, 'physical', [], [])
+13 failed, 1 passed in 2.01s

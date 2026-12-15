@@ -57,7 +57,10 @@ CSME = INTEL / "OnDie_CA_CSME_Intermediate.cer"
 ONDIE_ROOT_LABEL = "intel/OnDie_CA_RootCA_Certificate.cer"
 FIX = Path(__file__).parent / "fixtures"
 VEC = Path(__file__).parent / "vectors"
-KEYMISMATCH = "EK certificate public key does not match"
+# The walk starts from a genuine CA certificate, not from an EK certificate: the problems about the leaf itself are
+# expected and filtered (its key is not the EK; since audit EK-1 also: it is a CA, may sign certificates, has no EK
+# EKU). Every one of them starts with "EK certificate"; the chain's problems name the certificate they are about.
+LEAF_PROBLEM = "EK certificate"
 # The genuine Intel issuing CAs whose ONLY issuer is the non-strict 'OnDie CA CSME Intermediate CA' (review FF3-2)
 CSME_CHILDREN = ("TGL_PROD_00002004_OnDie_CA.cer", "EBG_PROD_00002001_OnDie_CA.cer", "EBG_PROD_00002483_OnDie_CA.cer",
                  "EBG_PROD_00002600_OnDie_CA.cer", "MCC_PROD_00001881_OnDie_CA.cer")
@@ -84,7 +87,7 @@ def walk(store: ekcert.TrustStore, der: bytes, extra: list[bytes] | None = None)
 
 
 def chain_problems(res: ekcert.EKCertResult) -> list[str]:
-    return [p for p in res.problems if not p.startswith(KEYMISMATCH)]
+    return [p for p in res.problems if not p.startswith(LEAF_PROBLEM)]
 
 
 # =====================================================================================================================
@@ -142,9 +145,19 @@ def _tamper_copy(tmp_path: Path, mutate, update_index: bool) -> Path:
 
 
 def _flip_in_tbs(der: bytearray) -> None:
+    """Change the serial number: inside the signed TBS, and the DER stays valid."""
     li = ekcert.parse_lenient_intermediate(bytes(der), "x")
-    pos = bytes(der).index(li.tbs) + len(li.tbs) - 40          # inside the signed TBS (extensions), DER stays valid
-    der[pos] ^= 0x01
+    _, t0, _, _ = ekcert._der_element(bytes(der), bytes(der).index(li.tbs))
+    _, _, _, serial = ekcert._der_element(bytes(der), t0)          # skip the explicit [0] version
+    _, _, end, _ = ekcert._der_element(bytes(der), serial)
+    der[end - 1] ^= 0x01
+
+
+def _flip_in_extensions(der: bytearray) -> None:
+    """Flip one bit inside the extensions: since audit EK-4 the reader refuses the structure it makes (the critical
+    BOOLEAN of keyUsage loses its tag) before any signature is checked."""
+    li = ekcert.parse_lenient_intermediate(bytes(der), "x")
+    der[bytes(der).index(li.tbs) + len(li.tbs) - 40] ^= 0x01
 
 
 def _flip_in_signature(der: bytearray) -> None:
@@ -155,6 +168,7 @@ def _flip_in_signature(der: bytearray) -> None:
     (_flip_in_tbs, False, "not pinned as a lenient intermediate"),
     (_flip_in_tbs, True, "NOT used: no configured trust anchor named as its issuer verifies its signature"),
     (_flip_in_signature, True, "NOT used: no configured trust anchor named as its issuer verifies its signature"),
+    (_flip_in_extensions, True, "critical flag is not a BOOLEAN"),
 ])
 def test_a_tampered_lenient_intermediate_is_never_used(tmp_path, mutate, update_index, why):
     roots = _tamper_copy(tmp_path, mutate, update_index)
