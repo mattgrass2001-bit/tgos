@@ -19,6 +19,12 @@ Tests: [the final `tests/test_bootentries.py` on the old code](fixes/tests-on-th
 and [on the fixed code](fixes/tests-on-the-new-code.txt) (92 passed). Each new test fails on the old code; the list below names
 them. [Fault injection](fixes/mutations.txt): 16 faults put one at a time into the fixed code, 16 caught.
 
+[The whole suite](fixes/whole-suite.txt) (`bench/tests tests`, at `dc7642a` plus this record): 1 failed, 1971 passed, 9 skipped.
+The one failure is `tests/test_base_checks.py::test_a_base_without_the_right_signature_never_gets_into_the_storage[image2-...]`:
+it expects skopeo's wording `identity "ghcr.io/ublue-os/aurora" is not accepted`, and this container's skopeo says `Signature
+for identity ghcr.io/ublue-os/aurora is not accepted`. It fails the same way on `edd09dc` without any of these changes; it
+belongs to the base part.
+
 ## F1 (medium): the steps never ask the person to check the key
 
 **Change.** `src/tgos/bootentries.py`:
