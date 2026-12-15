@@ -54,9 +54,10 @@ at the next start. Only the unreleased 0.1.8 fixes it ([known-issues.md](known-i
 ([audit](../evidence/audit-2026-12-15/README.md), E-090). The two critical ones let a crafted kernel command line pass K-6 and
 give `met` on a line without `tgos.mode=protected`, through how systemd and kmod read `/proc/cmdline` (THEORETICAL on their
 side). Independent reviewers then broke the first fixes in several places (E-095), among them two more critical bypasses of the
-command-line fix. Everything found is fixed on `dev` only, unreleased, at level UNIT (E-091 to E-095;
+command-line fix. Everything found is fixed on `dev` only, unreleased, at level UNIT (E-091 to E-095, and E-104 for the
+dashboard's readers;
 [KI-60 to KI-69](known-issues.md); [D-040 to D-043](decisions.md)). Still open: residuals of the EK checks (KI-62), stored AMD
-and Infineon chains that reach no anchor (KI-68), the dashboard's lenient reading of results (KI-69), and a boot that shows how
+and Infineon chains that reach no anchor (KI-68), and a boot that shows how
 systemd, dracut and kmod read the line. The PHYSICAL `met` of E-064 came from 0.1.7's code; 0.1.8's stricter EK rules need a
 PHYSICAL re-check on that PC ([record](../evidence/audit-2026-12-15/fixes/ekcert.md)). Every EK pseudonym changes value once
 with 0.1.8 ([D-041](decisions.md#d-041)).

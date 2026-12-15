@@ -1,0 +1,5 @@
+# Whole unit suite with the KI-69 fix (E-104), 2026-12-15, cloud container, Python 3.13.18, on dev 303ae27 plus this change:
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+3305 passed, 61 skipped in 93.77s (0:01:33)
+# tests/test_dashboard_strict.py alone:
+50 passed in 0.67s
