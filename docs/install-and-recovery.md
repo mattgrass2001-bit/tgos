@@ -259,10 +259,15 @@ that ISO, §6). Set up the firmware (§1) first.
      once by itself; that is expected. If this first start hangs, see the first row of [§7](#7-recovery).
    - Log in with your password ([picture](../evidence/M5/0.1.4/by-hand/11-login-screen.png)). Two small messages may come up at
      the lower right ([picture](../evidence/M5/0.1.5/by-hand/18-desktop-and-its-messages.png)): "Announcements" is news of the
-     Bazzite project. If "Some System Updates Failed" comes up, see §6. Close both.
-     Bazzite's welcome window opens,
+     Bazzite project. If "Some System Updates Failed" comes up, see §6. Close both. Bazzite's welcome window opens,
      and Steam downloads its client (about 480 MB) and then asks you to sign in. For Wi-Fi, click the network icon at the
      right end of the bar at the bottom.
+   - **On `dev`, not in a released version yet** (E-135, UNIT only): if this start does not meet the anti-cheat requirements,
+     one more notice, "TGOS: this PC does not meet the anti-cheat requirements", names the failed checks, for example SB-1
+     for Secure Boot; its button opens the dashboard (§3), which says what to do. In General mode it says that a restart
+     brings Protected Gaming Mode back. It comes once per start and login, and never when everything is met. To switch it
+     off for your account, use the desktop's autostart settings, or this line in a terminal **[UNTESTED]**:
+     `mkdir -p ~/.config/autostart && printf '[Desktop Entry]\nHidden=true\n' > ~/.config/autostart/org.tgos.LoginNotice.desktop`
 
 **Custom partitioning [UNTESTED]:** create `/boot` as a partition of its own with ext4 (1 GB or more), also when `/` is
 btrfs, and let the installer format `/` **and** `/boot`. GRUB does not find its files inside a btrfs subvolume, and with an

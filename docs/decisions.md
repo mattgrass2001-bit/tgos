@@ -81,6 +81,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 | [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
+| [D-062](#d-062) | One desktop notice at the login when this start does not meet the anti-cheat requirements | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1220,3 +1221,30 @@ Open decisions that only the project's owner can take are not recorded here unti
   was read in the units and not seen in a VM.
 - **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
   [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
+
+### D-062
+
+**One desktop notice at the login when this start does not meet the anti-cheat requirements**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-135).
+- **Context:** whether a PC meets the requirements was shown only by `tgos status` and the TGOS Security Dashboard. A new player is
+  not told that either exists: after the first login Bazzite's welcome window and Steam come up. A PC whose firmware has the IOMMU
+  or Secure Boot off is `NOT_MET`, and the first sign is a game with Easy Anti-Cheat that does not start
+  ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 7).
+- **Decision:** an XDG autostart entry, `/etc/xdg/autostart/org.tgos.LoginNotice.desktop`, runs `tgos-dashboard --login-notice`
+  at the login. It waits up to 180 s for the result that `tgos-status.service` writes for this start (`/run/tgos/status.json`,
+  root's only, `meta.boot_id` of this start) and shows one notice through the desktop's notification service if the verdict is
+  `not_met`: the failed checks by name, or in General mode that a restart brings Protected Gaming Mode back. Its button opens the
+  dashboard. Nothing is shown when the requirements are met, on a virtual TPM, or when no trusted result of this start comes. One
+  notice per start and login (a mark in `$XDG_RUNTIME_DIR`).
+- **Rejected alternatives and why:**
+  1. Opening the dashboard at every login: a window nobody asked for, also when everything is met.
+  2. A notice from the root service itself: a system service has no desktop session to show it in.
+  3. `notify-send`: it is not certain to be in the image; the dashboard already needs PyGObject, which talks to the same service.
+  4. A notice also on a virtual TPM: VMs are the lab's, and their result is never `met` on purpose (KI-42).
+- **Consequences:** a player in General mode sees the notice at every login of that start, also when they chose General on
+  purpose. A user switches it off in the desktop's autostart settings, or with a file of their own of the same name in
+  `~/.config/autostart` that says `Hidden=true`. It measures nothing and changes nothing; it repeats the root service's result.
+  UNIT only: the notification service of KDE Plasma was replaced by a stand-in in the tests.
+- **Evidence:** E-135; `src/tgos/dashboard/notice.py`, `tests/test_login_notice.py`.
