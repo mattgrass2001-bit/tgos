@@ -257,6 +257,13 @@ the last command in the checkout itself. Expected on the development PC, which r
 
 Show that a new test fails on the old code before it counts ([CLAUDE.md](../CLAUDE.md), "Prove, then claim").
 
+**Fuzzing.** `tests/test_fuzz_regression.py` runs a fixed number of mutated inputs through every parser, the policy and
+the verifier's HTTP front end in each unit run (E-218). For a longer run of the same targets, from the repository's root:
+`PYTHONPATH=src python3 evidence/fixes/parser-fuzz/campaign.py SECONDS SEED [TARGET,...]`. It exits with 1 on a finding
+and saves the generator state of each finding under `/tmp/tgos-fuzz-findings/`. A parser change should get a campaign
+run of a few minutes, and a new input format a target in `tests/fuzzing.py`
+([record](../evidence/fixes/parser-fuzz/README.md)).
+
 ## Static checks
 
 All of these run without root and without the lab, from the repository's root. They ran on `main` (5c9b454) on 2026-12-14
