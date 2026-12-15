@@ -1,0 +1,46 @@
+
+=================== [17:20:05Z] m6-protected-0.1.8: provoke_restarts.py reset, then the raw folders
+[lab 17:20:06] reverted rehearsal to m6-protected-0.1.8
+[lab 17:20:41] ssh is up after ~12s
+running
+issuercert.pem swtpm-localca-rootca-cert.pem === reset (17:20:45)
+  begun: ['PASS  N-08a'] restarts now
+  N-03b is being examined; reset
+  ended after 133 s
+# TGOS 0.1.8, kernel 7.3.6-ogc4.1.fc45.x86_64, 2026-12-15T17:20:48+00:00 to 2026-12-15T17:24:21+00:00: 8 passed, 2 failed
+PASS  N-08a  Root tries to load three kernel modules (one without a signature, one signed with a self-made key, one of the kernel's own with one lette
+PASS  P-01  An ordinary second start: Protected Gaming Mode, nothing changed
+PASS  N-05  General mode (tgos mode general)
+FAIL  N-03b  iommu=pt added to the protected kernel parameters: devices get direct access to the memory
+      the PC did not start what was asked for
+FAIL  N-09j  In this start the PC claims to be a handheld, for which Epic's requirements need no IOMMU
+PASS  N-03d  intel_iommu=on taken out of the protected kernel parameters: nothing tells the kernel to use an Intel IOMMU (it stays off, or the firmwar
+PASS  N-09i  In this start the PC claims to have an AMD processor, six IOMMU groups and none that passes through
+PASS  MITIG  mitigations=off added to the protected kernel parameters: no protection against processor faults such as Spectre
+PASS  PM-2  The service that takes a capability away from root in Protected Gaming Mode does not start (systemd.mask=tgos-protected-hardening.service)
+PASS  LAST  An ordinary start again, after all the others
+issuercert.pem raw summary.json summary.txt swtpm-localca-rootca-cert.pem 
+grubenv: boot_success=1 
+entries: ostree-1.conf ostree-2.conf 
+custom.cfg a855b4f331d7c6f8
+etc 092b46047096b86a
+tgos de4ade221f50ad46
+units: 0; nologin: ; timer: active
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+
+=== done 17:24:34
+/var/lib/tgos-restart-tests/raw/LAST-cab54df9
+/var/lib/tgos-restart-tests/raw/MITIG-58d189e3
+/var/lib/tgos-restart-tests/raw/N-03b-6dd5a3e8
+/var/lib/tgos-restart-tests/raw/N-03b-eb745111
+/var/lib/tgos-restart-tests/raw/N-03d-da4b3b99
+/var/lib/tgos-restart-tests/raw/N-05-c8aeb324
+/var/lib/tgos-restart-tests/raw/P-01-a3237db7
+/var/lib/tgos-restart-tests/raw/PM-2-d6789d3f
+/var/lib/tgos-restart-tests/raw/before-62021a01
+FAIL  N-03b  iommu=pt added to the protected kernel parameters: devices get direct access to the memory
+      expected: not met: IO-1, K-6 fail, locally and for the verifier
+      the PC did not start what was asked for
+      local check: verdict 'met_on_virtual_tpm', expected one of ['not_met']
+[lab 17:24:35] rehearsal stopped
+##### e175-reset-raw m6-protected-0.1.8 exit

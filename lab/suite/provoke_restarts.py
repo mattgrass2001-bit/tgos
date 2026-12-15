@@ -21,6 +21,9 @@ class Serial:
             if m: self.buf = self.buf[m.end():]; return m
             time.sleep(0.3)
         return None
+    def skip(self):
+        """After a reset: forget what the start before wrote (its later lines would match again) and read from here on."""
+        time.sleep(0.5); self.buf = ""; self.f.seek(0, 2)
 def sync(patches=()):
     run(["bash", "lab/suite/sync-rehearsal-vm.sh"])
     for a, b, f in patches:
@@ -62,7 +65,7 @@ def hang(old_name):
     for i in (1, 2):
         m = s.until(r"emergency mode|Reached target emergency", 260 if i == 1 else 90)
         if not m: print(f"  after reset {i - 1}: no changed start any more" if i > 1 else "  !! the changed start was not seen"); break
-        print(f"  the changed start {i} hangs; reset", flush=True); time.sleep(3); qmp("system_reset")
+        print(f"  the changed start {i} hangs; reset", flush=True); time.sleep(3); qmp("system_reset"); s.skip()
     else:
         print("  !! the changed start came again after a reset"); time.sleep(1)
         m = s.until(r"emergency mode|Reached target emergency", 90); print("  and again:", bool(m))

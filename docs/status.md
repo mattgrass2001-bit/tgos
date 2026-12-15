@@ -168,7 +168,7 @@ PHYSICAL, [record](../evidence/physical/stage-0.1.8-2026-12-15.md); roadmap task
 | 3 Local status | PHYSICAL, `met` after the login (E-064) |
 | 4 Attest, verifier on a second machine | Partly: the verifier ran on the same PC (E-064) |
 | 5 Attacks without a restart (`lab/suite/physical.py`) | PHYSICAL, 13 passed, 0 failed (E-067), with the version before its refactoring |
-| 6 The tests that need a restart, General mode among them (`lab/suite/physical_restarts.py`) | Not run (roadmap task 1); the program refuses a real PC until it is rehearsed in a VM |
+| 6 The tests that need a restart, General mode among them (`lab/suite/physical_restarts.py`) | Not run on the PC (roadmap task 1). Rehearsed in a lab VM on 2026-12-15 (VIRTUAL, E-175, [record](../evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)); the program refuses a real PC until the safety review with the VM |
 | 7 DMA | Not run; needs a DMA test card |
 | 8 Performance | Not run |
 
@@ -277,9 +277,10 @@ Game controller input counts as desktop activity, so that Plasma does not lock t
 `lab/suite/physical_restarts.py` runs every test that needs a restart as one command for the owner, step 6 of
 [physical-validation.md](physical-validation.md). On 2026-12-15 it came to `dev`, and the six findings of its safety review
 (S1 to S6) and the points of a second review without a VM were changed in code and tested with stand-ins for the PC
-(UNIT, E-175, [record](../evidence/fixes/restart-tests/README.md)). Not yet: a rehearsal in a lab VM, its bad cases
-(`lab/suite/provoke_restarts.py`), a safety review with the VM, and the run on the real PC (E-070). Until the rehearsal and the
-review, the program refuses a real PC. What is left: [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md).
+(UNIT, E-175, [record](../evidence/fixes/restart-tests/README.md)). The rehearsal in a lab VM followed on 2026-12-15. One series and every bad case of
+`lab/suite/provoke_restarts.py` gave the expected results on 0.1.7 and 0.1.8 (VIRTUAL, E-175, [record](../evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)). One run lost
+the series after its first restart, most likely through a window in `restart()` that the second review accepted (inferred from the code). The safety review with the VM is to decide on it. Not yet: the VM cases of S1, S3 and S4, a safety review with the VM, and the run on the real PC (E-070).
+Until the review, the program refuses a real PC. What is left: [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md).
 
 ## Latest test results
 

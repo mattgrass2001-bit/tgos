@@ -1,0 +1,89 @@
+
+=================== [16:39:13Z] m6-protected-0.1.7: /etc before and after an ordinary restart and after a whole series
+[lab 16:39:13] reverted rehearsal to m6-protected-0.1.7
+[lab 16:39:54] ssh is up after ~18s
+running
+issuercert.pem swtpm-localca-rootca-cert.pem _: line 1: /etc/sysconfig/grub: No such file or directory
+--- manifest a-start: 3749 files, ee78ebcef135a436
+_: line 1: /etc/sysconfig/grub: No such file or directory
+--- manifest b-restart: 3749 files, cae3fb7770c60d9b
+lab
+tests
+PASS  N-08a    Root tries to load three kernel modules (one without a signature,
+The PC restarts now.
+--- # Attacks of the TGOS security suite that need a restart, on the PC itself (VIRTUAL: a rehearsal in a lab VM) with lab/suite/physical_restarts.py
+_: line 1: /etc/sysconfig/grub: No such file or directory
+--- manifest c-series: 3757 files, daedd8a386a49ada
+53
+# TGOS 0.1.7, kernel 7.3.5-ogc3.1.fc45.x86_64, 2026-12-15T16:40:39+00:00 to 2026-12-15T16:43:32+00:00: 10 passed, 0 failed
+      IO-1 failed: [measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case) and, accepted but not need
+--- restart only (a -> b):
+1021c1021
+< /etc/mtab ../proc/self/mounts 777 root 3b3a1c208b8787269231e4c104a75d77205c5f7e4bad7a30099d480f50c87cbc
+---
+> /etc/mtab ../proc/self/mounts 777 root 9e8cc31b6a237a4390928a315abd8e7cdeb805a7483ae26716c420f247d2fb7e
+1103c1103
+< /etc/pki/ca-trust/extracted/java/cacerts  444 root 16bb42f3610b3f151a1430a0ed0ebc466d7898c88e9d4d57bad006c98ac52e4e
+---
+> /etc/pki/ca-trust/extracted/java/cacerts  444 root aa5d6a59b360a8ae9a208ca3b6cb5ec1742e25627988d69e2ea6bb396171bc7b
+1475c1475
+< /etc/pki/java/cacerts /etc/pki/ca-trust/extracted/java/cacerts 777 root 16bb42f3610b3f151a1430a0ed0ebc466d7898c88e9d4d57bad006c98ac52e4e
+---
+> /etc/pki/java/cacerts /etc/pki/ca-trust/extracted/java/cacerts 777 root aa5d6a59b360a8ae9a208ca3b6cb5ec1742e25627988d69e2ea6bb396171bc7b
+--- the series (b -> c):
+1021c1021
+< /etc/mtab ../proc/self/mounts 777 root 9e8cc31b6a237a4390928a315abd8e7cdeb805a7483ae26716c420f247d2fb7e
+---
+> /etc/mtab ../proc/self/mounts 777 root a765e9ddcaf5862e3846b5ded384e7655616d15e0ea817c31653dd7f8c77a38e
+1103c1103
+< /etc/pki/ca-trust/extracted/java/cacerts  444 root aa5d6a59b360a8ae9a208ca3b6cb5ec1742e25627988d69e2ea6bb396171bc7b
+---
+> /etc/pki/ca-trust/extracted/java/cacerts  444 root c558b7404a16855efd72cd84c73a31fc5efb5b06bc2c3f4aaa0fd0451c745495
+1475c1475
+< /etc/pki/java/cacerts /etc/pki/ca-trust/extracted/java/cacerts 777 root aa5d6a59b360a8ae9a208ca3b6cb5ec1742e25627988d69e2ea6bb396171bc7b
+---
+> /etc/pki/java/cacerts /etc/pki/ca-trust/extracted/java/cacerts 777 root c558b7404a16855efd72cd84c73a31fc5efb5b06bc2c3f4aaa0fd0451c745495
+3444a3445,3448
+> /etc/systemd/system.control/user-0.slice.d/50-CPUWeight.conf  644 root f697021d88b0d79174840e4df6b5fb88d2e416c7b377b18fbbca0f9050e38863
+> /etc/systemd/system.control/user-0.slice.d/50-IOWeight.conf  644 root 9613065777cdd8c3edf1ca9090354e1cf5d61bbaa1757fe25b027fc3ad95c5b7
+> /etc/systemd/system.control/user-0.slice.d/50-MemoryLow.conf  644 root 9540b6848ab393f3fc7466b590692a20040209bb139068b38ab13bed55fba642
+> /etc/systemd/system.control/user-0.slice.d/50-MemoryMin.conf  644 root fa3ad9e0adf250b23cfd7924652434baa4fa848962262415f3fefd19051116ed
+3454a3459,3462
+> /etc/systemd/system.control/user@0.service.d/50-CPUWeight.conf  644 root e7fa506e5ca100eb7db681f976e04df9ed1488849b8690dce6d5c69a64ba4d38
+> /etc/systemd/system.control/user@0.service.d/50-IOWeight.conf  644 root 7c3de6f3ec08fc740248c10a7d85d9ca709f209412f96c6d73a1784a0a576218
+> /etc/systemd/system.control/user@0.service.d/50-MemoryLow.conf  644 root f5396ba156498b816cc02de206227ffe473da340df0d5217854458c3df5ef78e
+> /etc/systemd/system.control/user@0.service.d/50-MemoryMin.conf  644 root 7e0e924302adf7e1e58b13007b67c007bb54705b1244602f9ea2086ddffeecc8
+
+=================== [16:43:55Z] m6-protected-0.1.7: provoke_restarts.py hang again, with the reset fix
+[lab 16:43:57] reverted rehearsal to m6-protected-0.1.7
+[lab 16:44:38] ssh is up after ~18s
+running
+issuercert.pem swtpm-localca-rootca-cert.pem === hang (16:44:41)
+  begun: ['PASS  N-08a'] restarts now
+  the changed start 1 hangs; reset
+  after reset 1: no changed start any more
+  ended after 2 s
+# TGOS 0.1.7, kernel 7.3.5-ogc3.1.fc45.x86_64, 2026-12-15T16:44:42+00:00 to 2026-12-15T16:47:57+00:00: 9 passed, 1 failed
+PASS  N-08a  Root tries to load three kernel modules (one without a signature, one signed with a self-made key, one of the kernel's own with one lette
+PASS  P-01  An ordinary second start: Protected Gaming Mode, nothing changed
+PASS  N-05  General mode (tgos mode general)
+PASS  N-03b  iommu=pt added to the protected kernel parameters: devices get direct access to the memory
+PASS  N-09j  In this start the PC claims to be a handheld, for which Epic's requirements need no IOMMU
+PASS  N-03d  intel_iommu=on taken out of the protected kernel parameters: nothing tells the kernel to use an Intel IOMMU (it stays off, or the firmwar
+PASS  N-09i  In this start the PC claims to have an AMD processor, six IOMMU groups and none that passes through
+FAIL  MITIG  mitigations=off added to the protected kernel parameters: no protection against processor faults such as Spectre
+      the PC did not start what was asked for
+PASS  PM-2  The service that takes a capability away from root in Protected Gaming Mode does not start (systemd.mask=tgos-protected-hardening.service)
+PASS  LAST  An ordinary start again, after all the others
+issuercert.pem raw summary.json summary.txt swtpm-localca-rootca-cert.pem 
+grubenv: boot_success=1 
+entries: ostree-1.conf ostree-2.conf 
+custom.cfg f0189caf772335a6
+etc 1ccd5c66710919e9
+tgos e3b0c44298fc1c14
+units: 0; nologin: ; timer: active
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+
+=== done 16:48:24
+[lab 16:48:25] rehearsal stopped
+##### rehearsal-extra m6-protected-0.1.7 exit 0
