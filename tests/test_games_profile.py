@@ -45,11 +45,11 @@ def test_the_games_page_agrees_with_the_verdict(failing):
 def test_a_huge_signed_time_does_not_stop_the_dashboard():
     """Only the pinned verifier key can sign such a result, but a display that does not load helps nobody."""
     st = with_lifetime(status("dash-fc45-protected-attested"))
-    assert make(st, cfg=pinned_test_key()).attestation.issued_at
+    assert make(st, source="helper", cfg=pinned_test_key()).attestation.issued_at
     signed = st["last_attestation"]
     signed["result"]["issued_at"] = 10 ** 400
     signed["signature"] = base64.b64encode(TEST_KEY.sign(canonical(signed["result"]))).decode()
-    att = make(st, cfg=pinned_test_key()).attestation
+    att = make(st, source="helper", cfg=pinned_test_key()).attestation
     assert att.issued_at is None and not att.current
 
 

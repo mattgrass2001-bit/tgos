@@ -1,0 +1,48 @@
+# tests/test_audit2_dashboard.py on the fix (based on dev 5b17700); cloud container, UNIT; node v22.23.5
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA tests/test_audit2_dashboard.py
+=========================== short test summary info ============================
+PASSED tests/test_audit2_dashboard.py::test_h1_the_harness_sees_the_old_rules_yes
+PASSED tests/test_audit2_dashboard.py::test_h1_no_rule_answers_for_manage_units_of_the_dashboards_units
+PASSED tests/test_audit2_dashboard.py::test_h1_install_puts_no_rule_for_the_dashboard
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_is_yes_only_for_the_active_local_session_and_pinned_to_its_path
+PASSED tests/test_audit2_dashboard.py::test_h1_no_other_dashboard_action_is_granted_without_a_password
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_starts_exactly_the_two_units_with_the_job_mode_fail
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[[]]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['restart']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['stop']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['start']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['reload']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['isolate']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status', 'attest']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status', 'status']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status', '--job-mode=flush']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['--job-mode=flush', 'status']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['attest', '--job-mode=replace-irreversibly']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status', '--job-mode=replace']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['attest', '--ignore-dependencies']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['-i', 'status']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status', '--no-block']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['Status']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status ']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status\\n']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['tgos-status.service']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['--help']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['status=flush']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_trigger_refuses_every_other_argument_list[['attest', 'tgos-status.service']]
+PASSED tests/test_audit2_dashboard.py::test_h1_the_installed_trigger_runs_isolated_and_refuses_a_job_mode
+PASSED tests/test_audit2_dashboard.py::test_h1_the_dashboard_starts_its_units_only_through_the_trigger
+PASSED tests/test_audit2_dashboard.py::test_h1_the_dashboard_itself_never_needs_a_job_mode
+PASSED tests/test_audit2_dashboard.py::test_h1_the_outcome_of_the_trigger_is_explained
+PASSED tests/test_audit2_dashboard.py::test_h2_control_root_files_with_the_same_bytes_are_shown_as_valid
+PASSED tests/test_audit2_dashboard.py::test_h2_user_chosen_attestation_files_cannot_produce_an_authenticated_current_result
+PASSED tests/test_audit2_dashboard.py::test_h2_a_result_file_alone_is_untrusted_even_when_roots_key_verifies_it
+PASSED tests/test_audit2_dashboard.py::test_h2_a_key_file_alone_is_untrusted_even_for_roots_own_result
+PASSED tests/test_audit2_dashboard.py::test_h2_the_command_line_options_reach_the_model_as_untrusted
+PASSED tests/test_audit2_dashboard.py::test_h3_the_pkexec_action_for_tgos_shows_the_command_line
+PASSED tests/test_audit2_dashboard.py::test_h3_the_dashboard_runs_pkexec_and_its_programs_by_absolute_path
+PASSED tests/test_audit2_dashboard.py::test_h3_no_module_of_the_window_looks_pkexec_systemctl_or_tgos_up_in_path
+PASSED tests/test_audit2_dashboard.py::test_h3_the_answers_of_pkexec_at_its_absolute_path_are_still_recognised
+42 passed in 4.13s
+# the same with a PATH that holds no node (the fallback reads the rules' text):
+42 passed in 4.11s

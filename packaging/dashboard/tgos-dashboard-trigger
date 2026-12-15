@@ -1,0 +1,47 @@
+#!@PYTHON@ -I
+"""pkexec helper of the TGOS dashboard: start tgos-status.service or tgos-attest.service (D-073, KI-95).
+
+    pkexec /usr/libexec/tgos/tgos-dashboard-trigger status|attest
+
+polkit action org.tgos.dashboard.trigger (org.tgos.dashboard.policy): `yes` for the user of the active local session, `no`
+for everybody else, so it never asks for a password. It replaces a polkit rule that said yes to systemd's manage-units for the
+two units. systemd gives polkit only the unit and the verb, so that yes also covered every job mode the caller chose:
+`--job-mode=flush` cancels every queued job of the system, `replace-irreversibly` makes a reboot fail while the job runs,
+`ignore-dependencies` drops the unit's ordering.
+
+Exactly one word, one of the two. The unit is started by systemctl's absolute path with `--job-mode=fail` and waited for;
+the exit status is systemctl's. `--no-ask-password` (RD-3): run as root on the caller's terminal, systemctl would fork
+`systemd-tty-ask-password-agent --watch` and show the caller every system password query (a disk passphrase, say) for as long as
+the job runs, and take the answer. `fail` (not systemctl's default `replace`) refuses a start that would reverse a job someone
+queued before, such as a stop job of an isolate or a shutdown, instead of cancelling it; a start that only joins a queued
+start job of the unit (the one at boot) still waits for it. Self-contained: it imports nothing of TGOS.
+"""
+import os
+import sys
+
+SYSTEMCTL = "/usr/bin/systemctl"
+UNITS = {"status": "tgos-status.service", "attest": "tgos-attest.service"}
+
+
+def command(argv: list) -> list | None:
+    """The systemctl command for these arguments, or None unless they are exactly one of the two words."""
+    if len(argv) != 1 or argv[0] not in UNITS:
+        return None
+    return [SYSTEMCTL, "--no-ask-password", "start", "--job-mode=fail", UNITS[argv[0]]]
+
+
+def main(argv: list) -> int:
+    cmd = command(argv)
+    if cmd is None:
+        print("usage: tgos-dashboard-trigger status|attest", file=sys.stderr)
+        return 2
+    try:
+        os.execv(cmd[0], cmd)
+    except OSError as exc:
+        print(f"tgos-dashboard-trigger: cannot run {cmd[0]}: {exc}", file=sys.stderr)
+        return 1
+    return 0     # only when execv was replaced in a test
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

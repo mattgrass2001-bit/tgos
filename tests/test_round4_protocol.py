@@ -570,7 +570,7 @@ def test_the_dashboard_never_shows_an_expired_or_lifetime_less_result_as_current
     def view(**changes):
         signed = _resign(st["last_attestation"], key, **changes)
         signed["verifier_public_key"] = pub
-        m = build_model(Inputs(status=st, status_source="file", attestation=signed, games=games, now=now,
+        m = build_model(Inputs(status=st, status_source="helper", attestation=signed, games=games, now=now,
                                config=AttestationConfig(verifier_public_key=pub)))
         return m.attestation, m.games.items[0]
     a, g = view(issued_at=int(now - 60), expires_at=int(now + 540))

@@ -1,12 +1,16 @@
 """Privileged dashboard actions: which command to run and how to explain its outcome. GTK-free (unit-tested).
 
-The GUI runs unprivileged. Everything that needs root goes through one of two polkit-controlled paths:
+The GUI runs unprivileged. Everything that needs root goes through pkexec, and pkexec and the programs it runs are named by
+absolute paths, never found through the user's PATH (KI-99):
 
-* systemd units shipped in packaging/dashboard (tgos-status.service, tgos-attest.service). A polkit rule lets the
-  active local user *start* exactly these two units (they take no parameters: the attestation verifier URL comes
-  from /etc/tgos/attestation.conf, which only root can edit).
-* pkexec for everything else, and as a fallback when the units are not installed:
-  `pkexec tgos status --json`, `pkexec tgos attest --verifier URL --json`, `pkexec tgos mode protected|general --reboot`.
+* `pkexec /usr/libexec/tgos/tgos-dashboard-trigger status|attest` (polkit action org.tgos.dashboard.trigger) starts
+  tgos-status.service or tgos-attest.service, shipped in packaging/dashboard, with the job mode `fail`. The user
+  of the active local session needs no password (D-073, KI-95). The units take no parameters: the attestation verifier
+  URL comes from /etc/tgos/attestation.conf, which only root can edit.
+* `pkexec /usr/libexec/tgos/tgos-mode protected|general --reboot` (org.tgos.mode.switch, an administrator's password).
+* `pkexec /usr/bin/tgos ...` (org.tgos.dashboard.run-tgos, an administrator's password; the dialog shows the command line)
+  where the trigger, the units or the mode helper are not installed: `tgos status --json`,
+  `tgos attest --verifier URL --json`, `tgos mode protected|general --reboot`.
 """
 from __future__ import annotations
 
@@ -19,6 +23,9 @@ from ..evidence import strict_json_loads
 
 STATUS_UNIT = "tgos-status.service"
 ATTEST_UNIT = "tgos-attest.service"
+PKEXEC = "/usr/bin/pkexec"
+# pkexec helper shipped by packaging/dashboard/install.sh (polkit action org.tgos.dashboard.trigger): `status` or `attest`.
+TRIGGER = "/usr/libexec/tgos/tgos-dashboard-trigger"
 # pkexec helper shipped with tgos.mode by the image (polkit action org.tgos.mode.switch); preferred when present.
 MODE_HELPER = "/usr/libexec/tgos/tgos-mode"
 UNIT_DIRS = ("/etc/systemd/system", "/run/systemd/system", "/usr/local/lib/systemd/system", "/usr/lib/systemd/system",
@@ -47,21 +54,24 @@ def unit_installed(name: str, dirs=UNIT_DIRS) -> bool:
     return any((Path(d) / name).exists() for d in dirs)
 
 
-def refresh_command(tgos: str, units_available: bool, interactive: bool = True) -> list[str]:
+def unit_startable(name: str) -> bool:
+    """The dashboard starts a unit only through the trigger (D-073): both must be installed."""
+    return unit_installed(name) and Path(TRIGGER).is_file() and os.access(TRIGGER, os.X_OK)
+
+
+def refresh_command(tgos: str, units_available: bool) -> list[str]:
+    """units_available: unit_startable(STATUS_UNIT). The trigger never asks for a password (polkit says yes or no)."""
     if units_available:
-        cmd = ["systemctl", "start"]
-        if not interactive:
-            cmd.append("--no-ask-password")
-        return cmd + [STATUS_UNIT]
-    return ["pkexec", tgos, "status", "--json"]
+        return [PKEXEC, TRIGGER, "status"]
+    return [PKEXEC, tgos, "status", "--json"]
 
 
 def attest_command(tgos: str, units_available: bool, verifier_url: str | None) -> list[str] | None:
     if units_available:
-        return ["systemctl", "start", ATTEST_UNIT]
+        return [PKEXEC, TRIGGER, "attest"]
     if not verifier_url:
         return None
-    return ["pkexec", tgos, "attest", "--verifier", verifier_url, "--json"]
+    return [PKEXEC, tgos, "attest", "--verifier", verifier_url, "--json"]
 
 
 def mode_helper() -> str | None:
@@ -75,8 +85,8 @@ def mode_command(tgos: str, target: str, helper: str | None = None) -> list[str]
     if target not in ("protected", "general"):
         raise ValueError(f"unknown mode {target!r}")
     if helper:
-        return ["pkexec", helper, target, "--reboot"]
-    return ["pkexec", tgos, "mode", target, "--reboot"]
+        return [PKEXEC, helper, target, "--reboot"]
+    return [PKEXEC, tgos, "mode", target, "--reboot"]
 
 
 def _tail(text: str, n: int = 4) -> str:
@@ -88,34 +98,40 @@ def _spawn_failed(res: CommandResult) -> Outcome | None:
     if not res.spawn_error:
         return None
     prog = res.argv[0] if res.argv else "?"
-    if prog == "pkexec":
+    if prog == PKEXEC:
         return Outcome(False, "pkexec (polkit) is not available, so the dashboard cannot obtain administrator rights. "
                               f"Run `sudo {' '.join(res.argv[1:])}` in a terminal instead. ({res.spawn_error})")
     return Outcome(False, f"Could not start {prog}: {res.spawn_error}")
 
 
+def _is_trigger(res: CommandResult) -> bool:
+    return res.argv[:2] == [PKEXEC, TRIGGER]
+
+
 def _pkexec_denied(res: CommandResult) -> Outcome | None:
-    if res.argv[:1] != ["pkexec"]:
+    if res.argv[:1] != [PKEXEC]:
         return None
     if res.returncode == 126:
         return Outcome(False, "Authorization was cancelled. Nothing was changed.")
     if res.returncode == 127 and re.search(r"authentication agent", res.stderr or "", re.I):
         return Outcome(False, "No polkit authentication agent is available to ask for the administrator password "
                               "(desktop sessions normally run one). Nothing was changed.")
+    if res.returncode == 127 and _is_trigger(res):
+        return Outcome(False, "Not authorized by polkit: only the user of the active local session may re-measure or attest "
+                              "from the dashboard. Nothing was changed."
+                              + (f" ({_tail(res.stderr, 2)})" if res.stderr.strip() else ""))
     if res.returncode == 127:
         return Outcome(False, "Not authorized by polkit, or the tgos command was not found. Nothing was changed."
                               + (f" ({_tail(res.stderr, 2)})" if res.stderr.strip() else ""))
     return None
 
 
-def _systemctl_failed(res: CommandResult, unit: str) -> Outcome | None:
-    if res.argv[:1] != ["systemctl"] or res.returncode == 0:
+def _unit_failed(res: CommandResult, unit: str) -> Outcome | None:
+    """The trigger ran `systemctl start` as root, and it failed (pkexec's own refusals are _pkexec_denied's)."""
+    if not _is_trigger(res) or res.returncode == 0:
         return None
     err = _tail(res.stderr)
-    if re.search(r"interactive authentication required|access denied|not authorized", err, re.I):
-        msg = (f"Not allowed to start {unit} (polkit). Install the TGOS dashboard polkit rule, or use an active local "
-               "session.")
-    elif re.search(r"not (be )?found|not loaded|no such file", err, re.I):
+    if re.search(r"not (be )?found|not loaded|no such file", err, re.I):
         msg = f"{unit} is not installed."
     else:
         msg = f"{unit} failed (exit {res.returncode}). See `journalctl -u {unit}`."
@@ -143,10 +159,10 @@ def _get(d, *keys):
 
 
 def interpret_refresh(res: CommandResult) -> Outcome:
-    for check in (_spawn_failed(res), _pkexec_denied(res), _systemctl_failed(res, STATUS_UNIT)):
+    for check in (_spawn_failed(res), _pkexec_denied(res), _unit_failed(res, STATUS_UNIT)):
         if check:
             return check
-    if res.argv[:1] == ["systemctl"]:
+    if _is_trigger(res):
         return Outcome(True, "Platform status re-measured by tgos-status.service.", reload_snapshot=True)
     # pkexec tgos status --json: exit 0 = verdict met, 1 = not met; both print the status JSON. It is read as strictly as
     # the files (KI-69): output that is not strict JSON is not shown as this machine's status.
@@ -160,10 +176,10 @@ def interpret_attest(res: CommandResult, run_record: dict | None = None) -> Outc
     for check in (_spawn_failed(res), _pkexec_denied(res)):
         if check:
             return check
-    if res.argv[:1] == ["systemctl"]:
+    if _is_trigger(res):
         rec_err = (run_record or {}).get("error") if isinstance(run_record, dict) else ""
         if res.returncode != 0:
-            failed = _systemctl_failed(res, ATTEST_UNIT)
+            failed = _unit_failed(res, ATTEST_UNIT)
             msg = failed.message if failed else f"{ATTEST_UNIT} failed."
             if rec_err:
                 msg = f"Attestation failed: {rec_err}"

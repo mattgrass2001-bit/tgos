@@ -610,7 +610,7 @@ def test_dashboard_never_uses_an_unpinned_result():
     key = st["last_attestation"]["verifier_public_key"]
 
     def view(cfg: AttestationConfig):
-        m = build_model(Inputs(status=st, status_source="file", attestation=st["last_attestation"], config=cfg,
+        m = build_model(Inputs(status=st, status_source="helper", attestation=st["last_attestation"], config=cfg,
                                games={"schema": "tgos-games/1", "profiles": {"p": {"checks": ["TPM-1"]}},
                                       "games": [{"id": "g", "title": "G", "profile": "p"}]}, now=1796300000.0))
         return m.attestation, m.games.items[0]
