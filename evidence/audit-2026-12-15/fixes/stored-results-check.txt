@@ -1,0 +1,5 @@
+# evidence/audit-2026-12-15/fixes/stored_results_check.py, level UNIT (cloud container, Python 3.13.18)
+# with src/ of 7b6fa2d (first round):
+1258 JSON files under evidence/ that json.loads reads; strict_json_loads reads 1258; 252 carry a signature; 242 of those verify with their embedded key
+# with src/ of this branch (second round):
+1258 JSON files under evidence/ that json.loads reads; strict_json_loads reads 1258; 252 carry a signature; 242 of those verify with their embedded key

@@ -1,0 +1,14 @@
+# PYTHONPATH=src python3 evidence/audit-2026-12-15/fixes/measure_review_fixes.py   (branch local/fix-verifier, level UNIT,
+# cloud container, cryptography 50.0.1, one run each)
+# Python 3.13.18
+## RV-2: the surrogate walk in strict_json_loads and canonical
+300,000 minimal IMA entries: body 12.3 MiB; parse_request_json 0.042 s (walk included); the walk alone 0.0000 s; canonical 0.031 s (walk included)
+18,000 lists of 12 ASCII strings: body 1.7 MiB; parse_request_json 0.092 s (walk included); the walk alone 0.0130 s; canonical 0.023 s (walk included)
+the same, every 4th string with a non-ASCII character: body 1.9 MiB; parse_request_json 0.107 s (walk included); the walk alone 0.0153 s; canonical 0.025 s (walk included)
+## RV-3: strict_b64decode against b64decode(validate=True)
+ima_log, 12.2 MiB of base64: b64decode(validate=True) 0.022 s, strict_b64decode 0.018 s
+## RE-5: ekcert._oid on one OID of n bytes (unchanged code; ends in ValueError when the number is turned into text)
+OID of 16384 bytes: 0.019 s, ValueError
+OID of 65536 bytes: 0.311 s, ValueError
+OID of 262144 bytes: 5.274 s, ValueError
+create_session with a 760,005-byte EK certificate: 0.001 s, refused: ek_certificate too large (760005 bytes, at most 16384)
