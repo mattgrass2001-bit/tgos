@@ -95,6 +95,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-054](#d-054) | No tuning change without a measurement; the measuring tool decides the level and refuses what it cannot compare | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
+| [D-057](#d-057) | Game controller input counts as desktop activity, through a small user service, not KWin's own plugin | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 | [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
 | [D-065](#d-065) | A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev` | accepted | 2026-12-15 |
@@ -1611,6 +1612,84 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** [image/files/usr/libexec/tgos/tgos-disk-health](../image/files/usr/libexec/tgos/tgos-disk-health),
   [tests/test_disk_health.py](../tests/test_disk_health.py); E-124, [record](../evidence/fixes/disk-health/README.md)
   with the independent review. Not yet seen at a real start.
+
+### D-057
+
+**Game controller input counts as desktop activity, through a small user service, not KWin's own plugin**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-hardware sweep of the development PC, E-127), changed the same day after its independent review.
+- **Context:** Plasma's screen lock, dimming, display-off and sleep follow the session's idle time, which KWin resets only
+  for input that libinput handles: keyboards, mice, touch. Game controllers are not among them (KDE bug 328987, since
+  2013). KWin's `gamecontroller` plugin resets the idle time for every controller event, but it also moves the pointer and
+  types keys with the controller when no program holds it. It is off by default in 6.6, was on in 6.7.0 only, and is off
+  again from 6.7.1 (KWin MR 9424, which names a hotplug race). The base of 0.1.7 has Plasma 6.8.3 with the plugin off
+  (PHYSICAL, E-127); the base pinned for 0.1.8 has 6.8.4, off by default too. Other programs often hold the screen awake:
+  Steam, while it runs, for about 30 s after controller or mouse activity it sees (Valve in steam-for-linux issue 5607),
+  Heroic and, by default, Lutris for the whole game, and many SDL games. Left out are games started without those (Wine,
+  Proton or umu directly, some launchers, emulators), controllers that Steam does not see, and people who turned those
+  options off. How many people that is was not measured.
+- **Decision:** the user unit `tgos-controller-activity.service` (static, linked into `graphical-session.target.wants` by the
+  build) runs `/usr/libexec/tgos/tgos-controller-activity`. Every 3 s it looks at the event devices. It reads one only if
+  udev marks it `ID_INPUT_JOYSTICK=1` and not as a keyboard, mouse, touchpad, touch screen, tablet, pointing stick, switch or
+  accelerometer, and the kernel's capabilities (sysfs, which has no side effects to read) show a joystick or gamepad button,
+  a d-pad button, an extra trigger button or a main axis (`ABS_X`, `ABS_Y`, `ABS_Z`, throttle, rudder, wheel, gas, brake),
+  no letter keys and no `REL_X`/`REL_Y`. It does not open a device bound to the HID drivers `hid-steam` or `wiimote`, which
+  change the device when the node is opened (hid-steam takes the 2015 Steam Controller out of its mouse and keyboard mode;
+  hid-wiimote turns on a Wii Remote's IR camera, accelerometer and extensions; read in Linux's source). It opens the rest
+  read-only and without `EVIOCGRAB`, then checks on the open file that it is the node it looked at (device number and inode)
+  and asks the kernel's capabilities again with `EVIOCGBIT`; a mismatch closes it. A button press, a d-pad press (a hat code
+  with the range -1..1), or an axis moved by at least a twentieth of its range (and at least twice its fuzz and its flat
+  zone) from the last position that counted is activity; releases, autorepeat and jitter are not, and hat codes with a wider
+  range (trackpads, analog triggers and sensors of some drivers) are measured like any axis. On activity it calls
+  `org.freedesktop.ScreenSaver.SimulateUserActivity` on the session bus with `/usr/bin/busctl`, at most once every 5 s, and
+  once more at the end of those 5 s if there was activity in between. In Plasma 6.8 KWin serves that interface, and the call
+  restarts every idle detector of the session through `input()->simulateUserActivity()`, the call KWin's plugin makes
+  (THEORETICAL, KWin's and kscreenlocker's source, branch Plasma/6.8; PHYSICAL for KWin's idle notifications on the
+  development PC). A node is known by device number and inode, so a keyboard unplugged and a controller plugged in on the
+  same `eventN` between two scans are told apart (PHYSICAL: a reused node gets a new inode); a device that is not a
+  controller is looked at again at every scan, so stale udev data cannot hide one for good. A device whose ACL is gone
+  (another user took the seat) is closed. One device is read at most 16 x 64 events per step. Error text from the bus and
+  device names reach the journal as one printable line. The unit has `NoNewPrivileges`, `RestrictAddressFamilies=AF_UNIX`,
+  `LockPersonality`, `RestrictRealtime`, `SystemCallArchitectures=native`, `RestrictNamespaces`, `MemoryDenyWriteExecute`,
+  `SystemCallFilter=@system-service` (with `EPERM`), `RestrictSUIDSGID`, `UMask=0077`, `CPUQuota=20%`, `TasksMax=8` and
+  `MemoryMax=96M` (all in effect in a systemd 262 user manager on the development PC: seccomp mode 2, no new privileges).
+- **Rejected alternatives and why:**
+  1. Turning KWin's plugin on in `/etc/xdg/kwinrc` (`[Plugins] gamecontrollerEnabled=true`): it brings back the 6.7.0
+     complaint (sticks move the pointer, Start opens the menu when no game holds the controller), the hotplug race KWin named,
+     a racing wheel's gas pedal that drags the pointer to the screen's edge (bug 328987, comment 83), and every small
+     joystick movement counting as activity (comment 88).
+  2. An opt-in tweak ([D-050](#d-050)): D-050 is for fixes that take something away. This one takes nothing from a person
+     who does not play with a controller; for one who does, a bumped controller counts like a bumped mouse. People who would
+     need the opt-in are the ones who do not know the cause.
+  3. Holding an idle inhibitor (`org.freedesktop.ScreenSaver.Inhibit`) while a controller is in use: it would need its own
+     timeout and keep the screen on after the game ends; activity is what a mouse gives, and what KWin's plugin gives.
+  4. Doing nothing and relying on Steam, Heroic, Lutris and the games: the cases listed in the context stay affected.
+  5. Packaging [joystickwake](https://codeberg.org/forestix/joystickwake) (MIT, version 1.0 of August 2026, named in bug
+     328987, comment 87): the same approach (udev's `ID_INPUT_JOYSTICK`, then `SimulateUserActivity` and other wake commands,
+     and an idle inhibition), which supports this design. It is not in the base, needs `pyudev` (and `dbus-fast` and `Xlib`
+     for some of its ways), and counts every event of a controller, jitter included (read in its source, 2026-12-15). A
+     helper of about 390 lines with no new packages, the checks above and a jitter threshold was preferred.
+- **Security:** the service reads only devices that systemd's `uaccess` rule already lets the person at the screen read
+  (game controllers), never one that udev or the kernel's capabilities show as a keyboard or a pointer, writes nothing to any
+  device, keeps and logs nothing of the input (only the name of a controller it watches), and has no network. Opening a node
+  can make a kernel driver change the device; the two drivers known to do so are left alone, and other drivers' open
+  functions were not all read. It adds no reach that the user's own programs do not have: any of them could open the same
+  controllers, or reset the idle time through D-Bus. A program that makes a fake controller through `/dev/uinput` can keep the
+  session awake, as a fake mouse can.
+- **Consequences:** a controller that is bumped wakes the screen, as a mouse does. A stick or trigger held perfectly still
+  sends no events and is no activity (as in KWin's plugin). A new controller is seen up to about 6 s after it appears (the
+  3 s scan, and one more if its ACL comes after udev's data). No controller of those two drivers gets anything from it: the
+  2015 Steam Controller, the Steam Deck's controls, a newer Valve controller that this kernel's hid-steam knows (what its
+  open does to it was not read), Wii Remotes, the Wii U Pro Controller and the Wii Balance Board.
+  Where org.freedesktop.ScreenSaver is missing, the service logs one warning and keeps trying every 5 s while a controller is
+  used. The way back for one person: `systemctl --user mask --now tgos-controller-activity.service`. If KDE separates
+  activity counting from the pointer emulation and turns it on by default (as proposed in bug 328987, comment 88; the bug is
+  closed as fixed in 6.6.0 "when using the 'allow using as pointer and keyboard' setting"), this service should go.
+- **Evidence:** [image/files/usr/libexec/tgos/tgos-controller-activity](../image/files/usr/libexec/tgos/tgos-controller-activity),
+  [tests/test_controller_activity.py](../tests/test_controller_activity.py), [on-the-pc.txt](../evidence/fixes/controller-activity/on-the-pc.txt)
+  (PHYSICAL with a made-up controller), E-127, [the review](../evidence/fixes/controller-activity/README.md). Not yet seen with a real
+  controller, nor started by the image.
 
 ### D-050
 
