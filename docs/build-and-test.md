@@ -512,6 +512,14 @@ PC that the workflow's header and [install-and-recovery.md §6](install-and-reco
 never been done **[UNTESTED]**; it was shown with the real programs against a test registry (E-055,
 [record](../evidence/fixes/updates/taken-back/README.md)).
 
+What "older" means for a PC with local rpm-ostree changes (KI-09): rpm-ostree compares the time stamps of the two images, and an
+image's time stamp is its Bazzite base's creation time, because `lab/image-build.sh` builds with the base's `SOURCE_DATE_EPOCH`;
+`TGOS_RELEASED` sets only the label `org.opencontainers.image.created`. 0.1.7's stamp is 2026-11-25 (base 45.20261125), 0.1.8's is
+2026-12-07 (base 45.20261207). A layered 0.1.7 took 0.1.8, and refused 0.1.7 again when the lab's `stable` went back ("chronologically
+older ... use --allow-downgrade"; E-145, VIRTUAL). So a version that is to take such PCs back from a bad one must be built on the same
+base as the bad version or a newer one; a rebuild of an older version's content on its own older base is refused just like that
+version. A build input that sets `SOURCE_DATE_EPOCH` to the bad version's date would also do; no such input exists today.
+
 ### Developer builds
 
 Every push to `dev` builds both images and publishes them at once, signed and untested, as `tgos-dev:latest` and
