@@ -46,7 +46,7 @@ than 0.1.7. If 0.1.8 turns out bad, a take-back to 0.1.7's base does not reach t
 
 ## Not shown
 
-- **[UNTESTED]** that a PC with local rpm-ostree changes takes a version built with the floor. The claim rests on the ostree source
+- *Seen in a VM since (E-200, VIRTUAL, [record](../../M5/0.1.8/layered-update-0.1.7-floor/README.md)):* that a PC with local rpm-ostree changes takes a version built with the floor. The claim rests on the ostree source
   above and on E-055's same-date case, where rpm-ostree took the image. A lab run can show it: `lab/layered-update-test.sh` (E-145) with a
   take-back image built with the floor.
 - The build cannot check that the floor covers both of the bad version's images, because it does not know their dates. The comment
