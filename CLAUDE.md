@@ -83,7 +83,7 @@ The repository map is in the [README](README.md#repository-map). The evidence is
   and the numbers of experiments (E-), decisions (D-) and known issues (KI-) come from blocks that the project's coordinator
   gives each thread; take the next number of your own block, not the next number after the last row. The rows are
   therefore not always in order and may have gaps. E-071 to E-079 are the unreleased 0.1.8 work, and E-070 is reserved for
-  the restart tests on `wip/restart-tests`. Without a block, ask for one. Raw output goes under `evidence/`. A choice between alternatives gets a
+  the first run of the restart tests on the real PC (`HANDOFF-restart-tests.md`). Without a block, ask for one. Raw output goes under `evidence/`. A choice between alternatives gets a
   record in docs/decisions.md. When a fact about the current state changes, update docs/status.md and search the
   other documents for the old wording. Many of them repeat the current state, and E-069 had to change twelve documents.
 - **Tests and checks before every commit:** see [docs/build-and-test.md](docs/build-and-test.md). In short, from the

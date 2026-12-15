@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The security suite's tests that need no restart, on the real PC that this runs on (docs/physical-validation.md, step 6).
+"""The security suite's tests that need no restart, on the real PC that this runs on (docs/physical-validation.md, step 5).
 
   sudo python3 -B lab/suite/physical.py --out DIR [--only N-08a,P-03,...]
 
@@ -15,9 +15,9 @@ What it changes on the PC, and puts back:
 Not done here: taking a device away from its IOMMU group (N-11), because a PC has no spare device for it, and everything that needs a restart.
 
 N-08a runs only if --only names it, because it leaves traces until the next restart. It tries to load three small modules that the kernel must refuse. The
-kernel still enters them into its list of measured files (IMA, PCR 10) and into its log, one of them as "rogue", and every attestation until then sends that
-list. Nobody knows what an anti-cheat makes of it. So run it as the last thing before a restart, and start no game in between. (A kernel that takes one of the
-modules gets it removed again, but stays marked as tainted.)
+kernel still enters them into its list of measured files (IMA, PCR 10), one of them as "rogue", and every attestation until then sends that list. Nobody knows
+what an anti-cheat makes of it. So run it as the last thing before a restart, and start no game in between; physical_restarts.py does it that way. (A kernel
+that takes one of the modules gets it removed again, but stays marked as tainted. The system's log keeps its lines about them after the restart too.)
 
 DIR/raw holds everything, with the TPM's certificate and keys: it stays private (only root can read it). DIR/summary.json and DIR/summary.txt are made for
 publishing; read them first all the same.
@@ -51,6 +51,7 @@ TGOS = Path("/usr/lib/tgos")                                       # the install
 sys.path[:0] = [str(TGOS / "src"), str(REPO), str(GUEST)]
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 RESULTS: list[dict] = []
+RETRY_WAIT = 5                                                     # s before a second try of an attestation without a result
 
 
 def sh(*cmd, timeout: int = 900, env: dict | None = None, check: bool = False) -> subprocess.CompletedProcess:
@@ -60,8 +61,14 @@ def sh(*cmd, timeout: int = 900, env: dict | None = None, check: bool = False) -
     return p
 
 
-def clean(x: str) -> str:
-    """The summary is made for publishing: no path that names the owner."""
+def clean(x):
+    """The summary is made for publishing: no path that names the owner, in any text of a list or a dict either."""
+    if isinstance(x, (list, tuple)):
+        return [clean(i) for i in x]
+    if isinstance(x, dict):
+        return {k: clean(v) for k, v in x.items()}
+    if not isinstance(x, str):
+        return x
     user = os.environ["SUDO_USER"]; home = pwd.getpwnam(user).pw_dir
     for a, b in ((str(REPO), "REPO"), (os.path.realpath(home), "~"), (home, "~")):
         x = x.replace(a, b)
@@ -69,7 +76,7 @@ def clean(x: str) -> str:
 
 
 def add(tid: str, what: str, expected: str, problems: list[str], caught: list[str], observed=None) -> None:
-    problems, caught, observed = json.loads(clean(json.dumps([problems, caught, observed or {}])))
+    problems, caught, observed = clean([problems, caught, observed or {}])
     RESULTS.append({"id": tid, "attack": what, "expected": expected, "outcome": "FAIL" if problems else "PASS", "caught_by": caught, "problems": problems, "observed": observed})
     print(f"{'FAIL' if problems else 'PASS'}  {tid:8} {what}" + "".join(f"\n        {x}" for x in problems or caught), flush=True)
 
@@ -79,6 +86,7 @@ class Pc:
         self.out, self.raw = out, out / "raw"
         self.user = pwd.getpwnam(os.environ["SUDO_USER"])
         self.two_users = ("nobody", self.user.pw_name)   # the probe starts processes of these two, each with the group of the same name
+        self.trust = ["--require-physical", "--trust-physical-dir", str(TGOS / "data/tpm-roots/physical"), "--physical-intermediates-dir", str(TGOS / "data/tpm-roots/intermediates")]
         self.verifier = self.proc = self.pubkey = None
 
     def save(self, name: str, data) -> Path:
@@ -91,8 +99,7 @@ class Pc:
             s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
         state = Path(tempfile.mkdtemp(prefix="tgos-verifier-")); os.chown(state, self.user.pw_uid, self.user.pw_gid)
         self.state = state
-        cmd = ["tgos", "verifier", "--host", "127.0.0.1", "--port", str(port), "--state", str(state), "--require-physical",
-               "--trust-physical-dir", str(TGOS / "data/tpm-roots/physical"), "--physical-intermediates-dir", str(TGOS / "data/tpm-roots/intermediates")]
+        cmd = ["tgos", "verifier", "--host", "127.0.0.1", "--port", str(port), "--state", str(state), *self.trust]
         self.proc = subprocess.Popen(cmd, cwd="/", env={"PATH": "/usr/bin:/bin"}, user=self.user.pw_uid, group=self.user.pw_gid, extra_groups=[],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.verifier = f"http://127.0.0.1:{port}"
@@ -116,9 +123,21 @@ class Pc:
         # The verifier runs as the user who called sudo, not as root. Since 0.1.8 the agent sends nothing to a plain-http
         # loopback socket that is not root's unless plain http is allowed (audit L-1, D-070); for this run that is the
         # operator's choice. An installed 0.1.5 to 0.1.7 takes --allow-insecure-http too (it is in their `tgos attest`).
-        p = sh("tgos", "attest", "--verifier", self.verifier, "--verifier-key", self.pubkey, "--allow-insecure-http", "--json")
-        self.save(f"{name}.json", p.stdout)
-        return json.loads(p.stdout)
+        # One more try when there is no result: a kernel module that loads between the TPM's reading of the PCRs and its quote makes the quote not match them
+        # (safety review of physical_restarts.py, S4: 1 of 45 attestations in a VM while drivers still loaded). A result, met or not, is never asked for again.
+        self.retried = None
+        for attempt in (1, 2):
+            if attempt == 2:
+                time.sleep(RETRY_WAIT)                   # module loads come in bursts
+            p = sh("tgos", "attest", "--verifier", self.verifier, "--verifier-key", self.pubkey, "--allow-insecure-http", "--json")
+            self.save(f"{name}.json" if attempt == 1 else f"{name}-again.json", p.stdout)
+            try:
+                return json.loads(p.stdout)
+            except ValueError:
+                self.save(f"{name}{'' if attempt == 1 else '-again'}.stderr.txt", p.stderr)
+                why = f"tgos attest gave no result (exit {p.returncode}): {p.stderr.strip()[-300:] or 'nothing on stderr'}"
+                self.retried = why
+        raise RuntimeError(f"{why}; also on a second try")
 
     def tamper(self, scenario: str, *args) -> dict:
         """One scenario of the suite's malicious agent; returns its log."""
@@ -127,6 +146,29 @@ class Pc:
             return json.loads(p.stdout.strip().splitlines()[-1]) if p.returncode == 0 and p.stdout.strip() else {"harness_error": p.stderr[-600:]}
         f = self.raw / f"{scenario}.json"
         return json.loads(f.read_text()) if p.returncode == 0 and f.exists() else {"harness_error": f"exit {p.returncode}: {p.stderr[-600:]}", "steps": []}
+
+    def own_state(self) -> None:
+        """`tgos attest` replaces the saved result of the last attestation, and a signing key that the TPM does not load is renamed: the tests work on a copy (agent.py reads TGOS_STATE)."""
+        state = self.raw / "state"; state.mkdir()
+        for f in ("ak.pub", "ak.priv"):
+            if (Path("/var/lib/tgos") / f).exists():
+                shutil.copy(Path("/var/lib/tgos") / f, state / f)
+        os.environ["TGOS_STATE"] = str(state)
+
+
+def write_summary(out: Path, what: str, notes: str, tgos: str, started: str, results: list[dict]) -> int:
+    """OUT/summary.json and OUT/summary.txt; returns how many tests failed."""
+    failed = sum(r["outcome"] != "PASS" for r in results); passed = len(results) - failed
+    head = {"what": what, "notes": notes, "tgos": tgos, "kernel": os.uname().release, "started": started, "ended": now(), "passed": passed, "failed": failed}
+    (out / "summary.json").write_text(json.dumps({**head, "tests": results}, indent=1) + "\n")
+    (out / "summary.txt").write_text("\n".join([f"# {what}", f"# {notes}", f"# TGOS {tgos}, kernel {head['kernel']}, {started} to {head['ended']}: {passed} passed, {failed} failed"] + [
+        f"\n{r['outcome']}  {r['id']}  {r['attack']}\n      expected: {r['expected']}" + "".join(f"\n      {x}" for x in (r["problems"] or r["caught_by"])) for r in results]) + "\n")
+    print(f"{passed} passed, {failed} failed; {out}/summary.txt", flush=True)
+    return failed
+
+
+def now() -> str:
+    return dt.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 def view(doc: dict) -> dict:
@@ -420,15 +462,10 @@ def main() -> int:
     before, t0 = view(pc.status()), pc_state()
     if before["verdict"] != "met":
         ap.error(f"this PC is {before['verdict']} (failing: {before.get('failing_all')}); the tests need a PC that is met")
-    # `tgos attest` replaces the saved result of the last attestation, and a signing key that the TPM does not load is renamed: the tests work on a copy (agent.py reads TGOS_STATE)
-    state = pc.raw / "state"; state.mkdir()
-    for f in ("ak.pub", "ak.priv"):
-        if (Path("/var/lib/tgos") / f).exists():
-            shutil.copy(Path("/var/lib/tgos") / f, state / f)
-    os.environ["TGOS_STATE"] = str(state)
+    pc.own_state()
     for s in STOP_SIGNALS[1:]:                           # a closed terminal or a kill: run the finally blocks all the same
         signal.signal(s, lambda n, _f: sys.exit(f"stopped by signal {n}"))
-    started = dt.datetime.now().astimezone()
+    started = now()
     try:
         pc.start_verifier()
         for name, fn in TESTS.items():
@@ -444,22 +481,16 @@ def main() -> int:
     t0, t1 = ({k: len(x) if isinstance(x, list) else x for k, x in t.items()} for t in (t0, t1))         # numbers only: the summary is published
     probs = [] if after == "met" and same and t1["in_lockout"] == "0" else [f"{after}; {t0} -> {t1}"]
     add("AFTER", "The PC after all tests", "met; the kernel's taint value and the TPM's stored keys and NV indices are the same as before, its lockout counter is not higher", probs, [] if probs else ["met", f"before {t0}, after {t1}"])
-    npass = sum(r["outcome"] == "PASS" for r in RESULTS)
-    head = {"what": "Attacks of the TGOS security suite that need no restart, repeated on a real PC (PHYSICAL) with lab/suite/physical.py",
-            "notes": "A letter p: the suite does this test in another boot (General mode, or with a foreign key enrolled); here it was done in Protected Gaming Mode. SYSCTL and AFTER are not in the suite. "
+    failed = write_summary(pc.out, "Attacks of the TGOS security suite that need no restart, repeated on a real PC (PHYSICAL) with lab/suite/physical.py",
+                     "A letter p: the suite does this test in another boot (General mode, or with a foreign key enrolled); here it was done in Protected Gaming Mode. SYSCTL and AFTER are not in the suite. "
                      "Its P-01 and P-02 (the PC is met, locally and for the verifier) are checked at the start and in P-04. The verifier ran on this PC too and accepts physical TPMs only. "
                      "Not done: N-11 (a device taken out of its IOMMU group), N-12 (a virtual TPM) and every test that needs a restart."
                      + ("" if TRACES in only else " N-08a (foreign kernel modules, /dev/mem, kexec and others) leaves traces until the next restart and waits for one."),
-            "tgos": sh("tgos", "--version").stdout.strip(), "kernel": os.uname().release,
-            "started": started.isoformat(timespec="seconds"), "ended": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "passed": npass, "failed": len(RESULTS) - npass}
-    (pc.out / "summary.json").write_text(json.dumps({**head, "tests": RESULTS}, indent=1) + "\n")
-    (pc.out / "summary.txt").write_text("\n".join([f"# {head['what']}", f"# {head['notes']}", f"# TGOS {head['tgos']}, kernel {head['kernel']}, {head['started']} to {head['ended']}: {npass} passed, {len(RESULTS) - npass} failed"] + [
-        f"\n{r['outcome']}  {r['id']}  {r['attack']}\n      expected: {r['expected']}" + "".join(f"\n      {x}" for x in (r["problems"] or r["caught_by"])) for r in RESULTS]) + "\n")
+                     sh("tgos", "--version").stdout.strip(), started, RESULTS)
     for f in ("summary.json", "summary.txt"):
         os.chown(pc.out / f, pc.user.pw_uid, pc.user.pw_gid)
-    print(f"{npass} passed, {len(RESULTS) - npass} failed; {pc.out}/summary.txt")
     print("Restart the PC before you start a game: until then its list of measured files names the refused modules." if TRACES in only else f"Not run: {TRACES} (see --help)" if not only else "")
-    return 0 if npass == len(RESULTS) else 1
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
