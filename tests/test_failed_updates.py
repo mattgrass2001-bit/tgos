@@ -12,6 +12,7 @@ import re
 import stat
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -63,17 +64,31 @@ class PC:
 
     def __init__(self, deps, journal=NORMAL):
         self.deps, self.journal, self.calls = deps, journal, []
+        self.state, self.working, self.service = "running", None, True   # systemctl is-system-running; an update still loading
 
     def run(self, cmd, timeout=120):
         self.calls.append(cmd)
         if cmd[:3] == ["rpm-ostree", "status", "--json"]:
-            return json.dumps({"deployments": self.deps})
+            if not self.service:                            # cannot be started while the PC shuts down
+                raise subprocess.CalledProcessError(1, cmd, "", "error: Activation of org.projectatomic.rpmostree1 timed out")
+            if self.working:                                # rpm-ostree's service goes on without the updater; it ends a step later
+                self.working["steps"] -= 1
+                if self.working["steps"] < 0:
+                    self.update(*self.working["update"])
+                    self.working = None
+            return json.dumps({"deployments": self.deps, "transaction": ["Upgrade", ":1.42", "/org/projectatomic/rpmostree1/default"]
+                               if self.working else None})
         if cmd[:3] == ["rpm-ostree", "cleanup", "--pending"]:
             self.deps = [d for d in self.deps if d.get("staged") is not True]
             return ""
         if cmd == JOURNAL_CMD:
             return self.journal
         raise AssertionError(f"unexpected command {cmd}")
+
+    def ask(self, cmd, timeout=10):
+        assert cmd == ["systemctl", "is-system-running"] and timeout
+        self.calls.append(cmd)
+        return self.state + "\n"
 
     def update(self, digest, version):
         """What the daily update does: it loads the newest image of the address for the next start, unless that already starts."""
@@ -91,11 +106,17 @@ def fu(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "BEFORE", tmp_path / "run/tgos")
     m.logged = []
     monkeypatch.setattr(m, "log", lambda prio, msg: m.logged.append((prio, msg)))
+    clock = {"now": 1000.0}                                 # the waits at shutdown take no real time
+    monkeypatch.setattr(m, "time", type("T", (), {"monotonic": staticmethod(lambda: clock["now"]),
+                                                  "sleep": staticmethod(lambda s: clock.__setitem__("now", clock["now"] + s)),
+                                                  "time": staticmethod(time.time), "strftime": staticmethod(time.strftime),
+                                                  "gmtime": staticmethod(time.gmtime)}))
+    m.clock = clock
     return m
 
 
 def on(fu, pc):
-    fu.run = pc.run
+    fu.run, fu.ask = pc.run, pc.ask
     return pc
 
 
@@ -238,6 +259,72 @@ def test_a_retry_of_the_update_after_an_error_still_removes_it(fu):
     assert pc.next_start() == GOOD
 
 
+# --- a shutdown while the update runs (D-036, corrected 2026-12-15) ---------------------------------------------------------------------
+def shutdown_during_update(fu, pc, digest, version, steps):
+    """The daily update has asked rpm-ostree for the version; the PC starts to shut down, which stops uupd and its client. rpm-ostree's
+    service goes on and loads the version `steps` questions later; "after" runs in uupd's stop."""
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.state, pc.working = "stopping", {"steps": steps, "update": (digest, version)}
+    return fu.main(["x", "after", "uupd"])
+
+
+def test_a_shutdown_during_the_update_waits_for_rpm_ostree_and_removes_the_listed_version(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert shutdown_during_update(fu, pc, BAD, "0.1.9", steps=5) == 0
+    assert pc.working is None and pc.next_start() == GOOD and ["rpm-ostree", "cleanup", "--pending"] in pc.calls
+    assert 0 < fu.clock["now"] - 1000 <= fu.SETTLE
+
+
+def test_without_the_wait_the_listed_version_would_start_once_more(fu):
+    """What "after" did before: it asked once, while rpm-ostree was still loading, found nothing and ended."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    fu.stopping = lambda: False                             # as if the program did not know about the shutdown
+    shutdown_during_update(fu, pc, BAD, "0.1.9", steps=5)
+    while pc.working:                                       # rpm-ostree finishes after "after"; ostree then writes it into the boot menu
+        pc.run(["rpm-ostree", "status", "--json"])
+    assert pc.next_start() == BAD
+
+
+def test_without_a_shutdown_it_does_not_wait_for_another_command(fu):
+    """Not at a shutdown: uupd waited for its own update itself, and a command that is still at work is someone else's."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.working = {"steps": 5, "update": (NEXT, "0.1.10")}
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert fu.clock["now"] == 1000 and pc.working is not None
+
+
+def test_at_a_shutdown_the_wait_has_an_end(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert shutdown_during_update(fu, pc, BAD, "0.1.9", steps=10 ** 4) == 0
+    assert fu.SETTLE <= fu.clock["now"] - 1000 <= fu.SETTLE + 5
+    assert ["rpm-ostree", "cleanup", "--pending"] not in pc.calls
+    assert any(prio == 4 and "still works" in msg for prio, msg in fu.logged)
+
+
+def test_at_a_shutdown_without_rpm_ostrees_service_it_says_what_may_happen(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.update(BAD, "0.1.9")                                 # bootc loaded it in uupd's own process, then the shutdown stopped it
+    pc.state, pc.service = "stopping", False
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert any(prio == 4 and "starts once more, and greenboot takes it back again" in msg for prio, msg in fu.logged)
+
+
+def test_without_rpm_ostrees_service_and_no_shutdown_it_is_an_error_as_before(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.service = False
+    assert fu.main(["x", "after", "uupd"]) == 1
+    assert any(prio == 3 and "CalledProcessError" in msg for prio, msg in fu.logged)
+
+
 def test_an_unreadable_list_skips_nothing(fu):
     pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
     fu.STATE.parent.mkdir(parents=True)
@@ -318,7 +405,7 @@ def test_both_updaters_run_it_before_and_after_and_it_never_fails_them(dropin):
     """ "-" never fails the update; %N gives each updater its own note; After= lets greenboot note a failed version before an update that
     starts right after the start; ExecStopPost= has TimeoutStopSec= to run in, which Bazzite sets to 15 s for every unit."""
     lines = [ln for ln in dropin.read_text().splitlines() if ln and not ln.startswith("#")]
-    assert lines == ["[Unit]", "After=greenboot-healthcheck.service", "[Service]",
+    assert lines == ["[Unit]", "After=greenboot-healthcheck.service", "After=rpm-ostreed.service", "[Service]",
                      "ExecStartPre=-/usr/libexec/tgos/tgos-failed-updates before %N",
                      "ExecStopPost=-/usr/libexec/tgos/tgos-failed-updates after %N", "TimeoutStopSec=180"]
 

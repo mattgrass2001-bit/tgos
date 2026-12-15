@@ -1,26 +1,32 @@
-# 2026-12-15T06:08:21Z, dev at f4b2576 plus this change, Python 3.13.18, cloud container (UNIT). Last line of pytest for tests/test_failed_updates.py per form.
+# 2026-12-15T07:16:30Z, dev at 05bdaff plus E-132, Python 3.13.18, cloud container (UNIT). Last line of pytest for tests/test_failed_updates.py per form. (The run of E-087 alone, 37 tests on f4b2576, is in git history.)
 $ python3 -I evidence/fixes/failed-updates/mutants.py
-old (dev at f4b2576)                                       6 failed, 1 passed, 30 errors in 2.55s
-none                                                       37 passed in 0.18s
-M1 the journal is not read                                 14 failed, 23 passed in 0.28s
-M2 the journal of every start is read                      15 failed, 22 passed in 0.23s
-M3 the journal of every unit is read                       15 failed, 22 passed in 0.24s
-M4 GRUB's choice is noted too                              1 failed, 36 passed in 0.17s
-M5 also when the running version does not start next       1 failed, 36 passed in 0.17s
-M6 the same image with other parameters is listed          1 failed, 36 passed in 0.19s
-M7 the running version is listed                           10 failed, 27 passed in 0.22s
-M8 a staged deployment counts as the failed one            1 failed, 36 passed in 0.17s
-M9 a version that starts healthy stays listed              1 failed, 36 passed in 0.17s
-M10 the list is readable by root only                      1 failed, 36 passed in 0.16s
-M11 the list grows for ever                                1 failed, 36 passed in 0.18s
-M12 before notes nothing                                   2 failed, 35 passed in 0.17s
-M13 both updaters share one note                           1 failed, 36 passed in 0.17s
-M14 what was loaded before the update is removed too       1 failed, 36 passed in 0.17s
-M15 nothing is removed                                     3 failed, 34 passed in 0.21s
-M16 a failed removal is not noticed                        1 failed, 36 passed in 0.19s
-M17 errors reach greenboot and the updater                 1 failed, 36 passed in 0.23s
-M18 any unit name is taken                                 4 failed, 33 passed in 0.23s
-M19 the priority prefix also outside the journal           1 failed, 36 passed in 0.20s
-M20 the drop-in passes no unit                             1 failed, 36 passed in 0.22s
-M21 the drop-in keeps the 15 s stop timeout                1 failed, 36 passed in 0.18s
-M22 the drop-in may let the update run before greenboot    1 failed, 36 passed in 0.17s
+old (dev at f4b2576)                                       6 failed, 1 passed, 36 errors in 0.59s
+E-087 only (dev at 05bdaff)                                5 failed, 38 passed in 0.23s
+none                                                       43 passed in 0.27s
+M1 the journal is not read                                 18 failed, 25 passed in 0.34s
+M2 the journal of every start is read                      19 failed, 24 passed in 0.33s
+M3 the journal of every unit is read                       19 failed, 24 passed in 0.35s
+M4 GRUB's choice is noted too                              1 failed, 42 passed in 0.22s
+M5 also when the running version does not start next       1 failed, 42 passed in 0.22s
+M6 the same image with other parameters is listed          1 failed, 42 passed in 0.21s
+M7 the running version is listed                           11 failed, 32 passed in 0.30s
+M8 a staged deployment counts as the failed one            1 failed, 42 passed in 0.23s
+M9 a version that starts healthy stays listed              1 failed, 42 passed in 0.23s
+M10 the list is readable by root only                      1 failed, 42 passed in 0.22s
+M11 the list grows for ever                                1 failed, 42 passed in 0.23s
+M12 before notes nothing                                   2 failed, 41 passed in 0.23s
+M13 both updaters share one note                           1 failed, 42 passed in 0.22s
+M14 what was loaded before the update is removed too       1 failed, 42 passed in 0.23s
+M15 nothing is removed                                     4 failed, 39 passed in 0.25s
+M16 a failed removal is not noticed                        1 failed, 42 passed in 0.22s
+M17 errors reach greenboot and the updater                 2 failed, 41 passed in 0.26s
+M18 any unit name is taken                                 4 failed, 39 passed in 0.29s
+M19 the priority prefix also outside the journal           1 failed, 42 passed in 0.23s
+M20 the drop-in passes no unit                             1 failed, 42 passed in 0.22s
+M21 the drop-in keeps the 15 s stop timeout                1 failed, 42 passed in 0.23s
+M22 the drop-in may let the update run before greenboot    1 failed, 42 passed in 0.36s
+M23 at a shutdown it does not wait for rpm-ostree          2 failed, 41 passed in 0.24s
+M24 it waits for rpm-ostree also without a shutdown        2 failed, 41 passed in 0.24s
+M25 the wait at a shutdown has no end                      1 failed, 42 passed in 0.37s
+M26 without rpm-ostree's service at a shutdown it fails    1 failed, 42 passed in 0.22s
+M27 the drop-in lets rpm-ostree's service stop first       1 failed, 42 passed in 0.23s
