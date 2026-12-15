@@ -56,9 +56,8 @@ does not prove that nothing exists.
   line (K-6), runtime enforcement (PM-2) and the detection of a virtual machine ([D-009](decisions.md#d-009)).
 - **Others:** Bazzite's `ujust check-anticheat` and Portal page; CachyOS's `eac-status`; fwupd's HSI report (below).
 - **Overlap:** the check of Epic's eight conditions. TGOS's additions have no counterpart.
-- **Recommendation:** do not extend `tgos status` with checks that Bazzite's recipe already makes. Propose upstream
-  that Bazzite's recipe leaves parameters from `/usr/lib/bootc/kargs.d` alone, so that TGOS no longer needs its own
-  version of the recipe (KI-25).
+- **Recommendation:** do not extend `tgos status` with checks that Bazzite's recipe already makes. Sending TGOS's own
+  version of the recipe (KI-25) upstream to Bazzite was offered; the owner chose on 2026-12-15 to keep it in TGOS only.
 
 ### 2. Remote attestation: attester, verifier, evidence format
 
@@ -182,8 +181,8 @@ does not prove that nothing exists.
   the Plasma keyboard pop-up off, the hostname setting, the core-dump size), and the AMD GPU runtime power rule
   ([D-055](decisions.md#d-055)).
 - **Others:** Bazzite ships many such defaults itself; the OGC coordinates them across gaming distributions.
-- **Recommendation:** offer each default upstream to Bazzite. Each one it takes is one file less that TGOS has to check
-  at every new base, and every Bazzite user gets it.
+- **Owner's choice (2026-12-15):** keep these in TGOS only; they are not sent upstream to Bazzite. The cost stays with
+  TGOS: each one is checked again at every new base.
 
 ## Not found elsewhere
 
