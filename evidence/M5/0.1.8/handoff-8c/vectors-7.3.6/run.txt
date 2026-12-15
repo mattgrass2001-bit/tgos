@@ -1,0 +1,17 @@
+[lab 11:36:45] reverted tgos-dev to m6-protected-0.1.8
+[lab 11:37:25] ssh is up after ~15s
+running
+-rwxr-xr-x. 1 root root 369 Jan  1  1970 /usr/lib/greenboot/green.d/50-tgos-failed-updates
+--- greenboot in this start:
+2026-12-15T11:37:16+00:00 tgos greenboot[2270]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+2026-12-15T11:37:16+00:00 tgos rpm-ostree[2303]: client(id:cli dbus:1.32 unit:greenboot-healthcheck.service uid:0) added; new total=1
+2026-12-15T11:37:16+00:00 tgos rpm-ostree[2303]: client(id:cli dbus:1.32 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+2026-12-15T11:37:16+00:00 tgos greenboot[2270]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+2026-12-15T11:37:20+00:00 tgos greenboot[2270]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+2026-12-15T11:37:25+00:00 tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+2026-12-15T11:37:25+00:00 tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T11:37:25+00:00 tgos systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+vectors (protected): 23 files (checkquote: ok); /proc/cmdline mode: tgos.mode=protected; kernel 7.3.6-ogc4.1.fc45.x86_64; image 45.20261207-tgos.0.1.8
+running
+vectors (general): 23 files (checkquote: ok); /proc/cmdline mode: tgos.mode=general; kernel 7.3.6-ogc4.1.fc45.x86_64; image 45.20261207-tgos.0.1.8
+[lab 11:38:00] tgos-dev stopped

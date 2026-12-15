@@ -1,0 +1,31 @@
+===== KI-60 case 3b: words [char-major-10-196.enable_unsafe_noiommu_mode=1] 2026-12-15T09:46:23Z
+[lab 09:46:24] reverted tgos-dev to m6-protected-0.1.8
+[lab 09:47:00] ssh is up after ~12s
+--- running before: 0.1.8 tgos.mode=protected 
+base entry: ostree-2.conf (version 2); General line from custom.cfg tgos-general-0; the kernel there: ($root)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64
+one-shot entry options: options root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general char-major-10-196.enable_unsafe_noiommu_mode=1
+boot_success=1
+next_entry=ki60-3b
+--- the boot with the words came up (ssh, after 15 s)
+--- /proc/cmdline
+BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general char-major-10-196.enable_unsafe_noiommu_mode=1
+--- measured (PCR 8, kernel_cmdline events)
+kernel_cmdline: (hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general char-major-10-196.enable_unsafe_noiommu_mode=1\0"
+--- checks
+loaded at boot: vfio_pci vfio_pci_core vfio_iommu_type1 vfio 
+who loaded: Using kernel command line parameters:  rd.driver.pre=vfio rd.driver.pre=vfio_iommu_type1 rd.driver.pre=vfio_pci   BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general char-major-10-196.enable_unsafe_noiommu_mode=1;VFIO - User Level meta-driver version: 0.3;    tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/bash -c 'set +e; echo \'--- /proc/cmdline\'; cat /proc/cmdline; echo \'--- measured (PCR 8, kernel_cmdline events)\'; tpm2_eventlog /sys/kernel/security/tpm0/binary_bios_measurements 2>/dev/null | grep -o \'kernel_cmdline: .*\' ; echo \'--- checks\'; echo "loaded at boot: $(lsmod | grep -E "^vfio" | cut -d" " -f1 | tr "\\n" " ")"; echo "who loaded: $(journalctl -b -o cat --no-pager -g vfio 2>/dev/null | head -3 | tr "\\n" ";")"; modprobe -r vfio_pci vfio_pci_core vfio_iommu_type1 vfio 2>&1; echo "after unloading: $(lsmod | grep -cE "^vfio") vfio modules"; modprobe -v char-major-10-196; echo "rc $?"; echo "vfio noiommu: $(cat /sys/module/vfio/parameters/enable_unsafe_noiommu_mode 2>&1)"; modprobe -r vfio; modprobe -v vfio; echo "vfio by its own name: noiommu $(cat /sys/module/vfio/parameters/enable_unsafe_noiommu_mode 2>&1)"; echo \'--- tgos status (K-6, verdict)\'; tgos status --json >;
+after unloading: 0 vfio modules
+insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/vfio/vfio.ko enable_unsafe_noiommu_mode=1 
+insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/vfio/vfio_iommu_type1.ko 
+rc 0
+vfio noiommu: Y
+modprobe: ERROR: libkmod/libkmod-module.c:608 kmod_module_remove_module() could not remove 'vfio': No such file or directory
+insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/vfio/vfio.ko 
+insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/vfio/vfio_iommu_type1.ko 
+vfio by its own name: noiommu N
+--- tgos status (K-6, verdict)
+verdict: not_met failing: ['K-3', 'K-4', 'IO-1', 'K-6']
+K-6 fail char-major-10-196.enable_unsafe_noiommu_mode=1 (a module option in modprobe's reading of /proc/cmdline, which does not stop at '--'): lets VFIO hand out devices without an IOMMU: no DMA isolation at all for them - if modprobe loads vfio by an alias of this name, the option applies to it.
+PM-1 warn Measured boot entry marker tgos.mode=general.
+[lab 09:47:34] tgos-dev stopped
+===== end of case 3b 2026-12-15T09:47:34Z
