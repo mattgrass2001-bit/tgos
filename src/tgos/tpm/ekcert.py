@@ -657,15 +657,19 @@ def _basic_constraints(v: bytes) -> tuple[bool, int | None]:
     return ca, path_length
 
 
-def _key_usage(v: bytes) -> frozenset[int]:
+def _key_usage(v: bytes, every_set_bit: bool = False) -> frozenset[int]:
     """Numbers of the bits set in a KeyUsage BIT STRING (0 digitalSignature ... 5 keyCertSign, 6 cRLSign). ValueError if
-    a bit the encoding marks as unused is set (X.690 11.2.1; none of the 401 stored keyUsage values does)."""
+    a bit the encoding marks as unused is set (X.690 11.2.1; none of the 401 stored keyUsage values does), unless
+    `every_set_bit`: then such a bit counts as set. That is the reading for the EK certificate itself (KI-91): EK
+    certificates need not be strict DER (Intel's encode a DEFAULT cA=FALSE, which is why the raw reader exists), and the
+    leaf's keyUsage is read only to refuse keyCertSign and cRLSign, which a set bit can only add. A CA keeps the strict
+    reading. Whether any vendor sets a bit in the unused region is not known (UNIT: made-up certificates only)."""
     s, e = _single(v, 0x03, "keyUsage")
     if e == s or v[s] > 7 or (e - s == 1 and v[s]):
         raise ValueError("keyUsage is not a BIT STRING")
-    if v[s] and v[e - 1] & ((1 << v[s]) - 1):
+    if v[s] and v[e - 1] & ((1 << v[s]) - 1) and not every_set_bit:
         raise ValueError("keyUsage sets a bit its encoding marks as unused")
-    used = (e - s - 1) * 8 - v[s]
+    used = (e - s - 1) * 8 - (0 if every_set_bit else v[s])
     # Only the nine named bits (0 digitalSignature ... 8 decipherOnly) mean something; reading no further keeps the work
     # independent of the length of a keyUsage in an unsigned certificate (review RE-5).
     return frozenset(i for i in range(min(used, 9)) if v[s + 1 + i // 8] & (0x80 >> (i % 8)))
@@ -684,11 +688,13 @@ def _eku(v: bytes) -> list[str]:
     return out
 
 
-def _ca_constraints(exts: dict[str, tuple[bool, bytes]]) -> tuple[bool | None, int | None, frozenset[int] | None,
-                                                                  tuple[str, ...]]:
-    """(cA or None without BasicConstraints, pathLenConstraint, keyUsage bits or None, unknown critical OIDs)."""
+def _ca_constraints(exts: dict[str, tuple[bool, bytes]], leaf: bool = False) -> tuple[bool | None, int | None,
+                                                                                     frozenset[int] | None,
+                                                                                     tuple[str, ...]]:
+    """(cA or None without BasicConstraints, pathLenConstraint, keyUsage bits or None, unknown critical OIDs). `leaf`: the
+    EK certificate itself, whose keyUsage counts every set bit (KI-91)."""
     bc = _basic_constraints(exts[OID_BASIC_CONSTRAINTS][1]) if OID_BASIC_CONSTRAINTS in exts else None
-    ku = _key_usage(exts[OID_KEY_USAGE][1]) if OID_KEY_USAGE in exts else None
+    ku = _key_usage(exts[OID_KEY_USAGE][1], every_set_bit=leaf) if OID_KEY_USAGE in exts else None
     unknown = tuple(o for o, (critical, _) in exts.items() if critical and o not in KNOWN_CRITICAL_EXTENSIONS)
     ca, path_length = (None, None) if bc is None else bc
     return ca, path_length, ku, unknown
@@ -768,7 +774,7 @@ def _leaf_profile_problems(exts: dict[str, tuple[bool, bytes]], attrs: dict[str,
         problems.append("EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG "
                         "subjectAltName naming a TPM manufacturer of the TCG vendor registry: nothing says that it "
                         "certifies a TPM's endorsement key")
-    ca, _, ku, _ = _ca_constraints(exts)
+    ca, _, ku, _ = _ca_constraints(exts, leaf=True)
     if ca:
         problems.append("EK certificate is a CA certificate (BasicConstraints cA=TRUE): an EK is a decryption key")
     signs = [name for bit, name in _KU_NAMES.items() if ku is not None and bit in ku]
