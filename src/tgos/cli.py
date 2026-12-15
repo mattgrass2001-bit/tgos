@@ -84,7 +84,7 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
 def cmd_status(args) -> int:
     from .policy.checks import eac_v2_verdict, evaluate
     from .policy.wellknown import WellKnownKeys
-    from .status import collectors, tpminfo
+    from .status import boardinfo, collectors, tpminfo
 
     if hasattr(os, "geteuid") and os.geteuid() != 0:
         # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
@@ -97,6 +97,7 @@ def cmd_status(args) -> int:
     checks = evaluate(local.measured, rt, WellKnownKeys.load(), local.context)
     verdict = eac_v2_verdict(checks)
     tpm = tpminfo.read_linux(rt.virtualization)   # shown only: never part of a check, the verdict or the exit code (D-047)
+    board = boardinfo.read_linux(rt.virtualization)   # the same (D-048)
     attestation, att_problem = _load_last_attestation()
     att_check = None
     if attestation:
@@ -106,11 +107,13 @@ def cmd_status(args) -> int:
     if args.json:
         print(json.dumps({"checks": [c.to_dict() for c in checks], "verdict": verdict,
                           "last_attestation": attestation, "last_attestation_check": att_check,
-                          "last_attestation_problem": att_problem or None, "tpm": tpm.to_dict()}, indent=2))
+                          "last_attestation_problem": att_problem or None, "tpm": tpm.to_dict(),
+                          "board": board.to_dict()}, indent=2))
     else:
         _print_checks([c.to_dict() for c in checks], verdict,
                       f"TGOS platform status (local measurements; kernel {rt.kernel_release}, virt={rt.virtualization})")
         print("\n" + "\n".join(tpminfo.text_lines(tpm)))
+        print("\n" + "\n".join(boardinfo.text_lines(board)))
         if attestation:
             r = attestation["result"]
             print(f"\nLast remote attestation (saved; {att_check['boot']}): "

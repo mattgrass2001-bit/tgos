@@ -9,6 +9,7 @@
 #   BINDIR           default $PREFIX/bin          -> tgos-dashboard (GUI launcher, runs unprivileged)
 #   LIBEXECDIR       default $PREFIX/libexec      -> tgos/tgos-dashboard-helper (root helper, used by the units)
 #   UNITDIR          default $PREFIX/lib/systemd/system
+#   SYSCONFDIR       default /etc                  -> xdg/autostart/org.tgos.LoginNotice.desktop
 #   PYTHON           default /usr/bin/python3
 #   TGOS_PYTHONPATH  directory that contains the `tgos` package, if it is not in $PYTHON's site-packages
 #                    (the launchers also probe /usr/lib/tgos/src, /usr/share/tgos/src, /usr/local/lib/tgos/src)
@@ -22,11 +23,12 @@ PREFIX="${PREFIX:-/usr}"
 BINDIR="${BINDIR:-$PREFIX/bin}"
 LIBEXECDIR="${LIBEXECDIR:-$PREFIX/libexec}"
 UNITDIR="${UNITDIR:-$PREFIX/lib/systemd/system}"
+SYSCONFDIR="${SYSCONFDIR:-/etc}"
 PYTHON="${PYTHON:-/usr/bin/python3}"
 TGOS_PYTHONPATH="${TGOS_PYTHONPATH:-}"
 TGOS_BIN="${TGOS_BIN:-$BINDIR/tgos}"
 
-for v in PREFIX BINDIR LIBEXECDIR UNITDIR PYTHON TGOS_BIN; do
+for v in PREFIX BINDIR LIBEXECDIR UNITDIR SYSCONFDIR PYTHON TGOS_BIN; do
   [[ "${!v}" == /* ]] || { echo "install.sh: $v must be an absolute path (got '${!v}')" >&2; exit 2; }
   [[ "${!v}" != *[\|\&\;\ ]* ]] || { echo "install.sh: $v contains unsupported characters" >&2; exit 2; }
 done
@@ -42,6 +44,9 @@ subst() {  # subst SRC DST MODE
 # Desktop integration (GUI runs unprivileged)
 install -D -m 0644 "$HERE/org.tgos.Dashboard.desktop" "$DESTDIR$PREFIX/share/applications/org.tgos.Dashboard.desktop"
 install -D -m 0644 "$HERE/org.tgos.Dashboard.svg" "$DESTDIR$PREFIX/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg"
+# One notice at the login if this start does not meet the requirements (tgos-dashboard --login-notice; E-135, D-062). A
+# user switches it off in the desktop's autostart settings, which hide it for that user only.
+install -D -m 0644 "$HERE/org.tgos.LoginNotice.desktop" "$DESTDIR$SYSCONFDIR/xdg/autostart/org.tgos.LoginNotice.desktop"
 subst "$HERE/launcher.py.in" "$DESTDIR$BINDIR/tgos-dashboard" 0755
 sed -i -e 's|@MODULE@|tgos.dashboard.__main__|' "$DESTDIR$BINDIR/tgos-dashboard"
 

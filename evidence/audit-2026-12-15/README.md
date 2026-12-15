@@ -62,8 +62,8 @@ Decisions: [D-040](../../docs/decisions.md#d-040) (K-6 readers), [D-041](../../d
 [D-042](../../docs/decisions.md#d-042) (the EK leaf), [D-043](../../docs/decisions.md#d-043) (an expired intermediate). The audit itself is E-090. Open after the fixes and the review: two PCR 7 relabelling cases (THEORETICAL), an EK
 leaf with no EKU but a TCG subjectAltName naming a TPM maker is still accepted and a DICE CA with no EKU still issues
 (KI-62), the ports of systemd, dracut and kmod follow their sources but no boot has shown them (KI-60), 36 AMD fTPM
-intermediates do not chain and a certificate dated after the expired Infineon intermediate's end is refused (KI-68), and
-the dashboard's readers are lenient (KI-69).
+intermediates do not chain and a certificate dated after the expired Infineon intermediate's end is refused (KI-68). The
+dashboard's lenient readers (KI-69) were fixed later by E-104 ([record](../fixes/dashboard-strict/README.md)).
 
 ## Review
 
@@ -81,7 +81,7 @@ round" of each record). Severity as in [Findings](#findings). The ids RC, RP, RE
 The second rounds found nothing the reviewers' scripts and tests still break: the planted faults are all caught (command
 line 24 of 24, policy 25 of 25, EK certificate 29 of 30 with one equivalent fault, verifier 36 of 36 and the reviewer's
 10 of 10). Not shown: any boot, TPM or lab run; how systemd, dracut and kmod read the line (their sources were read, not
-run). Still open: a DICE CA with no EKU (KI-62), the dashboard's lenient readers (KI-69).
+run). Still open: a DICE CA with no EKU (KI-62). The dashboard's lenient readers (KI-69) were fixed by E-104.
 
 ## What was found sound
 

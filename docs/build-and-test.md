@@ -164,7 +164,7 @@ guests.
 | Script | Arguments | What it does, and where it writes |
 |---|---|---|
 | `lab/image-build.sh` | `[--tag TAG] [--build-id ID] [--no-cache] [--evidence DIR] [--evidence-only] [--repro-check] [--base REF@sha256:DIGEST --variant desktop\|nvidia-open]` | builds `localhost/tgos:dev` (or TAG); evidence to `evidence/M4` unless `--evidence DIR` |
-| `lab/image-iso.sh` | `[--qcow2] [--iso] [--iso-unattended] [--all] [--image REF]`; `EVID=DIR`, `BIB_CPUS` (default `0-9`) | the LAB disk image, the installer ISO and the LAB-unattended ISO, into `/srv/tgos-lab/images/tgos/`; evidence to `evidence/M4` unless `EVID` |
+| `lab/image-iso.sh` | `[--qcow2] [--iso] [--iso-unattended] [--all] [--image REF]`, or `--iso-unattended --stock --image REF`; `EVID=DIR`, `BIB_CPUS` (default `0-9`) | the LAB disk image, the installer ISO and the LAB-unattended ISO, into `/srv/tgos-lab/images/tgos/`; evidence to `evidence/M4` unless `EVID`. With `--stock`, a LAB-unattended ISO of a stock Bazzite with only the lab's login and the MOK step, into `/srv/tgos-lab/images/stock-bazzite/` **[UNTESTED]** |
 | `lab/iso-interactive-finish.sh` | `IN.iso OUT.iso` | makes bootc-image-builder's installer ISO really interactive (`image-iso.sh` calls it) |
 | `lab/image-inspect.sh` | `iso FILE [NAME] [IMAGE]`, `qcow2 FILE [NAME]` | checks of an ISO or disk image without booting it; `evidence/M4/inspect-NAME.txt` |
 | `lab/image-offline-tests.sh` | `ks\|grubenv\|mokcheck [IMAGE]`, `bootentries BOOTCOPY [IMAGE] [NAME]` | tests inside the built image that boot nothing; `evidence/M4/` |
@@ -207,6 +207,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/github-scripts-test.sh` | `[--scripts DIR] [--out FILE]` | runs the scripts that sign and publish on GitHub against a throw-away registry; `evidence/M4/VERSION/github-scripts.txt` |
 | `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; `evidence/M5/VERSION/github-update.txt` |
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
+| `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt` **[UNTESTED]**: nobody has run it yet |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `shipped` | reads and writes `release/tested-images.json` |
 
 `lab/lib.sh` holds the helpers that every script sources; `lab/bases.sh` pins the two Bazzite bases. The bench (`bench/run.py`,
@@ -291,7 +292,7 @@ run **[UNTESTED]**.
 | VM | Made by | Used by |
 |---|---|---|
 | `tgos-dev` | `lab/image-validate.sh create`, last run for 0.1.0 ([log](../evidence/M5/tgos-dev-create.txt)). Since then it has gone from one version to the next: each release test starts from the previous version's snapshot | the release test, the security suite's TGOS target |
-| `tgos-iso` | `lab/image-install-test.sh` and `lab/github-update-test.sh`, which delete it and install it again | steps 4 and 5 of a release, the GitHub tests |
+| `tgos-iso` | `lab/image-install-test.sh`, `lab/github-update-test.sh` and `lab/bazzite-switch-test.sh`, which delete it and install it again | steps 4 and 5 of a release, the GitHub tests, the way from stock Bazzite |
 | `fc45-generic` | Fedora 45's Generic cloud image (E-005, 2026-12-01); no command for it is recorded | the security suite's default target (the Fedora prototype), `lab/xcheck-credential.sh` |
 
 A snapshot holds the whole machine (disk, both variable stores, vTPM state) and is taken from a stopped VM:
@@ -460,10 +461,12 @@ those digests. The images are at `ghcr.io/OWNER/tgos` and `ghcr.io/OWNER/tgos-nv
 | "Run workflow" by hand without `version` | `build tgos`, `build tgos-nvidia`: built and compared, nothing uploaded | a trial build |
 | a push to `dev` | the builds, uploaded unsigned as `NAME-dev:build-RUN`; then `publish the developer build`: signed as `NAME-dev:latest` and `NAME-dev:gCOMMIT` | developer builds, untested |
 | a pull request into `dev` or `main` from a branch of this repository that changes the image (`image/`, `src/`, `data/`, `packaging/`, the build scripts) | `.github/workflows/image-check.yml`: `build tgos`, `build tgos-nvidia` with every check of the image build (`rollback-check.py`, `udev-check.py`, ...), read access only, no secret, nothing uploaded (since 2026-12-15, E-133) | a pull request whose image does not build shows a failed check |
+| a push to a branch `release/...` (a candidate for a release, pinned at a commit of `dev` for the lab's release run) | `.github/workflows/image-check.yml`: the same two builds with every check, built as the tag will be (build id `release`, not `dev-g...`), read access only, no secret, nothing uploaded (since 2026-12-15) | the candidate's GitHub build; a later push to `dev` cannot cancel it, so `dev` need not be held still while it runs |
 | a push to any other branch, a pull request from a fork | nothing | |
 
 Runs for tags and runs by hand go one at a time. Pushes to `dev` have a group of their own, in which a newer push cancels
-the run of an older one. The only secret is `TGOS_SIGNING_KEY` (its first line the passphrase, then the private key), used
+the run of an older one. The image checks have a group for each pull request and each `release/...` branch, in which a newer
+push to the same one replaces its run. The only secret is `TGOS_SIGNING_KEY` (its first line the passphrase, then the private key), used
 by `sign and publish` and by `publish the developer build`. It is the owner's ([CLAUDE.md](../CLAUDE.md), rule 6); what to
 do if it is lost or stolen stands in the workflow's header. The settings of the repository since 2026-12-11: `main` cannot be
 deleted or rewritten, version tags can never be moved or deleted, workflows may use only GitHub's own actions, pinned by

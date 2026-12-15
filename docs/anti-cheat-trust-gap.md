@@ -75,7 +75,7 @@ Unturned: BattlEye and VAC; THE FINALS: EAC and Denuvo Anti-Cheat), so the count
 
 | Anti-cheat | Titles in the matrix | Linux path today | Platform evidence it asks for | What TGOS gives today | Main gap, and its owner |
 |---|---|---|---|---|---|
-| [EAC Linux v2](#easy-anti-cheat-linux-v2) (Epic) | 1 fully verified (Fortnite, E-122) | Windows build under Proton, Epic's system service and eBPF programs; beta since 2026-12-02 (Vendor) | TPM 2.0, measured boot, Secure Boot with listed keys only, lockdown `integrity`, kexec off, IOMMU without passthrough, BPF LSM, signed modules; a verdict on Epic's server (Vendor: `EAC-1` to `EAC-8`, `EAC-KEYS`, `EAC-ATT`) | All 14 counted checks `met` on one PC with Intel PTT (PHYSICAL, E-064). Epic's launcher: "0 failing" (PHYSICAL, E-065). The owner reports that Fortnite plays fully (no level: [reported, not recorded](../evidence/owner-reports/fortnite-2026-12-15.md)) | No record of a Fortnite run (version, match, service log), Epic's verdict never seen in a record (owner: a recorded match; Epic). One PC and one TPM type only (owner: hardware) |
+| [EAC Linux v2](#easy-anti-cheat-linux-v2) (Epic) | 1 fully verified (Fortnite, E-122) | Windows build under Proton, Epic's system service and eBPF programs; beta since 2026-12-02 (Vendor) | TPM 2.0, measured boot, Secure Boot with listed keys only, lockdown `integrity`, kexec off, IOMMU without passthrough, BPF LSM, signed modules; a verdict on Epic's server (Vendor: `EAC-1` to `EAC-8`, `EAC-KEYS`, `EAC-ATT`) | All 14 counted checks `met` on one PC with Intel PTT (PHYSICAL, E-064). Epic's launcher: "0 failing" (PHYSICAL, E-065). Fortnite: 8 online matches in Protected Gaming Mode, two of them whole, no violation and no kick (PHYSICAL, E-122, [record](../evidence/physical/fortnite-2026-12-13-and-14.md)) | TGOS's own verdict at match time not recorded, Epic's verdict never seen in a record (owner: a match with `tgos status` before and after; Epic). One PC and one TPM type only (owner: hardware) |
 | [EAC under Proton](#easy-anti-cheat-under-proton-the-older-linux-module) (older Linux module) | 13: 11 satisfied, 2 pending (Rust, FOR HONOR) | Per title, when the developer turns on EAC's Linux module (Vendor: `EAC-OPTIN`) | None published | EAC loaded and joined an online room for at most 33 s in Goose Goose Duck (PHYSICAL, E-065) | No whole match (owner). Rust and FOR HONOR: the publishers |
 | [BattlEye](#battleye) | 12: Fortnite fully verified (its EAC path), 5 satisfied, 5 pending, 1 unresolved (DayZ) | Proton BattlEye Runtime per title, or a native client; user space only (Vendor: `BE-1`, `BE-4`) | None for Linux. On Windows: no test-signing, no kernel debugger, no modified kernel, no known-vulnerable driver (Vendor: `BE-2`, `BE-3`) | Native BattlEye connected for 14 min 45 s to our own Unturned server (PHYSICAL, E-065). The Proton runtime was never run | 5 titles wait for their publishers. No deny-list of vulnerable signed kernels or modules (TGOS: `TGOS-REV-1`) |
 | [Riot Vanguard](#riot-vanguard) | 2 blocked | None. Riot refused Linux in 2024 (Vendor) | Boot-start driver; TPM 2.0 and Secure Boot; HVCI, VBS and IOMMU on demand; a record of drivers loaded after boot for its on-demand mode (Vendor: `VAN-1` to `VAN-4`) | Boot state attested on one PC (PHYSICAL). IMA records module loads, but the verifier ignores them (`WIN-17`). No HVCI | A Linux client (Riot). Module attestation (TGOS). HVCI (no upstream path) |
@@ -184,7 +184,8 @@ kernel modules", and named distribution diversity, VMs and the small number of p
 - Boot state, attested by a TPM quote with an EK chain to Intel's CA (PHYSICAL, one PC).
 - The IOMMU translates every device group, in strict mode (PHYSICAL, Intel VT-d only).
 - IMA measures module loads into PCR 10, but TGOS's verifier ignores those entries (`WIN-17`, `TGOS-IMA-1`).
-- No check of TPM type (firmware or discrete) and no BIOS advisory check (`VAN-3`).
+- The TPM's type (firmware or discrete) and a BIOS older than the pre-boot DMA fix of a chipset its maker listed are shown as
+  warnings, outside the verdict (`VAN-3`, UNIT, E-102, E-103). The makers name chipsets, not BIOS versions (KI-72).
 - No VBS or HVCI (`WIN-7`, `WIN-8`).
 
 **What is missing.** A Linux client is Riot's decision. Of the technical reason Riot gave, boot state has been shown to
@@ -282,7 +283,7 @@ The properties behind most of the gaps above, across vendors.
 | Hypervisor-enforced kernel integrity (VBS, HVCI) | Vanguard's on-demand mode, FACEIT for some players, EA (listed), Windows baseline | None (`WIN-7`, `WIN-8`) | No. Only a written profile that vendors may accept |
 | A protected game process (handle stripping, protected processes) | The Windows drivers of EAC, BattlEye, RICOCHET and Vanguard (`WIN-13`, `WIN-14`) | Yama `ptrace_scope=1`; root can still attach | Partly: a TGOS policy (`TGOS-BPF-1`). For EAC v2, Epic says its own eBPF programs do this (Vendor, [R1 §3](../research/R1-eac-linux-v2.md#3-how-the-v2-runtime-is-described-and-what-is-inferred)) |
 | An attestation key certified by Microsoft | RICOCHET through MAA (`RIC-3`, `WIN-4`) | None | No: Microsoft |
-| TPM firmware and BIOS not on a known-bad list | Activision (`RIC-4`), Riot (`VAN-3`) | TPM firmware: a warning for Activision's and AMD's versions, outside the verdict (UNIT, E-102). BIOS: not checked (`TGOS-FW-1`) | Yes |
+| TPM firmware and BIOS not on a known-bad list | Activision (`RIC-4`), Riot (`VAN-3`) | TPM firmware: a warning for Activision's, AMD's and ST's versions and for ROCA in an Infineon EK certificate, outside the verdict (UNIT, E-102, E-103). BIOS: a warning when it is older than the pre-boot DMA fix of a listed chipset, outside the verdict (UNIT, E-103; no BIOS versions known, KI-72) | Yes |
 | An OS version floor | Activision, Riot, FACEIT (`FCT-5`) | Not checked | Yes, with reference values (rank 4) |
 | A hardware identity for bans (the EK) | Riot, Activision | The EK chain is sent; the consent design is unfinished (`TGOS-PRIV-1`) | Yes, the consent part |
 
@@ -354,7 +355,8 @@ The effect on titles is our estimate (**Assumption**).
    Riot named, Secure Boot that is shown on but not enforced, and missing 2023 Microsoft certificates (`TGOS-FW-1`,
    `RIC-4`, `VAN-3`). This moves no title by itself. The TPM firmware part is built as a warning (E-102): it does not prevent a
    `met`, because EAC v2 names no firmware version and the verdict says only what EAC v2 publishes
-   ([D-047](decisions.md#d-047)). The BIOS and certificate parts are open.
+   ([D-047](decisions.md#d-047)). The BIOS part is built the same way (E-103, [D-048](decisions.md#d-048)): the makers name
+   chipsets, so TGOS warns only about a BIOS from before 2025. The certificate part is open.
 7. **Dual-boot proof.** On a PC with TGOS next to Windows, show that FACEIT, Vanguard and RICOCHET on the Windows side
    still pass their attestation (`TGOS-DUAL-1`, `FCT-4`). The 13 blocked titles have no Linux path, so for now a TGOS
    user plays them on Windows. TGOS must not cost them that.

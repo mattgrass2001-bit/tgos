@@ -54,11 +54,13 @@ at the next start. Only the unreleased 0.1.8 fixes it ([known-issues.md](known-i
 ([audit](../evidence/audit-2026-12-15/README.md), E-090). The two critical ones let a crafted kernel command line pass K-6 and
 give `met` on a line without `tgos.mode=protected`, through how systemd and kmod read `/proc/cmdline` (THEORETICAL on their
 side). Independent reviewers then broke the first fixes in several places (E-095), among them two more critical bypasses of the
-command-line fix. Everything found is fixed on `dev` only, unreleased, at level UNIT (E-091 to E-095;
+command-line fix. Everything found is fixed on `dev` only, unreleased, at level UNIT (E-091 to E-095, and E-104 for the
+dashboard's readers;
 [KI-60 to KI-69](known-issues.md); [D-040 to D-043](decisions.md)). Still open: residuals of the EK checks (KI-62), stored AMD
-and Infineon chains that reach no anchor (KI-68), the dashboard's lenient reading of results (KI-69), and a boot that shows how
-systemd, dracut and kmod read the line. The PHYSICAL `met` of E-064 came from 0.1.7's code; 0.1.8's stricter EK rules need a
-PHYSICAL re-check on that PC ([record](../evidence/audit-2026-12-15/fixes/ekcert.md)). Every EK pseudonym changes value once
+and Infineon chains that reach no anchor (KI-68), and a boot that shows how
+systemd, dracut and kmod read the line. On the development PC's real Intel PTT, 0.1.8's stricter EK rules first gave `not_met` (E-140,
+KI-90); with the fix ([D-066](decisions.md#d-066), E-141) the same PC gives `met`, `hardware_trust: physical` again (PHYSICAL,
+E-142, [record](../evidence/physical/ek-rules-2026-12-15.md)). Every EK pseudonym changes value once
 with 0.1.8 ([D-041](decisions.md#d-041)).
 
 ## Branches
@@ -110,7 +112,7 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | Remote attestation with the PC's real TPM (Intel PTT) | PHYSICAL, verifier on the same PC | [verify-result.txt](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064 | A verifier on a second machine |
 | Attacks on the attestation that need no restart | PHYSICAL: 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md), E-067 | - |
 | Tests that need a restart (Secure Boot off, a foreign MOK, General mode, changed kernel parameters, a refused module) | VIRTUAL: security suite 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) | **Yes**, roadmap task 1 |
-| EK certificate chain, Intel PTT | PHYSICAL, by 0.1.7's code | [record](../evidence/physical/intel-ptt-ek-chain.md), E-015, E-064 | A re-check with 0.1.8's EK rules (KI-62) |
+| EK certificate chain, Intel PTT | PHYSICAL, by 0.1.7's code and by 0.1.8's (candidate `3e08846`) | [record](../evidence/physical/intel-ptt-ek-chain.md), E-015, E-064; [0.1.8](../evidence/physical/ek-rules-2026-12-15.md), E-140 to E-142 | Other Intel generations (KI-90) |
 | EK certificate chain, AMD fTPM and discrete TPMs | THEORETICAL: trust anchors only (D-005) | `data/tpm-roots` | **Yes** |
 | EK certificate fetched online when the TPM has none stored | UNIT | `tests/test_review_regressions.py` | Yes |
 | Protected Gaming Mode as the default start | PHYSICAL, all 10 starts | [all starts](../evidence/physical/starts-2026-12-10-to-14.txt) | More PCs |
@@ -128,11 +130,12 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | NVIDIA image | VIRTUAL, without an NVIDIA card; **[UNTESTED]** on a real GPU | E-059 | **Yes** |
 | Dashboard | Root helper PHYSICAL; the window VIRTUAL; the window on the real PC [UNVERIFIED] | [screens](../evidence/dashboard/screens/) | The window on a PC |
 | Games with an anti-cheat | PHYSICAL: Fortnite (EAC Linux v2) below; briefly, Goose Goose Duck (EAC through Proton) at most 33 s online and Unturned (BattlEye) 14 min 45 s on an own server | [record](../evidence/physical/games-2026-12-11.md), E-065 | Whole matches of more titles (roadmap task 5) |
-| Fortnite on TGOS | **PHYSICAL, one PC: `fully_verified`.** 8 online matches on 2026-12-13 and 14, TGOS 0.1.7 in Protected Gaming Mode, each in its own Easy Anti-Cheat session, no violation, no kick; two Blitz matches played to their end and won. Read afterwards from the PC's logs. Not recorded: TGOS's verdict at match time (at each start only PM-2 failed, KI-01) | [record](../evidence/physical/fortnite-2026-12-13-and-14.md), E-122; the [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md) came first | More PCs; a match with `tgos status` before and after |
+| Fortnite on TGOS | **PHYSICAL, one PC: `fully_verified`.** 8 online matches on 2026-12-13 and 14, TGOS 0.1.7 in Protected Gaming Mode, each in its own Easy Anti-Cheat session, no violation, no kick; two Blitz matches played to their end and won. Read afterwards from the PC's logs. Not recorded: TGOS's verdict at match time (the check during both starts said `not_met`; the saved result of 2026-12-14 shows PM-2 as the only failure, KI-01) | [record](../evidence/physical/fortnite-2026-12-13-and-14.md), E-122; the [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md) came first | More PCs; a match with `tgos status` before and after |
 | Epic launcher's own check | PHYSICAL: "0 failing". A counter-check of 19 cases: VIRTUAL | E-065, [E-068 record](../evidence/M7/eac/launcher-check/README.md) | - |
 | Game matrix | 45 titles, 1 `fully_verified` (Fortnite, E-122); the owner's report is listed apart and changed no status | [matrix](game-compatibility-matrix.md) | - |
 | Which installed games are on the list, and what their status means for the player (`tgos games`, `ujust tgos-games`, the dashboard's Games page) | UNIT: Steam libraries, and Heroic's and legendary's Epic games, written by the tests; two independent provers' findings fixed. On `dev` (0.1.8), unreleased. Not read: the Epic Games Launcher in Wine or Proton, Lutris (KI-70) | E-100, [fixes](../evidence/games/FIXES.md), [D-045](decisions.md#d-045); E-101, [fixes](../evidence/games/prover-2/FIXES.md), [D-046](decisions.md#d-046) | A real Steam library and a real Heroic on a PC; the window |
-| This PC's TPM (maker, firmware) and firmware that AMD, Activision or the Linux kernel call faulty (`tgos status`, the dashboard, the Windows pre-check); shown only, never part of the verdict | UNIT: a fake TPM in the tests; an independent prover's findings fixed. On `dev` (0.1.8), unreleased. Three list entries; ROCA, TPM-Fail and faulTPM are not detected (KI-71) | E-102, [fixes and sources](../evidence/tpm/FIXES.md), [D-047](decisions.md#d-047) | A real AMD fTPM, Intel PTT and Pluton; tpm.msc on Windows |
+| This PC's TPM (maker, firmware) and firmware that AMD, Activision, ST or the Linux kernel call faulty; faulTPM on AMD fTPMs of Zen 1 to 3; ROCA in an Infineon TPM's endorsement certificate (`tgos status`, the dashboard, the Windows pre-check); shown only, never part of the verdict | UNIT: a fake TPM in the tests; two independent provers' findings fixed. On `dev` (0.1.8), unreleased. TPM-Fail on Intel PTT is not detected (KI-71) | E-102, E-103, [fixes and sources](../evidence/tpm/FIXES.md), [D-047](decisions.md#d-047), [D-048](decisions.md#d-048) | A real AMD fTPM, Intel PTT, Pluton, ST33 and Infineon TPM; tpm.msc on Windows |
+| This PC's board and BIOS, the firmware's Kernel DMA Protection flag, and the pre-boot DMA flaw of boards that ASUS, GIGABYTE, MSI, ASRock and ASRock Rack listed (CERT VU#382314; `tgos status`, the dashboard, the Windows pre-check); shown only, never part of the verdict | UNIT: board files and ACPI tables made in the tests; an independent prover's findings fixed. On `dev` (0.1.8), unreleased. The makers name chipsets, not BIOS versions: only a BIOS from before 2025 is known to lack the fix (KI-72) | E-103, [fixes and sources](../evidence/firmware-flaws/FIXES.md), [D-048](decisions.md#d-048) | A real board's data and ACPI tables; the registry and `GetSystemFirmwareTable` on Windows |
 | Performance | VIRTUAL, on a Fedora prototype and TGOS 0.1.1, without a GPU | [performance.md](performance.md), E-040 | **Yes** |
 | Reproducible builds | The desktop image id was identical in the lab, on GitHub and in the E-066 container. ISOs are not reproducible | [reproducibility](../evidence/M4/reproducibility.txt), [image/README.md](../image/README.md) | - |
 | Publication on GitHub: only tested digests are signed | Done on GitHub's real service | `.github/workflows/image.yml`, E-059 | - |
@@ -216,6 +219,12 @@ Five small image defaults for annoyances that Linux gamers repeat, from the rank
 [linux-annoyances.md](linux-annoyances.md): Plasma Keyboard's hold-a-key pop-up off, a `gamemoderun` that starts the program
 unchanged, shader caches of 10 GiB, Wi-Fi power saving off, and NetworkManager never renaming the PC. UNIT only (E-086): their tests read the files, and nothing
 was started as an image or on a PC. They are not in a release.
+
+Three more are opt-in, because each gives something up: `ujust tgos-tweaks` turns on a Bluetooth headset that keeps its music quality when a program opens a
+microphone, sound devices that do not go to sleep after 5 seconds (no pop after a pause), and a software mouse cursor. Each is one file in the person's own
+settings folder (D-050, E-110). UNIT only: no WirePlumber or KWin has read the files. They are not in a release.
+
+`ujust check-game-drives` is a read-only check of the folders where Steam keeps games: a drive that is not mounted, NTFS or FAT, read-only, `noexec`, no permission to write, little space (D-051, E-111). UNIT only: it has run on made-up lists and mount tables, not on a PC.
 
 ### Fixes on `dev` beside the five parts
 
