@@ -1,0 +1,49 @@
+without a fault: 368 passed in 3.12s
+caught  arm is not a word of the program: 38 failed, 330 passed in 3.57s
+caught  arm runs unfinalized: 34 failed, 334 passed in 3.32s
+caught  arm without a loaded update: 1 failed, 367 passed in 3.09s
+caught  arm on a system that is not ostree: 1 failed, 367 passed in 3.10s
+caught  arm without greenboot's trigger: 2 failed, 366 passed in 3.45s
+caught  a locked update counted: 1 failed, 367 passed in 3.95s
+caught  greenboot's own count overwritten: 3 failed, 365 passed in 3.34s
+caught  only a count above 0 counts as greenboot's: 2 failed, 366 passed in 3.67s
+caught  no boot_success=0 (GRUB of fact 2 then never counts): 7 failed, 361 passed in 3.25s
+caught  no name of the count: 1 failed, 367 passed in 3.04s
+caught  the count without the first start (three starts, not four): 23 failed, 345 passed in 3.31s
+caught  the first of two settings taken: 1 failed, 367 passed in 3.00s
+caught  counted without a passing check: 6 failed, 362 passed in 3.03s
+caught  a note of another start taken: 1 failed, 367 passed in 2.78s
+caught  a note of another format taken: 1 failed, 367 passed in 3.08s
+caught  a damaged note stops arm: 1 failed, 367 passed in 3.30s
+caught  greenboot's setting ignored: 6 failed, 362 passed in 3.05s
+caught  a setting of 0 taken: 1 failed, 367 passed in 3.00s
+caught  a large setting taken: 1 failed, 367 passed in 2.86s
+caught  a comment in the setting not cut: 1 failed, 367 passed in 3.03s
+caught  quotes in the setting not cut: 2 failed, 366 passed in 3.46s
+caught  boot written without a remount: 36 failed, 332 passed in 3.35s
+caught  boot left writable after a failed write: 2 failed, 366 passed in 3.29s
+caught  a counted update's count left when it was not written: 2 failed, 366 passed in 3.35s
+caught  every count taken for ours: 6 failed, 362 passed in 3.01s
+caught  our count left to greenboot: 3 failed, 365 passed in 2.96s
+caught  a stale name kept: 4 failed, 364 passed in 2.99s
+caught  a failed removal of the name stops the rest: 1 failed, 367 passed in 3.23s
+caught  the end of the count not seen: 3 failed, 365 passed in 3.27s
+caught  any count taken for its end: 3 failed, 365 passed in 3.40s
+caught  an end of any count taken (review F5): 3 failed, 365 passed in 3.74s
+caught  the checksum of the rpm-ostree path not taken: 1 failed, 367 passed in 3.02s
+caught  an unreadable environment stops record: 1 failed, 367 passed in 3.27s
+caught  GRUB's environment read at every start: 2 failed, 366 passed in 3.27s
+caught  an ended count not marked: 1 failed, 367 passed in 3.04s
+caught  an ended count told as greenboot's way back: 2 failed, 366 passed in 2.95s
+caught  an unsaved ended count told as listed: 1 failed, 367 passed in 3.16s
+caught  the ended count logged as GRUB's choice too: 1 failed, 367 passed in 3.21s
+caught  after: an ended count named as a failed check: 1 failed, 367 passed in 3.28s
+caught  status: an ended count named as a failed check: 1 failed, 367 passed in 2.93s
+caught  the notice has no words for an ended count: 1 failed, 367 passed in 3.06s
+caught  the notice says updates skip an unlisted version: 1 failed, 367 passed in 3.23s
+caught  the drop-in fails the unit: 1 failed, 367 passed in 3.64s
+caught  the drop-in runs at the start: 1 failed, 367 passed in 3.02s
+caught  the build does not check greenboot's ExecStop: 1 failed, 367 passed in 2.83s
+caught  the build does not check the order: 1 failed, 367 passed in 2.83s
+caught  the build does not look for other drop-ins: 1 failed, 367 passed in 3.10s
+47 of 47 caught
