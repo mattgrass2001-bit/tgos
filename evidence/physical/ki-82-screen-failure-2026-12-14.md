@@ -34,8 +34,9 @@ system memory, `ttm.pages_limit` 4,037,076 pages (15.4 GiB, half of the PC's 31 
 - What filled it is not known. The game was in the lobby, not in a match; three browser instances, a Chromium-based chat
   app, Steam and Epic's launcher were open. Later the same evening six matches ran with the browser still open and no
   error. On 2026-12-13 the card also moved to 41-bit addresses (21:15, while a local AI model loaded) without any error.
-- What turned a memory shortage into lost programs is Xwayland: it aborts when it cannot allocate, and every program that
-  draws through it (Fortnite under Proton, Steam) ends with it. KWin itself survived.
+- What turned a memory shortage into lost programs is Xwayland: it aborted when the kernel rejected one of its command
+  submissions (the reason is in the next sections, E-125), and every program that draws through it (Fortnite under
+  Proton, Steam) ended with it. KWin itself survived.
 - Nothing points at TGOS's protected parameters: no IOMMU fault, no SELinux denial, no IPE or lockdown message in the
   sessions. The IOMMU's 32-bit range running out is a normal step (the kernel then uses the card's full 41-bit range),
   seen also on 2026-12-13 without a failure.
@@ -48,6 +49,8 @@ it jump. Not done: it needs a person at the PC.
 
 ## Why Xwayland aborted (added later on 2026-12-15, E-125)
 
+**Level: PHYSICAL for the core dump and the journal; the reason in the source code is THEORETICAL** (read, not tested).
+
 Xwayland's core dump (`coredumpctl info`) shows the abort in Mesa's radeonsi driver, not in Xwayland's own code:
 
 ```
@@ -56,13 +59,22 @@ Xwayland's core dump (`coredumpctl info`) shows the abort in Mesa's radeonsi dri
 #2 amdgpu_cs_submit_ib (libgallium-26.3.1.so)
 ```
 
+In the same second, 19:18:00, the journal has Mesa's message from Xwayland (logged under `kwin_wayland_wrapper`, which
+starts Xwayland): `amdgpu: The CS has been rejected, see dmesg for more information (-12).` The kernel had logged
+`Not enough memory for command submission!` at 19:17:59.
+
 In Mesa 26.3.1, `src/gallium/winsys/amdgpu/drm/amdgpu_cs.cpp`, a command submission that the kernel rejects (here with
-`-ENOMEM`, the kernel's "Not enough memory for command submission!") marks the context as lost, and a context that was
-not created as robust (`PIPE_CONTEXT_LOSE_CONTEXT_ON_RESET`) ends the whole process with `abort()`; Mesa's comment
-says the only alternative would look like a hang. Xwayland's glamor creates no robust context: its `glamor_egl.c`,
-`xwayland-glamor.c` and `xwayland-glamor-gbm.c` (xserver master, read on 2026-12-15) contain no robustness or reset
-notification. KWin's commits failed the same way and KWin survived, so the loss of Steam and Fortnite came from
-Xwayland's abort: both were X clients.
+`-ENOMEM`) marks the context as lost, and a context that was not created as robust
+(`PIPE_CONTEXT_LOSE_CONTEXT_ON_RESET`) ends the whole process with `abort()`; Mesa's comment says the only alternative
+would look like a hang. Xwayland creates its EGL context in `hw/xwayland/xwayland-glamor-gbm.c`; read at the tag
+`xwayland-26.0.99.903` (the version installed here) and on master, it asks for no robustness and no reset notification.
+(`glamor/glamor_egl.c` is built for Xorg only, not for Xwayland.) The installed package comes from Terra; its patches,
+if any, were not read.
+
+KWin's failures were different: its KMS atomic commits failed because the screen's picture could not be pinned, and KWin
+went on running. Its library names `EGL_EXT_create_context_robustness`, so it probably asks for a robust context; that is
+an inference from the library's strings, not read in KWin's source. Steam and Fortnite ended because they were
+Xwayland's clients.
 
 ## What TGOS could change, and why it does not (E-125)
 
@@ -70,7 +82,7 @@ Xwayland's abort: both were X clients.
 |---|---|
 | Keep Xwayland alive on a rejected submission | Needs a robust context in Xwayland's glamor and code that recovers from a lost one: an upstream change to Xwayland, not a setting |
 | Run Proton games as Wayland clients (`PROTON_ENABLE_WAYLAND=1`), so that an Xwayland abort does not end the game | Steam would still end with Xwayland, and Proton's Wayland driver is not the default of Proton or Bazzite; setting it for every game is not backed by any test here |
-| More system memory for the card (`ttm.pages_limit`, `amdgpu.gttsize`) | Which limit was reached is not known: the card's memory, its share of system memory, or the PC's memory, which was also under load. A kernel parameter for one unexplained event is not evidence-based |
+| More system memory for the card (`ttm.pages_limit`, `amdgpu.gttsize`) | The first failure was a pin of the screen's picture, and on a card with its own memory that picture must sit in the card's memory: a larger limit for system memory would not help that pin. Whether any other limit was reached is not known, and a kernel parameter for one unexplained event is not evidence-based |
 | A warning when the card's memory is nearly full | Nothing showed how full it was; a guessed threshold could warn on every heavy game |
 
 What would justify a change: a second case with the card's memory use logged (`mem_info_vram_used`,
