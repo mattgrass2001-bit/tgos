@@ -42,7 +42,9 @@ wlroots itself, KWin, OpenTabletDriver (D-075 alternative (9)). Tests: `test_ri5
 `test_the_rule_is_read_after_the_base_and_before_the_helper` now asks for eight property lines.
 
 **RI-6 (input-remapper's reader-service pipes in `/tmp`).** Recorded as [KI-110](../../docs/known-issues.md) (THEORETICAL, read in 2.2.1), in
-D-076's consequences, and in the [input-remapper draft](upstream-drafts/input-remapper-dbus.md). The image does not change.
+D-076's consequences, and in the [input-remapper draft](upstream-drafts/input-remapper-dbus.md). The image does not change. Rated medium after a
+second reading of `reader_service.py` and `reader_client.py`: the service reads any device whose name arrives on the commands pipe, for up to 15
+minutes, and the GUI's pipes are open to every program of the person's account, not only to an account that makes the folder first.
 
 **The planted fault that no test caught (the Keypad usage).** `test_the_helper_counts_a_keypad_collection_as_a_keyboard` (2 cases: a Keypad
 collection whose keys are on the Button page, and the same usage in four bytes). They pass on `b0cfa60`, whose helper is right, and fail when

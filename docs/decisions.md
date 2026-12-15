@@ -1822,7 +1822,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   keyboard's own HID device behind a receiver or over Bluetooth. The way back is a local rule for that one device, read after 72 and before 73, that names the device's own HID device; for a device
   behind a receiver the receiver's USB numbers would also give back every keyboard paired with it (docs/linux-annoyances.md) [UNTESTED]. Left open:
   a Logitech receiver's vendor interface (DJ reports carry the paired keyboards' keys), writable vendor interfaces, the USB node of a keyboard without
-  a boot interface, the keys of a Valve controller's lizard mode ([D-077](#d-077), KI-109), `/dev/uinput`, Xwayland and the group `input`.
+  a boot interface, the keys of a Valve controller's lizard mode ([D-077](#d-077), KI-109), input-remapper's root reader-service while its GUI
+  is in use (KI-110), `/dev/uinput`, Xwayland and the group `input`.
   `udev-check.py` does not follow a rule or hardware database entry that clears the touch and tablet properties: libwacom's database sets
   `ID_INPUT_TABLET=0` on the keyboard and mouse nodes of the tablets it knows, which keep their key or mouse property. It relies on systemd 261's tag
   semantics: on 255.4 and 259.5 the real udevadm still queued the uaccess helper (E-154).
@@ -1851,8 +1852,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** other users and service accounts get `AccessDenied` and cannot own the name. A member of `wheel`, and so every program of the
   person at the screen, can still call every method; the session is not protected from its own programs (as with `/dev/uinput`). A second account
   that should use input-remapper must be in `wheel`. `rpm -V input-remapper` reports the file as changed. The bus is not the only way in: the
-  GUI's reader-service, which runs as root while the GUI records a key, talks to the GUI through pipes under `/tmp` that another account can make
-  first ([KI-110](known-issues.md); the independent review's RI-6). This decision does not change that.
+  GUI's reader-service runs as root for up to 15 minutes after the GUI starts it and reads any device named on a pipe under `/tmp`. Every program
+  of the person's account can use those pipes, and another account can make them first ([KI-110](known-issues.md), medium; the independent
+  review's RI-6). This decision does not change that.
 - **Evidence:** E-154; [record](../evidence/input-devices-2026-12-15/README.md); `tests/test_input_access.py`;
   [dbus runs](../evidence/input-devices-2026-12-15/dbus/summary.txt).
 

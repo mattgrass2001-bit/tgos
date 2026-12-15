@@ -161,8 +161,9 @@ none", "helper says none for a truncated descriptor") were rewritten for the hel
   whose system bus is filtered) can still do all of section 2 to their own session. Owning the name and calling it from other accounts is closed.
   The service itself still has no caller check, `set_config_dir` still takes any folder, and preset names are still not cleaned: those need
   input-remapper ([draft](upstream-drafts/input-remapper-dbus.md)). Whether input-remapper's issue tracker already has a report was not checked
-  (GitHub's API was not reachable from this session). The GUI's root reader-service talks through pipes under `/tmp` that another account can make
-  first (KI-110, the review's RI-6; THEORETICAL, read in 2.2.1, section 9); the bus policy does not touch that.
+  (GitHub's API was not reachable from this session). The GUI's root reader-service reads any device named on its pipes under `/tmp`, for up to
+  15 minutes; every program of the person's account can use the pipes, and another account can make them first (KI-110, medium, the review's RI-6;
+  THEORETICAL, read in 2.2.1, section 9); the bus policy does not touch that.
 
 ## 7. What a lab or PC run must check
 

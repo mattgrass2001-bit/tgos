@@ -42,15 +42,18 @@ users that are not root, not in `wheel` and not at the console could own the nam
    users when it changes.
 4. `start_injecting`: refuse preset names with `/` or `..`, and resolve the path under the presets folder.
 
-**A second, smaller issue: the reader-service's pipes.** Read in 2.2.1 (`inputremapper/gui/reader_service.py`, `ipc/pipe.py`,
+**A second issue: the reader-service's pipes.** Read in 2.2.1 (`inputremapper/gui/reader_service.py`, `gui/reader_client.py`, `ipc/pipe.py`,
 `configs/paths.py`, `user.py`), not run. The GUI starts the reader-service as root (`pkexec input-remapper-control --command
 start-reader-service`, `auth_admin_keep`) and talks to it through `/tmp/input-remapper-<home folder>/reader-results` and
 `reader-commands`. `PathUtils.mkdir` returns when the folder exists, whoever owns it, and `Pipe` opens the paths it finds there (both
-ends, following links), as its own comment warns. So another local account that makes `/tmp/input-remapper-` first can read the
-input events that the reader-service sends while the GUI records a key, send it the name of the device to read, and make root write its
-messages into a file that the account chose. The reader-service's docstring says it exists so that key loggers cannot "just ask
+ends, following links), as its own comment warns. Any device name that arrives on the commands pipe makes the service read that
+device and send its events, for up to 15 minutes (`_maximum_lifetime`). So every program of the user's account can read every keyboard
+while the service runs (the GUI's pipes are links to its own `/proc/<pid>/fd/`), and another local account that makes
+`/tmp/input-remapper-` first can do the same and make root open an existing file of its choice for writing (no `O_CREAT`, no truncation)
+and write the service's messages over its start. The reader-service's docstring says it exists so that key loggers cannot "just ask
 input-remapper for all user-input". Suggested: a folder that root makes and checks, for example under `/run/input-remapper/<uid>`, or
-pipes passed from the process that started the reader-service; refuse existing paths that the caller does not own.
+pipes passed from the process that started the reader-service; refuse existing paths that the caller does not own; read only the
+devices the GUI shows and stop reading when the GUI's window loses focus.
 
 **Meanwhile**, a distribution can ship a policy file that allows `own` for root only and `send_destination` for root and its
 administrative group (TGOS does so for the group `wheel`). The user at the screen is usually in that group, so this does not protect
