@@ -1035,7 +1035,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   the updater was stopped, and which may be stopped or not running; see [D-061](#d-061). `ujust update` shows
   only uupd's own lines (read in Bazzite's source, not seen), so the line that says the version was removed again is in the
   journal only. The list holds 20 versions at most. Not shown yet: a real greenboot way back with the program in place
-  (VIRTUAL); greenboot's words were read in its source, not seen in the program.
+  (VIRTUAL); greenboot's words were read in its source, not seen in the program. *Later, 2026-12-15:* both were seen once in a VM
+  (VIRTUAL, case 8 of E-170's lab run, [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)): greenboot 0.16.6 went back by itself, the
+  program noted the version from greenboot's words, and the next daily update's reload was removed. Its one failed check is
+  [KI-94](known-issues.md)'s. The update's stop before ostree's finalization was seen at case 7's shutdown. Not shown on a PC.
 - **Evidence:** E-087, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
   [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).
 
@@ -1547,7 +1550,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   before a shutdown can then still start once. *Closed in code on 2026-12-15 by [D-086](#d-086) (E-173, UNIT only, [UNTESTED] at a
   real shutdown): systemd refuses that start (inferred from its source); `after` then asks bootc and locks the loaded deployment's
   finalization, alternative 2 below with bootc's status as the second way to read the digest.* A wait longer than 120 s is not covered. UNIT only: the order at a shutdown
-  was read in the units and not seen in a VM.
+  was read in the units and not seen in a VM. *Later, 2026-12-15:* at a real shutdown in a VM (VIRTUAL, case 7 of E-170's lab run,
+  [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)) the updater's stop came before ostree's finalization and the lock held, but greenboot
+  then made the kept-out version the next start ([KI-94](known-issues.md), open): the gap is not closed. The wait on the
+  rpm-ostree path is still not seen.
 - **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
   [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
 
@@ -2467,7 +2473,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   password, a Wi-Fi network for all users) are as they were, and the question says so. An update that starts between the last look
   and the `ostree` call can still move the index; the result is checked and reported (with what starts next), not undone. `back` looks
   at two versions only; going back further takes the boot menu and `hold`. Until this lands in a
-  release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it.
+  release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it. *Later, 2026-12-15:* one
+  VIRTUAL run of `lab/updates-back-test.sh` (E-170, [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)): 81 of 84 checks
+  ok. Open: the answer echoed from a pipe comes after pkexec's line in a log (low), and [KI-94](known-issues.md) (high), which can
+  undo `back` after a shutdown during the daily update. Not run on a PC.
 - **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md),
   [first review](../evidence/fixes/updates-back/review.md), [second review](../evidence/fixes/updates-back/review-2.md).
 

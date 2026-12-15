@@ -1,6 +1,7 @@
-# A shutdown during an update on the bootc path no longer lets a skipped version start once more (E-173, D-086)
+# A shutdown during an update on the bootc path no longer lets a skipped version start once more (E-173, D-086; but see KI-94)
 
-**Level: UNIT.** Nothing here ran at a real shutdown, in a VM or on a PC. What the change rests on was read in the upstream sources
+**Level: UNIT, and one VIRTUAL run of the case at a real shutdown (below), which found [KI-94](../../../docs/known-issues.md).**
+Nothing here ran on a PC. What the change rests on was read in the upstream sources
 ([source.txt](source.txt)).
 
 ## The gap (KI-55, left open by D-061)

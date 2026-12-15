@@ -197,7 +197,10 @@ named `tgos-lab` (decision [D-010](decisions.md#d-010), E-066). How to start, us
 - **What it holds:** the VMs and images that the release run of 0.1.8 left. Among them
   `tgos-dev`, made again from 0.1.7 ([record](../evidence/M5/0.1.8/lab-rebuild-0.1.7/README.md)), with the snapshots `m6-protected-0.1.7`
   and `m6-protected-0.1.8`, `tgos-iso` and `tgos-mok`. The VM `rehearsal` and the trial images `localhost/tgos:0.1.8-wip` and
-  `localhost/tgos-nvidia:0.1.8-wip` were in the lost data.
+  `localhost/tgos-nvidia:0.1.8-wip` were in the lost data. Since E-170's lab run (2026-12-15) `localhost/tgos:dev` is `dev` at
+  `0a90a9e`, the lab's build of v0.1.7 is `localhost/tgos:0.1.7-lab` (`lab/layered-update-test.sh` still takes v0.1.7 from
+  `localhost/tgos:dev`), and `tgos-dev` is as the back test left it: revert it to a snapshot before use. The VM `rehearsal` was made
+  again from `tgos-dev` for E-175's rehearsal, under `/srv/tgos-lab/vms/rehearsal`.
   Never remove the container: `lab/host-container.sh stop` removes it.
 - **Leftovers to remove**, after asking the owner: the work folders and VMs of the 0.1.8 engineers and provers, if any are
   found in the rebuilt lab.

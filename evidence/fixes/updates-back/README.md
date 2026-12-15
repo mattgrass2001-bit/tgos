@@ -74,8 +74,10 @@ log: [vm-run.log](vm-run.log). **Result: FAIL, 81 checks ok and 3 failed.**
 
 What it showed, in one VM with the real rpm-ostree, ostree, GRUB, greenboot, `uupd` and `bootc`:
 
-- rpm-ostree gives the newer version the earlier commit time (vm.txt, the lines before case 1), as D-085 assumed: going by the time
-  would go the wrong way.
+- The test gives the newer image a creation time one day earlier, as a later version on an older base has. rpm-ostree showed each
+  image's creation time as its commit time (vm.txt, the lines before case 1; the older one's is the Bazzite base's date,
+  [dev-image-build.txt](dev-image-build.txt)), so going by the time would go the wrong way, as D-085 assumed. That real TGOS versions
+  are dated so is not shown here.
 - Cases 1 to 6 passed, except one check of case 1 (below). `back` named both versions, changed nothing on "no", made the older version
   start next as root, put the newer one on the list, and the restart ran the older version with its own `/etc`, in Protected Gaming Mode,
   `met_on_virtual_tpm`. While the daily update ran, `back` refused; the update then loaded 0.1.9 again and TGOS removed it (case 2). A
@@ -106,7 +108,10 @@ starting a VM ([lab-run-analysis.md](lab-run-analysis.md)):
    sha256:fe1bff…, booted sha256:281381…`, `Making GRUB fallback permanent by rolling back to the currently booted deployment` and
    bootc's `Next boot: rollback deployment`. greenboot meant to keep the running version, but that version was already first, so
    `bootc rollback` put the other one first. The fix the analysts propose is in
-   [lab-run-analysis.md](lab-run-analysis.md); not fixed yet. Released 0.1.8 is not affected: it has neither the lock nor `back`.
+   [lab-run-analysis.md](lab-run-analysis.md); not fixed yet. Released 0.1.8 has neither the lock nor `back`.
+   Whether the same greenboot step can follow its removal at a shutdown on the rpm-ostree path (`after` removes a loaded listed version
+   with `rpm-ostree cleanup --pending`, and greenboot's trigger stops at the same time, as the journal shows) was not examined, for
+   0.1.8 or for `dev`'s own path through rpm-ostree's service.
 3. **Case 8, one check.** The daily update loaded 0.1.10 in front of `0.1.9 | *0.1.8`, the order case 7 left, so the check that 0.1.8
    comes right behind it failed. This is case 7's fault seen a second time; every check of case 8's own behaviour passed.
 
