@@ -12,7 +12,11 @@ The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one raci
   * a rule that runs a program as root, or starts a unit, for an input device that a program can make with /dev/uinput. Such a program chooses the device's name and numbers.
     (Rules about HID devices, such as the one that changes a Logitech wheel's driver, are not looked at: no program can make those up as long as /dev/uhid belongs to root.)
   * a line in tmpfiles.d that makes a device node (c, b) that others may open, or copies one (C): a node is opened by its number, whatever its name;
-  * a rule with a part that this check cannot read, or a static node that it does not follow.
+  * a rule with a part that this check cannot read, or a static node that it does not follow;
+  * anything that undoes TGOS's 72-tgos-input-access.rules, which takes keyboards and mice away from the person at the screen (KI-107, D-075): the file is missing, masked or
+    hidden by another of its name; systemd's uaccess helper is started in a file read before it; a later rule, read before that helper, gives a hidraw, hiddev, event or mouse node
+    the tag again; a rule gives such a node an xaccess-... tag that 72-tgos-input-access.rules does not take away, or gives it after that file (the helper then asks for the tag
+    "uaccess" among the tags that the node ever had, which a rule cannot take away); or a rule starts the helper for such a node without asking for the tag.
 
 Patterns are matched with the C library's fnmatch(), as udev and systemd-tmpfiles match them, values written e"..." are unescaped as udev does it, and files are listed
 as systemd 262 lists them. The prover of 0.1.8 found 30 lines that the real udev 255 and systemd-tmpfiles acted on and an earlier version of this check passed
@@ -427,6 +431,42 @@ def fields(line: str) -> list[str]:
         return line.split()
 
 
+TAKER = "72-tgos-input-access.rules"                                           # TGOS's: takes the tag "uaccess" from keyboards and mice (KI-107, D-075)
+TAKEN = ("/dev/hidraw*", "/dev/usb/hiddev*", "/dev/input/event*", "/dev/input/mouse*")
+
+
+def starts_uaccess(tokens) -> bool:
+    """Does the rule start systemd's uaccess helper, which gives the node to the person at the screen?"""
+    return any(key in ("RUN", "IMPORT") and attr == "builtin" and op not in ASKS and value.split()[:1] == ["uaccess"] for key, attr, op, _, value in tokens)
+
+
+def undoes_taker(root: Path, all_rules, hwdb, wide) -> dict:
+    """What would undo 72-tgos-input-access.rules. systemd 262 gives a node to the person at the screen when 73-seat-late.rules finds the tag "uaccess" (or an xaccess-... tag)
+    among the node's current tags and starts the uaccess helper; TAKER takes the tag away just before. The helper itself asks for "uaccess" among every tag that the node ever had
+    (udev-builtin-uaccess.c), and TAG-= cannot take a tag from that list."""
+    out = {}
+    listed = {f.name: f for f in files(root, RULES, ".rules")}
+    if listed.get(TAKER) != root / RULES[-1] / TAKER:
+        out[root / RULES[-1] / TAKER, 0, TAKER, "TGOS's rule that takes keyboards and mice from the person at the screen is missing, masked or hidden by another file (KI-107)"] = []
+    helper = max((f.name for f, _, _, tokens in all_rules if starts_uaccess(tokens)), default="")
+    taken = {value for f, _, _, tokens in all_rules if f.name == TAKER for key, _, op, _, value in tokens if key == "TAG" and op == "-="}       # the tags that TAKER takes away
+    for dev in NODES:
+        if dev.what not in TAKEN:
+            continue
+        for f, n, text, tokens, _ in for_device(all_rules, dev, hwdb, wide):
+            given = [value for key, _, op, _, value in tokens if key == "TAG" and op not in (*ASKS, "-=")]
+            # an xaccess tag starts the helper as "uaccess" does; one that TAKER takes away (systemd's xaccess-debug-appliance) may come before it, as "uaccess" may.
+            # (A tag filled in from a property, as 73-seat-late.rules' seat, is not followed.)
+            if any(re.fullmatch(r"xaccess-.*", v) and not (f.name < TAKER and v in taken) for v in given):
+                out.setdefault((f, n, text, f"gives an xaccess tag that {TAKER} does not take away, or gives it after that file, to"), []).append(dev.what)
+            if "uaccess" in given and TAKER < f.name <= helper:
+                out.setdefault((f, n, text, f"gives the tag uaccess back after {TAKER} to"), []).append(dev.what)
+            # RUN{builtin} runs after the last rule, whatever has been taken away by then: only a start that asks for the tag after TAKER is systemd's last step
+            if starts_uaccess(tokens) and (f.name < TAKER or not any(key == "TAG" and op == "==" and "uaccess" in value for key, _, op, _, value in tokens)):
+                out.setdefault((f, n, text, f"starts the uaccess helper before {TAKER}, or without asking for the tag uaccess, for"), []).append(dev.what)
+    return out
+
+
 def found(root: Path) -> list[tuple[Path, int, str, str]]:
     """(file, line, text, what is wrong) for every rule that gives input away or runs a program for a made-up device. One line for each rule and kind of wrong."""
     all_rules, hwdb, wide, out = rules(root), hwdb_names(root), hwdb_wide(root), {}
@@ -458,6 +498,7 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
             for dev in NODES:
                 if any(tmpfiles_covers(part, node) for node in dev.nodes):
                     out.setdefault((f, n, text, "gives away"), []).append(dev.what)
+    out.update(undoes_taker(root, all_rules, hwdb, wide))
     for dev in MADE:
         for f, n, text, tokens, _ in for_device(all_rules, dev, hwdb, wide):
             if runs_as_root(without_removal(tokens, fixed)):
@@ -531,6 +572,9 @@ KNOWN = {
     ("99-razer.rules", 'SUBSYSTEM=="usb|input|hid", GROUP:="plugdev"'): "openrazer's: the nodes that this file reaches go to the group plugdev. Its test of Razer's USB "
         "number was not seen; without it every input node goes to plugdev, as 50-udev-default.rules gives every input node to the group input. TGOS's installer puts its user "
         "into wheel only; whoever is put into plugdev can read and write those nodes (KI-53)",
+    **{("72-tgos-input-access.rules", f'SUBSYSTEM=="{s}", KERNEL=="{k}*", PROGRAM=="/usr/libexec/tgos/tgos-hid-keyboard %S%p", RESULT=="none", '
+        'GOTO="tgos_input_access_end"'): "TGOS's own (KI-107, D-075): reads the report descriptors of the node's HID device in /sys and prints keyboard or none; it changes no "
+       "rights, and unless it prints none the next line takes the node away from the person at the screen" for s, k in (("hidraw", "hidraw"), ("usbmisc", "hiddev"))},
     **{("80-gpu-reset.rules", f'ACTION=="change", ENV{{DEVNAME}}=="/dev/dri/card0", ENV{{RESET}}=="1", {cond}, RUN+="{run}"'): "the GPU's reset event: kills the process that the "
        "event names, or restarts the login screen; it changes no rights on any node. (The check answers its DEVNAME question exactly only while no import can have set it)"
        for cond, run in (('ENV{PID}!="0"', "/sbin/kill -9 %E{PID}"), ('ENV{FLAGS}=="1"', "/usr/sbin/systemctl restart sddm"))},

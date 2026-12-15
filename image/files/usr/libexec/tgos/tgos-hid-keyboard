@@ -1,0 +1,110 @@
+#!/usr/bin/python3 -I
+"""Say whether a HID interface declares keyboard input. 72-tgos-input-access.rules asks it for a hidraw or hiddev node that a rule gave to the person at the screen.
+
+It prints "none" and exits with 0 only when every report descriptor of the node's HID device was read whole and declares no keyboard:
+  * no collection whose usage is Keyboard or Keypad (Generic Desktop page, usages 0x06 and 0x07), and
+  * no main item (Input, Output, Feature) with a usage on the Keyboard/Keypad page (0x07), the page of key codes.
+It prints "keyboard" when one of them does. It fails (exit code 1, a reason on standard error) when the node, the descriptor or one of its items cannot be read. The rule takes
+the access away when the answer is not "none", so a failure counts as a keyboard.
+
+A hidraw node belongs to one HID device, its parent in /sys. A hiddev node belongs to a USB interface, and every HID device of that interface counts. The kernel passes every
+input report of a HID device to its hidraw node, and every field of it to its hiddev node (drivers/hid/hid-core.c, Linux 7.3), so a keyboard anywhere in the descriptor means
+keystrokes there. Where the descriptor puts a Usage before its Usage Page, the page in force at the Usage and the page in force at the main item are both tried.
+
+Not seen by this program: keystrokes that a device wraps in reports of a vendor-defined page. Logitech's receivers do that for the keyboards paired with them once
+hid-logitech-dj has switched them to DJ mode (drivers/hid/hid-logitech-dj.c); such an interface declares only vendor-defined usages and keeps its access (KI-107).
+
+The program only reads files under the node's folder in /sys and writes one word.
+"""
+import re
+import sys
+from pathlib import Path
+
+LIMIT = 65536                                                       # Linux's own limit is HID_MAX_DESCRIPTOR_SIZE, 4096 bytes in 7.3; anything far larger is refused
+GENERIC_DESKTOP, KEYBOARD_PAGE = 0x01, 0x07
+KEYBOARD_USAGES = (0x06, 0x07)                                      # Generic Desktop: Keyboard, Keypad
+HID_DEVICE = re.compile(r"[0-9A-F]{4}:[0-9A-F]{4}:[0-9A-F]{4}\.[0-9A-F]{4,}")       # a HID device's name in /sys: bus, vendor, product, number
+MAIN_INPUT, MAIN_OUTPUT, MAIN_FEATURE, MAIN_COLLECTION, MAIN_END = 0x8, 0x9, 0xB, 0xA, 0xC
+SIZES = (0, 1, 2, 4)
+
+
+class Unreadable(Exception):
+    pass
+
+
+def declares_keyboard(data: bytes) -> bool:
+    """Does this report descriptor (HID 1.11, section 6.2.2) declare keyboard input? Raises Unreadable on an item that runs past the end, or a Pop without a Push."""
+    if not data:
+        raise Unreadable("empty report descriptor")
+    page, stack, usages, i = 0, [], [], 0                            # usages: (page in force at the Usage, value, size) of the local items since the last main item
+    while i < len(data):
+        prefix = data[i]
+        if prefix == 0xFE:                                          # a long item: size, tag, data (none is defined; skipped as the kernel does)
+            if i + 2 >= len(data) or i + 3 + data[i + 1] > len(data):
+                raise Unreadable(f"long item at {i} runs past the end")
+            i += 3 + data[i + 1]
+            continue
+        size, kind, tag = SIZES[prefix & 3], (prefix >> 2) & 3, prefix >> 4
+        if i + 1 + size > len(data):
+            raise Unreadable(f"item at {i} runs past the end")
+        value = int.from_bytes(data[i + 1:i + 1 + size], "little")
+        i += 1 + size
+        if kind == 1:                                               # global
+            if tag == 0x0:
+                page = value & 0xFFFF
+            elif tag == 0xA:
+                stack.append(page)
+            elif tag == 0xB:
+                if not stack:
+                    raise Unreadable("Pop without Push")
+                page = stack.pop()
+        elif kind == 2 and tag in (0x0, 0x1, 0x2):                  # local: Usage, Usage Minimum, Usage Maximum
+            usages.append((page, value, size))
+        elif kind == 0:                                             # main
+            for at_usage, value, size in usages:
+                pages = {value >> 16} if size == 4 else {at_usage, page}
+                usage = value & 0xFFFF
+                if tag in (MAIN_INPUT, MAIN_OUTPUT, MAIN_FEATURE) and KEYBOARD_PAGE in pages:
+                    return True
+                if tag == MAIN_COLLECTION and (KEYBOARD_PAGE in pages or GENERIC_DESKTOP in pages and usage in KEYBOARD_USAGES):
+                    return True
+            usages = []
+    return False
+
+
+def descriptors(node: Path) -> list[Path]:
+    """The report descriptors that the node sees: its HID device's (hidraw), or those of every HID device of its USB interface (hiddev)."""
+    if re.fullmatch(r"hidraw[0-9]+", node.name):
+        found = [node / "device" / "report_descriptor"]
+    elif re.fullmatch(r"hiddev[0-9]+", node.name):
+        found = sorted(d / "report_descriptor" for d in (node / "device").iterdir() if HID_DEVICE.fullmatch(d.name))
+    else:
+        raise Unreadable(f"not a hidraw or hiddev node: {node}")
+    if not found:
+        raise Unreadable(f"no HID device beside {node}")
+    return found
+
+
+def read(path: Path) -> bytes:
+    with open(path, "rb") as f:
+        data = f.read(LIMIT + 1)
+    if len(data) > LIMIT:
+        raise Unreadable(f"{path} is longer than {LIMIT} bytes")
+    return data
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2 or not argv[1].startswith("/"):
+        print("usage: tgos-hid-keyboard /sys/devices/.../hidrawN|hiddevN", file=sys.stderr)
+        return 1
+    try:
+        keyboard = any(declares_keyboard(read(p)) for p in descriptors(Path(argv[1])))
+    except (OSError, Unreadable) as e:
+        print(f"tgos-hid-keyboard: {e}", file=sys.stderr)
+        return 1
+    print("keyboard" if keyboard else "none")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

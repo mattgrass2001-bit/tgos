@@ -313,6 +313,27 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
 - **Check on a running TGOS.** `systemd-analyze cat-config systemd/coredump.conf` lists the file; `coredumpctl list` and `du -sh /var/lib/systemd/coredump` show what a crash left; after a crash of a big program `journalctl -t systemd-coredump -o verbose | grep COREDUMP_TRUNCATED` shows `COREDUMP_TRUNCATED=1` when the limit worked. [UNTESTED]
 - **Test.** `tests/test_coredump_limit.py` (the file is read byte by byte, and the real `systemd-analyze` is asked which files it reads for the whole image tree), [record](../evidence/fixes/memory-and-cores/README.md).
 
+## What a security fix costs: lighting of some keyboards and mice, input-remapper for other accounts
+
+Not an annoyance that TGOS fixes, but one it may cause. The base gave every program of the person at the screen the device nodes of hundreds of
+keyboards and mice, so that RGB programs could reach them; any program could then also read every keystroke ([known-issues.md](known-issues.md),
+KI-107). From 0.1.9 (on `dev`, unreleased) `72-tgos-input-access.rules` keeps the nodes that carry keys or pointer movements away from those
+programs, and leaves the interfaces of the maker's own kind, where lighting is set, as they were ([D-075](decisions.md#d-075)).
+
+- **What may stop.** OpenRGB (or another lighting program that runs as the user) loses a device whose lighting interface also declares keys.
+  Which real devices do so was not checked. [UNTESTED]
+  Games, Steam, Steam Input and game controllers are not meant to change: the desktop opens keyboards and mice through logind, and controllers keep
+  their nodes. That too was not tried on a PC. [UNTESTED]
+- **Check.** `/usr/libexec/tgos/tgos-hid-keyboard /sys/class/hidraw/hidrawN` prints `keyboard` for a node that is taken away and `none` for one that
+  stays; `getfacl /dev/hidrawN` shows whether the person has it.
+- **The way back for one device**, at the cost that every program of the person can read that device's keys again: a rule file in
+  `/etc/udev/rules.d` whose name sorts after `72-tgos-input-access.rules` and before `73-seat-late.rules`, for example
+  `72-zz-local-lighting.rules` with `SUBSYSTEM=="hidraw", ATTRS{idVendor}=="xxxx", ATTRS{idProduct}=="yyyy", TAG+="uaccess"` (the device's USB
+  numbers from `lsusb`), then `sudo udevadm control --reload` and `sudo udevadm trigger --action=change --subsystem-match=hidraw`. [UNTESTED]
+- **input-remapper** works for the person at the screen as before (TGOS's installer puts that person into `wheel`), but no longer for another
+  account outside `wheel`: only root and `wheel` may call its service ([D-076](decisions.md#d-076), KI-108). [UNTESTED]
+- **Record:** [E-154](../evidence/input-devices-2026-12-15/README.md).
+
 ## Not done
 
 (Items A and B, the Bluetooth headset and the Windows drive, are now items 6 and 7 above. The letters C and D stay as they were, because other pages link to them.)

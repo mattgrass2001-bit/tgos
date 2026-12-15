@@ -117,6 +117,12 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 python3 "$CTX/image/build/rollback-check.py"
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"
+# 72-tgos-input-access.rules takes the tag "uaccess" from keyboards and mice. udev 260 and older still find a tag that a rule took away when the device has no database entry
+# yet (a new device, every device at boot), so the rule would do nothing there (KI-107, D-075, E-154).
+udev_version=$(udevadm --version || true)
+[ "${udev_version%%[!0-9]*}" -ge 261 ] 2>/dev/null || { echo "udev '$udev_version' is older than 261: 72-tgos-input-access.rules would not work (D-075)" >&2; exit 1; }
+# Only root and the group wheel may call or own input-remapper's service, which runs as root (KI-108, D-076).
+python3 "$CTX/image/build/dbus-check.py"
 
 # --- 8. self-checks ------------------------------------------------------------------------------------------
 /usr/bin/tgos --version

@@ -1,0 +1,45 @@
+udevadm --version: 259
+A cell is 'uaccess' when 73-seat-late.rules queued the uaccess builtin for the node (it gives the person at the screen an ACL).
+node                                     without 72          with 72             with 72: CURRENT_TAGS, tgos-hid-keyboard, input_id/usb_id
+                                         add       change    add       change   
+Test_RGB_Keyboard usb_device             uaccess   uaccess   uaccess   uaccess   :Test_RGB_Keyboard:  ID_USB_INTERFACES=:030101:030000:
+Test_RGB_Keyboard if0 hidraw             uaccess   uaccess   uaccess   uaccess   :Test_RGB_Keyboard: not run (test mode)
+Test_RGB_Keyboard if0 event              uaccess   uaccess   uaccess   uaccess   :Test_RGB_Keyboard:  ID_INPUT_KEY=1 ID_INPUT_KEYBOARD=1
+Test_RGB_Keyboard if1 hidraw             uaccess   uaccess   uaccess   uaccess   :Test_RGB_Keyboard: not run (test mode)
+Test_RGB_Keyboard if1 event              uaccess   uaccess   uaccess   uaccess   :Test_RGB_Keyboard:  ID_INPUT_KEY=1 ID_INPUT_KEYBOARD=1
+Test_RGB_Keyboard if2 hidraw             uaccess   uaccess   uaccess   uaccess   :Test_RGB_Keyboard: not run (test mode)
+Test_RGB_Keyboard if2 hiddev             uaccess   uaccess   uaccess   uaccess   :Test_RGB_Keyboard: not run (test mode)
+Test_Lighting_Declares_Keys usb_device   uaccess   uaccess   uaccess   uaccess   :uaccess:Test_Lighting_Declares_Keys:  ID_USB_INTERFACES=:030000:
+Test_Lighting_Declares_Keys if0 hidraw   uaccess   uaccess   uaccess   uaccess   :Test_Lighting_Declares_Keys: not run (test mode)
+Test_Lighting_Declares_Keys if0 hiddev   uaccess   uaccess   uaccess   uaccess   :Test_Lighting_Declares_Keys: not run (test mode)
+Test_RGB_Mouse usb_device                uaccess   uaccess   uaccess   uaccess   :Test_RGB_Mouse:  ID_USB_INTERFACES=:030102:030000:
+Test_RGB_Mouse if0 hidraw                uaccess   uaccess   uaccess   uaccess   :Test_RGB_Mouse: not run (test mode)
+Test_RGB_Mouse if0 event                 uaccess   uaccess   uaccess   uaccess   :Test_RGB_Mouse:  ID_INPUT_MOUSE=1
+Test_RGB_Mouse if0 mouse                 uaccess   uaccess   uaccess   uaccess   :Test_RGB_Mouse:  ID_INPUT_MOUSE=1
+Test_RGB_Mouse if1 hidraw                uaccess   uaccess   uaccess   uaccess   :Test_RGB_Mouse: not run (test mode)
+Test_Gamepad usb_device                  no        no        no        no        (none)  ID_USB_INTERFACES=:030000:
+Test_Gamepad if0 hidraw                  uaccess   uaccess   uaccess   uaccess   :uaccess: not run (test mode)
+Test_Gamepad if0 event                   uaccess   uaccess   uaccess   uaccess   :uaccess:  ID_INPUT_JOYSTICK=1 ID_INPUT_KEY=1
+Test_Valve_Controller usb_device         uaccess   uaccess   uaccess   uaccess   :uaccess:  ID_USB_INTERFACES=:030101:030102:030000:
+Test_Valve_Controller if0 hidraw         uaccess   uaccess   uaccess   uaccess   :uaccess: not run (test mode)
+Test_Valve_Controller if0 event          no        no        no        no        (none)  ID_INPUT_KEY=1 ID_INPUT_KEYBOARD=1
+Test_Valve_Controller if1 hidraw         uaccess   uaccess   uaccess   uaccess   :uaccess: not run (test mode)
+Test_Valve_Controller if1 event          no        no        no        no        (none)  ID_INPUT_MOUSE=1
+Test_Valve_Controller if2 hidraw         uaccess   uaccess   uaccess   uaccess   :uaccess: not run (test mode)
+Test_Unreadable usb_device               uaccess   uaccess   uaccess   uaccess   :uaccess:Test_Unreadable:  ID_USB_INTERFACES=:030000:
+Test_Unreadable if0 hidraw               uaccess   uaccess   uaccess   uaccess   :Test_Unreadable: not run (test mode)
+Test_Plain_Keyboard usb_device           no        no        no        no        (none)  ID_USB_INTERFACES=:030101:
+Test_Plain_Keyboard if0 hidraw           no        no        no        no        (none)
+Test_Plain_Keyboard if0 event            no        no        no        no        (none)  ID_INPUT_KEY=1 ID_INPUT_KEYBOARD=1
+Test_Logitech_Receiver usb_device        no        no        no        no        (none)  ID_USB_INTERFACES=:030101:030102:030000:
+Test_Logitech_Receiver if0 hidraw        uaccess   uaccess   uaccess   uaccess   :uaccess: not run (test mode)
+Test_Logitech_Receiver if0 event         no        no        no        no        (none)  ID_INPUT_KEY=1 ID_INPUT_KEYBOARD=1
+Test_Logitech_Receiver if1 hidraw        uaccess   uaccess   uaccess   uaccess   :uaccess: not run (test mode)
+Test_Logitech_Receiver if1 event         no        no        no        no        (none)  ID_INPUT_MOUSE=1
+Test_Logitech_Receiver if1 mouse         no        no        no        no        (none)  ID_INPUT_MOUSE=1
+Test_Logitech_Receiver if2 hidraw        uaccess   uaccess   uaccess   uaccess   :uaccess: not run (test mode)
+Test_Logitech_Receiver if2 hiddev        no        no        no        no        (none)
+Test_Debug_Appliance usb_device          uaccess   uaccess   uaccess   uaccess   :uaccess:xaccess-debug-appliance:  ID_USB_INTERFACES=:030101:030000:
+Test_Debug_Appliance if0 hidraw          uaccess   uaccess   uaccess   uaccess   :uaccess:xaccess-debug-appliance: not run (test mode)
+Test_Debug_Appliance if0 event           uaccess   uaccess   uaccess   uaccess   :uaccess:xaccess-debug-appliance:  ID_INPUT_KEY=1 ID_INPUT_KEYBOARD=1
+Test_Debug_Appliance if1 hidraw          uaccess   uaccess   uaccess   uaccess   :uaccess:xaccess-debug-appliance: not run (test mode)

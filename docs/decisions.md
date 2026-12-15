@@ -100,6 +100,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-062](#d-062) | One desktop notice at the login when this start does not meet the anti-cheat requirements | accepted | 2026-12-15 |
 | [D-063](#d-063) | From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch` | accepted | 2026-12-15 |
 | [D-070](#d-070) | Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket | accepted | 2026-12-15 |
+| [D-075](#d-075) | Keyboards and mice lose the tag `uaccess` before systemd gives it; a hidraw node by its report descriptor | accepted | 2026-12-15 |
+| [D-076](#d-076) | input-remapper's service: only root owns its bus name, only root and `wheel` call it | accepted | 2026-12-15 |
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
 
 ## Records
@@ -1767,6 +1769,67 @@ Open decisions that only the project's owner can take are not recorded here unti
   listed and is refused. A checked request is refused when the agent's environment sends it through a proxy (`http_proxy`; the review's RL-1 found that the check would otherwise judge the proxy's socket, and a root-run proxy passes it on to whoever listens on the verifier's port): the message names `no_proxy`, `https://` and the allowance. Connecting directly instead was rejected: it would ignore a proxy the administrator set, without a word. `https://` keeps its proxy.
 - **Evidence:** E-151; [record](../evidence/audit-2026-12-15/second-audit/fixes/local.md);
   `tests/test_audit2_local.py` (`test_l1_*`); [INV-10](security-invariants.md#inv-10), [INV-19](security-invariants.md#inv-19).
+
+### D-075
+
+**Keyboards and mice lose the tag `uaccess` before systemd gives it; a hidraw node by its report descriptor**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-15 (E-154, KI-107).
+- **Context:** `openrgb-udev-rules` tags every node below about 120 keyboards and many mice with `uaccess` (`SUBSYSTEMS=="usb|hidraw"` matches the USB
+  device as a parent), and Solaar's rule every hidraw node of a Logitech device. systemd's `73-seat-late.rules` then gives the person at the screen
+  read and write access to the event, mouse, hidraw, hiddev and USB nodes. Each of these carries keystrokes (the USB node after taking the interface
+  from usbhid, which needs no capability), and an event node also lets a program grab the keyboard and type into it ([KI-107](known-issues.md)).
+  OpenRGB needs the hidraw node of the interface it drives, a few of its detectors the USB node; Steam needs its controllers' hidraw and USB nodes;
+  games read controllers through event nodes. The desktop opens keyboards and mice through logind, not through these ACLs.
+- **Decision:** `72-tgos-input-access.rules`, read after every rule that tags and before 73-seat-late, takes the tag from nodes that have it: event and
+  mouse nodes with `ID_INPUT_KEY`, `ID_INPUT_KEYBOARD` or `ID_INPUT_MOUSE` unless `ID_INPUT_JOYSTICK=1`; USB nodes of devices with a boot keyboard or
+  boot mouse interface, except Valve's; hidraw and hiddev nodes whose HID device declares keyboard input, as `/usr/libexec/tgos/tgos-hid-keyboard`
+  reads the report descriptor (a Keyboard or Keypad collection, or a main item with a usage on the Keyboard/Keypad page; when it cannot tell, the
+  tag goes). With `uaccess` it takes systemd's own `xaccess-debug-appliance` (70-uaccess.rules gives both to what its hardware database calls a debug
+  appliance, and either starts the helper), and it also looks at a node that has only that tag. The build refuses a udev older than 261, and
+  `udev-check.py` stops a rule that gives the tag back before systemd's step, an `xaccess-*` tag on such a node that the rule does not take away (or one
+  given after it), or another start of the uaccess helper for it.
+- **Rejected alternatives and why:** (1) Event nodes only: hidraw, hiddev and USB nodes still carry every keystroke. (2) Every node below a tagged
+  device: RGB control of every keyboard and Steam's controllers would stop. (3) hidraw nodes by the interface's boot protocol only, without
+  reading the descriptor: keyboards that send keys on a second, non-boot interface (n-key rollover) would keep it. (4) Replacing or rewriting
+  `60-openrgb.rules`: over a thousand generated lines that change with every OpenRGB update, and it would not cover Solaar's file or the next package that does the
+  same. (5) A rule right after 60-openrgb that only undoes OpenRGB: the same problem with every other file. (6) Taking the access from the hidraw
+  nodes of mice too: many mice take their lighting commands on the mouse interface (147 of OpenRGB's detectors ask for it), and its reports carry no keys.
+  (7) Removing the package: the same loss of RGB, and the next base brings it back.
+- **Consequences:** a program of the person at the screen can no longer read, grab or type into a keyboard's or mouse's event node, or read keys from
+  its hidraw, hiddev or USB node where the descriptor or the boot interface shows keys. Lighting that a device takes on an interface that also
+  declares keys stops working in OpenRGB, and the way back is a local rule for that device, read after 72 and before 73 (docs/linux-annoyances.md)
+  [UNTESTED]. Left open: a Logitech receiver's vendor interface (DJ reports carry the paired keyboards' keys), writable vendor interfaces, the USB
+  node of a keyboard without a boot interface, `/dev/uinput`, Xwayland and the group `input`. It relies on systemd 261's tag semantics: on 255.4 and
+  259.5 the real udevadm still queued the uaccess helper (E-154).
+- **Evidence:** E-154; [record](../evidence/input-devices-2026-12-15/README.md); `tests/test_input_access.py`.
+
+### D-076
+
+**input-remapper's service: only root owns its bus name, only root and `wheel` call it**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-15 (E-154, KI-108).
+- **Context:** input-remapper's bus policy file allows every user to own `inputremapper.Control` and call it; the service runs as root (enabled by
+  Bazzite) and does not check the caller, so any account could make it grab devices and type into the session of the person at the screen
+  ([KI-108](known-issues.md)). Its users: the GUI and the autoload at login, which run as the person at the screen and call over the system bus; the
+  udev rule and the service, which run as root. TGOS's installer puts the person into `wheel`. dbus-broker reads `at_console` only for users compiled
+  into it.
+- **Decision:** TGOS replaces `/usr/share/dbus-1/system.d/inputremapper.Control.conf`: default `deny own` and `deny send_destination`; root
+  `allow own` and `allow send_destination`; group `wheel` `allow send_destination`. `image/build/dbus-check.py` reads the whole bus configuration as
+  the bus does and stops the build unless root may own and call, `wheel` may call, and nobody else may do either.
+- **Rejected alternatives and why:** (1) Root only: the GUI and the autoload at login stop working for the person at the screen. (2) `at_console`:
+  dbus-broker does not apply it to the person at the screen. (3) Disabling or masking the service: input-remapper stops loading key maps at boot,
+  the GUI starts it again with `pkexec` after a password, and while it runs the name is still open to everyone. (4) Removing input-remapper: a
+  feature of the base goes for a fault that a policy file narrows. (5) A caller check or polkit in the service, `set_config_dir` limited to the
+  caller's folder: the right fix, but it means changing input-remapper's Python code in the image, which every update of the package would undo
+  silently; it is left to upstream (draft in the record).
+- **Consequences:** other users and service accounts get `AccessDenied` and cannot own the name. A member of `wheel`, and so every program of the
+  person at the screen, can still call every method; the session is not protected from its own programs (as with `/dev/uinput`). A second account
+  that should use input-remapper must be in `wheel`. `rpm -V input-remapper` reports the file as changed.
+- **Evidence:** E-154; [record](../evidence/input-devices-2026-12-15/README.md); `tests/test_input_access.py`;
+  [dbus runs](../evidence/input-devices-2026-12-15/dbus/summary.txt).
 
 ### D-051
 

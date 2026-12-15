@@ -1,0 +1,4 @@
+# tests/test_input_access.py on the fix (worktree before the commit). Python 3.13.18, 2026-12-15T12:18Z
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_input_access.py:355: no udevadm
+90 passed, 1 skipped in 1.86s

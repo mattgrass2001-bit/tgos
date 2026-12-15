@@ -246,17 +246,20 @@ def test_the_rule_on_github_is_tried_with_a_foreign_key(tmp_path, podman, rc, sa
 # --- /dev/uhid and the other ways to make input -----------------------------------------------------------------------------------------------------------------------------
 uc = module("udev_check", REPO / "image" / "build" / "udev-check.py")
 OURS = "usr/lib/udev/rules.d/71-logi-ffb-uhid.rules"
+TAKER = "usr/lib/udev/rules.d/72-tgos-input-access.rules"                     # TGOS's: udev-check stops the build without it (KI-107)
 BASE_RULES = {"50-udev-default.rules": 'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\nSUBSYSTEM=="input", GROUP="input"\nSUBSYSTEM=="input", KERNEL=="js[0-9]*", MODE="0664"\n',
               "60-steam-input.rules": 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"\n'
                                       'KERNEL=="hidraw*", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"\n'}
 
 
 def udev_root(root: Path, **rules) -> Path:
-    """The udev rules of a base, with one more file 70-new.rules (or others: file names with _ for -)."""
+    """The udev rules of a base and TGOS's 72-tgos-input-access.rules, with one more file 70-new.rules (or others: file names with _ for -)."""
     for name, text in {**BASE_RULES, **{k.replace("_", "-") + ".rules": v for k, v in rules.items()}}.items():
         f = root / "usr/lib/udev/rules.d" / name
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(text)
+    if not (root / TAKER).exists():
+        shutil.copy(FILES / TAKER, root / TAKER)
     return root
 
 
@@ -351,7 +354,6 @@ def test_a_rule_that_runs_a_program_for_a_made_up_device_stops_the_build(tmp_pat
     'SUBSYSTEM!="hidraw", GOTO="end"\nATTRS{idVendor}=="046d", GOTO="apply"\nGOTO="end"\nLABEL="apply"\nTAG+="uaccess", MODE="0660"\nLABEL="end"',
     'SUBSYSTEM=="input", ENV{ID_INPUT_JOYSTICK}=="?*", TAG+="uaccess"',                                                        # systemd's own: game controllers
     'SUBSYSTEM!="input", GOTO="end"\nENV{ID_INPUT_JOYSTICK}!="?*", GOTO="end"\nTAG+="uaccess"\nLABEL="end"',
-    'TAG=="uaccess|xaccess-*", ENV{MAJOR}!="", RUN{builtin}+="uaccess"',                                                       # systemd's own: the last step for the devices with the tag
     'KERNEL=="js*", TAG+="uaccess"',                                                                                          # keyboards and mice have no such node
     'KERNEL=="uhid", GOTO="end"\nSUBSYSTEM=="misc", KERNEL=="uhid", MODE="0666"\nLABEL="end"',
     'SUBSYSTEM=="tty", KERNEL=="ttyUSB*", MODE="0666"',
@@ -537,6 +539,7 @@ def record_of_the_base(root: Path) -> Path:
     record = (REPO / "evidence/fixes/real-pc/base/wheel-package.txt").read_text().split("=================== the base of 0.1.7")[0]
     rules = root / "usr/lib/udev/rules.d"
     rules.mkdir(parents=True)
+    shutil.copy(FILES / TAKER, root / TAKER)                                    # (TGOS's own, which the base does not have)
     for name, body in re.findall(r"^--- /usr/lib/udev/rules\.d/(\S+)\n(.*?)(?=^--- |^## )", record, re.M | re.S):
         (rules / name).write_text(body)
     for name, line in re.findall(r"^/usr/lib/udev/rules\.d/(\S+?):\d+:(.*uinput.*)$", record, re.M):
@@ -652,12 +655,13 @@ def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 40 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 42 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
         "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules",
         # read on 2026-12-15, from the first builds on GitHub
         "11-dm-lvm.rules", "95-dm-notify.rules", "70-uaccess.rules", "80-stelladaptor-joystick.rules", "90-dolphin-motion.rules", "99-fanatec.rules", "99-razer.rules",
-        "80-gpu-reset.rules"}
+        "80-gpu-reset.rules",
+        "72-tgos-input-access.rules"}                                                                   # TGOS's own (KI-107)
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):
         for change, expect in ((text, 0), (text + ', ENV{X}="1"', 1)):
