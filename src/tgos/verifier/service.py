@@ -759,8 +759,10 @@ class Verifier:
                      "measured_kernel_cmdline": mb.kernel_cmdline.raw if mb and mb.kernel_cmdline else None,
                      "mode": (mb.kernel_cmdline.last("tgos.mode") if mb and mb.kernel_cmdline else None) or "unknown",
                      "secure_boot": mb.secure_boot if mb else None,
-                     "authorities": [(self.wk.match(a.spki_sha256).name if self.wk.match(a.spki_sha256) else a.subject)
-                                     for a in (mb.authorities if mb else []) if a.is_certificate],
+                     # KI-112 review RB112-1: named once per kind, at most mbmod.LISTED_NAMED kinds
+                     "authorities": mbmod.named([(self.wk.match(a.spki_sha256).name if self.wk.match(a.spki_sha256)
+                                                  else a.subject) for a in (mb.authorities if mb else []) if a.is_certificate],
+                                                "authorities"),
                      "sbat_level": mb.sbat_level if mb else None,
                      "boot_seal": seal.to_dict()},
             "quote": {"ok": qv.ok, "problems": qv.problems,

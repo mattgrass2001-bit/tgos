@@ -217,6 +217,12 @@ PCR7_CONFIGURATION = frozenset({"SecureBoot", "PK", "KEK", "db", "dbx", "dbt", "
 # Audit review RP-2: a certificate's subject or issuer can be as long as the certificate, and SB-2, SB-3, K-1 and the
 # signed result name it. Longer texts are cut to this many characters, and say how long they were.
 TEXT_LIMIT = 256
+# KI-112: per-event lists in MB-2's and K-1's detail and evidence name at most LISTED_NAMED kinds of text, each cut to
+# ITEM_LIMIT characters (named()); 20,000 appended firmware actions made 19 MB of checks before. The verdict reads the
+# whole lists.
+LISTED_NAMED = 20
+ITEM_LIMIT = 1024
+_EVENT_NUMBER = re.compile(r"#\d+")
 MOK_MEASUREMENTS = ("MokList", "MokListX", "MokListTrusted")     # shim's PCR 14 order (mok.c mok_state_variable_data)
 # Round 4b (M1). shim 15.6+ (every listed 15.8/16.1 build) logs its MokPolicy variable into PCR 14 directly after
 # MokListTrusted when the variable exists (mok.c: MOK_MIRROR_DELETE_FIRST | MOK_VARIABLE_LOG, .pcr = 14; tpm_log_event:
@@ -292,6 +298,22 @@ def cut(text: str, limit: int = TEXT_LIMIT) -> str:
     """`text`, or its first `limit` characters and its length (audit review RP-2). Display text only: no decision reads
     a subject or an issuer; keys are matched by the SHA-256 of their public key."""
     return text if len(text) <= limit else f"{text[:limit]}… [{len(text)} characters]"
+
+
+def named(items, what: str, limit: int = LISTED_NAMED) -> list[str]:
+    """A list of per-event texts as a check's detail or evidence shows it (KI-112): texts that differ only in their event
+    numbers (`#123`) are one kind, named once by its first text with the number of the others; at most `limit` kinds are
+    named, each cut to ITEM_LIMIT characters, and one more item counts the events of the rest. Display only: every
+    decision reads the whole list, so any number of events still fails."""
+    kinds: dict[str, list] = {}
+    for text in items:
+        kinds.setdefault(_EVENT_NUMBER.sub("#", text), [text, 0])[1] += 1
+    groups = list(kinds.values())
+    out = [cut(text, ITEM_LIMIT) + (f" (and {n - 1:,} more like it)" if n > 1 else "") for text, n in groups[:limit]]
+    rest = sum(n for _, n in groups[limit:])
+    if rest:
+        out.append(f"and {rest:,} more {what} of {len(groups) - limit:,} other kind(s)")
+    return out
 
 
 def _cert_authority(name: str, data: bytes) -> Authority:
@@ -594,7 +616,7 @@ def _pcr4_applications(log: tcg.EventLog, mb: MeasuredBoot, shims) -> None:
     preshim: list[tuple[int, str]] = []
     if shim is not None and shim is not first:
         mb.preshim_shim_index = shim.index
-        preshim = [(a.index, f"#{a.index} application logged as '{a.path or a.type_name}'")
+        preshim = [(a.index, f"#{a.index} application logged as '{cut(a.path or a.type_name)}'")
                    for a in mb.boot_apps if a.index < shim.index]
     for idx, marker in mb.pcr4_boot_attempts:
         if shim is not None and idx < shim.index:
@@ -1198,7 +1220,7 @@ def _unlisted_second_stage(app: BootApp, grubs: GrubAllowlist, where: str, shim_
                            mokmanagers: frozenset[str]) -> str:
     """Why the application after shim (or after MokManager) is not accepted. The logged name only picks the wording; the
     decision is the digest's: nothing but a listed GRUB build (or the listed MokManager) is accepted in this place."""
-    ident = f"{where} (#{app.index}: Authenticode SHA-256 {app.sha256}, logged as '{app.path or app.type_name}')"
+    ident = f"{where} (#{app.index}: Authenticode SHA-256 {app.sha256}, logged as '{cut(app.path or app.type_name)}')"
     count = (f"{len(grubs)} builds" + (f"; allowlist unavailable: {grubs.source}" if not len(grubs) else "")
              + (f"; {len(grubs.skipped)} local allowlist file(s) skipped: {'; '.join(grubs.skipped[:2])}"
                 if getattr(grubs, "skipped", None) else ""))
@@ -1244,7 +1266,7 @@ def tgos_boot_path(mb: MeasuredBoot, shims, grubs: GrubAllowlist | None = None) 
     mokmanagers = frozenset(lookup(shim.sha256)) if shim is not None and callable(lookup) else frozenset()
     if shim_pos:
         bp.preboot = apps[:shim_pos]
-        items = [f"#{a.index} application logged as '{a.path or a.type_name}'" for a in bp.preboot[:3]]
+        items = [f"#{a.index} application logged as '{cut(a.path or a.type_name)}'" for a in bp.preboot[:3]]
         items += [f"#{i} firmware action '{t}'" for i, t in mb.pcr4_boot_attempts if i < shim.index][:3]
         bp.problems.append(
             f"{len(bp.preboot)} PCR 4 application(s) measured before the allowlisted {build.label} shim (#{shim.index}): "
