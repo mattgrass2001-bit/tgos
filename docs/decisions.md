@@ -111,6 +111,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-074](#d-074) | Attestation files named on the command line are untrusted; the pkexec dialog for `tgos` shows the command line; programs by absolute path | accepted | 2026-12-15 |
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
 | [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
+| [D-085](#d-085) | A person goes back from a bad update with one command, and only the version left is skipped | accepted | 2026-12-15 |
+| [D-086](#d-086) | At a shutdown without rpm-ostree's service, bootc says what was loaded, and ostree keeps a listed version out of the boot menu | accepted | 2026-12-15 |
+| [D-087](#d-087) | A flag that a later Anaconda renames loses the kernel-key pages, but keeps the page for a missing password | accepted | 2026-12-15 |
+| [D-088](#d-088) | A take-back version gets a date no older than the bad version's, through a date floor in `lab/bases.sh` | accepted | 2026-12-15 |
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 
@@ -2407,6 +2411,43 @@ Open decisions that only the project's owner can take are not recorded here unti
   installation by a person shows no blue-screen answers (the guide still has them, §7.2). UNIT only; with Anaconda 45.30 both flags
   exist and nothing changes.
 - **Evidence:** `tests/test_installer.py`, [record](../evidence/fixes/anaconda-flags/README.md).
+
+### D-088
+
+**A take-back version gets a date no older than the bad version's, through a date floor in `lab/bases.sh`**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 ([E-176](../DEVELOPMENT.md)), for KI-09. The release thread agreed to the change in `lab/image-build.sh` on the
+  condition that a build without the floor stays byte-identical.
+- **Context:** A PC with local rpm-ostree changes is updated by rpm-ostree, which refuses an image whose date is older than the one it
+  runs ("chronologically older"; E-055, and for 0.1.8 E-145). That date is the image's `created` field (ostree-ext takes the manifest's
+  `org.opencontainers.image.created` annotation if there is one, else the configuration's `created`: `timestamp_of_manifest_or_config` in
+  bootc's `crates/ostree-ext/src/container/store.rs`; ostree accepts a later or an equal date: `_ostree_compare_timestamps` in
+  `src/libostree/ostree-core.c`; both read on 2026-12-15). `lab/image-build.sh` sets both to the Bazzite base's creation time
+  (`SOURCE_DATE_EPOCH`; buildah writes the annotation with the same time by default), so that versions on one base never refuse each other
+  and the build is reproducible. The two bases of a version have dates of their own: 0.1.8's desktop image is dated
+  2026-12-07T04:43:55Z, its NVIDIA image 2026-12-07T04:44:02Z. 0.1.8 is on a newer base than
+  0.1.7. If it turns out bad, neither moving `stable` back to 0.1.7 nor 0.1.7's code built again on its own base reaches such PCs.
+- **Decision:** `lab/bases.sh` has `IMAGE_DATE_FLOOR`, empty by default. Set to a UTC date like `2026-12-07T04:43:55Z`, `lab/image-build.sh`
+  uses it as `SOURCE_DATE_EPOCH` where it is later than the base's date, and otherwise the base's date. A take-back version that goes back to
+  an older base sets it to the later of the bad version's two dates (desktop and NVIDIA), as `skopeo inspect` names them; with the desktop's
+  date alone the NVIDIA image would still be seconds older than the bad one, and refused. The floor stays until a base newer than it comes, because a
+  later version on the older base would otherwise be refused in the same way. It is read only from the repository, never from the
+  environment, so the lab and GitHub build the same image. A value that is not such a date, or a date later than the build, stops the build.
+- **Rejected alternatives and why:** (1) The release date as every image's date (as `TGOS_RELEASED` is for the label): then every
+  take-back would be refused, also within one base (E-055 rejected it for that reason). (2) An input of the workflow on GitHub: the lab would
+  not know it, GitHub's build would not match the tested digest, and nothing would be signed. (3) `rpm-ostree upgrade --allow-downgrade` in
+  the daily update of every PC: it would make every such PC take an older version without a word, which the date check exists to
+  stop for these PCs. (4) Only the advice to build a take-back on the bad version's base: it does not help when the base itself is
+  what is bad.
+- **Consequences:** Without the floor, nothing changes: the same calls of podman and skopeo, and on GitHub the same digests
+  ([record](../evidence/fixes/take-back-date/README.md)). With it, the image's date is later than its base's, and `rpm-ostree status`
+  shows that date next to the version. A take-back version is still a new version with its own number and its own release run. That a
+  PC with local changes takes such a version was not tried in a VM [UNTESTED]; it rests on the source above and on the same-date case of
+  E-055, which rpm-ostree took. One floor serves both images, so the person who sets it must take the later date; the build cannot check
+  that, because it does not know the bad version's dates. An independent review found that gap before the record was written
+  ([review](../evidence/fixes/take-back-date/review.md)).
+- **Evidence:** `tests/test_image_date_floor.py`, [record](../evidence/fixes/take-back-date/README.md).
 
 ### D-095
 

@@ -11,7 +11,7 @@ name: Image checks
 on:
   pull_request:
     branches: [dev, main]
-    paths: ["image/**", "src/**", "data/**", "packaging/**", "lab/bases.sh", "release/**", "tools/tested-images.py", ".github/scripts/**", ".github/workflows/image*.yml"]
+    paths: ["image/**", "src/**", "data/**", "packaging/**", "lab/bases.sh", "lab/image-build.sh", "lab/lib.sh", "release/**", "tools/tested-images.py", ".github/scripts/**", ".github/workflows/image*.yml"]
   push:
     branches: ["release/**"]
 
