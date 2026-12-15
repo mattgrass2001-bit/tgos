@@ -4,6 +4,14 @@ Written on 2026-12-14 for an agent that has nothing but this repository. It desc
 the `main` of that day. **Do not merge this branch as it is.** No independent prover has checked any of it, no release run has used
 it, and it is not on `dev`. The last step of section 6 deletes this file.
 
+**Updated on 2026-12-15.** Steps 1 to 5 of section 6 are done, and step 6 in part, in a cloud container without a VM, a lab or a
+TPM: the installer's report, an independent prover for menu, status, base and installer, the fixes of their findings, the needs
+of all five parts, and the experiment rows E-071 to E-079. Everything new is UNIT or THEORETICAL; nothing new is VIRTUAL or
+PHYSICAL. The status prover found a **critical fault older than 0.1.8**, in 0.1.5 to 0.1.7, the released version included: an
+enrolled key could read as the Universal Blue kernel key ([known-issues.md](docs/known-issues.md), KI-47). It is fixed in this
+work, in no release. Sections 1 to 7 still describe `35c2bb0` where they are not marked; a mark *(2026-12-15)* says what changed.
+Still true: **do not merge this branch as it is**; no release run has used it, and it is not on `dev`.
+
 Levels used below: **PHYSICAL** (seen on real hardware, record linked), **VIRTUAL** (seen in a lab VM: QEMU/KVM, OVMF with Secure
 Boot, swtpm, emulated IOMMU; record linked), **UNIT** (unit tests or build-time checks only), **THEORETICAL** (written, or read in
 sources, never run), *needs physical* (a VM cannot settle it). **[UNVERIFIED]** marks what only an agent's session log shows. Those
@@ -24,21 +32,32 @@ logs are not in the repository; repeat such a result before you rely on it.
   never started. The version string is already 0.1.8 (`src/tgos/__init__.py`, `image/Containerfile`).
 - The brief and the four reports are not part of `35c2bb0`; commit them together with this file. The brief names the work tree and
   the branch of that day (`fix/real-pc-findings`); the work is now on `wip/0.1.8`.
+- *(2026-12-15)* The installer's report exists, written afterwards from its record
+  ([REPORT.md](evidence/fixes/real-pc/installer/REPORT.md)). Each part except kernel has an independent prover's result in
+  `evidence/fixes/real-pc/<part>/prover/PROVER.md` and the fixes of its findings in `FIXES.md` beside it. Each `FIXES.md`, and the
+  kernel part's own `FIXES.md`, ends with "Needs applied, 2026-12-15": what was done with each need, with file and line.
 
 ## 2. The five parts
 
 | Part | Goal | Main files | State | Shown by the engineer | Not shown | Prover |
 |---|---|---|---|---|---|---|
-| kernel ([report](evidence/fixes/real-pc/kernel/REPORT.md), [record](evidence/fixes/real-pc/kernel/README.md)) | The kernel tables and the parameter sweep for 7.3.6; decide `virtio_mmio.device` (E-060) | `src/tgos/policy/cmdline.py`, `tests/test_cmdline_semantics.py`, `tests/test_policy_honesty.py`, four new files in `tests/fixtures/kernel/` | finished | VIRTUAL: 4805 words, one boot each, with both kernels on emulated VT-d and AMD-Vi (BIOS); one word behaves differently (`tcp_cubic.bic_scale=0`), and it is no protection. `virtio_mmio.device` maps a physical address on the new base, so K-6 now counts it. UNIT: the new K-6 tests fail on the old code | the sweep with EFI, Secure Boot and TPM is not in the comparison; `userspace-keys-tgos-0.1.8.tsv` is derived (the 0.1.1 list plus the systemd 262.2 change), not read from a built image; no boot vectors of 7.3.6; real IOMMU hardware (*needs physical*) | none, by design |
-| menu ([report](evidence/fixes/real-pc/menu/REPORT.md), [record](evidence/fixes/real-pc/menu/README.md)) | A way back to shim's key screen (MokManager) after a missed MOK question (E-063), with Secure Boot on and without a password: the boot-menu entry `tgos-enroll-key` and the key file `TGOS-KERNEL-KEY.cer` on the EFI partition | `src/tgos/bootentries.py`, `image/files/usr/lib/systemd/system/tgos-bootentries.service` and `tgos-bootentries-finalize.service`, `tests/test_bootentries.py` | finished | VIRTUAL: a 0.1.7 VM plus the three changed files went from the dead end of E-063 to the key enrolled from disk and `met_on_virtual_tpm`, locally and attested; 19 cases in a small VM with the boot files of 0.1.7 and of the 0.1.8 trial image. UNIT: 71 tests, 32 of the 34 new ones fail on the old code; 27 of 27 planted faults caught | a real PC, or firmware other than OVMF (*needs physical*); the whole 0.1.8 image; the installer; leaving TGOS (UNIT only) | stopped, nothing written (section 3) |
-| status ([report](evidence/fixes/real-pc/status/REPORT.md), [record](evidence/fixes/real-pc/status/README.md)) | The status check of the start must not say `not_met` because the boot splash ends a moment late (E-064); no certificate warning | `src/tgos/dashboard/helper.py`, `src/tgos/policy/measured.py` (certificate reading only), `packaging/dashboard/tgos-status.service`, `packaging/dashboard/README.md`, `tests/test_dashboard_helper.py`, `tests/test_dashboard_packaging.py`, `tests/test_certificate_reading.py` | finished | PHYSICAL: both faults in the journal of the first real PC ([real-pc.txt](evidence/fixes/real-pc/status/real-pc.txt)). VIRTUAL: in a 0.1.7 VM with the two changed Python files laid over, a splash held 1 s too long gave `not_met` with the old helper and `met_on_virtual_tpm` with the new one (it waited 0.99 s); a process that stays still fails PM-2, after 15 s; 54 more starts with the final helper, all `met_on_virtual_tpm`. UNIT: 14 new tests fail on the old code; 36 of 36 planted faults caught | the real PC (*needs physical*: its first start of 0.1.8); a built 0.1.8 image; a really encrypted disk; a library that raises instead of warning | stopped, nothing written (section 3) |
-| base ([report](evidence/fixes/real-pc/base/REPORT.md), [record](evidence/fixes/real-pc/base/README.md)) | Bazzite 45.20261207 for both images, taken only with Universal Blue's signature; `/dev/uhid` closed again; build checks for udev rules, for ways out of the protected parameters and for the base's own kargs.d; `quiet rhgb` decided | `lab/bases.sh`, `lab/ublue-os.pub`, `lab/image-build.sh`, `.github/scripts/base-rule.sh`, `.github/workflows/image.yml`, `image/Containerfile`, `image/build/` (`udev-check.py`, `rollback-check.py`, `gen-kargs.py`, `build.sh`), `image/files/usr/lib/udev/rules.d/71-logi-ffb-uhid.rules`, `image/files/usr/share/ublue-os/just/60-custom.just`, `image/README.md`, `tests/test_base_checks.py` | finished | VIRTUAL: the signature rule 16 of 16 with skopeo, 5 of 5 with podman 4.9; with the new base's rule a user without groups typed a letter through `/dev/uhid` (on kernel 7.3.5), with TGOS's file the device did not open; `udev-check.py` missed nothing against the real udev 262 in 10,000 random rule sets; `quiet rhgb` in 11 ways of updating and switching; two trial images built (`localhost/tgos:0.1.8-wip`, `localhost/tgos-nvidia:0.1.8-wip`, with the other parts' files as of 08:17 and 08:54 UTC: trial builds, not release builds). UNIT: 108 new tests, 48 fail on the old code | any run on GitHub (THEORETICAL there); a fresh download of a base through the check; a start of a trial image; an image built with the final `udev-check.py` and `rollback-check.py`; a real racing wheel (*needs physical*); `check-anticheat` with the real pkexec and rpm-ostree | stopped, nothing written (section 3) |
-| installer ([record](evidence/fixes/real-pc/installer/README.md), no report) | The clock chip stays on local time next to Windows (E-064); no administrator without a password; the MOK questions and answers on the screen before the restart (E-063); the key as a file on the EFI partition; `shared-efi.ks` shown in the interactive ISO (E-062) | `image/installer/clock.ks`, `image/installer/interactive.ks`, `image/installer/product/`, `lab/image-iso.sh`, `lab/iso-interactive-finish.sh`, `tests/test_installer.py`, `tests/test_interactive_iso.py`, `tests/test_hands_on.py`, `docs/install-and-recovery.md` | **partial**: code, tests and record are there; no report, no list of needs, no proposed log row | VIRTUAL, on the 0.1.7 ISOs with the changed files (section 4). UNIT: the 25 cases of `tests/test_installer.py` and 3 changed tests fail on the old code; 48 of 48 planted faults caught | a real PC (*needs physical*); an ISO with the 0.1.8 image; the rest in section 4 | never started |
+| kernel ([report](evidence/fixes/real-pc/kernel/REPORT.md), [record](evidence/fixes/real-pc/kernel/README.md)) | The kernel tables and the parameter sweep for 7.3.6; decide `virtio_mmio.device` (E-060) | `src/tgos/policy/cmdline.py`, `tests/test_cmdline_semantics.py`, `tests/test_policy_honesty.py`, four new files in `tests/fixtures/kernel/` | finished | VIRTUAL: 4805 words, one boot each, with both kernels on emulated VT-d and AMD-Vi (BIOS); one word behaves differently (`tcp_cubic.bic_scale=0`), and it is no protection. `virtio_mmio.device` maps a physical address on the new base, so K-6 now counts it. UNIT: the new K-6 tests fail on the old code | the sweep with EFI, Secure Boot and TPM is not in the comparison; `userspace-keys-tgos-0.1.8.tsv` is derived (the 0.1.1 list plus the systemd 262.2 change), not read from a built image; no boot vectors of 7.3.6; real IOMMU hardware (*needs physical*) | none, by design. *(2026-12-15)* Its needs applied ([FIXES.md](evidence/fixes/real-pc/kernel/FIXES.md)); E-071 |
+| menu ([report](evidence/fixes/real-pc/menu/REPORT.md), [record](evidence/fixes/real-pc/menu/README.md)) | A way back to shim's key screen (MokManager) after a missed MOK question (E-063), with Secure Boot on and without a password: the boot-menu entry `tgos-enroll-key` and the key file `TGOS-KERNEL-KEY.cer` on the EFI partition | `src/tgos/bootentries.py`, `image/files/usr/lib/systemd/system/tgos-bootentries.service` and `tgos-bootentries-finalize.service`, `tests/test_bootentries.py` | finished | VIRTUAL: a 0.1.7 VM plus the three changed files went from the dead end of E-063 to the key enrolled from disk and `met_on_virtual_tpm`, locally and attested; 19 cases in a small VM with the boot files of 0.1.7 and of the 0.1.8 trial image. UNIT: 71 tests, 32 of the 34 new ones fail on the old code; 27 of 27 planted faults caught | a real PC, or firmware other than OVMF (*needs physical*); the whole 0.1.8 image; the installer; leaving TGOS (UNIT only) | *(2026-12-15)* **needs_fixes** (UNIT and THEORETICAL, [result](evidence/fixes/real-pc/menu/prover/PROVER.md)): F1 medium (the steps never asked to check the key), F2 to F6 low; all fixed at UNIT level ([fixes](evidence/fixes/real-pc/menu/FIXES.md), E-076); the fallback by id rests on Fedora's GRUB (KI-46). On 2026-12-14: stopped, nothing written (section 3) |
+| status ([report](evidence/fixes/real-pc/status/REPORT.md), [record](evidence/fixes/real-pc/status/README.md)) | The status check of the start must not say `not_met` because the boot splash ends a moment late (E-064); no certificate warning | `src/tgos/dashboard/helper.py`, `src/tgos/policy/measured.py` (certificate reading only), `packaging/dashboard/tgos-status.service`, `packaging/dashboard/README.md`, `tests/test_dashboard_helper.py`, `tests/test_dashboard_packaging.py`, `tests/test_certificate_reading.py` | finished | PHYSICAL: both faults in the journal of the first real PC ([real-pc.txt](evidence/fixes/real-pc/status/real-pc.txt)). VIRTUAL: in a 0.1.7 VM with the two changed Python files laid over, a splash held 1 s too long gave `not_met` with the old helper and `met_on_virtual_tpm` with the new one (it waited 0.99 s); a process that stays still fails PM-2, after 15 s; 54 more starts with the final helper, all `met_on_virtual_tpm`. UNIT: 14 new tests fail on the old code; 36 of 36 planted faults caught | the real PC (*needs physical*: its first start of 0.1.8); a built 0.1.8 image; a really encrypted disk; a library that raises instead of warning | *(2026-12-15)* **needs_fixes** (UNIT, [result](evidence/fixes/real-pc/status/prover/PROVER.md)): F1 **critical**, older than 0.1.8 (KI-47), F2 to F5 low; F1 to F4 fixed at UNIT level ([fixes](evidence/fixes/real-pc/status/FIXES.md), E-077), F5 (broken links in the report) left as written. On 2026-12-14: stopped, nothing written (section 3) |
+| base ([report](evidence/fixes/real-pc/base/REPORT.md), [record](evidence/fixes/real-pc/base/README.md)) | Bazzite 45.20261207 for both images, taken only with Universal Blue's signature; `/dev/uhid` closed again; build checks for udev rules, for ways out of the protected parameters and for the base's own kargs.d; `quiet rhgb` decided | `lab/bases.sh`, `lab/ublue-os.pub`, `lab/image-build.sh`, `.github/scripts/base-rule.sh`, `.github/workflows/image.yml`, `image/Containerfile`, `image/build/` (`udev-check.py`, `rollback-check.py`, `gen-kargs.py`, `build.sh`), `image/files/usr/lib/udev/rules.d/71-logi-ffb-uhid.rules`, `image/files/usr/share/ublue-os/just/60-custom.just`, `image/README.md`, `tests/test_base_checks.py` | finished | VIRTUAL: the signature rule 16 of 16 with skopeo, 5 of 5 with podman 4.9; with the new base's rule a user without groups typed a letter through `/dev/uhid` (on kernel 7.3.5), with TGOS's file the device did not open; `udev-check.py` missed nothing against the real udev 262 among the 10,000 random rule sets that its generator writes; the prover found 30 other lines that the real udev 255 and systemd-tmpfiles acted on and the check passed (fixed, UNIT: [FIXES.md](evidence/fixes/real-pc/base/FIXES.md)); `quiet rhgb` in 11 ways of updating and switching; two trial images built (`localhost/tgos:0.1.8-wip`, `localhost/tgos-nvidia:0.1.8-wip`, with the other parts' files as of 08:17 and 08:54 UTC: trial builds, not release builds). UNIT: 108 new tests, 48 fail on the old code | any run on GitHub (THEORETICAL there); a fresh download of a base through the check; a start of a trial image; an image built with the final `udev-check.py` and `rollback-check.py`; a real racing wheel (*needs physical*); `check-anticheat` with the real pkexec and rpm-ostree | *(2026-12-15)* **needs_fixes** (UNIT, [result](evidence/fixes/real-pc/base/prover/PROVER.md)): F1 high (`udev-check.py`), F2 medium (`rollback-check.py`), F3 and F4 low; F1, F3 and F4 fixed, F2 for the six forms found, the rest open as KI-48; the model's limits are KI-49 ([fixes](evidence/fixes/real-pc/base/FIXES.md), E-078). On 2026-12-14: stopped, nothing written (section 3) |
+| installer ([report](evidence/fixes/real-pc/installer/REPORT.md), written on 2026-12-15; [record](evidence/fixes/real-pc/installer/README.md)) | The clock chip stays on local time next to Windows (E-064); no administrator without a password; the MOK questions and answers on the screen before the restart (E-063); the key as a file on the EFI partition; `shared-efi.ks` shown in the interactive ISO (E-062) | `image/installer/clock.ks`, `image/installer/interactive.ks`, `image/installer/product/`, `lab/image-iso.sh`, `lab/iso-interactive-finish.sh`, `tests/test_installer.py`, `tests/test_interactive_iso.py`, `tests/test_hands_on.py`, `docs/install-and-recovery.md` | *(2026-12-15)* finished: the report was written afterwards from the record. On 2026-12-14: **partial**: code, tests and record were there; no report, no list of needs, no proposed log row | VIRTUAL, on the 0.1.7 ISOs with the changed files (section 4). UNIT: the 25 cases of `tests/test_installer.py` and 3 changed tests fail on the old code; 48 of 48 planted faults caught | a real PC (*needs physical*); an ISO with the 0.1.8 image; the rest in section 4 | *(2026-12-15)* **good** (UNIT and THEORETICAL, [result](evidence/fixes/real-pc/installer/prover/PROVER.md)), with six low findings: F1, F4 and F5 fixed ([fixes](evidence/fixes/real-pc/installer/FIXES.md), E-079); F2, F3 and F6 open as KI-50 to KI-52. On 2026-12-14: never started |
 
 ## 3. What the provers found before they stopped
 
 None of the three provers wrote a result. Everything in this section comes from their session logs **[UNVERIFIED]**. Where the code
 was read for this file, the line says so.
+
+*(2026-12-15)* The new provers answered these points in section 3 of their results:
+[menu](evidence/fixes/real-pc/menu/prover/PROVER.md#3-handoff-section-3-the-menu-points),
+[status](evidence/fixes/real-pc/status/prover/PROVER.md#3-handoff-section-3-part-status),
+[base](evidence/fixes/real-pc/base/prover/PROVER.md#3-handoff-section-3-base),
+[installer](evidence/fixes/real-pc/installer/prover/PROVER.md#3-handoff-section-3-and-the-attack-points-of-appendix-a). The lines marked
+*Answered* sum them up. They ran without a VM, so what needed one is listed in section 6, step 8 (d).
 
 **menu** (it ran for about an hour)
 
@@ -67,6 +86,11 @@ was read for this file, the line says so.
   `tests/test_hands_on.py` checks.
 - Noted, not a finding: the event log of a start grows by about 1.4 KB. Not done: the full-system VM, an attestation, the event-log
   vectors, the result.
+- *Answered (2026-12-15):* every point above confirmed at UNIT or THEORETICAL level, and the key file's faults were worse than
+  reported (a link at the temporary name ended up as the key file; an empty key file was seen 347 times). Not repeated: the small-VM
+  cases, and on FAT the lower-case name, the DOS read-only attribute and the 20 MB file (no VM, no vfat). Fixed: the key check
+  (F1), the early Esc (F2), the key file's writing (F3, F4), all UNIT (E-076). The event log grows by 1,422 bytes; on a real PC it
+  is worth comparing with the firmware's log area (EDK2's default is 64 KiB; *needs physical*).
 
 **status** (about 20 minutes)
 
@@ -81,6 +105,11 @@ was read for this file, the line says so.
 - Its run of the whole suite failed 4 tests because its copy of the tree left out `evidence/`: two bench tests read the game records
   there, and the early-words test (one case per kernel) runs a script from there. On a full copy they pass (step 6).
 - Not done: the attacks by an ordinary user or a crashed program (files in `/run/tgos`, PIDs, signals, clock values, load); the result.
+- *Answered (2026-12-15):* the decisive experiment repeated at UNIT level with real processes that hold the real `CAP_SYS_RAWIO`
+  (a splash 1 s late: 0.1.7 `not_met`, 0.1.8 a 1.01 s wait; a process that stays, a zombie, SIGSTOP: 15 s, then `not_met`). The
+  unchanged PM-2, the `db` readers and `ekcert.py` confirmed; `agent.py` did not fail closed when the library raises (F4, fixed). The thread race measured (F2,
+  fixed). The 4 failures came from the copy without `evidence/`. An ordinary user could not change the record or the processes.
+  New: the critical fault F1, older than 0.1.8 (KI-47), fixed (E-077).
 
 **base** (about 10 minutes)
 
@@ -95,8 +124,14 @@ was read for this file, the line says so.
   base, because its `/usr/lib/modprobe.d/new-lg4ff.conf` blacklists `hid_logitech` and its new `/etc/modprobe.d/hid-logitech-dd.conf`
   blacklists `hid-logitech-new`. That would be a change of the base, not of TGOS.
 - Not done: the attacks on the signature check, the GitHub workflow, the recipes, a VM, the result.
+- *Answered (2026-12-15):* the 64 lines were not kept. The 8 named ones were judged by the real udev 255 and systemd-tmpfiles 255:
+  7 open a device to users, the `chgrp` line alone does not. The prover wrote 44 more. Fixed on `local/fix-base`, UNIT: all 52
+  lines stop the build ([FIXES.md](evidence/fixes/real-pc/base/FIXES.md)). The wheels: not testable without the base (THEORETICAL; KI-26). The
+  signature check: refusals confirmed with the real skopeo 1.13 (UNIT); the workflow's order read (THEORETICAL). The recipes: F2.
 
 **installer:** no prover ran. **kernel:** none was planned.
+*Answered (2026-12-15):* the installer's prover answered every attack point of Appendix A; what needs a VM or a GUI is listed as not
+testable there (section 6, step 8 (d)).
 
 ## 4. The installer in detail
 
@@ -130,21 +165,26 @@ the text that the menu part asked for in §7.2.
 - Optional, asked for by the menu part: one sentence on the page before the restart, that the PC shows the way back if the question is
   missed.
 
+*(2026-12-15)* The report and its needs are done ([REPORT.md](evidence/fixes/real-pc/installer/REPORT.md),
+[needs applied](evidence/fixes/real-pc/installer/FIXES.md#needs-applied-2026-12-15)). The optional sentence is not: it is code under
+`image/installer/`, and the menu part's fix F1 asks for the key check on that page too (section 7). The prover read in Anaconda
+45.30's source that going back to the user page cannot waive the password rule (THEORETICAL).
+
 **Known broken, not by TGOS:** Anaconda 45.30 in text mode with a network asks "Connect via RDP" or "Use text mode" and stops with an
 error at either answer; the ISO of 0.1.7 does the same (VIRTUAL, [log](evidence/fixes/real-pc/installer/text-mode.txt)).
 
 ## 5. Leftovers and open points
 
-Noted by the lead and checked on `35c2bb0`:
+Noted by the lead and checked on `35c2bb0`. *(2026-12-15)* The state column says what was done since.
 
 | What | Where | State |
 |---|---|---|
-| "decision D-008" where D-009 is meant | `packaging/dashboard/README.md:82` | open (also on `main`) |
+| "decision D-008" where D-009 is meant | `packaging/dashboard/README.md:82` | *(2026-12-15)* nothing to do: the line says D-009, here and on `main` (status FIXES.md). Before: open |
 | The kickstart fragments of both ISOs | `image/README.md:152-154`, `:161` | done on this branch (on `main` the same text still names two fragments, `image/README.md:145-146`, `:151`) |
-| Comments that call 7.3.5-ogc3.1 the TGOS kernel | `src/tgos/policy/measured.py:44`, `:1143`, `:1167`, `:1173-1174`, `:1196-1197`, `:1269`; `src/tgos/policy/checks.py:1295`; `tests/test_verdict_r4b.py:237` | open (`checks.py:112` is done) |
-| A staged update from 7.3.5 to 7.3.6 | `tests/test_bootentries.py` (`KVER0` at line 31 and the module folder at line 343 are 7.3.5) | open |
-| Genuine boot vectors of 7.3.6 | `tests/vectors/tgos-dev-protected`, `tests/vectors/tgos-dev-general`, `tests/fixtures/release-judge/` | open; needs a built 0.1.8 image. `lab/image-validate.sh` captures into `tests/vectors/tgos-dev-MODE` and would replace the 7.3.5 vectors, which must stay for 0.1.7 |
-| A docstring with "about 1 ms" | `tests/test_dashboard_packaging.py` | **[UNVERIFIED]**: neither this branch nor `main` has that text in the file; the status part rewrote the docstring at lines 98-105. Find out what was meant, or drop the point |
+| Comments that call 7.3.5-ogc3.1 the TGOS kernel | `src/tgos/policy/measured.py:44`, `:1143`, `:1167`, `:1173-1174`, `:1196-1197`, `:1269`; `src/tgos/policy/checks.py:1295`; `tests/test_verdict_r4b.py:237` | *(2026-12-15)* done (`0428f97`); `measured.py:44` and `:1164` still say "v7.3.5" because they cite the source that was read ([kernel FIXES.md](evidence/fixes/real-pc/kernel/FIXES.md)). Before: open (`checks.py:112` was done) |
+| A staged update from 7.3.5 to 7.3.6 | `tests/test_bootentries.py` (`KVER0` at line 31 and the module folder at line 343 are 7.3.5) | *(2026-12-15)* done (`test_a_staged_update_from_7_3_5_to_7_3_6`; `test_generated_kargs_d_is_what_bootentries_strips` with both module folders; menu FIXES.md). Before: open |
+| Genuine boot vectors of 7.3.6 | `tests/vectors/tgos-dev-protected`, `tests/vectors/tgos-dev-general`, `tests/fixtures/release-judge/` | open (step 8 (c)); needs a built 0.1.8 image. `lab/image-validate.sh` captures into `tests/vectors/tgos-dev-MODE` and would replace the 7.3.5 vectors, which must stay for 0.1.7 |
+| A docstring with "about 1 ms" | `tests/test_dashboard_packaging.py` | *(2026-12-15)* dropped: no commit of that file or of `packaging/dashboard/` ever had that text (`git log -S "1 ms"`, status prover). Before: **[UNVERIFIED]**: neither this branch nor `main` has that text in the file; the status part rewrote the docstring at lines 98-105 |
 
 Open points of the engineers (details in each report's "Open"):
 
@@ -152,25 +192,46 @@ Open points of the engineers (details in each report's "Open"):
   mode on the overloaded lab disk, where `/boot` has 45 s to appear: a longer device time limit for `/boot` and `/boot/efi` is the
   owner's decision (status).
 - The same library warning about a certificate could still come from `src/tgos/agent/agent.py:113` and `src/tgos/tpm/ekcert.py` (status).
-- The list of user-space command-line keys read from a built image, and the sweep with EFI, Secure Boot and TPM (kernel).
+  *(2026-12-15)* Fixed: one locked loader for all of them (status F2 and F4, UNIT, E-077; KI-02).
+- The list of user-space command-line keys read from a built image, and the sweep with EFI, Secure Boot and TPM (kernel). Still open:
+  step 8 (c).
 - `TGOS_RELEASED` in `image/Containerfile:40` is 2026-12-11: set it on the day of the release (base).
 - `docker.io/library/registry:2` comes from Docker Hub in two lab scripts, a source the brief does not name (base).
 - Files, mounts and VMs left in the lab: listed in the reports of base, kernel and status ("Open", "Not proven"). The provers'
   scratch folders (`/srv/tgos-lab/work/prove-*`) and VMs (`menu-p-*`, `status-p-*`) may still be there **[UNVERIFIED]**. Several runs
-  left `__pycache__` folders owned by root in `src/tgos` and `lab` of that day's work tree.
+  left `__pycache__` folders owned by root in `src/tgos` and `lab` of that day's work tree. The provers of 2026-12-15 ran in a cloud
+  container and left nothing in the lab.
+
+*(2026-12-15)* Open after the provers and the fixes (each also a known issue or a question in section 7):
+
+- menu: the fallback by id and MokManager's path rest on Fedora's GRUB (KI-46; step 8 (a) checks it); the "View key 0" screen and
+  "Continue, then No" were read in shim's source, not seen (step 8 (d)).
+- status: F5, the six broken links of the status report, left as written (the report is kept word for word). The authority's shape
+  (`"Shim"` bare, everything else an `EFI_SIGNATURE_DATA`): a security invariant or not (section 7).
+- base: `rollback-check.py` reads no compiled programs and no scripts started by built or relative names (KI-48);
+  `udev-check.py` is a model, compared with the real udev 255 only on hand-written lines, and `tools/udev-fuzz.py` was not widened
+  (KI-49).
+- installer: a Windows that keeps the chip on UTC (KI-50), `%onerror` (KI-51), add-on import faults with another Anaconda (KI-52).
+  The record's claim about the page "any fault in it is caught" holds for a fault while the page is filled (installer prover F6;
+  the record is kept as written, E-079 says it). The menu part's key file needed the same rule as the installer's F4 (a wrong
+  `TGOS-KERNEL-KEY.cer` is removed when the copy fails): `sync_key_file` has it since menu F3.
+- Code that a need asked for and that was not written, because it is under `image/`: one sentence and the key check on the
+  installer's page (menu part; section 7).
 
 ## 6. The remaining steps, in order
 
 Commit and push after every step: a usage limit can stop any run at any moment.
 
 0. **Prepare.** The lab has been down since the development PC restarted on 2026-12-14. It needs root: the owner brings it up
-   ([DEVELOPMENT.md](DEVELOPMENT.md#5a-status-2026-12-11), "Lab") and decides whether an agent may run the one command
+   ([DEVELOPMENT.md](DEVELOPMENT.md#5a-status-on-2026-12-11-history), "Lab") and decides whether an agent may run the one command
    `sudo lab/host-container.sh run ...` again. The release run starts from the snapshot `m6-protected-0.1.7` of the VM `tgos-dev`. If
    `main` has moved, merge it into this branch first. *Accepted when:* `sudo lab/host-container.sh run true` works, the snapshot exists,
    and this branch contains `main`.
+   *State (2026-12-15):* not done. Steps 1 to 6 ran in a cloud container instead; the lab was not used.
 1. **Write the installer's result** as `evidence/fixes/real-pc/installer/REPORT.md`, in the form of the other reports (Appendix B), from
    its code and record. *Accepted when:* it has the same sections as the other reports; every claim links a file in
    `evidence/fixes/real-pc/installer/`; its needs cover the places of section 4.
+   *State (2026-12-15):* done ([REPORT.md](evidence/fixes/real-pc/installer/REPORT.md)), marked as written afterwards from the record.
 2. **Run an independent prover for menu, status, base and installer** with the prompt of Appendix B and the attack points of Appendix A
    (kernel: none was planned; the owner may add one). Give each the part's report as "the engineer's result", and the findings of
    section 3 to repeat or refute. The brief's rules for the lab apply (VM prefix `menu-p-`, `status-p-`, `base-p-`, `inst-p-`; one
@@ -178,9 +239,20 @@ Commit and push after every step: a usage limit can stop any run at any moment.
    `PROVER.md`) with a verdict `good`, `needs_fixes` or `wrong`, every finding with file and line, proof, fix and severity
    (critical: a wrong security verdict, lost data or a PC that does not start), the lists of what was tested and what not, and an
    answer to every point of section 3.
+   *State (2026-12-15):* done **without VMs**. The four provers ran in a cloud container (no KVM, no lab, no TPM), so every result is
+   UNIT or THEORETICAL, none VIRTUAL: [menu](evidence/fixes/real-pc/menu/prover/PROVER.md) needs_fixes, [status](evidence/fixes/real-pc/status/prover/PROVER.md)
+   needs_fixes, [base](evidence/fixes/real-pc/base/prover/PROVER.md) needs_fixes, [installer](evidence/fixes/real-pc/installer/prover/PROVER.md) good. Each has
+   every finding with file and line, proof, fix and severity, the lists of what was and was not tested, and answers to section 3.
+   What this leaves for the release run: everything the provers list as "only a VM can show" (gathered in step 8 (d)), and the
+   VIRTUAL repetition of the decisive experiments that step 3 asks for.
 3. **Fix what the provers found.** *Accepted when:* every critical and high finding is fixed, with a test that fails on the old code and
    the prover's decisive experiment repeated (VIRTUAL), or stays open with the owner's written decision; each medium or low one is fixed
    or listed as a known issue.
+   *State (2026-12-15):* done at UNIT level. The critical finding (status F1, KI-47) and the high one (base F1) are fixed, with tests
+   that fail on the old code, and each prover's decisive experiment was repeated at UNIT level: the attack through the real verifier
+   (`not_met` now), and the 52 lines with the real udev 255 and systemd-tmpfiles 255 (all stop the build now). The VIRTUAL repetition
+   is not done; it is in step 8 (d). Every medium and low finding is fixed, or a known issue (KI-46, KI-48 to KI-52), or, for status
+   F5 (broken links in a report kept word for word), left as written. The records are each part's `FIXES.md`; E-076 to E-079.
 4. **Apply each part's needs**: [kernel](evidence/fixes/real-pc/kernel/REPORT.md#needs-from-others-documents-lab-scripts-release-test),
    [menu](evidence/fixes/real-pc/menu/REPORT.md#needs-from-others-documents-lab-scripts-release-test),
    [status](evidence/fixes/real-pc/status/REPORT.md#needs-from-others-documents-lab-scripts-release-test),
@@ -201,6 +273,16 @@ Commit and push after every step: a usage limit can stop any run at any moment.
    ([README.md](README.md#build-a-release-lab)). Needs that say "at the release" belong to step 12. *Accepted when:* each need is done
    (file and line) or rejected with a reason written into that part's report, and `python3 -I tools/linkcheck.py . README.md
    DEVELOPMENT.md docs/*.md evidence/README.md image/README.md packaging/dashboard/README.md` reports 0 broken links.
+   *State (2026-12-15):* done. The reports are kept word for word, so the state of each need is written at the end of each part's
+   `FIXES.md` ("Needs applied, 2026-12-15"; for kernel, [its own](evidence/fixes/real-pc/kernel/FIXES.md)), with file and line, or the reason.
+   Not done, with reasons there: the lines in DEVELOPMENT.md sections 5a and 6 (records of 2026-12-11 that are not updated any
+   more), D-002, `data/reference/shim-allowlist.json` (JSON has no comments, and no value changes), and code under
+   `image/installer/` (a sentence and the key check on the installer's page; section 7). Moved: the needs "at the release" (step 12);
+   the missed MOK screen, the 7.3.6 vectors and the installation by hand (step 8). New known issues: KI-46 to KI-52. Lab scripts
+   changed, each **[UNTESTED]** (`bash -n` only; two tried with stand-ins, UNIT): `lab/release-all.sh` (the install judge needs the
+   key-file line and the clock line), `lab/image-runtime-checks.sh` (check d needs the key entry and the key file),
+   `lab/helper-harness.sh` (300 tries), `lab/image-build.sh` (`WantsMountsFor`). The link check above, with this file, the
+   `FIXES.md` files and the installer's report added, reports 0 broken links.
 5. **Write the experiment rows** from each part's proposed row
    ([kernel](evidence/fixes/real-pc/kernel/REPORT.md#proposed-developmentmd-row),
    [menu](evidence/fixes/real-pc/menu/REPORT.md#proposed-developmentmd-row),
@@ -210,6 +292,9 @@ Commit and push after every step: a usage limit can stop any run at any moment.
    numbers: E-069 is the last one used, and E-070 is reserved for the restart tests on the real PC (branch `wip/restart-tests`).
    *Accepted when:* each row says VIRTUAL or PHYSICAL, links its record, says what is not shown and claims nothing more than its
    record; record numbers cited in code comments are right.
+   *State (2026-12-15):* done. E-071 to E-075: the engineers' work of 2026-12-11 (VIRTUAL), narrowed where a prover showed a claim too
+   wide, with each prover's result in the last column. E-076 to E-079: the provers and the fixes of 2026-12-15 (UNIT). No code
+   comment or test cites an E-07x number. The next free number is E-080; E-070 stays reserved.
 6. **All unit tests pass.** *Accepted when:* in the lab container the whole suite (`tests` and `bench/tests`) has no failure, and on a
    copy of the tree on the development PC only the known failure remains,
    `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag` (that PC runs TGOS and has a real
@@ -220,6 +305,9 @@ Commit and push after every step: a usage limit can stop any run at any moment.
    ([record](evidence/fixes/real-pc/status/unit-tests.txt)). One lab run at 11:47 UTC that day failed
    `tests/test_protocol_hardening.py::test_concurrency_cap_answers_503_and_bounds_threads` once **[UNVERIFIED]**: find out whether it
    fails under load.
+   *State (2026-12-15):* in part. In the cloud container (Python 3.14), the whole suite before step 4: 2104 passed, 9 skipped; after
+   steps 4 and 5: 2107 passed, 9 skipped, no failure (Python 3.14.6, 89 s). `python3 -I bench/gen_game_matrix.py --check`: OK. Not yet run in the lab container or on
+   the development PC; the concurrency test under load was not looked at.
 7. **Bring `dev` up and push this work to it.** `dev` (`224162a`) is an ancestor of `main`: fast-forward it to `main`, then push this
    branch, with steps 1 to 6 done, to `dev`. Every push to `dev` builds both images on GitHub and publishes them, signed and untested,
    as `tgos-dev:latest` and `tgos-nvidia-dev:latest` for every PC that follows the developer builds
@@ -231,23 +319,48 @@ Commit and push after every step: a usage limit can stop any run at any moment.
    1. build: unit tests, both images, a bit-identical rebuild, signed publication in the lab (`lab/release-build.sh`, `evidence/M4/0.1.8`);
    2. release test on the VM `tgos-dev`: update from 0.1.7, refusal, rollback, an update that does not come up, enforcement, the
       security suite, leaving TGOS and coming back, the NVIDIA image (`lab/release-test.sh`, `evidence/M5/0.1.8`, `evidence/M6`); this
-      step runs `lab/image-runtime-checks.sh`, so the key-file check that the menu part asked for belongs there (step 4);
+      step runs `lab/image-runtime-checks.sh`, so the key-file check that the menu part asked for belongs there (step 4; *added on
+      2026-12-15*: check d needs exit 0, the key entry and the line `/boot/efi/TGOS-KERNEL-KEY.cer: up to date`, **[UNTESTED]**);
    3. both ISOs, every RPM verified (`lab/image-iso.sh`, `evidence/M4/0.1.8/iso`);
    4. installation from the unattended ISO with the real MokManager step, the VM `tgos-iso` deleted and installed again
       (`lab/image-install-test.sh`), judged: local and remote `met_on_virtual_tpm`, attestation authenticated, protected mode, German,
-      signed update source (`evidence/M5/0.1.8/iso/judged-install.txt`);
+      signed update source (`evidence/M5/0.1.8/iso/judged-install.txt`); *since 2026-12-15* also the installer's lines "TGOS: the kernel
+      key is on the EFI partition as TGOS-KERNEL-KEY.cer" and "TGOS: the chip says ... now, as the new system expects it"
+      (**[UNTESTED]**: the judge passed a copy of 0.1.7's record with these two lines added, UNIT);
    5. Proton and the dashboard on that installation, in Protected Gaming Mode and in General mode (`evidence/M7/proton-tgos-0.1.8`,
       `evidence/dashboard/screens/tgos-0.1.8-*`, 16 pictures each);
    6. the digests of both images into `release/tested-images.json`.
 
    The script does not do these yet; do them in the same run (in `lab/image-install-test.sh`, as the menu part asked) or right after it,
    on the same images: (a) a missed MOK screen on purpose: Secure Boot on, "Continue boot" at the first blue screen; expected: the next
-   start fails, GRUB opens `tgos-enroll-key` by itself, the key is enrolled from disk, TGOS starts and says `met_on_virtual_tpm`; (b)
-   one installation by hand from the 0.1.8 interactive ISO, next to a Windows-like disk, with the clock chip on local time (installer
-   record, "What this does not show"); (c) the 7.3.6 boot vectors and the user-space key list from the built image (kernel needs). On
+   start fails, GRUB opens `tgos-enroll-key` by itself, the key is enrolled from disk after "View key 0" showed `CN=ublue kernel`
+   and the fingerprint rows `2b e9 91 e3 b1 b5 40 70 f4 3d` / `80 bb 13 eb c6 57 e5 a3 78 0d` (a picture of that screen turns the
+   guide's **[UNTESTED]** into VIRTUAL), TGOS starts and says `met_on_virtual_tpm`. The entry must open **by itself** (a GRUB that
+   ignores `fallback` by id fails here: KI-46). Also: Esc twice at "Press any key to continue" leaves the text on the screen; with
+   another certificate as `TGOS-KERNEL-KEY.cer`, "Continue, then No" enrols nothing; after the enrolment `sudo tgos bootentries
+   status` exits 0 (menu FIXES.md); (b) one installation by hand from the 0.1.8 interactive ISO, next to a Windows-like disk, with
+   the clock chip on local time (installer record, "What this does not show"; [disk.sh](evidence/fixes/real-pc/installer/tools/disk.sh) and
+   [rtc-watch.py](evidence/fixes/real-pc/installer/tools/rtc-watch.py)), and one on an empty disk; (c) the 7.3.6 boot vectors and the user-space key
+   list from the built image (kernel needs); the early-words test of `tests/test_round4c.py` then runs for 7.3.6 too, once the
+   kernel is in `/srv/tgos-lab/kernels`; (d) *added on 2026-12-15*, what the provers of 2026-12-15 could not show without a VM:
+   - menu: the "View key 0" screen and "Continue, then No" in the real MokManager of shim 16.1 (read in its source only), the
+     early Esc with Fedora's GRUB and the drain line, the key file on real FAT through the kernel's vfat driver, the units under
+     systemd 258;
+   - status: the wait with the real `plymouthd` and inside the unit's sandbox, `met_on_virtual_tpm` end to end with the final
+     helper; the critical fault: whether shim and MokManager keep an owner GUID chosen as a DER header, and that the fixed verifier
+     then says `not_met` (the attack was shown through the real verifier at UNIT level only, KI-47);
+   - base: `udev-check.py` and `rollback-check.py` on the real bases (a false stop shows at the first build, with file and line);
+     the prover's 52 lines with udev 262 inside the image (`udevadm test`); the base's group file (who is in `users` and `input`);
+     the Logitech question of KI-26 in a container of the base (`grep -r . /usr/lib/modprobe.d/new-lg4ff.conf
+     /etc/modprobe.d/hid-logitech-dd.conf`); `ujust check-anticheat` with the real `just`, `pkexec` and `rpm-ostree`;
+     `tools/udev-fuzz.py` widened and run against udev 262 (KI-49);
+   - installer: the page against Anaconda in the 0.1.8 ISO, at other screen sizes, over RDP and in German; a real full or
+     read-only EFI partition; Anaconda's error path before a `%onerror` fix is tried (KI-51).
+
+   On
    this lab the run takes clearly more than 90 minutes, and nothing else may use much memory meanwhile. Any change under `image/`,
    `src/`, `data/` or `packaging/` afterwards means starting again at its step 1. *Accepted when:* the script ends with "every step
-   passed", `judged-install.txt` says `RESULT: PASS`, `release/tested-images.json` holds 0.1.8, and (a) to (c) have records marked
+   passed", `judged-install.txt` says `RESULT: PASS`, `release/tested-images.json` holds 0.1.8, and (a) to (d) have records marked
    VIRTUAL.
 9. **The update from 0.1.7 with a locally layered package**, as on the development PC (E-069): a 0.1.7 VM with a package requested by
    `rpm-ostree install`, so that bootc calls the system incompatible and the daily update takes `rpm-ostree upgrade`, following the lab
@@ -265,11 +378,16 @@ Commit and push after every step: a usage limit can stop any run at any moment.
     ([README.md](README.md#build-a-release-lab)). *Accepted when:* the job "sign" signed both digests of `release/tested-images.json`,
     the trial PC runs 0.1.8 under the rule, and the job "stable" passed its own check. On the real development PC (*needs physical*,
     PHYSICAL once seen), at its first start of 0.1.8: `journalctl -b -u tgos-status` names the wait or nothing, no
-    `CryptographyDeprecationWarning`, the dashboard says MET without "Refresh".
+    `CryptographyDeprecationWarning`, the dashboard says MET without "Refresh". *Added on 2026-12-15* (*needs physical*): the event
+    log of a start is 1,422 bytes longer with the key entry; compare its size with the firmware's log area (menu prover), and, on a
+    PC with Windows installed from the 0.1.8 ISO, `/root/tgos-ks-clock.log` and Windows' time ([physical-validation.md](docs/physical-validation.md)).
 12. **Move the documents to 0.1.8**: every document that calls 0.1.7 current, names the old base (45.20261125, `b0c3d992...`) or kernel
     7.3.5 as today's, or calls the repaired faults open; the needs marked "at the release"; the project's status documents. *Accepted
     when:* `git grep -n -e 45.20261125 -e b0c3d992 -e 7.3.5-ogc3.1` outside `evidence/` and `tests/` finds only statements about
     earlier versions, the link check reports 0 broken links, and every changed statement keeps its VIRTUAL or PHYSICAL label.
+    *Added on 2026-12-15:* step 4 wrote the 0.1.8 work into the documents without calling it released. Search for that wording too:
+    `git grep -n -e "since 0.1.8" -e "repaired in 0.1.8" -e "so far" -e "wip/0.1.8" -e "unreleased" -e "0.1.8 work"` and
+    `docs/known-issues.md` (KI-01 to KI-05, KI-07: "repaired in 0.1.8"; KI-47: "fixed in 0.1.8"), and keep each level as it is.
 13. **Delete this file before the merge into `main`** (by pull request). *Accepted when:* `main` has no `HANDOFF-0.1.8.md`, the first
     line of each part's `REPORT.md` no longer links to it, and what is still open stands in the project's list of known issues.
 
@@ -277,19 +395,36 @@ Commit and push after every step: a usage limit can stop any run at any moment.
 
 **Risks**
 
-1. *Nothing is independently proven, and the first prover results already point at gaps:* a person can be led to enrol whatever
+1. *Proven by others only at UNIT and THEORETICAL level* (2026-12-15): the provers had no VM. The key check on the screen and in the
+   guide was read in shim's source, not seen (menu FIXES.md); the wait for the splash was shown with real processes, not with the real
+   `plymouthd`; the stricter build checks never saw a real base. On 2026-12-14 this risk read: "a person can be led to enrol whatever
    certificate lies in the key file; the steps can flash past after an early Esc; the udev check did not flag 56 of 64 attack lines,
-   not yet judged by the real udev (section 3).
+   not yet judged by the real udev (section 3)". All three are fixed at UNIT level (E-076, E-078).
 2. *The installer changes what every new owner meets, on PCs with Windows:* it sets the clock, stops `chronyd` and writes the clock chip;
    it writes to the EFI partition shared with Windows; it adds pages to Anaconda. It ran only in VMs, from the 0.1.7 ISOs with replaced
-   files; its prover never ran; its unit tests use stand-ins for chip, `chronyd` and firmware.
+   files; its unit tests use stand-ins for chip, `chronyd` and firmware. *(2026-12-15)* Its prover found it good with six low
+   findings (UNIT and THEORETICAL), and on a real FAT32 image the key-file section never touched Windows' files. Three stay open:
+   a Windows that keeps the chip on UTC gets local time written into it (KI-50), a failed installation can leave UTC in the chip
+   (KI-51), another Anaconda could stop at its start (KI-52).
 3. *The new base and the way to publish it never ran end to end:* no run of `base-rule.sh` on GitHub, no start of a trial image, no
    release run, no update from 0.1.7 with a layered package. It is also a change of base: a PC with local rpm-ostree changes, the
    development PC among them, does not go back to 0.1.7 when `stable` is moved back, because rpm-ostree refuses an older base; its owner
    needs `sudo rpm-ostree upgrade --allow-downgrade`, or the previous entry in the boot menu and `ujust tgos-updates hold`
    ([image.yml](.github/workflows/image.yml), its header; [install-and-recovery.md §6](docs/install-and-recovery.md#6-updates)).
+   *(2026-12-15)* The fixed `udev-check.py` and `rollback-check.py` are stricter and never ran on a real base (it could not be
+   downloaded in the cloud container). The first real build may stop on a rule or a file that they read wrongly or too widely (a
+   false stop, with file and line); a person then decides whether to add it to `KNOWN` or to change the check ([base
+   FIXES.md](evidence/fixes/real-pc/base/FIXES.md)). That build is step 7 or step 8.
 4. *The lab is slow and not fully understood:* the release run takes clearly more than 90 minutes on the PC's hard disk; one hang at the
    splash and one start in emergency mode are not explained.
+5. *(2026-12-15) A critical fault in the released version.* In 0.1.5 to 0.1.7 an enrolled key whose owner GUID was chosen as a DER
+   header reads as the Universal Blue kernel key, and the verifier gave `met_on_virtual_tpm` for a kernel signed with that key
+   (UNIT, through the real verifier; that shim and MokManager keep such a GUID is THEORETICAL). Enrolling it needs the MOK password
+   at the next start. Only 0.1.8 fixes it (KI-47, E-077). The fix fails closed on one form that no recorded log has: a firmware that
+   logs a bare certificate under `db` would now fail SB-2.
+6. *(2026-12-15) The release run judges more.* The install judge now needs the installer's key-file line and clock line, and check d
+   of the runtime checks needs the key entry and the key file. If `hwclock` cannot set the VM's clock chip, or the key file is not
+   written, the release run fails at step 4 or step 2. That is intended; the changes were never run in the lab.
 
 **Questions** (decisions only the owner can take)
 
@@ -298,12 +433,36 @@ Commit and push after every step: a usage limit can stop any run at any moment.
   `quiet rhgb` stays, and that Universal Blue's backup key is not accepted, so that a change of their key stops the build until a
   person changes `lab/ublue-os.pub` and its hash (base, "Open").
 - Should the boot-menu text, the installer's page and the guide ask to check the key ("View key 0", fingerprint) before it is enrolled
-  from disk?
+  from disk? *(2026-12-15)* Done for the boot menu and the guide (menu FIXES.md F1); open for the installer's page, which is code
+  under `image/installer/` and needs an Anaconda VM to be shown.
 - A longer device time limit for `/boot` and `/boot/efi` on very slow disks, or leave it as it is (status, "Open").
 - The status helper also waits after 180 s of uptime while systemd is still starting the system, which the brief did not ask for; PM-2
   counts zombies (status, "Open"). Keep both?
 - `docker.io/library/registry:2` from Docker Hub in two lab scripts: acceptable, or another source (base, "Open")?
 - The installer's page before the restart is in English only, in every language of the installer. Acceptable for 0.1.8?
+
+*Added on 2026-12-15*, decisions that the fixes raised:
+
+- **The words of the key check** (menu F1): the boot menu and the guide name `CN=ublue kernel` and the two rows of the SHA-1
+  fingerprint that MokManager shows, computed from the certificate that is also written as the key file; the way out is "Continue,
+  then No", because Esc at "Enroll the key(s)?" would say yes (read in shim 15.8 and 16.1, not seen). The guide says to compare
+  with the guide, not with the screen. Keep these words until a VM has shown the screen? Also the menu fixer's choice: without a
+  usable certificate in the image the block has no key entry and no `fallback`.
+- **The exit code of `tgos bootentries status`** (menu F3): since the fix it is 1 also when `TGOS-KERNEL-KEY.cer` is missing,
+  different from the image's certificate or not a regular file; 0 without an EFI partition or for a user who cannot read it. The
+  release test's check d reads it. Anything else that reads this exit code now sees 1 on such a PC. Keep?
+- **The stricter udev check** (base F1, risk 3): a false stop at the first real build is likely to need a person. Accept that, or
+  loosen the check before the build?
+- **A security invariant for the authority's shape** (status FIXES.md): an authority's shape is taken from the variable's name
+  (`"Shim"` bare, everything else an `EFI_SIGNATURE_DATA`), never from its bytes. Make it an invariant in
+  [security-invariants.md](docs/security-invariants.md), with `tests/test_mok_owner_guid.py` as its test?
+- **KI-47 before 0.1.8 is out:** the repository is public, so pushing this work (step 7) describes the fault in public before a
+  release fixes it. Push it as it is, wait, or tell the users of 0.1.7 first?
+- **KI-50**: write nothing into the chip when the network time is known and the chip's time at the start is within 60 s of it
+  (the installer prover's fix), or leave it as it is for 0.1.8?
+- **KI-51 and KI-52**: a non-fatal `%onerror` and `getattr` for Anaconda's flags. Both change installer code that only a VM can
+  test. Now, or after 0.1.8?
+- **`rollback-check.py` over every text file** (KI-48): the prover's general fix, whose false stops on a whole image are unknown.
 
 ## Appendix A: the attack points of the provers
 
