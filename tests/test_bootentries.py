@@ -361,13 +361,13 @@ def test_cli_dry_run(system, capsys):
     assert rc == 0 and be.BEGIN_MARK in out and "tgos-general-1" in out
 
 
-def _gen_kargs(tmp_path, config_lines):
+def _gen_kargs(tmp_path, config_lines, kver=KVER_018):
     """Run the image build's kargs.d generator (image/build/gen-kargs.py) against a fake /usr/lib/modules."""
     import subprocess
     import sys
 
     repo = Path(__file__).resolve().parents[1]
-    kdir = tmp_path / "modules" / "7.3.5-ogc3.1.fc45.x86_64"
+    kdir = tmp_path / "modules" / kver
     kdir.mkdir(parents=True)
     (kdir / "vmlinuz").write_bytes(b"")
     (kdir / "config").write_text("\n".join(config_lines) + "\n")
@@ -383,10 +383,11 @@ OGC_CONFIG = ['CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe"', "CONFIG_BP
               "CONFIG_SECURITY_LOCKDOWN_LSM=y", "CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y"]
 
 
-def test_generated_kargs_d_is_what_bootentries_strips(tmp_path):
+@pytest.mark.parametrize("kver", [KVER0, KVER_018])
+def test_generated_kargs_d_is_what_bootentries_strips(tmp_path, kver):
     """gen-kargs.py output (the image's kargs.d file) parses with load_kargs_toml, carries every canonical
     parameter with @LSM@ resolved (bpf present, lockdown named), and a General entry built from it keeps none."""
-    proc, out = _gen_kargs(tmp_path, OGC_CONFIG)
+    proc, out = _gen_kargs(tmp_path, OGC_CONFIG, kver)
     assert proc.returncode == 0, proc.stderr
     kargs = be.load_kargs_toml(out, arch="x86_64")
     assert be.load_kargs_toml(out, arch="aarch64") == []          # x86-only parameter set
@@ -621,6 +622,39 @@ def test_ids_follow_the_deployment_index_across_a_finalized_update(system):
     res = regen(system)
     assert [(g["id"], g["source"]) for g in res.general] == [("tgos-general-0", "ostree-3.conf"),
                                                              ("tgos-general-2", "ostree-1.conf")]
+
+
+def test_a_staged_update_from_7_3_5_to_7_3_6(system, esp):
+    """0.1.7 (kernel 7.3.5) runs, and the update to 0.1.8 (base 45.20261207, kernel 7.3.6) is staged. ostree writes its BLS
+    entries only at the shutdown, into the other loader folder, and switches the link. The shutdown unit's run then gives the
+    new default deployment tgos-general-0 with the 7.3.6 kernel and keeps 7.3.5 as tgos-general-1; the key entry and the key
+    file belong to the kernel that starts next (the 0.1.8 base keeps the same certificate, data/wellknown-keys/index.json)."""
+    boot, sysroot, root = system
+    regen(system)
+    cfg = boot / "grub2" / "custom.cfg"
+    before = cfg.read_bytes()
+    csum, commit = "e7" * 32, "f8" * 32
+    new = add_deployment(sysroot, csum, commit, PROTECTED, bootversion=0)          # staged: deployed, no BLS entry yet
+    assert not regen(system).changed and cfg.read_bytes() == before
+    add_deployment(sysroot, CSUM0, COMMIT0, PROTECTED, bootversion=0)              # finalization at the shutdown
+    ent = boot / "loader.0" / "entries"
+    for f in ent.iterdir():
+        f.unlink()
+    (ent / "ostree-2.conf").write_text(bls("TGOS 45.20261207-tgos.0.1.8 (ostree:0)", "2", csum, KVER_018,
+                                           f"{BASE_OPTS} ostree=/ostree/boot.0/default/{csum}/0 " + " ".join(PROTECTED)))
+    (ent / "ostree-1.conf").write_text(bls("TGOS 45.20261125-tgos.0.1.7 (ostree:1)", "1", CSUM0, KVER0,
+                                           f"{BASE_OPTS} ostree=/ostree/boot.0/default/{CSUM0}/0 " + " ".join(PROTECTED)))
+    (boot / "loader").unlink()
+    os.symlink("loader.0", boot / "loader")
+    assert be.status(*system)["up_to_date"] is False
+    res = regen(system)
+    assert res.changed and [(g["id"], g["linux"]) for g in res.general] == [
+        ("tgos-general-0", f"/ostree/default-{csum}/vmlinuz-{KVER_018}"), ("tgos-general-1", f"/ostree/default-{CSUM0}/vmlinuz-{KVER0}")]
+    text = cfg.read_text()
+    assert f"if [ -f ($root)/ostree/default-{csum}/vmlinuz-{KVER_018} ]; then" in text and f"vmlinuz-{KVER1}" not in text
+    assert be.block_entry_ids(text)[-1][0] == KEY_ID and f"{UB_CN} and [Fingerprint] {UB_ROW1}" in text
+    assert res.key_file["state"] == "current" and (new / "usr/etc/pki/akmods/certs/akmods-ublue.der").read_bytes() == CERT
+    assert be.status(*system)["up_to_date"]
 
 
 def test_bootentries_remove_cli(system, monkeypatch, capsys):
