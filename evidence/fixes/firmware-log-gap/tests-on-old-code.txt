@@ -1,0 +1,41 @@
+# tests/test_firmware_log_gap.py (final) on the old code: src/ and data/ of dev eefc5ba, before D-107 (git archive into a temporary folder, PYTHONPATH there)
+>       assert tried and not any(r.ok for r in tried), calls                     # the second try ran, and failed
+>       assert tried and not any(r.ok for r in tried), calls                     # the second try ran, and failed
+        PCR 5, which is the TPM's, so the quote and TPM-1 are fine (before D-107, TPM-1 failed). The seal against the TPM's
+FAILED tests/test_firmware_log_gap.py::test_a_gap_the_policy_never_reads_keeps_every_other_result[exit boot services (PCR 5)-without_ebs-gap0]
+FAILED tests/test_firmware_log_gap.py::test_a_gap_the_policy_never_reads_keeps_every_other_result[a firmware volume (PCR 0)-without_pcr0_blob-gap1]
+FAILED tests/test_firmware_log_gap.py::test_a_gap_the_policy_never_reads_keeps_every_other_result[both-<lambda>-gap2]
+FAILED tests/test_firmware_log_gap.py::test_a_gap_the_policy_never_reads_keeps_every_other_result[PCR 1-pick-gap3]
+FAILED tests/test_firmware_log_gap.py::test_a_gap_the_policy_never_reads_keeps_every_other_result[PCR 6 separator-<lambda>-gap4]
+FAILED tests/test_firmware_log_gap.py::test_a_pcr_extended_after_the_kernel_started_is_not_a_firmware_gap
+FAILED tests/test_firmware_log_gap.py::test_the_seal_with_a_gap_is_compared_with_the_tpm_not_with_the_replay
+FAILED tests/test_firmware_log_gap.py::test_remote_a_gap_the_policy_never_reads_keeps_every_other_result
+FAILED tests/test_firmware_log_gap.py::test_remote_a_gap_in_a_policy_pcr_next_to_an_unread_one_is_not_excused
+FAILED tests/test_firmware_log_gap.py::test_remote_a_false_value_for_an_unread_pcr_does_not_verify[5]
+FAILED tests/test_firmware_log_gap.py::test_remote_a_false_value_for_an_unread_pcr_does_not_verify[3]
+FAILED tests/test_firmware_log_gap.py::test_remote_a_post_boot_extension_of_an_unread_pcr_gives_a_verified_quote_but_no_excuse
+FAILED tests/test_firmware_log_gap.py::test_remote_a_failure_in_an_unread_pcr_cannot_be_left_out_into_a_pass[error separator]
+FAILED tests/test_firmware_log_gap.py::test_remote_a_failure_in_an_unread_pcr_cannot_be_left_out_into_a_pass[second separator]
+FAILED tests/test_firmware_log_gap.py::test_remote_a_failure_in_an_unread_pcr_cannot_be_left_out_into_a_pass[contradicting text]
+FAILED tests/test_firmware_log_gap.py::test_local_a_failure_in_an_unread_pcr_cannot_be_left_out_into_a_pass[error separator]
+FAILED tests/test_firmware_log_gap.py::test_local_a_failure_in_an_unread_pcr_cannot_be_left_out_into_a_pass[second separator]
+FAILED tests/test_firmware_log_gap.py::test_local_a_failure_in_an_unread_pcr_cannot_be_left_out_into_a_pass[contradicting text]
+FAILED tests/test_firmware_log_gap.py::test_the_policy_pcrs_cover_every_pcr_the_interpreter_reads
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_holds_only_when_every_condition_holds
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change0]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change1]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change2]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change3]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change4]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change5]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change6]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change7]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change8]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change9]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change10]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change11]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change12]
+FAILED tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change13]
+FAILED tests/test_firmware_log_gap.py::test_a_seal_in_another_bank_cannot_be_checked_against_sha256_values[sha384]
+FAILED tests/test_firmware_log_gap.py::test_a_seal_in_another_bank_cannot_be_checked_against_sha256_values[sha512]
+36 failed, 19 passed in 0.95s

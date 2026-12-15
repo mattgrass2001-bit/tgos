@@ -105,6 +105,14 @@ Done when logs of real PCs have decided whether MB-1 may replay only PCRs 4, 7, 
 `boot_aggregate` with the TPM's own PCRs 0 to 9, the decision is recorded in [decisions.md](decisions.md), and the
 check and its tests follow it.
 
+**Done on `dev` on 2026-12-15 (0.1.9, unreleased; E-213, [D-107](decisions.md#d-107), UNIT):** the public logs answered
+part of the question. The known PCR 5 case is a SHA-1 log that TGOS refuses anyway, twelve public SHA-256 logs and the
+development PC's replay completely, and the policy now reads PCR 2 too. So MB-1 stays strict (Epic's requirement 4), but
+a log that replays PCR 2, 4, 7, 8, 9 and 14 and whose seal holds against the TPM's own PCR 0 to 9 no longer hides the
+other checks; MB-2 and K-1 stay unverified across such a gap. Local status and the remote verifier both follow it
+(`tests/test_firmware_log_gap.py`). What is left: a SHA-256 log of a real PC that does not replay, and Epic's answer on
+such PCs (KI-18).
+
 ### 8. Upstream proposals
 
 Done when the two proposals are written and sent upstream: a lockdown gate for changing IOMMU domain types (risk R2),
