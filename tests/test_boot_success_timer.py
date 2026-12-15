@@ -1,0 +1,214 @@
+"""KI-117, D-113 (E-227): Fedora's grub-boot-success.timer must not end greenboot's count of starts.
+
+Fedora's grub2-tools ships a user timer that runs `grub2-set-bootflag boot_success` two minutes into any ordinary user's login. In TGOS's
+boot menu the one reader of boot_success is greenboot's count (08_greenboot.cfg), which skips a start after one that says 1. TGOS's
+drop-in keeps Fedora's service from running where greenboot's program is, so that only greenboot's check ends a count.
+"""
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from test_unfinalized_trigger import grub
+
+REPO = Path(__file__).resolve().parents[1]
+DROPIN = REPO / "image/files/usr/lib/systemd/user/grub-boot-success.service.d/20-tgos-greenboot.conf"
+GREENBOOT = "/usr/libexec/greenboot/greenboot"
+SOURCES = REPO / "evidence/fixes/boot-counting/sources"
+FEDORA_UNITS = REPO / "evidence/fixes/count-starts/vm-e204/grub-boot-success-units.txt"
+BUILD = REPO / "image/build/build.sh"
+
+
+def fedora_units():
+    """The two units as E-204 read them from the image (cat of the files, after a line `### <path>` each)."""
+    units, name = {}, None
+    for line in FEDORA_UNITS.read_text().splitlines():
+        if line.startswith("### "):
+            name = line[4:]
+            units[name] = ""
+        elif name and not line.startswith("grub2-tools-"):
+            units[name] += line + "\n"
+    return units
+
+
+def settings(text):
+    return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+
+
+def test_fedoras_units_are_as_the_decision_reads_them():
+    units = fedora_units()
+    timer = settings(units["/usr/lib/systemd/user/grub-boot-success.timer"])
+    service = settings(units["/usr/lib/systemd/user/grub-boot-success.service"])
+    assert "ConditionUser=!@system" in timer and "OnActiveSec=2min" in timer and "WantedBy=timers.target" in timer
+    assert not any(s.startswith("Unit=") for s in timer)                     # the timer starts the service of its own name
+    assert "ExecStart=/usr/sbin/grub2-set-bootflag boot_success" in service and not any(s.startswith("Condition") for s in service)
+
+
+def test_the_drop_in_keeps_the_service_from_running_where_greenboot_is():
+    assert settings(DROPIN.read_text()) == ["[Unit]", f"ConditionPathExists=!{GREENBOOT}"]
+    assert sorted(p.name for p in DROPIN.parent.iterdir()) == [DROPIN.name]
+
+
+@pytest.mark.parametrize("tag", ["v0.16.4", "v0.16.6", "v0.16.7"])
+def test_the_path_is_greenboots_own_program(tag):
+    """Every greenboot the build accepts (0.16.4 to 0.16.7; 0.16.5 was not saved) runs its check and its trigger from that path."""
+    assert f"ExecStart={GREENBOOT} health-check" in (SOURCES / f"{tag}-greenboot-healthcheck.service").read_text().splitlines()
+    assert f"ExecStop={GREENBOOT} set-rollback-trigger" in (SOURCES / f"{tag}-greenboot-set-rollback-trigger.service").read_text().splitlines()
+    assert ' 0.16.4 0.16.5 0.16.6 0.16.7 ' in BUILD.read_text()
+
+
+def test_greenboots_count_is_the_one_reader_of_the_flag_in_tgoss_boot_menu():
+    """Every GRUB command that the lab's event logs of TGOS measured (0.1.0 to 0.1.8, VIRTUAL) and that names one of the flags Fedora's
+    scripts read is one of greenboot's lines. (The Fedora Cloud VMs of M6, before TGOS, have Fedora's own menu-hiding lines: the control.)"""
+    flags = re.compile(r"boot_success|boot_indeterminate|menu_hide_ok|menu_auto_hide|menu_show_once|boot_counter")
+    seen, other, logs = set(), set(), 0
+    for p in sorted((REPO / "evidence").rglob("*")):
+        if p.suffix not in (".json", ".yaml") or not p.is_file():
+            continue
+        text = p.read_text(errors="replace")
+        if "grub_cmd: " not in text:
+            continue
+        cmds = {c.replace("\\0", "") for c in re.findall(r'grub_cmd: ([^"\n]*)', text)}
+        if "ostree=" in text:
+            logs += 1
+            seen |= {c for c in cmds if flags.search(c)}
+        else:
+            other |= {c for c in cmds if flags.search(c)}
+    assert logs >= 80
+    assert seen == {"set boot_success=0", "save_env boot_success### END 08_greenboot.cfg"}
+    assert "set menu_hide_ok=0" in other
+    for tag in ("v0.16.4", "v0.16.6", "v0.16.7"):                            # greenboot's fragment, which reads it (and writes it)
+        assert 'if [ -n "${boot_counter}" -a "${boot_success}" = "0" ]; then' in (SOURCES / f"{tag}-08_greenboot.cfg").read_text()
+    assert "boot_success" not in (SOURCES / "bootupd-main-grub-static-pre.cfg").read_text()
+
+
+@pytest.mark.parametrize("saves_success", [True, False], ids=["grub-saves", "glued-line"])
+@pytest.mark.parametrize("logins", ["none", "first", "every"])
+def test_a_login_before_the_check_stops_the_count(saves_success, logins):
+    """THEORETICAL, the model of 08_greenboot.cfg that E-224's tests use. `arm` leaves a count of 4 and boot_success=0; the new version
+    hangs in every start before greenboot's check has passed. Where Fedora's service writes 1 in a start ("first": one login of two
+    minutes; "every": in each start), GRUB skips the next start's count. On PCs with the glued line (E-177, fact 2) GRUB never writes 0,
+    so one login ends the count for good. With TGOS's drop-in nothing writes 1 before the check: the case "none"."""
+    env = {"boot_counter": "4", "boot_success": "0"}
+    entries = []
+    for start in range(10):
+        entries.append(grub(env, saves_success))
+        if entries[-1] == 0 and (logins == "every" or (logins == "first" and start == 0)):
+            env["boot_success"] = "1"                                         # grub2-set-bootflag boot_success
+    back = entries.index(1) + 1 if 1 in entries else None
+    assert back == {"none": 5, "first": 6 if saves_success else None, "every": None}[logins]
+
+
+def analyze(units, *args):
+    env = os.environ | {"SYSTEMD_UNIT_PATH": f"{units}:", "XDG_RUNTIME_DIR": str(units.parent / "run")}
+    (units.parent / "run").mkdir(exist_ok=True)
+    return subprocess.run(["systemd-analyze", "--user", *args], capture_output=True, text=True, env=env)
+
+
+@pytest.mark.skipif(not shutil.which("systemd-analyze"), reason="systemd-analyze is not installed")
+@pytest.mark.parametrize("greenboot", [True, False])
+def test_systemd_reads_the_drop_in_with_fedoras_unit(tmp_path, greenboot):
+    """systemd itself loads Fedora's unit (E-204's copy) with TGOS's drop-in and evaluates its conditions: with greenboot's program the
+    service is skipped, without it the service runs. The program's path is moved into tmp_path; the drop-in is otherwise the file itself."""
+    units = tmp_path / "user"
+    (units / "grub-boot-success.service.d").mkdir(parents=True)
+    (units / "grub-boot-success.service").write_text(fedora_units()["/usr/lib/systemd/user/grub-boot-success.service"])
+    program = tmp_path / "usr/libexec/greenboot/greenboot"
+    text = DROPIN.read_text()
+    assert text.count(GREENBOOT) == 1
+    (units / "grub-boot-success.service.d" / DROPIN.name).write_text(text.replace(GREENBOOT, str(program)))
+    if greenboot:
+        program.parent.mkdir(parents=True)
+        program.write_text("#!/bin/sh\n")
+        program.chmod(0o755)
+    r = analyze(units, "condition", "--unit=grub-boot-success.service")
+    assert r.returncode == (1 if greenboot else 0), r.stdout + r.stderr
+    assert f"ConditionPathExists=!{program} {'failed' if greenboot else 'succeeded'}" in r.stdout + r.stderr
+    # The control: without the drop-in Fedora's service has no condition, and runs whether greenboot is there or not.
+    (units / "grub-boot-success.service.d" / DROPIN.name).unlink()
+    r = analyze(units, "condition", "--unit=grub-boot-success.service")
+    assert r.returncode == 0 and "ConditionPathExists" not in r.stdout + r.stderr, r.stdout + r.stderr
+
+
+def build_check():
+    """The lines of build.sh that check the drop-in (from its comment to the drop-in check)."""
+    text = BUILD.read_text()
+    m = re.search(r"\n(# Only greenboot's check may end its count of starts \(KI-117, D-113\)\..*?"
+                  r'read it for 20-tgos-greenboot\.conf \(D-113\)" >&2; exit 1; \}\n)', text, re.S)
+    assert m and m.group(1).count("\n") == 9
+    return m.group(1)
+
+
+def fake_root(root):
+    """An image as the build sees it at its checks: greenboot's program, Fedora's two units, the timer enabled for every user, and the
+    drop-in installed by step 3."""
+    prog = root / GREENBOOT.lstrip("/")
+    prog.parent.mkdir(parents=True)
+    prog.write_text("#!/bin/sh\n")
+    prog.chmod(0o755)
+    user = root / "usr/lib/systemd/user"
+    (user / "grub-boot-success.service.d").mkdir(parents=True)
+    for path, text in fedora_units().items():
+        (root / path.lstrip("/")).write_text(text)
+    shutil.copy(DROPIN, user / "grub-boot-success.service.d" / DROPIN.name)
+    (root / "usr/lib/systemd/system").mkdir(parents=True)
+    (root / "usr/lib/systemd/system/greenboot-healthcheck.service").write_text((SOURCES / "v0.16.7-greenboot-healthcheck.service").read_text())
+    wants = root / "etc/systemd/user/timers.target.wants"
+    wants.mkdir(parents=True)
+    (wants / "grub-boot-success.timer").symlink_to("/usr/lib/systemd/user/grub-boot-success.timer")
+    (root / "etc/systemd/system").mkdir(parents=True)
+
+
+def change(root, case):
+    user, system = root / "usr/lib/systemd/user", root / "usr/lib/systemd/system"
+    if case == "no-greenboot":
+        (root / GREENBOOT.lstrip("/")).unlink()
+    elif case == "greenboot-not-executable":
+        (root / GREENBOOT.lstrip("/")).chmod(0o644)
+    elif case == "fedora-drops-the-units":
+        for name in ("grub-boot-success.service", "grub-boot-success.timer"):
+            (user / name).unlink()
+    elif case == "renamed-unit":
+        (user / "grub-boot-success.service").rename(user / "grub-boot-ok.service")
+    elif case == "second-user-unit":
+        (user / "boot-ok.service").write_text("[Service]\nExecStart=-/usr/sbin/grub2-set-bootflag boot_success\n")
+    elif case == "system-unit":
+        (system / "boot-ok.service").write_text("[Service]\nExecStartPost=/usr/sbin/grub2-set-bootflag boot_success\n")
+    elif case == "etc-user-unit":
+        (root / "etc/systemd/user/boot-ok.service").write_text("[Service]\nExecStart=/usr/bin/env grub2-set-bootflag boot_success\n")
+    elif case == "comment-only":
+        (system / "notes.service").write_text("[Service]\n# grub2-set-bootflag is Fedora's\nExecStart=/usr/bin/true\n")
+    elif case == "another-drop-in":
+        (user / "grub-boot-success.service.d/30-base.conf").write_text("[Unit]\nConditionPathExists=\n")
+    elif case == "etc-drop-in":
+        (root / "etc/systemd/user/grub-boot-success.service.d").mkdir()
+    elif case == "no-drop-in":
+        (user / "grub-boot-success.service.d" / DROPIN.name).unlink()
+
+
+@pytest.mark.parametrize("case, says", [
+    ("as-built", None), ("fedora-drops-the-units", None), ("comment-only", None),
+    ("no-greenboot", "greenboot's program is not"), ("greenboot-not-executable", "greenboot's program is not"),
+    ("renamed-unit", "units that run grub2-set-bootflag"), ("second-user-unit", "units that run grub2-set-bootflag"),
+    ("system-unit", "units that run grub2-set-bootflag"), ("etc-user-unit", "units that run grub2-set-bootflag"),
+    ("another-drop-in", "another drop-in changes grub-boot-success.service"), ("etc-drop-in", "another drop-in changes"),
+    ("no-drop-in", "another drop-in changes"),
+])
+def test_the_build_stops_where_the_drop_in_would_not_work(tmp_path, case, says):
+    """build.sh's own lines, run by bash in an image tree under tmp_path (every /usr/ and /etc/ path moved there)."""
+    root = tmp_path / "root"
+    fake_root(root)
+    change(root, case)
+    script = "set -euo pipefail\n" + build_check().replace("/usr/", f"{root}/usr/").replace("/etc/", f"{root}/etc/")
+    r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+    assert (r.returncode == 0) == (says is None), r.stdout + r.stderr
+    if says:
+        assert says in r.stderr and "(D-113)" in r.stderr, r.stderr
+
+
+def test_the_check_runs_after_step_3_installs_the_drop_in():
+    text = BUILD.read_text()
+    assert text.index("# --- 3. system files") < text.index(build_check()) and text.count(build_check()) == 1
