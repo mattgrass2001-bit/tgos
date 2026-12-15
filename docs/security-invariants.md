@@ -258,7 +258,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   have `keyCertSign`; and a critical extension that TGOS does not know makes a certificate unusable. These are problems,
   no longer warnings. Since the second round (E-095): an intermediate that has an EKU must name `tcg-kp-EKCertificate` or
   `anyExtendedKeyUsage` (EKU chaining, RE-1: a DICE Embedded CA cannot issue an EK leaf; a CA with no EKU at all is not
-  restricted, [KI-62](known-issues.md)); an intermediate that expired after it issued the certificate below it is used with
+  restricted, [KI-62](known-issues.md); `2.23.133.8.12`, the purpose of Intel's on-die PTT CAs, counts only in a
+  chain that ends at a key of Intel's On-Die CA, [D-066](decisions.md#d-066)); an intermediate that expired after it issued the certificate below it is used with
   a warning, and one that expired before, or is not yet valid, is refused ([D-043](decisions.md#d-043)); and the unsigned
   EK certificate is read in bounded time (INV-20, INV-21).
 - **Details:** certificates from the TPM (`ek_chain`, read from the NV indices `0x01C00100` to `0x01C001FF`; at most 16,

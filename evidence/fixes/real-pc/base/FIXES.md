@@ -321,3 +321,11 @@ container with udev 255 (`udevadm test` on a real device there) and systemd's so
 Tests: `test_what_the_second_prover_found_stops_the_build` (18 of the prover's cases) and
 `test_the_shapes_of_the_real_base_still_pass_with_a_hardware_database`: 19 failed on the check before (PR 16's first commit),
 all pass after. Whole suite as given in the pull request. The real base is tried by the next build on GitHub. UNIT.
+
+### The first build on GitHub that passed, 2026-12-15
+
+The push of `dev` at `da185ea` (run 49473766834; PR 16 and two other threads' PRs 18 and 19) passed both build jobs, `tgos` and
+`tgos-nvidia`: `udev-check.py` and `rollback-check.py` let the real base through. In both jobs the step of `base-rule.sh` printed
+"a foreign key is refused" and "this machine loads only images that Universal Blue has signed". The job that publishes the developer
+build was cancelled by the next push to `dev` (PR 20, `f049155`), so nothing of this run was published. `da185ea` is the commit of the
+0.1.8 release run, pinned as the branch `release/0.1.8-candidate`.
