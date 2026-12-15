@@ -4,18 +4,24 @@ A Linux gaming distribution that aims to **legitimately** meet the platform-inte
 asks for, first of all Epic's Easy Anti-Cheat (EAC) Linux v2 (announced 2026-10-14). It does not circumvent, deceive or
 patch any anti-cheat, does not impersonate Windows, and adds no signing keys of its own to the protected boot path.
 
-**For anti-cheat vendors and publishers.** On one physical PC, `tgos status` and an attestation signed by its real TPM,
-judged by TGOS's development verifier on the same PC, find Epic's published EAC Linux v2 requirements met (DEVELOPMENT.md
-E-064), and Fortnite ran 8 online matches there in Protected Gaming Mode, each in its own EAC session, with no violation
-and no kick (E-122). That is one PC and TGOS's own verifier: no vendor has reviewed TGOS, and the verifier here is not fit
+**For anti-cheat vendors and publishers.** On one physical PC running 0.1.7, `tgos status` and an attestation signed by
+its real TPM, judged by TGOS's development verifier on the same PC, find Epic's published EAC Linux v2 requirements met
+(DEVELOPMENT.md E-064; 0.1.8's verifier and agent gave `met` on the same TPM, E-146), and Fortnite ran 8 online matches
+there in Protected Gaming Mode, each in its own EAC session, with no violation and no kick (E-122). That is one PC and TGOS's own verifier: no vendor has reviewed TGOS, and the verifier here is not fit
 for a public service. What each anti-cheat asks of a PC, and what TGOS still lacks:
 [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md). Short briefs for vendors, not sent yet:
 [docs/outreach/](docs/outreach/README.md). TGOS asks vendors for information and decisions, never for an exception.
 Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository has no licence yet
 ([KI-16](docs/known-issues.md#open-decisions)).
 
-## What version 0.1.7 is, and is not
+## What version 0.1.8 is, and is not
 
+- **0.1.8 is the current version**, released on 2026-12-15 on Bazzite 45.20261207 with kernel 7.3.6-ogc4.1. It repairs the
+  faults that the first real PC showed with 0.1.7 and a critical fault of 0.1.5 to 0.1.7 in how enrolled keys are read
+  (KI-47, UNIT). Its release run passed every step in the lab (E-144, VIRTUAL). What is shown for it, and at which level:
+  [docs/status.md](docs/status.md#versions). Releasing raises no level. The next bullets were written for 0.1.7 and name the
+  version where it matters; 0.1.8's run is recorded in [evidence/M4/0.1.8](evidence/M4/0.1.8) and
+  [evidence/M5/0.1.8](evidence/M5/0.1.8/summary.txt).
 - **It is a research prototype, tested mostly on virtual hardware.** Its release run tried signed updates, rollback, the way
   back to stock Bazzite, an unattended installation from its ISO and the dashboard in VMs with a *virtual* TPM, and every
   step passed. The result is `met_on_virtual_tpm`:
@@ -74,7 +80,7 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository h
   without that file, went through, and TGOS started once the kernel key had been confirmed. On that PC `sudo tgos status`
   says `met`, and so does an attestation signed by its real TPM, judged by the development verifier on the same PC
   ([record](evidence/physical/first-start-2026-12-10.md)). The check that runs during the start said `not_met`, because it
-  came before the boot splash had ended: a fault of 0.1.7, repaired in 0.1.8 (shown in a virtual machine so far,
+  came before the boot splash had ended: a fault of 0.1.7, repaired in 0.1.8 (shown in a virtual machine, VIRTUAL, not yet on the real PC,
   [record](evidence/fixes/real-pc/status/README.md)). Attacks on the attestation
   that need no restart (another TPM's keys, old or changed evidence, a forged result) were tried there with the real TPM,
   and each was refused ([record](evidence/physical/security-2026-12-11.md), E-067). Not shown: a second start and
@@ -96,9 +102,10 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository h
   public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO of 0.1.7,
   `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (SHA-256 `67f807a8fa13ebdc7b2e9fbe46440724b9bdb14be0df88c06d8fd4807a860aa9`,
   [build record](evidence/M4/0.1.7/iso/artifacts.txt)), is in `release/` of the original project folder, next to the one of
-  0.1.6; git has only their checksum files. If your copy does not have it, [build it](#build-a-release-lab). A PC with stock
+  0.1.6; git has only their checksum files. The ISO of 0.1.8, `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (SHA-256 `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`,
+  [build record](evidence/M4/0.1.8/iso/artifacts.txt)), was built and installed in the release run (VIRTUAL) and is not published either. If your copy does not have it, [build it](#build-a-release-lab). A PC with stock
   Bazzite can switch to TGOS instead ([guide §2.1](docs/install-and-recovery.md#21-from-an-installed-bazzite-instead-of-the-iso),
-  on `dev`, **[UNTESTED]**). The project has no licence yet.
+  **[UNTESTED]**). The project has no licence yet.
 
 ## What it consists of
 - **Base:** a bootc image derived from Bazzite (Universal Blue), pinned by digest. Microsoft UEFI CA → Fedora shim →

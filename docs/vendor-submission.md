@@ -15,8 +15,8 @@ repository has been public since 2026-12-10 ([github.com/mattgrass2001-bit/tgos]
 > start of one physical PC** ([record](../evidence/physical/first-start-2026-12-10.md), E-064), as
 > judged by TGOS's own development verifier. On a virtual TPM that verifier never says more than
 > `met_on_virtual_tpm`. For the physical PC it said `met`, but it ran on that same PC, and the status check that TGOS
-> runs during the start had said `not_met` (§9: a fault of 0.1.7, repaired in 0.1.8, shown in a virtual machine so
-> far). Nothing here is an Epic decision. TGOS does not circumvent,
+> runs during the start had said `not_met` (§9: a fault of 0.1.7, repaired in 0.1.8, shown in a virtual machine
+> (VIRTUAL), not yet on the real PC). Nothing here is an Epic decision. TGOS does not circumvent,
 > patch, wrap or imitate any anti-cheat component, and it never conceals virtualization.
 
 ## 1. Summary
@@ -30,7 +30,7 @@ default boot.**
 
 **No new signing keys in the boot chain.** The boot chain is byte-for-byte Bazzite's:
 - Microsoft UEFI CA → Fedora shim 16.1 → Fedora-signed GRUB;
-- kernel `7.3.5-ogc3.1.fc45` and its out-of-tree modules signed by Universal Blue (SPKI SHA-256
+- kernel `7.3.6-ogc4.1.fc45` (0.1.8; 0.1.7 had `7.3.5-ogc3.1.fc45`) and its out-of-tree modules signed by Universal Blue (SPKI SHA-256
   `d4a2d02f646009ad…`), which is the only MOK the user enrolls. The in-tree modules are signed with the kernel's own
   build key, whose certificate is inside the signed kernel.
 
@@ -52,13 +52,13 @@ boot chain (§2).
 |---|---|---|---|
 | Firmware → first stage | `shimx64.efi` 16.1-7 (Fedora 45), Authenticode SHA-256 `9d5c8223…357821f` | Microsoft UEFI CA 2011 and 2023 | yes (Epic list: Microsoft UEFI CA) |
 | shim → GRUB | `grubx64.efi` (Fedora grub2 2.12) | Fedora Secure Boot CA (shim vendor certificate) | yes |
-| GRUB → kernel | `vmlinuz-7.3.5-ogc3.1.fc45.x86_64` (Bazzite) | Universal Blue (MOK) | yes (Epic list: Universal Blue) |
+| GRUB → kernel | `vmlinuz-7.3.6-ogc4.1.fc45.x86_64` (Bazzite; 0.1.7: `vmlinuz-7.3.5-ogc3.1.fc45.x86_64`) | Universal Blue (MOK) | yes (Epic list: Universal Blue) |
 | kernel → modules | in-tree modules + Universal Blue akmods (e.g. NVIDIA in Bazzite's NVIDIA variant) | out-of-tree: Universal Blue; in-tree: the kernel's build key | Universal Blue: yes. The build key is not on a list; it is trusted because the signed kernel contains it |
 | MOK list | Universal Blue key only, queued by the installer and confirmed by the user in MokManager. shim also lists its own Fedora certificate in `MokListRT` | n/a | yes |
 
 The base is pinned by digest:
-`ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d` (Bazzite
-45.20261125). The image build hashes every file of the boot payload (kernel, initramfs, modules, EFI binaries) before
+`ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f` (Bazzite
+45.20261207; 0.1.7 used `sha256:b0c3d992…`, 45.20261125). The image build hashes every file of the boot payload (kernel, initramfs, modules, EFI binaries) before
 and after TGOS's changes and fails if anything differs ([0.1.7 build
 log](../evidence/M4/0.1.7/desktop/image-build.txt): `boot path digest before=c04e053a… after=c04e053a…`). It also
 refuses a shim or GRUB build that is not in TGOS's reference lists
@@ -317,7 +317,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
      CPUs without the firmware fix, the CPU's own signature check is broken too (EntrySign: CVE-2024-56161 and
      CVE-2024-36347). `dis_ucode_ldr`, which stops microcode updates, is another such word. We now read these words
      from the kernel's machine code
-     ([list](../tests/fixtures/kernel/early-words-7.3.5-ogc3.1.fc45.x86_64.tsv)). We confirmed the verdict, not the
+     ([list](../tests/fixtures/kernel/early-words-7.3.5-ogc3.1.fc45.x86_64.tsv), kernel 7.3.5 of 0.1.7; 0.1.8's kernel 7.3.6 has its own, E-071). We confirmed the verdict, not the
      microcode load: the lab has no AMD CPU.
    - **Values that name a physical memory address.** `earlyprintk=mmio32,<address>`, `earlycon=uart8250,<address>` and
      its `console=` form, `trace_instance=<name>@<address>:<size>` and `video=efifb:base:<address>` tell the kernel to
@@ -332,7 +332,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
      ([Intel](../evidence/fixes/round4c/lead/param_sweep-intel.txt),
      [AMD](../evidence/fixes/round4c/lead/param_sweep-amd.txt)). 101 words changed a state we watch. TGOS rejects 73
      of them; 28 are accepted, each for a stated reason
-     ([list](../tests/fixtures/kernel/param-effects-7.3.5-ogc3.1.fc45.x86_64.tsv)). 44 more kept the kernel from
+     ([list](../tests/fixtures/kernel/param-effects-7.3.5-ogc3.1.fc45.x86_64.tsv), kernel 7.3.5 of 0.1.7; 0.1.8's kernel 7.3.6 has its own sweep, E-071, VIRTUAL). 44 more kept the kernel from
      starting, so the sweep says nothing about them. It found one loss that the source reviews had missed:
      `nolapic`. Without the local APIC the IOMMU driver gets no interrupt and gives up, although the line still says
      `intel_iommu=on`. That sweep compared each word with a protected line typed in by hand, not with TGOS's real one
@@ -425,7 +425,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   - The verifier ran on the same PC. No separate machine has judged it.
   - The status check that TGOS runs during the start said `not_met`: PM-2 failed, because the boot splash had not ended
     yet; the other 13 counted checks passed. This race is a fault of 0.1.7, repaired in 0.1.8 (shown in a virtual
-    machine so far, [record](../evidence/fixes/real-pc/status/README.md)). Repeated
+    machine, VIRTUAL, not yet on the real PC, [record](../evidence/fixes/real-pc/status/README.md)). Repeated
     after the login, the same check passed.
   - Attacks on the attestation that need no restart were repeated there with the real TPM: another TPM's keys, old, late and
     changed evidence, hidden keys, a forged result. Each was refused, by the TPM or by the verifier

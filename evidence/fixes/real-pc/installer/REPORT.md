@@ -1,9 +1,9 @@
-> Written on 2026-12-15 by the session that finishes 0.1.8, not by the part's engineer. Paths in it are relative to the repository's root. The state and the remaining steps are in HANDOFF-0.1.8.md at the root of this branch.
+> Written on 2026-12-15 by the session that finishes 0.1.8, not by the part's engineer. Paths in it are relative to the repository's root. The state of 0.1.8 is in [docs/status.md](../../../../docs/status.md), and what is still open is in [docs/known-issues.md](../../../../docs/known-issues.md).
 
 # Report for "installer" (0.1.8 work, 2026-12-11)
 **The installer's engineer stopped at a usage limit before it wrote a report.** This report was written afterwards, on 2026-12-15, from the engineer's code and its record only:
 [README.md](README.md) and the raw files beside it in this folder. It claims nothing that the record does not show. Where the record does not say who or how, this report says so. The independent prover
-ran afterwards, on 2026-12-15, without a VM: [prover/PROVER.md](prover/PROVER.md). See [HANDOFF-0.1.8.md](../../../../HANDOFF-0.1.8.md).
+ran afterwards, on 2026-12-15, without a VM: [prover/PROVER.md](prover/PROVER.md). See [docs/status.md](../../../../docs/status.md) and [docs/known-issues.md](../../../../docs/known-issues.md).
 
 ## Summary
 
