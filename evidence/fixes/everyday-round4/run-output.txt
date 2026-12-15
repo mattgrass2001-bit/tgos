@@ -1,0 +1,30 @@
+== the new test file on this tree
+tests/test_game_performance_shim.py            18 passed in 0.28s
+== the same tests on an image without the new file (the old image)
+tests/test_game_performance_shim.py            18 failed in 0.62s
+== mutants of the script: a copy of image/files with one change
+no usage check                                 1 failed, 17 passed in 0.24s
+exit status 1 for no program                   1 failed, 17 passed in 0.23s
+the program is not exec'd (status lost)        4 failed, 14 passed in 0.28s
+the program is not exec'd (same status)        1 failed, 17 passed in 0.22s
+exec without --                                1 failed, 17 passed in 0.24s
+says nothing                                   1 failed, 17 passed in 0.22s
+the note does not name the program             1 failed, 17 passed in 0.24s
+the note is on standard output                 8 failed, 10 passed in 0.25s
+changes the working directory                  1 failed, 17 passed in 0.24s
+changes the umask                              1 failed, 17 passed in 0.24s
+sets a variable                                1 failed, 17 passed in 0.22s
+drops LD_PRELOAD                               1 failed, 17 passed in 0.23s
+ignores SIGTERM for the program                2 failed, 16 passed in 10.27s
+asks a power daemon                            2 failed, 16 passed in 0.26s
+sets a sysctl                                  1 failed, 17 passed in 0.25s
+writes a file                                  1 failed, 17 passed in 0.25s
+interpreter is sh                              12 failed, 6 passed in 5.38s
+== mutants of the file mode and of the build
+the file is not executable                     14 failed, 4 passed in 0.65s
+build.sh names only gamemoderun                2 failed, 76 passed in 0.79s
+build.sh names only game-performance           3 failed, 75 passed in 0.69s
+build.sh does not look for the base's file     6 failed, 72 passed in 0.64s
+build.sh looks for the wrong file              6 failed, 72 passed in 0.68s
+build.sh installs the stand-in anyway          4 failed, 74 passed in 0.75s
+build.sh installs stand-ins as 0644            4 failed, 74 passed in 0.67s

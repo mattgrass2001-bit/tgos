@@ -91,6 +91,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-050](#d-050) | A fix that gives something up is an opt-in file in the person's settings, not a default of the image | accepted | 2026-12-15 |
 | [D-051](#d-051) | The check of the game drives is read-only and does not set up mounts | accepted | 2026-12-15 |
 | [D-052](#d-052) | One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad | accepted | 2026-12-15 |
+| [D-053](#d-053) | `game-performance`, a command from CachyOS guides, is a stand-in that starts the game and does not switch a power profile | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
@@ -101,6 +102,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-063](#d-063) | From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch` | accepted | 2026-12-15 |
 | [D-070](#d-070) | Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket | accepted | 2026-12-15 |
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
+| [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
+| [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
+| [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1799,6 +1803,27 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** A core of a program over 2 GiB is cut and has no stacks (the kernel writes them last; seen with gdb on a small native program, [record](../evidence/fixes/memory-and-cores/cut-core-experiment.txt)): the crash is recorded, with `COREDUMP_TRUNCATED=1` in its journal entry, but gets no stack trace. It is a default although it gives something up (D-050), because what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file in `/etc`. The three open points are in KI-77. The limit was not run on a PC.
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md) (item 14 and the notes under "Already handled" and "Needs hardware"), `tests/test_coredump_limit.py`, [record](../evidence/fixes/memory-and-cores/README.md).
 
+
+### D-053
+
+**`game-performance`, a command from CachyOS guides, is a stand-in that starts the game and does not switch a power profile**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-113](../DEVELOPMENT.md)).
+- **Context:** CachyOS guides tell people to put `game-performance %command%` in a game's launch options. Bazzite has no such program, and a launch line with a missing command stops the game from starting (Bazzite's
+  page for `gamemoderun`; one forum thread in which a mistyped copy of the line stopped a game). CachyOS's script holds the `performance` profile of power-profiles-daemon through `powerprofilesctl launch` and wraps the game in
+  `systemd-inhibit`. On this base the profile daemon is tuned-ppd (E-125: the image's default is `balanced`, a profile chosen after installation stays across starts); the read of the PC lists no `powerprofilesctl`, and
+  TuneD's spec file lists none in its `ppd` package. In tuned-ppd, `HoldProfile` calls `switch_profile`, which sets TuneD's own profile.
+- **Decision:** `/usr/bin/game-performance` says on standard error that it is not part of TGOS and starts the program with `exec`, as `gamemoderun` does. It asks no daemon, sets nothing and writes
+  nothing. The build leaves either stand-in out if the base ships a program of that name.
+- **Rejected alternatives and why:** (1) CachyOS's script as it is: with no `powerprofilesctl` it ends with an error and the game does not start. (2) A stand-in that holds the profile with `powerprofilesctl launch` when it is
+  there and otherwise starts the game (the first version of this change): the independent review showed that on tuned-ppd even the trial hold switches TuneD's profile, twice, for a client that is probably not installed, and that
+  the held path was the part of the script that the tests could not pin (directory, umask, environment, signals). Nobody has shown that a profile speeds up a game. (3) `powerprofilesctl set performance`: the setting would stay after the game ends. (4) Nothing, with a paragraph in
+  the document: the person copies the line before reading anything.
+- **Consequences:** The line works and does nothing for the profile. The person who wants `performance` chooses it for the system. How many people paste this line on Bazzite is not known (one thread; KI-78 a). If a
+  later base ships `game-performance` or `powerprofilesctl`, this decision should be looked at again.
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md#15-game-performance-from-cachyos-guides), `tests/test_game_performance_shim.py`, [record](../evidence/fixes/everyday-round4/README.md).
+
 ### D-080
 
 **Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes**
@@ -1834,3 +1859,163 @@ Open decisions that only the project's owner can take are not recorded here unti
   signature is inferred from how Secure Boot works, not seen. The limits are in [KI-73](known-issues.md).
 - **Evidence:** `tests/test_secure_boot_certs.py`, [record](../evidence/secureboot-certs/README.md),
   [review](../evidence/secureboot-certs/review/REPORT.md).
+
+### D-081
+
+**The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-106).
+- **Context:** dbx is the firmware's list of revoked boot programs and certificates. A PC whose dbx lacks Microsoft's revocations still
+  starts signed boot loaders with known flaws, which bootkits such as BlackLotus use to get around Secure Boot. `TGOS-SB-4` and `WIN-6`
+  ([requirements matrix](requirements-matrix.md)) ask for current revocations; TGOS read only whether dbx is empty (SB-1), and D-080 left dbx
+  out (KI-73). Microsoft publishes its list in `microsoft/secureboot_objects` (`dbx_info_msft_latest.json`): 445 Authenticode hashes for
+  x64, of which it marks 154 `isOptional`, and the certificate Windows Production PCA 2011, revoked for CVE-2023-24932. Its signed dbx
+  updates for x64 carry exactly the other 291 hashes (`dbx_x64.efiauth2`, read by a test); the optional ones come only with the optional
+  update that revokes PCA 2011 as a whole and can stop old Windows boot media.
+- **Decision:** `src/tgos/status/sbcerts.py` reads dbx too and compares it with a copy of Microsoft's list (`src/tgos/status/dbxlist.py`,
+  made by `tools/gen-dbx-list.py` from a pinned commit and SHA-256). A missing one of the 291 is a warning (`DBX-OLD`), with the dates
+  Microsoft added the missing ones; the optional ones are counted and never warned about; Microsoft's certificates in dbx are named by their
+  exact bytes, and Microsoft UEFI CA 2011 or 2023 there is a warning (`DBX-UEFI-CA`), because in EDK2's source one forbidden signature is
+  enough to refuse an image and TGOS's shim carries one under each. Only on 64-bit x86 firmware; no notes inside a virtual machine.
+  `tgos status`, the dashboard and the Windows pre-check show it, as D-080. Nothing of it changes a check, the verdict or an exit code.
+- **Rejected alternatives and why:** (1) All 445 hashes as required: a PC with every standard update from Microsoft would get a warning
+  that neither Windows Update nor fwupd clears (the review's finding 1). (2) "Complete up to a date" (the newest date whose hashes are all
+  there), as a single number: one missing hash in an old batch would hide behind newer ones, so the missing ones are counted per date. (3)
+  Comparing by fwupd's version number of dbx: it needs fwupd's own tables, and TGOS does not run fwupd. (4) Putting dbx into the verdict:
+  Epic has not said that it requires current revocations, and the Secure Boot policy files belong to the security audit's work. (5)
+  Updating dbx from TGOS: it changes PCR 7, can make Windows with BitLocker ask for its recovery key, and a wrong revocation can stop a
+  system from starting; Windows Update, fwupd and the maker's BIOS do it. (6) Naming the other entries: they are the maker's or owner's and
+  could identify the PC; they are counted.
+- **Consequences:** `tgos status` reads one more EFI variable (up to 256 KiB) and `fw_platform_size`. The data must be refreshed when
+  Microsoft adds revocations: change `COMMIT` and `JSON_SHA256` in the generator, copy the new file into the fixtures and run it. Until then
+  newer revocations are counted as other entries. The advice (Windows Update, `fwupdmgr update`, a BIOS update) and the inference about
+  EDK2-based firmware were not tried (**[UNTESTED]**). The limits are in [KI-74](known-issues.md).
+- **Evidence:** `tests/test_secure_boot_dbx.py`, [record](../evidence/secureboot-dbx/README.md),
+  [review](../evidence/secureboot-dbx/review-REPORT.md).
+
+### D-085
+
+**A person goes back from a bad update with one command, and only the version left is skipped**
+
+- **Status:** accepted. It adds to [D-036](#d-036) and changes none of it.
+- **Decided:** 2026-12-15 ([E-170](../DEVELOPMENT.md)).
+- **Context:** When a new version causes trouble that greenboot's health check does not see (a game that crashes, a black screen, a
+  device that stops working), the way back in [install-and-recovery.md](install-and-recovery.md) §6 was: the previous version from the
+  boot menu, `ujust tgos-updates hold`, a restart. A newcomer has to know the `ostree:1` entries, and Bazzite's rollback button only
+  explains this way in TGOS. `hold` then stops every later version, security fixes included, until the person runs `ujust tgos-updates`
+  again. Without `hold`, the next daily update loads the bad version again, because D-036 notes only greenboot's own way back.
+- **Decision:** `ujust tgos-updates back` starts `tgos-failed-updates back`. It looks at two versions: the running one, and the one that
+  starts next if that is another, else the next older entry with another image. Of the two, the newer TGOS version (by the number in
+  rpm-ostree's `version`, `45.YYYYMMDD-tgos.X.Y.Z`) is left and the older one kept: `back` never goes forward. It names both and asks;
+  then, as root through `pkexec`, it puts the older one first in the boot menu if it is not first yet (`ostree admin set-default`, the
+  call `ujust tgos-updates` already uses; a loaded copy of the newer one is dropped by the same call, because ostree drops a loaded
+  deployment that is not first), checks the result, and puts the newer one on D-036's list with `"by": "user"`. If the older one runs,
+  no restart is needed. It changes nothing, and says why, while an update runs (an rpm-ostree transaction, or one of the updaters' units
+  `uupd`, `uupd-manual` and `bootc-fetch-apply-updates`: bootc's update is no rpm-ostree transaction, but it holds ostree's lock, and
+  `ostree admin` would wait for it and then use an old index), when another update is loaded for the next start, when the two versions
+  follow different addresses (going back would change where updates come from: a held version, the developer builds, the other image),
+  when the two numbers are equal or missing (two developer builds of one version, or a version that is not TGOS's), when the older one
+  is itself on the list, and without a digest. Right before the call it reads the status and plans again, and acts only if the plan is
+  the same. Such an entry stays when that version is
+  started once from the boot menu, and comes off when it starts as the next start (after `sudo bootc upgrade` by hand in the older one).
+  The daily update removes a loaded copy of a listed version with `rpm-ostree cleanup --pending` only when the running version starts
+  next, as before; otherwise with the same ostree call, because rpm-ostree's cleanup removes every deployment before the running one,
+  the older version included; that removal reads the status itself right before, and `after` runs one at a time (a lock in
+  `/run/tgos`), because the same call on an old list would move another entry. When an update at a shutdown could not be checked (the
+  gap of KI-55 on the bootc path), a note in `/var/lib/tgos` keeps a person's entry at the next start, once. Bazzite's rollback helper
+  and the terminal tip name `back`. `image/build/rollback-check.py` lists the
+  program as TGOS's own place that changes the next start.
+- **Rejected alternatives and why:** (1) Keep `hold` as the advice: it stops security fixes for as long as the person forgets to end it.
+  (2) Make Bazzite's rollback button (`brh rollback -y && reboot`, the Portal) run `back`: the Portal restarts right after it without a
+  question, and the third review of 0.1.6 (F1) made that button explain instead of act; that stays. (3) Note every choice of an older
+  entry in the boot menu as a skipped version (from greenboot's "GRUB kernel fallback detected" line): D-036 (4) rejected that, because
+  a person who picked the older entry may only have wanted to look. `back` is the person saying so. (4) `bootc rollback` or `rpm-ostree
+  rollback` instead of `ostree admin set-default`: bootc refuses when the other version has local rpm-ostree changes, and rpm-ostree's
+  rollback picks the entry after the running one, which is the wrong one when a third version is there (the fourth review, read with
+  the real programs; fixed in `ujust tgos-updates` for 0.1.7, E-057). (5) The commit time to tell the newer version (the first draft):
+  TGOS images carry their Bazzite base's date, so versions on one base have the same time, a later version on an older base an earlier
+  one, and on a PC with local rpm-ostree changes the time is when the PC made the commit (independent review, R-2; read in ostree-ext's
+  source, not seen). (6) "The running version when it starts next" as the one to leave (the first draft): after greenboot's way back, a
+  choice of the older entry on the first start after an update (greenboot makes it permanent), `hold` or a rollback, the running version
+  is the older one, and `back` went forward (review, R-1). (7) `rpm-ostree cleanup --pending` to drop a loaded copy (the first draft):
+  it also removes the version that starts next when the running one is not first (review, R-3; read in rpm-ostree's source). (8) Skip by
+  version number: every developer build has the same number, and a digest names exactly one image. (9) End the skip at any healthy start,
+  as for greenboot's entries: a person who left a version did not leave it for a failed health check, and a start from the boot menu to
+  look at it again would end the skip.
+- **Consequences:** The skip lasts until a newer version is published or the person loads that version by hand; if the project moves
+  `stable` back to a version on the list (D-028), this PC does not take it (as in D-036). Developer builds of one version cannot use
+  `back`; `hold` stays for them. Going back to an existing version means its own `/etc`: system settings changed since the update (a
+  password, a Wi-Fi network for all users) are as they were, and the question says so. An update that starts between the last look
+  and the `ostree` call can still move the index; the result is checked and reported (with what starts next), not undone. `back` looks
+  at two versions only; going back further takes the boot menu and `hold`. Until this lands in a
+  release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it.
+- **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md),
+  [first review](../evidence/fixes/updates-back/review.md), [second review](../evidence/fixes/updates-back/review-2.md).
+
+### D-095
+
+**What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-107).
+- **Context:** TGOS is built to give what anti-cheats ask of a PC's boot: Secure Boot, a TPM 2.0 and a measured boot that a verifier can
+  check. For several titles the publisher or the anti-cheat's maker has said something about exactly that: Riot and EA said that Linux
+  cannot prove the PC's state (`VAN-1`, `EA-2`), and Activision, EA, FACEIT, Riot, Ubisoft and the Delta Force team require Secure Boot or a
+  TPM of Windows PCs. These statements were spread over blocker texts and the [requirements matrix](requirements-matrix.md); the game list
+  could not say for which titles TGOS's own work is what a publisher names as missing.
+- **Decision:** An optional field `trust_signals` in `data/games/games.yaml`: per statement its kind (`said_missing_on_linux`,
+  `required_on_windows`, `required_on_linux`), the signals it is about (`secure_boot`, `tpm`, `attestation`), what was said (their words in
+  quotation marks, our summary outside them), by whom, the statement's date, an http(s) source and, optionally, rows of the requirements
+  matrix. `bench/gen_game_matrix.py` checks it (rows must exist in the requirements matrix; a Linux requirement needs a title with a
+  Linux path) and lists it in its own section of the game matrix. Which signal a statement is about is our reading, and the matrix says so.
+  Like a report (D-034), a statement never changes a status, a count or a blocker; a test checks that the matrix without the field differs
+  only by that section and one sentence.
+- **Rejected alternatives and why:** (1) A new status such as "blocked by platform trust": the status says whether a Linux path is open,
+  and a statement does not open one; a second axis in the status would mix the two. (2) A separate file of statements: the statements
+  belong to titles, and a separate file would repeat titles, ids and sources that can drift apart. (3) Only the "said missing on Linux"
+  kind: the Windows requirements show where TGOS already has the same firmware features and only the vendor's Linux client or verifier is
+  missing, which is the other half of the question. (4) Reading the signal from the text by a program: the statements use different
+  words (EA names none of the three), so the reading is a person's, written down and reviewed.
+- **Consequences:** `tgos games` and the dashboard ignored the field at first; since [D-096](#d-096) they show it, still without changing
+  advice, a status or the verdict. A statement is a dated quote: it must be read again when a list
+  refresh touches its title, and a newer statement is added, not written over. The kinds do not say how hard a gap is to close; that is
+  in [anti-cheat-trust-gap.md](anti-cheat-trust-gap.md).
+- **Evidence:** `bench/tests/test_bench.py` (`test_trust_signals_are_shown_apart_and_change_nothing`, the `trust_signals` cases of
+  `test_validation_rejects_bad_entries`), [record](../evidence/games-refresh-2026-12-15/README.md),
+  [review](../evidence/games-refresh-2026-12-15/review-REPORT.md).
+
+### D-096
+
+**`tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-108).
+- **Context:** Since [D-095](#d-095) the game list records, for 11 titles, what the publisher said about Secure Boot, a TPM or
+  attestation. Only the generated matrix showed it. A player looks at `tgos games` and the dashboard's Games page, and the useful question
+  there is the pair: what does the publisher ask for or say is missing, and what has TGOS shown about this PC for the same thing. The two
+  tools differ: `tgos games` runs without root and reads no measurements ([D-045](#d-045)); the dashboard already shows `tgos status`'s
+  checks and the last attestation.
+- **Decision:** Both read the field through one parser, `tgos.games.trust_statements`, which drops a malformed statement, makes the text
+  safe to print (no control characters, cut to a length) and accepts only an `http(s)://` source of printable ASCII. `tgos games` prints
+  one line per statement under the game (the signals, the kind, who, when); `--details` adds the words, what the statement means for a TGOS
+  PC and the source; below the games it says that the signals are the list's reading and that `ujust tgos-status` shows what this PC
+  proves. The dashboard shows each statement and, next to it, the checks of `tgos status` for the same signals: SB-1 for Secure Boot, TPM-1
+  for the TPM, MB-1 and MB-2 for attestation, and for attestation also the current result of the verifier configured for TGOS, named as
+  not the publisher's. That row is green only if every check passes, VIRT-1 says the PC is physical, the status was measured on this machine as
+  root (the root helper's snapshot or `pkexec tgos status`) and is current, and, for attestation, a current result says MET; otherwise it is at most WARNING (a virtual machine, an unknown platform,
+  a status file or test data, a stale snapshot) or UNKNOWN (a check missing, no current attestation), and the text says which.
+- **Rejected alternatives and why:** (1) Reading `/run/tgos/status.json` in `tgos games`: it would break D-045's promise that
+  `tgos games` reads no measurements, and a file read without the dashboard's source and staleness checks could show an old or untrusted
+  result as this PC's. A pointer to `ujust tgos-status` costs one line. (2) Folding a statement into the game's advice or status (for
+  example "needs Windows" because a publisher requires a TPM there): a statement opens or closes no Linux path ([D-095](#d-095)); advice
+  stays the status's. (3) One green or red mark per game for "the publisher's requirement is met": no publisher checks a TGOS PC, so a
+  mark would claim the publisher's verdict. The row shows TGOS's own checks, labelled as such. (4) Counting MB-1 and MB-2 alone as
+  attestation: they are this PC's own checks of its event log; nobody outside the PC has seen them until a verifier checks the boot.
+- **Consequences:** The statements change no advice, status or verdict (tested for every real entry). The texts avoid "playable",
+  "supported", "works on" and "compatible" (tested). The mapping of signals to checks (`TRUST_CHECKS` in `src/tgos/dashboard/model.py`)
+  must follow the checks if their ids change. Only UNIT: the dashboard's window was not opened.
+- **Evidence:** `tests/test_games_library.py` (`test_publisher_statements_are_read_as_the_list_holds_them_and_change_no_advice`,
+  `test_a_malformed_statement_is_left_out`, `test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters`,
+  `test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper` and others),
+  [record](../evidence/games-trust-display/README.md), [review](../evidence/games-trust-display/review-REPORT.md).

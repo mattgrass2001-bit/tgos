@@ -1,0 +1,43 @@
+# python3 -I evidence/fixes/updates-back/mutants.py on this branch, 2026-12-15, cloud container, Python 3.13.18. A mutant is caught when a test fails. B29 to B41 came after the second review.
+none                                                                   110 passed in 0.76s
+B1 back goes to the newer version                                      31 failed, 79 passed in 1.33s
+B2 two equal versions are not refused                                  1 failed, 109 passed in 0.67s
+B3 versions compared as text                                           5 failed, 105 passed in 0.73s
+B4 a skipped version may be the one kept                               1 failed, 109 passed in 0.65s
+B5 another loaded update is not refused                                2 failed, 108 passed in 0.66s
+B6 back runs while rpm-ostree works                                    1 failed, 109 passed in 0.63s
+B7 back-now does not look again before the move                        4 failed, 106 passed in 0.70s
+B8 the entry to move is found by its image                             1 failed, 109 passed in 0.64s
+B9 the move is not checked                                             2 failed, 108 passed in 0.65s
+B10 a loaded copy left after the move is not noticed                   1 failed, 109 passed in 0.63s
+B11 the entry is not marked as the person's                            8 failed, 102 passed in 0.95s
+B12 a start from the boot menu ends the person's skip                  1 failed, 109 passed in 0.64s
+B13 the person's skip never ends                                       2 failed, 108 passed in 0.67s
+B14 rpm-ostree's cleanup also when the running version is not first    2 failed, 108 passed in 0.69s
+B15 no question                                                        11 failed, 99 passed in 1.10s
+B16 already done also with a loaded copy                               1 failed, 109 passed in 0.64s
+B17 pkexec without a shell it accepts                                  1 failed, 109 passed in 0.67s
+B18 back-now without root                                              1 failed, 109 passed in 0.71s
+B19 back-now trusts its arguments                                      1 failed, 109 passed in 0.73s
+B20 a list that cannot be written is not said                          1 failed, 109 passed in 0.72s
+B21 the updater says greenboot took it back                            1 failed, 109 passed in 0.67s
+B22 the person sees the journal's words                                1 failed, 109 passed in 0.72s
+B23 always asks for a restart                                          4 failed, 106 passed in 0.79s
+B24 the entry right after the running one, whatever its image          2 failed, 108 passed in 0.76s
+B25 the same image as the next start is not refused                    1 failed, 109 passed in 0.77s
+B26 a version without a digest is listed                               1 failed, 109 passed in 0.71s
+B27 a failed ostree call is not caught                                 2 failed, 108 passed in 0.80s
+B28 a refused pkexec says nothing                                      2 failed, 108 passed in 0.77s
+B29 the updaters' units are not asked                                  4 failed, 106 passed in 0.70s
+B30 the second look takes any plan                                     1 failed, 109 passed in 0.63s
+B31 the addresses are not compared                                     3 failed, 107 passed in 0.73s
+B32 the note of an unchecked update is not used                        1 failed, 109 passed in 0.84s
+B33 the note of an unchecked update is not written                     1 failed, 109 passed in 0.65s
+B34 the note is used for ever                                          1 failed, 109 passed in 0.90s
+B35 drop_loaded moves entries without a loaded update (equivalent: the first entry is put where it is) 110 passed in 0.71s
+B36 a loaded change of the kept version is called an update            1 failed, 109 passed in 0.77s
+B37 what starts next leaves out a loaded update                        1 failed, 109 passed in 0.70s
+B38 no lock around after                                               1 failed, 109 passed in 0.70s
+B40 a version number with more after it counts                         2 failed, 108 passed in 0.81s
+B41 back goes to the oldest other version                              1 failed, 109 passed in 0.87s
+B39 an unreadable updater state counts as no update                    1 failed, 109 passed in 0.77s

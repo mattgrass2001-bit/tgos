@@ -1,0 +1,62 @@
+# python3 -I evidence/games-refresh-2026-12-15/awacy-compare.py data/games/games.yaml <AreWeAntiCheatYet games.json at commit 4e999a073a4da561b3aebfc68259fc08ed39ae08>
+# run 2026-12-15 on the game list of this change (53 titles)
+AreWeAntiCheatYet games.json: 1167 entries, sha256 0814988b0dee11b00525814cea2fd75be5e61f425834822b688b75f5711ac5ad
+TGOS game list: 53 titles
+
+| TGOS id | TGOS status | AreWeAntiCheatYet name | status | changed | agrees |
+|---|---|---|---|---|---|
+| fortnite | fully_verified | Fortnite | Running | 2026-12-03 | agrees |
+| rust | pending_publisher_authorization | Rust | Denied | 2024-08-11 | agrees |
+| goose-goose-duck | platform_requirements_satisfied | Goose Goose Duck | Running | 2024-01-19 | agrees |
+| dead-by-daylight | platform_requirements_satisfied | Dead By Daylight | Supported | 2024-09-01 | agrees |
+| elden-ring | platform_requirements_satisfied | Elden Ring | Supported | 2024-09-08 | agrees |
+| elden-ring-nightreign | platform_requirements_satisfied | Elden Ring: Nightreign | Running | 2025-05-30 | agrees |
+| halo-infinite | platform_requirements_satisfied | Halo Infinite | Supported | 2024-04-11 | agrees |
+| hunt-showdown-1896 | platform_requirements_satisfied | Hunt: Showdown 1896 | Supported | 2024-09-22 | agrees |
+| lost-ark | platform_requirements_satisfied | Lost Ark | Running | 2025-07-17 | agrees |
+| vrchat | platform_requirements_satisfied | VRChat | Supported | 2024-01-20 | agrees |
+| smite-2 | platform_requirements_satisfied | Smite 2 | Supported | 2024-02-24 | agrees |
+| brawlhalla | platform_requirements_satisfied | Brawlhalla | Supported | 2024-01-19 | agrees |
+| for-honor | pending_publisher_authorization | For Honor | Supported | 2024-01-19 | CONTRADICTS |
+| rocket-league | platform_requirements_satisfied | Rocket League® | Supported | 2026-04-28 | agrees |
+| arc-raiders | platform_requirements_satisfied | ARC Raiders | Running | 2025-11-08 | agrees |
+| sea-of-thieves | platform_requirements_satisfied | Sea of Thieves | Supported | 2024-03-12 | agrees |
+| squad | platform_requirements_satisfied | Squad | Supported | 2024-08-14 | agrees |
+| hell-let-loose | platform_requirements_satisfied | Hell Let Loose | Supported | 2024-01-19 | agrees |
+| the-division-2 | platform_requirements_satisfied | Tom Clancy's The Division 2 | Supported | 2024-01-19 | agrees |
+| apex-legends | blocked_proprietary_os_dependency | Apex Legends | Denied | 2024-10-31 | agrees |
+| battlefield-6 | blocked_proprietary_os_dependency | Battlefield 6 | Denied | 2025-07-16 | agrees |
+| ea-sports-fc-26 | blocked_proprietary_os_dependency | EA SPORTS FC™ 26 | Denied | 2024-10-18 | agrees |
+| rainbow-six-siege-x | pending_publisher_authorization | Tom Clancy's Rainbow Six® Siege X | Denied | 2025-08-07 | agrees |
+| destiny-2 | pending_publisher_authorization | Destiny 2 | Denied | 2024-01-19 | agrees |
+| marathon | pending_publisher_authorization | Marathon | Denied | 2024-11-03 | agrees |
+| gta-online | pending_publisher_authorization | Grand Theft Auto V | Denied | 2025-08-05 | agrees |
+| unturned | platform_requirements_satisfied | Unturned | Supported | 2024-01-19 | agrees |
+| escape-from-tarkov | pending_publisher_authorization | Escape from Tarkov | Planned | 2024-01-19 | agrees |
+| dune-awakening | platform_requirements_satisfied | Dune: Awakening | Running | 2025-06-26 | agrees |
+| arma-reforger | platform_requirements_satisfied | ArmA Reforger | Supported | 2024-01-19 | agrees |
+| arma-3 | platform_requirements_satisfied | ArmA 3 | Supported | 2024-01-19 | agrees |
+| war-thunder | platform_requirements_satisfied | War Thunder | Supported | 2024-12-27 | agrees |
+| dayz | not_tested | DayZ | Supported | 2024-08-11 | agrees |
+| call-of-duty-black-ops-7 | blocked_proprietary_os_dependency | Call of Duty: Black Ops 7 | Denied | 2025-11-08 | agrees |
+| call-of-duty-modern-warfare-4 | blocked_proprietary_os_dependency | - | - | - | not listed |
+| call-of-duty-warzone | blocked_proprietary_os_dependency | Call of Duty: Warzone | Broken | 2024-01-19 | agrees |
+| valorant | blocked_proprietary_os_dependency | Valorant | Denied | 2024-09-02 | agrees |
+| league-of-legends | blocked_proprietary_os_dependency | League of Legends | Denied | 2024-09-16 | agrees |
+| counter-strike-2-faceit | blocked_proprietary_os_dependency | Counter-Strike 2 (FACEIT) | Denied | 2024-02-24 | agrees |
+| counter-strike-2 | platform_requirements_satisfied | Counter-Strike 2 | Supported | 2024-01-19 | agrees |
+| dota-2 | platform_requirements_satisfied | DotA 2 | Supported | 2024-10-07 | agrees |
+| pubg-battlegrounds | blocked_proprietary_os_dependency | PUBG: Battlegrounds | Broken | 2024-01-19 | agrees |
+| delta-force | blocked_proprietary_os_dependency | Delta Force: Hawk Ops | Denied | 2025-05-26 | agrees |
+| maplestory | blocked_proprietary_os_dependency | MapleStory | Broken | 2024-01-19 | agrees |
+| roblox | blocked_proprietary_os_dependency | Roblox | Denied | 2024-09-08 | agrees |
+| helldivers-2 | platform_requirements_satisfied | Helldivers 2 | Running | 2024-02-11 | agrees |
+| soulworker | platform_requirements_satisfied | SoulWorker | Running | 2024-09-14 | agrees |
+| eternal-return | platform_requirements_satisfied | Eternal Return | Supported | 2024-01-19 | agrees |
+| black-desert | not_tested | Black Desert Online | Running | 2024-01-19 | agrees |
+| marvel-rivals | platform_requirements_satisfied | Marvel Rivals | Running | 2025-02-02 | agrees |
+| the-finals | platform_requirements_satisfied | THE FINALS | Supported | 2025-11-08 | agrees |
+| naraka-bladepoint | platform_requirements_satisfied | NARAKA: BLADEPOINT | Supported | 2024-01-19 | agrees |
+| overwatch | platform_requirements_satisfied | Overwatch 2 | Supported | 2024-01-19 | agrees |
+
+agrees: 51, CONTRADICTS: 1, not listed: 1
