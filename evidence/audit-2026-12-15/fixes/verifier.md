@@ -9,6 +9,10 @@ what is not shown.
 - **Base:** commit `e091fe0` (dev `37794b8` plus the audit record). Branch `local/fix-verifier`.
 - **Files changed:** `src/tgos/tpm/structures.py`, `src/tgos/tpm/quote.py`, `src/tgos/verifier/service.py`,
   `src/tgos/evidence.py`, `src/tgos/agent/agent.py`, `src/tgos/cli.py`. New tests: `tests/test_audit_verifier.py`.
+- **Second round:** an independent reviewer tried to break this fix and found four low findings (RV-1 to RV-4). Their
+  fixes, the verifier-side bound for RE-5 and a strict `Evidence.from_json` are in
+  [Independent review and second round](#independent-review-and-second-round) at the end. The sections before it
+  describe the first round (`7b6fa2d`); their line numbers refer to that commit.
 
 ## Results in short
 
@@ -273,7 +277,7 @@ The proof test assumed the parser would accept the body.
   the last of two duplicate keys, and a `RecursionError` escapes (only `JSONDecodeError` is caught). The file is
   root-only, so the risk is low. Using `evidence.strict_json_loads` there and catching `ValueError` would match the CLI.
 - `src/tgos/evidence.py` `Evidence.from_json` (used by tools and tests, not by the verifier) still uses plain
-  `json.loads`. This could be changed later; it was left alone to keep this change small.
+  `json.loads`. This could be changed later; it was left alone to keep this change small. *Done in the second round.*
 - `evidence/audit-2026-12-15/README.md`: in the findings table, set the state of TPM-1/VER-1, TPM-2/VER-2, TPM-3,
   VER-3, VER-4 and VER-5 to fixed, with a link to this file.
 
@@ -311,3 +315,212 @@ The proof test assumed the parser would accept the body.
 - **DEVELOPMENT.md** section 4: a row for this work, with the next free number (E-080 by CLAUDE.md when this was
   written; other audit fixes running in parallel may take numbers first). Link this file.
 - **docs/status.md**: mention the fixed findings where it lists 0.1.8's state.
+
+## Independent review and second round
+
+An independent reviewer, who did not write the fix, tried to break it at `7b6fa2d`
+([files, verdict and findings](../review/verifier/README.md)). Verdict: needs fixes, all low; the core holds. This
+second round fixes RV-1 to RV-3 and ports the reviewer's tests that close RV-4. It also adds the verifier's side of
+RE-5, a finding of another reviewer (high, older than this fix), and makes `Evidence.from_json` strict, which the
+first round left open.
+
+- **Level: UNIT.** The same container as above. No VM, no lab, no TPM.
+- **Base:** `7b6fa2d`. **Files changed:** `src/tgos/evidence.py`, `src/tgos/verifier/service.py`,
+  `src/tgos/agent/agent.py`, `src/tgos/cli.py`. New tests: the second part of `tests/test_audit_verifier.py` (from
+  "Second round" on). Not touched: `src/tgos/tpm/ekcert.py` (RE-5's OID decoding is fixed there separately) and
+  `src/tgos/dashboard/` (see the end of this section).
+
+### Results in short
+
+| Finding | State | Tests (all in `tests/test_audit_verifier.py`) |
+|---|---|---|
+| RV-1 (low) | fixed | `test_rv1_*` (9 with their parameters) |
+| RV-2 (low) | fixed | `test_rv2_*` (16) |
+| RV-3 (low) | fixed | `test_rv3_*` (4) |
+| RV-4 (low, test gaps) | closed: all 10 planted faults are caught | `test_rv4_*` (18) |
+| RE-5 (high), the verifier's side | bounded: a certificate over 16 KiB is refused before anything is parsed | `test_re5_*` (1) |
+| `Evidence.from_json` read leniently | fixed | `test_evidence_from_json_*` (5) |
+
+- **New tests:** 55, two of them `test_control_*`. On `7b6fa2d`, 35 fail and 20 pass. The 20 are the 18 `test_rv4_*`,
+  which pass by design (the code was right, but no test held it), and the 2 controls
+  ([on 7b6fa2d](verifier-review-tests-before.txt), [fixed](verifier-review-tests-after.txt): 122 passed).
+- **Single-fix mutants:** 36, the first round's 23 and 13 new ones. All are caught
+  ([output](verifier-mutants-review.txt), [script](verifier_mutants.py)). The VER-3 mutant now names the new decoder.
+- **The reviewer's planted faults:** all 10 are caught by `tests/test_audit_verifier.py`. Before, it caught 4 (A, G, H,
+  J), and B, C, E, F and I passed the whole suite ([output](reviewer-mutants-second-round.txt)).
+- **The reviewer's own tests:** 438 passed, 1 failed ([output](reviewer-tests-second-round.txt)). The failure is
+  expected: that test first asserts that `tgos attest` saved the answer with the surrogate, and the fix saves nothing.
+- **Whole suite:** `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/` gives 2216 passed,
+  50 skipped in 71 s. On `7b6fa2d` it gave 2161 passed, 50 skipped. The difference is the 55 new tests.
+- **Recorded vectors:** all six give the same output with the `src/` of `e091fe0`, of `7b6fa2d` and of this round
+  ([output](vectors-before-after-review.txt)).
+- **Stored files:** all 1,258 JSON files under `evidence/` that `json.loads` reads are read by `strict_json_loads` too,
+  and the same 242 of the 252 stored signed results verify with their embedded key as on `7b6fa2d`
+  ([output](stored-results-check.txt), [script](stored_results_check.py)).
+- **Auditors' proof tests:** the same 10 of 58 pass as on `7b6fa2d`; for TPM and verifier it is still 8 of 12.
+
+### RV-1: an unpaired surrogate crashed the printing (exit code 1)
+
+**What was wrong.** A self-signed answer with `"\ud800"` (sent as ASCII JSON) in a printed field passed
+`check_result_shape`, which checks only that each field is text. `tgos attest` saved it and then died while printing
+with `UnicodeEncodeError`: a traceback, exit code 1, "not met". Every later `tgos status` printed the saved verifier name
+and died the same way. `tgos verify-result` did so for such a file signed by a pinned key.
+
+**Changes.**
+
+- `evidence.py:95-115` new `refuse_unpaired_surrogates`: a ValueError if any string in the document, key or value,
+  holds a surrogate code point. Read from JSON that means an unpaired surrogate, as an escape or as a surrogate's own
+  UTF-8 bytes (`json.loads` reads bytes with `surrogatepass`). A valid escaped pair is joined by the parser into one
+  character and passes. The walk does not recurse; it searches only strings that are not ASCII (`str.isascii()` is
+  free).
+- `evidence.py:129` `strict_json_loads` calls it. So the agent's `_post` refuses such an answer (`AgentError`, exit 2,
+  nothing saved), `_load_last_attestation` reports a file saved by `7b6fa2d` as "last attestation unreadable
+  (ValueError)", and `verify-result` exits 2.
+- `cli.py:274-285` new `_print_without_encoding_errors`, called first in `main`: stdout writes text it cannot encode as
+  a backslash escape (`errors="backslashreplace"`). Python's stderr does that already. So no other path can turn
+  output into exit code 1.
+
+**Tests:** `test_rv1_an_unauthenticated_answer_with_an_unpaired_surrogate_exits_2_and_is_not_saved` (the reviewer's 6
+fields), `test_rv1_a_saved_answer_with_an_unpaired_surrogate_does_not_crash_tgos_status`,
+`test_rv1_verify_result_refuses_a_file_with_an_unpaired_surrogate`, `test_rv1_printing_never_ends_in_an_encoding_error`.
+They replace stdout with a UTF-8 stream that fails on such text, as a pipe does; pytest's own capture would hide the
+error. The reviewer's tests ran `tgos attest` in its own process instead.
+
+### RV-2: an unpaired surrogate in attester text was signed back
+
+**What was wrong.** RFC 7493 (I-JSON) section 2.1 forbids unpaired surrogates. The request was ASCII, so the pre-scan and
+`strict_json_loads` accepted `"\ud800"` in `runtime.kernel_release` and other fields, and the signed result carried it.
+The reviewer notes that Go's `encoding/json` reads it as U+FFFD and Rust's `serde_json` refuses it, so a relying party
+in those languages cannot check the signature. That was not run here.
+
+**Changes.**
+
+- `strict_json_loads` (above): `parse_request_json` refuses such a request with HTTP 400 before the session is used.
+- `service.py:306-311` `canonical` calls `refuse_unpaired_surrogates` too. An in-process caller's body with such text is
+  refused with the session left open (`appraise` serialises the evidence before `_consume`, VER-5), and no result with
+  it can be signed. The output of `canonical` is unchanged for every other input: it still escapes non-ASCII, and a
+  character outside the BMP is still written as an escaped pair.
+- **Cost** ([measurement](measure_review_fixes.txt), [script](measure_review_fixes.py), one run each): the walk takes
+  0.013-0.016 s for 18,000 lists of 12 short strings (1.7-1.9 MiB, near the evidence limits on containers and items)
+  and nothing measurable for 300,000 IMA entries (one long ASCII string). `parse_request_json` takes 0.04-0.11 s for
+  these bodies.
+
+**Tests:** `test_rv2_an_unpaired_surrogate_in_attester_text_is_refused_before_the_session_is_used` (the reviewer's 7
+fields; the session is then used by the honest evidence), `test_rv2_strict_json_refuses_unpaired_surrogates_anywhere`
+(7 cases: a value, a key, nested, a reversed pair, a high surrogate alone, raw UTF-8 bytes, a Python string),
+`test_rv2_canonical_json_refuses_unpaired_surrogates`,
+`test_rv2_an_in_process_body_with_an_unpaired_surrogate_is_refused_before_the_session_is_used`. Control:
+`test_control_paired_surrogates_and_other_text_still_read`.
+
+### RV-3: base64 with more than one spelling
+
+**What was wrong.** `b64decode(validate=True)` checks only the alphabet. The low bits of the last character before the
+`=` padding carry no data, so an Ed25519 signature (64 bytes, 88 characters) had 16 accepted spellings. The same holds
+for the verifier's key (32 bytes, 4 spellings).
+
+**Changes.**
+
+- `evidence.py:137-153` new `strict_b64decode`: base64 as `base64.b64encode` writes it, and nothing else
+  (`binascii.Error`, a `ValueError`). Every group of 4 characters but the last stands for exactly 3 bytes, so it
+  compares the last group with how `b64encode` writes the last bytes. That copies nothing large: 0.018 s for the 12.2 MiB
+  IMA list of the measurement above, against 0.022 s for `validate=True` alone.
+  `test_rv3_strict_base64_accepts_exactly_what_b64encode_writes` checks it against the definition for all 22,222 texts
+  of up to 8 characters over 10 characters that matter.
+- Used for the signature, the embedded key and the pinned key in `verify_result_signature` (`service.py:766-773`), for
+  the agent's pinned key in `check_pinned_key` (`agent.py:260`), in `unb64` (every base64 field of a session request,
+  and the verifier's `credential` in the agent), and in `Evidence._bytes` (every base64 field of the evidence).
+  The rule covers every field, not only the signed and pinned ones, because one rule is easier to check, it costs
+  nothing, and honest clients write base64 with `b64encode`.
+- **Behaviour.** A request with a base64 field in another spelling gets HTTP 400 (for evidence, with the session left
+  open). A pinned key in another spelling: `tgos attest` refuses it before any TPM work (exit 2), and `tgos status` and
+  `verify-result` treat it like any key that does not verify (`verify-result` exits 1, as for any other malformed
+  `--public-key`). The verifier prints its key with `b64encode`, so a key copied from it is never affected.
+
+**Tests:** `test_rv3_the_signature_and_the_keys_have_one_spelling`, `test_rv3_the_agent_refuses_a_pinned_key_in_another_spelling`,
+`test_rv3_the_verifier_reads_every_base64_field_in_its_one_spelling`, `test_rv3_strict_base64_accepts_exactly_what_b64encode_writes`.
+
+### RV-4: properties no test held
+
+The reviewer planted 10 faults; B, C, E, F and I passed the whole suite. The ported tests:
+
+- `test_rv4_the_shortest_prefix_is_bound_when_entries_for_another_pcr_follow` (B, the last match instead of the first).
+- `test_rv4_the_prefix_search_hashes_with_the_quote_signatures_algorithm` (C; SHA-256, SHA-384, SHA-512).
+- `test_rv4_duplicate_keys_are_refused_at_any_depth_and_in_any_spelling` (5) and
+  `test_rv4_non_standard_numbers_constants_trailing_data_and_huge_integers_are_refused` (8; E, the NaN and Infinity
+  literals). Control: `test_control_finite_extremes_and_big_integers_within_the_digit_limit_still_read`.
+- `test_rv4_bind_ima_pcr10_agrees_with_the_old_per_prefix_digest_on_1500_accepted_quotes` (F and I, and B, C and D too).
+  The reviewer's version ran `e091fe0`'s code from a second source tree. This one compares the real `bind_ima_pcr10`
+  with a transcription of `e091fe0`'s inside the test: the whole selection is put together and hashed again for every
+  prefix. The 1,500 cases are the reviewer's generator (`bind_cases.py`); more than 300 of them bind a real prefix.
+
+### RE-5: one huge OID in the EK certificate (the verifier's side)
+
+**What was wrong** (another reviewer's finding, older than this fix). A leaf EK certificate holding one 760,000-byte
+OID, in one session request of about 1 MB, cost 44 s of CPU in `ekcert`'s OID decoding, before any signature check and
+outside the appraisal slots. The chain certificates were already limited to 16 KiB each; the EK certificate was not.
+
+**Change.** `service.py:57` `MAX_CERTIFICATE` = 16 KiB. `create_session` (`service.py:540-549`) now checks the sizes of
+the EK certificate and of each `ek_chain` certificate first, after base64 decoding and before anything in the request is
+parsed: "ek_certificate too large (... bytes, at most 16384)". The comment on the session body limit already assumed
+"a 16 KiB EK certificate". Real EK certificates are 1-2 KB.
+
+**Bound.** `ekcert._oid` (unchanged here) takes 0.019 s for one OID of 16 KiB, 0.31 s for 64 KiB and 5.3 s for 256 KiB
+([measurement](measure_review_fixes.txt)): it grows with the square of the size. A session request can still carry 17
+certificates of 16 KiB. If every one of them reached `_oid` with one 16 KiB OID, that would be about 0.3 s. That
+estimate was not measured end to end. A 760,005-byte certificate is now refused in 0.001 s.
+
+**Test:** `test_re5_an_ek_certificate_over_16_kib_is_refused_before_it_is_parsed`: an EK certificate, a chain
+certificate, and an EK certificate with unusable keys, each 16,386 bytes, are refused and never reach
+`ekcert.validate_ek_certificate`. Controls in the same test: the TPM's own certificate and one of exactly 16,384 bytes
+still reach it.
+
+### `Evidence.from_json`
+
+`evidence.py:213` reads with `strict_json_loads`. It is the public reader of an attester's evidence: tools and
+harnesses read stored evidence with it (`evidence/fixes/prover2-reruns/harness/live_counterfactual.py`), and its
+docstring promises a `ValueError` for every malformation. Before, the last of two keys won, `1e999` became infinity, and
+deep nesting raised `RecursionError`. **Test:** `test_evidence_from_json_reads_as_strictly_as_the_verifier` (5 cases).
+
+### What is not shown (second round)
+
+- Nothing ran on a real TPM, in a VM or through the lab suite. No Go or Rust relying party was run.
+- The stdout change was tested with a strict UTF-8 stand-in for stdout. A real terminal with a non-UTF-8 encoding was
+  not tried.
+- The 44 s of RE-5 is the other reviewer's figure. Here only `ekcert._oid` was timed, once per size.
+- The CPU figures are single runs in one container.
+
+### Changes needed outside this file scope (second round)
+
+- `src/tgos/dashboard/sources.py` (`read_json`, `read_root_json`), in addition to the first round's item: with
+  `evidence.strict_json_loads` and `ValueError` caught, a `latest.json` that `7b6fa2d` saved with an unpaired surrogate
+  would be reported as unreadable, as `tgos status` now does. How the dashboard shows such a file today was not tested.
+- `src/tgos/dashboard/model.py` `_b64` reads the embedded and the pinned key with `validate=True` only. Using
+  `evidence.strict_b64decode` would make the dashboard read the pinned key as the agent, `tgos status` and
+  `verify-result` do. (`verify_result_signature`, which the dashboard calls, is already strict.)
+- `evidence/audit-2026-12-15/README.md`: RE-5 is not in its findings table; whoever records the other reviewer's
+  findings should link this section for the verifier's side.
+
+### Document changes needed beyond the first round's list (not made here)
+
+- **docs/security-invariants.md**
+  - **INV-20** Rule: "the EK certificate and each `ek_chain` certificate are at most 16 KiB and are refused before the
+    session request is parsed". Add `Verifier.create_session` to "Enforced in" and
+    `test_re5_an_ek_certificate_over_16_kib_is_refused_before_it_is_parsed` to "Tests".
+  - **INV-21**: JSON from another party with an unpaired surrogate is refused (`evidence.refuse_unpaired_surrogates`
+    in `strict_json_loads` and `service.canonical`), and base64 is read in its one spelling (`evidence.strict_b64decode`).
+    Add both functions to "Enforced in", and the `test_rv2_*`, `test_rv3_*`, `test_rv4_*` and
+    `test_evidence_from_json_*` tests to "Tests".
+  - **INV-10** Details: the signature, the embedded key and the pinned key must be base64 in its one spelling; the agent
+    refuses a pinned key in another spelling before any TPM work; the agent refuses an answer that is not I-JSON;
+    printing never turns into exit code 1 (`cli.main`). Add the `test_rv1_*` and `test_rv3_*` tests.
+- **docs/attestation-protocol.md**
+  - §2.1 limits: the EK certificate and each chain certificate at most 16 KiB.
+  - The first round's "requests must be strict JSON" gains: no unpaired surrogates (I-JSON, RFC 7493 section 2.1), and
+    every base64 field exactly as `base64.b64encode` writes it (standard alphabet, `=` padding, unused bits zero).
+  - §7b: the agent refuses a verifier answer that is not I-JSON (exit 2), and a pinned key in another base64 spelling.
+- **docs/protected-gaming-mode.md**, exit-code table: `tgos attest` exits 2 for an answer with an unpaired surrogate and
+  for a pinned key in another base64 spelling; `verify-result` exits 2 for a file with an unpaired surrogate.
+- **docs/threat-model.md** §4.5: the verifier bounds each certificate in a session request to 16 KiB (RE-5); the OID
+  decoding itself is fixed in `ekcert.py`.
+- **DEVELOPMENT.md** section 4: the row for this work covers the second round too, or gets a second row; link this
+  section and [the review](../review/verifier/README.md).

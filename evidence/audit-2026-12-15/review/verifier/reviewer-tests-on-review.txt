@@ -1,0 +1,22 @@
+........................................................................ [ 32%]
+........................................................................ [ 49%]
+........................................................................ [ 65%]
+........................................................................ [ 82%]
+........................................................................ [ 98%]
+FFF.FFF                                                                  [100%]
+=========================== short test summary info ============================
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_attest_exit_codes.py::test_rv_unauthenticated_answer_with_an_unpaired_surrogate_never_exits_1[checks.0.detail]
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_attest_exit_codes.py::test_rv_unauthenticated_answer_with_an_unpaired_surrogate_never_exits_1[checks.0.title]
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_attest_exit_codes.py::test_rv_unauthenticated_answer_with_an_unpaired_surrogate_never_exits_1[disclaimer]
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_attest_exit_codes.py::test_rv_unauthenticated_answer_with_an_unpaired_surrogate_never_exits_1[verifier.name]
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_attest_exit_codes.py::test_rv_unauthenticated_answer_with_an_unpaired_surrogate_never_exits_1[platform.tpm_trust]
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_attest_exit_codes.py::test_rv_unauthenticated_answer_with_an_unpaired_surrogate_never_exits_1[verdicts.eac_linux_v2_platform_requirements.note]
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_attest_exit_codes.py::test_rv_the_saved_unauthenticated_answer_then_crashes_tgos_status
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_base64.py::test_rv_signature_text_has_one_spelling
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_strict_json.py::test_rv_lone_surrogate_in_attester_text_is_not_signed_back[kernel_release]
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_strict_json.py::test_rv_lone_surrogate_in_attester_text_is_not_signed_back[os_id]
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_strict_json.py::test_rv_lone_surrogate_in_attester_text_is_not_signed_back[virtualization]
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_strict_json.py::test_rv_lone_surrogate_in_attester_text_is_not_signed_back[lockdown]
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_strict_json.py::test_rv_lone_surrogate_in_attester_text_is_not_signed_back[selinux]
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_strict_json.py::test_rv_lone_surrogate_in_attester_text_is_not_signed_back[cpu_vendor]
+14 failed, 425 passed in 8.00s

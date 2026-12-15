@@ -271,7 +271,18 @@ def cmd_bootentries(args) -> int:
     return cli_main(args)
 
 
+def _print_without_encoding_errors() -> None:
+    """Text that stdout's encoding cannot carry is printed as a backslash escape. Without this, one unpaired surrogate in
+    a printed field ended the process with UnicodeEncodeError and exit code 1, which means 'not met' (review RV-1). The
+    JSON readers refuse such text now; this keeps any other path from turning output into a verdict."""
+    try:
+        sys.stdout.reconfigure(errors="backslashreplace")
+    except (AttributeError, ValueError, OSError):   # a stand-in for stdout that is not a text stream
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _print_without_encoding_errors()
     p = argparse.ArgumentParser(prog="tgos", description="TGOS platform integrity tooling")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)

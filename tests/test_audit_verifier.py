@@ -6,6 +6,9 @@ Every test fails on dev 37794b8 because of the finding it names, except the ones
 `test_control_`: those pass on the old and on the new code and show that honest input still works
 (evidence/audit-2026-12-15/fixes/verifier-tests-on-old.txt and verifier-tests-on-new.txt).
 
+The second part (from "Second round" on) holds the tests for the independent review of that fix (RV-1 to RV-4), the
+verifier-side bound for RE-5 and Evidence.from_json; it says there which of them fail on the first-round fix 7b6fa2d.
+
 Simulated parts: the TPM's key handling and signing (QNTPM from tests/test_protocol_hardening.py) and the tpm2-tools steps
 of the agent. Every parser, verifier, agent and CLI code path is the real one. Work is counted in bytes hashed, never
 timed, so the tests cannot flake on a slow machine.
@@ -20,6 +23,7 @@ import io
 import json
 import struct
 import subprocess
+import sys
 import types
 from pathlib import Path
 
@@ -30,10 +34,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import test_ima_seal as seal
 import test_protocol_hardening as ph
-from tgos import cli
+from tgos import cli, evidence
 from tgos.agent import agent
 from tgos.eventlog import ima as imamod
-from tgos.evidence import QUOTE_PCRS, derive_nonce
+from tgos.evidence import QUOTE_PCRS, Evidence, derive_nonce
 from tgos.tpm import quote as q
 from tgos.tpm import structures as s
 from tgos.verifier import service
@@ -660,3 +664,486 @@ def test_ver5_the_http_answer_is_standard_json_even_if_a_result_were_not(tmp_pat
         raise ValueError(f"non-standard JSON constant {name}")
     doc = json.loads(raw, parse_constant=strict)
     assert status == 400 and "error" in doc, (status, raw[:200])
+
+
+# ======================================================================================================================
+# Second round: the independent review of this fix (evidence/audit-2026-12-15/review/verifier/), findings RV-1 to RV-4,
+# the verifier-side bound for RE-5, and Evidence.from_json. Ported from the reviewer's tests in that directory.
+# The test_rv4_* tests pass on 7b6fa2d by design: they close gaps in this file, and each one catches a fault the reviewer
+# planted that the whole suite missed (evidence/audit-2026-12-15/review/verifier/my_mutants.txt). The test_control_*
+# tests pass on purpose, as above. Every other test in this part fails on 7b6fa2d because of the finding it names
+# (evidence/audit-2026-12-15/fixes/verifier-review-tests-before.txt).
+# ======================================================================================================================
+def _strict_stdout(monkeypatch) -> io.BytesIO:
+    """sys.stdout as a pipe or a UTF-8 terminal has it: UTF-8, and an error for text UTF-8 cannot carry, such as an
+    unpaired surrogate. pytest's own capture would hide that error."""
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="utf-8", errors="strict", write_through=True))
+    return raw
+
+
+# === RV-1: a text with an unpaired surrogate passed check_result_shape and crashed the printing (exit 1, "not met") ===
+SURROGATE_FIELDS = ["checks.0.detail", "checks.0.title", "disclaimer", "verifier.name", "platform.tpm_trust",
+                    f"{VERDICT}.note"]
+
+
+@pytest.mark.parametrize("field", SURROGATE_FIELDS)
+def test_rv1_an_unauthenticated_answer_with_an_unpaired_surrogate_exits_2_and_is_not_saved(tmp_path, monkeypatch,
+                                                                                            capsys, field):
+    """Anyone who answers for an unpinned verifier can send "\\ud800" (ASCII JSON) in a field that `tgos attest` prints.
+    On 7b6fa2d the answer passed check_result_shape, was saved to latest.json, and printing it raised
+    UnicodeEncodeError: a traceback, exit code 1 ('not met'). It is not standard JSON (RFC 7493 section 2.1), so the
+    agent refuses it like any other unusable answer."""
+    _unpinned_agent(monkeypatch, tmp_path)
+    result = _printable_result()
+    _set(field, "\ud800")(result)
+    answer = _self_signed(result)
+    assert answer.isascii() and b"\\ud800" in answer
+    _answering(monkeypatch, b'{"session_id": "s1", "credential": "AAAA"}', answer)
+    _strict_stdout(monkeypatch)
+    try:
+        rc = cli.main(["attest", "--verifier", "http://127.0.0.1:9"])
+    except Exception as exc:   # noqa: BLE001
+        pytest.fail(f"tgos attest crashed ({type(exc).__name__}); the process would exit 1 ('not met')")
+    assert rc == cli.EXIT_ERROR
+    assert "surrogate" in capsys.readouterr().err
+    assert not agent.latest_path().exists()                                  # refused results are never saved
+
+
+def _saved_with_a_surrogate(tmp_path: Path, monkeypatch) -> Path:
+    """latest.json as `tgos attest` on 7b6fa2d saved such an answer: authenticated false, the surrogate as an escape."""
+    result = _printable_result()
+    _set("verifier.name", "\ud800")(result)
+    saved = json.loads(_self_signed(result))
+    saved.update(agent_check="unauthenticated", authenticated=False, boot_id="b", verifier_url="http://127.0.0.1:9")
+    latest = agent.latest_path()
+    latest.parent.mkdir(parents=True, exist_ok=True)
+    latest.write_text(json.dumps(saved, indent=2))
+    return latest
+
+
+def test_rv1_a_saved_answer_with_an_unpaired_surrogate_does_not_crash_tgos_status(tmp_path, monkeypatch):
+    """On 7b6fa2d every later `tgos status` printed the saved verifier name and ended in a traceback (exit 1) until the
+    next attestation. The saved file is now unreadable, as a file with a key twice is."""
+    import os
+    from tgos.policy.checks import EvalContext
+    from tgos.status import collectors
+    _unpinned_agent(monkeypatch, tmp_path)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)                            # status reads the saved result as root
+    monkeypatch.setattr(collectors, "collect_local_measured_boot",
+                        lambda *a, **k: collectors.LocalMeasuredBoot(context=EvalContext(mode="local")))
+    _saved_with_a_surrogate(tmp_path, monkeypatch)
+    out = _strict_stdout(monkeypatch)
+    try:
+        cli.main(["status"])
+    except Exception as exc:   # noqa: BLE001
+        pytest.fail(f"tgos status crashed ({type(exc).__name__}); the process would exit 1")
+    assert "last attestation unreadable (ValueError)" in out.getvalue().decode()
+
+
+def test_rv1_verify_result_refuses_a_file_with_an_unpaired_surrogate(tmp_path, monkeypatch):
+    """A result that a pinned key signed but that is not standard JSON (a verifier of 7b6fa2d signed attester text
+    back, RV-2) is unreadable input, exit 2. On 7b6fa2d `verify-result` printed the signed hardware_trust and crashed."""
+    monkeypatch.setattr(agent, "CONFIG", tmp_path / "none.conf")
+    v, signed = _signed_genuine(tmp_path)
+    signed["result"]["verdicts"]["hardware_trust"] = "\ud800"
+    signed["signature"] = _b64(v.key.sign(json.dumps(signed["result"], sort_keys=True, separators=(",", ":")).encode()))
+    f = tmp_path / "result.json"
+    f.write_text(json.dumps(signed))
+    _strict_stdout(monkeypatch)
+    try:
+        rc = cli.main(["verify-result", str(f), "--public-key", v.public_key_b64])
+    except Exception as exc:   # noqa: BLE001
+        pytest.fail(f"tgos verify-result crashed ({type(exc).__name__}); the process would exit 1 (invalid)")
+    assert rc == cli.EXIT_ERROR
+
+
+def test_rv1_printing_never_ends_in_an_encoding_error(tmp_path, monkeypatch):
+    """Defence in depth: should text that the output's encoding cannot carry ever reach cmd_attest, it is printed as a
+    backslash escape instead of ending the process with exit code 1 ('not met')."""
+    signed = {"result": _printable_result(), "agent_check": "unauthenticated"}
+    _set("verifier.name", "\ud800")(signed["result"])
+    monkeypatch.setattr(agent, "attest", lambda *a, **k: signed)
+    out = _strict_stdout(monkeypatch)
+    try:
+        rc = cli.main(["attest", "--verifier", "http://127.0.0.1:9"])
+    except Exception as exc:   # noqa: BLE001
+        pytest.fail(f"tgos attest crashed ({type(exc).__name__}); the process would exit 1 ('not met')")
+    assert rc == cli.EXIT_UNAUTHENTICATED
+    assert "Remote attestation by \\ud800" in out.getvalue().decode()
+
+
+# === RV-2: an unpaired surrogate in attester text was signed back (not I-JSON; a Go relying party's check fails) =====
+@pytest.mark.parametrize("field", ["kernel_release", "os_id", "virtualization", "proc_cmdline", "lockdown", "selinux",
+                                   "cpu_vendor"])
+def test_rv2_an_unpaired_surrogate_in_attester_text_is_refused_before_the_session_is_used(tmp_path, field):
+    """RFC 7493 (I-JSON) section 2.1 forbids unpaired surrogates. Rust's serde_json refuses "\\ud800"; Go's encoding/json
+    reads it as U+FFFD, so a Go relying party's canonical form differs and the signature fails. The request is ASCII
+    JSON, so the pre-scan let it through; on 7b6fa2d strict_json_loads did too, and the result carried it signed."""
+    tpm, v, sid, nonce = _open_session(tmp_path)
+    raw = json.dumps(ph.body(tpm, sid, nonce, runtime={field: "\ud800"})).encode()
+    assert raw.isascii() and b"\\ud800" in raw
+    with pytest.raises(service.VerifierError, match="surrogate"):
+        service.parse_request_json(raw, service.EVIDENCE_LIMITS)
+    _honest_evidence_is_still_accepted(v, tpm, sid, nonce)
+
+
+@pytest.mark.parametrize("doc", [b'{"a": "\\ud800"}', b'{"\\udc00": 1}', b'[[{"x": ["ok", "\\udfff"]}]]',
+                                 b'["\\ude00\\ud83d"]', b'["\\ud83d x"]', b'["\xed\xa0\x80"]', '["\ud800"]'],
+                         ids=["value", "key", "nested", "pair-reversed", "high-alone", "raw-utf8-bytes", "python-str"])
+def test_rv2_strict_json_refuses_unpaired_surrogates_anywhere(doc):
+    with pytest.raises(ValueError, match="surrogate"):
+        evidence.strict_json_loads(doc)
+
+
+def test_control_paired_surrogates_and_other_text_still_read():
+    assert evidence.strict_json_loads(b'["\\ud83d\\ude00", "\xf0\x9f\x98\x80", "\\u00e9t\\u00e9", "\\uffff"]') == \
+        ["\U0001F600", "\U0001F600", "été", "￿"]
+
+
+def test_rv2_canonical_json_refuses_unpaired_surrogates():
+    with pytest.raises(ValueError, match="surrogate"):
+        service.canonical({"x": ["ok", {"y": "\udc80"}]})
+    with pytest.raises(ValueError, match="surrogate"):
+        service.canonical({"\ud800": 1})
+    assert service.canonical({"x": "\U0001F600"}) == b'{"x":"\\ud83d\\ude00"}'          # control: unchanged output
+
+
+def test_rv2_an_in_process_body_with_an_unpaired_surrogate_is_refused_before_the_session_is_used(tmp_path):
+    tpm, v, sid, nonce = _open_session(tmp_path)
+    with pytest.raises(service.VerifierError, match="session left open"):
+        v.appraise(sid, ph.body(tpm, sid, nonce, runtime={"kernel_release": "\ud800"}))
+    _honest_evidence_is_still_accepted(v, tpm, sid, nonce)
+
+
+# === RV-3: base64 with unused bits set was accepted, so a signature had 16 spellings ==================================
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+
+def _respell(text: str) -> str:
+    """Another spelling of the same bytes: the last character before the '=' padding with an unused bit set."""
+    pad = len(text) - len(text.rstrip("="))
+    assert pad, "only a text with padding has unused bits"
+    i = len(text) - pad - 1
+    other = text[:i] + ALPHABET[ALPHABET.index(text[i]) ^ 0x1] + text[i + 1:]
+    assert other != text and base64.b64decode(other) == base64.b64decode(text)
+    return other
+
+
+def test_rv3_the_signature_and_the_keys_have_one_spelling(tmp_path):
+    """The reviewer's case: 64 bytes are 88 characters, and the 86th carries 2 data bits and 4 unused ones, so
+    validate=True accepted 16 spellings of one Ed25519 signature (binascii's strict_mode does not check those bits
+    either). The same holds for the embedded and the pinned verifier key (32 bytes, 2 unused bits)."""
+    v, signed = _signed_genuine(tmp_path)
+    assert service.verify_result_signature(signed, v.public_key_b64)                         # control
+    assert len(signed["signature"]) == 88 and signed["signature"].endswith("==")
+    assert not service.verify_result_signature({**signed, "signature": _respell(signed["signature"])}, v.public_key_b64)
+    assert not service.verify_result_signature({**signed, "verifier_public_key": _respell(signed["verifier_public_key"])},
+                                               v.public_key_b64)
+    assert not service.verify_result_signature(signed, _respell(v.public_key_b64))
+
+
+def test_rv3_the_agent_refuses_a_pinned_key_in_another_spelling(tmp_path):
+    v, _ = _signed_genuine(tmp_path)
+    assert agent.check_pinned_key(v.public_key_b64) == v.public_key_b64                   # control
+    with pytest.raises(agent.AgentError, match="Ed25519"):
+        agent.check_pinned_key(_respell(v.public_key_b64))
+
+
+def test_rv3_the_verifier_reads_every_base64_field_in_its_one_spelling(tmp_path):
+    tpm, v, sid, nonce = _open_session(tmp_path)
+    req = {"ek_public": _b64(tpm.ek_public), "ak_public": _b64(tpm.ak_public), "ek_certificate": _b64(tpm.ek_cert_der),
+           "challenge": _b64(b"challenge!")}
+    padded = [key for key in req if req[key].endswith("=")]
+    assert len(padded) >= 3, padded                           # only a text with padding has unused bits to set
+    for key in padded:
+        with pytest.raises(ValueError, match="canonical"):   # VerifierError is a ValueError
+            v.create_session({**req, key: _respell(req[key])})
+    body = ph.body(tpm, sid, nonce)
+    body["quote"]["signature"] = _respell(body["quote"]["signature"])
+    with pytest.raises(service.VerifierError, match="canonical"):
+        v.appraise(sid, body)
+    _honest_evidence_is_still_accepted(v, tpm, sid, nonce)
+
+
+def test_rv3_strict_base64_accepts_exactly_what_b64encode_writes():
+    """Checked against the definition (the text is what base64.b64encode writes for its bytes) for every text of up to
+    8 characters over characters that matter: those with unused bits, the ends of the alphabet and padding."""
+    import itertools
+    chars = "AQgwBC/+=x"
+    checked = accepted = 0
+    for prefix in ("", "QUJD"):
+        for size in range(5):
+            for tail in itertools.product(chars, repeat=size):
+                text = prefix + "".join(tail)
+                try:
+                    want = base64.b64encode(base64.b64decode(text, validate=True)).decode() == text
+                except ValueError:                       # binascii.Error included
+                    want = False
+                try:
+                    got = evidence.unb64(text) == base64.b64decode(text, validate=True)
+                except ValueError:
+                    got = False
+                assert got == want, text
+                checked, accepted = checked + 1, accepted + want
+    assert checked == 2 * 11_111 and accepted > 1000, (checked, accepted)
+
+
+# === RV-4: properties of the IMA prefix search that no test pinned down (planted faults B, C, E and F) ================
+def _prefix_entries(pcrs: list[int]) -> bytes:
+    return b"".join(struct.pack("<I", p) + bytes(20) + struct.pack("<I", 1) + b"x" + struct.pack("<I", 0) for p in pcrs)
+
+
+def _quote_with_digest_alg(digest_alg: int, digest: bytes) -> tuple[bytes, bytes]:
+    att, sig = _bind_quote([s.PCRSelection(s.ALG_SHA256, QUOTE_PCRS)], digest)
+    return att, struct.pack(">HH", s.ALG_RSASSA, digest_alg) + sig[4:]
+
+
+def test_rv4_the_shortest_prefix_is_bound_when_entries_for_another_pcr_follow():
+    """Fault B (the last matching prefix instead of the first) passed the whole suite. IMA policy rules may name another
+    PCR (pcr=11), so prefixes 3 to 6 replay to the same PCR 10: the bound part must be the shortest, 3."""
+    raw = _prefix_entries([10, 10, 10, 11, 11, 11])
+    prefixes = imamod.parse(raw).replay_prefixes("sha256", 10)
+    assert prefixes[3] == prefixes[4] == prefixes[6]
+    values = {p: hashlib.sha256(b"%d" % p).digest() for p in QUOTE_PCRS}
+    values[10] = prefixes[3]
+    att, sig = _quote_with_digest_alg(s.ALG_SHA256, hashlib.sha256(b"".join(values[p] for p in QUOTE_PCRS)).digest())
+    _, note = service.bind_ima_pcr10(att, sig, {"sha256": {p: v for p, v in values.items() if p != 10}}, raw, None)
+    assert note == "PCR 10 equals the replay of the first 3 of 6 IMA measurements."
+
+
+@pytest.mark.parametrize("alg", [s.ALG_SHA256, s.ALG_SHA384, s.ALG_SHA512], ids=["sha256", "sha384", "sha512"])
+def test_rv4_the_prefix_search_hashes_with_the_quote_signatures_algorithm(alg):
+    """Fault C (always SHA-256) passed the whole suite. check_attestation_key allows an AK with a SHA-384 scheme, and the
+    pcrDigest is computed with the signature's hash algorithm."""
+    raw = _prefix_entries([10] * 5)
+    prefixes = imamod.parse(raw).replay_prefixes("sha256", 10)
+    values = {p: hashlib.sha256(b"%d" % p).digest() for p in QUOTE_PCRS}
+    values[10] = prefixes[2]
+    att, sig = _quote_with_digest_alg(alg, hashlib.new(s.HASH_ALGS[alg], b"".join(values[p] for p in QUOTE_PCRS)).digest())
+    _, note = service.bind_ima_pcr10(att, sig, {"sha256": {p: v for p, v in values.items() if p != 10}}, raw, None)
+    assert note == "PCR 10 equals the replay of the first 2 of 5 IMA measurements."
+
+
+@pytest.mark.parametrize("doc", [
+    b'{"a": {"b": 1, "b": 2}}',                               # nested object
+    b'[{"x": 1}, {"y": 1, "y": 1}]',                          # inside an array, the same value twice
+    b'{"result": 1, "\\u0072esult": 2}',                      # the same key, once spelled with an escape
+    b'{"r\\u00e9sult": 1, "r\\u00E9sult": 2}',                # escapes that differ in the case of their hex digits
+    b'{"a": {"b": {"c": {"d": {"e": 1, "e": 1}}}}}',
+])
+def test_rv4_duplicate_keys_are_refused_at_any_depth_and_in_any_spelling(doc):
+    with pytest.raises(ValueError, match="duplicate"):
+        evidence.strict_json_loads(doc)
+
+
+@pytest.mark.parametrize("doc", [b'{"a": NaN}', b'{"a": -Infinity}', b'{"a": Infinity}', b'[1e400]', b'[-1E+999]',
+                                 b'{"a": 1} {"b": 2}', b'{"a": 1}x', b"[" + b"1" * 5000 + b"]"],
+                         ids=["NaN", "-Infinity", "Infinity", "1e400", "-1E+999", "two-documents", "trailing-data",
+                              "5000-digit-int"])
+def test_rv4_non_standard_numbers_constants_trailing_data_and_huge_integers_are_refused(doc):
+    """Fault E (NaN and Infinity literals accepted again) passed the whole suite: no test sent the literals."""
+    with pytest.raises(ValueError):
+        evidence.strict_json_loads(doc)
+
+
+def test_control_finite_extremes_and_big_integers_within_the_digit_limit_still_read():
+    assert evidence.strict_json_loads(b"[1.7976931348623157e308, 5e-324, -0.0, 123456789012345678901234567890]")
+
+
+# The prefix search before the first round's change (e091fe0 service.bind_ima_pcr10 and quote.expected_pcr_digest),
+# transcribed: the whole selection is put together and hashed again for every prefix. Slow, and obviously that
+# definition. The cases below compare the real bind_ima_pcr10 with it.
+def _reference_pcr_digest(att: s.Attest, pcr_values: dict, digest_alg: int) -> bytes:
+    blob = b""
+    for sel in att.pcr_selections:
+        bank = pcr_values.get(sel.hash)
+        if bank is None:
+            raise KeyError(f"no {sel.hash} PCR values supplied")
+        size = s.DIGEST_SIZES.get(sel.hash_alg)
+        for p in sel.pcrs:
+            if p not in bank:
+                raise KeyError(f"PCR {p} ({sel.hash}) not supplied")
+            if size is None or len(bank[p]) != size:
+                raise KeyError(f"PCR {p} ({sel.hash}) has the wrong length")
+            blob += bank[p]
+    return s.tpm_hash(digest_alg, blob)
+
+
+def _reference_bind_ima_pcr10(quote_message: bytes, quote_signature: bytes, pcr_values: dict,
+                              ima_raw: bytes | None) -> tuple[imamod.BootSeal, str]:
+    sha256 = pcr_values.setdefault("sha256", {})
+    sha256.pop(imamod.IMA_PCR, None)
+    try:
+        att, sig = s.parse_attest(quote_message), s.parse_signature(quote_signature)
+        covered = any(sel.hash_alg == s.ALG_SHA256 and imamod.IMA_PCR in sel.pcrs for sel in att.pcr_selections)
+    except s.TPMParseError:
+        att, sig, covered = None, None, False
+    ima_log = None
+    if ima_raw is not None:
+        try:
+            ima_log = imamod.parse(ima_raw, max_entries=service.MAX_IMA_ENTRIES)
+        except imamod.ImaLogError as exc:
+            return (imamod.BootSeal(imamod.SEAL_MISSING, f"IMA measurement list rejected: {exc}"),
+                    "IMA measurement list rejected, so the quoted PCR 10 cannot be derived." if covered else "")
+    if not covered:
+        if ima_log is None:
+            return imamod.BootSeal(imamod.SEAL_NO_EVIDENCE, "No IMA measurement list was supplied and the quote does "
+                                   "not cover PCR 10, so the IMA boot_aggregate seal is unavailable."), ""
+        return imamod.BootSeal(imamod.SEAL_MISSING, "The quote does not cover PCR 10, so the IMA measurement list "
+                               "cannot be bound to the TPM."), ""
+    prefixes = (ima_log or imamod.ImaLog()).replay_prefixes("sha256", imamod.IMA_PCR)
+    bound = None
+    trial = {bank: dict(vals) for bank, vals in pcr_values.items()}
+    for k, value in enumerate(prefixes):
+        trial["sha256"][imamod.IMA_PCR] = value
+        try:
+            if hmac.compare_digest(_reference_pcr_digest(att, trial, sig.hash_alg), att.pcr_digest):
+                bound = k
+                break
+        except (KeyError, s.TPMParseError):
+            break
+    sha256[imamod.IMA_PCR] = prefixes[bound if bound is not None else -1]
+    if ima_log is None:
+        if bound == 0:
+            return imamod.BootSeal(imamod.SEAL_NO_EVIDENCE, "No IMA measurement list was supplied and the quoted PCR "
+                                   "10 is in its reset state: IMA did not measure this boot.", ima_entries_bound=0), \
+                "PCR 10 is in its reset state (no IMA measurements)."
+        return (imamod.BootSeal(imamod.SEAL_NO_EVIDENCE, "No IMA measurement list was supplied, so the quoted PCR 10 "
+                                "cannot be derived (it is never taken from the attester)."),
+                "PCR 10 is quoted but no IMA measurement list was supplied to derive it.")
+    if bound is None:
+        return (imamod.BootSeal(imamod.SEAL_MISSING, "No prefix of the IMA measurement list, together with the "
+                                "replayed event log, reproduces the TPM-signed PCR digest, so its boot_aggregate is not "
+                                "TPM-bound."),
+                "No prefix of the IMA measurement list reproduces the quoted PCR 10.")
+    return (imamod.check_boot_aggregate(ima_log, bound, None),
+            f"PCR 10 equals the replay of the first {bound} of {len(ima_log.entries)} IMA measurements.")
+
+
+_CASE_BANKS = [s.ALG_SHA1, s.ALG_SHA256, s.ALG_SHA384, s.ALG_SHA512]
+_CASE_BANK_NAMES = {s.ALG_SHA1: "sha1", s.ALG_SHA256: "sha256", s.ALG_SHA384: "sha384", s.ALG_SHA512: "sha512"}
+
+
+def _bind_case(seed: int) -> tuple[bytes, bytes, dict, bytes | None]:
+    """A random quote that the fixed parser accepts (one to three banks, any order, PCR 10 first, last, alone or absent,
+    a missing or wrongly sized value, digest SHA-1/256/384, with or without an IMA list), whose pcrDigest matches one
+    IMA prefix when that is possible. The reviewer's bind_cases.py."""
+    import random
+    rnd = random.Random(seed)
+    banks = rnd.sample(_CASE_BANKS, rnd.randint(1, 3))
+    if s.ALG_SHA256 not in banks:
+        banks[rnd.randrange(len(banks))] = s.ALG_SHA256
+    entries, order = [], []
+    for alg in banks:
+        mode = rnd.choice(["random", "first", "last", "only10", "no10", "all", "agent"])
+        pcrs = set(rnd.sample(range(24), rnd.randint(0, 24)))
+        if mode == "first":
+            pcrs = {p for p in pcrs if p > 10} | {10}
+        elif mode == "last":
+            pcrs = {p for p in pcrs if p < 10} | {10}
+        elif mode == "only10":
+            pcrs = {10}
+        elif mode == "no10":
+            pcrs.discard(10)
+        elif mode == "all":
+            pcrs = set(range(24))
+        elif mode == "agent":
+            pcrs = set(range(16))
+        bitmap = bytearray(3)
+        for p in pcrs:
+            bitmap[p // 8] |= 1 << (p % 8)
+        entries.append((alg, bytes(bitmap)))
+        order.append((alg, sorted(pcrs)))
+    values = {_CASE_BANK_NAMES[alg]: {p: rnd.randbytes(s.DIGEST_SIZES[alg]) for p in range(24)} for alg in banks}
+    fault = rnd.random()
+    if fault < 0.08:
+        b = rnd.choice(list(values))
+        values[b].pop(rnd.choice([p for p in values[b] if p != 10] or [0]), None)
+    elif fault < 0.16:
+        b = rnd.choice(list(values))
+        p = rnd.choice([p for p in values[b] if p != 10])
+        values[b][p] += b"\x00"
+    elif fault < 0.2:
+        values.pop(rnd.choice(list(values)))
+    n = rnd.randint(0, 40)
+    raw = _violation_ima(n) if rnd.random() > 0.1 else None
+    prefixes = (imamod.parse(raw) if raw is not None else imamod.ImaLog()).replay_prefixes("sha256", 10)
+    digest_alg = rnd.choice([s.ALG_SHA256, s.ALG_SHA384, s.ALG_SHA1])
+    k = rnd.randrange(len(prefixes) + 1)
+    digest = rnd.randbytes(s.DIGEST_SIZES[digest_alg])
+    if k < len(prefixes):
+        parts = []
+        for alg, pcrs in order:
+            bank = values.get(_CASE_BANK_NAMES[alg], {})
+            parts += [prefixes[k] if (alg == s.ALG_SHA256 and p == 10) else bank.get(p) for p in pcrs]
+        if None not in parts:
+            digest = hashlib.new(s.HASH_ALGS[digest_alg], b"".join(parts)).digest()
+    att = (struct.pack(">IH", s.TPM_GENERATED_VALUE, s.TPM_ST_ATTEST_QUOTE) + _tpm2b(b"\x00\x0b" + bytes(32))
+           + _tpm2b(bytes(32)) + struct.pack(">QIIB", 1, 7, 0, 1) + struct.pack(">Q", 1) + _selection(entries)
+           + _tpm2b(digest))
+    sig = struct.pack(">HH", s.ALG_RSASSA, digest_alg) + _tpm2b(b"\x01" * 256)
+    return att, sig, values, raw
+
+
+def test_rv4_bind_ima_pcr10_agrees_with_the_old_per_prefix_digest_on_1500_accepted_quotes():
+    """Fault F (an unusable PCR value read as PCR 10's reset state) passed the whole suite; B and C are caught here too.
+    For each case the seal, the note and the PCR 10 value that bind_ima_pcr10 sets must equal the reference's."""
+    differ, bound = [], 0
+    for seed in range(1500):
+        att, sig, values, raw = _bind_case(seed)
+        got_values, want_values = ({b: dict(v) for b, v in values.items()} for _ in range(2))
+        got = service.bind_ima_pcr10(att, sig, got_values, raw, None)
+        want = _reference_bind_ima_pcr10(att, sig, want_values, raw)
+        got_case = (got[0].to_dict(), got[1], got_values.get("sha256", {}).get(10))
+        want_case = (want[0].to_dict(), want[1], want_values.get("sha256", {}).get(10))
+        if got_case != want_case:
+            differ.append((seed, got[1], want[1]))
+        bound += want[1].startswith("PCR 10 equals")
+    assert not differ, f"{len(differ)} of 1500 cases differ, first: {differ[:3]}"
+    assert bound > 300, bound           # the cases reach real matches, not only refusals
+
+
+# === RE-5 (another reviewer): one huge OID in the EK certificate cost 44 s of CPU before any signature check =========
+def test_re5_an_ek_certificate_over_16_kib_is_refused_before_it_is_parsed(tmp_path, monkeypatch):
+    """A leaf with one 760,000-byte OID in a ~1 MB session request cost 44 s of CPU in ekcert's OID decoding, outside the
+    appraisal slots. Chain certificates were already limited to 16 KiB each; the EK certificate now is too, and both
+    are refused before ekcert sees a byte (the OID decoding itself is fixed in ekcert.py separately)."""
+    from tgos.tpm import ekcert
+    tpm = ph.QNTPM(tmp_path / "tpm")
+    v = ph.verifier_for(tpm, tmp_path / "state")
+    seen = []
+    real = ekcert.validate_ek_certificate
+    monkeypatch.setattr(ekcert, "validate_ek_certificate",
+                        lambda cert, *a, **k: seen.append(len(cert)) or real(cert, *a, **k))
+    req = {"ek_public": _b64(tpm.ek_public), "ak_public": _b64(tpm.ak_public)}
+    oversized = b"\x30\x83" + (16_381).to_bytes(3, "big") + bytes(16_381)           # 16,386 bytes, one DER element
+    for bad in ({**req, "ek_certificate": _b64(oversized)},
+                {**req, "ek_certificate": _b64(tpm.ek_cert_der), "ek_chain": [_b64(oversized)]},
+                {"ek_public": "AAAA", "ak_public": "AAAA", "ek_certificate": _b64(oversized)}):   # before the keys too
+        with pytest.raises(service.VerifierError, match="too large"):
+            v.create_session(bad)
+    assert seen == [], "an oversized certificate reached the certificate parser"
+    # Controls: the TPM's own certificate, and one of exactly 16 KiB, still go to the certificate check.
+    assert v.create_session({**req, "ek_certificate": _b64(tpm.ek_cert_der)})["ek_certificate"]["ok"]
+    v.create_session({**req, "ek_certificate": _b64(bytes(16_384))})
+    assert seen == [len(tpm.ek_cert_der), 16_384]
+
+
+# === Evidence.from_json read with plain json.loads (left open by the first round) ====================================
+@pytest.mark.parametrize("change", ["duplicate-key", "1e999", "NaN", "surrogate", "deep-nesting"])
+def test_evidence_from_json_reads_as_strictly_as_the_verifier(change):
+    """Evidence.from_json is the public reader of an attester's evidence (tools and harnesses read stored evidence with
+    it). It used plain json.loads: the last of two keys won, 1e999 became infinity, and deep nesting raised
+    RecursionError, which is not the ValueError its docstring promises."""
+    good = Evidence(session_id="s", ek_public=b"e", ak_public=b"a", quote_message=b"m", quote_signature=b"q",
+                    event_log=b"l", quoted_pcrs={"sha256": {0: bytes(32)}}).to_json()
+    assert Evidence.from_json(good).session_id == "s"                                       # control
+    bad = {"duplicate-key": good[:-1] + ', "session_id": "t"}',
+           "1e999": good.replace('"runtime": {}', '"runtime": {"x": 1e999}'),
+           "NaN": good.replace('"runtime": {}', '"runtime": {"x": NaN}'),
+           "surrogate": good.replace('"runtime": {}', '"runtime": {"x": "\\ud800"}'),
+           "deep-nesting": good.replace('"runtime": {}', '"runtime": {"x": ' + "[" * 200_000 + "]" * 200_000 + "}")}[change]
+    assert bad != good
+    with pytest.raises(ValueError):
+        Evidence.from_json(bad)

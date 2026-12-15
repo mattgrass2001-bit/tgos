@@ -30,7 +30,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 from .. import __version__
 from ..eventlog import ima as imamod
 from ..eventlog import tcg
-from ..evidence import QUOTE_BANK, REQUIRED_BOUND_PCRS, Evidence, derive_nonce, strict_json_loads, unb64
+from ..evidence import (QUOTE_BANK, REQUIRED_BOUND_PCRS, Evidence, derive_nonce, refuse_unpaired_surrogates,
+                        strict_b64decode, strict_json_loads, unb64)
 from ..evidence import _no_constant as evidence_no_constant
 from ..policy import measured as mbmod
 from ..policy.checks import FAIL, UNKNOWN, Check, EvalContext, RuntimeState, eac_v2_verdict, evaluate
@@ -50,6 +51,10 @@ SESSION_TTL = 120
 MAX_BODY = 32 * 1024 * 1024          # POST /v1/sessions/<id>/evidence: carries the IMA list (ima_policy=tcb lists can
                                      # exceed 8 MiB; threat-model row D: larger fails closed with 413)
 MAX_SESSION_BODY = 1024 * 1024       # POST /v1/sessions
+# The EK certificate and each ek_chain certificate, once base64 is decoded. Refused before the certificate is parsed
+# (review RE-5: one 760,000-byte OID in a ~1 MB session request cost 44 s of CPU in the certificate parser, before any
+# signature check and outside the appraisal slots). Real EK certificates are 1-2 KB.
+MAX_CERTIFICATE = 16 * 1024
 MAX_OPEN_SESSIONS = 1024             # created but not yet used/expired sessions; 503 beyond (bounds session memory)
 # Evidence is parsed and appraised by at most MAX_APPRAISALS requests at a time; the others wait up to APPRAISAL_WAIT
 # seconds, then get 503. With MAX_CONNECTIONS buffered bodies this bounds the verifier's memory (lab/verifier-start.sh
@@ -299,8 +304,10 @@ class Session:
 
 
 def canonical(obj) -> bytes:
-    """The signed form: sorted keys, no spaces, standard JSON only (a non-finite number raises ValueError instead of
-    becoming NaN or Infinity, which strict JSON readers cannot read, audit VER-5)."""
+    """The signed form: sorted keys, no spaces, standard JSON only. A non-finite number (audit VER-5) or an unpaired
+    surrogate (review RV-2) raises ValueError instead of becoming NaN, Infinity or a lone "\\ud800" escape, which
+    strict JSON readers cannot read or read differently."""
+    refuse_unpaired_surrogates(obj)
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
@@ -530,6 +537,16 @@ class Verifier:
         """`client`: client_key() of the requesting address (the HTTP front end always passes it). None, for in-process
         callers, means no per-client limit; the global limit always applies."""
         self.check_session_capacity(client)   # before the RSA work; the insertion below re-checks under the lock
+        # The certificates' sizes come first, before anything in the request is parsed (review RE-5).
+        cert = unb64(req.get("ek_certificate"))
+        if cert is not None and len(cert) > MAX_CERTIFICATE:
+            raise VerifierError(f"ek_certificate too large ({len(cert)} bytes, at most {MAX_CERTIFICATE})")
+        chain = req.get("ek_chain") or []
+        if not isinstance(chain, list) or len(chain) > 16:
+            raise VerifierError("ek_chain must be a list of at most 16 certificates")
+        extra = [unb64(c) for c in chain]
+        if any(len(c) > MAX_CERTIFICATE for c in extra):
+            raise VerifierError(f"ek_chain certificate too large (at most {MAX_CERTIFICATE} bytes each)")
         try:
             ek = s.parse_public(unb64(req["ek_public"]))
             ak_raw = unb64(req["ak_public"])
@@ -539,13 +556,6 @@ class Verifier:
         problems = s.check_attestation_key(ak)
         if problems:
             raise VerifierError("; ".join(problems))
-        cert = unb64(req.get("ek_certificate"))
-        chain = req.get("ek_chain") or []
-        if not isinstance(chain, list) or len(chain) > 16:
-            raise VerifierError("ek_chain must be a list of at most 16 certificates")
-        extra = [unb64(c) for c in chain]
-        if any(len(c) > 16384 for c in extra):
-            raise VerifierError("ek_chain certificate too large")
         if cert:
             # TPM-supplied chain certificates are untrusted inputs: they can only help build a path that still
             # has to end at a configured trust anchor, with every signature verified.
@@ -752,14 +762,15 @@ def verify_result_signature(signed: dict, expected_public_key: str | bytes | Non
     in the result*: anyone can re-sign an edited result with their own key and embed that key. Pass the verifier's
     known public key (base64 text or 32 raw bytes) to also authenticate who signed it."""
     try:
-        embedded = base64.b64decode(signed["verifier_public_key"], validate=True)
+        # base64 in its one spelling (audit VER-3, review RV-3): a signature or key text has exactly one accepted form
+        embedded = strict_b64decode(signed["verifier_public_key"])
         if expected_public_key is not None:
             want = (expected_public_key if isinstance(expected_public_key, bytes)
-                    else base64.b64decode(expected_public_key, validate=True))
+                    else strict_b64decode(expected_public_key))
             if not hmac.compare_digest(embedded, want):
                 return False
         pub = Ed25519PublicKey.from_public_bytes(embedded)
-        pub.verify(base64.b64decode(signed["signature"], validate=True), canonical(signed["result"]))   # strict (VER-3)
+        pub.verify(strict_b64decode(signed["signature"]), canonical(signed["result"]))
         return True
     except Exception:
         return False

@@ -1,0 +1,17 @@
+# The reviewer's planted faults (evidence/audit-2026-12-15/review/verifier/my_mutants.py) run against branch
+# local/fix-verifier after the second round, level UNIT (cloud container, Python 3.13.18), from a copy of the script
+# whose review tree is this branch. Fault E's search text was changed to the new indentation of strict_json_loads (the
+# same fault: the parse_constant hook removed). Before the second round, faults B, C, D, E, F and I passed
+# tests/test_audit_verifier.py (review/verifier/my_mutants.txt). The script runs the whole suite only for a fault that
+# tests/test_audit_verifier.py misses; there was none.
+
+CAUGHT by test_audit_verifier.py: A split one value late: 9 failed, 113 passed in 4.90s (first: test_control_the_prefix_search_still_finds_the_shortest_bound_prefix[0])
+CAUGHT by test_audit_verifier.py: B last match, not the first (shortest prefix): 1 failed, 121 passed in 4.91s (first: test_rv4_the_shortest_prefix_is_bound_when_entries_for_another_pcr_follow)
+CAUGHT by test_audit_verifier.py: C digest algorithm ignored (always SHA-256): 3 failed, 119 passed in 5.04s (first: test_rv4_the_prefix_search_hashes_with_the_quote_signatures_algorithm[sha384])
+CAUGHT by test_audit_verifier.py: D size check of the other PCR values dropped (review tpm-3 back): 1 failed, 121 passed in 5.01s (first: test_rv4_bind_ima_pcr10_agrees_with_the_old_per_prefix_digest_on_1500_accepted_quotes)
+CAUGHT by test_audit_verifier.py: E NaN/Infinity literals accepted: 4 failed, 118 passed in 4.72s (first: test_rv4_non_standard_numbers_constants_trailing_data_and_huge_integers_are_refused[NaN])
+CAUGHT by test_audit_verifier.py: F unusable PCR value treated as reset state: 1 failed, 121 passed in 5.06s (first: test_rv4_bind_ima_pcr10_agrees_with_the_old_per_prefix_digest_on_1500_accepted_quotes)
+CAUGHT by test_audit_verifier.py: G parser refuses sizeofSelect 3 (honest): 50 failed, 72 passed in 4.80s (first: test_tpm1_parser_refuses_selections_no_pc_client_tpm_signs[sha256-bank-twice])
+CAUGHT by test_audit_verifier.py: H usable-bank difference reversed: 2 failed, 120 passed in 4.94s (first: test_tpm1_a_quote_over_a_bank_the_verifier_does_not_use_is_refused_before_the_session_is_used[sha1+sha256])
+CAUGHT by test_audit_verifier.py: I left-out PCR matched by index only (bank ignored): 1 failed, 121 passed in 5.06s (first: test_rv4_bind_ima_pcr10_agrees_with_the_old_per_prefix_digest_on_1500_accepted_quotes)
+CAUGHT by test_audit_verifier.py: J saved result read leniently again: 2 failed, 120 passed in 4.93s (first: test_ver3_and_ver4_a_saved_result_with_duplicate_keys_or_deep_nesting_is_unreadable)

@@ -1,6 +1,8 @@
 """Single-fix mutants for the verifier fixes of the audit of 2026-12-15 (TPM-1/VER-1, TPM-2/VER-2, TPM-3, VER-3, VER-4,
-VER-5). Each mutant undoes ONE part of the fix in a copy of src/ and runs tests/test_audit_verifier.py against it; a
-mutant is caught when at least one test fails.
+VER-5) and of the second round after the independent review (RV-1 to RV-3, RE-5, Evidence.from_json). Each mutant
+undoes ONE part of the fix in a copy of src/ and runs tests/test_audit_verifier.py against it; a mutant is caught when
+at least one test fails. The first round's output is verifier-mutants.txt (23 mutants, on 7b6fa2d); the second round's
+is verifier-mutants-review.txt. For the second round the VER-3 mutant names the new decoder (strict_b64decode).
 
 Run from the repository root:  python3 evidence/audit-2026-12-15/fixes/verifier_mutants.py
 """
@@ -46,8 +48,7 @@ MUTANTS = {
     "VER-3 duplicate keys accepted": [
         ("src/tgos/evidence.py", "        if key in out:\n            raise", "        if False:\n            raise")],
     "VER-3 lenient base64 signature": [
-        ("src/tgos/verifier/service.py", 'base64.b64decode(signed["signature"], validate=True)',
-         'base64.b64decode(signed["signature"])')],
+        ("src/tgos/verifier/service.py", 'strict_b64decode(signed["signature"])', 'base64.b64decode(signed["signature"])')],
     "VER-3 verify-result does not print the verdict": [
         ("src/tgos/cli.py", '+ f"; {lifetime_text}; {_signed_verdict(r)}")', '+ f"; {lifetime_text}")')],
     "VER-4 RecursionError escapes strict_json_loads": [
@@ -84,6 +85,42 @@ MUTANTS = {
          "            raise VerifierError(f\"evidence is not standard JSON: {exc} (session left open)\") from None\n"),
         ("src/tgos/verifier/service.py", "        ev = self._admit(sid, sess, body)\n",
          "        ev = self._admit(sid, sess, body)\n        self._consume(sid, sess)\n")],
+    # --- second round (review RV-1 to RV-3, RE-5, Evidence.from_json) ---
+    "RV-1/RV-2 strict_json_loads lets unpaired surrogates through": [
+        ("src/tgos/evidence.py", "    refuse_unpaired_surrogates(doc)\n    return doc", "    return doc")],
+    "RV-2 the surrogate walk skips keys": [
+        ("src/tgos/evidence.py", "            stack.extend(item)\n            stack.extend(item.values())",
+         "            stack.extend(item.values())")],
+    "RV-2 the surrogate walk skips arrays": [
+        ("src/tgos/evidence.py", "        elif isinstance(item, (list, tuple)):\n            stack.extend(item)",
+         "        elif isinstance(item, (list, tuple)):\n            pass")],
+    "RV-2 canonical lets unpaired surrogates through": [
+        ("src/tgos/verifier/service.py", "    refuse_unpaired_surrogates(obj)\n    return json.dumps(",
+         "    return json.dumps(")],
+    "RV-1 cli prints with strict errors again": [
+        ("src/tgos/cli.py", "    _print_without_encoding_errors()\n    p = argparse", "    p = argparse")],
+    "RV-3 strict_b64decode checks the alphabet only": [
+        ("src/tgos/evidence.py", "        if base64.b64encode(raw[3 * (n // 4 - 1):]) != ",
+         "        if False and base64.b64encode(raw[3 * (n // 4 - 1):]) != ")],
+    "RV-3 the embedded verifier key read leniently": [
+        ("src/tgos/verifier/service.py", 'embedded = strict_b64decode(signed["verifier_public_key"])',
+         'embedded = base64.b64decode(signed["verifier_public_key"], validate=True)')],
+    "RV-3 the pinned key read leniently by verify_result_signature": [
+        ("src/tgos/verifier/service.py", "else strict_b64decode(expected_public_key))",
+         "else base64.b64decode(expected_public_key, validate=True))")],
+    "RV-3 the agent's pinned key read leniently": [
+        ("src/tgos/agent/agent.py", "raw = strict_b64decode(pinned_key)", "raw = __import__('base64').b64decode(pinned_key, validate=True)")],
+    "RV-3 unb64 lenient (session request fields)": [
+        ("src/tgos/evidence.py", "    return None if text is None else strict_b64decode(text)",
+         "    return None if text is None else base64.b64decode(text, validate=True)")],
+    "RV-3 evidence fields lenient": [
+        ("src/tgos/evidence.py", "    try:\n        return strict_b64decode(text)\n",
+         "    try:\n        return base64.b64decode(text, validate=True)\n")],
+    "RE-5 no size limit on the EK certificate": [
+        ("src/tgos/verifier/service.py", "        if cert is not None and len(cert) > MAX_CERTIFICATE:",
+         "        if False:")],
+    "from_json reads with plain json.loads": [
+        ("src/tgos/evidence.py", "        return cls.from_dict(strict_json_loads(text))", "        return cls.from_dict(json.loads(text))")],
 }
 
 

@@ -5,7 +5,6 @@ to an independent verifier. TPM operations use tpm2-tools (the standard, package
 """
 from __future__ import annotations
 
-import base64
 import binascii
 import json
 import os
@@ -21,8 +20,8 @@ import yaml
 
 from .. import __version__
 from ..eventlog import ima
-from ..evidence import (QUOTE_BANK, QUOTE_PCRS, Evidence, b64, derive_nonce, runtime_to_dict, strict_json_loads, unb64,
-                        verifier_url_problem)
+from ..evidence import (QUOTE_BANK, QUOTE_PCRS, Evidence, b64, derive_nonce, runtime_to_dict, strict_b64decode,
+                        strict_json_loads, unb64, verifier_url_problem)
 from ..status import collectors
 
 STATE = Path(os.environ.get("TGOS_STATE", "/var/lib/tgos"))
@@ -258,7 +257,7 @@ def check_pinned_key(pinned_key: str | None) -> str | None:
     if not pinned_key:
         return None
     try:
-        raw = base64.b64decode(pinned_key, validate=True)
+        raw = strict_b64decode(pinned_key)       # one spelling, as verify_result_signature reads it (review RV-3)
     except (binascii.Error, ValueError):
         raw = b""
     if len(raw) != 32:
