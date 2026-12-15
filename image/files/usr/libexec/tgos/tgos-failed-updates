@@ -17,6 +17,17 @@ a list of the versions that failed here, by the digest of their image:
                 that was loaded before (`rpm-ostree install`, kernel parameters) was replaced by the update and is not loaded
                 afterwards either: the journal names it, so that it can be made again (KI-92).
 
+  unfinalized   runs right before greenboot's health check (a drop-in of greenboot-healthcheck.service; KI-116, D-089). At every
+                shutdown with a loaded update, greenboot 0.16.4 to 0.16.7 notes in GRUB's environment that this update starts next
+                (greenboot_next_deployment_id, fallback=1), also when it is never written into the boot menu: when `after` kept it out,
+                when bootc loaded it with --download-only, when writing it failed, or when `after` removed it while the PC shut down
+                on the rpm-ostree path. At the next start greenboot takes the old version for GRUB's fallback and goes back the
+                forced way (bootc's or rpm-ostree's own way back, a swap of the first two entries), which makes the boot menu's other
+                entry the next start: after `back`, the very version that was left (E-170's lab run). When the running deployment is
+                the default one, which a real fallback or a choice in the boot menu never is, this clears the two variables first, as
+                greenboot's own main (unreleased) does (BootState::UnfinalizedUpdate). While greenboot counts failed starts
+                (boot_counter is set) it leaves them: greenboot needs the trigger to go back when the count ends.
+
 Only greenboot's own way back after failed health checks counts. When greenboot instead finds that GRUB started another version than
 the loaded one, the cause may be a version GRUB could not load, but also a choice in the boot menu: that is not noted.
 
@@ -61,6 +72,14 @@ LOCKED = Path("/run/ostree/staged-deployment-locked")
 # the lock (2 x 60 s) they end within 230 s, inside the updaters' TimeoutStopSec= of 600 s (30-tgos-update-kargs.conf).
 BOOTC_WAIT, LOCK_WAIT = 30, 60
 CHECKSUM = re.compile(r"[0-9a-f]{64}")
+# greenboot 0.16.4 to 0.16.7 (src/lib/grub.rs GRUB_PATH, set_next_deployment_id, set_fallback; src/lib/handler.rs detect_os_deployment):
+# where it keeps its update trigger, the trigger's two variables, and the mark of an ostree system. image/build/build.sh stops on another
+# greenboot version until a person has read it again (evidence/fixes/boot-counting/).
+GRUBENV = Path("/boot/grub2/grubenv")
+TRIGGER = ("greenboot_next_deployment_id", "fallback")
+OSTREE_BOOTED = Path("/run/ostree-booted")
+MOUNTS = Path("/proc/mounts")
+EDITENV_WAIT = 10
 
 
 def to_journal() -> bool:
@@ -428,6 +447,92 @@ def after_locked(unit: str, entries: dict) -> int:
     return 0
 
 
+# --- an update that was never written into the boot menu (KI-116, D-089) ---------------------------------------------------------------
+def grub_vars() -> dict[str, str]:
+    return dict(line.split("=", 1) for line in run(["grub2-editenv", str(GRUBENV), "list"], EDITENV_WAIT).splitlines() if "=" in line)
+
+
+def running() -> tuple[str, str, bool | None] | None:
+    """How greenboot names the running deployment, and whether it is the default one (the first entry of the boot menu), as greenboot's
+    main asks it (is_booted_default): (manager, id, default?), default None if it cannot be told; None if the running deployment cannot
+    be named. greenboot decides bootc or rpm-ostree by whether bootc names the running image (detect_os_deployment); its id is then the
+    image's digest, or rpm-ostree's checksum of the deployment (get_bootc_deployment_id, get_rpm_ostree_deployment_id)."""
+    host = json.loads(run(["bootc", "status", "--format=json"], BOOTC_WAIT))["status"]
+    booted = host.get("booted")
+    if isinstance(booted, dict) and booted.get("image") is not None:
+        ident = booted["image"].get("imageDigest") if isinstance(booted["image"], dict) else None
+        queued = host.get("rollbackQueued")                 # bootc: the other deployment sorts ahead of the running one
+        return ("bootc", ident, (not queued) if isinstance(queued, bool) else None) if isinstance(ident, str) and ident else None
+    deps = deployments()
+    me = next((d for d in deps if d.get("booted") is True), None)
+    first = next((d for d in deps if d.get("staged") is not True), None)   # a loaded deployment is listed first but does not start
+    if me is None or not isinstance(me.get("checksum"), str) or not me["checksum"]:
+        return None
+    return "rpm-ostree", me["checksum"], first is me
+
+
+def boot_writable() -> bool | None:
+    """Whether /boot is mounted writable (None: not a mount of its own). The last /boot line of /proc/mounts counts: a later mount covers
+    an earlier one (an automount, for one), as greenboot 0.16.7 reads it (src/lib/mount.rs; 0.16.4 and 0.16.6 take the first). Each
+    option is compared whole, so that errors=remount-ro is not read as ro."""
+    found = None
+    for line in MOUNTS.read_text().splitlines():
+        parts = line.split()
+        if len(parts) >= 4 and parts[1] == "/boot":
+            found = "ro" not in parts[3].split(",")
+    return found
+
+
+def clear_trigger() -> None:
+    """grub2-editenv, as greenboot itself writes these variables, with /boot made writable for the time as greenboot does it
+    (with_boot_rw: `mount -o remount,rw`, then `remount,bind,ro`), in the same unit (PrivateMounts=yes). The first makes the file system
+    writable everywhere, the second makes only this unit's mount read-only again: greenboot leaves /boot so at every start, and this adds
+    nothing to it."""
+    was = boot_writable()
+    if was is False:
+        run(["mount", "-o", "remount,rw", "/boot"], EDITENV_WAIT)
+    try:
+        run(["grub2-editenv", str(GRUBENV), "unset", *TRIGGER], EDITENV_WAIT)
+    finally:
+        if was is False:
+            run(["mount", "-o", "remount,bind,ro", "/boot"], EDITENV_WAIT)
+
+
+def unfinalized() -> int:
+    """Clear greenboot's trigger when the update it names never became the default. Anything unclear leaves it alone: then greenboot
+    does what it did before."""
+    if not OSTREE_BOOTED.exists():
+        return 0
+    env = grub_vars()
+    expected = env.get(TRIGGER[0], "")
+    if not expected:
+        return 0
+    if env.get("boot_counter", "") != "":
+        # greenboot counts failed starts of the running version and goes back at the end of the count only while its trigger is set
+        # (health_check: "Boot counter exhausted and next-deployment-id is set"). Its own fallback step then goes back at once.
+        log(5, f"greenboot's trigger names {expected[:19]} as the next start while greenboot counts failed starts "
+               f"(boot_counter={env['boot_counter']}): left to greenboot")
+        return 0
+    now = running()
+    if now is None:
+        log(4, f"greenboot's trigger names {expected[:19]} as the next start, but the running deployment cannot be named: left alone")
+        return 0
+    manager, ident, default = now
+    if ident == expected:
+        return 0                                            # the update started: greenboot's normal case
+    if default is not True:
+        if default is None:
+            log(4, f"greenboot's trigger names {expected[:19]} as the next start and {ident[:19]} runs, but {manager} cannot tell "
+                   "whether it is the default one: left alone")
+        return 0                                            # GRUB's fallback or a choice in the boot menu: greenboot's own case
+    clear_trigger()
+    log(4, f"greenboot's trigger names {expected[:19]} as the next start, but {ident[:19]} runs and is the boot menu's first entry: the "
+           f"update was not written into the boot menu at the last shutdown (or is named another way now). The trigger "
+           f"({', '.join(TRIGGER)}) is cleared, so that greenboot does not take this start for GRUB's fallback and make the boot menu's "
+           f"other entry the next start ({manager}'s way back; KI-116, D-089)")
+    return 0
+
+
 # --- going back by choice: ujust tgos-updates back --------------------------------------------------------------------------------------
 TGOS_VERSION = re.compile(r"-tgos\.(\d+)\.(\d+)\.(\d+)$")   # rpm-ostree's "version": 45.20261207-tgos.0.1.8
 
@@ -532,7 +637,7 @@ def reply(question: str) -> bool:
     except (EOFError, KeyboardInterrupt):
         answer = ""
     if not sys.stdin.isatty():                              # an answer from a pipe is shown, so that a log says what was answered
-        print(answer)
+        print(answer, flush=True)                           # now: pkexec and back-now write to the same stream next (E-170's lab run)
     return answer.strip().lower().startswith("y")
 
 
@@ -571,6 +676,7 @@ def back() -> int:
     if os.geteuid() == 0:
         return main([SELF, *args])
     # pkexec asks for the password. It refuses a SHELL that is not in /etc/shells, as the other pkexec calls of `ujust tgos-updates` know.
+    sys.stdout.flush()                                      # what was said so far comes before anything pkexec writes
     try:
         rc = subprocess.run(["pkexec", SELF, *args], env=dict(os.environ, SHELL="/usr/bin/bash"), check=False).returncode
     except OSError as exc:
@@ -655,10 +761,10 @@ def back_now(bad_digest: str, good_checksum: str) -> int:
 
 def main(argv: list[str]) -> int:
     unit = argv[2] if len(argv) == 3 else ""
-    if not ((len(argv) == 2 and argv[1] in ("record", "back")) or
+    if not ((len(argv) == 2 and argv[1] in ("record", "back", "unfinalized")) or
             (len(argv) == 3 and argv[1] in ("before", "after") and re.fullmatch(r"[A-Za-z0-9_.@-]{1,64}", unit)) or
             (len(argv) == 4 and argv[1] == "back-now" and DIGEST.fullmatch(argv[2]) and CHECKSUM.fullmatch(argv[3]))):
-        print(f"usage: {Path(argv[0]).name} record | before UNIT | after UNIT | back", file=sys.stderr)
+        print(f"usage: {Path(argv[0]).name} record | before UNIT | after UNIT | unfinalized | back", file=sys.stderr)
         return 2
     if argv[1] == "back-now" and os.geteuid() != 0:
         print("back-now needs root; run: ujust tgos-updates back", file=sys.stderr)
@@ -668,6 +774,8 @@ def main(argv: list[str]) -> int:
             return back()
         if argv[1] == "back-now":
             return back_now(argv[2], argv[3])
+        if argv[1] == "unfinalized":
+            return unfinalized()
         return record() if argv[1] == "record" else {"before": before, "after": after}[argv[1]](unit)
     except Exception as exc:  # noqa: BLE001 - never stop a start or an update; say why instead
         log(3, f"{argv[1]}: {exc!r}")

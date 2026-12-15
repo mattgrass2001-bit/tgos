@@ -883,6 +883,23 @@ def test_the_build_check_sees_its_one_way_back_and_knows_it():
 
 
 
+def test_an_answer_from_a_pipe_is_written_before_pkexec_runs():
+    """Over ssh or into a log, stdout is a pipe, and pkexec (and back-now under it) write to the same stream: the echoed answer comes first
+    (HARN-11). E-170's lab run, case 1, saw "[y/N] " followed by pkexec's error and only then "y" (lab-run-analysis.md). A real subprocess:
+    capsys and monkeypatch cannot see how writes of two processes interleave."""
+    code = ("import importlib.machinery as m, importlib.util as u, subprocess\n"
+            f"s = u.spec_from_loader('fu', m.SourceFileLoader('fu', {str(SCRIPT)!r})); fu = u.module_from_spec(s); s.loader.exec_module(fu)\n"
+            "fu.reply('Keep 0.1.8 and skip 0.1.9?')\n"
+            "subprocess.run(['sh', '-c', 'echo pkexec-said >&2'])\n")
+    out = subprocess.run([sys.executable, "-I", "-c", code], input="y\n", stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
+    assert out == "Keep 0.1.8 and skip 0.1.9? [y/N] y\npkexec-said\n"
+
+
+def test_what_back_said_before_pkexec_comes_before_pkexecs_words():
+    """back() flushes its own words right before it starts pkexec, which writes to the same stream at once (E-170's lab run, case 1)."""
+    assert re.search(r'sys\.stdout\.flush\(\)[^\n]*\n    try:\n        rc = subprocess\.run\(\["pkexec"', SCRIPT.read_text())
+
+
 # --- going back by choice: ujust tgos-updates back (E-170, D-085) ------------------------------------------------------------------------------------------------------------------
 # rpm-ostree's versions as TGOS writes them, and one commit time for all: TGOS images carry their Bazzite base's date, so the time cannot
 # tell two versions apart (independent review, R-2).
