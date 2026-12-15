@@ -605,9 +605,10 @@ def test_the_workflow_gives_away_as_little_as_possible():
 def test_a_pull_request_runs_the_image_builds_checks_and_gets_nothing_else():
     """image-check.yml (E-133): the same build as image.yml's job "build", on a pull request, with read access only, no secret and no upload."""
     check = yaml.safe_load((GITHUB / "workflows/image-check.yml").read_text())
-    assert set(check[True]) == {"pull_request"} and check["permissions"] == {"contents": "read"} and set(check["jobs"]) == {"build"}
+    assert set(check[True]) == {"pull_request", "push"} and check["permissions"] == {"contents": "read"} and set(check["jobs"]) == {"build"}
     job = check["jobs"]["build"]
-    assert job["permissions"] == {"contents": "read"} and job["if"] == "github.event.pull_request.head.repo.full_name == github.repository"
+    assert job["permissions"] == {"contents": "read"}
+    assert job["if"] == "github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository"
     assert "secrets." not in json.dumps(check) and "github.token" not in json.dumps(check) and "TOKEN" not in json.dumps(check)
     assert job["strategy"]["matrix"] == JOBS["build"]["strategy"]["matrix"]
     runs = [s.get("run") for s in job["steps"]]
@@ -618,6 +619,24 @@ def test_a_pull_request_runs_the_image_builds_checks_and_gets_nothing_else():
         assert "${{" not in step.get("run", "")
     assert set(check[True]["pull_request"]["branches"]) == {"dev", "main"}
     assert {"image/**", "src/**", "data/**", ".github/scripts/**"} <= set(check[True]["pull_request"]["paths"])
+
+
+def test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it():
+    """A candidate for a release (a branch "release/...", pinned at a commit of dev) gets the build with every check. Before, only the dev build checked it, and every
+    merge into dev cancelled that build (HANDOFF-0.1.8.md, step 7), so dev had to be held still until one passed. Its group is its own, and it uploads nothing."""
+    check = yaml.safe_load((GITHUB / "workflows/image-check.yml").read_text())
+    assert check[True]["push"] == {"branches": ["release/**"]}                                                    # no tags, no dev, no paths: every push to such a branch
+    job = check["jobs"]["build"]
+    runs = {"release": {"github.event_name": "push", "github.ref": "refs/heads/release/0.1.8-candidate-2", "github.event.pull_request.head.repo.full_name": None},
+            "own pull request": {"github.event_name": "pull_request", "github.ref": "refs/pull/42/merge", "github.event.pull_request.head.repo.full_name": "o/tgos"},
+            "fork": {"github.event_name": "pull_request", "github.ref": "refs/pull/43/merge", "github.event.pull_request.head.repo.full_name": "someone/tgos"}}
+    for name, ctx in runs.items():
+        ctx = {**ctx, "github.repository": "o/tgos"}
+        assert bool(gh_eval(job["if"], ctx)) is (name != "fork"), name
+        group = check["concurrency"]["group"].replace("${{ github.ref }}", ctx["github.ref"])
+        assert group not in (_gh("dev", WORKFLOW["concurrency"]["group"]), _gh("tag", WORKFLOW["concurrency"]["group"])), name
+    assert job["steps"][-1]["env"]["DEV"] == "0" and job["steps"][-1]["env"]["MUST_MATCH"] == "0"                    # the build id of a release, nothing compared yet
+    assert not [s for s in job["steps"] if "upload" in s.get("run", "") or "sign" in s.get("run", "")]
 
 
 def test_a_trial_run_uploads_nothing_and_only_a_person_gives_a_version_to_all_pcs():

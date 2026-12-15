@@ -5,7 +5,6 @@ Nothing here measures the platform. The status always comes from the policy engi
 """
 from __future__ import annotations
 
-import json
 import os
 import re
 import stat
@@ -13,7 +12,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from .. import games as _games
-from .model import AttestationConfig, Inputs
+from ..evidence import strict_json_loads
+from .model import AttestationConfig, Inputs, finite_number
 
 # The TRUSTED status location is fixed (review PROTO-3): the root helper (tgos-status.service) writes it, and only a
 # root-owned file that nobody else can write, in a root-owned directory that nobody else can write, is labelled
@@ -31,21 +31,36 @@ GAMES_CANDIDATES = _games.GAMES_CANDIDATES
 MAX_JSON = 16 * 1024 * 1024
 
 
+def parse_json_object(raw: bytes) -> dict:
+    """A JSON object read as `tgos status` and `tgos verify-result` read a result (KI-69): strict UTF-8, one value per key,
+    finite numbers, no NaN or Infinity, no unpaired surrogate, nesting the parser can follow (evidence.strict_json_loads).
+    Every refusal is a ValueError (UnicodeDecodeError and JSONDecodeError are ValueErrors too), so a caller that catches
+    ValueError shows the file as unreadable and never shows a reading that another reader of the same bytes would not."""
+    data = strict_json_loads(raw.decode("utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("does not contain a JSON object")
+    return data
+
+
 def read_json(path: Path) -> tuple[dict | None, str]:
     try:
         st = path.stat()
         if st.st_size > MAX_JSON:
             return None, f"{path} is too large ({st.st_size} bytes)"
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            return None, f"{path} does not contain a JSON object"
-        return data, ""
+        with open(path, "rb") as f:
+            raw = f.read(MAX_JSON + 1)
     except FileNotFoundError:
         return None, ""
     except PermissionError:
         return None, f"{path} is not readable by this user"
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except OSError as exc:
         return None, f"{path}: {exc}"
+    if len(raw) > MAX_JSON:
+        return None, f"{path} is too large (more than {MAX_JSON} bytes)"
+    try:
+        return parse_json_object(raw), ""
+    except ValueError as exc:
+        return None, f"{path} is unreadable: {exc}"
 
 
 def _not_root_only(st: os.stat_result) -> str | None:
@@ -87,13 +102,12 @@ def read_root_json(path: Path) -> tuple[dict | None, str, str]:
         if st.st_size > MAX_JSON:
             return None, f"{path} is too large ({st.st_size} bytes)", ""
         raw = f.read(MAX_JSON + 1)
+    if len(raw) > MAX_JSON:
+        return None, f"{path} is too large (more than {MAX_JSON} bytes)", ""
     try:
-        data = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        return None, f"{path}: {exc}", ""
-    if not isinstance(data, dict):
-        return None, f"{path} does not contain a JSON object", ""
-    return data, "", ""
+        return parse_json_object(raw), "", ""
+    except ValueError as exc:
+        return None, f"{path} is unreadable: {exc}", ""
 
 
 def parse_attestation_conf(text: str, path: str = str(ATTESTATION_CONF)) -> AttestationConfig:
@@ -161,11 +175,10 @@ def tgos_command() -> str:
 def pick_attestation(status: dict | None, latest: dict | None) -> tuple[dict | None, str]:
     """The snapshot embeds the attestation the root helper read; the agent's latest.json may be newer (e.g. right after
     `pkexec tgos attest`). Use whichever was issued later. Signatures are verified later, in the model."""
-    def issued(d):
-        try:
-            return float(d["result"]["issued_at"])
-        except (KeyError, TypeError, ValueError):
-            return -1.0
+    def issued(d):          # a finite number, as result_lifetime reads it; anything else is older than every result
+        result = d.get("result")
+        v = finite_number(result.get("issued_at")) if isinstance(result, dict) else None
+        return -1.0 if v is None else v
     emb = status.get("last_attestation") if isinstance(status, dict) else None
     emb = emb if isinstance(emb, dict) else None
     if emb is None and latest is None:
@@ -218,11 +231,16 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
         latest, err = (None, "") if status_file else read_json(ATTESTATION_LATEST)
         inp.attestation, inp.attestation_path = pick_attestation(inp.status, latest)
         inp.attestation_error = err if inp.attestation is None else ""
+        if err and inp.attestation is not None:    # KI-69: never replaced without a word
+            inp.source_notes.append(f"The last attestation result is not shown: {err}. The older result embedded in "
+                                    "the status snapshot is shown instead.")
+    run_err = run_refusal = ""
     if testing_dir is not None and not status_file:
-        inp.attest_run, _ = read_json(testing_dir / ATTEST_RUN.name)
+        inp.attest_run, run_err = read_json(testing_dir / ATTEST_RUN.name)
     elif not status_file:
-        run, _, _ = read_root_json(ATTEST_RUN)
-        inp.attest_run = run
+        inp.attest_run, run_err, run_refusal = read_root_json(ATTEST_RUN)
+    if run_err or run_refusal:
+        inp.source_notes.append(f"The record of the last attestation run is not shown: {run_err or run_refusal}.")
     inp.config = load_attestation_conf(Path(attestation_conf) if attestation_conf else ATTESTATION_CONF)
     inp.games, inp.games_path, inp.games_error = load_games(games_file)
     if read_library and (library_home or os.geteuid() != 0):

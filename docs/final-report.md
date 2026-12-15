@@ -263,7 +263,7 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
     a tested version, a failed switch ends with a plain sentence and the command's own status, and "Restart the computer now." comes only when something was loaded. The release build's
     helper test shows each of these with the real programs ([log](../evidence/M4/0.1.7/helper.txt)). The greeting of 0.1.7 names TGOS's version and the helper (E-057); no record shows
     it on a screen yet. A PC that still runs 0.1.6 keeps these issues until it takes 0.1.7. Way out there, for the boot-menu case: `ujust tgos-updates hold` in that version, restart,
-    then `ujust tgos-updates`; the others are in [install-and-recovery.md §6](install-and-recovery.md#6-updates). **Not changed, on purpose:** Bazzite's updater app calls the image
+    then `ujust tgos-updates`; the others are in [install-and-recovery.md §8](install-and-recovery.md#8-how-updates-were-tested-and-issues-of-old-versions). **Not changed, on purpose:** Bazzite's updater app calls the image
     "bazzite:stable" (names and logos, below) and gives the date of the Bazzite base, 25 November 2026, as the last update (see above). None of these issues lets an unsigned or untested image in.
     The release run of 0.1.6 did not use this helper; the release build of 0.1.7 runs it with the real bootc, ostree and rpm-ostree daemon (§5). It also ran in unit tests, in the
     reviewers' containers, by hand in a VM on 0.1.6 before and after the packages were made public (§5), and with commands over ssh in a VM after each publication, in

@@ -13,8 +13,9 @@
 > with pictures: [0.1.4](../evidence/M5/0.1.4/by-hand/README.md), [0.1.5](../evidence/M5/0.1.5/by-hand/README.md),
 > [0.1.6](../evidence/M5/0.1.6/by-hand/README.md), [0.1.6 after the publication](../evidence/M5/0.1.6/by-hand-public/README.md)).
 
-**To try TGOS on a spare PC, read sections 1 to 3. Section 7 is for problems.** A PC with Bazzite can switch instead of
-installing: [§2.1](#21-from-an-installed-bazzite-instead-of-the-iso) (**[UNTESTED]**, on `dev`). Read section 2 to its end before you begin,
+**To try TGOS on a spare PC, read sections 1 to 3. Section 7 is for problems; section 8 holds the records of the update
+tests.** A PC with Bazzite can switch instead of installing: [§2.1](#21-from-an-installed-bazzite-instead-of-the-iso)
+(**[UNTESTED]**, on `dev`). Read section 2 to its end before you begin,
 and keep this guide open on another device, because the PC itself is busy then. The links called "picture" show the real
 screens of versions 0.1.4, 0.1.5 and 0.1.6. What is different from 0.1.8 on is marked "since 0.1.8". The changes of its
 installer were tried in VMs, on the ISO of 0.1.7 ([record](../evidence/fixes/real-pc/installer/README.md)).
@@ -316,8 +317,9 @@ handheld variant (`bazzite-deck`), not GNOME, not the image for NVIDIA's closed 
    (NVIDIA: `tgos-nvidia`), with the rule in `/etc` (also if root has a `policy.json` of its own), and bootc shows the download
    of a few GB. bootc puts TGOS's protected kernel parameters on the new boot entry. If the switch fails or is stopped, the PC
    stays on Bazzite; the rule stays too, which concerns only TGOS's images.
-4. **Restart.** TGOS starts in Protected Gaming Mode. During this first start it writes its General entries and the file
-   `TGOS-KERNEL-KEY.cer` (§2 step 5); they are in the boot menu from the next start on. Check the result (§3).
+4. **Restart.** TGOS starts in Protected Gaming Mode. During this first start it writes its General entries, which are in
+   the boot menu from the next start on, and since 0.1.8 the file `TGOS-KERNEL-KEY.cer` (§2 step 5); 0.1.7, the version
+   published now, does not write that file. Check the result (§3).
 
 What the ISO does and this way does not: the clock with Windows (§3, "The clock"), the rule that every administrator needs a
 password (it only warns), and the page about the blue screen; Bazzite's installer has enrolled the same kernel key already, if
@@ -502,7 +504,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   updater then loads each new build. `ujust tgos-updates` brings the tested versions back, and `ujust tgos-updates hold`
   keeps the developer build you run. In a tested version that you start from the boot menu, for example because a developer
   build does not start properly, the plain `ujust tgos-updates` makes that version the next start (scenario devplain of the
-  same log). On 0.1.6 it does nothing there (an issue of 0.1.6, below): run `ujust tgos-updates hold` there, answer yes,
+  same log). On 0.1.6 it does nothing there (an issue of 0.1.6, §8): run `ujust tgos-updates hold` there, answer yes,
   restart, and then run `ujust tgos-updates`. `grep BUILD_ID /etc/os-release` names the commit a developer build was made from
   (`dev-g…`; a tested version says `release`). Developer builds are signed with the project's key like the tested versions,
   but for addresses of their own, and a signature counts only for its address: a PC that follows the tested versions never
@@ -521,7 +523,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   `hold` makes the version you run the next start and keeps it. If the
   restart would remove another version, a loaded update included, it names both and asks first (pinned versions stay):
   answer no if you are in the bad version ([log](../evidence/M4/0.1.7/helper.txt), scenarios answers and newest). 0.1.6 asks
-  only if the next start would run another version (below). If the version you run was held before, the other one stays as
+  only if the next start would run another version (§8). If the version you run was held before, the other one stays as
   the previous version.
 - **If the NVIDIA image does not start** after `ujust tgos-updates nvidia`: choose the previous entry in the boot menu, run
   `ujust tgos-updates desktop`, and restart. Since 0.1.7 `nvidia` and `desktop` keep a hold: a PC that is held on a version
@@ -573,101 +575,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   (`tgos-update-rule.service`) and leaves your rules alone, except rules for single images under `ghcr.io/mattgrass2001-bit`:
   they would win over TGOS's rule, so they are removed, and the journal names them.
 
-0.1.6 was tested on virtual hardware with a lab registry and a lab key: the signed update 0.1.5 → 0.1.6, the two refusals,
-rollback and roll-forward, with `met_on_virtual_tpm` after every boot and the rule for signed updates in force afterwards
-([log](../evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt)), and a new version that fails its health check four times and is taken
-back by itself ([log](../evidence/M5/0.1.6/fallback.txt)). The scripts that sign and publish on GitHub ran with the real tools
-against a test registry ([log](../evidence/M4/0.1.6/github-scripts.txt)). GitHub then signed both images of 0.1.6, which are
-identical to the tested ones, and checked them like a PC does ([record](../evidence/M4/0.1.6/github-publish.txt)); the virtual
-PC installed by hand from the delivered ISO follows `ghcr.io/mattgrass2001-bit/tgos:stable` and has the digest that GitHub
-signed ([picture](../evidence/M5/0.1.6/by-hand/16-update-helper-source-and-password-window.png)). On 10 December 2026 the
-images under `ghcr.io/mattgrass2001-bit` were made public. A manual run on GitHub then checked both images again like a PC
-(readable without a login, the digest that passed the release test, a signature accepted with the keys of 0.1.6), and only
-then set their tag `stable` to 0.1.6 ([record](../evidence/M4/0.1.6/github-publish.txt), last section). After that,
-`lab/github-update-test.sh` ran the first real update from GitHub's registry in a VM: 30 checks passed
-([log](../evidence/M5/0.1.6/github-update.txt), E-056). 0.1.5 was installed from its unattended lab ISO
-([log](../evidence/M5/0.1.6/github-update/tgos-iso-install.txt)), switched once to `stable` as described above, and loaded
-from GitHub the image that passed the release test. After the restart 0.1.6 ran and followed `stable`, the rule for signed
-updates was in force, and the verdict was `met_on_virtual_tpm`. A signature that matches no key of the PC was refused, and
-nothing waited for the next start (for the try, the two public keys on the PC were replaced by another key and put back
-afterwards). `hold` named both versions and asked; with the answer no it changed nothing. A later `hold` made the PC follow
-`:0.1.6`, and the plain `ujust tgos-updates` ended the hold. Bazzite's updater, started with a command, asked GitHub and
-found nothing new. The test gave its commands over ssh as root, not in the desktop. Afterwards, in the desktop of the
-virtual PC that was installed by hand from the delivered ISO, `hold`, its end and Bazzite's updater app were used with mouse
-and keyboard; the operator was the project's AI assistant, not a human tester
-([record](../evidence/M5/0.1.6/by-hand-public/README.md), E-056). `hold` and the plain `ujust tgos-updates` each showed the
-desktop's password window, which names the command. After the password, `hold` made the PC follow `:0.1.6`, and the plain
-helper made it follow `stable` again. The "Start update" button of the updater app needed no password; it asked GitHub and
-found nothing new, as there was no version newer than 0.1.6. On that PC the daily update was switched on, but it had not run
-yet.
-
-0.1.7 passed the same tests on virtual hardware, with the update from 0.1.6
-([update](../evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt), [health check](../evidence/M5/0.1.7/fallback.txt), E-057), and
-its scripts for GitHub ran again with the real tools
-([log](../evidence/M4/0.1.7/github-scripts.txt)). Its release build also ran the helper `ujust tgos-updates` against the
-real bootc, ostree and rpm-ostree daemon, in containers with small test images: 241 facts in 28 scenarios passed
-([log](../evidence/M4/0.1.7/helper.txt)). GitHub built both images of 0.1.7 identical to the tested ones, signed them, and
-checked them like a PC with 0.1.7 and like one with 0.1.6. A manual run then checked them again like a PC and set `stable`
-to 0.1.7 on 10 December 2026 at 11:23 CST ([record](../evidence/M4/0.1.7/github-publish.txt), E-059). After that,
-`lab/github-update-test.sh --by-itself` showed in a VM the first new version that an installed PC found by itself: 33
-checks passed ([log](../evidence/M5/0.1.7/github-update.txt), E-059). 0.1.6 was installed from its unattended lab ISO
-([log](../evidence/M5/0.1.7/github-update/tgos-iso-install.txt)) and followed `stable` under the rule for signed updates.
-No address was changed and no update command was given: only the daily update service ran, `uupd.service`, which
-`uupd.timer` starts at 4 in the morning; the test started it at once over ssh instead of waiting. It said "Update
-available" for `stable`, version `45.20261125-tgos.0.1.7`, loaded it from GitHub under the rule (about 1.4 MB were new), and
-ended without an error. After the restart 0.1.7 ran and followed `stable`, the rule was in force, and the verdict was
-`met_on_virtual_tpm`. Then, as with 0.1.6: `hold` named both versions and asked, a signature that matches no key of the PC
-was refused, `hold` and its end worked, and Bazzite's updater found nothing newer. The plain helper said "Nothing had to be
-loaded, and no restart is needed." On the same VM, now on 0.1.7, `ujust tgos-updates nvidia` then loaded the NVIDIA image
-of 0.1.7 from GitHub (2.0 GB) under the rule. After the restart it ran with the tested digest, the kernel accepted the
-driver's signature in Protected Gaming Mode (the VM has no NVIDIA card), and the verdict was `met_on_virtual_tpm`;
-`ujust tgos-updates desktop` brought the desktop image back. 17 checks passed ([log](../evidence/M5/0.1.7/github-nvidia.txt),
-E-059). On the first real PC the updater app's "Start update" asked GitHub, accepted the signed image and found the version that
-already runs ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The daily update, started by its timer the next morning, found
-the same ([log](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069).
-Not shown yet: an NVIDIA card, a version taken back on GitHub, `hold` used by hand in 0.1.7, and a change of version on a physical PC.
-
-**Issues of 0.1.6, fixed in 0.1.7** (found by the fourth review after the release run of 0.1.6 began;
-[record](../evidence/fixes/updates/review-0.1.6.md)). A PC with 0.1.6 that follows `stable` loads 0.1.7 with its daily update
-and runs it after the next restart (shown in a VM, above); a PC that is held on 0.1.6 stays on it until `ujust tgos-updates`
-ends the hold. Until then, on 0.1.6: `hold` run in the newest version asks nothing, and the restart then removes the previous
-version; `nvidia` and `desktop` end a hold without saying so (go back from a failed NVIDIA image with `ujust tgos-updates hold`
-in the previous entry instead of `desktop` if the PC was on hold); and if hold answers
-"The order did not change ... run: sudo rpm-ostree rollback" on a PC with more than two versions, do not run that: run
-`sudo ostree admin set-default N` instead, where N is the place of the version you run in `rpm-ostree status`, counted from 0.
-In 0.1.7 `hold` asks whenever the restart would remove another version, `nvidia` and `desktop` keep a hold, and `hold` makes
-the running version the next start itself instead of giving that advice ([log](../evidence/M4/0.1.7/helper.txt), scenarios
-newest, images and third).
-
-**More issues of 0.1.6, found later and fixed in 0.1.7** (DEVELOPMENT.md E-055;
-[record](../evidence/fixes/updates/review-0.1.6.md), fifth review). On 0.1.6 the plain `ujust tgos-updates` does nothing in a
-version that was started from the boot menu and already follows the tested versions, when the next start would run a version
-of another address: for example the tested version after a developer build did not start properly. It says "Image
-specification is unchanged.", ends without an error, and the next start runs the other entry again. The way out on 0.1.6: in
-that version run `ujust tgos-updates hold`, answer yes, restart, then run `ujust tgos-updates`. 0.1.7 makes that version the
-next start ([log](../evidence/M4/0.1.7/helper.txt), scenarios devplain and followmenu). Some texts on the screen of 0.1.6 are
-wrong or unclear; they change nothing about what is installed or what an update must carry
-([record](../evidence/M5/0.1.6/by-hand/README.md)). Bazzite's greeting in a new terminal names
-`ghcr.io/ublue-os/bazzite:stable` as the image, but TGOS does not get its updates there: `rpm-ostree status` shows the real
-address ([picture](../evidence/M5/0.1.6/by-hand/14-terminal-banner-names-bazzite.png)). 0.1.7 changes the greeting when its
-image is built, so that it no longer names Bazzite's image, and the build stops if it does again (the record of the reviews,
-last row; the changed files under `/usr/share/ublue-os/motd` are in this
-[list](../evidence/M4/0.1.7/desktop/image-diff-vs-bazzite.txt)). No record shows it on a screen yet. When the
-registry refuses, for example for a version that is not published or no longer is, nothing is changed, but the helper of
-0.1.6 only passes on bootc's long message. Before the images were made public, `hold` ended that way, with a message that
-ends in "unauthorized" ([picture](../evidence/M5/0.1.6/by-hand/18-hold-before-the-packages-are-public.png)). When a switch
-fails, 0.1.7 adds "Nothing changed. The message above says why." and the usual reasons, "unauthorized" among them (scenario
-cancelled of the helper's log). And, known since the fourth review, the plain helper of 0.1.6 says "Restart the computer
-now." also when nothing was loaded ([picture](../evidence/M5/0.1.6/by-hand/17-update-helper-nothing-to-load.png)); 0.1.7
-says "Nothing had to be loaded, and no restart is needed." ([log](../evidence/M5/0.1.7/github-update.txt)).
-
-**Not changed in 0.1.7** (DEVELOPMENT.md section 5a): two texts of Bazzite's updater app. It calls the image
-"bazzite:stable" and gives 25 November 2026, the date of the Bazzite base, as the last update
-([picture](../evidence/M5/0.1.6/by-hand/26-updater-app-names-bazzite-and-the-base-date.png), 0.1.6), but its "Start update"
-looks at the real address ([picture](../evidence/M5/0.1.6/by-hand-public/10-updater-system-part-asked-github.png)). That
-date is a limit of the display, kept on purpose: the image's own date stays that of its Bazzite base, because with it a PC
-with local rpm-ostree changes can follow a version that is taken back within one base (above). The name belongs to the open
-item about Fedora's and Bazzite's names and logos.
+How these updates were tested, and the issues of 0.1.6 with their ways out, are in [§8](#8-how-updates-were-tested-and-issues-of-old-versions).
 
 ## 7. Recovery
 
@@ -830,3 +738,103 @@ or a Ventoy stick ([research R8](../research/R8-distro-evaluation.md)). As long 
 
 **Lab note:** lab scripts answer the GRUB and MokManager menus through the serial console (DEVELOPMENT.md E-012).
 `lab/vm-display.py` operates them, the installer and the desktop with keyboard and mouse on the virtual screen.
+
+## 8. How updates were tested, and issues of old versions
+
+The records behind [§6](#6-updates). A PC that runs 0.1.7 or newer needs nothing from this section.
+
+0.1.6 was tested on virtual hardware with a lab registry and a lab key: the signed update 0.1.5 → 0.1.6, the two refusals,
+rollback and roll-forward, with `met_on_virtual_tpm` after every boot and the rule for signed updates in force afterwards
+([log](../evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt)), and a new version that fails its health check four times and is taken
+back by itself ([log](../evidence/M5/0.1.6/fallback.txt)). The scripts that sign and publish on GitHub ran with the real tools
+against a test registry ([log](../evidence/M4/0.1.6/github-scripts.txt)). GitHub then signed both images of 0.1.6, which are
+identical to the tested ones, and checked them like a PC does ([record](../evidence/M4/0.1.6/github-publish.txt)); the virtual
+PC installed by hand from the delivered ISO follows `ghcr.io/mattgrass2001-bit/tgos:stable` and has the digest that GitHub
+signed ([picture](../evidence/M5/0.1.6/by-hand/16-update-helper-source-and-password-window.png)). On 10 December 2026 the
+images under `ghcr.io/mattgrass2001-bit` were made public. A manual run on GitHub then checked both images again like a PC
+(readable without a login, the digest that passed the release test, a signature accepted with the keys of 0.1.6), and only
+then set their tag `stable` to 0.1.6 ([record](../evidence/M4/0.1.6/github-publish.txt), last section). After that,
+`lab/github-update-test.sh` ran the first real update from GitHub's registry in a VM: 30 checks passed
+([log](../evidence/M5/0.1.6/github-update.txt), E-056). 0.1.5 was installed from its unattended lab ISO
+([log](../evidence/M5/0.1.6/github-update/tgos-iso-install.txt)), switched once to `stable` as described above, and loaded
+from GitHub the image that passed the release test. After the restart 0.1.6 ran and followed `stable`, the rule for signed
+updates was in force, and the verdict was `met_on_virtual_tpm`. A signature that matches no key of the PC was refused, and
+nothing waited for the next start (for the try, the two public keys on the PC were replaced by another key and put back
+afterwards). `hold` named both versions and asked; with the answer no it changed nothing. A later `hold` made the PC follow
+`:0.1.6`, and the plain `ujust tgos-updates` ended the hold. Bazzite's updater, started with a command, asked GitHub and
+found nothing new. The test gave its commands over ssh as root, not in the desktop. Afterwards, in the desktop of the
+virtual PC that was installed by hand from the delivered ISO, `hold`, its end and Bazzite's updater app were used with mouse
+and keyboard; the operator was the project's AI assistant, not a human tester
+([record](../evidence/M5/0.1.6/by-hand-public/README.md), E-056). `hold` and the plain `ujust tgos-updates` each showed the
+desktop's password window, which names the command. After the password, `hold` made the PC follow `:0.1.6`, and the plain
+helper made it follow `stable` again. The "Start update" button of the updater app needed no password; it asked GitHub and
+found nothing new, as there was no version newer than 0.1.6. On that PC the daily update was switched on, but it had not run
+yet.
+
+0.1.7 passed the same tests on virtual hardware, with the update from 0.1.6
+([update](../evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt), [health check](../evidence/M5/0.1.7/fallback.txt), E-057), and
+its scripts for GitHub ran again with the real tools
+([log](../evidence/M4/0.1.7/github-scripts.txt)). Its release build also ran the helper `ujust tgos-updates` against the
+real bootc, ostree and rpm-ostree daemon, in containers with small test images: 241 facts in 28 scenarios passed
+([log](../evidence/M4/0.1.7/helper.txt)). GitHub built both images of 0.1.7 identical to the tested ones, signed them, and
+checked them like a PC with 0.1.7 and like one with 0.1.6. A manual run then checked them again like a PC and set `stable`
+to 0.1.7 on 10 December 2026 at 11:23 CST ([record](../evidence/M4/0.1.7/github-publish.txt), E-059). After that,
+`lab/github-update-test.sh --by-itself` showed in a VM the first new version that an installed PC found by itself: 33
+checks passed ([log](../evidence/M5/0.1.7/github-update.txt), E-059). 0.1.6 was installed from its unattended lab ISO
+([log](../evidence/M5/0.1.7/github-update/tgos-iso-install.txt)) and followed `stable` under the rule for signed updates.
+No address was changed and no update command was given: only the daily update service ran, `uupd.service`, which
+`uupd.timer` starts at 4 in the morning; the test started it at once over ssh instead of waiting. It said "Update
+available" for `stable`, version `45.20261125-tgos.0.1.7`, loaded it from GitHub under the rule (about 1.4 MB were new), and
+ended without an error. After the restart 0.1.7 ran and followed `stable`, the rule was in force, and the verdict was
+`met_on_virtual_tpm`. Then, as with 0.1.6: `hold` named both versions and asked, a signature that matches no key of the PC
+was refused, `hold` and its end worked, and Bazzite's updater found nothing newer. The plain helper said "Nothing had to be
+loaded, and no restart is needed." On the same VM, now on 0.1.7, `ujust tgos-updates nvidia` then loaded the NVIDIA image
+of 0.1.7 from GitHub (2.0 GB) under the rule. After the restart it ran with the tested digest, the kernel accepted the
+driver's signature in Protected Gaming Mode (the VM has no NVIDIA card), and the verdict was `met_on_virtual_tpm`;
+`ujust tgos-updates desktop` brought the desktop image back. 17 checks passed ([log](../evidence/M5/0.1.7/github-nvidia.txt),
+E-059). On the first real PC the updater app's "Start update" asked GitHub, accepted the signed image and found the version that
+already runs ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The daily update, started by its timer the next morning, found
+the same ([log](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069).
+Not shown yet: an NVIDIA card, a version taken back on GitHub, `hold` used by hand in 0.1.7, and a change of version on a physical PC.
+
+**Issues of 0.1.6, fixed in 0.1.7** (found by the fourth review after the release run of 0.1.6 began;
+[record](../evidence/fixes/updates/review-0.1.6.md)). A PC with 0.1.6 that follows `stable` loads 0.1.7 with its daily update
+and runs it after the next restart (shown in a VM, above); a PC that is held on 0.1.6 stays on it until `ujust tgos-updates`
+ends the hold. Until then, on 0.1.6: `hold` run in the newest version asks nothing, and the restart then removes the previous
+version; `nvidia` and `desktop` end a hold without saying so (go back from a failed NVIDIA image with `ujust tgos-updates hold`
+in the previous entry instead of `desktop` if the PC was on hold); and if hold answers
+"The order did not change ... run: sudo rpm-ostree rollback" on a PC with more than two versions, do not run that: run
+`sudo ostree admin set-default N` instead, where N is the place of the version you run in `rpm-ostree status`, counted from 0.
+In 0.1.7 `hold` asks whenever the restart would remove another version, `nvidia` and `desktop` keep a hold, and `hold` makes
+the running version the next start itself instead of giving that advice ([log](../evidence/M4/0.1.7/helper.txt), scenarios
+newest, images and third).
+
+**More issues of 0.1.6, found later and fixed in 0.1.7** (DEVELOPMENT.md E-055;
+[record](../evidence/fixes/updates/review-0.1.6.md), fifth review). On 0.1.6 the plain `ujust tgos-updates` does nothing in a
+version that was started from the boot menu and already follows the tested versions, when the next start would run a version
+of another address: for example the tested version after a developer build did not start properly. It says "Image
+specification is unchanged.", ends without an error, and the next start runs the other entry again. The way out on 0.1.6: in
+that version run `ujust tgos-updates hold`, answer yes, restart, then run `ujust tgos-updates`. 0.1.7 makes that version the
+next start ([log](../evidence/M4/0.1.7/helper.txt), scenarios devplain and followmenu). Some texts on the screen of 0.1.6 are
+wrong or unclear; they change nothing about what is installed or what an update must carry
+([record](../evidence/M5/0.1.6/by-hand/README.md)). Bazzite's greeting in a new terminal names
+`ghcr.io/ublue-os/bazzite:stable` as the image, but TGOS does not get its updates there: `rpm-ostree status` shows the real
+address ([picture](../evidence/M5/0.1.6/by-hand/14-terminal-banner-names-bazzite.png)). 0.1.7 changes the greeting when its
+image is built, so that it no longer names Bazzite's image, and the build stops if it does again (the record of the reviews,
+last row; the changed files under `/usr/share/ublue-os/motd` are in this
+[list](../evidence/M4/0.1.7/desktop/image-diff-vs-bazzite.txt)). No record shows it on a screen yet. When the
+registry refuses, for example for a version that is not published or no longer is, nothing is changed, but the helper of
+0.1.6 only passes on bootc's long message. Before the images were made public, `hold` ended that way, with a message that
+ends in "unauthorized" ([picture](../evidence/M5/0.1.6/by-hand/18-hold-before-the-packages-are-public.png)). When a switch
+fails, 0.1.7 adds "Nothing changed. The message above says why." and the usual reasons, "unauthorized" among them (scenario
+cancelled of the helper's log). And, known since the fourth review, the plain helper of 0.1.6 says "Restart the computer
+now." also when nothing was loaded ([picture](../evidence/M5/0.1.6/by-hand/17-update-helper-nothing-to-load.png)); 0.1.7
+says "Nothing had to be loaded, and no restart is needed." ([log](../evidence/M5/0.1.7/github-update.txt)).
+
+**Not changed in 0.1.7** (DEVELOPMENT.md section 5a): two texts of Bazzite's updater app. It calls the image
+"bazzite:stable" and gives 25 November 2026, the date of the Bazzite base, as the last update
+([picture](../evidence/M5/0.1.6/by-hand/26-updater-app-names-bazzite-and-the-base-date.png), 0.1.6), but its "Start update"
+looks at the real address ([picture](../evidence/M5/0.1.6/by-hand-public/10-updater-system-part-asked-github.png)). That
+date is a limit of the display, kept on purpose: the image's own date stays that of its Bazzite base, because with it a PC
+with local rpm-ostree changes can follow a version that is taken back within one base (above). The name belongs to the open
+item about Fedora's and Bazzite's names and logos.

@@ -144,7 +144,8 @@ without a size limit. A verifier on a public network needs a proxy with its own 
    extension that TGOS does not know makes a certificate unusable; and a malformed extension is a problem, not an error.
    An expired leaf is still only a warning, because TPMs outlive their EK certificates. Since the second round (E-095):
    an intermediate with an EKU must name `tcg-kp-EKCertificate` or `anyExtendedKeyUsage` (EKU chaining; a CA with no EKU is
-   not restricted); the no-EKU leniency needs a TPM maker that is a key of `TPM_MANUFACTURERS`; an intermediate that has
+   not restricted; `2.23.133.8.12`, the purpose of Intel's on-die PTT CAs, counts only in a chain that ends at a key
+   of Intel's On-Die CA, [D-066](decisions.md#d-066)); the no-EKU leniency needs a TPM maker that is a key of `TPM_MANUFACTURERS`; an intermediate that has
    expired is used with a warning if the certificate it issued has its `notBefore` inside the intermediate's period, and
    refused if not ([D-043](decisions.md#d-043)); and the certificates are bounded in size and in OID length (§2.1).
 4. Generate a 32-byte random `secret`; compute `(id_object, enc_secret) = MakeCredential(EK, secret, Name(AK))`.

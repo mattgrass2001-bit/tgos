@@ -86,10 +86,13 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-046](#d-046) | `tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows | accepted | 2026-12-15 |
 | [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
 | [D-048](#d-048) | Known firmware flaws of the board and the TPM are shown, not judged, and only as far as a source states them | accepted | 2026-12-15 |
+| [D-049](#d-049) | Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner | accepted (drafts) | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 | [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
+| [D-065](#d-065) | A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev` | accepted | 2026-12-15 |
+| [D-066](#d-066) | A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA | accepted | 2026-12-15 |
 | [D-062](#d-062) | One desktop notice at the login when this start does not meet the anti-cheat requirements | accepted | 2026-12-15 |
 | [D-063](#d-063) | From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch` | accepted | 2026-12-15 |
 
@@ -1133,7 +1136,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   `keyCertSign`, the EKU `tcg-dice-kp-eca` only): under a physical anchor its leaf gave `trust=physical`, TPM-1 PASS and
   `met`. Now an intermediate (strict, or a pinned non-strict one) that has an EKU must name `tcg-kp-EKCertificate`
   (`2.23.133.8.1`) or `anyExtendedKeyUsage`; an intermediate without an EKU is not restricted (RFC 5280 4.2.1.12). All 199
-  stored CA certificates that carry an EKU name `2.23.133.8.1`, so no stored path changes. The no-EKU leniency (above)
+  stored CA certificates that carry an EKU name `2.23.133.8.1`, so no stored path changes. *Corrected on 2026-12-15:* the CAs that
+  come from the TPM were not looked at; Intel PTT's carry `2.23.133.8.12` only, and the development PC's chain was refused
+  (KI-90, [D-066](#d-066)). The no-EKU leniency (above)
   also needs a TPM maker from `TPM_MANUFACTURERS` (RE-2), not any value; a real maker missing from that table of 21 is
   refused when its EK certificate has no EKU.
 - **Accepted risks of the amendment:** (1) a DICE CA with no EKU and no critical DICE extension looks like any EK issuing
@@ -1308,6 +1313,28 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-103; [prover's report](../evidence/firmware-flaws/prover/REPORT.md), [fixes and sources](../evidence/firmware-flaws/FIXES.md),
   [tests](../evidence/firmware-flaws/unit-tests.txt); `tests/test_firmware_flaws.py`.
 
+### D-049
+
+**Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner**
+
+- **Status:** accepted (drafts). Sending stays the owner's decision (D-018, KI-17), after a licence (KI-16).
+- **Decided:** 2026-12-15, on the coordinator's request for a vendor-engagement packet.
+- **Context:** [vendor-submission.md](vendor-submission.md) (2026-12-11) is a long technical document for Epic, with a short
+  section for other vendors. Since then Fortnite became `fully_verified` (E-122), and an audit found faults in the released
+  version (KI-47, KI-60 to KI-69). A vendor or publisher reading it first would meet 500 lines before the asks.
+- **Decision:** three short briefs in [outreach/](outreach/README.md): Epic's EAC Linux v2 team, BattlEye with the publishers
+  of BattlEye titles not open on Linux, and a generic one for other vendors and publishers. Each says what TGOS does by
+  design, how a verifier can check a PC, what has been shown with its level and evidence, what is not shown with the known
+  faults of the released version, and what we ask. None asks for an exception. vendor-submission.md stays the technical
+  annex; its section 9 and question 3 were brought up to date. The facts keep their homes; the outreach README lists the
+  ones to check again before sending.
+- **Rejected alternatives and why:** rewriting vendor-submission.md into one document for all vendors (too long for a first
+  contact, and most of it is Epic-specific); one brief only (BattlEye and the publishers ask different questions than Epic).
+- **Consequences:** two places summarise the same results, so a change of state must be corrected in both (the README's
+  table says which facts). An independent check of every claim against the evidence found 15 points before the drafts
+  were committed; what was changed for each is in the [claim check](../evidence/outreach/claim-check-2026-12-15.md).
+- **Evidence:** [outreach/](outreach/README.md); the claim check.
+
 ### D-055
 
 **An AMD card that amdgpu would power down through ATPX on a desktop stays powered**
@@ -1435,7 +1462,8 @@ Open decisions that only the project's owner can take are not recorded here unti
      shutdown comes while uupd still updates Flatpaks.
   3. Waiting without a limit: a slow download would hold the shutdown up for as long as it runs.
 - **Consequences:** a shutdown that comes while rpm-ostree is at work can take up to 120 s longer, plus one question to rpm-ostree
-  (at most 30 s). That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
+  (at most 30 s). *Corrected on 2026-12-15 (final review B-6, UNIT with a fake clock):* the wait can last up to
+  about 165 s, and about 285 s with the removal; still within `TimeoutStopSec=600`. That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
   the user started, because the program cannot tell them apart. D-060's drop-in (`30-`, read after this one) sets 600 s per stop
   command, more than the `20-` drop-in's 180 s.
   Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
@@ -1534,6 +1562,75 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether WirePlumber and KWin read them is [UNTESTED].
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_everyday_tweaks.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
 
+### D-065
+
+**A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev`**
+
+- **Status:** accepted. It adds to [D-013](#d-013) and changes nothing that a PC receives.
+- **Decided:** 2026-12-15, by the coordinator of the 0.1.8 work, after the release run had to wait for a passing GitHub build.
+- **Context:** before the lab's release run, the commit to be released needs a GitHub build of both images that passes every
+  check of the image build (HANDOFF-0.1.8.md, step 7). Only pushes to `dev` built a commit of `dev`, and a newer push to `dev`
+  cancels the running dev build (one group, D-013). On 2026-12-15 several threads merged into `dev` within minutes, and most
+  dev builds of that day were cancelled: those of `c8e5306`, `9f72edd` and `a0a9663` before either image was built, that of
+  `38401b7` after one image, those of `da185ea` and `c710df5` after both images, while publishing. Merges into `dev` had to be
+  held still for a quarter of an hour before the build jobs of `da185ea` could pass.
+- **Decision:** the candidate is pinned as a branch `release/...` (for example `release/0.1.8-candidate-2`) at the chosen commit
+  of `dev`. A push to such a branch starts `.github/workflows/image-check.yml`: both images built with every check, with the
+  build id of a release (`DEV=0`), read access only, no secret, nothing uploaded, in a group of its own for each branch. A push
+  to `dev` cannot cancel it.
+- **Rejected alternatives and why:**
+  1. Holding merges into `dev` while the candidate's dev build runs: it worked once, but it stops every other thread for 30 to
+     45 minutes per candidate, and one forgotten merge starts the wait again.
+  2. A dev build that a newer push does not cancel: the dev builds publish `tgos-dev:latest`, and an older build that ends last
+     would publish an older image as the latest.
+  3. "Run workflow" by hand without a version on the candidate branch (`image.yml`, a trial build): it also builds without
+     uploading, but someone has to start it, and it shares its group with the tag builds, so a trial build of a candidate can
+     hold a release up.
+  4. Adding the branches to `image.yml`'s push trigger: that workflow can write packages and holds the signing key in two jobs;
+     a build that needs neither stays in the workflow that has neither.
+- **Consequences:** a commit pinned this way must contain the trigger, so this works for commits of `dev` after it was merged.
+  A candidate branch is built as the tag will be, which a dev build is not (its build id names the commit). The branch's build
+  is the record of step 7; the lab's release run (step 8) builds the images again and does not need GitHub's images.
+- **Evidence:** `.github/workflows/image-check.yml`, `tests/test_update_source.py`
+  (`test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it`),
+  [build-and-test.md](build-and-test.md#what-starts-what); the cancelled runs are listed on GitHub under the workflow "TGOS image".
+### D-066
+
+**A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA**
+
+- **Status:** accepted. It narrows the EKU chaining of [D-042](#d-042) (amendment RE-1) for one purpose.
+- **Decided:** 2026-12-15 (E-141), after the PHYSICAL check of candidate 2 (E-140).
+- **Context:** EKU chaining refused every CA whose extended key usage names neither `tcg-kp-EKCertificate` nor
+  `anyExtendedKeyUsage`. The development PC's Intel PTT sends three on-die CAs (ROM CA, Kernel CA, PTT CA) that carry only
+  `2.23.133.8.12`; the PTT CA issues the EK certificates. With the rule, that PC got `not_met` (KI-90). The meaning of
+  `2.23.133.8.12` is not in TCG's public OID registry (revision 0.74), and nothing else was found.
+- **Decision:** `2.23.133.8.12` counts as a purpose that may issue EK certificates when the chain ends at one of the keys
+  of Intel's On-Die CA hierarchy that `data/tpm-roots/physical/intel` holds (`INTEL_ON_DIE_ANCHOR_KEYS` in
+  `src/tgos/tpm/ekcert.py`: the root and the CSME and OSSE CA2 intermediates, by the SHA-256 of their public keys). Under
+  any other anchor a CA restricted to it is refused, with a problem that names it. Every other purpose stays refused.
+- **Rejected alternatives and why:**
+  1. Accept `2.23.133.8.12` under every anchor: its meaning is not published, and another hierarchy may use it for a key
+     that whoever runs the firmware controls (the case RE-1 closed for DICE).
+  2. Accept every purpose in TCG's key-purpose arc `2.23.133.8`: that arc also holds the AIK and the platform certificate
+     purposes, which do not issue EK certificates.
+  3. Judge only the stored CAs and trust the CAs from the TPM by their place in the chain: the TPM's chain is untrusted
+     path material (INV-21), and the DICE attack sends its ECA the same way.
+  4. Drop EKU chaining again: it closed a high finding (RE-1).
+  5. Bind by the anchor's name or by the file's folder: the key is what signs; a name can be repeated by another anchor that
+     an operator adds.
+- **Consequences:** the development PC's chain is expected to pass again (PHYSICAL re-check open). An Intel PTT of another
+  generation whose on-die CAs carry another purpose, or that ends at a new Intel anchor (a CA3), is refused until the table
+  or the purpose list is extended, with a test: `not_met`, never a false `met`. A key of the table that Intel lost control of
+  would let its holder issue EK certificates under this purpose, as it could already through a CA with no EKU.
+  A CA that names `2.23.133.8.12` and another purpose (a DICE one, say) is accepted under Intel's On-Die CA too: CSME runs
+  only layers that Intel signed. The OSSE CA2 intermediate is in the table although no chain through it was seen: it is
+  Intel's On-Die hierarchy as well, and leaving it out would refuse a PTT behind it, as 0.1.7 did not (the reviewer
+  suggested leaving it out until one is seen; kept for that reason). Accepted residual (THEORETICAL, as in 0.1.7): TGOS
+  does not read the CSME security version in the on-die CAs' names ("SVN 01"). Intel recovers from a leaked CSME key by
+  raising it, so a chain from a known-compromised version would still pass; no ODCA platform is known to be affected.
+- **Review:** the audit's thread, adversarially, at `40c0e2c`: good, no blocking finding; the three remarks above.
+- **Evidence:** [record](../evidence/fixes/ki90/README.md), [the PHYSICAL check](../evidence/physical/ek-rules-2026-12-15.md);
+  `tests/test_audit_ekcert.py`, section KI-90.
 ### D-063
 
 **From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch`**
@@ -1543,7 +1640,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Context:** the installer ISO is not published ([D-027](#d-027)), so a player cannot install TGOS
   ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1). A PC with Bazzite's KDE desktop has the same boot chain
   and kernel key as TGOS. `bootc switch` applies a new image's kargs.d (D-027), and TGOS writes its General entries, its key file
-  and its update rule at every start. But Bazzite's `/etc/containers/policy.json` accepts any image from a registry it has no rule
+  (since 0.1.8) and its update rule at every start. But Bazzite's `/etc/containers/policy.json` accepts any image from a registry it has no rule
   for, so a plain `bootc switch --enforce-container-sigpolicy` to TGOS's address would check no signature, as the first switch of
   a PC with 0.1.5 did (KI-11).
 - **Decision:** [tools/switch-from-bazzite.py](../tools/switch-from-bazzite.py), run once with sudo on the Bazzite PC. It looks
@@ -1575,3 +1672,18 @@ Open decisions that only the project's owner can take are not recorded here unti
   genuine boot log, E-136).
 - **Evidence:** E-136; `tests/test_switch_from_bazzite.py`; the review's planted faults
   ([log](../evidence/fixes/first-boot/switch-mutants.txt)).
+
+### D-051
+
+**The check of the game drives is read-only and does not set up mounts**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-111](../DEVELOPMENT.md)).
+- **Context:** Games on a second drive fail in several ways: the drive is not mounted at login, it is NTFS, it is read-only, it belongs to root, or it was mounted with `noexec`. A cure would mean writing `/etc/fstab` or a mount unit, or changing
+  an owner, for a drive that a program cannot identify in a cloud container and that may hold Windows' data.
+- **Decision:** `ujust check-game-drives` only reads Steam's list of libraries and the table of mounts, and prints what is wrong and the command to run (`chown`, an `/etc/fstab` entry with `nofail`). It changes nothing, starts nothing and asks
+  for no password; a test runs it, over runs that reach every branch, under an audit hook that fails on any write, rename, removal or started program.
+- **Rejected alternatives and why:** (1) A recipe that mounts the drive at every start (an `/etc/fstab` line or a unit): a wrong line can stop a start, the drive may be a Windows drive that must not be touched (CLAUDE.md rule 5), and nobody
+  has tried it on a TGOS PC. (2) A recipe that changes the owner of the library: on a drive that holds other things it changes more than the games. (3) No check, only a paragraph: the causes look alike to the person (Steam shows "not installed" for most of them).
+- **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_game_drives.py`, [record](../evidence/fixes/everyday-tweaks/README.md).

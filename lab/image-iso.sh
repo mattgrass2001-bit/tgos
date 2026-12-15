@@ -2,6 +2,7 @@
 # TGOS installation media + lab disk image via bootc-image-builder (milestone M4). Builds only, never boots.
 #
 #   lab/image-iso.sh [--qcow2] [--iso] [--iso-unattended] [--all] [--image REF]
+#   lab/image-iso.sh --iso-unattended --stock --image REF    (REF: a stock Bazzite, checked into podman's storage first)
 #
 #   --qcow2           LAB disk image for fast lab VMs: user tgos (wheel, passwordless sudo), lab SSH key,
 #                     console password                                  -> $OUT/tgos-<version>-x86_64-LAB.qcow2
@@ -9,6 +10,10 @@
 #                     (bootc-image-builder's ISO, then lab/iso-interactive-finish.sh)
 #   --iso-unattended  LAB ONLY: wipes vda, user tgos + lab SSH key, powers off
 #                                                                       -> $OUT/tgos-<version>-x86_64-LAB-unattended.iso
+#   --stock           with --iso-unattended only: a stock Bazzite as Bazzite's own installer leaves it, for the test of
+#                     tools/switch-from-bazzite.py (lab/bazzite-switch-test.sh). Only the lab's login and the MOK step of
+#                     interactive.ks (Bazzite's installer queues the same key with the same password), none of TGOS's
+#                     fragments          -> $LAB_IMAGES/stock-bazzite/stock-bazzite-<version>-x86_64-LAB-unattended.iso
 #
 # bootc-image-builder (pinned by digest) runs from rootful podman with the host's container storage mounted, so it
 # reads localhost/tgos:dev exactly as built by lab/image-build.sh (no registry involved).
@@ -37,7 +42,7 @@ FEDORA_REPOS=(https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everythi
               https://dl.fedoraproject.org/pub/fedora/linux/updates/45/Everything/x86_64/)
 FEDORA_KEY=/usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary
 FEDORA_KEY_FPR=4f50a6114cd5c6976a7f1179655a4b02f577861e
-DO_QCOW=0; DO_ISO=0; DO_ISO_U=0
+DO_QCOW=0; DO_ISO=0; DO_ISO_U=0; STOCK=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --qcow2) DO_QCOW=1; shift ;;
@@ -45,11 +50,15 @@ while [[ $# -gt 0 ]]; do
     --iso-unattended) DO_ISO_U=1; shift ;;
     --all) DO_QCOW=1; DO_ISO=1; DO_ISO_U=1; shift ;;
     --image) IMAGE="$2"; shift 2 ;;
-    -h|--help) sed -n '2,23p' "$0"; exit 0 ;;
+    --stock) STOCK=1; shift ;;
+    -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
     *) die "unknown option $1" ;;
   esac
 done
 (( DO_QCOW + DO_ISO + DO_ISO_U )) || die "nothing to build (use --qcow2, --iso, --iso-unattended or --all)"
+(( ! STOCK || (DO_ISO_U && ! DO_ISO && ! DO_QCOW) )) || die "--stock builds only --iso-unattended"
+[[ $STOCK == 0 || "$IMAGE" == ghcr.io/ublue-os/bazzite* ]] || die "--stock needs --image with a stock Bazzite (ghcr.io/ublue-os/bazzite...)"
+(( ! STOCK )) || OUT="$LAB_IMAGES/stock-bazzite"   # not next to TGOS's ISOs: lab/image-install-test.sh takes the newest of those by default
 mkdir -p "$OUT" "$EVID" "$BUILD/bib-store" "$BUILD/bib-rpmmd" "$BUILD/bib-config" "$BUILD/logs"
 podman image exists "$BIB" || podman pull "$BIB"
 podman image exists "$IMAGE" || die "$IMAGE not in root container storage (run lab/image-build.sh)"
@@ -103,8 +112,15 @@ make_unattended_cfg() {
   [[ "$ks" != *"@LAB_SSH_PUBKEY@"* && "$ks" != *"@CONSOLE_PASSWORD_HASH@"* ]] || die "kickstart templating failed"
   # Same MOK step as the interactive ISO (interactive.ks: queue the Universal Blue key, confirmed in MokManager at
   # the first boot), so the lab install test exercises the real enrollment flow.
+  if (( ${STOCK:-0} )); then   # only the MOK step: the first %post of interactive.ks, as Bazzite's own installer does it
+    local mok; mok=$(sed -n '/^%post --erroronfail --log=\/root\/tgos-ks-mok.log$/,/^%end$/p' "$KS/interactive.ks")
+    [[ "$mok" == *"mokutil --import"* && "$mok" == *"%end" ]] || die "the MOK step of interactive.ks was not found"
+    write_cfg "$UNATTENDED_CFG" "LAB ONLY unattended installer of a STOCK Bazzite (wipes vda)" "$ks
+$mok"
+  else
   write_cfg "$UNATTENDED_CFG" "LAB ONLY unattended installer (wipes vda)" "$ks
 $(cat "$KS/clock.ks" "$KS/shared-efi.ks" "$KS/protected-kargs.ks" "$KS/update-source.ks" "$KS/interactive.ks")"
+  fi
   enable_locale_screens "$UNATTENDED_CFG"
   sed -E 's/(--password=)[^ ]+/\1<redacted>/; s/\$6\$[^ ]+/<redacted hash>/g' "$UNATTENDED_CFG" >"$EVID/bib-config-unattended-LAB.toml"
 }
@@ -265,7 +281,8 @@ if (( DO_ISO )); then
 fi
 if (( DO_ISO_U )); then
   make_unattended_cfg
-  build_one iso-unattended anaconda-iso "$UNATTENDED_CFG" bootiso/install.iso "tgos-$VERSION-x86_64-LAB-unattended.iso" "${FORCE[@]}"
+  name="tgos-$VERSION"; (( STOCK )) && name="stock-bazzite-$VERSION"
+  build_one iso-unattended anaconda-iso "$UNATTENDED_CFG" bootiso/install.iso "$name-x86_64-LAB-unattended.iso" "${FORCE[@]}"
   verify_installer_rpms
 fi
 ( cd "$OUT" && sha256sum tgos-*.iso tgos-*.qcow2 2>/dev/null >SHA256SUMS ) || true

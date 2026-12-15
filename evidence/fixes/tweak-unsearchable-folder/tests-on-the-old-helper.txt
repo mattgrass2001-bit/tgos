@@ -1,0 +1,26 @@
+# tests/test_everyday_tweaks.py in the lab container as root (Python 3.15.2, setpriv), on the old helper (3e08846), 2026-12-15T09:12:43Z
+
+args = ['sound-idle', 'off']
+
+    @pytest.mark.parametrize("args", [[], ["sound-idle"], ["sound-idle", "on"], ["sound-idle", "off"]])
+    def test_a_folder_that_cannot_be_searched_is_reported_not_a_traceback(args):
+        d = readable_dir()
+        try:
+            home = d / "home"
+            (home / ".config" / "wireplumber").mkdir(parents=True)
+            home.chmod(0o777)
+            (home / ".config").chmod(0o777)
+            (home / ".config" / "wireplumber").chmod(0)
+            os.chown(home / ".config" / "wireplumber", 65534, 65534)
+            done = as_nobody(d, home, *args)
+            assert "Traceback" not in done.stderr, done.stderr
+            if args[1:] in (["on"], ["off"]):
+>               assert done.returncode == 1
+E               AssertionError: assert 0 == 1
+E                +  where 0 = CompletedProcess(args=['setpriv', '--reuid=65534', '--regid=65534', '--clear-groups', '/usr/bin/python3', '-I', '/tmp/...4z0/tgos-tweak', 'sound-idle', 'off'], returncode=0, stdout='sound-idle is off already. Nothing changed.\n', stderr='').returncode
+
+tests/test_everyday_tweaks.py:400: AssertionError
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_everyday_tweaks.py:449: just is not installed (pip install rust-just)
+SKIPPED [1] tests/test_everyday_tweaks.py:460: just is not installed (pip install rust-just)
+1 failed, 54 passed, 2 skipped in 2.37s
