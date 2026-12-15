@@ -77,7 +77,8 @@ def tgos_rule_files() -> dict[str, str]:
     for d in (FILES / "usr/share/polkit-1/rules.d", FILES / "etc/polkit-1/rules.d"):
         for f in sorted(d.glob("*.rules")) if d.is_dir() else []:
             out[f.name] = f.read_text()
-    out["50-tgos-dashboard.rules"] = (REPO / "packaging/dashboard/50-tgos-dashboard.rules").read_text()
+    for f in sorted((REPO / "packaging/dashboard").glob("*.rules")):     # none since the dashboard fix (KI-95, D-073)
+        out[f.name] = f.read_text()
     return out
 
 
@@ -154,13 +155,14 @@ def test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaul
 @needs_node
 def test_u1_status_and_the_dashboard_ask_nothing_new():
     """Control (holds before and after the fix): reloading the daemon and registering as a client (every rpm-ostree command,
-    `rpm-ostree status` too) stay as the base has them; so do the dashboard's two units. The daily update and the updater app's
-    "Start update" run as root, which polkitd and rpm-ostree's daemon never ask."""
+    `rpm-ostree status` too) stay as the base has them. The rule answers nothing about the dashboard: since the dashboard fix
+    (KI-95, D-073) its trigger's action and systemd's `manage-units` are decided by their .policy files, not by a rule. The daily
+    update and the updater app's "Start update" run as root, which polkitd and rpm-ostree's daemon never ask."""
     assert evaluate(with_base(), EVERYDAY) == {a: "yes" for a in EVERYDAY}
-    for unit, verb, want in (("tgos-status.service", "start", "yes"), ("tgos-attest.service", "restart", "yes"),
-                             ("tgos-status.service", "stop", "default (the .policy file decides)")):
-        got = evaluate(with_base(), ["org.freedesktop.systemd1.manage-units"], details={"unit": unit, "verb": verb})
-        assert got == {"org.freedesktop.systemd1.manage-units": want}, (unit, verb, got)
+    for action, details in (("org.tgos.dashboard.trigger", {}),
+                            ("org.freedesktop.systemd1.manage-units", {"unit": "tgos-status.service", "verb": "start"})):
+        got = evaluate(with_base(), [action], details=details)
+        assert got == {action: "default (the .policy file decides)"}, (action, got)
 
 
 def test_u1_the_rule_is_ecmascript_5_and_runs():
@@ -180,7 +182,7 @@ def test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files
     """polkitd sorts the files of all rules.d folders by name (strcmp): 49-... before 50-default.rules and Bazzite's file. build.sh
     installs every file of image/files outside usr/bin and usr/libexec with mode 0644, and a folder that the base has keeps its
     owner and mode (polkit's rules.d, for one, may be polkitd's with mode 0700); the check of the rules runs after the packaging hooks."""
-    assert OURS.name < "50-default.rules" < BASE_RULES_NAME and OURS.name < "50-tgos-dashboard.rules"
+    assert OURS.name < "50-default.rules" < BASE_RULES_NAME
     build = (REPO / "image/build/build.sh").read_text()
     assert re.search(r'^  \[\[ -d "/\$d" \]\] \|\| install -d -m 0755 "/\$d"; done$', build, re.M), "an existing folder would get mode 0755"
     assert build.index('bash "$inst" /') < build.index('python3 "$CTX/image/build/polkit-check.py"') < build.index("# --- 8. self-checks")
@@ -238,11 +240,12 @@ def test_u1_the_build_stops_if_a_rule_could_decide_before_tgos(tmp_path, change,
 
 
 def test_u1_the_image_files_pass_the_build_check(tmp_path):
-    """The check itself passes TGOS's files as build.sh lays them out, with the dashboard's rule and the base's file (on the old code
-    there is neither the check nor the rule)."""
+    """The check itself passes TGOS's files as build.sh lays them out, with the dashboard's files and the base's file (on the old
+    code there is neither the check nor the rule)."""
     pc = module("polkit_check", REPO / "image/build/polkit-check.py")
     root = polkit_root(tmp_path)
-    shutil.copy(REPO / "packaging/dashboard/50-tgos-dashboard.rules", root / "usr/share/polkit-1/rules.d")
+    for f in (REPO / "packaging/dashboard").glob("*.rules"):     # none since the dashboard fix (KI-95, D-073)
+        shutil.copy(f, root / "usr/share/polkit-1/rules.d")
     assert pc.check(root) == []
 
 
