@@ -1,0 +1,21 @@
+Planted faults in the fixes of the review (AP-1 to AP-11), one at a time, tests/test_archive_privacy.py -x,
+PYTHONDONTWRITEBYTECODE=1 and no __pycache__ (a first run reused stale bytecode for a fault of the same size; this run replaces it):
+F1  tar stops at the first end (AP-1)              caught (test_ap1_a_second_tar_after_the_first_ones_end_is_read[])
+F2  no zip behind a stub (AP-2)                    caught (test_ap2_a_zip_behind_a_stub_is_read)
+F3  foreign kinds pass silently (AP-2)             caught (test_ap2_an_archive_kind_that_is_not_read_is_reported[7z])
+F4  a damaged inner archive ends the scan (AP-3)   caught (test_ap3_a_damaged_inner_archive_does_not_hide_the_next_member[PK\x03\x04garbage])
+F5  unbounded e-mail local part (AP-4)             caught (test_ap4_long_runs_take_linear_time[letters])
+F6  home paths case-sensitive (AP-5)               caught (test_ap5_more_spellings_of_a_home_folder[lower])
+F7  Public is someone's home (AP-5)                caught (test_ap5_built_in_folders_and_placeholders_pass[C:\\Users\\Public\\x])
+F7b QEMU disks count as a person's (AP-5)          caught (test_ap5_a_qemu_disk_id_passes)
+F8  binary members not text-checked (AP-6)         caught (test_binary_member_strings_are_text_checked_and_names_are)
+F9  little-endian UTF-16 runs of four (AP-9)       caught (test_ap9_a_three_letter_name_alone_in_utf16_is_found[le])
+F9b big-endian UTF-16 runs of four (AP-9)          caught (test_ap9_a_three_letter_name_alone_in_utf16_is_found[be])
+F10 only the first gzip member's header (AP-10)    caught (test_ap10_every_gzip_members_header_is_read)
+F11 zip extra field not read (AP-11)               caught (test_ap11_zip_extra_fields_are_read)
+F12 redact.py follows links (AP-7)                 caught (test_ap7_redact_skips_links_and_never_writes_through_them)
+F12b redact.py opens a FIFO (AP-7)                 caught (hung, stopped at 150 s)
+F13 redact.py prints names in paths (AP-8)         caught (test_ap8_redact_prints_no_name_in_a_path)
+F15 Red Hat's certificate address is a hit         caught (test_repository_archive_has_no_personal_data[...])
+
+Caught: 17 of 17. F12b: redact.py blocks on opening the FIFO, so the test never ends; 150 s is the limit of this run.

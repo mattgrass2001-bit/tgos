@@ -208,7 +208,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; `evidence/M5/VERSION/github-update.txt` |
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
 | `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt`; its first run passed (E-147, VIRTUAL) |
-| `lab/updates-back-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT (for example `m6-protected-0.1.8`; the snapshot is kept), serves two versions made from IMAGE (default `localhost/tgos:dev`, which must have `back`: 0.1.8's candidate 4 has none; GitHub's developer build has it) one after the other at one lab address, and runs `ujust tgos-updates back` in six cases: the newer version running, the daily update after it (and back while it runs), the older version starting next, the newer one started once from the boot menu, "try it once more", and the older one started from the boot menu; a seventh case restarts the VM while the daily update still runs after bootc loaded the skipped version, with rpm-ostree's service ended (E-173, D-086); an eighth publishes a third version that fails a lab-only health check, lets greenboot go back by itself and checks that the next daily update removes it again (E-087, D-036); `evidence/fixes/updates-back/vm.txt` **[UNTESTED]**: nobody has run it yet |
+| `lab/updates-back-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT (for example `m6-protected-0.1.8`; the snapshot is kept), serves two versions made from IMAGE (default `localhost/tgos:dev`, which must have `back`: 0.1.8's candidate 4 has none; GitHub's developer build has it) one after the other at one lab address, and runs `ujust tgos-updates back` in six cases: the newer version running, the daily update after it (and back while it runs), the older version starting next, the newer one started once from the boot menu, "try it once more", and the older one started from the boot menu; a seventh case restarts the VM while the daily update still runs after bootc loaded the skipped version, with rpm-ostree's service ended (E-173, D-086); an eighth publishes a third version that fails a lab-only health check, lets greenboot go back by itself and checks that the next daily update removes it again (E-087, D-036); `evidence/fixes/updates-back/vm.txt`; ran once on 2026-12-15 (VIRTUAL, E-170): 81 checks ok, 3 failed (case 1's line order, and KI-116 in cases 7 and 8; [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)) |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `shipped` | reads and writes `release/tested-images.json` |
 
 `lab/lib.sh` holds the helpers that every script sources; `lab/bases.sh` pins the two Bazzite bases. The bench (`bench/run.py`,
@@ -589,6 +589,31 @@ why, and what was not shown. A choice between alternatives also gets a record in
    every new evidence folder before a commit; it came with 1a67945 (2026-12-10). It does not look for serial numbers, disk ids, MAC
    addresses, the names of a TPM's keys or its EK certificate: cut those by hand and say so in the file, as the notes at the
    end of [evidence/README.md](../evidence/README.md) record.
+
+   It also looks **inside archives** (E-157, `tools/archive_privacy.py`): tar (plain, gzip, xz, bz2, and several tars one
+   after another), zip (also behind a self-extracting stub), and single `.gz`, `.xz`, `.bz2` files, found by their contents and
+   not by their names. It checks member names, link targets, tar owner names (`uname`, `gname`), pax headers, zip comments and
+   extra fields, the header of every gzip member, and the content of every member, for the same names. One level of nesting
+   is read; an archive inside that is reported as not read, as is a damaged inner archive (the scan goes on), anything over
+   256 MiB decompressed or 100,000 members, a 7z, rar, cpio, ar, lz4, lzo or cab file, and a `.zst` file on a Python older
+   than 3.14. It never rewrites an archive: a hit prints `ARCHIVE, not changed:` with the place, and the fix is to redact the
+   files and make the archive again with `tar --owner=0 --group=0 --numeric-owner -c...` (or `--owner=user --group=user`). A
+   names-only check misses what an archive's headers hold, which is how a local account name reached a pushed `.tar.xz` once.
+
+   It also reads **UTF-16 text**, which Windows tools write (Windows PowerShell 5.1's `>`, `.reg` exports, event logs, UEFI
+   variable names) and in which a zero byte stands between the letters: a file with a byte order mark whole, else every run
+   of three or more printable ASCII characters. A name there, or in a binary file, prints `UTF-16 TEXT, not changed:` or
+   `BINARY, not changed:`; cut it by hand or make the file again. Links are reported and never followed, other files that are
+   not regular are not read, and printed paths have the names replaced. The run ends with exit status 1 when something was
+   reported and not changed, 3 when something could not be read, 0 otherwise.
+   `tests/test_archive_privacy.py` runs in the unit tests on every pull request and needs no private names: it reads every
+   archive in the repository (a walk of the files, not `git ls-files`) and the UTF-16 strings of every file with zero bytes,
+   and fails on a tar owner that is not `""`, `root` or `user` (a nameless id must be 0 or 1000), a home path of anyone but
+   `user` (Windows' and macOS's own folders and placeholders such as `$USER` pass), an e-mail address (other than
+   `example.*`, `.invalid` and a few project and vendor addresses), a MAC address, a disk id (`ata-`, `wwn-`, `nvme-`,
+   `scsi-`, `usb-...-0:0`), a certificate, a private key or a PGP block, in a name, a header or a member (in a binary member,
+   in its printable strings). Serial numbers in free text and the names of a TPM's keys are still not looked for, in archives
+   or outside them. What else is not read: [record](../evidence/fixes/archive-privacy-2026-12-15/README.md#not-covered).
 2. Scan the diff for personal data ([CLAUDE.md](../CLAUDE.md), rule 4), run the link check on the changed documents, and run
    the unit tests if code or data changed.
 3. When a fact about the current state changes, update [status.md](status.md) and search the other documents for the old

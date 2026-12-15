@@ -7,13 +7,22 @@ $USERNAME (Windows) or $USER (Linux), plus every name in the names file: by defa
 '#' starts a comment. tools/set-up-this-pc.sh writes there the user names of the PC the project came from (on 2026-12-10 the
 project moved from Windows to TGOS, and the old notes carry the old name). The file stays outside the repository, so the names are
 never published. A user name becomes "user" and the network name "lab-pc", ignoring case. Binary files are reported and never
-changed. Folders .git, release, .pytest_cache and __pycache__ are skipped. Used on every new evidence folder before a commit.
+changed, and so is a name in UTF-16 text (Windows PowerShell 5.1's `>` writes it; also the strings of a binary file), which a
+byte-wise replacement cannot see. Archives are looked into, never changed (tools/archive_privacy.py). Links are reported and
+never followed, and other files that are not regular (a FIFO) are not read. A printed path has the names replaced too. Exit
+status: 1 if something was reported and not changed, 3 if only something could not be read, else 0. Folders .git, release, .pytest_cache and __pycache__ are skipped. Used on every new evidence folder before a commit.
 """
 import argparse
 import os
 import pathlib
 import re
 import sys
+import importlib.util
+
+_spec = importlib.util.spec_from_file_location("archive_privacy", pathlib.Path(__file__).resolve().with_name("archive_privacy.py"))
+archive_privacy = importlib.util.module_from_spec(_spec)
+sys.modules["archive_privacy"] = archive_privacy  # dataclasses need the module registered
+_spec.loader.exec_module(archive_privacy)
 
 ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 ap.add_argument("root", type=pathlib.Path)
@@ -32,34 +41,78 @@ if not users or short or len(a.host) < 3:
     raise SystemExit(f"need user names and a network name of at least 3 characters (a shorter one would match ordinary words): {short or 'no user name'}")
 rx = [(re.compile(re.escape(u.encode()), re.I), b"user") for u in users] + [(re.compile(re.escape(a.host.encode()), re.I), b"lab-pc")]
 SKIP = {".git", "release", ".pytest_cache", "__pycache__"}
+rx_names = [(re.compile(re.escape(u), re.I), "user") for u in users] + [(re.compile(re.escape(a.host), re.I), "lab-pc")]
+
+
+def shown(path) -> str:
+    """A path as printed: with the names replaced, so the output never shows one (review AP-8)."""
+    out = str(path)
+    for r, to in rx_names:
+        out = r.sub(to, out)
+    return out
+
+
 files = changed = hits = 0
+arch_files = arch_hits = arch_unread = bin_hits = unread = 0
+arch_rules = archive_privacy.Rules(names=[r for r, _ in rx])
 where: dict[str, int] = {}
 for d, sub, names in os.walk(a.root):
     sub[:] = [s for s in sub if s not in SKIP]
     for n in names:
         p = pathlib.Path(d, n)
+        rel = shown(p.relative_to(a.root))
         files += 1
-        data = p.read_bytes()
+        if p.is_symlink():  # never followed: a link could lead out of ROOT, and --write would change the file there (AP-7)
+            print("LINK, not followed:", rel)
+            continue
+        if not p.is_file():
+            print("NOT A FILE, not read:", rel)
+            continue
+        if archive_privacy.kind_of_file(p):
+            arch_files += 1
+            res = archive_privacy.scan_archive(p, arch_rules, name=rel)
+            for w, what in res.hits:
+                print(f"ARCHIVE, not changed: {w}: {what}")
+            for w, why in res.not_read:
+                print(f"ARCHIVE, not read: {w}: {why}")
+            arch_hits += len(res.hits)
+            arch_unread += len(res.not_read)
+            continue  # never rewritten: its bytes are compressed, a replacement would corrupt it
+        try:
+            data = p.read_bytes()
+        except OSError as e:
+            print(f"NOT READ: {rel} ({type(e).__name__})")
+            unread += 1
+            continue
         new, k = data, 0
         for r, to in rx:
             new, c = r.subn(to, new)
             k += c
+        u16 = archive_privacy.utf16_text(data)
+        if u16 and any(r.search(u16) for r, _ in rx):
+            print("UTF-16 TEXT, not changed:", rel)
+            bin_hits += 1
         if not k:
             continue
         if b"\0" in data[:8000]:
-            print("BINARY, not changed:", p.relative_to(a.root))
+            print("BINARY, not changed:", rel)
+            bin_hits += 1
             continue
         changed += 1
         hits += k
-        top = "/".join(p.relative_to(a.root).parts[:2])
+        top = shown("/".join(p.relative_to(a.root).parts[:2]))
         where[top] = where.get(top, 0) + 1
         if a.write:
             p.write_bytes(new)
 print(f"{files} files read, {changed} with {hits} places {'changed' if a.write else 'to change'}: {where} ({len(users)} user name(s))",
       file=sys.stdout)
+print(f"{arch_files} archives looked into (one level of nesting), {arch_hits} places in them need a change, {arch_unread} not read")
+if arch_hits:
+    print(archive_privacy.FIX_HINT)
+if bin_hits:
+    print(f"{bin_hits} binary or UTF-16 files hold a name and were not changed: make them again without it, or cut it by hand")
 # File and folder names too (the contents pass above never looked at them; on 2026-12-10 nine evidence files still carried the old
 # user name in their names). Deepest first, so a folder is renamed after what is in it.
-rx_names = [(re.compile(re.escape(u), re.I), "user") for u in users] + [(re.compile(re.escape(a.host), re.I), "lab-pc")]
 renamed = 0
 for d, sub, names in os.walk(a.root, topdown=False):
     if any(part in SKIP for part in pathlib.Path(d).relative_to(a.root).parts):
@@ -72,9 +125,10 @@ for d, sub, names in os.walk(a.root, topdown=False):
             continue
         src, dst = pathlib.Path(d, n), pathlib.Path(d, new)
         if dst.exists():
-            print("NAME TAKEN, not renamed:", src.relative_to(a.root))
+            print("NAME TAKEN, not renamed:", shown(src.relative_to(a.root)))
             continue
         renamed += 1
         if a.write:
             src.rename(dst)
 print(f"{renamed} file or folder names {'renamed' if a.write else 'to rename'}")
+sys.exit(1 if arch_hits or bin_hits else 3 if arch_unread or unread else 0)

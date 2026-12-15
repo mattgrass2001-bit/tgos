@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # `ujust tgos-updates back` (E-170, D-085; guide §6) in a VM: two TGOS versions at one address, the real rpm-ostree, ostree, GRUB, greenboot
-# and daily updater (uupd with TGOS's drop-ins). [UNTESTED]: written in a cloud container without KVM; nobody has run it yet.
+# and daily updater (uupd with TGOS's drop-ins). Written in a cloud container without KVM; ran once in the lab on 2026-12-15 (E-170, VIRTUAL:
+# 81 checks ok, 3 failed: case 1's line order, and KI-116 in cases 7 and 8; evidence/fixes/updates-back/README.md).
 #
 #   lab/updates-back-test.sh --from SNAPSHOT [IMAGE]
 #

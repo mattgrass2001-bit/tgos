@@ -1,0 +1,16 @@
+Planted faults in the UTF-16 reading (2026-12-15, cloud container, Python 3.13.18; tests/test_archive_privacy.py -x after each)
+
+M1  utf16_text returns b"" for data without a byte order mark      caught
+M2  a byte order mark is always read as little endian                caught
+M3  _content does not read member content as UTF-16                 caught
+M4  a run needs 40 characters instead of 4                          caught
+M5  UTF-16 text checked as binary (no e-mail, MAC, disk id rules)    caught
+M6  redact.py's exit status ignores binary and UTF-16 hits           caught
+M7  redact.py skips UTF-16 text                                      caught
+M8  redact.py does not count a name in a binary file                 caught
+M10 a run ends at a space or tab                                     survived the first test set;
+                                                                     caught after test_utf16_runs_keep_spaces_so_a_short_name_between_words_is_found
+M9  control: the big-endian runs written as `[] or [...]` (same behaviour)   passed, as it should
+
+Caught: 9 of 9 faults (M10 after the added test). The big-endian runs are mostly found by the little-endian pattern one
+byte later as well, so dropping them alone loses only the first or last letter of a run; that was not planted.

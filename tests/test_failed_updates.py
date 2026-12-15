@@ -688,7 +688,8 @@ def test_at_a_shutdown_on_the_bootc_path_a_listed_version_loaded_before_stays(fu
 
 
 def test_at_a_shutdown_on_the_bootc_path_a_person_s_skip_holds(fu, monkeypatch):
-    """Review S-4 of E-170 needed a note because the version could start once more; on the bootc path it now does not."""
+    """Review S-4 of E-170 needed a note because the version could start once more; on the bootc path the lock now keeps it out at the
+    shutdown. greenboot's rollback at the next start (KI-116) is not modelled: this stand-in has no greenboot step."""
     pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
     ask(fu, monkeypatch, "y")
     fu.main(["x", "back"])
@@ -1565,6 +1566,6 @@ def test_the_vm_test_of_back_looks_for_what_the_program_says(fu, monkeypatch, ca
 def test_the_vm_test_of_back_is_bash_and_ends_in_a_result():
     text = LAB.read_text()
     assert subprocess.run(["bash", "-n", str(LAB)], capture_output=True, text=True).returncode == 0
-    assert "[UNTESTED]" in text.splitlines()[2]                 # nobody has run it yet: say so until someone has
+    assert "ran once in the lab" in text.splitlines()[2]        # say how often it ran, and where its result is
     assert 'echo "RESULT: FAIL"' in text and 'echo "RESULT: PASS' in text and '"$OUT"' in text
     assert 'podman run --rm --network=none --entrypoint /usr/bin/grep "$IMAGE" -q back-now "$P"' in text   # an image without back is refused
