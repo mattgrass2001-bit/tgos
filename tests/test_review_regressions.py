@@ -416,7 +416,7 @@ def test_agent7_refused_results_are_never_saved(tmp_path, monkeypatch):
     monkeypatch.setattr(collectors, "collect_runtime", lambda root="/": collectors.RuntimeState())
     replies = iter([{"session_id": "s1", "credential": "AAAA"},
                     _signed({"session_id": "attacker-chosen", "verdicts": {}}, Ed25519PrivateKey.generate())])
-    monkeypatch.setattr(agent, "_post", lambda url, payload, timeout=60: next(replies))
+    monkeypatch.setattr(agent, "_post", lambda url, payload, timeout=60, check_listener=True: next(replies))
     with pytest.raises(agent.AgentError, match="different session"):
         agent.attest("http://127.0.0.1:9", save=True)
     assert not (tmp_path / "state" / "attestation" / "latest.json").exists()

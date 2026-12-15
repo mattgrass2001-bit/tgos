@@ -265,7 +265,7 @@ flowchart TB
 | **Collectors** — runtime security state from kernel interfaces, plus the state of TGOS's enforcement units | [status/collectors.py](../src/tgos/status/collectors.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-052, E-054) |
 | **TPM type** — the TPM's maker and firmware (one TPM2_GetCapability) and firmware on a list of faulty versions; faulTPM by processor; ROCA in an Infineon TPM's EK certificate (NV_ReadPublic, NV_Read only without lockout counting); shown by `tgos status`, the dashboard and the Windows pre-check, never part of the verdict | [status/tpminfo.py](../src/tgos/status/tpminfo.py), [status/ekroca.py](../src/tgos/status/ekroca.py) | UNIT only (E-102, E-103, [D-047](decisions.md#d-047), [D-048](decisions.md#d-048)) |
 | **Board and BIOS** — the board's maker and model, the BIOS's version and date, the chipset, the Kernel DMA Protection flag, and the pre-boot DMA flaw (CERT VU#382314) by the makers' chipset lists; shown the same way, never part of the verdict | [status/boardinfo.py](../src/tgos/status/boardinfo.py) | UNIT only (E-103, [D-048](decisions.md#d-048)) |
-| **Secure Boot certificates** — which of Microsoft's 2011 and 2023 certificates are in the firmware's KEK and db, counted by their exact bytes, and what a missing 2023 certificate means; shown the same way, never part of the verdict | [status/sbcerts.py](../src/tgos/status/sbcerts.py) | UNIT only (E-105, [D-080](decisions.md#d-080)) |
+| **Secure Boot certificates** — which of Microsoft's 2011 and 2023 certificates are in the firmware's KEK and db, counted by their exact bytes, and what a missing 2023 certificate means; and whether dbx holds the revocations of Microsoft's signed updates, by Microsoft's list (optional ones apart), and which Microsoft certificates it revokes; shown the same way, never part of the verdict | [status/sbcerts.py](../src/tgos/status/sbcerts.py), [status/dbxlist.py](../src/tgos/status/dbxlist.py) | UNIT only (E-105, E-106, [D-080](decisions.md#d-080), [D-081](decisions.md#d-081)) |
 | **Attestation agent** — gathers TPM-signed evidence (tpm2-tools) | [agent/agent.py](../src/tgos/agent/agent.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **Development verifier** — independent, pure-Python appraiser | [verifier/service.py](../src/tgos/verifier/service.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **TPM core** — quote, MakeCredential, EK-cert, structures | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |
@@ -546,7 +546,9 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   0.1.7 fail, and 0.1.6 came back without a person). TGOS adds no health check of its own today, so only the checks of greenboot and
   Bazzite decide. Nothing else triggers this way back: a hang or a black screen is not counted. On `dev` (unreleased, E-087,
   [D-036](decisions.md#d-036)) `tgos-failed-updates` remembers a version that greenboot took back, so that the daily update does not
-  load it again the next day; up to 0.1.7 it does (KI-55).
+  load it again the next day; up to 0.1.7 it does (KI-55). A person who finds that a new version causes trouble runs `ujust tgos-updates
+  back` (on `dev`, E-170, [D-085](decisions.md#d-085)): the previous version becomes the next start, and the version left goes on the
+  same list, so that later versions still come.
 - **Revocation** — "signed by a well-known key" also admits *old, vulnerable* signed kernels
   ([research/R3 §2.12](../research/R3-windows-platform-security-and-maa.md), SBAT cannot revoke a kernel without
   SBAT metadata). TGOS compares neither the kernel nor the initrd with a reference value, and it does not judge the

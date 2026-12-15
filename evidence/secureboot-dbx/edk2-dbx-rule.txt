@@ -1,0 +1,91 @@
+EDK2 SecurityPkg/Library/DxeImageVerificationLib/DxeImageVerificationLib.c at commit 873230250d05237f97054ceed30b45845c8eef0f (head of master,
+2026-12-15), fetched from raw.githubusercontent.com; SHA-256 of the file: b748ece13b4f2955b66aa14ccc032d4280042dd86a7e18090815be69f8fb828c.
+The loop over the image's WIN_CERTIFICATEs (one per signature) stops with IsVerified = FALSE as soon as one of them is forbidden by dbx:
+
+ 1914    //
+ 1915    SecDataDirEnd = SecDataDir->VirtualAddress + SecDataDir->Size;
+ 1916    for (OffSet = SecDataDir->VirtualAddress;
+ 1917         OffSet < SecDataDirEnd;
+ 1918         OffSet += (WinCertificate->dwLength + ALIGN_SIZE (WinCertificate->dwLength)))
+ 1919    {
+ 1920      SecDataDirLeft = SecDataDirEnd - OffSet;
+ 1921      if (SecDataDirLeft <= sizeof (WIN_CERTIFICATE)) {
+ 1922        break;
+ 1923      }
+ 1924  
+ 1925      WinCertificate = (WIN_CERTIFICATE *)(mImageBase + OffSet);
+ 1926      if ((SecDataDirLeft < WinCertificate->dwLength) ||
+ 1927          (SecDataDirLeft - WinCertificate->dwLength <
+ 1928           ALIGN_SIZE (WinCertificate->dwLength)))
+ 1929      {
+ 1930        break;
+ 1931      }
+ 1932  
+ 1933      //
+ 1934      // Verify the image's Authenticode signature, only DER-encoded PKCS#7 signed data is supported.
+ 1935      //
+ 1936      if (WinCertificate->wCertificateType == WIN_CERT_TYPE_PKCS_SIGNED_DATA) {
+ 1937        //
+ 1938        // The certificate is formatted as WIN_CERTIFICATE_EFI_PKCS which is described in the
+ 1939        // Authenticode specification.
+ 1940        //
+ 1941        PkcsCertData = (WIN_CERTIFICATE_EFI_PKCS *)WinCertificate;
+ 1942        if (PkcsCertData->Hdr.dwLength <= sizeof (PkcsCertData->Hdr)) {
+ 1943          break;
+ 1944        }
+ 1945  
+ 1946        AuthData     = PkcsCertData->CertData;
+ 1947        AuthDataSize = PkcsCertData->Hdr.dwLength - sizeof (PkcsCertData->Hdr);
+ 1948      } else if (WinCertificate->wCertificateType == WIN_CERT_TYPE_EFI_GUID) {
+ 1949        //
+ 1950        // The certificate is formatted as WIN_CERTIFICATE_UEFI_GUID which is described in UEFI Spec.
+ 1951        //
+ 1952        WinCertUefiGuid = (WIN_CERTIFICATE_UEFI_GUID *)WinCertificate;
+ 1953        if (WinCertUefiGuid->Hdr.dwLength <= OFFSET_OF (WIN_CERTIFICATE_UEFI_GUID, CertData)) {
+ 1954          break;
+ 1955        }
+ 1956  
+ 1957        if (!CompareGuid (&WinCertUefiGuid->CertType, &gEfiCertPkcs7Guid)) {
+ 1958          continue;
+ 1959        }
+ 1960  
+ 1961        AuthData     = WinCertUefiGuid->CertData;
+ 1962        AuthDataSize = WinCertUefiGuid->Hdr.dwLength - OFFSET_OF (WIN_CERTIFICATE_UEFI_GUID, CertData);
+ 1963      } else {
+ 1964        if (WinCertificate->dwLength < sizeof (WIN_CERTIFICATE)) {
+ 1965          break;
+ 1966        }
+ 1967  
+ 1968        continue;
+ 1969      }
+ 1970  
+ 1971      HashStatus = HashPeImageByType (AuthData, AuthDataSize);
+ 1972      if (EFI_ERROR (HashStatus)) {
+ 1973        continue;
+ 1974      }
+ 1975  
+ 1976      //
+ 1977      // Check the digital signature against the revoked certificate in forbidden database (dbx).
+ 1978      //
+ 1979      if (IsForbiddenByDbx (AuthData, AuthDataSize)) {
+ 1980        Action     = EFI_IMAGE_EXECUTION_AUTH_SIG_FAILED;
+ 1981        IsVerified = FALSE;
+ 1982        break;
+ 1983      }
+ 1984  
+ 1985      //
+ 1986      // Check the digital signature against the valid certificate in allowed database (db).
+ 1987      //
+ 1988      if (!IsVerified) {
+ 1989        if (IsAllowedByDb (AuthData, AuthDataSize)) {
+ 1990          IsVerified = TRUE;
+ 1991        }
+ 1992      }
+ 1993  
+ 1994      //
+ 1995      // Check the image's hash value.
+
+IsForbiddenByDbx (line 1247) checks the signature against each raw X509 certificate in dbx:
+ 1316    //
+ 1317    // Verify image signature with RAW X509 certificates in DBX database.
+ 1318    // If passed, the image will be forbidden.

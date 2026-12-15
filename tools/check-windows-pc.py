@@ -10,8 +10,8 @@ your games that TGOS's list knows. It reads, through Windows' own functions:
   * the TPM's PCR values (TPM2_PCR_Read) and the measurement log of this start (Tbsi_Get_TCG_Log_Ex). TGOS's own parser (src/tgos/eventlog) must arrive at the
     TPM's values: this is what check MB-1 does on Linux, with the same log of the same firmware;
   * from that log: Secure Boot, the keys in the firmware's database, and programs that the firmware starts before the boot manager;
-  * from that log too: whether the firmware's KEK and db hold Microsoft's 2023 Secure Boot certificates (src/tgos/status/sbcerts.py), and from the
-    registry, Windows' own update of them (UEFICA2023Status);
+  * from that log too: whether the firmware's KEK and db hold Microsoft's 2023 Secure Boot certificates and its dbx Microsoft's revocations
+    (src/tgos/status/sbcerts.py), and from the registry, Windows' own update of the certificates (UEFICA2023Status);
   * whether the firmware has an IOMMU table (DMAR: Intel VT-d, IVRS: AMD-Vi), which it only offers while the IOMMU is switched on;
   * the TPM's maker and firmware version (TPM2_GetCapability), and whether AMD, Activision, ST or the Linux kernel name that firmware as faulty
     (src/tgos/status/tpminfo.py); on an AMD fTPM of a Zen 1 to Zen 3 processor, the faulTPM attack; on an Infineon TPM, whether the key in its
@@ -78,11 +78,13 @@ def secure_boot_variables(log) -> dict[str, bytes]:
     return var
 
 
-def sb_certs(var: dict) -> sbcerts.SecureBootCerts:
-    """Microsoft's certificates in KEK and db as the firmware measured them at this start (tgos.status.sbcerts). A variable that is not in the
-    log (or whose entry does not match its digest) is "not read", never "empty"."""
+def sb_certs(var: dict, machine) -> sbcerts.SecureBootCerts:
+    """Microsoft's certificates in KEK and db, and Microsoft's revocations in dbx, as the firmware measured them at this start
+    (tgos.status.sbcerts). A variable that is not in the log (or whose entry does not match its digest) is "not read", never "empty".
+    `machine`: facts["machine"], the processor as Windows names it (dbx is compared on 64-bit x86 PCs only)."""
     state = {b"\x01": "on", b"\x00": "off"}.get(var.get("SecureBoot"), "")
-    return sbcerts.describe({k: var[k] if k in var else "not in the measurement log of this start" for k in ("PK", "KEK", "db")}, state)
+    return sbcerts.describe({k: var[k] if k in var else "not in the measurement log of this start" for k in ("PK", "KEK", "db", "dbx")}, state,
+                            machine=machine)
 
 
 def assess(facts: dict) -> list[tuple[str, str, str]]:
@@ -139,7 +141,7 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
                                      "firmware setup; without it no Linux starts with Secure Boot on.")
     else:
         add(OK, "Secure Boot keys", "the firmware accepts Microsoft's key for other systems, which signed TGOS's first boot program")
-    certs = sb_certs(var)
+    certs = sb_certs(var, facts.get("machine"))
     facts["sb_certs"] = certs.to_dict()          # for closing(): only when these lines are printed
     out.extend(assess_sb_certs(certs, facts.get("sb_update")))
 
@@ -213,7 +215,7 @@ def assess_sb_certs(info: sbcerts.SecureBootCerts, update) -> list[tuple[str, st
     change the exit status."""
     what = "Secure Boot certificates"
     lines = sbcerts.text_lines(info)
-    out = [(INFO, what, lines[0].split(": ", 1)[1] + " (at this start of the PC)")] + [(INFO, what, line.strip()) for line in lines[1:3]]
+    out = [(INFO, what, lines[0].split(": ", 1)[1] + " (at this start of the PC)")] + [(INFO, what, line) for line in sbcerts.store_lines(info)]
     for n in info.notes:
         src = f" ({', '.join(n.sources)})" if n.sources else ""
         out.append((INFO, what, f"{n.text}{src}"))
@@ -255,6 +257,14 @@ def closing(facts: dict) -> list[str]:
         else:
             out.append("The firmware lacks some of Microsoft's 2023 Secure Boot certificates (the INFO lines above). That does not stop TGOS today, but "
                        "Windows Update adds them on most PCs, in stages: keep Windows up to date, and look for a BIOS update from the maker.")
+    if any(n.get("id") == "DBX-UEFI-CA" for n in notes("sb_certs")):
+        out.append("The firmware's list of revoked boot programs (dbx) revokes a certificate of Microsoft's that TGOS's boot loader is signed under (the "
+                   "INFO lines above), so this firmware likely refuses TGOS while Secure Boot is on. Before you change the firmware's keys, read those "
+                   "lines: restoring the factory keys also removes what Windows Update has written since.")
+    elif any(n.get("id") == "DBX-OLD" for n in notes("sb_certs")):
+        out.append("The firmware's list of revoked boot programs (dbx) lacks some of Microsoft's revocations (the INFO lines above). That does not stop "
+                   "TGOS, but keep Windows up to date: Windows Update installs Microsoft's updates of dbx, some of them in stages. A BIOS update from the "
+                   "maker may bring a newer dbx too.")
     if any(n.get("id") == "PREBOOT-DMA" and n.get("level") == "warn" for n in notes("board_info")):
         out.append("This board's BIOS is older than the fix for the pre-boot DMA flaw (the INFO lines above). That does not stop TGOS, but the newest BIOS "
                    "from the board's maker is worth installing first, for Windows too.")
