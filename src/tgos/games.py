@@ -524,7 +524,8 @@ def add_arguments(p) -> None:
     p.add_argument("--home", help="read the Steam libraries below this home directory (default: $HOME)")
 
 
-def _print_report(rep: Report, entries: list[dict], show_all: bool, details: bool, out=sys.stdout) -> None:
+def _print_report(rep: Report, entries: list[dict], show_all: bool, details: bool, out=None) -> None:
+    out = out or sys.stdout
     w = lambda s="": print(s, file=out)  # noqa: E731
     blockers = {str(e["id"]): str(e.get("blocker") or "") for e in entries}
     w("Your games and TGOS (from the Steam libraries on this PC; nothing was sent anywhere)")
