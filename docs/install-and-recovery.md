@@ -495,6 +495,7 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
 ```sh
 sudo bootc status              # the running, the staged and the previous version, and where updates come from
 sudo bootc upgrade             # look for a new version now; it is used from the next restart
+ujust tgos-updates back        # go back from a version that causes trouble; updates skip only that one (on dev, unreleased)
 ujust tgos-updates hold        # stay on the running version, for example after going back from a bad one
 ujust tgos-updates             # follow all new tested versions again
 ujust tgos-updates nvidia      # change to the image for NVIDIA graphics; "desktop" changes back (not Bazzite's toggle-nvk)
@@ -515,7 +516,22 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   but for addresses of their own, and a signature counts only for its address: a PC that follows the tested versions never
   accepts one.
 
-- **A new version causes trouble:** in this order: start the previous version from the boot menu (the entries with
+- **A new version causes trouble:** **on `dev` since 2026-12-15, not in a released version yet** (E-170, UNIT only; **[UNTESTED]** on a
+  PC or in a VM): run `ujust tgos-updates back` in a terminal and restart. It names the version you run and the older one in the boot
+  menu and asks first; then it asks for your password. The older version starts from the next restart on, and the daily update does
+  not load the newer one again; the next version that is published is loaded as usual. If the new version does not get as far as the
+  desktop, start the previous version from the boot menu (the entries with `ostree:1`) and run `ujust tgos-updates back` there: it
+  keeps that version for the next starts, and no restart is needed. It looks at two versions only, the one you run and the next older
+  one (or the one that starts next), and never goes to a newer version. It changes nothing, and says why, while an update runs (the
+  daily update or the updater app), when another update is loaded for the next start already (restart into that one first: it may fix
+  the trouble), when the two versions follow different addresses (a held version, the developer builds, or the other image: going back
+  would change where updates come from), and when it cannot tell which version is newer (two developer builds of one version). Use
+  `hold` there. Your files
+  in your home folder stay as they are; system settings that changed since the update (a new password, a Wi-Fi network saved for all
+  users) are as they were in the older version. Choosing the version you left once in the boot menu does not end the skip; to try it
+  again for good, run `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) in the version you went back to,
+  then restart. In 0.1.8 and older, which do not have `back`, do this instead,
+  in this order: start the previous version from the boot menu (the entries with
   `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version
   again the next day; `sudo bootc rollback` alone does not last for the same reason, and neither Bazzite's updater app nor the
   Bazzite Portal rolls back in TGOS: the app's rollback card is off
@@ -545,7 +561,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   it only if both had the same image date, or with `--allow-downgrade`. In TGOS the image date is that of the Bazzite base.
 - **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
   trigger that check: a black screen or a hang is not counted. Choose the previous version in the boot menu then (§7,
-  [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `hold` as above. Up to 0.1.7,
+  [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `back` (on `dev`) or `hold`
+  as above. Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
   answer yes there, because the version you run is the good one. **On `dev` since 2026-12-15, not in a released version yet**
@@ -593,7 +610,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
 | *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** follow the steps that the PC shows (since 0.1.8), or [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
 | A blue screen about "MOK management" | **This is not a crash: do not switch the PC off.** After an installation, do §2 step 5 (the password is `universalblue`); after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
-| An update broke something | **Choose the previous version** (the previous deployment, `ostree:1`) in the boot menu. That is for one start. To stay on it, run `ujust tgos-updates hold` and restart; `ujust tgos-updates` later follows new versions again (§6). |
+| An update broke something | **Run `ujust tgos-updates back` and restart** (on `dev` since 2026-12-15, not released yet **[UNTESTED]**): the previous version starts, and updates skip only the version you left (§6). If the new version does not start properly, **choose the previous version** (the previous deployment, `ostree:1`) in the boot menu first and run `ujust tgos-updates back` there. In 0.1.8 and older: choose the previous version in the boot menu, run `ujust tgos-updates hold`, and restart; `ujust tgos-updates` later follows new versions again (§6). |
 | A kernel parameter you added | **Choose the previous entry** (`ostree:1`) in the boot menu, then run `sudo bootc rollback` and restart. Here that lasts, because both entries are the same version; `hold` would also stop all updates. Or remove the parameter: `sudo rpm-ostree kargs --delete=NAME=VALUE`. |
 | The installer's screen stays black | **In the menu of the stick, choose "Troubleshooting" and then "Install TGOS 45 in basic graphics mode"** **[UNTESTED]**. |
 | Messages such as *GPU failed to initialize* while the stick starts | **Ignore them if the installer's pages appear.** The installer has no firmware for AMD and Intel graphics cards and uses a simple screen; the installed TGOS has the firmware (E-062). |

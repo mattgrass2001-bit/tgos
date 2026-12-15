@@ -240,6 +240,7 @@ def test_bazzites_rollback_and_rebase_helper_explains_the_tgos_way(tmp_path, arg
     """Bazzite's helper rolls back with rpm-ostree, which the daily updater undoes the next day, and rebases to stock Bazzite. The Portal runs it with "-y && reboot"."""
     r = subprocess.run(["bash", str(BRH), *args], stdin=subprocess.DEVNULL, capture_output=True, text=True)
     assert r.returncode == rc and "ujust tgos-updates hold" in r.stdout and "rpm-ostree" not in r.stderr, r.stdout + r.stderr
+    assert "go back to the previous version:  run   ujust tgos-updates back   in a terminal, and restart;" in r.stdout    # E-170
 
 
 @linux
@@ -319,7 +320,18 @@ def test_every_file_that_tgos_installs_passes_the_check_for_other_ways_back(tmp_
     shutil.copytree(FILES, root, symlinks=True, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     assert rc.check(root) == []
     assert rc.TIP.pattern == us.TIP.pattern and set(rc.KNOWN) == {("usr/share/ublue-os/just/60-custom.just", "tgos-updates"),
-                                                                 ("usr/share/ublue-os/just/40-nvidia.just", "toggle-nvk"), ("usr/share/ublue-os/just/92-bazzite-verify.just", "verify-image")}
+                                                                 ("usr/share/ublue-os/just/40-nvidia.just", "toggle-nvk"), ("usr/share/ublue-os/just/92-bazzite-verify.just", "verify-image"),
+                                                                 ("usr/libexec/tgos/tgos-failed-updates", "")}    # `ujust tgos-updates back` (E-170, D-085)
+
+
+def test_the_check_for_other_ways_back_still_stops_an_unknown_program_that_moves_versions(tmp_path):
+    """Listing tgos-failed-updates must not open the door for others: the same command in another program, or in TGOS's own folder under
+    another name, still stops the build."""
+    root = bazzite_root(tmp_path)
+    shutil.copytree(FILES, root, symlinks=True, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    for name in ("usr/libexec/tgos/tgos-other", "usr/bin/helper"):
+        (root / name).write_text("#!/bin/sh\nostree admin set-default 1\n")
+    assert sorted(f.split(" runs ")[0] for f in rc.check(root)) == ["usr/bin/helper", "usr/libexec/tgos/tgos-other"]
 
 
 def portal(root, a, b):
@@ -368,6 +380,7 @@ def test_bazzites_tips_about_going_back_become_tgos_tip(tmp_path):
     assert len(rc.check(root)) == 3 and us.tgos_tips(tips) == 3 and us.tgos_tips(tips) == 0 and rc.check(root) == []
     assert (tips / "10-ublue.md").read_text().splitlines() == [TIPS[0], us.TGOS_TIP, TIPS[2]] and (tips / "20-bazzite.md").read_text() == TIPS_2[0] + "\n"
     assert (tips / "sv/10-ublue.md").read_text() == TIPS_SV[0] + "\n" and "ujust tgos-updates hold" in us.TGOS_TIP and "\n" not in us.TGOS_TIP
+    assert us.TGOS_TIP.startswith("*Update break something?* Run `ujust tgos-updates back` and restart")
 
 
 @linux
@@ -547,6 +560,29 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
         assert want + ("\n" if want.startswith(SWITCH) else "") in out and out.count("AS ROOT") == 1, out
         if tool == "works":                                                                                         # a restart is asked for exactly when something was loaded
             assert ("Restart the computer now." in out) is want.startswith(SWITCH) and ("no restart is needed" in out) is (not want.startswith(SWITCH)), out
+
+
+@linux
+def test_the_helper_hands_back_to_the_program_before_it_reads_anything(tmp_path):
+    """`ujust tgos-updates back` (E-170, D-085): the recipe starts tgos-failed-updates, which asks and acts; the recipe itself reads no
+    file, runs no rpm-ostree and no pkexec for it. Any other word is not taken for it."""
+    body = (FILES / "usr/share/ublue-os/just/60-custom.just").read_text().split('\ntgos-updates WHAT="":\n', 1)[1].split("\n\n", 1)[0]
+    assert body.count("/usr/libexec/tgos/tgos-failed-updates back") == 1
+    stand_in = tmp_path / "failed-updates"
+    stand_in.write_text(f"#!/bin/sh\necho \"PROGRAM: $*\"\nexit 7\n")
+    stand_in.chmod(0o755)
+    (tmp_path / "bin").mkdir()
+    for name in ("rpm-ostree", "pkexec", "jq"):
+        (tmp_path / "bin" / name).write_text(f"#!/bin/sh\necho 'CALLED {name}' >&2\nexit 1\n")
+        (tmp_path / "bin" / name).chmod(0o755)
+    for word, rc, says in (("back", 7, "PROGRAM: back"), ("backs", 1, "CALLED jq"), ("Back", 1, "CALLED jq")):
+        text = body.replace("{{ WHAT }}", word).replace("/usr/libexec/tgos/tgos-failed-updates", str(stand_in))
+        (tmp_path / "recipe").write_text("\n".join(line.removeprefix("    ") for line in text.splitlines()) + "\n")
+        r = subprocess.run(["bash", str(tmp_path / "recipe")], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                           env=dict(os.environ, PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"))
+        assert r.returncode == rc and says in r.stdout + r.stderr, (word, r.stdout, r.stderr)
+        assert ("CALLED" in r.stderr) is (word != "back") and ("PROGRAM" in r.stdout) is (word == "back"), (r.stdout, r.stderr)
+    assert "usage: ujust tgos-updates [back|hold|dev|nvidia|desktop]" in body
 
 
 @linux
