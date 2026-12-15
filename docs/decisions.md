@@ -129,6 +129,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted | 2026-12-15 |
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
+| [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT, VM run pending | 2026-12-15 |
 
 ## Records
 
@@ -2878,6 +2879,48 @@ Open decisions that only the project's owner can take are not recorded here unti
   `image/files/usr/lib/systemd/system/greenboot-set-rollback-trigger.service.d/20-tgos-count-starts.conf`, `image/build/build.sh`,
   `tests/test_unfinalized_trigger.py`, `tests/test_failed_updates.py`, [record](../evidence/fixes/count-starts/README.md),
   [review](../evidence/fixes/count-starts/review.md).
+
+### D-113
+
+**Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run**
+
+- **Status:** accepted; UNIT, VM run pending. It keeps [D-112](#d-112)'s rule that greenboot's check ends a count of starts.
+- **Decided:** 2026-12-15 ([E-227](../DEVELOPMENT.md)).
+- **Context:** Fedora's `grub-boot-success.timer` (grub2-tools, a user unit enabled for every user in TGOS's image, E-204) runs
+  `grub2-set-bootflag boot_success` two minutes into any ordinary user's login, and that writes `boot_success=1` into GRUB's environment
+  where `/boot` is writable. In TGOS's boot menu greenboot's `08_greenboot.cfg` is the variable's only reader (read in the sources,
+  THEORETICAL; the lab's event logs show greenboot's two lines as its only writers, VIRTUAL): GRUB counts a start only after one that
+  says 0. greenboot writes 1 itself after a passing check and 0 after a failed one. So the timer can only stop a count: a login before
+  greenboot's verdict ends E-224's count of an update's first starts for one start, or for good on PCs with the glued `save_env` line
+  ([KI-117](known-issues.md), [record](../evidence/fixes/boot-success-timer/README.md)).
+- **Decision:**
+  - A drop-in of the user unit, `/usr/lib/systemd/user/grub-boot-success.service.d/20-tgos-greenboot.conf`, adds
+    `ConditionPathExists=!/usr/libexec/greenboot/greenboot`. Where greenboot's program is installed, systemd skips Fedora's service.
+    Without greenboot it runs as Fedora wrote it.
+  - The build fails if greenboot's program is not executable there, if greenboot's health check is not enabled, if a file under
+    `/usr/lib/systemd`, `/usr/local/lib/systemd` or `/etc/systemd` other than Fedora's unit names `grub2-set-bootflag` on a line that is
+    not a comment, or if another drop-in for that unit is in the image.
+- **Rejected alternatives and why:**
+  1. Leave the timer, and write the gap down: a version whose check is stuck but whose desktop comes up would never be counted on
+     PCs with the glued line, against D-112.
+  2. Mask the timer (`systemctl --global mask`): the mask lives in `/etc`, which a PC merges with its own changes at each update, it
+     says less to a person who looks at the unit, and it also switches the timer off where greenboot is not installed.
+  3. A condition that asks systemd whether greenboot's check has finished: before the check starts its unit is `inactive`, the same
+     as a unit that never runs, so the rule would need more states and more code for nothing that the plain rule loses.
+- **Consequences:**
+  - Nothing that TGOS's boot menu reads is lost where greenboot runs: a passing check writes 1. On a PC with a read-only `/boot`
+    (`bootc install` mounts it so), where `grub2-set-bootflag` cannot write, the service ends as skipped instead of failed at each login.
+  - A start whose check is stuck while a desktop works is counted, like a hang; after four such starts the previous version starts
+    (D-112). An older version whose check never passes after a count ended is no longer sent back to the left version by a login.
+  - Owner-made state (THEORETICAL): if a person turns greenboot's check off after it passed in a start, and an update loads in that
+    same start, the count runs out and the PC stays on the previous version, with no check to clean up. `arm` counts only after a
+    check that passed in the same start, so a PC whose check is off gets no new count.
+  - A drop-in that a person or an administrator adds later (`/etc`, `/run`, a home directory) can reset the condition: it is a default,
+    not a lock. Helper scripts that a unit runs are not looked at by the build.
+  - **[UNTESTED]** in a VM and on a PC: the record names a lab case.
+- **Evidence:** E-227; `image/files/usr/lib/systemd/user/grub-boot-success.service.d/20-tgos-greenboot.conf`, `image/build/build.sh`,
+  `tests/test_boot_success_timer.py`, [record](../evidence/fixes/boot-success-timer/README.md),
+  [review](../evidence/fixes/boot-success-timer/review.md).
 
 ### D-095
 

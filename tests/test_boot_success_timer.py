@@ -60,9 +60,12 @@ def test_the_path_is_greenboots_own_program(tag):
     assert ' 0.16.4 0.16.5 0.16.6 0.16.7 ' in BUILD.read_text()
 
 
-def test_greenboots_count_is_the_one_reader_of_the_flag_in_tgoss_boot_menu():
-    """Every GRUB command that the lab's event logs of TGOS measured (0.1.0 to 0.1.8, VIRTUAL) and that names one of the flags Fedora's
-    scripts read is one of greenboot's lines. (The Fedora Cloud VMs of M6, before TGOS, have Fedora's own menu-hiding lines: the control.)"""
+def test_in_tgoss_boot_menu_only_greenboots_lines_name_the_flags():
+    """Writers (VIRTUAL): every GRUB command that the lab's event logs of TGOS measured (0.1.0 to 0.1.8) and that names one of the flags
+    Fedora's scripts use is one of greenboot's two lines. (The Fedora Cloud VMs of M6, before TGOS, have Fedora's own menu-hiding lines:
+    the control.) Readers (THEORETICAL): GRUB measures a condition with its variables already expanded (`[ -n  -a 1 = 0 ]`), so the logs
+    cannot name a reader. The reader is read in the sources: greenboot's fragment reads boot_success, and bootupd's static start of
+    grub.cfg does not name it. The fragments bootupd adds after it, user.cfg and custom.cfg are not read here."""
     flags = re.compile(r"boot_success|boot_indeterminate|menu_hide_ok|menu_auto_hide|menu_show_once|boot_counter")
     seen, other, logs = set(), set(), 0
     for p in sorted((REPO / "evidence").rglob("*")):
@@ -138,13 +141,13 @@ def build_check():
     text = BUILD.read_text()
     m = re.search(r"\n(# Only greenboot's check may end its count of starts \(KI-117, D-113\)\..*?"
                   r'read it for 20-tgos-greenboot\.conf \(D-113\)" >&2; exit 1; \}\n)', text, re.S)
-    assert m and m.group(1).count("\n") == 9
+    assert m and m.group(1).count("\n") == 12
     return m.group(1)
 
 
 def fake_root(root):
-    """An image as the build sees it at its checks: greenboot's program, Fedora's two units, the timer enabled for every user, and the
-    drop-in installed by step 3."""
+    """An image as the build sees it at its checks: greenboot's program and its check, enabled; Fedora's two user units, the timer enabled
+    for every user, and Fedora's system unit grub-boot-indeterminate.service (it runs grub2-editenv); the drop-in installed by step 3."""
     prog = root / GREENBOOT.lstrip("/")
     prog.parent.mkdir(parents=True)
     prog.write_text("#!/bin/sh\n")
@@ -156,10 +159,13 @@ def fake_root(root):
     shutil.copy(DROPIN, user / "grub-boot-success.service.d" / DROPIN.name)
     (root / "usr/lib/systemd/system").mkdir(parents=True)
     (root / "usr/lib/systemd/system/greenboot-healthcheck.service").write_text((SOURCES / "v0.16.7-greenboot-healthcheck.service").read_text())
+    (root / "etc/systemd/system/multi-user.target.wants").mkdir(parents=True)                # as in the image (evidence/M4/0.1.8, 6b-image.txt)
+    (root / "etc/systemd/system/multi-user.target.wants/greenboot-healthcheck.service").symlink_to("/usr/lib/systemd/system/greenboot-healthcheck.service")
+    (root / "usr/lib/systemd/system/grub-boot-indeterminate.service").write_text(
+        (REPO / "evidence/fixes/boot-success-timer/sources/fedora-45-grub-boot-indeterminate.service").read_text())
     wants = root / "etc/systemd/user/timers.target.wants"
     wants.mkdir(parents=True)
     (wants / "grub-boot-success.timer").symlink_to("/usr/lib/systemd/user/grub-boot-success.timer")
-    (root / "etc/systemd/system").mkdir(parents=True)
 
 
 def change(root, case):
@@ -179,8 +185,21 @@ def change(root, case):
         (system / "boot-ok.service").write_text("[Service]\nExecStartPost=/usr/sbin/grub2-set-bootflag boot_success\n")
     elif case == "etc-user-unit":
         (root / "etc/systemd/user/boot-ok.service").write_text("[Service]\nExecStart=/usr/bin/env grub2-set-bootflag boot_success\n")
+    elif case == "indented":
+        (user / "boot-ok.service").write_text("[Service]\n  ExecStart=/usr/sbin/grub2-set-bootflag boot_success\n")
+    elif case == "continued-line":
+        (user / "boot-ok.service").write_text("[Service]\nExecStart=/usr/bin/env \\\n  /usr/sbin/grub2-set-bootflag boot_success\n")
+    elif case == "first-word":
+        (user / "boot-ok.service").write_text("[Service]\nExecStart=/usr/bin/env \\\ngrub2-set-bootflag boot_success\n")
+    elif case == "usr-local":
+        (root / "usr/local/lib/systemd/user").mkdir(parents=True)
+        (root / "usr/local/lib/systemd/user/boot-ok.service").write_text("[Service]\nExecStart=/usr/sbin/grub2-set-bootflag boot_success\n")
+    elif case == "check-disabled":
+        (root / "etc/systemd/system/multi-user.target.wants/greenboot-healthcheck.service").unlink()
+    elif case == "check-masked":
+        (root / "etc/systemd/system/greenboot-healthcheck.service").symlink_to("/dev/null")
     elif case == "comment-only":
-        (system / "notes.service").write_text("[Service]\n# grub2-set-bootflag is Fedora's\nExecStart=/usr/bin/true\n")
+        (system / "notes.service").write_text("[Service]\n# grub2-set-bootflag is Fedora's\n  ; grub2-set-bootflag\nExecStart=/usr/bin/true\n")
     elif case == "another-drop-in":
         (user / "grub-boot-success.service.d/30-base.conf").write_text("[Unit]\nConditionPathExists=\n")
     elif case == "etc-drop-in":
@@ -192,8 +211,11 @@ def change(root, case):
 @pytest.mark.parametrize("case, says", [
     ("as-built", None), ("fedora-drops-the-units", None), ("comment-only", None),
     ("no-greenboot", "greenboot's program is not"), ("greenboot-not-executable", "greenboot's program is not"),
-    ("renamed-unit", "units that run grub2-set-bootflag"), ("second-user-unit", "units that run grub2-set-bootflag"),
-    ("system-unit", "units that run grub2-set-bootflag"), ("etc-user-unit", "units that run grub2-set-bootflag"),
+    ("renamed-unit", "files that run grub2-set-bootflag"), ("second-user-unit", "files that run grub2-set-bootflag"),
+    ("system-unit", "files that run grub2-set-bootflag"), ("etc-user-unit", "files that run grub2-set-bootflag"),
+    ("indented", "files that run grub2-set-bootflag"), ("continued-line", "files that run grub2-set-bootflag"),
+    ("first-word", "files that run grub2-set-bootflag"), ("usr-local", "files that run grub2-set-bootflag"),
+    ("check-disabled", "greenboot's health check is not enabled"), ("check-masked", "greenboot's health check is not enabled"),
     ("another-drop-in", "another drop-in changes grub-boot-success.service"), ("etc-drop-in", "another drop-in changes"),
     ("no-drop-in", "another drop-in changes"),
 ])
@@ -202,7 +224,9 @@ def test_the_build_stops_where_the_drop_in_would_not_work(tmp_path, case, says):
     root = tmp_path / "root"
     fake_root(root)
     change(root, case)
-    script = "set -euo pipefail\n" + build_check().replace("/usr/", f"{root}/usr/").replace("/etc/", f"{root}/etc/")
+    check = build_check()
+    assert check.count("--root=/ ") == 1
+    script = "set -euo pipefail\n" + check.replace("--root=/ ", f"--root={root} ").replace("/usr/", f"{root}/usr/").replace("/etc/", f"{root}/etc/")
     r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
     assert (r.returncode == 0) == (says is None), r.stdout + r.stderr
     if says:

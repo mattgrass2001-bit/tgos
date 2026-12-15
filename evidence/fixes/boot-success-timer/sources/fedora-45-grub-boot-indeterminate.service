@@ -1,0 +1,12 @@
+# Fedora's grub2, branch fedora-45 of github.com/rhboot/grub2, docs/grub-boot-indeterminate.service, fetched 2026-12-15 (E-227, review F4): it runs grub2-editenv, not grub2-set-bootflag.
+[Unit]
+Description=Mark boot as indeterminate
+DefaultDependencies=false
+Requires=sysinit.target
+After=sysinit.target
+Wants=system-update-pre.target
+Before=system-update-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/grub2-editenv - incr boot_indeterminate

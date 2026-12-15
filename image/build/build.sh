@@ -177,12 +177,15 @@ grep -qx 'After=ostree-finalize-staged.service rpm-ostreed.service' "$u" || { ec
 # Only TGOS's drop-in may change that unit: another one with an empty ExecStop= would drop `arm` without a word.
 [[ "$(ls -A "$u.d")" == "20-tgos-count-starts.conf" && ! -e "/etc/systemd/system/${u##*/}.d" ]] || { echo "another drop-in changes ${u##*/}: read it for 20-tgos-count-starts.conf (D-112)" >&2; exit 1; }
 # Only greenboot's check may end its count of starts (KI-117, D-113). Fedora's grub-boot-success.service (grub2-tools; its timer is enabled
-# for every user) writes boot_success=1 two minutes into any login, also before greenboot's check has passed. TGOS's drop-in keeps it from
-# running where greenboot's program is. The build fails if that program is not where the drop-in looks, if another unit runs
-# grub2-set-bootflag, or if another drop-in changes Fedora's unit.
+# for every user) writes boot_success=1 two minutes into a login, also before greenboot's check has passed (read in the units' text). TGOS's
+# drop-in keeps it from running where greenboot's program is. The build fails if that program is not where the drop-in looks, if greenboot's
+# check is not enabled (no start would pass, and every count would end at the fifth start), if a unit file other than Fedora's names
+# grub2-set-bootflag on a line that is not a comment, or if another drop-in for Fedora's unit is in the image. (Helper scripts that a unit runs,
+# and drop-ins that a person adds later, in /etc, /run or a home directory, are not looked at.)
 [[ -x /usr/libexec/greenboot/greenboot ]] || { echo "greenboot's program is not /usr/libexec/greenboot/greenboot: 20-tgos-greenboot.conf would let grub-boot-success.service end greenboot's count (D-113)" >&2; exit 1; }
-bf=$( { grep -rlsE '^Exec[A-Za-z]*=.*grub2-set-bootflag' /usr/lib/systemd/system /usr/lib/systemd/user /etc/systemd/system /etc/systemd/user || true; } | sort | tr '\n' ' ')
-[[ -z "$bf" || "$bf" == "/usr/lib/systemd/user/grub-boot-success.service " ]] || { echo "units that run grub2-set-bootflag: $bf- only grub-boot-success.service has TGOS's drop-in (D-113)" >&2; exit 1; }
+[[ "$(systemctl --root=/ is-enabled greenboot-healthcheck.service 2>&1)" == enabled ]] || { echo "greenboot's health check is not enabled: with 20-tgos-greenboot.conf nothing would end a count (D-113)" >&2; exit 1; }
+bf=$( { grep -rlsIE '^[[:space:]]*([^#;[:space:]].*)?grub2-set-bootflag' /usr/lib/systemd /usr/local/lib/systemd /etc/systemd || true; } | sort | tr '\n' ' ')
+[[ -z "$bf" || "$bf" == "/usr/lib/systemd/user/grub-boot-success.service " ]] || { echo "files that run grub2-set-bootflag: $bf- only grub-boot-success.service has TGOS's drop-in (D-113)" >&2; exit 1; }
 u=/usr/lib/systemd/user/grub-boot-success.service
 [[ "$(ls -A "$u.d")" == "20-tgos-greenboot.conf" && ! -e "/etc/systemd/user/${u##*/}.d" ]] || { echo "another drop-in changes ${u##*/}: read it for 20-tgos-greenboot.conf (D-113)" >&2; exit 1; }
 # Of the two recipes check-anticheat TGOS's must be the one that runs: Bazzite's can take protected kernel parameters away. And Bazzite's check, which TGOS's recipe starts, must be there.
