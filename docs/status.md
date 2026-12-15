@@ -54,10 +54,11 @@ at the next start. Only the unreleased 0.1.8 fixes it ([known-issues.md](known-i
 ([audit](../evidence/audit-2026-12-15/README.md), E-090). The two critical ones let a crafted kernel command line pass K-6 and
 give `met` on a line without `tgos.mode=protected`, through how systemd and kmod read `/proc/cmdline` (THEORETICAL on their
 side). Independent reviewers then broke the first fixes in several places (E-095), among them two more critical bypasses of the
-command-line fix. Everything found is fixed on `dev` only, unreleased, at level UNIT (E-091 to E-095, and E-104 for the
+command-line fix. Everything found is fixed on `dev` only, unreleased, at level UNIT (E-091 to E-096, and E-104 for the
 dashboard's readers;
-[KI-60 to KI-69](known-issues.md); [D-040 to D-043](decisions.md)). Still open: residuals of the EK checks (KI-62), stored AMD
-and Infineon chains that reach no anchor (KI-68), and a boot that shows how
+[KI-60 to KI-69](known-issues.md); [D-040 to D-044](decisions.md)). The 36 AMD fTPM intermediates now reach two stored AMD
+roots (KI-68, D-044, E-096: UNIT, no real AMD fTPM chain seen). Still open: residuals of the EK checks (KI-62), an Infineon
+certificate dated after its expired intermediate's end (KI-68), and a boot that shows how
 systemd, dracut and kmod read the line. On the development PC's real Intel PTT, 0.1.8's stricter EK rules first gave `not_met` (E-140,
 KI-90); with the fix ([D-066](decisions.md#d-066), E-141) the same PC gives `met`, `hardware_trust: physical` again (PHYSICAL,
 E-142, [record](../evidence/physical/ek-rules-2026-12-15.md)). Every EK pseudonym changes value once
