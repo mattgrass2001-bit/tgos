@@ -221,9 +221,14 @@ that ISO, §6). Set up the firmware (§1) first.
      [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
    - The blue screen uses a US keyboard layout. On a French keyboard, for example, the letter `a` is on the key marked `Q`.
    - **Without the password (since 0.1.8):** the key is also a file on the disk. On the first screen choose **Enroll key from
-     disk**, then the disk (the one of Windows on the first real PC is called `SYSTEM`; one without a name shows as a long path),
-     the file `TGOS-KERNEL-KEY.cer` ([picture](../evidence/fixes/real-pc/installer/05-the-key-on-the-disk.png)), **Continue**, **Yes** and **Reboot**. If the
-     blue screen comes once more and counts down, leave it alone.
+     disk**, then the disk (the one of Windows on the first real PC is called `SYSTEM`; one without a name shows as a long path)
+     and the file `TGOS-KERNEL-KEY.cer` ([picture](../evidence/fixes/real-pc/installer/05-the-key-on-the-disk.png)). **Check
+     the key before you add it:** choose **View key 0**. Go on only if `[Subject]` shows `CN=ublue kernel` and `[Fingerprint]`
+     shows `2b e9 91 e3 b1 b5 40 70 f4 3d` and `80 bb 13 eb c6 57 e5 a3 78 0d`; any key brings you back. Then choose
+     **Continue**, **Yes** and **Reboot**. If the key shows anything else, do not add it: choose **Continue**, then **No** (not
+     Esc: there Esc counts as yes), then **Continue boot**, and read [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
+     **[UNTESTED]**: the check was read in shim's source, not yet seen on a screen
+     ([record](../evidence/fixes/real-pc/menu/FIXES.md)). If the blue screen comes once more and counts down, leave it alone.
    - **The first screen says "Reset MOK" where "Enroll MOK" should be?** Then the PC was switched off at this screen before, and
      the installer's question is used up. Do not choose "Reset MOK". With 0.1.8 use **Enroll key from disk** as above, with 0.1.7
      [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
@@ -652,12 +657,28 @@ after a firmware reset.
 
 **Since 0.1.8 the boot menu leads back to the blue screen,** with Secure Boot on and without a password. When the start fails,
 its last entry, "TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel", opens by itself and shows these
-steps. You can also choose it yourself.
+steps. You can also choose it yourself. **[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md))
 
 1. Press **Esc** once. The blue screen comes: press any key within 10 seconds.
 2. Choose **Enroll key from disk** (not "Reset MOK", if that is there too), then the disk that has the file
    `TGOS-KERNEL-KEY.cer` (not in this one? Esc, then **Enroll key from disk** again), and the file itself.
-3. Choose **Continue**, **Yes** and **Reboot**.
+3. **Check the key before you add it.** Choose **View key 0**. Go on only if `[Subject]` shows `CN=ublue kernel` and
+   `[Fingerprint]` shows these two rows; any key brings you back.
+
+   ```text
+   2b e9 91 e3 b1 b5 40 70 f4 3d
+   80 bb 13 eb c6 57 e5 a3 78 0d
+   ```
+
+   Compare with this guide, not only with the boot menu's text: whoever can change the file can change that text too. If the
+   key shows anything else, do not add it, because the PC would then trust whatever that key signed. Choose **Continue**, then
+   **No** (not Esc: there Esc counts as yes), then **Continue boot**, and take the way below, with Secure Boot off for a while.
+   **[UNTESTED]**: this step was read in shim's source, not yet seen on a screen
+   ([record](../evidence/fixes/real-pc/menu/FIXES.md)).
+4. Choose **Continue**, **Yes** and **Reboot**.
+
+If the same message comes again after that, the kernel file is damaged: choose the previous version (`ostree:1`) in the boot
+menu, if there is one.
 
 **With 0.1.7,** or if the entry is not there, the way out (done by hand in the lab, E-051) turns Secure Boot off for a while. **Do
 not turn it on again before step 3 is done.** While it is off, TGOS reports `NOT_MET` (SB-1). If Windows is on the PC too, have

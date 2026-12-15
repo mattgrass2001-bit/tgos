@@ -61,6 +61,10 @@ to GRUB on the EFI partition), where "Enroll key from disk" adds the key without
   * GRUB starts the entry by itself when the automatic start of the default entry fails (``fallback``, grub-core/normal/
     menu.c grub_menu_execute_with_fallback). A key pressed in the menu switches GRUB's automatic start and with it the
     fallback off, so the title has to speak for itself, too.
+  * The text asks the person to check the key before it is enrolled ("View key 0": the subject's CN and MokManager's
+    SHA-1 [Fingerprint] of the file), computed from the same certificate that `regenerate` writes as the key file, so it
+    follows a change of the base's key. An EFI partition can be written from Windows, too, and a wrong key that is
+    enrolled is trusted by shim for every program it starts. Without a usable certificate in the image there is no entry.
   * Only under Secure Boot (GRUB then sets ``lockdown=y``; without it no kernel is refused), and only while MokManager and
     the key file are there: the same ``[ -f ]`` as above, no file is opened. Fedora's GRUB names the folder it was started
     from in ``fw_path`` and does not know upstream's ``cmdpath``; one of the two is empty.
@@ -82,6 +86,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 import platform
@@ -117,19 +122,24 @@ KEY_ENTRY_TITLE = "TGOS does not start: bad shim signature? Let this PC trust th
 KEY_FILE_NAME = "TGOS-KERNEL-KEY.cer"      # the installer (image/installer) writes the same file; MokManager takes .cer/.der/.crt
 KEY_SOURCE_REL = Path("etc/pki/akmods/certs/akmods-ublue.der")      # the certificate of Bazzite's kernel key, in the image
 KEY_WAIT_SECONDS = 3600
+KEY_SUBJECT_MAX = 23                    # longest CN that still fits its line of KEY_HELP; a longer one is left out of the text
 # What the entry prints. Many PCs give GRUB 80 x 25 characters, and GRUB's two error messages stay above the text there (with
 # the lines around them: ten rows), so at most 14 lines. It has to be true as well when TGOS failed for another reason (a
-# damaged kernel file gives the same "bad shim signature") and when somebody chose the entry by hand.
+# damaged kernel file gives the same "bad shim signature") and when somebody chose the entry by hand. {subject} and
+# {fingerprint1}/{fingerprint2} come from the certificate (key_help). MokManager (shim 15.8 and 16.1, MokManager.c
+# mok_enrollment_prompt) takes Esc at "Enroll the key(s)?" as yes, and Esc at "[Enroll MOK]" leads to that question: so the
+# way out is Continue, then No.
 KEY_HELP = (
     '"bad shim signature": this PC most likely does not trust the key of the TGOS',
     "kernel yet. You can add it now, without a password. Take a photo of the steps:",
-    "",
     "  1. Blue screen: press any key within 10 seconds",
     "  2. Enroll key from disk",
     f"  3. The disk with {KEY_FILE_NAME} (not in this one? Esc, then 2 again)",
-    f"  4. {KEY_FILE_NAME}",
+    f"  4. {KEY_FILE_NAME}, then View key 0. Go on only if it shows{{subject}}",
+    "     {fingerprint1}",
+    "     {fingerprint2}",
+    "     Not so? Continue, then No (Esc would say yes), then Continue boot.",
     "  5. Continue, then Yes, then Reboot",
-    "",
     "Another error, or the same one again after these steps? Restart the PC and",
     "choose another entry in the boot menu.",
     "",
@@ -516,7 +526,67 @@ def build_general_entries(entries: list[BlsEntry], sysroot: Path = SYSROOT, runn
     return out
 
 
-def _key_entry() -> list[str]:
+def _der_items(der: bytes, start: int, end: int) -> list[tuple[int, int, int]]:
+    """(tag, start, end of the content) of each DER item in der[start:end]; ValueError if they do not fill it exactly."""
+    out, pos = [], start
+    while pos < end:
+        if pos + 2 > end:
+            raise ValueError("truncated DER item")
+        tag, size = der[pos], der[pos + 1]
+        pos += 2
+        if size & 0x80:
+            k = size & 0x7F
+            if not 1 <= k <= 3 or pos + k > end:
+                raise ValueError("unsupported DER length")
+            size = int.from_bytes(der[pos:pos + k], "big")
+            pos += k
+        if pos + size > end:
+            raise ValueError("truncated DER item")
+        out.append((tag, pos, pos + size))
+        pos += size
+    return out
+
+
+def certificate_subject_cn(der: bytes) -> str | None:
+    """The first common name of a DER certificate's subject: what MokManager's "View key" shows first under [Subject]
+    ("CN=...", shim 16.1 MokManager.c get_x509_name). None when it cannot be read or is not short printable ASCII."""
+    try:
+        ((tag, start, end),) = _der_items(der, 0, len(der))                     # Certificate
+        tbs = _der_items(der, start, end)[0]
+        fields = _der_items(der, tbs[1], tbs[2]) if tag == 0x30 and tbs[0] == 0x30 else []
+        if fields and fields[0][0] == 0xA0:                                     # [0] version
+            fields = fields[1:]
+        subject = fields[4]                                                     # serial, signature, issuer, validity, subject
+        for rdn in _der_items(der, subject[1], subject[2]) if subject[0] == 0x30 else []:
+            for atv in _der_items(der, rdn[1], rdn[2]) if rdn[0] == 0x31 else []:
+                oid, value = _der_items(der, atv[1], atv[2])[:2]
+                if oid[0] == 0x06 and der[oid[1]:oid[2]] == b"\x55\x04\x03":     # 2.5.4.3, commonName
+                    if value[0] not in (0x0C, 0x13, 0x16):                       # UTF8String, PrintableString, IA5String
+                        return None
+                    cn = der[value[1]:value[2]].decode("ascii")
+                    return cn if cn.isprintable() and 0 < len(cn) <= KEY_SUBJECT_MAX else None
+    except (ValueError, IndexError, UnicodeDecodeError):
+        pass
+    return None
+
+
+def mokmanager_fingerprint(der: bytes) -> tuple[str, str]:
+    """The two rows under [Fingerprint] in MokManager's "View key": the SHA-1 of the file, ten bytes a row, each byte as
+    lower-case hex and a blank (shim 15.8 and 16.1 MokManager.c show_x509_info, "%02x "; trailing blank left out)."""
+    digest = hashlib.sha1(der).digest()
+    return " ".join(f"{b:02x}" for b in digest[:10]), " ".join(f"{b:02x}" for b in digest[10:])
+
+
+def key_help(cert: bytes) -> list[str]:
+    """KEY_HELP for this certificate: what "View key 0" must show for the key file that `regenerate` writes from it."""
+    cn = certificate_subject_cn(cert)
+    row1, row2 = mokmanager_fingerprint(cert)
+    lead = f"CN={cn} and [Fingerprint] " if cn else "[Fingerprint] "
+    fields = {"subject": " [Subject]" if cn else "", "fingerprint1": lead + row1, "fingerprint2": " " * len(lead) + row2}
+    return [line.format(**fields) for line in KEY_HELP]
+
+
+def _key_entry(cert: bytes) -> list[str]:
     """The block's last part: the entry that leads to shim's key screen (module docstring, "The way back"). Three things in
     its body are not obvious: `sleep --interruptible` ends early with Esc (also with F4, F8 and Shift) and then returns 1,
     GRUB's nearest thing to "wait for a key"; `until sleep ...` waits until no key came for a second, because a second Esc
@@ -529,7 +599,7 @@ def _key_entry() -> list[str]:
         "# GRUB came from. A GRUB password, if there is one, is asked for (no --unrestricted).",
         f'if [ "${{lockdown}}" = "y" -a -f "{here}/mmx64.efi" -a -f "{here}/../../{KEY_FILE_NAME}" ]; then',
         f"menuentry {_grub_quote(KEY_ENTRY_TITLE)} --id {KEY_ENTRY_ID} {{",
-        *(f"\techo {_grub_quote(line)}" if line else "\techo" for line in KEY_HELP),
+        *(f"\techo {_grub_quote(line)}" if line else "\techo" for line in key_help(cert)),
         f"\tif ! sleep --interruptible {KEY_WAIT_SECONDS}; then",
         "\t\techo 'Opening the blue screen ...'",
         "\t\tuntil sleep --interruptible 1; do echo -n '.'; done",
@@ -545,8 +615,9 @@ def _key_entry() -> list[str]:
     ]
 
 
-def render_block(general: list[GeneralEntry]) -> str:
-    """The TGOS block for `general`; "" when there is no General entry (no TGOS deployment: no block at all)."""
+def render_block(general: list[GeneralEntry], cert: bytes | None = None) -> str:
+    """The TGOS block for `general`; "" when there is no General entry (no TGOS deployment: no block at all). The key entry
+    only with `cert`, the certificate of the next start's kernel: without it the text could not say which key is right."""
     if not general:
         return ""
     lines = [
@@ -582,7 +653,8 @@ def render_block(general: list[GeneralEntry]) -> str:
             lines.append("\tinitrd " + " ".join(f"($root){p}" for p in g.initrd))
         lines.append("}")
         lines.append("fi")
-    lines += _key_entry()
+    if cert is not None:
+        lines += _key_entry(cert)
     lines.append(END_MARK)
     return "\n".join(lines) + "\n"
 
@@ -836,7 +908,14 @@ def plan(boot: Path = BOOT, sysroot: Path = SYSROOT, running_root: Path = Path("
     if deployments_out is not None:
         deployments_out.extend(deps)
     general = build_general_entries(entries, sysroot, running_root, fallback, notes, deployments=deps)
-    return edir, general, render_block(general)
+    cert = None
+    if general:
+        try:
+            cert = kernel_certificate(_key_roots(deps, running_root))
+        except (BootEntriesError, OSError) as exc:
+            if notes is not None:
+                notes.append(f"no key entry in the boot menu: {exc}")
+    return edir, general, render_block(general, cert)
 
 
 def _write_cfg(cfg: Path, new: str, res: Result, remount) -> None:

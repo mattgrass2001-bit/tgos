@@ -1,6 +1,7 @@
 """tgos.bootentries: General (developer) mode GRUB entries derived from ostree BLS entries (D-003)."""
 from __future__ import annotations
 
+import base64
 import errno
 import json
 import os
@@ -28,8 +29,28 @@ CSUM1 = "b2" * 32
 COMMIT0 = "c3" * 32
 COMMIT1 = "d4" * 32
 KEY_ID = "tgos-enroll-key"                        # the block's last entry: the way back to shim's key screen (0.1.8)
-KVER0 = "7.3.5-ogc3.1.fc45.x86_64"
+KVER0 = "7.3.5-ogc3.1.fc45.x86_64"               # the kernel of 0.1.7's base
 KVER1 = "7.3.2-ogc1.1.fc45.x86_64"
+KVER_018 = "7.3.6-ogc4.1.fc45.x86_64"             # the kernel of 0.1.8's base (45.20261207)
+REPO = Path(__file__).resolve().parents[1]
+
+
+def pem_der(name: str) -> bytes:
+    """A real certificate from data/wellknown-keys as DER, the form of the image's akmods-ublue.der and of the key file."""
+    text = (REPO / "data" / "wellknown-keys" / f"{name}.pem").read_text()
+    return base64.b64decode("".join(line for line in text.splitlines() if line and not line.startswith("-----")))
+
+
+# The certificate of the TGOS kernel's key, byte for byte the image's /etc/pki/akmods/certs/akmods-ublue.der (SHA-256 4e5c6847...,
+# data/wellknown-keys/index.json), and a real certificate of somebody else.
+CERT, OTHER_CERT = pem_der("universal-blue-ksign-20240711"), pem_der("fedora-secure-boot-ca-20200709")
+
+
+def put_cert(root: Path, data: bytes, rel: str = "usr/etc") -> Path:
+    f = root / rel / "pki/akmods/certs/akmods-ublue.der"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(data)
+    return f
 
 
 def toml_for(params: list[str]) -> str:
@@ -46,9 +67,11 @@ def bls(title, version, csum, kver, options, stateroot="default"):
 
 def add_deployment(sysroot, csum, commit, params, bootversion=1, stateroot="default", serial=0):
     """A deployment directory plus its ostree bootlink, laid out as ostree does. params=None: no TGOS kargs.d file
-    (e.g. stock Bazzite); otherwise the deployment ships /usr/lib/bootc/kargs.d/10-tgos-protected.toml."""
+    (e.g. stock Bazzite); otherwise the deployment ships /usr/lib/bootc/kargs.d/10-tgos-protected.toml. Both have the
+    certificate of the kernel's key in /usr/etc, as Bazzite and TGOS do."""
     dep = sysroot / "ostree" / "deploy" / stateroot / "deploy" / f"{commit}.{serial}"
     (dep / be.KARGS_DIR_REL).mkdir(parents=True, exist_ok=True)
+    put_cert(dep, CERT)
     if params is not None:
         (dep / be.KARGS_DIR_REL / be.KARGS_FILE_NAME).write_text(toml_for(params))
     link = sysroot / "ostree" / f"boot.{bootversion}" / stateroot / csum
@@ -654,18 +677,8 @@ KEY_FILE = "TGOS-KERNEL-KEY.cer"                  # the installer writes the sam
 
 
 def der(body: bytes) -> bytes:
-    """The outside of a DER certificate, which is all that is looked at: SEQUENCE, two-byte length, content."""
+    """The outside of a DER certificate, which is all that kernel_certificate() looks at: SEQUENCE, two-byte length, content."""
     return b"\x30\x82" + len(body).to_bytes(2, "big") + body
-
-
-CERT, OTHER_CERT = der(b"ublue kernel " * 100), der(b"the key after the next " * 60)
-
-
-def put_cert(root: Path, data: bytes, rel: str = "usr/etc") -> Path:
-    f = root / rel / "pki/akmods/certs/akmods-ublue.der"
-    f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_bytes(data)
-    return f
 
 
 @pytest.fixture
@@ -678,7 +691,6 @@ def esp(system, monkeypatch):
         (d / name).write_bytes(name.encode())
     real = os.path.ismount
     monkeypatch.setattr(os.path, "ismount", lambda p: str(p) == str(d) or real(p))
-    put_cert(sysroot / "ostree/deploy/default/deploy" / f"{COMMIT0}.0", CERT)
     return d
 
 
@@ -725,14 +737,122 @@ def test_key_entry_says_what_to_do_on_one_screen(system):
     cfg = (system[0] / "grub2" / "custom.cfg").read_text()
     title = be.block_entry_ids(cfg)[-1][1]
     assert "bad shim signature" in title and len(title) <= 74 and title.isascii()     # what an 80-column menu shows
-    said = [shlex.split(line)[1:] for line in key_part(system) if line.startswith("\techo")]
-    said = [words[0] if words else "" for words in said]
-    assert all(len(t) <= 79 and t.isascii() for t in said), said
-    assert len(said) <= 25 - 10 - 1, len(said)                 # GRUB's error messages stay visible above it, the cursor below
-    text = "\n".join(said)
+    lines = said(system)
+    assert all(len(t) <= 79 and t.isascii() for t in lines), lines
+    assert len(lines) <= 25 - 10 - 1, len(lines)               # GRUB's error messages stay visible above it, the cursor below
+    text = "\n".join(lines)
     steps = ['"bad shim signature"', "press any key within 10 seconds", "Enroll key from disk", f"The disk with {KEY_FILE}",
-             f"4. {KEY_FILE}", "Continue", "Yes", "Reboot", "Another error, or the same one again", "another entry", "Press Esc"]
+             f"4. {KEY_FILE}", "View key 0", "[Fingerprint]", "Continue", "Yes", "Reboot", "Another error, or the same one again",
+             "another entry", "Press Esc"]
     assert [text.index(t) for t in steps] == sorted(text.index(t) for t in steps)
+
+
+def said(system) -> list[str]:
+    """What the key entry prints, line by line."""
+    return [(shlex.split(line)[1:] or [""])[0] for line in key_part(system) if line.startswith("\techo")]
+
+
+# What MokManager's "View key 0" shows for CERT under [Subject] and [Fingerprint] (shim 15.8 and 16.1 MokManager.c show_x509_info:
+# get_x509_name puts CN first; SHA-1 of the file, ten bytes a row, "%02x "). Written out here, from `openssl x509 -fingerprint -sha1`.
+UB_CN, UB_ROW1, UB_ROW2 = "CN=ublue kernel", "2b e9 91 e3 b1 b5 40 70 f4 3d", "80 bb 13 eb c6 57 e5 a3 78 0d"
+
+
+def test_key_text_asks_to_check_the_key_as_mokmanager_shows_it(system, esp):
+    """Prover's F1: MokManager warns "Remember to make sure it is a genuine key before Enrolling it", and the EFI partition can be
+    written from Windows. The steps send the person to "View key 0" and name what it must show, and how to say no there: Esc at
+    "Enroll the key(s)?" counts as yes in MokManager (console_yes_no returns -1, and only 0 is no)."""
+    regen(system)
+    text = said(system)
+    assert (esp / KEY_FILE).read_bytes() == CERT
+    four = next(n for n, t in enumerate(text) if t.startswith(f"  4. {KEY_FILE}"))
+    assert text[four] == f"  4. {KEY_FILE}, then View key 0. Go on only if it shows [Subject]"
+    assert text[four + 1] == f"     {UB_CN} and [Fingerprint] {UB_ROW1}"
+    assert text[four + 2].strip() == UB_ROW2 and text[four + 2].index(UB_ROW2[:2]) == text[four + 1].index(UB_ROW1)
+    assert (UB_ROW1 + UB_ROW2).replace(" ", "") == __import__("hashlib").sha1((esp / KEY_FILE).read_bytes()).hexdigest()
+    no = text[four + 3]
+    assert "Continue, then No" in no and "Continue boot" in no and "Esc would say yes" in no
+    assert text[four + 4] == "  5. Continue, then Yes, then Reboot"
+
+
+def test_key_text_follows_the_certificate_of_the_next_start(system, esp):
+    """The text is made from the certificate that the key file is written from, so a new key of the base changes both."""
+    boot, sysroot, _ = system
+    regen(system)
+    add_deployment(sysroot, "e5" * 32, "f6" * 32, PROTECTED)
+    put_cert(sysroot / "ostree/deploy/default/deploy" / f"{'f6' * 32}.0", OTHER_CERT)
+    (boot / "loader.1" / "entries" / "ostree-3.conf").write_text(
+        bls("TGOS 45.20261210-tgos.0.1.8 (ostree:0)", "3", "e5" * 32, KVER_018,
+            f"{BASE_OPTS} ostree=/ostree/boot.1/default/{'e5' * 32}/0 " + " ".join(PROTECTED)))
+    assert be.status(*system)["up_to_date"] is False                   # the text on the menu would name the wrong key
+    regen(system)
+    text = "\n".join(said(system))
+    assert "CN=fedoraca and [Fingerprint] 2b b0 10 e2 4d 94 c6 32 24 58" in text and "89 ba aa 9e d0 f3 d5 ef 1f 68" in text
+    assert UB_ROW1 not in text and (esp / KEY_FILE).read_bytes() == OTHER_CERT
+    assert be.status(*system)["up_to_date"]
+
+
+def test_a_certificate_without_a_readable_name_still_gets_its_fingerprint(system, esp):
+    """MokManager shows the fingerprint of any file it accepts; the name only when it can read one (here: none at all)."""
+    odd = der(b"\x30\x03\x02\x01\x01" + b"x" * 200)
+    put_cert(system[1] / "ostree/deploy/default/deploy" / f"{COMMIT0}.0", odd)
+    regen(system)
+    text = said(system)
+    assert (esp / KEY_FILE).read_bytes() == odd and be.certificate_subject_cn(odd) is None
+    row1, row2 = be.mokmanager_fingerprint(odd)
+    assert f"     [Fingerprint] {row1}" in text and f"                   {row2}" in text
+    assert not any("CN=" in t or "[Subject]" in t for t in text) and len(text) <= 14 and all(len(t) <= 79 for t in text)
+
+
+SUBJECT_MAX = getattr(be, "KEY_SUBJECT_MAX", 23)     # getattr: this file also runs against 0.1.8's first code, to show what it finds
+
+
+@pytest.mark.parametrize("cn, shown", [("ublue kernel", True), ("x" * SUBJECT_MAX, True), ("x" * (SUBJECT_MAX + 1), False),
+                                       ("ublue\tkernel", False)])
+def test_the_name_is_shown_only_where_it_fits(cn, shown):
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    import datetime
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(x509.NameOID.ORGANIZATION_NAME, "Somebody"), x509.NameAttribute(x509.NameOID.COMMON_NAME, cn)])
+    day = datetime.datetime(2026, 12, 15, tzinfo=datetime.timezone.utc)
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key()).serial_number(7)
+            .not_valid_before(day).not_valid_after(day + datetime.timedelta(days=1)).sign(key, hashes.SHA256()))
+    data = cert.public_bytes(serialization.Encoding.DER)
+    assert be.certificate_subject_cn(data) == (cn if shown else None)
+    text = be.key_help(data)
+    assert len(text) <= 14 and all(len(t) <= 79 and t.isascii() for t in text), text
+
+
+def test_no_key_entry_without_the_images_certificate(system, esp, monkeypatch):
+    """Fail closed: without the image's certificate the text could not say which key is right, and the key file was not written
+    by this image. Then the block has no key entry and no fallback; the General entries stay."""
+    (system[1] / "ostree/deploy/default/deploy" / f"{COMMIT0}.0" / "usr/etc/pki/akmods/certs/akmods-ublue.der").unlink()
+    (esp / KEY_FILE).write_bytes(OTHER_CERT)                     # somebody else's file
+    res = regen(system)
+    cfg = (system[0] / "grub2" / "custom.cfg").read_text()
+    assert [i for i, _ in be.block_entry_ids(cfg)] == ["tgos-general-0", "tgos-general-1"]
+    assert "fallback" not in cfg and "mmx64.efi" not in cfg
+    assert any(n.startswith("no key entry in the boot menu: no usable certificate") for n in res.notes)
+    assert res.key_file["state"] == "failed" and (esp / KEY_FILE).read_bytes() == OTHER_CERT
+
+
+def test_the_guide_names_the_key_that_the_image_writes():
+    """The guide is read on another device, so it is what a person can trust when the EFI partition was changed. Its two places
+    (§2 step 5 "Without the password", §7.2) must name what MokManager shows for the image's certificate, and say how to say no."""
+    guide = (REPO / "docs" / "install-and-recovery.md").read_text()
+    row1, row2 = be.mokmanager_fingerprint(CERT)
+    assert (be.certificate_subject_cn(CERT), row1, row2) == ("ublue kernel", UB_ROW1, UB_ROW2)
+    step5 = guide[guide.index("**Without the password (since 0.1.8):**"):guide.index("**The first screen says \"Reset MOK\"")]
+    s72 = guide[guide.index("### 7.2 "):guide.index("### 7.3 ")]
+    for part in (step5, s72):
+        flat = " ".join(part.split())
+        assert "**View key 0**" in flat and f"`{UB_CN}`" in flat and row1 in flat and row2 in flat, flat
+        assert "**No** (not Esc: there Esc counts as yes), then **Continue boot**" in flat
+        assert flat.index("**View key 0**") < flat.index("**Continue**, **Yes** and **Reboot**")
+        assert "**[UNTESTED]**" in flat and "evidence/fixes/real-pc/menu/FIXES.md" in flat
+    assert "**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md))" in s72
 
 
 @pytest.mark.parametrize("env, gone, offered, fallback", [
