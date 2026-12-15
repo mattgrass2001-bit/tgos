@@ -84,12 +84,6 @@ python3 "$CTX/image/build/branding.py" --tgos-version "$TGOS_VERSION" --image-ve
 
 # --- 6b. where updates come from, and the rule that they must be signed --------------------------------------
 python3 "$CTX/image/build/update-source.py" --source /usr/lib/tgos/data/update-source.json --variant "$TGOS_VARIANT"
-# Nothing but TGOS's helper may take a PC back or over to another image: the Bazzite Portal, brh and bruh reach TGOS's replacement
-# (image/files/usr/bin/bazzite-rollback-helper), and a base in which anything else rolls back, rebases or switches stops the build
-# (third review of 0.1.6, F1 and F2; fourth review, BUILD-CHECK-NARROW).
-python3 "$CTX/image/build/rollback-check.py"
-# No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
-python3 "$CTX/image/build/udev-check.py"
 
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob
@@ -99,6 +93,14 @@ for inst in "$CTX"/packaging/*/install.sh; do
 done
 shopt -u nullglob
 python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
+
+# --- 7b. checks of the whole image, after the packaging hooks: what they install is judged too (prover of 0.1.8, F3) ------
+# Nothing but TGOS's helper may take a PC back or over to another image: the Bazzite Portal, brh and bruh reach TGOS's replacement
+# (image/files/usr/bin/bazzite-rollback-helper), and a base in which anything else rolls back, rebases or switches stops the build
+# (third review of 0.1.6, F1 and F2; fourth review, BUILD-CHECK-NARROW).
+python3 "$CTX/image/build/rollback-check.py"
+# No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
+python3 "$CTX/image/build/udev-check.py"
 
 # --- 8. self-checks ------------------------------------------------------------------------------------------
 /usr/bin/tgos --version

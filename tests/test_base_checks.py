@@ -494,7 +494,11 @@ def test_the_file_of_the_base_is_replaced_and_keeps_its_other_rule():
     text = (FILES / OURS).read_text()
     assert [line for line in text.splitlines() if line and line[0] != "#"] == ['KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0003:046D:C2DD.*", TAG+="uaccess", MODE="0660"']
     build = (REPO / "image/build/build.sh").read_text()
-    assert build.index('install -m "$mode" "$CTX/image/files/$f"') < build.index('python3 "$CTX/image/build/rollback-check.py"\n') < build.index('python3 "$CTX/image/build/udev-check.py"\n')
+    # both checks see the whole image: after TGOS's files and after the packaging hooks, which install a tmpfiles.d file and units (prover of 0.1.8, F3)
+    assert build.index('install -m "$mode" "$CTX/image/files/$f"') < build.index('for inst in "$CTX"/packaging/*/install.sh; do') < build.index("\ndone\n", build.index(
+        'for inst in "$CTX"/packaging/*/install.sh; do')) < build.index('python3 "$CTX/image/build/rollback-check.py"\n') < build.index(
+        'python3 "$CTX/image/build/udev-check.py"\n') < build.index("# --- 8. self-checks")
+    assert build.count("image/build/rollback-check.py") == build.count("image/build/udev-check.py") == 1
 
 
 # --- the protected kernel parameters ----------------------------------------------------------------------------------------------------------------------------------------
