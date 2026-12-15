@@ -520,7 +520,14 @@ image's time stamp is its Bazzite base's creation time, because `lab/image-build
 2026-12-07 (base 45.20261207). A layered 0.1.7 took 0.1.8, and refused 0.1.7 again when the lab's `stable` went back ("chronologically
 older ... use --allow-downgrade"; E-145, VIRTUAL). So a version that is to take such PCs back from a bad one must be built on the same
 base as the bad version or a newer one; a rebuild of an older version's content on its own older base is refused just like that
-version. A build input that sets `SOURCE_DATE_EPOCH` to the bad version's date would also do; no such input exists today.
+version. When the base itself is what is bad, the take-back goes back to the older base with a date floor ([D-088](decisions.md#d-088),
+E-176): set `IMAGE_DATE_FLOOR` in `lab/bases.sh` to the later of the bad version's two image dates, because its desktop and NVIDIA images
+are dated seconds apart (0.1.8: `2026-12-07T04:43:55Z` and `2026-12-07T04:44:02Z`). Read both with
+`skopeo inspect docker://ghcr.io/OWNER/tgos:VERSION | jq -r .Created` and the same for `tgos-nvidia`. `lab/image-build.sh` then gives both
+images that date where it is later than the base's. Leave it in `lab/bases.sh` until a base newer than it comes; a later version on the
+older base would otherwise be refused in the same way. Empty, the build is unchanged: GitHub built the same digests with and without the
+change (E-176). That a PC with local changes takes such an image was not tried in a VM **[UNTESTED]**; `lab/layered-update-test.sh` with a
+take-back image built that way would show it.
 
 ### Developer builds
 

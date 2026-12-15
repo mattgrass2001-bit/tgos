@@ -16,8 +16,7 @@ equal one. The date is the image's `created` time. ostree-ext gives the ostree c
 
 `lab/image-build.sh` sets that time to the Bazzite base's creation time, through `SOURCE_DATE_EPOCH`. 0.1.8 is on a newer base
 than 0.1.7. If 0.1.8 turns out bad, a take-back to 0.1.7's base does not reach these PCs. That holds both for `stable` moved back to
-0.1.7 and for 0.1.7's code built again on its own base. The release thread saw this in a VM (E-145, on its branch
-`wip/release-0.1.8`).
+0.1.7 and for 0.1.7's code built again on its own base. The release thread saw this in a VM (E-145).
 
 ## The change
 
@@ -48,8 +47,8 @@ than 0.1.7. If 0.1.8 turns out bad, a take-back to 0.1.7's base does not reach t
 ## Not shown
 
 - **[UNTESTED]** that a PC with local rpm-ostree changes takes a version built with the floor. The claim rests on the ostree source
-  above and on E-055's same-date case, where rpm-ostree took the image. A lab run can show it: E-145's VM test with a take-back image
-  built with the floor.
+  above and on E-055's same-date case, where rpm-ostree took the image. A lab run can show it: `lab/layered-update-test.sh` (E-145) with a
+  take-back image built with the floor.
 - The build cannot check that the floor covers both of the bad version's images, because it does not know their dates. The comment
   in `lab/bases.sh` and D-088 say which date to take. A check in the step that gives a version to all PCs could compare the dates of
   the current `stable` and the new one. That step belongs to the release process, and nothing was changed there.
