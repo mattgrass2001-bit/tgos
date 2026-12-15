@@ -8,7 +8,8 @@ payload parses as a version-1 certificate that shows the Universal Blue kernel k
 and its subject, issuer and key sit in a private extension of C. C itself is a normal certificate of the attacker's own key.
 The real verifier then said `met_on_virtual_tpm` for a kernel signed with that key, in 0.1.7 and in 0.1.8.
 
-These tests build such an entry as the prover's scripts/spoof.py did. On the genuine TGOS vector (VIRTUAL: OVMF + swtpm) they
+These tests build such an entry as the prover's scripts/spoof.py did. On the genuine TGOS vectors (VIRTUAL: OVMF + swtpm; the
+dev build's protected boot and, since review RV18-5 of E-214, 0.1.8's) they
 show that the entry reads as the attacker's key, through evaluate() as `tgos status` runs it and through the real Verifier.
 They fail on the code before the fix. Not shown here: that a real shim measures such an entry and that MokManager keeps an
 owner GUID that root wrote into MokNew by hand (a VM must show that).
@@ -20,6 +21,7 @@ import functools
 import hashlib
 import shutil
 import struct
+import sys
 from pathlib import Path
 
 import pytest
@@ -43,6 +45,14 @@ VECTOR = ROOT / "tests" / "vectors" / PROT                 # the genuine files, 
 ATTACKER = "CN=Attacker kernel signing key"
 SHIM_OWNER = uefi.guid_bytes(uefi.SHIM_LOCK_GUID)          # what mokutil --import writes
 CHECKS = ("SB-2", "SB-3", "K-1")
+
+
+@pytest.fixture(autouse=True, params=[PROT, "tgos-0.1.8-protected"])
+def protected_boot(request, monkeypatch):
+    """Every test runs on each genuine protected boot: PROT and VECTOR name it while the test runs (review RV18-5)."""
+    monkeypatch.setattr(sys.modules[__name__], "PROT", request.param)
+    monkeypatch.setattr(sys.modules[__name__], "VECTOR", ROOT / "tests" / "vectors" / request.param)
+    return request.param
 
 
 # --- the crafted entry (the prover's scripts/spoof.py) -----------------------------------------------------------------

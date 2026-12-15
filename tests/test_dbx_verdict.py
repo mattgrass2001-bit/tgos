@@ -51,6 +51,8 @@ PHRASE = "revoked by Microsoft's dbx list"         # measured.P_REVOKED; a liter
 EV_APP, EV_DRIVER, EV_BLOB = tcg.EV_EFI_BOOT_SERVICES_APPLICATION, 0x80000004, 0x80000008
 GEN_DRIVER, GEN_SHIM, GEN_GRUB, GEN_KERNEL = 14, 31, 37, 103            # fc45-generic: PCR 2 option ROM, shim, GRUB 2.12-81, kernel
 PROT_KERNEL = 89                                                        # tgos-dev-protected: the kernel's PCR 4 event
+# the genuine protected boots the remote tests read, with their kernel's PCR 4 event (review RV18-5: 0.1.8's too)
+PROTECTED_BOOTS = [(PROT, PROT_KERNEL), ("tgos-0.1.8-protected", 97)]
 
 
 # --- log surgery and appraisal -------------------------------------------------------------------------------------------------------------
@@ -303,30 +305,35 @@ def test_control_an_ev_no_action_record_is_not_a_measurement():
 # =============================================================================================================================================
 # 4. The remote verifier: the real Verifier, a virtual TPM anchor, and the verifier's own copy of the list
 # =============================================================================================================================================
-def test_control_the_genuine_protected_vector_is_met_on_virtual_tpm_remotely(vfy):  # noqa: F811
-    res = honest(vfy, PROT, S.raw_log(PROT))
+@pytest.mark.parametrize("vector,kernel", PROTECTED_BOOTS)
+def test_control_the_genuine_protected_vector_is_met_on_virtual_tpm_remotely(vfy, vector, kernel):  # noqa: F811
+    apps = [e.index for e in tcg.parse(S.raw_log(vector)).events if e.pcr == 4 and e.type == EV_APP]
+    assert apps[-1] == kernel, apps          # the last image loaded before ExitBootServices: the kernel GRUB started
+    res = honest(vfy, vector, S.raw_log(vector))
     assert verdict(res)["state"] == "met_on_virtual_tpm" and S.by_id(res)["K-1"]["status"] == PASS
 
 
+@pytest.mark.parametrize("vector,kernel", PROTECTED_BOOTS)
 @pytest.mark.parametrize("table", ["X64", "X64_OPTIONAL"])
-def test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm(vfy, table):  # noqa: F811
+def test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm(vfy, table, vector, kernel):  # noqa: F811
     """KI-42 stays: a virtual TPM never gives met. And a revoked program never gives met_on_virtual_tpm either."""
     digest, added = REVOKED[table]
-    res = honest(vfy, PROT, redigest(S.raw_log(PROT), PROT_KERNEL, digest))
+    res = honest(vfy, vector, redigest(S.raw_log(vector), kernel, digest))
     c = S.by_id(res)
     assert verdict(res)["state"] == "not_met" and c["K-1"]["status"] == FAIL and c["MB-2"]["status"] == FAIL, verdict(res)
     names_the_revocation(c["K-1"]["detail"], digest, table, added)
     assert c["K-1"]["evidence"]["dbx_list"]["revoked"] == [
-        {"pcr": 4, "event": PROT_KERNEL, "sha256": digest, "list": table, "added": added, "events": 1}]
+        {"pcr": 4, "event": kernel, "sha256": digest, "list": table, "added": added, "events": 1}]
 
 
-def test_the_verifiers_own_list_counts(vfy, monkeypatch):  # noqa: F811
+@pytest.mark.parametrize("vector", [v for v, _ in PROTECTED_BOOTS])
+def test_the_verifiers_own_list_counts(vfy, monkeypatch, vector):  # noqa: F811
     """The agent sends evidence, never a list. A verifier whose copy of the list is newer (here: one that revokes the allowlisted GRUB
     2.12-83) refuses the same honest evidence, and its signed result names the list it used; whatever the attester reports changes nothing."""
-    genuine = honest(vfy, PROT, S.raw_log(PROT))
+    genuine = honest(vfy, vector, S.raw_log(vector))
     assert S.by_id(genuine)["K-1"]["evidence"]["dbx_list"]["date"] == dbxlist.LIST_DATE
     with_table(monkeypatch, {GRUB_83: ("X64", "2027-01-01")})
-    res = honest(vfy, PROT, S.raw_log(PROT))
+    res = honest(vfy, vector, S.raw_log(vector))
     c = S.by_id(res)
     assert verdict(res)["state"] == "not_met" and c["K-1"]["status"] == FAIL, verdict(res)
     names_the_revocation(c["K-1"]["detail"], GRUB_83, "X64", "2027-01-01")
