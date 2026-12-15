@@ -263,3 +263,23 @@ From "Proposed texts" above:
 | `docs/status.md`, the row "base" | Done in docs/status.md, the table of 0.1.8 |
 | The engineer's row, narrowed at (3) and (4) | Done in E-074 |
 | DEVELOPMENT.md section 4 | Done as E-078 |
+
+## The first build on GitHub, 2026-12-15 (HANDOFF-0.1.8.md, step 7)
+
+The push of `dev` at `e633d6c` (the merge of PR 14) ran `image.yml` (run 49462893501). In both build jobs the step of `base-rule.sh`
+printed "a foreign key is refused" and "this machine loads only images that Universal Blue has signed". Both builds then stopped at
+`udev-check.py`, the first time the stricter check of F1 read the real base: nothing was published
+([github-build-2026-12-15.txt](github-build-2026-12-15.txt)). The log showed only the last 60 lines of the build log. Two kinds of
+finding were in them:
+
+- Rules of the base's `51-these-are-not-joysticks-rm.rules`, which removes the `js` node of keyboards and other devices that call
+  themselves joysticks: `RUN+="/bin/rm %E{DEVNAME}"`. Every program counts since F1, so each such rule counted as giving
+  `/dev/input/js*` away. A program that only removes the device's own node now passes, while no rule can give `DEVNAME` another
+  value; anything more stops the build as before (`REMOVES_NODE`, `devname_fixed()` in `image/build/udev-check.py`).
+- Four lines of `cups-lp.conf` in tmpfiles.d that make `/dev/lp0` to `/dev/lp3` with group `lp` and the parallel port's fixed
+  number, major 6. They now stand in `KNOWN_LINES` by their whole text.
+
+Tests: `test_a_program_that_only_removes_the_node_gives_nothing_away` and `test_only_the_printer_nodes_that_were_read_pass` in
+`tests/test_base_checks.py`; the cases that must pass failed on the old check (9 failed, 9 passed), UNIT. A failed build now prints
+every line of the image's checks before the end of its log (`lab/image-build.sh`), so the next build on GitHub shows whatever the
+cut-off part held. That `udev 262` refuses to set `DEVNAME` itself was not checked; the check does not rely on it.

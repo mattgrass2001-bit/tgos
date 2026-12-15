@@ -374,6 +374,29 @@ def runs_as_root(tokens) -> bool:
                for key, attr, op, _, value in tokens if value)
 
 
+# A program that only removes the device's own node takes access away and gives none. Bazzite 45.20261207's 51-these-are-not-joysticks-rm.rules does it for hundreds of
+# keyboards and other devices that call themselves joysticks (the first build on GitHub, 2026-12-15). The node's name is the kernel's (DEVNAME), so this holds only while no rule
+# can give the property another value: none sets ENV{DEVNAME}, none imports a file (IMPORT{file}), and none imports it from a parent or the database (IMPORT{parent}, IMPORT{db}).
+# Not followed: what a program run with IMPORT{program} prints; each such program for an input device is read (KNOWN).
+REMOVES_NODE = re.compile(r"(?:/usr)?/bin/rm (?:%E\{DEVNAME\}|\$env\{DEVNAME\}|\$devnode|%N)")
+
+
+def devname_fixed(all_rules) -> bool:
+    """Can no rule change DEVNAME? (Fail closed: an import of a file, or of a pattern that fits DEVNAME, counts as a change.)"""
+    for *_, tokens in all_rules:
+        for key, attr, op, _, value in tokens:
+            if op in ASKS:
+                continue
+            if key == "ENV" and attr == "DEVNAME" or key == "IMPORT" and (attr == "file" or attr in ("parent", "db") and any(fnmatch(p, "DEVNAME") for p in value.split("|"))):
+                return False
+    return True
+
+
+def without_removal(tokens, fixed: bool):
+    """The rule without the programs that only remove the device's own node (REMOVES_NODE), while DEVNAME cannot be changed."""
+    return [t for t in tokens if not (fixed and t[0] == "RUN" and t[1] in ("", "program") and t[2] not in ASKS and REMOVES_NODE.fullmatch(t[4]))]
+
+
 def fields(line: str) -> list[str]:
     try:
         return shlex.split(line)
@@ -384,6 +407,7 @@ def fields(line: str) -> list[str]:
 def found(root: Path) -> list[tuple[Path, int, str, str]]:
     """(file, line, text, what is wrong) for every rule that gives input away or runs a program for a made-up device. One line for each rule and kind of wrong."""
     all_rules, hwdb, wide, out = rules(root), hwdb_names(root), hwdb_wide(root), {}
+    fixed = devname_fixed(all_rules)
     for name in sorted(hwdb & set(LATER)):
         out[root / HWDB[-1], 0, name, "the hardware database sets a property with which root runs a program"] = []
     for f, n, text, tokens in all_rules:
@@ -393,7 +417,7 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
             out[f, n, text, "names a static node in a way that this check does not follow"] = []
     for dev in NODES:
         for f, n, text, tokens, every in for_device(all_rules, dev, hwdb, wide):
-            if gives_away(dev, tokens, every):
+            if gives_away(dev, without_removal(tokens, fixed), every):
                 out.setdefault((f, n, text, "gives away"), []).append(dev.what)
     for f in files(root, TMPFILES, ".conf"):
         for n, line in enumerate(f.read_text(errors="replace").splitlines(), 1):
@@ -411,7 +435,7 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
                     out.setdefault((f, n, text, "gives away"), []).append(dev.what)
     for dev in MADE:
         for f, n, text, tokens, _ in for_device(all_rules, dev, hwdb, wide):
-            if runs_as_root(tokens):
+            if runs_as_root(without_removal(tokens, fixed)):
                 out.setdefault((f, n, text, "runs a program as root for what any program can make up with /dev/uinput:"), []).append(dev.what)
     return [(f, n, text, f"{what} {', '.join(devices)}".strip()) for (f, n, text, what), devices in out.items()]
 
@@ -460,8 +484,13 @@ KNOWN = {
 }
 
 
+# Lines of tmpfiles.d that were read: (file, the line with single spaces): why it is all right. The four of CUPS were found by the first build on GitHub (2026-12-15).
+LP = "the parallel port's printers: character major 6 is theirs in Linux's list of fixed device numbers (devices.txt), and no input device has it; group lp"
+KNOWN_LINES = {("cups-lp.conf", f"c /dev/lp{n} 0660 root lp - 6:{n}"): LP for n in range(4)}
+
+
 def check(root: Path) -> list[str]:
-    return [f"{f.relative_to(root)}:{n} {what}: {text}" for f, n, text, what in found(root) if (f.name, text) not in KNOWN]
+    return [f"{f.relative_to(root)}:{n} {what}: {text}" for f, n, text, what in found(root) if (f.name, text) not in KNOWN and (f.name, text) not in KNOWN_LINES]
 
 
 def main() -> int:
@@ -472,7 +501,7 @@ def main() -> int:
     for line in bad:
         print("udev-check:", line, file=sys.stderr)
     if not bad:
-        print(f"udev-check: no rule gives input away or runs a program for a made-up device, except the {len(KNOWN)} that were read")
+        print(f"udev-check: no rule gives input away or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES)} that were read")
     return 1 if bad else 0
 
 

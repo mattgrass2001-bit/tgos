@@ -103,7 +103,11 @@ else
   set +e; build "$TAG" "$LOG" "${NO_CACHE[@]}"; rc=$?; set -e
   secs=$(( $(date +%s) - start ))
   if [[ $rc -ne 0 ]]; then
-    tail -60 "$LOG" | tee "$EVID/image-build-FAILED.txt"
+    # Every line of the image's own checks, then the end of the log: a long list of findings would push the first ones out of the tail (the first build on GitHub, 2026-12-15).
+    { if grep -qE '^(udev|rollback)-check: ' "$LOG"; then
+        echo "## every line of the image's checks (udev-check.py, rollback-check.py)"; grep -E '^(udev|rollback)-check: ' "$LOG"; echo "## the end of the build log"
+      fi
+      tail -60 "$LOG"; } | tee "$EVID/image-build-FAILED.txt"
     die "podman build failed (rc=$rc) after ${secs}s; see $LOG"
   fi
   rm -f "$EVID/image-build-FAILED.txt"

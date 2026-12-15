@@ -365,6 +365,49 @@ def test_a_harmless_rule_does_not_stop_the_build(tmp_path, rule):
     assert uc.check(udev_root(tmp_path, **{"70_new": rule + "\n"})) == []
 
 
+RM = 'SUBSYSTEM=="input", ATTRS{idVendor}=="3434", ATTRS{idProduct}=="0a51", KERNEL=="js[0-9]*", RUN+="/bin/rm %E{DEVNAME}", ENV{ID_INPUT_JOYSTICK}=""'
+
+
+@linux
+@pytest.mark.parametrize("rules, stops", [
+    (RM, False),                                                                                    # as in Bazzite 45.20261207's 51-these-are-not-joysticks-rm.rules (GitHub, 2026-12-15)
+    ('SUBSYSTEM=="input", KERNEL=="js*", RUN+="/usr/bin/rm $env{DEVNAME}"', False),                 # also for a device made with /dev/uinput: its own node goes
+    ('SUBSYSTEM=="input", KERNEL=="js*", RUN{program}+="/bin/rm $devnode"', False),
+    ('SUBSYSTEM=="input", IMPORT{parent}="ID_*"\n' + RM, False),                                    # an import that cannot bring DEVNAME
+    # anything more than removing the node itself stops the build, as every other program does
+    (RM.replace("%E{DEVNAME}", "%E{DEVNAME} /etc/x"), True),
+    (RM.replace("%E{DEVNAME}", "-rf %E{DEVNAME}"), True),
+    (RM.replace("%E{DEVNAME}", "%E{ID_PATH}"), True),
+    (RM.replace("/bin/rm", "/bin/rmdir"), True),
+    (RM.replace('RUN+="/bin/rm %E{DEVNAME}"', 'PROGRAM="/bin/rm %E{DEVNAME}"'), True),
+    # and so does the same rule where another rule can give DEVNAME a value: the node's name is then not the kernel's
+    ('SUBSYSTEM=="input", ENV{DEVNAME}="/etc/shadow"\n' + RM, True),
+    ('SUBSYSTEM=="input", IMPORT{file}="/run/x"\n' + RM, True),
+    ('SUBSYSTEM=="input", IMPORT{parent}="DEV*"\n' + RM, True),
+    ('SUBSYSTEM=="input", IMPORT{db}="DEVNAME"\n' + RM, True),
+])
+def test_a_program_that_only_removes_the_node_gives_nothing_away(tmp_path, rules, stops):
+    """Removing a device's own node takes access away. The first build of 0.1.8 on GitHub stopped at hundreds of such rules of the base."""
+    found = uc.check(udev_root(tmp_path, **{"51_these_are_not_joysticks_rm": rules + "\n"}))
+    assert bool(found) == stops and all("51-these-are-not-joysticks-rm.rules" in f for f in found), found
+
+
+@linux
+@pytest.mark.parametrize("lines, stops", [
+    ("".join(f"c /dev/lp{n} 0660 root lp - 6:{n}\n" for n in range(4)), False),                     # as in the base (GitHub, 2026-12-15): the parallel port's printers
+    ("# printers\nc  /dev/lp0  0660 root lp - 6:0\n", False),                                       # (spaces as the file has them do not matter)
+    ("c /dev/lp4 0660 root lp - 6:4\n", True),                                                      # only the lines that were read
+    ("c /dev/lp0 0666 root lp - 6:0\n", True),
+    ("c /dev/lp0 0660 root lp - 10:239\n", True),                                                   # /dev/uhid's number under a printer's name
+])
+def test_only_the_printer_nodes_that_were_read_pass(tmp_path, lines, stops):
+    root = udev_root(tmp_path)
+    (root / "usr/lib/tmpfiles.d").mkdir(parents=True)
+    (root / "usr/lib/tmpfiles.d/cups-lp.conf").write_text(lines)
+    assert bool(uc.check(root)) == stops, uc.check(root)
+    assert len(uc.KNOWN_LINES) == 4 and all(reason for reason in uc.KNOWN_LINES.values())
+
+
 @linux
 def test_a_rule_that_the_check_cannot_read_stops_the_build(tmp_path):
     """A later udev may know more ways to write a rule. What the check does not understand must not pass without a word."""
