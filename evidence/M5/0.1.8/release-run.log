@@ -154,3 +154,50 @@ NVIDIA-open image: RESULT: PASS (6/6 facts)
 RELEASE TEST: PASS
 [lab 11:05:55] === TGOS 0.1.8: 3. ISOs
 [lab 11:05:55] building iso-interactive (anaconda-iso) from localhost/tgos:0.1.8 -> /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso (log /srv/tgos-lab/build/logs/bib-iso-interactive-20261215T110555Z.log)
+interactive ISO: defaults and 6 more files in images/product.img (11593 bytes), no kickstart file in the boot menu; start records, EFI programs, installer system and 260 container parts unchanged
+[lab 11:09:57] iso-interactive done in 242s: /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+iso-interactive  /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+  sha256 84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2
+  size   6214385664 bytes (5.8G)
+  image  localhost/tgos:0.1.8 (id 16637ba2ff242e6a1c50797ed0d301167d893487c8061b5c66c1fe84d3cf2cd6)
+  built  2026-12-15T11:09:58Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+NOT-RPM sha256:909a78815205c721335a5b1d19ff5da64fee9d7a4c9513be02a2b0d59e0b01d6: 29 bytes, ASCII text
+non-RPM inline files in the cache (not packages): 4
+checked 967 RPMs: 967 signed by Fedora 45 (4f50a6114cd5c6976a7f1179655a4b02f577861e) with valid header+payload digests, 0 failed
+kernel/shim/grub of the installer runtime:
+  anaconda-core anaconda-core-45.30-1.fc45.x86_64 RSA/SHA256, Fri Oct 16 12:50:30 2026, Key ID 655a4b02f577861e
+  bootc bootc-1.17.1-1.fc45.x86_64 RSA/SHA256, Thu Oct  8 23:32:00 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64 grub2-efi-x64-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:55 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64-cdboot grub2-efi-x64-cdboot-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:56 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.8-300.fc45.x86_64 RSA/SHA256, Sun Dec  6 20:33:52 2026, Key ID 655a4b02f577861e
+  lorax lorax-45.4-1.fc45.x86_64 RSA/SHA256, Tue Sep 22 21:27:42 2026, Key ID 655a4b02f577861e
+  shim-x64 shim-x64-16.1-7.x86_64 RSA/SHA256, Tue Mar 31 19:44:12 2026, Key ID 655a4b02f577861e
+  skopeo skopeo-1.25.1-2.fc45.x86_64 RSA/SHA256, Mon Nov 16 02:05:34 2026, Key ID 655a4b02f577861e
+[lab 11:10:15] building iso-unattended (anaconda-iso) from localhost/tgos:0.1.8 -> /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso (log /srv/tgos-lab/build/logs/bib-iso-unattended-20261215T111015Z.log)
+[lab 11:13:59] iso-unattended done in 224s: /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso
+iso-unattended   /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso
+  sha256 e80482be407e3ddde1b291ccc9db872c66a74da932141402c4be188f739f6b46
+  size   6214234112 bytes (5.8G)
+  image  localhost/tgos:0.1.8 (id 16637ba2ff242e6a1c50797ed0d301167d893487c8061b5c66c1fe84d3cf2cd6)
+  built  2026-12-15T11:14:01Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+NOT-RPM sha256:909a78815205c721335a5b1d19ff5da64fee9d7a4c9513be02a2b0d59e0b01d6: 29 bytes, ASCII text
+non-RPM inline files in the cache (not packages): 5
+checked 967 RPMs: 967 signed by Fedora 45 (4f50a6114cd5c6976a7f1179655a4b02f577861e) with valid header+payload digests, 0 failed
+kernel/shim/grub of the installer runtime:
+  anaconda-core anaconda-core-45.30-1.fc45.x86_64 RSA/SHA256, Fri Oct 16 12:50:30 2026, Key ID 655a4b02f577861e
+  bootc bootc-1.17.1-1.fc45.x86_64 RSA/SHA256, Thu Oct  8 23:32:00 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64 grub2-efi-x64-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:55 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64-cdboot grub2-efi-x64-cdboot-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:56 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.8-300.fc45.x86_64 RSA/SHA256, Sun Dec  6 20:33:52 2026, Key ID 655a4b02f577861e
+  lorax lorax-45.4-1.fc45.x86_64 RSA/SHA256, Tue Sep 22 21:27:42 2026, Key ID 655a4b02f577861e
+  shim-x64 shim-x64-16.1-7.x86_64 RSA/SHA256, Tue Mar 31 19:44:12 2026, Key ID 655a4b02f577861e
+  skopeo skopeo-1.25.1-2.fc45.x86_64 RSA/SHA256, Mon Nov 16 02:05:34 2026, Key ID 655a4b02f577861e
+[lab 11:14:23] done; artifacts in /srv/tgos-lab/images/tgos (SHA256SUMS), summary in /work/tgos/evidence/M4/0.1.8/iso/artifacts.txt
+[lab 11:14:23] === TGOS 0.1.8: 4. installation
+
+=================== [11:14:24Z] installer media: /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso (5.8G), sha256 e80482be407e3ddde1b291ccc9db872c66a74da932141402c4be188f739f6b46
+[lab 11:14:24] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 11:14:24] created VM tgos-iso at /srv/tgos-lab/vms/tgos-iso (ssh port 2223)
+
+=================== [11:14:24Z] unattended installation (Secure Boot ON, Microsoft keys only, no MOK pre-enrolled; vTPM; vIOMMU)
+[lab 11:14:24] started tgos-iso (pid 360546; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2223)
