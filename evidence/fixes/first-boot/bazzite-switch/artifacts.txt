@@ -1,0 +1,7 @@
+# 2026-12-15T13:12:30Z lab/image-iso.sh: quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332, payload ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f (id 9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c, version 45.20261207)
+# 2026-12-15T13:40:17Z lab/image-iso.sh: quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332, payload ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f (id 9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c, version 45.20261207)
+iso-unattended   /srv/tgos-lab/images/stock-bazzite/stock-bazzite-45.20261207-x86_64-LAB-unattended.iso
+  sha256 b6ed4625b4200b71de0c5f6c5a9948f29d8c85587dbb665cef30f64e02c4d214
+  size   6212564992 bytes (5.8G)
+  image  ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f (id 9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c)
+  built  2026-12-15T13:43:51Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
