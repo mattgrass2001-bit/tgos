@@ -1,0 +1,33 @@
+## new code (2e23479 + E-217), store limit 32 MiB, audit limit 64 KiB
+{
+ "attestations": 40,
+ "evidence_padding_bytes": 2097152,
+ "seconds_for_attestations": 0.7,
+ "store_limit": 33554432,
+ "results_files": 31,
+ "results_bytes": 32943994,
+ "refused_requests": 3000,
+ "audit_limit": 65536,
+ "audit_files": [
+  "audit.jsonl",
+  "audit.jsonl.1",
+  "audit.jsonl.2",
+  "audit.jsonl.3"
+ ],
+ "audit_bytes": 242216
+}
+## old code (2e23479, before E-217), the same flood
+{
+ "attestations": 40,
+ "evidence_padding_bytes": 2097152,
+ "seconds_for_attestations": 0.8,
+ "store_limit": null,
+ "results_files": 80,
+ "results_bytes": 87801880,
+ "refused_requests": 3000,
+ "audit_limit": null,
+ "audit_files": [
+  "audit.jsonl"
+ ],
+ "audit_bytes": 436680
+}

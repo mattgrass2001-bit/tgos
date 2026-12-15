@@ -1,0 +1,6 @@
+F0 control (no change): test passed -> ok
+F1 the old sentence: test FAILED -> ok
+F2 denial in other words: test FAILED -> ok
+F3 PM-2 not named: test FAILED -> ok
+F4 what the pass is worth left out: test FAILED -> ok
+F5 'not able to' denial: test FAILED -> ok

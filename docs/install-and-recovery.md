@@ -548,9 +548,10 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   in your home folder stay as they are; system settings that changed since the update (a new password, a Wi-Fi network saved for all
   users) are as they were in the older version. Choosing the version you left once in the boot menu does not end the skip; to try it
   again for good, run `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) in the version you went back to,
-  then restart. With local rpm-ostree changes the same shutdown was tried in a VM for a version that greenboot took back, and `dev` kept
-  the older version (KI-116, E-202); 0.1.8 did not: the failed version became the default again (the next paragraph's way back, not
-  tried in this state **[UNTESTED]**; `hold` drops packages added with rpm-ostree and asks first).
+  then restart. With local rpm-ostree changes, on 0.1.8 a shutdown or restart while the daily update loads again a version that
+  greenboot took back can make that version the default again: it then runs at every start, and greenboot no longer takes it back
+  (its journal says "manual intervention required"; KI-116, E-202, VIRTUAL; `dev` kept the older version). The way out for 0.1.8
+  below got a lab VM out of that state (E-203, VIRTUAL).
   In 0.1.8 and older, which do not have `back`, do this instead,
   in this order: start the previous version from the boot menu (the entries with
   `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version
@@ -562,7 +563,12 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   ([picture](../evidence/M5/0.1.6/by-hand/25-updater-app-menu-without-a-rebase-page.png)), and the Portal's "Move to the
   stable update track" gives the same explanation and rebases nothing
   ([picture](../evidence/M5/0.1.6/by-hand/20-portal-update-track-gives-the-tgos-way.png)).
-  `hold` makes the version you run the next start and keeps it. If the
+  `hold` makes the version you run the next start and keeps it. It first names the version that would start next and the versions
+  the restart removes, and asks "Keep VERSION?": answer yes in the version you started from the boot menu. On a PC with local
+  rpm-ostree changes (packages from `rpm-ostree install`, overrides or removed packages, initramfs settings such as those of
+  `ujust setup-luks-tpm-unlock`), it then names them, says that they are not taken along, and asks again: answer yes. After the
+  restart, make them again (packages: `sudo rpm-ostree install NAME`, then restart) **[UNTESTED]**. Both questions and the restart
+  were seen in a lab VM with a layered package (E-203, VIRTUAL, [record](../evidence/fixes/rpmostree-shutdown/0.1.8-guide/README.md)). If the
   restart would remove another version, a loaded update included, it names both and asks first (pinned versions stay):
   answer no if you are in the bad version ([log](../evidence/M4/0.1.7/helper.txt), scenarios answers and newest). 0.1.6 asks
   only if the next start would run another version (§8). If the version you run was held before, the other one stays as
@@ -591,9 +597,10 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   runs the previous version by itself, updates skip the version left, and a notice at the login says so. Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
-  answer yes there, because the version you run is the good one. **On `dev` since 2026-12-15, not in a released version yet**
-  (E-087: UNIT, and seen once in a lab VM, case 8 of E-170's run; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
-  the updater app do not load it again. Then you need not hold; the next version that is published is loaded as usual
+  answer yes there, because the version you run is the good one. **Since 0.1.8** (E-087: UNIT; in a lab VM on `dev`, case 8 of
+  E-170's run, and on 0.1.8 with a layered package, E-202 and E-203 steps 2 and 3; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
+  the updater app do not load it again. On 0.1.8 with local rpm-ostree changes, a shutdown while the daily update loads that version
+  again can make it the default again (KI-116, E-202); then use the way out for 0.1.8 in the bullet above (E-203, VIRTUAL). Then you need not hold; the next version that is published is loaded as usual
   **[UNTESTED]**. A notice at the login says that TGOS went back and names both versions (E-222, D-110, `dev` only, UNIT); without it,
   greenboot says so only in a terminal ("FALLBACK BOOT DETECTED!"). A version that you left by choosing an older entry in the boot
   menu is not noted. Right after an update was loaded, greenboot cannot tell that choice from an update that GRUB could not start,
@@ -651,7 +658,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
 | *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** follow the steps that the PC shows (since 0.1.8), or [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
 | A blue screen about "MOK management" | **This is not a crash: do not switch the PC off.** After an installation, do §2 step 5 (the password is `universalblue`); after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
-| An update broke something | **Run `ujust tgos-updates back` and restart** (on `dev` since 2026-12-15, not released yet; seen in a lab VM, **[UNTESTED]** on a PC): the previous version starts, and updates skip only the version you left (§6). If the new version does not start properly, **choose the previous version** (the previous deployment, `ostree:1`) in the boot menu first and run `ujust tgos-updates back` there. In 0.1.8 and older: choose the previous version in the boot menu, run `ujust tgos-updates hold`, and restart; `ujust tgos-updates` later follows new versions again (§6). |
+| An update broke something | **Run `ujust tgos-updates back` and restart** (on `dev` since 2026-12-15, not released yet; seen in a lab VM, **[UNTESTED]** on a PC): the previous version starts, and updates skip only the version you left (§6). If the new version does not start properly, **choose the previous version** (the previous deployment, `ostree:1`) in the boot menu first and run `ujust tgos-updates back` there. In 0.1.8 and older: choose the previous version in the boot menu, run `ujust tgos-updates hold`, and restart (a lab VM, E-203); run `ujust tgos-updates` to follow new versions again only once a version newer than the bad one is published: run earlier, it would load the bad one again **[UNTESTED]** (§6). |
 | A kernel parameter you added | **Choose the previous entry** (`ostree:1`) in the boot menu, then run `sudo bootc rollback` and restart. Here that lasts, because both entries are the same version; `hold` would also stop all updates. Or remove the parameter: `sudo rpm-ostree kargs --delete=NAME=VALUE`. |
 | The installer's screen stays black | **In the menu of the stick, choose "Troubleshooting" and then "Install TGOS 45 in basic graphics mode"** **[UNTESTED]**. |
 | Messages such as *GPU failed to initialize* while the stick starts | **Ignore them if the installer's pages appear.** The installer has no firmware for AMD and Intel graphics cards and uses a simple screen; the installed TGOS has the firmware (E-062). |
