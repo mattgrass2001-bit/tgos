@@ -78,6 +78,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-033](#d-033) | A title is `fully_verified` only after a whole match | accepted | 2026-12-11 |
 | [D-034](#d-034) | An owner's report without a record is listed apart from runs and has no level | accepted | 2026-12-15 |
 | [D-036](#d-036) | The automatic updates skip a version that greenboot took back on this PC | accepted | 2026-12-15 |
+| [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1045,3 +1046,52 @@ Open decisions that only the project's owner can take are not recorded here unti
   The pre-check needs the folder `data` and PyYAML for the game part; without them it says so and checks the firmware as before.
 - **Evidence:** E-101; [the second prover's findings and their fixes](../evidence/games/prover-2/FIXES.md),
   [tests](../evidence/games/prover-2/unit-tests.txt); `tests/test_games_library.py`.
+
+### D-055
+
+**An AMD card that amdgpu would power down through ATPX on a desktop stays powered**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the screen of the development PC that never came back after the monitor was off, E-120,
+  [record](../evidence/fixes/real-pc/display-wake/README.md)).
+- **Context:** amdgpu powers a card down 5 s after the last monitor on it disconnects. With two display devices and an
+  ATPX method in the BIOS it does that through ATPX, a laptop's power switch, and the kernel never asks whether the PC
+  is a laptop. Some desktop BIOSes carry ATPX from a laptop design. On the Gigabyte Z890 EAGLE WIFI7, and on two ASUS
+  Z890 boards upstream, the method aborts at an ACPI object that does not exist (AE_NOT_FOUND); at the next wake the
+  card's link does not come back, and the screen stays dark until a restart (KI-80). Why the card does not answer was
+  not shown. No kernel fix exists, and TGOS does not change the kernel or the
+  initramfs ([D-002](#d-002)).
+- **Decision:** a udev rule, `image/files/usr/lib/udev/rules.d/70-tgos-amdgpu-atpx.rules`, runs
+  `/usr/libexec/tgos/tgos-gpu-runtime-pm` when amdgpu takes a PCI display device (`bind`, and `add` at the coldplug
+  after the initramfs). The program only reads. It answers yes when the PC is not portable (SMBIOS chassis type, ACPI
+  profile, a system battery) and the kernel log says that amdgpu chose ATPX for this card. When the log does not say,
+  it reads amdgpu's driver-wide line about ATPX; without that, it answers yes when the PC has exactly two display
+  devices of the classes amdgpu counts, the card is not removable, and an ACPI table holds an ATPX method or the tables
+  cannot be read. A way forced with `amdgpu.runpm=1` or `2` is left as the user set it. The rule then writes
+  `on` to the card's `power/control`, which forbids runtime power management until the next start. The program writes
+  its answer and reason to the kernel log.
+- **Rejected alternatives and why:**
+  1. `amdgpu.runpm=0` in the image's `kargs.d`: it switches runtime power management off for every AMD card, on
+     laptops too, where ATPX or BOCO is how the chip is switched off and the battery needs it. It is also a kernel
+     parameter of every TGOS PC, which K-6 and the measured command line would have to know.
+  2. `amdgpu.runpm=1` (force BACO) in the image: the card stays a PowerXpress client, and vga_switcheroo still calls
+     the broken ATPX method at every runtime suspend and resume (read in the kernel's source). Upstream #6221 says the
+     card then comes back, with the ACPI errors at every power-down; it was never tried on this PC. It would also apply to
+     laptops, where it replaces a way that works. The program leaves a forced way alone when a user chooses it.
+  3. Telling owners to switch the processor's graphics off in the firmware: it is the owner's setting, costs Quick Sync
+     and a second set of outputs, and was not tried.
+  4. Keeping every desktop's AMD card powered: simpler and independent of the kernel's words, but it takes runtime power
+     management from desktops where it works (a monitor on the processor's graphics, games offloaded to the card), and
+     the fault of those cards (KI-81) was not seen on a TGOS PC. Left as an open decision.
+  5. A kernel patch (a DMI quirk, or a check that ATPX's objects exist): TGOS uses Universal Blue's signed kernel
+     ([D-002](#d-002)); this belongs upstream.
+- **Consequences:** on an affected desktop the card stays powered while no monitor is connected to it (some watts more
+  than a powered-down card, not measured). A start without a connected monitor gives the rule about 3.8 s (on this PC
+  the real root's udev was up 1.2 s after amdgpu had started); a card that powered down before it cannot be saved, and
+  the program then logs a warning instead of writing. Deciding before amdgpu's first power-down would need the
+  initramfs or the kernel, which D-002 keeps unchanged. Anything that writes `auto` to the card's `power/control` later brings
+  the fault back. If the kernel's words change, the program falls back to the ACPI tables, which errs towards keeping
+  the card powered.
+- **Evidence:** [record](../evidence/fixes/real-pc/display-wake/README.md);
+  [tests/test_gpu_runtime_pm.py](../tests/test_gpu_runtime_pm.py);
+  [image/files/usr/libexec/tgos/tgos-gpu-runtime-pm](../image/files/usr/libexec/tgos/tgos-gpu-runtime-pm).
