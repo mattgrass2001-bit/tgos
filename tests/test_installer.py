@@ -51,10 +51,39 @@ UPTIME = 400                                                                    
 STAND_INS = {
     # The chip is two files, as the kernel shows it. hwclock without a time zone in its environment takes UTC for local time, like in the installer. And as long as the kernel is in its sync
     # mode ("synced"), it writes UTC over whatever hwclock has written.
+    # It refuses what util-linux 2.39's hwclock refuses (sys-utils/hwclock.c; its messages): an unknown option, two functions, --utc with --localtime, and --noadjfile without --utc or
+    # --localtime or with --adjfile or --update-drift. A long option may be cut short while it stays unique (getopt_long), as Anaconda's --local. Only --systohc is played (installer prover F1).
     "hwclock": '''#!/usr/bin/bash
 echo "hwclock TZ=${TZ:-} $*" >>"$T/log"
+refuse() { echo "hwclock: $*" >&2; exit 1; }
+LONG=" adjust show hctosys systohc systz set get predict localtime utc noadjfile adjfile update-drift test verbose rtc date delay "
+fns=() zone=() noadj="" adjfile="" drift=""
+for arg in "$@"; do
+  case "$arg" in
+    -a) name=adjust;; -r) name=show;; -s) name=hctosys;; -w) name=systohc;; -l) name=localtime;; -u) name=utc;; -v) name=verbose;;
+    --?*) name=${arg#--}; name=${name%%=*}
+          if [[ "$LONG" != *" $name "* ]]; then
+            hits=(); for o in $LONG; do [[ "$o" != "$name"* ]] || hits+=("$o"); done
+            (( ${#hits[@]} != 0 )) || refuse "unrecognized option '$arg'"
+            (( ${#hits[@]} == 1 )) || refuse "option '$arg' is ambiguous"
+            name=${hits[0]}
+          fi;;
+    -?*) refuse "invalid option -- '${arg#-}'";;
+    *) refuse "too many arguments given";;
+  esac
+  case "$name" in
+    adjust|show|hctosys|systohc|systz|set|get|predict) fns+=("--$name");; localtime|utc) zone+=("--$name");;
+    noadjfile) noadj=1;; adjfile) adjfile=1;; update-drift) drift=1;;
+  esac
+done
+(( ${#fns[@]} <= 1 )) || refuse "mutually exclusive arguments: ${fns[*]}"
+(( ${#zone[@]} <= 1 )) || refuse "mutually exclusive arguments: --localtime --utc"
+[[ -z "$noadj" || -z "$adjfile" ]] || refuse "mutually exclusive arguments: --adjfile --noadjfile"
+[[ -z "$noadj" || -z "$drift" ]] || refuse "mutually exclusive arguments: --noadjfile --update-drift"
+[[ -z "$noadj" || ${#zone[@]} == 1 ]] || refuse "With --noadjfile, you must specify either --utc or --localtime"
+[[ "${fns[*]}" == --systohc ]] || { echo "the stand-in for hwclock plays --systohc only, not: $*" >&2; exit 99; }
 [[ ! -e "$T/broken-chip" ]] || { echo "hwclock: ioctl(RTC_SET_TIME) failed" >&2; exit 1; }
-[[ " $* " == *" --utc "* ]] && TZ=UTC0
+[[ "${zone[*]}" == --utc ]] && TZ=UTC0
 write() { date "$@" +%F >"$T/rtc0/date"; date "$@" +%T >"$T/rtc0/time"; }
 export TZ=${TZ:-UTC0}; write
 [[ ! -e "$T/synced" ]] || write -u
@@ -207,6 +236,24 @@ def test_a_chip_that_cannot_be_set_does_not_stop_the_installation(tmp_path):
     (tmp_path / "broken-chip").touch()
     said = pc.finish()
     assert "WARNING: the clock chip could not be set" in said and "ioctl(RTC_SET_TIME) failed" in said
+
+
+@pytest.mark.parametrize("args,refused", [
+    ("--noadjfile --localtime --systohc", ""), ("--systohc --local", ""), ("--systohc --utc", ""), ("-w -l --noadjfile", ""), ("--systohc --localtim --noadjfile", ""),
+    ("--noadjfile --systohc", "With --noadjfile, you must specify either --utc or --localtime"),
+    ("--systohc --utc --localtime", "mutually exclusive arguments: --localtime --utc"),
+    ("--systohc --hctosys --utc", "mutually exclusive arguments: "),
+    ("--noadjfile --utc --adjfile=/etc/adjtime --systohc", "mutually exclusive arguments: --adjfile --noadjfile"),
+    ("--noadjfile --utc --update-drift --systohc", "mutually exclusive arguments: --noadjfile --update-drift"),
+    ("--systohc --u", "option '--u' is ambiguous"), ("--systohc --bogus", "unrecognized option '--bogus'"), ("--systohc systohc", "too many arguments given"),
+])
+def test_the_stand_in_for_hwclock_refuses_what_util_linux_refuses(tmp_path, args, refused):
+    """The stand-in once wrote the chip whatever it was given. A clock section without --localtime then passed every test, although the real hwclock refuses that call and leaves
+    UTC in the chip (installer prover F1). What util-linux 2.39.3 says to each call: evidence/fixes/real-pc/installer/fixes/hwclock-util-linux.txt."""
+    pc = Pc(tmp_path, "", windows=True)
+    r = pc.run("TZ=:/usr/share/zoneinfo/America/Chicago hwclock " + args)
+    assert (r.returncode, refused in r.stderr) == ((1, True) if refused else (0, True)) and bool(r.stderr) == bool(refused), r.stderr
+    assert (tmp_path / "rtc0/date").exists() is not bool(refused)                                                        # a refused call never writes the chip
 
 
 @pytest.mark.parametrize("kind", ["interactive", "unattended"])
