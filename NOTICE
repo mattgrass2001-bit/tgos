@@ -1,0 +1,43 @@
+TGOS
+Copyright 2026 The TGOS Authors
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+the files of The TGOS Authors except in compliance with the License. You may
+obtain a copy of the License in the file LICENSE or at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+
+The TGOS Authors are the people who wrote this repository's files. Much of the
+code and text was written with AI assistants; see docs/decisions.md, D-098.
+
+Files from third parties
+------------------------
+
+These files are not licensed by The TGOS Authors. Each keeps the terms of its
+source, and the README or record next to it names that source.
+
+- data/tpm-roots/: TPM manufacturers' certificates, from Microsoft's
+  TrustedTpm package and, for two AMD roots, from AMD's own addresses
+  (data/tpm-roots/README.md).
+- data/wellknown-keys/: public Secure Boot certificates of Microsoft and of
+  Linux distributions (data/wellknown-keys/index.json).
+- tests/fixtures/secureboot-certs/: Microsoft's Secure Boot certificates.
+- tests/fixtures/secureboot-dbx/: Microsoft's secureboot_objects dbx list and
+  update, Copyright (C) Microsoft Corporation, BSD-2-Clause-Patent
+  (tests/fixtures/secureboot-dbx/License.txt). src/tgos/status/dbxlist.py is
+  generated from that list and carries the same notice.
+- tests/fixtures/shim/: Fedora 45's signed shim binaries (shim's own licence).
+- evidence/fetched/: files fetched from third parties as evidence.
+- docs/upstream/patches/: drafts of patches for other projects. A patch for
+  the Linux kernel is under the kernel's licence, GPL-2.0-only, and so is the
+  kernel test change evidence/upstream-iommu-2026-12-15/test-only-sleep.diff.
+
+TGOS's images are built on Bazzite and Fedora, and hold their software under
+its own licences. This notice covers the repository, not those images.
+Fedora's and Bazzite's names and logos are their owners' (docs/known-issues.md,
+KI-16).
