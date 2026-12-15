@@ -23,8 +23,8 @@ details instead of repeating them.
 
 ## How to add a record
 
-1. Take the next free number: after this pass, D-034. Never renumber a record, never reuse a number, and never delete
-   a record.
+1. Take the next number of the block that the coordinator gave your thread ([CLAUDE.md](../CLAUDE.md), "Record it"), so
+   the index may have gaps. Never renumber a record, never reuse a number, and never delete a record.
 2. Write these fields: **Status** (accepted; superseded by D-0xx; partly superseded by D-0xx), **Decided** (the date,
    and where it comes from), **Context**, **Decision**, **Rejected alternatives and why**, **Consequences**,
    **Evidence** (relative links). A record written down after the decision ends with "Written down on DATE from:
@@ -76,6 +76,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-031](#d-031) | Tests record facts, judge them separately, and use the real programs | accepted | 2026-12-03 to 11 |
 | [D-032](#d-032) | Device-unique data of real PCs stays out of the public repository | accepted | 2026-12-02 and 08 |
 | [D-033](#d-033) | A title is `fully_verified` only after a whole match | accepted | 2026-12-11 |
+| [D-034](#d-034) | An owner's report without a record is listed apart from runs and has no level | accepted | 2026-12-15 |
+| [D-036](#d-036) | The automatic updates skip a version that greenboot took back on this PC | accepted | 2026-12-15 |
 
 ## Records
 
@@ -944,6 +946,47 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
   [bench/tests/test_bench.py](../bench/tests/test_bench.py).
+
+### D-036
+
+**The automatic updates skip a version that greenboot took back on this PC**
+
+- **Status:** accepted. It adds to [D-029](#d-029) and changes none of it.
+- **Decided:** 2026-12-15 (E-087).
+- **Context:** greenboot takes a new version back by itself after it failed its start-up health check at four starts. The daily
+  update (`uupd`) follows `stable`, which still names the failed version, so it loads that version again the next day, and after
+  the next restart the PC goes through the failed starts once more. That repeats every day until the user finds `ujust
+  tgos-updates hold` ([install-and-recovery.md](install-and-recovery.md) §6), and a hold then stops every later version too,
+  security fixes included, until the user ends it.
+- **Decision:** `/usr/libexec/tgos/tgos-failed-updates`. greenboot runs it after every healthy start (`green.d`): if greenboot
+  wrote "FALLBACK BOOT DETECTED!" into the journal of this start, which it does only after its own way back from failed health
+  checks, the digest of the version it left goes on a list in `/var/lib/tgos/failed-updates.json`. A listed version that has now
+  started healthy comes off it. The daily update (`uupd.service`) and an update started in Bazzite's updater app
+  (`uupd-manual.service`) run it before and after, each with its own note (`ExecStartPre=-`, `ExecStopPost=-`, `%N`): if this
+  run loaded a listed version for the next start, `rpm-ostree cleanup --pending` removes it again. The PC keeps following its
+  address, and the next version that is published, with another digest, is loaded as usual. A version loaded by hand (`sudo
+  bootc upgrade`) before the update stays, so the user can try it once more. The build stops on a greenboot that was not read
+  for this (0.16.4 to 0.16.7).
+- **Rejected alternatives and why:** (1) An automatic `hold` after the way back: it stops every later version, so a PC would
+  miss the fixed version and every security fix until the user acts. (2) A health check of TGOS's own: still not added, for
+  D-029's reasons; this change only remembers greenboot's verdict. (3) Recording in the failed version (`red.d`): the failed
+  version may not have the program; the version that came back is the one installed before, which is the one that has it. (4)
+  Noting greenboot's other way back too, when GRUB started another version than the loaded one ("GRUB kernel fallback
+  detected"): greenboot cannot tell a version that GRUB could not start from a choice in the boot menu, and a user who picked
+  the older entry has not seen the new one fail. It is logged and not noted. (5) Reading greenboot's GRUB variables instead of
+  its words: they are cleared during the way back. (6) greenboot's message of the day (`/etc/motd.d/boot-status`): it says the
+  same for both ways back.
+- **Consequences:** a version that failed here for a passing reason (a watchdog restart during the first starts, for example) is
+  skipped until a newer one is published or the user loads it by hand. If the project moves `stable` back to a version that is
+  on this PC's list ([D-028](#d-028)), this PC does not load it; it stays on the version it runs. The drop-ins give
+  `uupd.service` and `uupd-manual.service` 180 s to stop instead of Bazzite's 15 s, so that the removal fits: a shutdown during
+  an update may wait that long. A shutdown or restart while an update is running may still start the listed version once
+  (`ostree-finalize-staged.service` and the update's stop are not ordered); greenboot then takes it back again. `ujust update` shows
+  only uupd's own lines (read in Bazzite's source, not seen), so the line that says the version was removed again is in the
+  journal only. The list holds 20 versions at most. Not shown yet: a real greenboot way back with the program in place
+  (VIRTUAL); greenboot's words were read in its source, not seen in the program.
+- **Evidence:** E-087, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
+  [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).
 
 ### D-045
 

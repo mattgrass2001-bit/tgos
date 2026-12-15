@@ -476,10 +476,16 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   it only if both had the same image date, or with `--allow-downgrade`. In TGOS the image date is that of the Bazzite base.
 - **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
   trigger that check: a black screen or a hang is not counted. Choose the previous version in the boot menu then (§7,
-  [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `hold` as above. After
-  the automatic way back, too, the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
+  [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `hold` as above. Up to 0.1.7,
+  after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
-  answer yes there, because the version you run is the good one.
+  answer yes there, because the version you run is the good one. **On `dev` since 2026-12-15, not in a released version yet**
+  (E-087, UNIT only; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
+  the updater app do not load it again. Then you need not hold; the next version that is published is loaded as usual
+  **[UNTESTED]**. A version that you left by choosing an older entry in the boot menu is not noted. `ujust update` does not show
+  that a version was removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does **[UNTESTED]**. To try that
+  version once more: `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) and restart; once it
+  starts healthy it is taken off the list **[UNTESTED]**.
 - **A PC with 0.1.5** does not know the address or the key yet. Run once
   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable` and restart. This one download is
   protected by HTTPS only; every later one must be signed. Packages from `rpm-ostree install` are not taken along: note them
