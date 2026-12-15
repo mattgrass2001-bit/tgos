@@ -1,5 +1,7 @@
 # Review of the image date floor (KI-09, D-088, E-176)
 
+(Copied from the reviewer's report. Only the working tree's path and three quoted links were changed into plain text. The points were handled as the [README](README.md) and D-088 say.)
+
 Reviewer: independent reviewer (did not write the change). Date: 2026-12-15. Working tree: <repo> (not changed).
 Method: read the diff, ran the tests, ran planted faults in copies under /tmp, read primary sources.
 
@@ -85,8 +87,8 @@ Tests as delivered: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tes
 
 ### F4 [medium] D-088 links to a record that does not exist, cites an experiment row that does not exist, and claims GitHub digests not yet shown
 
-- **Where:** `docs/decisions.md` D-088 ("Decided: ... ([E-176](../DEVELOPMENT.md))", "Consequences: ... and on GitHub the same digests
-  ([record](../evidence/fixes/take-back-date/README.md))", "Evidence: ... [record](../evidence/fixes/take-back-date/README.md)").
+- **Where:** `docs/decisions.md` D-088 ("Decided: ... (a link to E-176 in DEVELOPMENT.md)", "Consequences: ... and on GitHub the same digests
+  (a link to this folder's README.md)", "Evidence: ... a link to this folder's README.md").
 - **What is wrong:**
   1. `evidence/fixes/take-back-date/README.md` is not in the change: both links are broken.
   2. There is no row E-176 in `DEVELOPMENT.md` section 4 (CLAUDE.md, "Record it": every experiment gets a row).
