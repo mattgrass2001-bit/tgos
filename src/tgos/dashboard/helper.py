@@ -177,15 +177,17 @@ def recorded_holders() -> dict[tuple[int, int], str]:
 def still_counted(holders) -> set[tuple[int, int]]:
     """Those of `holders` that PM-2's own scan counts at this moment. That includes a process that has ended but that its
     parent has not collected yet (the status of a zombie still lists its capabilities), and leaves out one that has given
-    the capability up itself."""
+    the capability up itself. The scan is not capped: PM-2's list holds 64 at most, and a recorded process after them would
+    never be waited for (status prover F3)."""
     from ..status import collectors
-    counted, _total, _error = collectors.rawio_holders()
+    counted, _total, _error = collectors.rawio_holders(uncapped=True)
     return {(h["pid"], h["starttime"]) for h in counted or []} & set(holders)
 
 
 def wait_for_earlier_processes() -> str:
     """Wait until PM-2 counts none of the recorded processes any more, WAIT_LIMIT seconds at most. Returns what the journal
     should say about it, "" if there was nothing to wait for. Decides nothing: PM-2 judges what is there afterwards."""
+    from ..status import collectors
     recorded = recorded_holders()
     waited_for = left = still_counted(recorded) if recorded else set()
     if not left or not _just_started():
@@ -195,8 +197,10 @@ def wait_for_earlier_processes() -> str:
         time.sleep(WAIT_STEP)
         left = still_counted(left)
 
-    def names(holders) -> str:          # PM-2's scan lists 64 at most
-        return ", ".join(f"{pid}:{recorded[pid, start]}" for pid, start in sorted(holders))
+    def names(holders) -> str:          # as many as PM-2's own list, at most
+        shown = sorted(holders)[:collectors.MAX_RAWIO_HOLDERS]
+        return (", ".join(f"{pid}:{recorded[pid, start]}" for pid, start in shown)
+                + (f" and {len(holders) - len(shown)} more" if len(holders) > len(shown) else ""))
     return (f"waited {time.monotonic() - began:.2f} s for the end of processes from before the capability drop: "
             f"{names(waited_for)}" + (f"; gave up, still there: {names(left)} (PM-2 counts them)" if left else ""))
 

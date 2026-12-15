@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import io
 import json
 import os
@@ -19,6 +20,7 @@ import pytest
 from tgos.dashboard import actions as act
 from tgos.dashboard import helper
 from tgos.dashboard.actions import CommandResult
+from tgos.status.collectors import MAX_RAWIO_HOLDERS as PM2_LIST          # as shipped: the boot fixture lifts it
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -331,8 +333,36 @@ def test_a_process_that_gave_the_capability_up_is_not_waited_for(splash, boot, m
     assert waits(boot, p, boot.record(p))
     monkeypatch.setattr(boot.collectors, "_has_cap", lambda mask: False)
     assert not waits(boot, p, boot.record(p))
-    monkeypatch.setattr(boot.collectors, "rawio_holders", lambda: (None, 0, "cannot list /proc"))    # PM-2 fails with this
+    monkeypatch.setattr(boot.collectors, "rawio_holders", lambda **kw: (None, 0, "cannot list /proc"))  # PM-2 fails with this
     assert not waits(boot, p, boot.record(p))
+
+
+def test_it_waits_for_recorded_processes_after_the_first_64(splash, boot, monkeypatch, tmp_path):
+    """PM-2's list holds 64 processes at most, by pid. The helper waited only for the recorded ones in it: when those had
+    ended, it stopped, while recorded processes with higher pids still ran (status prover F3, 70 processes). Here, too,
+    70 are recorded; the 64 with the lowest pids end after 0.3 s, the other 6 after 1 s. The scan sees only them (a /proc
+    with nothing else), so that the other processes of this machine cannot fill the list."""
+    procs = sorted((splash(30) for _ in range(PM2_LIST + 6)), key=lambda p: p.pid)
+    proc = tmp_path / "root" / "proc"
+    (proc / "1" / "ns").mkdir(parents=True)                 # PID 1's user namespace, and no stat: not a holder itself
+    os.symlink(os.readlink("/proc/self/ns/user"), proc / "1" / "ns" / "user")
+    for p in procs:
+        os.symlink(f"/proc/{p.pid}", proc / str(p.pid))
+    scan = boot.collectors.rawio_holders
+    monkeypatch.setattr(boot.collectors, "rawio_holders", functools.partial(scan, str(tmp_path / "root")))
+    monkeypatch.setattr(boot.collectors, "MAX_RAWIO_HOLDERS", PM2_LIST)
+    assert [h["pid"] for h in boot.collectors.rawio_holders()[0]] == [p.pid for p in procs[:PM2_LIST]]
+    doc = boot.record(*procs)
+    timers = [threading.Timer(0.3, lambda: [p.kill() for p in procs[:PM2_LIST]]),
+              threading.Timer(1.0, lambda: [p.kill() for p in procs[PM2_LIST:]])]
+    for t in timers:
+        t.start()
+    r = boot.check(procs[-1], doc)
+    for t in timers:
+        t.join()
+    assert not r.there, "the snapshot was taken while recorded processes after the first 64 were still there"
+    assert r.rc == 0 and 0.9 < r.took < 4 and len(r.said) == 1 and "gave up" not in r.said[0], r
+    assert r.said[0].endswith(f"{procs[PM2_LIST - 1].pid}:plymouthd and 6 more"), r.said    # the journal line stays short
 
 
 def test_a_fault_in_the_wait_does_not_cost_the_snapshot(splash, boot, monkeypatch):
