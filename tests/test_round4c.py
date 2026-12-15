@@ -369,14 +369,16 @@ def _reviewed_or_judged(word: str, value_forms=("", "=1", "=0", "=x", "=on", "=o
     return None
 
 
-EARLY_FIXTURE = next(iter(sorted(FIX.glob("early-words-*.tsv"))), None)
-USER_FIXTURE = next(iter(sorted(FIX.glob("userspace-keys-*.tsv"))), None)
+# Every kernel's and every version's fixture (0.1.8 work, kernel part's needs: before, only the first one, 7.3.5 and 0.1.1, was read here).
+EARLY_FIXTURES = sorted(FIX.glob("early-words-*.tsv"))
+USER_FIXTURES = sorted(FIX.glob("userspace-keys-*.tsv"))
 
 
-@pytest.mark.skipif(EARLY_FIXTURE is None, reason="no early-words fixture")
-def test_cover_every_early_word_is_counted_judged_or_reviewed():
+@pytest.mark.skipif(not EARLY_FIXTURES, reason="no early-words fixture")
+@pytest.mark.parametrize("fixture", EARLY_FIXTURES, ids=lambda p: p.name)
+def test_cover_every_early_word_is_counted_judged_or_reviewed(fixture):
     missed = []
-    for part, lookup, word, *_ in _tsv(EARLY_FIXTURE):
+    for part, lookup, word, *_ in _tsv(fixture):
         base = word.split("=", 1)[0]
         # words that are themselves a weakening switch, an IOMMU/mitigation word judged elsewhere, or reviewed-harmless
         if _reviewed_or_judged(word) is None and base not in ("console", "earlyprintk", "earlycon", "acpi"):
@@ -411,14 +413,17 @@ def test_cover_guard_flags_an_unreviewed_efi_element():
         kcmd.K6_REVIEWED["no5lvl"] = saved
 
 
-@pytest.mark.skipif(USER_FIXTURE is None, reason="no userspace-keys fixture")
-def test_cover_every_userspace_key_has_a_decision():
+@pytest.mark.skipif(not USER_FIXTURES, reason="no userspace-keys fixture")
+@pytest.mark.parametrize("fixture", USER_FIXTURES, ids=lambda p: p.name)
+def test_cover_every_userspace_key_has_a_decision(fixture):
     """Every key the image's user space reads is 'counted' or carries a reason in the fixture; the counted ones really are."""
-    rows = _tsv(USER_FIXTURE)
+    rows = _tsv(fixture)
     assert len(rows) > 200
     for key, why, *_ in rows:
         if why == "counted":
-            assert any(counted(PROTECTED + [key + v]) for v in ("", "=1", "=x", "=always", "=reboot", "=/x", "=emergency.target")), key
+            # "=4K@0xfe000000:5": a device at a physical address (virtio_mmio.device, counted since 0.1.8; test_cmdline_semantics.py)
+            assert any(counted(PROTECTED + [key + v]) for v in ("", "=1", "=x", "=always", "=reboot", "=/x", "=emergency.target",
+                                                                "=4K@0xfe000000:5")), key
         else:
             assert why.strip(), key
 

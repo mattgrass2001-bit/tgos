@@ -174,7 +174,7 @@ contents)
   for u in /usr/lib/systemd/system/tgos-*.service; do echo "$(systemctl is-enabled "${u##*/}" 2>&1)  ${u##*/}"; done
   echo; echo "## systemd-analyze verify (build time; empty = no diagnostics)"; cat /usr/share/tgos/build/systemd-analyze-verify.txt
   echo; echo "## shutdown ordering: tgos-bootentries-finalize stops AFTER the finalize units it is ordered Before="
-  grep -E "^(DefaultDependencies|Before|After|Conflicts|RequiresMountsFor|ExecStop)=" /usr/lib/systemd/system/tgos-bootentries-finalize.service
+  grep -E "^(DefaultDependencies|Before|After|Conflicts|RequiresMountsFor|WantsMountsFor|ExecStop)=" /usr/lib/systemd/system/tgos-bootentries-finalize.service
   echo "ostree-finalize-staged.service: $(grep -hE '^(ExecStop|Conflicts|Before)=' /usr/lib/systemd/system/ostree-finalize-staged.service | tr '\n' ' ')"
   echo "bootc-finalize-staged.service:  $(grep -hE '^(ExecStop|Conflicts|Before)=' /usr/lib/systemd/system/bootc-finalize-staged.service | tr '\n' ' ')"
   echo; echo "## GRUB: bootupd static config sources custom.cfg after blscfg (where the General entries live)"

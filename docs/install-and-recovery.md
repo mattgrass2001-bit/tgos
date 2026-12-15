@@ -217,7 +217,8 @@ that ISO, §6). Set up the firmware (§1) first.
    | Perform MOK management | Reboot | **Reboot**: press Enter |
 
    This is the same step as on Bazzite. MOK means Machine Owner Key.
-   - **"Continue boot" or switching the PC off here drops the request, and TGOS then does not start.** The way out is in
+   - **"Continue boot" or switching the PC off here drops the request, and TGOS then does not start.** Since 0.1.8 the PC
+     then shows the way back to this blue screen by itself. The way out is in
      [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
    - The blue screen uses a US keyboard layout. On a French keyboard, for example, the letter `a` is on the key marked `Q`.
    - **Without the password (since 0.1.8):** the key is also a file on the disk. On the first screen choose **Enroll key from
@@ -234,7 +235,9 @@ that ISO, §6). Set up the firmware (§1) first.
      [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
    - If the menu of the stick appears after this, the stick is still plugged in: remove it and restart.
    - No blue screen? Usually the key is already there then, because Bazzite or TGOS was on this PC before. If Secure Boot was
-     off during the installation, do [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing) from step 2 on.
+     off during the installation, turn it on and follow the steps that the PC then shows
+     ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). With 0.1.7 and older do the second part of §7.2 from its
+     step 2 on first, or TGOS will not start.
 6. **First start.** The boot menu is on screen for five seconds
    ([picture](../evidence/M5/0.1.6/by-hand/11-boot-menu.png)), then Protected Gaming Mode starts by itself. With "Encrypt
    my data" the PC now asks for the passphrase
@@ -286,6 +289,10 @@ sudo tgos mode status       # which mode this boot is in, and what the next boot
 ujust check-anticheat       # Bazzite's own EAC v2 readiness check: an independent second opinion
 ```
 
+Since 0.1.8 `ujust check-anticheat` only looks. Its options `--unset-kargs` and `--set-kargs`, which in Bazzite change the
+boot entry, explain TGOS's own ways instead: General mode (§5) and `ujust tgos-restore-parameters`
+([record](../evidence/fixes/real-pc/base/recipe.txt), VIRTUAL with stand-ins for `pkexec` and `rpm-ostree`).
+
 The result of `tgos status` is near its end, after "EAC Linux v2 platform requirements:"
 ([picture](../evidence/M5/0.1.4/by-hand/45-encrypted-system-met-on-virtual-tpm.png)): `MET` (exit code 0),
 `MET_ON_VIRTUAL_TPM` (3, in a virtual machine) or `NOT_MET` (1) with the short names of the failed checks, such as SB-1.
@@ -295,9 +302,11 @@ the first one gave it ([output](../evidence/physical/first-start-2026-12-10/tgos
 
 **If it says `NOT_MET`,** look up the names in [§7](#7-recovery). The usual causes are:
 
-- Only PM-2 fails in the dashboard: TGOS checks itself once during the start, and that check can come a moment before the boot
-  splash ends, as on the first real PC ([record](../evidence/physical/first-start-2026-12-10.md), E-064). Check again with the
-  button with the two arrows.
+- Only PM-2 fails in the dashboard: TGOS checks itself once during the start. Up to 0.1.7 that check can come a moment before
+  the boot splash ends, as on the first real PC ([record](../evidence/physical/first-start-2026-12-10.md), E-064). Check again
+  with the button with the two arrows. Since 0.1.8 the check waits for the splash
+  ([record](../evidence/fixes/real-pc/status/README.md), VIRTUAL), so a PM-2 that fails right after the start is a finding:
+  `journalctl -b -u tgos-status` names the process that it waited for.
 - The PC is in General mode, which never meets the requirements (§5).
 - A firmware setting (§1), or an extra Secure Boot key ([§7.3](#73-removing-an-extra-secure-boot-key-sb-3)).
 - A kernel parameter that you added, for example from a tuning guide. Parameters such as `mitigations=off`, `nokaslr`,
@@ -322,6 +331,9 @@ Windows expects
 - **Windows stays on the PC, but its disk was unplugged during the installation,** or Windows shows a wrong time after you have
   used TGOS: `sudo timedatectl set-local-rtc 1`.
 - Windows was on the PC and is gone now: `sudo timedatectl set-local-rtc 0`. TGOS also works without this.
+- **Windows keeps the clock on UTC** (you have set `RealTimeIsUniversal` in Windows): the installer of 0.1.8 puts the clock
+  on local time if it has a network connection. In TGOS run `sudo timedatectl set-local-rtc 0`, then let Windows correct its
+  clock once **[UNTESTED]** ([known-issues.md](known-issues.md), KI-50).
 
 **Remote attestation: players do not need it.** `sudo tgos attest --verifier URL --verifier-key KEY` talks to TGOS's
 development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine or with
@@ -380,6 +392,7 @@ start: the following one is protected again. There are three ways:
 | TGOS (Bazzite-based) (ostree:0) | **Protected Gaming Mode**, the normal start (the menu does not call it that) |
 | TGOS (Bazzite-based) (ostree:0) - General (developer) mode | **General mode** |
 | TGOS (Bazzite-based) (ostree:1), with and without "General" | The same two modes of the previous version. These entries appear after the first change, such as an update or a new kernel parameter |
+| TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel | Not a system: the way back to the blue screen about the kernel's key ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). Since 0.1.8, only with Secure Boot on. Opened by mistake it does no harm: "Continue boot" on the blue screen restarts the PC |
 | UEFI Firmware Settings | The firmware setup of the PC (§1) |
 
 There is no switch without a reboot: the TPM must measure the new kernel parameters at boot
@@ -586,7 +599,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | What you see | What to do |
 |---|---|
 | Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
-| *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
+| *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** follow the steps that the PC shows (since 0.1.8), or [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
 | A blue screen about "MOK management" | **This is not a crash: do not switch the PC off.** After an installation, do §2 step 5 (the password is `universalblue`); after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
 | An update broke something | **Choose the previous version** (the previous deployment, `ostree:1`) in the boot menu. That is for one start. To stay on it, run `ujust tgos-updates hold` and restart; `ujust tgos-updates` later follows new versions again (§6). |
 | A kernel parameter you added | **Choose the previous entry** (`ostree:1`) in the boot menu, then run `sudo bootc rollback` and restart. Here that lasts, because both entries are the same version; `hold` would also stop all updates. Or remove the parameter: `sudo rpm-ostree kargs --delete=NAME=VALUE`. |
@@ -602,7 +615,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | What fails | What to do |
 |---|---|
 | K-3, K-4 and IO-1, and the mode is General | **Restart.** General mode never meets the requirements (§5). |
-| SB-1, TPM-1 or IO-1, for example after a firmware update | **Re-enable Secure Boot with factory keys, the TPM and VT-d/AMD-Vi** (§1). Firmware updates can reset settings. If Secure Boot was off when you installed TGOS, do [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing) from step 2 on instead, or TGOS will not start. |
+| SB-1, TPM-1 or IO-1, for example after a firmware update | **Re-enable Secure Boot with factory keys, the TPM and VT-d/AMD-Vi** (§1). Firmware updates can reset settings. If Secure Boot was off when you installed TGOS, turn it on and follow the steps that the PC then shows ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). With 0.1.7 and older do the second part of §7.2 from its step 2 on first, or TGOS will not start. |
 | SB-2 and K-1, although Secure Boot is on | **Make the firmware enforce Secure Boot.** Some MSI boards show it as on and still start unsigned programs. "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" is reported to help ([research R1, 2.4](../research/R1-eac-linux-v2.md)) **[UNTESTED]**. |
 | SB-3 (an unknown key) | **Remove the extra key:** [§7.3](#73-removing-an-extra-secure-boot-key-sb-3). |
 | K-6, or IO-1 names a parameter | **Run the `sudo rpm-ostree kargs --delete=…` command it prints, then restart.** A kernel parameter you added weakens the system ([protected-gaming-mode.md §3.3](protected-gaming-mode.md)). |
@@ -610,7 +623,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | MB-1 on every start | **Do what the message says: usually a firmware setting or a firmware update.** The measurement log of the PC's firmware is missing, has no SHA-256 values or does not match the TPM; the message says which. `tools/check-windows-pc.py` shows the same on Windows (§1). |
 | MB-2 and K-1 | **Restart normally and check again.** The start did not go straight from the firmware to TGOS, for example because you used the firmware's one-time boot menu or the firmware had lost its boot entries. If Windows is first in the boot order, put TGOS first (§1). If the checks fail at every start, follow the printed advice. |
 | MB-2 and K-1, and the detail names a **GRUB build that is not listed** ("is not an allowlisted GRUB build") | **Start the newest version, or update TGOS.** A rollback never replaces GRUB by an older one, so an older TGOS can run with a newer GRUB that it does not know. Since 0.1.2 `tgos status` also accepts the builds that any other installed TGOS version lists, so this happens only when no installed version knows the build. A remote verifier uses only its own list. |
-| PM-2 | **Check again after logging in.** Part of the protection is not running, and right after the start the reason can be the boot splash. If it stays, follow the printed advice. A restart into Protected Gaming Mode restores changed values. A masked service (one that somebody switched off for good) must be unmasked first: `sudo systemctl unmask tgos-protected-hardening.service tgos-protected-sysctl.service`. |
+| PM-2 | **Check again after logging in.** Part of the protection is not running, and right after the start of 0.1.7 the reason can be the boot splash (since 0.1.8 the check of the start waits for it, and `journalctl -b -u tgos-status` names what it waited for). If it stays, follow the printed advice. A restart into Protected Gaming Mode restores changed values. A masked service (one that somebody switched off for good) must be unmasked first: `sudo systemctl unmask tgos-protected-hardening.service tgos-protected-sysctl.service`. |
 
 **Other questions**
 
@@ -643,6 +656,8 @@ What stays, and why:
   release test since 0.1.5).
 - Kernel parameters you added yourself stay. `rpm-ostree kargs` shows them.
 - The Universal Blue key stays enrolled. Bazzite needs it.
+- The file `TGOS-KERNEL-KEY.cer` on the EFI partition (since 0.1.8). It is the public certificate of the same key; you can
+  delete it.
 - `/var` is shared by all versions, so the folder `/var/lib/tgos` stays. If you ever ran `tgos attest`, it holds the
   attestation key (usable only with this PC's TPM) and the last result. Bazzite does not use the folder, and you can delete
   it. The test log shows these files after the switch.
@@ -652,16 +667,21 @@ from Epic's player guide (§4).
 
 ### 7.2 "bad shim signature": the kernel's key is missing
 
-The Universal Blue key is not enrolled, for example because the blue screen was skipped or the PC was switched off there, or
-after a firmware reset.
+The Universal Blue key is not enrolled, for example because the blue screen was skipped or the PC was switched off there,
+because Secure Boot was off during the installation and is on now, or after a firmware reset. General mode does not help,
+because it uses the same kernel.
 
 **Since 0.1.8 the boot menu leads back to the blue screen,** with Secure Boot on and without a password. When the start fails,
 its last entry, "TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel", opens by itself and shows these
-steps. You can also choose it yourself. **[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md))
+steps ([picture](../evidence/fixes/real-pc/menu/pictures/1-the-entry-opens-by-itself.png)). You can also choose it yourself.
+**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md))
 
-1. Press **Esc** once. The blue screen comes: press any key within 10 seconds.
+1. Take a photo of the steps on the screen, then press **Esc** once. The blue screen comes: press any key within 10 seconds.
+   Too late? The PC restarts and shows the steps again.
 2. Choose **Enroll key from disk** (not "Reset MOK", if that is there too), then the disk that has the file
-   `TGOS-KERNEL-KEY.cer` (not in this one? Esc, then **Enroll key from disk** again), and the file itself.
+   `TGOS-KERNEL-KEY.cer` (not in this one? Esc, then **Enroll key from disk** again), and the file itself. The disk has a name
+   such as `SYSTEM`, or shows as a long line that begins with `PciRoot`
+   ([picture](../evidence/fixes/real-pc/menu/pictures/disk-without-a-name.png)). Go by the names; the order can differ.
 3. **Check the key before you add it.** Choose **View key 0**. Go on only if `[Subject]` shows `CN=ublue kernel` and
    `[Fingerprint]` shows these two rows; any key brings you back.
 

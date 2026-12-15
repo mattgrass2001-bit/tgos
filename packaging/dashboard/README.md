@@ -42,7 +42,9 @@ and the data files `data/wellknown-keys/` and `data/games/games.yaml` next to it
 ## Dependencies
 
 All present in the pinned base image `ghcr.io/ublue-os/bazzite@sha256:b0c3d992…` (checked with `rpm -q` and a
-PyGObject import inside the image: `evidence/dashboard/bazzite-base-deps.txt`), so **no extra packages are needed**:
+PyGObject import inside the image: `evidence/dashboard/bazzite-base-deps.txt`), so **no extra packages are needed**. The
+bases of 0.1.8 (Bazzite 45.20261207, desktop and NVIDIA) have them too, and GTK 4.24 and Adw 1.10 can be loaded there; no
+window was opened (`evidence/fixes/real-pc/base/builds/dashboard-needs.txt`):
 
 | Package | Why | In base image |
 |---|---|---|

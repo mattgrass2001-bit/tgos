@@ -178,11 +178,11 @@ passes as before. The verdict code in `src/tgos` was not changed.
 
 For the lead to paste. Links are written as they must stand in the target file, so they are in code blocks here.
 
-### docs/known-issues.md, "Defects in TGOS" (the next free numbers, today KI-46 and KI-47)
+### docs/known-issues.md, "Defects in TGOS" (final numbers, 2026-12-15: KI-48 and KI-49)
 
 ```markdown
-| KI-46 | `image/build/rollback-check.py` reads only the folders in `SCAN` and what their files start by a whole path (imports, `bash PATH`, a called script). A script elsewhere that is started by a name put together while it runs, or by a relative path, and every compiled program, are not read. | Builds of 0.1.8 and later | A later base could bring a way to take a protected parameter away, such as `lockdown=integrity`, without the build stopping. The verdict still reads the measured command line, so it does not give a false `met`; the PC would leave Protected Gaming Mode without TGOS's way back being offered. Fix: search every text file under `usr/` and `etc/` except documentation, after a build has shown how many false stops that gives. | Open; the six forms of the 0.1.8 prover (F2) are fixed on `local/fix-base`, UNIT |
-| KI-47 | `image/build/udev-check.py` is a model of udev and systemd-tmpfiles, not the programs. Since the 0.1.8 prover (F1) it was compared with the real udev 255 and systemd-tmpfiles 255 only on 59 udev and 6 tmpfiles lines written by hand; the random comparison with udev 262 (`tools/udev-fuzz.py`) writes few forms and was not repeated. It does not model what an `IMPORT{program}` prints. | Builds of 0.1.8 and later | A rule form that the model reads wrongly could open an input device without the build stopping; nothing at run time looks at `/dev/uhid` or the input nodes. Fix: widen `tools/udev-fuzz.py` (classes, static node paths, braces, owner and group, programs, `e"..."` values, properties for every device, tmpfiles `c` and `C` lines) and run it against udev 262 in a VM. | Open |
+| KI-48 | `image/build/rollback-check.py` reads only the folders in `SCAN` and what their files start by a whole path (imports, `bash PATH`, a called script). A script elsewhere that is started by a name put together while it runs, or by a relative path, and every compiled program, are not read. | Builds of 0.1.8 and later | A later base could bring a way to take a protected parameter away, such as `lockdown=integrity`, without the build stopping. The verdict still reads the measured command line, so it does not give a false `met`; the PC would leave Protected Gaming Mode without TGOS's way back being offered. Fix: search every text file under `usr/` and `etc/` except documentation, after a build has shown how many false stops that gives. | Open; the six forms of the 0.1.8 prover (F2) are fixed on `local/fix-base`, UNIT |
+| KI-49 | `image/build/udev-check.py` is a model of udev and systemd-tmpfiles, not the programs. Since the 0.1.8 prover (F1) it was compared with the real udev 255 and systemd-tmpfiles 255 only on 59 udev and 6 tmpfiles lines written by hand; the random comparison with udev 262 (`tools/udev-fuzz.py`) writes few forms and was not repeated. It does not model what an `IMPORT{program}` prints. | Builds of 0.1.8 and later | A rule form that the model reads wrongly could open an input device without the build stopping; nothing at run time looks at `/dev/uhid` or the input nodes. Fix: widen `tools/udev-fuzz.py` (classes, static node paths, braces, owner and group, programs, `e"..."` values, properties for every device, tmpfiles `c` and `C` lines) and run it against udev 262 in a VM. | Open |
 ```
 
 ### HANDOFF-0.1.8.md
@@ -204,7 +204,7 @@ Section 3, "base": after the list of lines that were not flagged, add
 The table of 0.1.8, row "base", column "Prover":
 
 ```markdown
-needs_fixes: F1 (high), F3 and F4 (low) fixed; F2 (medium) fixed for the six forms, the rest open as KI-46; all UNIT ([FIXES.md](../evidence/fixes/real-pc/base/FIXES.md))
+needs_fixes: F1 (high), F3 and F4 (low) fixed; F2 (medium) fixed for the six forms, the rest open as KI-48; all UNIT ([FIXES.md](../evidence/fixes/real-pc/base/FIXES.md))
 ```
 
 ### evidence/fixes/real-pc/base/REPORT.md, "Proposed DEVELOPMENT.md row"
@@ -213,13 +213,53 @@ REPORT.md stays as it was written. When its row goes into DEVELOPMENT.md, narrow
 
 - (3): "15 rules of today's base were read and are allowed" becomes "15 rules of today's base were read and are allowed (21 after the prover's fixes)";
   "Against the real udev 262 it missed nothing in 10,000 random sets of rules" becomes "Against the real udev 262 it missed nothing in 10,000 random sets
-  of rules that its generator writes; an independent prover then found 30 other lines that it passed (fixed, UNIT, E-07x)".
+  of rules that its generator writes; an independent prover then found 30 other lines that it passed (fixed, UNIT, E-078)".
 - (4): "`rollback-check.py` stops a base in which any recipe, program or TuneD profile may take a protected word away" becomes "`rollback-check.py`
   stops a base in which a recipe, a script in its folders or one that a recipe starts, a unit or a TuneD profile may take a protected word away; compiled
-  programs are not read (KI-46)".
+  programs are not read (KI-48)".
 
 ### DEVELOPMENT.md section 4, proposed row
 
 ```markdown
-| E-07x | 2026-12-15 | **base: the prover's findings fixed (UNIT).** `local/fix-base` on `edd09dc`, in a container with the real udev, systemd-udevd and systemd-tmpfiles 255 ([fixes](evidence/fixes/real-pc/base/FIXES.md)). F1: `udev-check.py` now matches with the C `fnmatch`, counts owner, group, every program and unit, reads static nodes, tmpfiles paths, braces and `Z` on folders, picks products only by narrow values, and lists files as systemd 262; also `e"..."` values, properties that every device gets, and tmpfiles lines that make or copy device nodes. F2: `rollback-check.py` reads units, user units, Python, imports and called scripts. F3: both checks run after the packaging hooks. F4: the signature test checks the refusal, not skopeo's words | **Fixed.** All 52 lines of the prover and 7 more stop the build; before, 34 lines that the real programs acted on passed ([log](evidence/fixes/real-pc/base/fixes/harness-cases.txt)). The prover's rollback cases: 7 of 7 ([log](evidence/fixes/real-pc/base/fixes/rollback-attacks.txt)). A folder with systemd 262.2's files, the wheel package and TGOS's rule passes with 21 read rules; the base's own file stops at line 6. 212 tests, 75 fail on the old code | Not shown: no VM, no real hardware, no udev 262 run, no build, no real base (it could not be downloaded): the next build is where a false stop would show. `tools/udev-fuzz.py` not widened (KI-47); `rollback-check.py` does not read compiled programs or scripts started by built or relative names (KI-46) |
+| E-078 | 2026-12-15 | **base: the prover's findings fixed (UNIT).** `local/fix-base` on `edd09dc`, in a container with the real udev, systemd-udevd and systemd-tmpfiles 255 ([fixes](evidence/fixes/real-pc/base/FIXES.md)). F1: `udev-check.py` now matches with the C `fnmatch`, counts owner, group, every program and unit, reads static nodes, tmpfiles paths, braces and `Z` on folders, picks products only by narrow values, and lists files as systemd 262; also `e"..."` values, properties that every device gets, and tmpfiles lines that make or copy device nodes. F2: `rollback-check.py` reads units, user units, Python, imports and called scripts. F3: both checks run after the packaging hooks. F4: the signature test checks the refusal, not skopeo's words | **Fixed.** All 52 lines of the prover and 7 more stop the build; before, 34 lines that the real programs acted on passed ([log](evidence/fixes/real-pc/base/fixes/harness-cases.txt)). The prover's rollback cases: 7 of 7 ([log](evidence/fixes/real-pc/base/fixes/rollback-attacks.txt)). A folder with systemd 262.2's files, the wheel package and TGOS's rule passes with 21 read rules; the base's own file stops at line 6. 212 tests, 75 fail on the old code | Not shown: no VM, no real hardware, no udev 262 run, no build, no real base (it could not be downloaded): the next build is where a false stop would show. `tools/udev-fuzz.py` not widened (KI-49); `rollback-check.py` does not read compiled programs or scripts started by built or relative names (KI-48) |
 ```
+
+## Needs applied, 2026-12-15
+
+Applied in the documentation step of 0.1.8 (HANDOFF-0.1.8.md §6 step 4), in a cloud container without a VM or a lab. Line
+numbers are those after that step. Each changed lab script passed `bash -n`; no lab has run one, so each is **[UNTESTED]**.
+Rows that name DEVELOPMENT.md, HANDOFF-0.1.8.md or docs/status.md were applied in the commits right after this one. "At the
+release" means HANDOFF-0.1.8.md §6 step 12: these lines describe the released version, which is still 0.1.7.
+
+From the engineer's [report](REPORT.md#needs-from-others-documents-lab-scripts-release-test):
+
+| Need | State |
+|---|---|
+| `README.md`, the list of files after whose change a release starts again at step 1 | Done where the list now is: `docs/build-and-test.md:421-422` and `:477` (`README.md` no longer holds it on this tree). README line 85, the ISO's name: at the release |
+| `lab/release-all.sh`, line 8 | Done, `lab/release-all.sh:8` |
+| `lab/helper-harness.sh`, line 128 | Done, `lab/helper-harness.sh:127-129`: 300 tries (60 s), with the reason in the comment |
+| `.github/scripts/build-in-container.sh`, line 2 | Done, the comment only, with the proposed words |
+| `docs/requirements-matrix.md`, lines 208 and 257 | Done, `docs/requirements-matrix.md:208` ("not yet run on GitHub" kept) and `:257` ("up to 0.1.7") |
+| DEVELOPMENT.md, a new row | Done: E-074 (the engineer's work, narrowed as this file proposes), E-078 (this file) |
+| DEVELOPMENT.md, the list in section 6 (then lines 324-328) | Not done: section 6 is a record of 2026-12-11 that "is not updated any more" (`DEVELOPMENT.md:240`) |
+| DEVELOPMENT.md line 57 (D-002) | Not done: D-002 records the decision of its day with the evidence of its day; the base of 0.1.8 is in `lab/bases.sh` and in E-074 |
+| `packaging/dashboard/README.md`, line 44 | Done, `packaging/dashboard/README.md:45-47`, with `builds/dashboard-needs.txt` (no window opened) |
+| `docs/architecture.md`, lines 59, 63 and 504 (the old base and kernel) | At the release; section 2 got the signature rule now, `docs/architecture.md:77-79` (not yet run on GitHub) |
+| `docs/vendor-submission.md`, lines 30, 52, 57-58, 314, 329 and 358 | At the release, as the need says |
+| `docs/threat-model.md`, lines naming kernel 7.3.5 or the old base | At the release; the two rows in section 4.6 are done, `docs/threat-model.md:187-188` (the second names KI-49) |
+| `docs/install-and-recovery.md`, `ujust check-anticheat` | Done, `docs/install-and-recovery.md:292-294`; the ISO's names (then lines 117, 122, 126): at the release |
+| `docs/final-report.md`, lines 254 and 55 | At the release, as the need says |
+| `docs/physical-validation.md`, line 194 | Done, `docs/physical-validation.md:197` |
+| `data/reference/README.md`, lines 40 and 79 | Done as one note of origin, `data/reference/README.md:42-44` |
+| `data/reference/shim-allowlist.json`, lines 913 and 961-962 | Not done: JSON has no comments, and no value changes; the note in `data/reference/README.md` covers it |
+| `evidence/README.md`, a line for `fixes/real-pc/base` | Done, `evidence/README.md:28-38`, with the other parts' folders |
+
+From "Proposed texts" above:
+
+| Text | State |
+|---|---|
+| `docs/known-issues.md`, two rows | Done as KI-48 and KI-49, `docs/known-issues.md:25-26` |
+| HANDOFF-0.1.8.md, sections 2 and 3 | Done in HANDOFF-0.1.8.md |
+| `docs/status.md`, the row "base" | Done in docs/status.md, the table of 0.1.8 |
+| The engineer's row, narrowed at (3) and (4) | Done in E-074 |
+| DEVELOPMENT.md section 4 | Done as E-078 |

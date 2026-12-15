@@ -286,5 +286,40 @@ Continue boot." Better computed from `/etc/pki/akmods/certs/akmods-ublue.der` as
 ### DEVELOPMENT.md section 4
 
 ```text
-| E-07x | 2026-12-15 | **The prover's findings on the way back to the key screen, fixed (UNIT).** The boot menu's text and the guide now ask for "View key 0" and name `CN=ublue kernel` and MokManager's SHA-1 fingerprint rows, computed from the certificate that is also written as the key file; the way out is "Continue, then No", because MokManager takes Esc at "Enroll the key(s)?" as yes (read in shim 15.8 and 16.1, not seen). An early Esc no longer makes the text flash past (one drain line). The key file is read without following links or waiting on FIFOs, written through a random temporary name with one run at a time, and a different file on a full partition is removed; `tgos bootentries status` exits 1 for a wrong key file ([record](evidence/fixes/real-pc/menu/FIXES.md)) | **Fixed at UNIT level.** 92 tests pass; the final test file on the old code: 28 failed. GRUB 2.12's emulator: two early Escs, text still there after 17 s (old: MokManager after 1.1 s). Real tmpfs: link, folder, FIFO, full partition and 20 s of concurrent runs all as intended (old: 448 empty files seen, 2537 runs failed). 16 of 16 planted faults caught. Not shown: any VM or real PC, the "View key 0" screen, Fedora's GRUB, real FAT. The fallback by id still depends on Fedora's GRUB (KI-46, release-run check) |
+| E-076 | 2026-12-15 | **The prover's findings on the way back to the key screen, fixed (UNIT).** The boot menu's text and the guide now ask for "View key 0" and name `CN=ublue kernel` and MokManager's SHA-1 fingerprint rows, computed from the certificate that is also written as the key file; the way out is "Continue, then No", because MokManager takes Esc at "Enroll the key(s)?" as yes (read in shim 15.8 and 16.1, not seen). An early Esc no longer makes the text flash past (one drain line). The key file is read without following links or waiting on FIFOs, written through a random temporary name with one run at a time, and a different file on a full partition is removed; `tgos bootentries status` exits 1 for a wrong key file ([record](evidence/fixes/real-pc/menu/FIXES.md)) | **Fixed at UNIT level.** 92 tests pass; the final test file on the old code: 28 failed. GRUB 2.12's emulator: two early Escs, text still there after 17 s (old: MokManager after 1.1 s). Real tmpfs: link, folder, FIFO, full partition and 20 s of concurrent runs all as intended (old: 448 empty files seen, 2537 runs failed). 16 of 16 planted faults caught. Not shown: any VM or real PC, the "View key 0" screen, Fedora's GRUB, real FAT. The fallback by id still depends on Fedora's GRUB (KI-46, release-run check) |
 ```
+
+## Needs applied, 2026-12-15
+
+Applied in the documentation step of 0.1.8 (HANDOFF-0.1.8.md §6 step 4), in a cloud container without a VM or a lab. Line
+numbers are those after that step. Each changed lab script passed `bash -n`; no lab has run one, so each is **[UNTESTED]**.
+Rows that name DEVELOPMENT.md, HANDOFF-0.1.8.md or docs/status.md were applied in the commits right after this one.
+
+From the engineer's [report](REPORT.md#needs-from-others-documents-lab-scripts-release-test):
+
+| Need | State |
+|---|---|
+| `docs/install-and-recovery.md` §7.2, the text that opens it | Done, `docs/install-and-recovery.md:667-700`: the three causes and "General mode does not help", the picture, step 1 with the photo and "Too late?", step 2 with the disk's names and the `PciRoot` picture. The report's table became the numbered steps that F1 had written, with the key check (step 3) and the mark of F6. The old way with Secure Boot off follows below them |
+| The same file, five other places | Done: (1) `:220-221`; (2) `:238-240` and the row at `:618`; (3) the row at `:602`; (4) the boot menu's table, `:395`; (5) "What stays", `:659-660` |
+| `docs/architecture.md`, a bullet on the way back | Done, `docs/architecture.md:219-229`, with the key check (E-076) and KI-46 |
+| `docs/protected-gaming-mode.md`, lines 259 and 272 | Done, `docs/protected-gaming-mode.md:260-261` and `:276-278` |
+| `docs/physical-validation.md`, lines 74-75 | Done, `docs/physical-validation.md:78-80`, in one step with the installer part's sentence |
+| `docs/threat-model.md`, R9 | Done, `docs/threat-model.md:347-351`, with the key check (UNIT, E-076) |
+| `lab/image-runtime-checks.sh`, `bootentries_check` | Done, `lab/image-runtime-checks.sh:20-22` and `:115-124`: exit 0, a line that begins with `  tgos-enroll-key: `, and the line `/boot/efi/TGOS-KERNEL-KEY.cer: up to date` (since F3 the exit code covers the key file too; the line check stays, because it also fails when no key-file line is printed at all). Tried with stand-ins for `gssh` and `verdict`: a good output passes; a missing key file, a missing entry and exit 1 each fail (UNIT). **[UNTESTED]** in the lab |
+| `lab/image-install-test.sh`, one start where the blue screen is missed on purpose | Deferred to the release run, HANDOFF-0.1.8.md §6 step 8 (a): it needs a built 0.1.8 image and a VM with Secure Boot |
+| `lab/image-build.sh:177`, `WantsMountsFor` | Done, `lab/image-build.sh:177` |
+| The installer's page, one sentence beside "Write this down now" | Not done: it is code under `image/installer/` (`kernel_key.py`), and F1 asks for the key check on that page too. It needs an Anaconda VM to be shown. Open question in HANDOFF-0.1.8.md §7 |
+| `image/README.md`, the list of tests | Done, `image/README.md:269-270` |
+
+From "Proposed texts" above:
+
+| Text | State |
+|---|---|
+| `docs/known-issues.md`, KI-46 | Done, `docs/known-issues.md:23` |
+| `docs/known-issues.md`, KI-35 | Done, `docs/known-issues.md:44` |
+| HANDOFF-0.1.8.md §5, §6 step 8 (a), §7 | Done in HANDOFF-0.1.8.md |
+| `docs/protected-gaming-mode.md`, exit codes | Done, `docs/protected-gaming-mode.md:379-381` |
+| `lab/image-runtime-checks.sh` | Done as in the row above; the header names the key file too |
+| `evidence/fixes/real-pc/menu/README.md` | Done, [README.md](README.md) lines 41-43 and 85-86, each marked "Added on 2026-12-15" |
+| The installer's page, the key check | Not done: code under `image/installer/`, see above |
+| DEVELOPMENT.md section 4 | Done as E-076; the engineer's row is E-072 |

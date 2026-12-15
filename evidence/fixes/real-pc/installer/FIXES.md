@@ -90,16 +90,17 @@ rewording for the lead.
 
 ## Proposed texts
 
-These go into files that this engineer must not edit. IDs: KI-46 is the next free ID on `edd09dc`; other parts may
-propose IDs too, so the lead numbers them.
+These go into files that this engineer must not edit. IDs: KI-46 was the next free ID on `edd09dc`; other parts
+proposed IDs too, so the lead numbered them. Final numbers (2026-12-15): KI-50, KI-51 and KI-52; the experiment row is
+E-079.
 
 **docs/known-issues.md, "Defects in TGOS":**
 
 | ID | Problem | Affects | Effect, and what to do | State |
 |---|---|---|---|---|
-| KI-46 | The installer's clock section writes local time into the clock chip whenever Anaconda found a Windows and the network time is known (`image/installer/clock.ks`, lines 24 and 41-49). It does not notice a Windows that keeps the chip on UTC (`RealTimeIsUniversal=1`), although the chip's time at the start would show it. | The 0.1.8 ISO | Windows is off by the zone's offset until it corrects its clock. TGOS 0.1.7 does the same at its first start with a network (`rtcsync` with `LOCAL`, THEORETICAL), so the end state is not new. Seen only with stand-ins (UNIT, installer prover F2). Such a PC: `sudo timedatectl set-local-rtc 0` in TGOS. A fix: write nothing when the network time is known and the chip's time at the start is within 60 s of it. | Open |
-| KI-47 | An installation that stops after Anaconda's own clock step (`hwclock --systohc --local`, which writes UTC there) and before TGOS's clock section leaves UTC in the chip of a PC with Windows. Between the two come users, add-ons, initramfs, the realm and bootc-image-builder's own `%post --erroronfail` (`image/installer/clock.ks:19-21`). | The 0.1.8 ISO | Windows shows a wrong time after a failed installation (THEORETICAL, read in Anaconda 45.30; installer prover F3). Set Windows' clock again. A fix: a non-fatal `%onerror` in `clock.ks` that runs the clock section only if `/mnt/sysroot/etc/adjtime` already says `LOCAL`; it needs a VM test of Anaconda's error path first. | Open |
-| KI-48 | Anaconda catches only `ImportError` while it loads the add-ons' pages (`pyanaconda/core/util.py:772`). Two lines of TGOS's add-ons run when a page is loaded or set up: `postForHub = None if flags.automatedInstall else SummaryHub` (`image/installer/product/usr/share/anaconda/addons/org_tgos_kernel_key/gui/spokes/kernel_key.py:42`) and `completed`, which reads `flags.ksprompt` (both `tui/spokes/` pages). | The 0.1.8 ISO, with an Anaconda other than 45.30 | An Anaconda that renames one of these flags would stop at its start instead of losing the page (THEORETICAL, installer prover F6). Not seen with 45.30 (VIRTUAL records). A fix: read the flags with `getattr(flags, "automatedInstall", True)` and `getattr(flags, "ksprompt", False)`. | Open |
+| KI-50 | The installer's clock section writes local time into the clock chip whenever Anaconda found a Windows and the network time is known (`image/installer/clock.ks`, lines 24 and 41-49). It does not notice a Windows that keeps the chip on UTC (`RealTimeIsUniversal=1`), although the chip's time at the start would show it. | The 0.1.8 ISO | Windows is off by the zone's offset until it corrects its clock. TGOS 0.1.7 does the same at its first start with a network (`rtcsync` with `LOCAL`, THEORETICAL), so the end state is not new. Seen only with stand-ins (UNIT, installer prover F2). Such a PC: `sudo timedatectl set-local-rtc 0` in TGOS. A fix: write nothing when the network time is known and the chip's time at the start is within 60 s of it. | Open |
+| KI-51 | An installation that stops after Anaconda's own clock step (`hwclock --systohc --local`, which writes UTC there) and before TGOS's clock section leaves UTC in the chip of a PC with Windows. Between the two come users, add-ons, initramfs, the realm and bootc-image-builder's own `%post --erroronfail` (`image/installer/clock.ks:19-21`). | The 0.1.8 ISO | Windows shows a wrong time after a failed installation (THEORETICAL, read in Anaconda 45.30; installer prover F3). Set Windows' clock again. A fix: a non-fatal `%onerror` in `clock.ks` that runs the clock section only if `/mnt/sysroot/etc/adjtime` already says `LOCAL`; it needs a VM test of Anaconda's error path first. | Open |
+| KI-52 | Anaconda catches only `ImportError` while it loads the add-ons' pages (`pyanaconda/core/util.py:772`). Two lines of TGOS's add-ons run when a page is loaded or set up: `postForHub = None if flags.automatedInstall else SummaryHub` (`image/installer/product/usr/share/anaconda/addons/org_tgos_kernel_key/gui/spokes/kernel_key.py:42`) and `completed`, which reads `flags.ksprompt` (both `tui/spokes/` pages). | The 0.1.8 ISO, with an Anaconda other than 45.30 | An Anaconda that renames one of these flags would stop at its start instead of losing the page (THEORETICAL, installer prover F6). Not seen with 45.30 (VIRTUAL records). A fix: read the flags with `getattr(flags, "automatedInstall", True)` and `getattr(flags, "ksprompt", False)`. | Open |
 
 **docs/install-and-recovery.md, §3 "The clock", a third bullet after the two that exist** **[UNTESTED]**:
 
@@ -118,5 +119,38 @@ menu part's `sync_key_file` needs the same rule as F4.
 as DEVELOPMENT.md needs them):
 
 ```text
-| E-07x | 2026-12-15 | **The installer prover's findings fixed (UNIT).** The test's stand-in for `hwclock` now refuses what util-linux 2.39.3 refuses; the key-file `%post` removes a `TGOS-KERNEL-KEY.cer` that is not the key when the copy fails; the lab's install test prints the clock and key-file logs ([fixes](evidence/fixes/real-pc/installer/FIXES.md), [prover](evidence/fixes/real-pc/installer/prover/PROVER.md)) | **F1, F4 and F5 fixed.** The prover's planted fault (no `--localtime`) passed 25 old tests and now fails 5. On a real FAT32 image the old code left a wrong key file on a full partition, the new one removes only that file; Windows' files unchanged in all 8 cases. 2 new tests fail on the old code, 40 of 40 pass on the new | Not shown: a VM, the lab, a real clock chip or EFI partition. F2 (a Windows on UTC), F3 (`%onerror`) and F6 (add-on import faults) stay open as known issues |
+| E-079 | 2026-12-15 | **The installer prover's findings fixed (UNIT).** The test's stand-in for `hwclock` now refuses what util-linux 2.39.3 refuses; the key-file `%post` removes a `TGOS-KERNEL-KEY.cer` that is not the key when the copy fails; the lab's install test prints the clock and key-file logs ([fixes](evidence/fixes/real-pc/installer/FIXES.md), [prover](evidence/fixes/real-pc/installer/prover/PROVER.md)) | **F1, F4 and F5 fixed.** The prover's planted fault (no `--localtime`) passed 25 old tests and now fails 5. On a real FAT32 image the old code left a wrong key file on a full partition, the new one removes only that file; Windows' files unchanged in all 8 cases. 2 new tests fail on the old code, 40 of 40 pass on the new | Not shown: a VM, the lab, a real clock chip or EFI partition. F2 (a Windows on UTC), F3 (`%onerror`) and F6 (add-on import faults) stay open as known issues |
 ```
+
+## Needs applied, 2026-12-15
+
+Applied in the documentation step of 0.1.8 (HANDOFF-0.1.8.md §6 step 4), in a cloud container without a VM or a lab. Line
+numbers are those after that step. Each changed lab script passed `bash -n`; no lab has run one, so each is **[UNTESTED]**.
+Rows that name DEVELOPMENT.md, HANDOFF-0.1.8.md or docs/status.md were applied in the commits right after this one.
+
+From the engineer's [report](REPORT.md#needs-from-others-documents-lab-scripts-release-test):
+
+| Need | State |
+|---|---|
+| `docs/physical-validation.md`, lines 75-77 | Done, `docs/physical-validation.md:76-78`, in one sentence group with the menu part's change; the clock check for a PC with Windows at `:81-83`, **[UNTESTED]** on real hardware |
+| `docs/architecture.md`, after line 483, and lines 481-482 | Done, `docs/architecture.md:498-502` ("no ISO with the 0.1.8 image exists yet") and `:496` |
+| `docs/final-report.md`, lines 189-193 | Done, `docs/final-report.md:190-194`: each fault "repaired in 0.1.8, shown in a VM so far", with the records of the menu and installer parts |
+| DEVELOPMENT.md, the faults in section 5a and the wishes in section 6 | Not done: both sections are records of 2026-12-11 that "are not updated any more" (`DEVELOPMENT.md:185-186` and `:240`). The current state is in `docs/known-issues.md` KI-03, KI-04, KI-05 and KI-07 |
+| DEVELOPMENT.md, a new row | Done: E-075 (the engineer's work, VIRTUAL), E-079 (this file, UNIT) |
+| `evidence/physical/first-start-2026-12-10.md`, fault 2 | Done, `:49-50`, a dated note; the record's own sentence is kept |
+| `lab/image-install-test.sh`, line 65 | Done by F5 above (`lab/image-install-test.sh:66-68`, `3787972`) |
+| The judged result `judged-install.txt` | Done in the judge of step 4, `lab/release-all.sh:97-121`: PASS now also needs the line "TGOS: the kernel key is on the EFI partition as TGOS-KERNEL-KEY.cer" and a line "TGOS: the chip says ... now, as the new system expects it". Both come from `interactive.ks` and `clock.ks`, which the unattended ISO has too (`lab/image-iso.sh:62-63`). Tried on 0.1.7's record `evidence/M5/0.1.7/iso`: FAIL, as it must be, since 0.1.7 writes neither line; on a copy with the two lines added: PASS (UNIT). **[UNTESTED]** in the lab |
+| `evidence/README.md`, an index line | Done, `evidence/README.md:28-38` |
+| `docs/known-issues.md`, KI-03, KI-04, KI-05 and KI-07 | The move to "repaired in 0.1.8" waits for the release (HANDOFF-0.1.8.md §6 step 12). Now each says what the 0.1.8 work shows and at which level: `docs/known-issues.md:16-18` and `:53`; KI-05 says that `shared-efi.ks` is in both ISOs that the 0.1.8 work builds |
+| `docs/status.md`, the installer's row | Done in docs/status.md, the table of 0.1.8 |
+| The release test by hand next to a Windows-like disk | Added to HANDOFF-0.1.8.md §6 step 8 |
+
+From "Proposed texts" above:
+
+| Text | State |
+|---|---|
+| `docs/known-issues.md`, three rows | Done as KI-50, KI-51 and KI-52, `docs/known-issues.md:27-29` |
+| `docs/install-and-recovery.md`, §3 "The clock", a third bullet | Done, `docs/install-and-recovery.md:334-336`, **[UNTESTED]**, with KI-50 |
+| The installer's record, "any fault in it is caught" | The record is kept as written; the narrower words "a fault while the page is filled is caught" are in E-079 and in HANDOFF-0.1.8.md §3 |
+| HANDOFF-0.1.8.md, the installer's open points | Done in HANDOFF-0.1.8.md |
+| DEVELOPMENT.md section 4 | Done as E-079 |

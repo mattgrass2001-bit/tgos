@@ -418,8 +418,8 @@ bash lab/release-all.sh --from m6-protected-0.1.7 --start-at 2
 bash lab/release-all.sh --start-at STEP          # STEP 3, 4 or 5
 ```
 
-- After any change under `image/`, `src/`, `data/` or `packaging/`, or to `lab/image-build.sh`, `lab/lib.sh` or `lab/bases.sh`
-  (GitHub's build runs them too), or to `lab/helper-harness.sh` or `lab/image-helper-test.sh`, start again at step 1.
+- After any change under `image/`, `src/`, `data/` or `packaging/`, or to `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`
+  or `lab/ublue-os.pub` (GitHub's build runs them too), or to `lab/helper-harness.sh` or `lab/image-helper-test.sh`, start again at step 1.
 - `--from` is needed when the run starts at step 1 or 2. At step 2 the images must be those of step 1's record; from step 3 on
   they must also be the ones that passed step 2.
 - A continuation starts the lab registry again, and the verifier from the code that step 1 froze.
@@ -474,7 +474,7 @@ As for 0.1.7 on 2026-12-10 ([record](../evidence/M4/0.1.7/github-publish.txt), E
 
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,
-   `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`): GitHub must build exactly what the lab tested.
+   `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`, `lab/ublue-os.pub`): GitHub must build exactly what the lab tested.
 2. If you want, a trial build first: "Run workflow" without a version. Last done for 0.1.6, run 48471839540, with the same
    two digests ([record](../evidence/M4/0.1.6/github-publish.txt), line 44).
 3. Tag that commit and push the tag:

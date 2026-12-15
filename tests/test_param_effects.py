@@ -75,11 +75,12 @@ def test_words_without_a_memory_address_do_not_count(word):
 
 
 # === 2. the parameter sweep ============================================================================================
-EFFECTS = next(iter(sorted(FIX.glob("param-effects-*.tsv"))), None)
+# One sweep per kernel: 7.3.5 (0.1.7, E-058) and 7.3.6 (0.1.8). Before the 0.1.8 work only the first file was read here.
+EFFECTS = sorted(FIX.glob("param-effects-*.tsv"))
 
 
-def _effects() -> list[list[str]]:
-    return [ln.split("\t") for ln in EFFECTS.read_text(encoding="utf-8").splitlines() if ln and not ln.startswith("#")]
+def _effects(path: Path) -> list[list[str]]:
+    return [ln.split("\t") for ln in path.read_text(encoding="utf-8").splitlines() if ln and not ln.startswith("#")]
 
 
 def rejected(word: str) -> list[str]:
@@ -90,8 +91,9 @@ def rejected(word: str) -> list[str]:
     return v["failing"]
 
 
-def test_every_word_that_lost_a_protection_is_rejected_or_explained():
-    rows = _effects()
+@pytest.mark.parametrize("effects", EFFECTS, ids=lambda p: p.name)
+def test_every_word_that_lost_a_protection_is_rejected_or_explained(effects):
+    rows = _effects(effects)
     assert len(rows) > 40
     open_words = [(w, effect) for w, effect, decision in rows if decision == "rejected" and not rejected(w)]
     assert open_words == [], f"a word that loses a protection passes: {open_words}"

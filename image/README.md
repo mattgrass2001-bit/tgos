@@ -266,7 +266,8 @@ lab/image-hardening-experiment.sh mechanism proof of the IOMMU domain type lock 
 lab/image-runtime-checks.sh       Protected Gaming Mode runtime enforcement on a booted TGOS VM: mask, sysctl restart,
                                   systemd.mask= karg, General entries (PASS/FAIL per step)
 tests/test_bootentries.py         unit tests: BLS parsing (ostree loader.N), General entries (TGOS deployments only,
-                                  kernel guard, remove), custom.cfg handling, gen-kargs.py output; tests/test_mode.py:
+                                  kernel guard, remove), custom.cfg handling, gen-kargs.py output, the key entry and
+                                  the key file (since 0.1.8); tests/test_mode.py:
                                   grubenv, one-shot selection, CLI; tests/test_image_runtime.py: the protected-mode
                                   scripts and units (result files, sysctl.d drop-in, /proc/sys confinement);
                                   tests/test_base_checks.py: signature of the base, the build checks of the base

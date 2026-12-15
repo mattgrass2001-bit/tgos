@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs in a container of the Bazzite image on GitHub's machine, as root. The rules in that image require Universal Blue's signature for the base image that podman loads here. Environment: NAME, VARIANT, VER, BUILD_ID.
+# Runs in a container of the Bazzite image on GitHub's machine, as root. lab/image-build.sh brings the base in with the rule of lab/bases.sh: only with Universal Blue's signature (lab/ublue-os.pub). Environment: NAME, VARIANT, VER, BUILD_ID.
 set -euo pipefail
 cp /repo/.github/scripts/storage.conf /etc/containers/storage.conf
 podman --version

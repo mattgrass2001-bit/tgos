@@ -153,14 +153,15 @@ HANDOFF instead; no known-issues entry is proposed, because it is not a fault of
 
 ## Proposed texts
 
-These go into files that this engineer must not edit. KI-46 is the next free ID on `edd09dc`; the installer part
-proposes KI-46 to KI-48 too, so the lead numbers them.
+These go into files that this engineer must not edit. KI-46 was the next free ID on `edd09dc`; the installer part
+proposed KI-46 to KI-48 too, so the lead numbered them. Final numbers (2026-12-15): this row is KI-47, the experiment
+row is E-077.
 
 **docs/known-issues.md, "Defects in TGOS", a new row:**
 
 | ID | Problem | Affects | Effect, and what to do | State |
 |---|---|---|---|---|
-| KI-49 | `tgos status` and the verifier read an enrolled certificate's whole `EFI_SIGNATURE_DATA` (owner GUID and certificate) as one certificate when it parses as one (`src/tgos/policy/measured.py`, `_cert_authority`). Whoever enrols the entry chooses the 16 GUID bytes. Chosen as a DER header, they make the attacker's own MOK read as the Universal Blue kernel key. | 0.1.5 to 0.1.7 | In a test the real verifier gave `met_on_virtual_tpm` for a kernel signed with the attacker's key (UNIT, status prover F1). Not shown: that a real shim and MokManager keep such a GUID. Enrolling it needs the MOK password at the next start, which the PC's owner has. Update to 0.1.8. | Fixed on `wip/0.1.8` (`evidence/fixes/real-pc/status/FIXES.md`, UNIT) |
+| KI-47 | `tgos status` and the verifier read an enrolled certificate's whole `EFI_SIGNATURE_DATA` (owner GUID and certificate) as one certificate when it parses as one (`src/tgos/policy/measured.py`, `_cert_authority`). Whoever enrols the entry chooses the 16 GUID bytes. Chosen as a DER header, they make the attacker's own MOK read as the Universal Blue kernel key. | 0.1.5 to 0.1.7 | In a test the real verifier gave `met_on_virtual_tpm` for a kernel signed with the attacker's key (UNIT, status prover F1). Not shown: that a real shim and MokManager keep such a GUID. Enrolling it needs the MOK password at the next start, which the PC's owner has. Update to 0.1.8. | Fixed on `wip/0.1.8` (`evidence/fixes/real-pc/status/FIXES.md`, UNIT) |
 
 **docs/known-issues.md, KI-02, the column "State":** "Fixed on `wip/0.1.8` for `db` (`measured.py`) and for the agent and the
 EK checks (`agent.py`, `ekcert.py`): one loader, one thread at a time (`evidence/fixes/real-pc/status/FIXES.md`, F2 and F4,
@@ -182,5 +183,41 @@ this part; the installer's F4 asks for the same rule there.
 as DEVELOPMENT.md needs them):
 
 ```text
-| E-07x | 2026-12-15 | **The status prover's findings fixed, and a critical fault of 0.1.5 to 0.1.7 closed (UNIT).** An enrolled key's owner GUID chosen as a DER header made the whole `EFI_SIGNATURE_DATA` parse as the Universal Blue kernel key; the shape is now taken from the variable's name. Also: one locked certificate loader for `measured`, the agent and the EK checks; the dashboard helper's wait no longer stops after 64 recorded processes ([fixes](evidence/fixes/real-pc/status/FIXES.md), [prover](evidence/fixes/real-pc/status/prover/PROVER.md)) | **Fixed.** The prover's attack through the real verifier: `met_on_virtual_tpm` before, `not_met` with SB-2, SB-3 and K-1 failing after; the genuine vector stays `met_on_virtual_tpm`. All 238 authority events of the 85 recorded event logs have the shape that the fix expects; the scan's output is the same before and after. The filter race leaked in 6 of 6 runs before, 0 after. 70 holders: the wait now lasts until the last one ends. 12 new tests fail on the old code, 41 of 41 pass on the new | Not shown: a VM or real hardware; that shim and MokManager keep a crafted owner GUID; a library release that raises. A firmware that logs a bare certificate under `db` would now fail SB-2 (fails closed; none recorded) |
+| E-077 | 2026-12-15 | **The status prover's findings fixed, and a critical fault of 0.1.5 to 0.1.7 closed (UNIT).** An enrolled key's owner GUID chosen as a DER header made the whole `EFI_SIGNATURE_DATA` parse as the Universal Blue kernel key; the shape is now taken from the variable's name. Also: one locked certificate loader for `measured`, the agent and the EK checks; the dashboard helper's wait no longer stops after 64 recorded processes ([fixes](evidence/fixes/real-pc/status/FIXES.md), [prover](evidence/fixes/real-pc/status/prover/PROVER.md)) | **Fixed.** The prover's attack through the real verifier: `met_on_virtual_tpm` before, `not_met` with SB-2, SB-3 and K-1 failing after; the genuine vector stays `met_on_virtual_tpm`. All 238 authority events of the 85 recorded event logs have the shape that the fix expects; the scan's output is the same before and after. The filter race leaked in 6 of 6 runs before, 0 after. 70 holders: the wait now lasts until the last one ends. 12 new tests fail on the old code, 41 of 41 pass on the new | Not shown: a VM or real hardware; that shim and MokManager keep a crafted owner GUID; a library release that raises. A firmware that logs a bare certificate under `db` would now fail SB-2 (fails closed; none recorded) |
 ```
+
+## Needs applied, 2026-12-15
+
+Applied in the documentation step of 0.1.8 (HANDOFF-0.1.8.md §6 step 4), in a cloud container without a VM or a lab. Line
+numbers are those after that step. Rows that name DEVELOPMENT.md, HANDOFF-0.1.8.md or docs/status.md were applied in the
+commits right after this one.
+
+From the engineer's [report](REPORT.md#needs-from-others-documents-lab-scripts-release-test):
+
+| Need | State |
+|---|---|
+| DEVELOPMENT.md, a new row | Done: E-073 (the engineer's work, VIRTUAL), E-077 (this file, UNIT) |
+| DEVELOPMENT.md, the fault in section 5a (then line 290) and the wish in section 6 (then lines 342-343) | Not done: both sections are records of 2026-12-11 that "are not updated any more" (`DEVELOPMENT.md:185-186` and `:240`). The current state is in `docs/known-issues.md` KI-01 and in `docs/status.md` |
+| `evidence/physical/first-start-2026-12-10.md`, a third fault | Done: heading `:34` ("Three faults"), a dated note under fault 1 (`:41-42`), fault 3 (`:52-55`) with the lines of `real-pc.txt` and the remark that `journal.txt` lacks them |
+| `README.md`, lines 66-67 | Done, `README.md:67-68` |
+| `docs/threat-model.md`, R2 and R13 | Done, `docs/threat-model.md:258-260` ("To be fixed in the next version" removed) and `:449` |
+| `docs/protected-gaming-mode.md`, lines 121-123 | Done, `docs/protected-gaming-mode.md:121-125` |
+| `docs/final-report.md`, lines 189-190, 15 and 89 | Done, `docs/final-report.md:15`, `:89-90` and `:190-191` (the list's opening and its first item) |
+| `docs/architecture.md`, lines 610-611 | Done, `docs/architecture.md:637-638` |
+| `docs/vendor-submission.md`, lines 420 and 16 | Done, `docs/vendor-submission.md:16-17` and `:421-422` |
+| `docs/brief-coverage.md`, line 43 | Done, `docs/brief-coverage.md:43` |
+| `docs/requirements-matrix.md`, PM-2 | Done, `docs/requirements-matrix.md:197` |
+| `docs/install-and-recovery.md`, lines 271-273 and 583 | Done, `docs/install-and-recovery.md:305-309` and the row at `:626` |
+| `docs/physical-validation.md`, lines 171-173 and a step for the first start of 0.1.8 | Done, `docs/physical-validation.md:168-175`; the step is **[UNTESTED]** |
+| `evidence/README.md`, an index line | Done, `evidence/README.md:28-38`, with the other parts' folders |
+
+From "Proposed texts" above:
+
+| Text | State |
+|---|---|
+| `docs/known-issues.md`, the new row | Done as KI-47, `docs/known-issues.md:24`, marked **Critical**. "Affects" says "0.1.5 to 0.1.7": the parse of the whole payload is in `_cert_authority` at `5a10286` (0.1.5, where the repository's history starts) and at `v0.1.7` (read with `git show`) |
+| `docs/known-issues.md`, KI-02 | Done, `docs/known-issues.md:15` |
+| `docs/threat-model.md`, the authority's shape | Done as a row in section 4.1, `docs/threat-model.md:115` (open in 0.1.5 to 0.1.7, fixed on the 0.1.8 work at UNIT level). Whether it becomes a security invariant is the lead's decision: HANDOFF-0.1.8.md §7 |
+| `docs/status.md` | Done in docs/status.md, the table of 0.1.8 |
+| HANDOFF-0.1.8.md §5 | Done in HANDOFF-0.1.8.md |
+| DEVELOPMENT.md section 4 | Done as E-077 |

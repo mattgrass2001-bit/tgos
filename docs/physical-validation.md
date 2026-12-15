@@ -73,8 +73,14 @@ without explicit permission. For that first PC the project lead gave it.
    stayed bit-identical ([VIRTUAL](../evidence/M5/0.1.5/by-hand/README.md)). When 0.1.6 was installed by hand, the other disk
    stayed bit-identical too, after the installation and again after the first start ([VIRTUAL](../evidence/M5/0.1.6/by-hand/README.md)).
    On a real machine, unplug disks that must not be touched. With Secure Boot on, the installer queues the Universal Blue key. Confirm it in
-   MokManager at the first reboot (password `universalblue`). If that step was missed, GRUB refuses the kernel ("bad shim signature"): follow
-   that row in the recovery table of [install-and-recovery.md §7](install-and-recovery.md#7-recovery). Never enroll any other MOK on a protected test machine, except for the
+   MokManager at the first reboot (password `universalblue`). Since 0.1.8 the interactive installer shows the questions and the answers on a
+   page after "Reboot System" (in text mode before the installation), and the key also lies on the EFI partition as `TGOS-KERNEL-KEY.cer`
+   ([record](../evidence/fixes/real-pc/installer/README.md#3-the-blue-screen), VIRTUAL). If that step was missed, GRUB refuses the kernel
+   ("bad shim signature"), and since 0.1.8 the PC itself shows how to enroll the key from disk: follow it, or
+   [install-and-recovery.md §7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing). With 0.1.7 follow
+   that row in the recovery table of [install-and-recovery.md §7](install-and-recovery.md#7-recovery). On a PC with Windows and the installer
+   of 0.1.8, check the clock too: `sudo cat /root/tgos-ks-clock.log` should end with "as the new system expects it", and Windows should
+   show the right time at its next start **[UNTESTED]** on real hardware. Never enroll any other MOK on a protected test machine, except for the
    test in step 6. The first boot may restart once by itself (Bazzite's hardware setup).
 3. **Local status** in the default boot (Protected Gaming Mode), after logging in:
    ```
@@ -159,10 +165,14 @@ the word and the command that removes it (`sudo rpm-ostree kargs --delete='<word
 - K-6 is a reject list. A pass does not prove that an unusual parameter is harmless, so keep `/proc/cmdline` with the results.
 
 **PM-2 (runtime enforcement)** passes locally (basis `runtime`) and remotely (basis `attester-reported`). It fails:
-- while the boot splash is still running (`plymouthd` in the detail): log in and run `tgos status` again. TGOS's own check
-  during the start hit that moment at every start of the first physical PC that reached it, 9 of 9 from 2026-12-10 to 14
-  ([PHYSICAL](../evidence/physical/starts-2026-12-10-to-14.txt); [known-issues.md](known-issues.md), KI-01). In the first
-  start the next check passed ([PHYSICAL](../evidence/physical/first-start-2026-12-10.md), E-064);
+- while the boot splash is still running (`plymouthd` in the detail): log in and run `tgos status` again. Up to 0.1.7 TGOS's
+  own check during the start hit that moment at every start of the first physical PC that reached it, 9 of 9 from 2026-12-10
+  to 14 ([PHYSICAL](../evidence/physical/starts-2026-12-10-to-14.txt); [known-issues.md](known-issues.md), KI-01). In the
+  first start the next check passed ([PHYSICAL](../evidence/physical/first-start-2026-12-10.md), E-064). Since 0.1.8 that
+  check waits for the splash, 15 s at most ([VIRTUAL](../evidence/fixes/real-pc/status/README.md), E-073). At the first
+  start of 0.1.8 on a real PC, do not press Refresh: `journalctl -b -u tgos-status` should say "waited 0.x s for the end of
+  processes from before the capability drop: PID:plymouthd" (or nothing, if the splash was gone in time), with no
+  `CryptographyDeprecationWarning`, and the dashboard should show MET **[UNTESTED]**;
 - if a measured sysctl was changed after boot: the detail names it and both values;
 - if `tgos-protected-hardening` or `tgos-protected-sysctl` is masked or failed. On real hardware a failed unit is a finding:
   save `journalctl -b -u tgos-protected-hardening.service` and `/run/tgos/protected-hardening.json`.
@@ -184,6 +194,7 @@ Record these with the details, then try the remedy `tgos status` prints:
 - **TPM-1 with an incomplete EK chain while the quote verified:** the verifier's trust store lacks a certificate. Record the TPM
   model.
 - **IO-1 on an AMD APU:** with the kernel of 0.1.7 (7.3.5, the same as in 0.1.5 and 0.1.6; [build record](../evidence/M4/0.1.7/desktop/image-build.txt)) the integrated GPU should be translated like every other device.
+  The same holds for the kernel of 0.1.8 (7.3.6): Linux 7.4's change for these GPUs is not in it ([E-060 record](../evidence/M4/0.1.8/base/README.md), VIRTUAL).
   Record `grep . /sys/kernel/iommu_groups/*/type`.
 
 ## Reporting
