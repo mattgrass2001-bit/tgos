@@ -1,11 +1,11 @@
-"""Every advice of `tgos status` (and of the dashboard, which shows the same text) that sends the person into firmware setup
-warns about BitLocker once, at its end (E-134).
+"""Every advice of `tgos status` (and of the dashboard, which shows the same text) that names firmware setup warns about
+BitLocker once, at its end (E-134).
 
 Changing Secure Boot, the TPM, the IOMMU or the PCR banks in firmware setup can make Windows ask for its BitLocker recovery key at
 its next start, and many PCs have that encryption on without their owner knowing (Windows Home calls it "Device encryption").
-The guide says so before its firmware steps (docs/install-and-recovery.md section 1). Before E-134 three advices said it too
-(sha256_bank, log_mismatch, pcrs_unreadable), while the commonest ones of a new PC did not: Secure Boot off (SB-1), no TPM
-(TPM-1) and the IOMMU off in firmware (IO-1)."""
+The guide says so before its firmware steps (docs/install-and-recovery.md section 1). Before E-134 only 2 of the 10 fixed
+advices that name firmware setup said it too (sha256_bank, pcrs_unreadable; log_mismatch says it and "the firmware's setup"),
+while the commonest ones of a new PC did not: Secure Boot off (SB-1), no TPM (TPM-1) and the IOMMU off in firmware (IO-1)."""
 from __future__ import annotations
 
 import re
@@ -53,6 +53,17 @@ def test_an_advice_that_already_warns_is_not_warned_twice():
             assert out == text, name                       # advice without firmware setup is left as it is
     assert checks.with_bitlocker_note(checks.with_bitlocker_note(checks.REMEDIATION["tpm"])) == checks.with_bitlocker_note(checks.REMEDIATION["tpm"])
     assert checks.with_bitlocker_note("") == ""
+    assert checks.with_bitlocker_note("Open Firmware Setup.") == f"Open Firmware Setup. {NOTE}"          # in any case
+    assert checks.with_bitlocker_note("Have the bitlocker key. Open firmware setup.") == "Have the bitlocker key. Open firmware setup."
+
+
+def test_ten_fixed_advices_name_firmware_setup_and_two_warned_before():
+    """The counts of the record (E-134): if a text is added or changed, the record must be read again."""
+    named = sorted(n for n, t in firmware_texts().items() if "firmware setup" in t.lower())
+    assert named == ["REMEDIATION[fw_dma]", "REMEDIATION[iommu]", "REMEDIATION[iommu_fw]", "REMEDIATION[no_log]",
+                     "REMEDIATION[pcrs_unreadable]", "REMEDIATION[secureboot]", "REMEDIATION[sha256_bank]", "REMEDIATION[tpm]",
+                     "_R_DEBUG_MODE", "_R_PRESHIM"], named
+    assert sorted(n for n in named if "BitLocker" in firmware_texts()[n]) == ["REMEDIATION[pcrs_unreadable]", "REMEDIATION[sha256_bank]"]
 
 
 def test_no_check_of_any_kind_says_it_twice():

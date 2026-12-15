@@ -183,13 +183,14 @@ class EvalContext:
 
 # Changing a setting in firmware setup can make Windows ask for its BitLocker recovery key at its next start, and many
 # PCs have that encryption on without their owner knowing (Windows Home calls it "Device encryption"). The guide says so
-# before its firmware steps (docs/install-and-recovery.md section 1); every advice of a check that sends the person into
-# firmware setup says it too, once, at its end (with_bitlocker_note, applied by evaluate(); E-134).
+# before its firmware steps (docs/install-and-recovery.md section 1); every advice of a check that names firmware setup
+# says it too, once, at its end (with_bitlocker_note, applied by evaluate(); E-134). An advice that names it only to say
+# "not through firmware setup" gets it as well: a precaution, and none of TGOS's texts says only that.
 BITLOCKER_NOTE = "If Windows with BitLocker is on this PC, have its recovery key ready first."
 
 
 def with_bitlocker_note(text: str) -> str:
-    """`text` with BITLOCKER_NOTE at its end if it sends the person into firmware setup and does not warn about BitLocker yet."""
+    """`text` with BITLOCKER_NOTE at its end if it names firmware setup (in any case) and does not warn about BitLocker yet."""
     if "firmware setup" in text.lower() and "bitlocker" not in text.lower():
         return f"{text.rstrip()} {BITLOCKER_NOTE}"
     return text
