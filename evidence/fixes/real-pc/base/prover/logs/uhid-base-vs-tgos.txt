@@ -1,0 +1,23 @@
+##### basefile
+Reading rules file: /etc/udev/rules.d/71-logi-ffb-uhid.rules
+uhid: /etc/udev/rules.d/71-logi-ffb-uhid.rules:6 MODE 0666
+uhid: Setting permissions /dev/uhid, uid=0, gid=0, mode=0666
+DEVNAME=/dev/uhid
+hidraw7: Preserve permissions of /dev/hidraw7, uid=0, gid=0, mode=0600
+DEVNAME=/dev/hidraw7
+666 root root /dev/uhid
+600 root root /dev/hidraw7
+##### tgosfile
+Reading rules file: /etc/udev/rules.d/71-logi-ffb-uhid.rules
+uhid: Preserve permissions of /dev/uhid, uid=0, gid=0, mode=0600
+DEVNAME=/dev/uhid
+hidraw7: Preserve permissions of /dev/hidraw7, uid=0, gid=0, mode=0600
+DEVNAME=/dev/hidraw7
+600 root root /dev/uhid
+600 root root /dev/hidraw7
+udev-check on basefile:
+udev-check: usr/lib/udev/rules.d/71-logi-ffb-uhid.rules:6 gives away /dev/uhid: KERNEL=="uhid", MODE="0666"
+exit 1
+udev-check on tgosfile:
+udev-check: no rule gives input away or runs a program for a made-up device, except the 15 that were read
+exit 0

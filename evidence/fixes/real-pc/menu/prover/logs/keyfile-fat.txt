@@ -1,0 +1,8 @@
+ismount: True
+1 no file: {'path': 'mnt/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'written', 'note': ''} True
+Traceback (most recent call last):
+  File "<stdin>", line 10, in <module>
+  File "/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py", line 796, in write_bytes
+    with self.open(mode='wb') as f:
+         ~~~~~~~~~^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted

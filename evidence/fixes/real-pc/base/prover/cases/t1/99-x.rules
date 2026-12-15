@@ -1,0 +1,1 @@
+KERNEL=="uh[[:alpha:]]d", MODE="0666"

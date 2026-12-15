@@ -1,0 +1,99 @@
+[  0.000] scenario stays tree old
+[  0.007] helper rc=0 took 0.00 s; snapshot at 0.01 s
+[  0.008]   helper says: wrote run-stays-old/status.json: EAC v2 local verdict not_met
+[  0.008]   PM-2 holder failures at the snapshot: ["1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 2:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)"] | missing: none
+[  0.008] done
+[  0.000] scenario stays tree new
+[ 15.020] helper rc=0 took 15.02 s; snapshot at 15.02 s
+[ 15.020]   helper says: waited 15.01 s for the end of processes from before the capability drop: 2:plymouthd; gave up, still there: 2:plymouthd (PM-2 counts them)
+[ 15.020]   helper says: wrote run-stays-new/status.json: EAC v2 local verdict not_met
+[ 15.020]   PM-2 holder failures at the snapshot: ["1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 2:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)"] | missing: none
+[ 15.021] done
+[  0.000] scenario zombie3s tree old
+[  0.008] helper rc=0 took 0.01 s; snapshot at 0.01 s
+[  0.008]   helper says: wrote run-zombie3s-old/status.json: EAC v2 local verdict not_met
+[  0.008]   PM-2 holder failures at the snapshot: ["1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 2:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)"] | missing: none
+[  0.008] done
+[  0.000] scenario zombie3s tree new
+[  3.235] helper rc=0 took 3.23 s; snapshot at 3.23 s
+[  3.235]   helper says: [  0.202] pid 2 ended (zombie until collected)
+[  3.235]   helper says: [  3.202] pid 2 collected
+[  3.235]   helper says: waited 3.23 s for the end of processes from before the capability drop: 2:plymouthd
+[  3.235]   helper says: wrote run-zombie3s-new/status.json: EAC v2 local verdict met
+[  3.235]   PM-2 holder failures at the snapshot: none | missing: none
+[  3.235] done
+[  0.000] scenario zombie_forever tree old
+[  0.202] pid 2 ended (zombie until collected)
+[  0.503] state: Z
+[  0.509] helper rc=0 took 0.01 s; snapshot at 0.51 s
+[  0.509]   helper says: wrote run-zombie_forever-old/status.json: EAC v2 local verdict not_met
+[  0.509]   PM-2 holder failures at the snapshot: ["1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 2:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)"] | missing: none
+[  0.509] done
+[  0.000] scenario zombie_forever tree new
+[  0.202] pid 2 ended (zombie until collected)
+[  0.503] state: Z
+[ 15.513] helper rc=0 took 15.01 s; snapshot at 15.51 s
+[ 15.513]   helper says: waited 15.00 s for the end of processes from before the capability drop: 2:plymouthd; gave up, still there: 2:plymouthd (PM-2 counts them)
+[ 15.513]   helper says: wrote run-zombie_forever-new/status.json: EAC v2 local verdict not_met
+[ 15.513]   PM-2 holder failures at the snapshot: ["1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 2:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)"] | missing: none
+[ 15.513] done
+[  0.000] scenario sigstop tree old
+[  0.002] pid 2 stopped with SIGSTOP
+[  0.007] helper rc=0 took 0.00 s; snapshot at 0.01 s
+[  0.007]   helper says: wrote run-sigstop-old/status.json: EAC v2 local verdict not_met
+[  0.007]   PM-2 holder failures at the snapshot: ["1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 2:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)"] | missing: none
+[  0.007] done
+[  0.000] scenario sigstop tree new
+[  0.002] pid 2 stopped with SIGSTOP
+[ 15.013] helper rc=0 took 15.01 s; snapshot at 15.01 s
+[ 15.013]   helper says: waited 15.01 s for the end of processes from before the capability drop: 2:plymouthd; gave up, still there: 2:plymouthd (PM-2 counts them)
+[ 15.013]   helper says: wrote run-sigstop-new/status.json: EAC v2 local verdict not_met
+[ 15.013]   PM-2 holder failures at the snapshot: ["1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 2:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)"] | missing: none
+[ 15.014] done
+[  0.000] scenario child_of_recorded tree old
+[  0.209] helper rc=0 took 0.01 s; snapshot at 0.21 s
+[  0.209]   helper says: wrote run-child_of_recorded-old/status.json: EAC v2 local verdict not_met
+[  0.209]   PM-2 holder failures at the snapshot: ["3 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 2:sh (recorded at the drop), 3:plymouthd (recorded at the drop), 4:sleep (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)"] | missing: none
+[  0.212] done
+[  0.000] scenario child_of_recorded tree new
+[ 15.218] helper rc=0 took 15.01 s; snapshot at 15.22 s
+[ 15.218]   helper says: waited 15.01 s for the end of processes from before the capability drop: 2:sh, 3:plymouthd, 4:sleep; gave up, still there: 3:plymouthd (PM-2 counts them)
+[ 15.218]   helper says: wrote run-child_of_recorded-new/status.json: EAC v2 local verdict not_met
+[ 15.218]   PM-2 holder failures at the snapshot: ["1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 3:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)"] | missing: none
+[ 15.221] done
+[  0.000] scenario pid_reuse tree old
+[  0.301] pid 2 ended (zombie until collected)
+[  0.302] pid 2 collected
+[  0.803] victim pid 2 gone: True
+[  0.804] note: the reuser below is forked by PID 1 after its drop, so it is NOT a holder
+[  0.804] reuser pid 2 starttime 68535 (recorded 68454)
+[  0.811] helper rc=0 took 0.01 s; snapshot at 0.81 s
+[  0.811]   helper says: wrote run-pid_reuse-old/status.json: EAC v2 local verdict met
+[  0.811]   PM-2 holder failures at the snapshot: none | missing: none
+[  0.811] done
+[  0.000] scenario pid_reuse tree new
+[  0.301] pid 2 ended (zombie until collected)
+[  0.301] pid 2 collected
+[  0.803] victim pid 2 gone: True
+[  0.803] note: the reuser below is forked by PID 1 after its drop, so it is NOT a holder
+[  0.803] reuser pid 2 starttime 68632 (recorded 68552)
+[  0.809] helper rc=0 took 0.01 s; snapshot at 0.81 s
+[  0.809]   helper says: wrote run-pid_reuse-new/status.json: EAC v2 local verdict met
+[  0.809]   PM-2 holder failures at the snapshot: none | missing: none
+[  0.810] done
+[  0.000] scenario pid_reuse_holder tree old
+[  0.301] pid 2 ended (zombie until collected)
+[  0.302] pid 2 collected
+[  1.103] process now at pid 2: comm plymouthd, starttime 68730 (recorded 68649), CapBnd has RAWIO: True
+[  1.109] helper rc=0 took 0.01 s; snapshot at 1.11 s
+[  1.109]   helper says: wrote run-pid_reuse_holder-old/status.json: EAC v2 local verdict not_met
+[  1.109]   PM-2 holder failures at the snapshot: ["2 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 2:plymouthd, 3:python - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)"] | missing: none
+[  1.112] done
+[  0.000] scenario pid_reuse_holder tree new
+[  0.302] pid 2 ended (zombie until collected)
+[  0.302] pid 2 collected
+[  1.104] process now at pid 2: comm plymouthd, starttime 68858 (recorded 68778), CapBnd has RAWIO: True
+[  1.112] helper rc=0 took 0.01 s; snapshot at 1.11 s
+[  1.112]   helper says: wrote run-pid_reuse_holder-new/status.json: EAC v2 local verdict not_met
+[  1.112]   PM-2 holder failures at the snapshot: ["2 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 2:plymouthd, 3:python - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability)"] | missing: none
+[  1.115] done

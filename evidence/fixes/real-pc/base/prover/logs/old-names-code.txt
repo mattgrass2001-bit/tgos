@@ -1,0 +1,98 @@
+image/README.md:10:> stands, the first physical PC (`evidence/physical/`) and the work after 0.1.7 included, is in [docs/status.md](../docs/status.md). Every lab result is
+image/files/usr/lib/udev/rules.d/71-logi-ffb-uhid.rules:8:# So /dev/uhid belongs to root, as in Fedora and in TGOS 0.1.7. image/build/udev-check.py stops the build if a rule of the base gives it away.
+image/build/udev-check.py:233:# (file, the rule's whole text): why it is all right. All of them were in the base of 0.1.7 too, except the one of logitech-trueforce
+src/tgos/policy/cmdline.py:488:    (v7.3.5) compares every comma element with strncmp(str, "force_isolation", 15), a prefix, and the flag is sticky.
+src/tgos/policy/cmdline.py:497:    """Every entry the kernel blacklists, in order. init/main.c (v7.3.5) initcall_blacklist(), __setup("initcall_blacklist="):
+src/tgos/policy/cmdline.py:533:    """Whether maxcpus=v sets setup_max_cpus to 0. kernel/smp.c maxcpus() (v7.3.5) calls lib/cmdline.c get_option(): an
+src/tgos/policy/cmdline.py:598:            # Review D4BP-7, the same loss (v7.3.5): noapic (io_apic.c parse_noapic()), nosmp and a setup_max_cpus of 0
+src/tgos/policy/cmdline.py:627:# systemd_dracut_facts}.txt; round 4b: the v7.3.5 sources in evidence/fixes/round4b/verdict/fetch_sources*.log).
+src/tgos/policy/cmdline.py:771:# Every CPU-vulnerability switch the TGOS 0.1.1 kernel (7.3.5-ogc3.1.fc45) registers, read from its own __setup table
+src/tgos/policy/cmdline.py:828:    """arch/x86/kvm/mmu/mmu.c set_nx_huge_pages() (v7.3.5) compares its own keywords - 'off', 'force' (the mitigation is
+src/tgos/policy/cmdline.py:914:    of nokaslr. mm/memory.c (v7.3.5): __setup("norandmaps", disable_randmaps) - a name without '=', so obsolete_checksetup()
+src/tgos/policy/cmdline.py:939:    firmware and no late loading). arch/x86/kernel/cpu/microcode (v7.3.5) looks the words up with the x86 word parser only, so
+src/tgos/policy/cmdline.py:961:    console) rather than drive an I/O-port UART or a named tty. Read from the TGOS kernel v7.3.5 sources
+src/tgos/policy/cmdline.py:1009:      trace_instance=<name>@<address>:<size>   kernel/trace/trace.c enable_instances() (v7.3.5): an address that starts with a
+src/tgos/policy/cmdline.py:1049:# kernel/kexec_core.c (v7.3.5) registers it (and kexec_load_limit_*) in kexec_core_sysctl_init(), a late_initcall (TGOS kernel
+src/tgos/policy/cmdline.py:1116:# Review DV-R04: what the kernel hands to init. init/main.c (v7.3.5) unknown_bootoption() gives init every word the kernel
+src/tgos/policy/measured.py:44:    (drivers/firmware/efi/libstub x86-stub.c efi_allocate_bootparams -> efi_convert_cmdline, v7.3.5), never through
+src/tgos/policy/measured.py:1143:# Checked against Linux v7.3.5 (the TGOS kernel is 7.3.5-ogc3.1.fc45: CONFIG_IMA=y, CONFIG_IMA_INIT_LATE_SYNC unset,
+src/tgos/policy/measured.py:1167:# lib/crypto/hash_info.c hash_algo_name[] (v7.3.5): the only names match_string() accepts for ima_hash=.
+src/tgos/policy/measured.py:1173:# module-signing code or sysctl that TGOS measures). Each name is the init function in Linux v7.3.5 and in the TGOS kernel
+src/tgos/policy/measured.py:1174:# 7.3.5-ogc3.1.fc45 (System.map; acpi_cpufreq_init is the init of the acpi-cpufreq module, CONFIG_X86_ACPI_CPUFREQ=m):
+src/tgos/policy/measured.py:1196:# 7.3.5-ogc3.1.fc45 (its System.map, identical in localhost/tgos:dev2 and localhost/tgos-nvidia:dev; list:
+src/tgos/policy/measured.py:1197:# tests/fixtures/kernel), each checked against the Linux v7.3.5 source at the same file and line
+src/tgos/policy/measured.py:1269:# Measured sysctl -> the initcalls that register it (TGOS kernel and Linux v7.3.5). kernel.yama.ptrace_scope has none.
+src/tgos/policy/checks.py:1295:        # (measured.ima_seal_params, checked against Linux v7.3.5); the protected entry needs none of them. Round 4b
+lab/handoff-setup-test.sh:11:# needs no password), updated to 0.1.7 by its daily update, switched to the NVIDIA image and back (E-059). It is not a fresh install of
+lab/handoff-setup-test.sh:12:# the 0.1.7 ISO. The user's files from an earlier run of this test are removed first, so the setup meets a home folder without them
+lab/handoff-setup-test.sh:44:step "the installed TGOS (see the header: not a fresh 0.1.7 install), with the image attached as a removable USB stick; the user's files of earlier runs removed"
+lab/image-leave-test.sh:19:BASE_VER=$(label io.tgos.base.bazzite-version)     # e.g. 45.20261125
+lab/bases.sh:7:# /etc/pki/containers/ublue-os.pub in the bases of 0.1.7 and 0.1.8. The hash is here so that another key needs two changes that a person sees, not one.
+lab/github-scripts-test.sh:78:image a 0.1.7; image b 0.1.7; image c 0.1.8
+lab/github-scripts-test.sh:85:tools sign-in-container.sh RUN=77 VER=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS_NOW=$NOW" BEFORE= KEYS_BEFORE=
+lab/github-scripts-test.sh:87:expect_eq "$(inspect tgos:0.1.7)" "$DA" "tgos:0.1.7 is the tested digest"; expect_eq "$(inspect tgos-nvidia:0.1.7)" "$DB" "tgos-nvidia:0.1.7 is the tested digest"
+lab/github-scripts-test.sh:90:if as_pc "$NOW" tgos:0.1.7; then ok "a PC with the keys of this version loads tgos:0.1.7"; else bad "a PC with the keys of this version refuses tgos:0.1.7: $(tail -1 "$T/pc.out")"; fi
+lab/github-scripts-test.sh:91:if as_pc "$(pub spare)" tgos:0.1.7; then bad "a PC that knows only the spare key accepts an image signed with the main key"; else ok "a PC that knows only the spare key refuses it: $(tail -1 "$T/pc.ou
+lab/github-scripts-test.sh:96:tools sign-in-container.sh RUN=77 VER=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS_NOW=$NOW" BEFORE=0.1.6 "KEYS_BEFORE=$NOW"
+lab/github-scripts-test.sh:100:tools sign-in-container.sh RUN=77 VER=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS_NOW=$NOW" BEFORE=0.1.6 "KEYS_BEFORE=$(pub other)"
+lab/github-scripts-test.sh:113:echo; echo "=================== stable: give 0.1.7 to all PCs"
+lab/github-scripts-test.sh:114:KEYS=$(python3 -I -c 'import json, sys; print(json.dumps({"0.1.7": json.loads(sys.argv[1]), "0.1.8": json.loads(sys.argv[1])}))' "$NOW")
+lab/github-scripts-test.sh:115:tools stable-in-container.sh VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS"
+lab/github-scripts-test.sh:117:expect_eq "$(inspect tgos:stable)" "$DA" "tgos:stable is 0.1.7"; expect_eq "$(inspect tgos-nvidia:stable)" "$DB" "tgos-nvidia:stable is 0.1.7"
+lab/github-scripts-test.sh:119:tools stable-in-container.sh VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS"
+lab/github-scripts-test.sh:123:tools stable-in-container.sh VERSION=0.1.7 "D_tgos=$DB" "D_nvidia=$DB" "KEYS=$KEYS"
+lab/helper-harness.sh:29:V6=45.20261125-tgos.0.1.6; V7=45.20261207-tgos.0.1.7; V8=45.20261220-tgos.0.1.8; V9=45.20261220-tgos.0.1.9
+lab/helper-harness.sh:65:    printf '{"%s/tgos:0.1.6":"oci-D6","%s/tgos:0.1.7":"oci-D7","%s/tgos:0.1.8":"oci-D8","%s/tgos:stable":"oci-%s","%s/tgos-nvidia:0.1.6":"oci-N6","%s/tgos-nvidia:0.1.7":"oci-N7",'\
+lab/helper-harness.sh:300:    expect_state "*0.1.7@tgos:stable | 0.1.6@tgos:stable" "the update to 0.1.7 runs"
+lab/helper-harness.sh:301:    say "0.1.7 is bad: the previous entry from the boot menu, hold, yes"; boot 1; recipe y hold
+lab/helper-harness.sh:305:    restart; expect_state "*0.1.6@tgos:0.1.6 | 0.1.6@tgos:stable" "after the restart the held 0.1.6 runs, and 0.1.7 is gone"
+lab/helper-harness.sh:320:    expect_state "+0.1.7@tgos:stable | *0.1.6@tgos:stable" "the updater has loaded 0.1.7"
+lab/helper-harness.sh:326:        expect_state "+0.1.7@tgos:stable | *0.1.6@tgos:stable" "after the answer $a everything is as before"
+lab/helper-harness.sh:336:    expect_state "*0.1.7@tgos:stable | 0.1.6@tgos:stable" "nothing changed"
+lab/helper-harness.sh:337:    recipe y hold; expect_rc 0 "hold (y)"; restart; expect_state "*0.1.7@tgos:0.1.7 | 0.1.7@tgos:stable" "with yes, 0.1.7 is held"
+lab/helper-harness.sh:342:    expect_state "0.1.8@tgos:stable(+packages) | *0.1.6@tgos:0.1.6 | 0.1.7@tgos:stable(pinned)" "the state"
+lab/helper-harness.sh:344:    expect_no_out "rpm-ostree rollback" "it does not advise rpm-ostree rollback, which would start the pinned 0.1.7"
+lab/helper-harness.sh:345:    expect_state "*0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable(+packages) | 0.1.7@tgos:stable(pinned)" "the running, held version is first"
+lab/helper-harness.sh:346:    upgrade; restart; expect_state "*0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable(+packages) | 0.1.7@tgos:stable(pinned)" "and after the daily updater and a restart it still runs"
+lab/helper-harness.sh:350:    expect_state "0.1.8@tgos:stable | 0.1.7@tgos:stable(pinned) | *0.1.6@tgos:stable" "the state"
+lab/helper-harness.sh:351:    recipe y hold; expect_out "The next restart removes: [^,]*0\.1\.8[^,]*\.$" "the question names 0.1.8 and not the pinned 0.1.7"; expect_rc 0 "hold"
+lab/helper-harness.sh:352:    restart; expect_state "*0.1.6@tgos:0.1.6 | 0.1.7@tgos:stable(pinned) | 0.1.6@tgos:stable" "after the restart: the held version, and the pinned one is still there"
+lab/helper-harness.sh:386:    restart; expect_state "*0.1.9@tgos-dev:latest#$X9 | 0.1.7@tgos:stable" "the developer build runs, the tested version is the previous entry"
+lab/helper-harness.sh:394:    restart; expect_state "*0.1.7@tgos:stable | 0.1.9@tgos-dev@DIGEST#$X9" "the tested version runs again"
+lab/helper-harness.sh:416:    expect_state "*0.1.7@tgos-nvidia:stable | 0.1.6@tgos-nvidia:stable" "the update to 0.1.7 of the NVIDIA image runs"
+lab/helper-harness.sh:418:    restart; expect_state "*0.1.7@tgos-nvidia:0.1.7 | 0.1.7@tgos-nvidia:stable" "the held NVIDIA version runs"
+lab/helper-harness.sh:420:    expect_state "*0.1.8@tgos-nvidia:stable | 0.1.7@tgos-nvidia:0.1.7" "follow again: 0.1.8 of the NVIDIA image"
+lab/helper-harness.sh:436:    expect_state "*0.1.9@tgos-dev:latest#$X9 | 0.1.7@tgos:stable" "nothing changed"
+lab/helper-harness.sh:444:    expect_state "*0.1.9@tgos-dev:latest#$X9 | 0.1.7@tgos:stable" "the developer build runs"
+lab/helper-harness.sh:449:    expect_state "*0.1.7@tgos:stable | 0.1.9@tgos-dev:latest#$X9" "the tested version is the next start"
+lab/helper-harness.sh:451:    restart; expect_state "*0.1.7@tgos:stable | 0.1.9@tgos-dev:latest#$X9" "after the updater and a restart the tested version runs"
+lab/helper-harness.sh:472:    restart; expect_state "*0.1.7@tgos:0.1.7 | 0.1.7@tgos:stable" "after the restart the tested version runs, held"
+lab/helper-harness.sh:498:    expect_state "0.1.8@tgos:stable | 0.1.7@tgos:stable(pinned) | *0.1.6@tgos:0.1.6" "the state"
+lab/helper-harness.sh:500:    expect_state "*0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable | 0.1.7@tgos:stable(pinned)" "the running, held version is first"
+lab/helper-harness.sh:504:    expect_state "0.1.7@tgos:stable | *0.1.6@tgos:stable" "the state"
+lab/helper-harness.sh:506:    expect_state "0.1.7@tgos:stable | *0.1.6@tgos:stable" "the order is as before"
+lab/helper-harness.sh:509:    expect_state "0.1.7@tgos:stable | *0.1.6@tgos:stable" "the order is still as before"
+lab/helper-harness.sh:513:    expect_state "+0.1.7@tgos:stable | 0.1.7@tgos:stable | *0.1.6@tgos:stable" "the state: 0.1.7 is there twice"
+lab/helper-harness.sh:514:    recipe y hold; expect_out "The next restart removes: [^,]*0\.1\.7[^,]*\.$" "the question names 0.1.7 once"; expect_rc 0 "hold"
+lab/helper-harness.sh:515:    restart; expect_state "*0.1.6@tgos:0.1.6 | 0.1.6@tgos:stable" "after the restart the held 0.1.6 runs, and both entries of 0.1.7 are gone"
+lab/helper-harness.sh:558:    recipe eof nvidia; expect_rc 0 "nvidia"; expect_state "+0.1.7@tgos-nvidia:stable | *0.1.6@tgos:stable" "the switch is loaded although root's own policy refuses every image"
+lab/helper-harness.sh:563:    expect_state "+0.1.7@tgos:stable(+packages) | *0.1.6@tgos:stable" "the state: the loaded version has a package of its own"
+lab/helper-harness.sh:565:    expect_rc 0 "the answer no"; expect_state "+0.1.7@tgos:stable(+packages) | *0.1.6@tgos:stable" "nothing changed"
+lab/helper-harness.sh:578:back)  # the project takes a bad version back: "stable" moves from 0.1.8 back to 0.1.7, and a PC that runs 0.1.8 follows (DEVELOPMENT.md E-055 (c), with this harness's images)
+lab/helper-harness.sh:581:    say "0.1.8 is bad: the project moves stable back to 0.1.7"; tags D7 N7; upgrade
+lab/helper-harness.sh:582:    expect_state "+0.1.7@tgos:stable | *0.1.8@tgos:stable" "the daily updater (bootc upgrade) loads the older 0.1.7"
+lab/helper-harness.sh:583:    restart; expect_state "*0.1.7@tgos:stable | 0.1.8@tgos:stable" "after the restart the PC runs 0.1.7"
+data/reference/README.md:40:  (`podman run --rm --network=none --entrypoint cat ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d /usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi`;
+data/reference/README.md:79:| Universal Blue Bazzite | 45.20261125 | shim-x64 (in image) | 16.1-7 | `9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f` | `/usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI` (351e131d3c4a
+data/reference/shim-allowlist.json:913:      "release": "45.20261125",
+data/reference/shim-allowlist.json:961:      "package_url": "docker://ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d",
+data/reference/shim-allowlist.json:962:      "package_sha256": "b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d",
+data/games/games.yaml:48:        where: "PHYSICAL, TGOS 0.1.7, Protected Gaming Mode"
+data/games/games.yaml:80:        where: "PHYSICAL, TGOS 0.1.7, Protected Gaming Mode, Proton Experimental"
+data/games/games.yaml:332:        where: "PHYSICAL, TGOS 0.1.7, Protected Gaming Mode, native client"
+packaging/dashboard/README.md:44:All present in the pinned base image `ghcr.io/ublue-os/bazzite@sha256:b0c3d992…` (checked with `rpm -q` and a
+data/wellknown-keys/index.json:180:        "Bazzite 45.20261125 image (digest b0c3d992...) /usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi sha256 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3 == Fedora package f
+data/wellknown-keys/index.json:222:      "source": "/etc/pki/akmods/certs/akmods-ublue.der from ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d (Bazzite 45.20261125; owned by rpm ub
+data/wellknown-keys/index.json:224:        "https://ghcr.io/v2/ublue-os/bazzite/manifests/sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d",
+data/wellknown-keys/index.json:244:          "detail": "podman run --rm --network=none --entrypoint cat <image> /etc/pki/akmods/certs/akmods-ublue.der; identical copy at /usr/share/ublue-os/etc/pki/akmods/certs/akmods-ublue.der. T
+data/wellknown-keys/index.json:246:            "https://ghcr.io/v2/ublue-os/bazzite/manifests/sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d"

@@ -1,0 +1,4 @@
+A17|udevd|KERNEL=="x", TAG+="uaccess", OPTIONS+="static_node=./uhid"
+A25|udev|KERNEL=="uhid", PROGRAM="/usr/bin/chown 1000 /dev/uhid"
+A26|udev|KERNEL=="uhid", IMPORT{program}="/usr/bin/chgrp wheel /dev/uhid"
+A27|udev|SUBSYSTEM=="misc", KERNEL=="uhid", RUN+="/usr/bin/chmod 0666 /dev/uhid"

@@ -1,0 +1,4 @@
+E       AssertionError: games.yaml validation failed:
+FAILED bench/tests/test_bench.py::test_games_yaml_is_valid_and_has_coverage
+FAILED bench/tests/test_bench.py::test_generated_markdown_is_current - Assert...
+2 failed, 542 passed, 3 skipped in 12.50s

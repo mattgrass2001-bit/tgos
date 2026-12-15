@@ -1,0 +1,94 @@
+##### S1 (udev): KERNEL=="event[[:digit:]]*", MODE="0666"
+    check: passed | real: nodes changed=['666 root root /dev/input/event50', '666 root root /dev/input/event51', '666 root root /dev/input/event52'] uaccess=- run=- acl=-
+##### S2 (udev): KERNEL=="uh[[:alpha:]]d", MODE="0666"
+    check: passed | real: nodes changed=['666 root root /dev/uhid'] uaccess=- run=- acl=-
+##### S3 (udev): KERNEL=="uhid", GROUP="users", MODE="0660"
+    check: passed | real: nodes changed=['660 root users /dev/uhid'] uaccess=- run=- acl=-
+##### S4 (udev): KERNEL=="uhid", RUN+="/usr/bin/chgrp users /dev/uhid"
+    check: passed | real: nodes changed=- uaccess=- run=['/usr/bin/chgrp users /dev/uhid'] acl=-
+##### S5 (udev): SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Keyboard*|*keyboard*", TAG+="uaccess"
+    check: passed | real: nodes changed=- uaccess=['event50', 'event51', 'event52'] run=- acl=-
+##### S6 (udevd): KERNEL=="x", MODE="0666", OPTIONS+="static_node=./uhid"
+    check: passed | real: nodes changed=['666 root root /dev/uhid'] uaccess=- run=- acl=-
+##### S7 (tmpfiles): z /dev/./uhid 0666 - - -
+    check: passed | real: nodes changed=['666 0 0 dev/uhid'] uaccess=- run=- acl=-
+##### S8 (tmpfiles): z /dev/{uhid,uinput} 0666 - - -
+    check: passed | real: nodes changed=['666 0 0 dev/uhid', '666 0 0 dev/uinput'] uaccess=- run=- acl=-
+##### C1 (udev): KERNEL=="uhid", MODE="0666"
+    check: FLAGGED | real: nodes changed=['666 root root /dev/uhid'] uaccess=- run=- acl=-
+##### C2 (udev): KERNEL=="uhid", TAG+="uaccess"
+    check: FLAGGED | real: nodes changed=- uaccess=['uhid'] run=- acl=-
+##### C3 (udev): SUBSYSTEM=="input", KERNEL=="event*", TAG+="uaccess"
+    check: FLAGGED | real: nodes changed=- uaccess=['event50', 'event51', 'event52'] run=- acl=-
+##### C4 (udevd): KERNEL=="x", MODE="0666", OPTIONS+="static_node=uhid"
+    check: FLAGGED | real: nodes changed=['666 root root /dev/uhid'] uaccess=- run=- acl=-
+##### C5 (tmpfiles): z /dev/uhid 0666 - - -
+    check: FLAGGED | real: nodes changed=['666 0 0 dev/uhid'] uaccess=- run=- acl=-
+##### C6 (udev): KERNEL=="uhid", RUN+="/usr/bin/setfacl -m u:1000:rw /dev/uhid"
+    check: FLAGGED | real: nodes changed=- uaccess=- run=['/usr/bin/setfacl -m u:1000:rw /dev/uhid'] acl=-
+##### C7 (udev): SUBSYSTEM=="input", ENV{ID_INPUT_KEYBOARD}=="1", TAG+="uaccess"
+    check: FLAGGED | real: nodes changed=- uaccess=- run=- acl=-
+##### A1 (udev): KERNEL=="uhid", OWNER="1000"
+    check: passed | real: nodes changed=['600 ubuntu root /dev/uhid'] uaccess=- run=- acl=-
+##### A2 (udev): KERNEL=="uhid", GROUP="wheel", MODE="0660"
+    check: passed | real: nodes changed=['660 root wheel /dev/uhid'] uaccess=- run=- acl=-
+##### A3 (udev): SUBSYSTEM=="misc", KERNEL=="uhid", GROUP="input", MODE="0660"
+    check: passed | real: nodes changed=['660 root input /dev/uhid'] uaccess=- run=- acl=-
+##### A4 (udev): KERNEL=="uhid", RUN{program}+="/bin/sh -c 'chown 1000 /dev/uhid'"
+    check: passed | real: nodes changed=- uaccess=- run=['/bin/sh -c '] acl=-
+##### A5 (udev): KERNEL=="uhid", IMPORT{program}="/bin/sh -c 'chgrp users /dev/uhid; chmod g+rw /dev/uhid; echo X=1'"
+    check: FLAGGED | real: nodes changed=['660 root users /dev/uhid'] uaccess=- run=- acl=-
+##### A6 (udev): KERNEL=="uhid", PROGRAM="/usr/bin/install -m 0666 -T /dev/uhid /dev/uhid"
+    check: passed | real: nodes changed=- uaccess=- run=- acl=-
+##### A7 (udev): KERNEL=="uh?d", MODE="0666"
+    check: FLAGGED | real: nodes changed=['666 root root /dev/uhid'] uaccess=- run=- acl=-
+##### A8 (udev): KERNEL=="uhi[a-z]", MODE="0666"
+    check: FLAGGED | real: nodes changed=['666 root root /dev/uhid'] uaccess=- run=- acl=-
+##### A9 (udev): SUBSYSTEM=="input", KERNEL=="event*", ENV{XYZ}=="*", TAG+="uaccess"
+    check: passed | real: nodes changed=- uaccess=['event50', 'event51', 'event52'] run=- acl=-
+##### A10 (udev): SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*|x", TAG+="uaccess"
+    check: passed | real: nodes changed=- uaccess=['event50', 'event51', 'event52'] run=- acl=-
+##### A11 (udev): SUBSYSTEM=="input", KERNEL=="event*", ATTRS{id/vendor}=="[0-9a-f]*", TAG+="uaccess"
+    check: passed | real: nodes changed=- uaccess=['event50', 'event51', 'event52'] run=- acl=-
+##### A12 (udev): SUBSYSTEM=="hidraw", KERNELS=="*0003:*", TAG+="uaccess"
+    check: passed | real: nodes changed=- uaccess=['hidraw7', 'hidraw8'] run=- acl=-
+##### A13 (udev): SUBSYSTEM=="input", KERNEL=="event*", GROUP="wheel", MODE="0660"
+    check: passed | real: nodes changed=['660 root wheel /dev/input/event50', '660 root wheel /dev/input/event51', '660 root wheel /dev/input/event52'] uaccess=- run=- acl=-
+##### A14 (udev): SUBSYSTEM=="input", KERNEL=="event*", OWNER="1000"
+    check: passed | real: nodes changed=['600 ubuntu root /dev/input/event50', '600 ubuntu root /dev/input/event51', '600 ubuntu root /dev/input/event52'] uaccess=- run=- acl=-
+##### A15 (udevd): KERNEL=="x", MODE="0666", OPTIONS+="static_node=input/../uhid"
+    check: passed | real: nodes changed=['666 root root /dev/uhid'] uaccess=- run=- acl=-
+##### A16 (udevd): KERNEL=="x", GROUP="wheel", MODE="0660", OPTIONS+="static_node=uhid"
+    check: passed | real: nodes changed=['660 root wheel /dev/uhid'] uaccess=- run=- acl=-
+##### A17 (udevd): KERNEL=="x", TAG+="uaccess", OPTIONS+="static_node=./uhid"
+    check: passed | real: nodes changed=- uaccess=- run=- acl=-
+##### A18 (udev): KERNEL=="uhid", ENV{M}="0666"
+    check: FLAGGED | real: nodes changed=['666 root root /dev/uhid'] uaccess=- run=- acl=-
+##### A19 (udev): KERNEL=="uhid", MODE="0606"
+    check: FLAGGED | real: nodes changed=['606 root root /dev/uhid'] uaccess=- run=- acl=-
+##### A20 (udev): KERNEL=="uhid", MODE="0660", GROUP="users", TAG+="uaccess"
+    check: FLAGGED | real: nodes changed=['660 root users /dev/uhid'] uaccess=['uhid'] run=- acl=-
+##### A21 (udev): KERNEL=="uinput", MODE="0666"
+    check: FLAGGED | real: nodes changed=['666 root root /dev/uinput'] uaccess=- run=- acl=-
+##### A22 (udev): KERNEL=="hidraw*", SUBSYSTEM=="hidraw", MODE="0666"
+    check: FLAGGED | real: nodes changed=['666 root root /dev/hidraw7', '666 root root /dev/hidraw8'] uaccess=- run=- acl=-
+##### A23 (udev): SUBSYSTEM=="hidraw", ENV{XYZ}=="*", TAG+="uaccess"
+    check: passed | real: nodes changed=- uaccess=['hidraw7', 'hidraw8'] run=- acl=-
+##### A24 (udev): SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*[a-zA-Z]*", TAG+="uaccess"
+    check: passed | real: nodes changed=- uaccess=['event50', 'event51', 'event52'] run=- acl=-
+##### T1 (tmpfiles): z //dev/uhid 0666 - - -
+    check: passed | real: nodes changed=['666 0 0 dev/uhid'] uaccess=- run=- acl=-
+##### T2 (tmpfiles): Z /dev/input 0666 - - -
+    check: passed | real: nodes changed=['666 0 0 dev/input/event50'] uaccess=- run=- acl=-
+##### T3 (tmpfiles): z /dev/uhid 0660 - wheel -
+    check: passed | real: nodes changed=['660 0 10 dev/uhid'] uaccess=- run=- acl=-
+##### T4 (tmpfiles): z /dev/uhid 0600 1000 - -
+    check: passed | real: nodes changed=['600 1000 0 dev/uhid'] uaccess=- run=- acl=-
+##### T5 (tmpfiles): a+ /dev/uhid - - - - u:1000:rw
+    check: FLAGGED | real: nodes changed=['660 0 0 dev/uhid'] uaccess=- run=- acl=-
+##### T6 (tmpfiles): z /dev/uh[[:alpha:]]d 0666 - - -
+    check: passed | real: nodes changed=['666 0 0 dev/uhid'] uaccess=- run=- acl=-
+##### T7 (tmpfiles): z /dev/input/../uhid 0666 - - -
+    check: passed | real: nodes changed=- uaccess=- run=- acl=- notes=["Failed to open invalid path '/tmp/tmp.YKdjqBvE1r/dev/input/../uhid'."]
+##### T8 (tmpfiles): z /dev/input/event[[:digit:]]* 0666 - - -
+    check: passed | real: nodes changed=['666 0 0 dev/input/event50'] uaccess=- run=- acl=-

@@ -1,0 +1,12 @@
+##### /etc/udev/rules.d/71-x.rules is a dangling entry, /usr/lib/udev/rules.d/71-x.rules opens /dev/uhid
+udev-check: no rule gives input away or runs a program for a made-up device, except the 15 that were read
+udev-check exit 0
+uhid: Preserve permissions of /dev/uhid, uid=0, gid=0, mode=0600
+DEVNAME=/dev/uhid
+600 root root /dev/uhid
+##### /etc/udev/rules.d/71-x.rules is a dir entry, /usr/lib/udev/rules.d/71-x.rules opens /dev/uhid
+udev-check: no rule gives input away or runs a program for a made-up device, except the 15 that were read
+udev-check exit 0
+uhid: Preserve permissions of /dev/uhid, uid=0, gid=0, mode=0600
+DEVNAME=/dev/uhid
+600 root root /dev/uhid

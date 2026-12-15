@@ -1,0 +1,10 @@
+the four PCR 8 bodies added (engineer's model of GRUB's measurement):
+   '[ y = y -a -f (hd0,gpt2)/EFI/fedora/mmx64.efi -a -f (hd0,gpt2)/EFI/fedora/../../TGOS-KERNEL-KEY.cer ]'
+   'menuentry TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel --id tgos-enroll-key {\n\te' ...
+   '[ -z  ]'
+   'set fallback=tgos-enroll-key'
+tgos-dev-protected: log 53085 -> 54507 bytes; verdict met_on_virtual_tpm -> met_on_virtual_tpm; all 20 checks equal: True; anomalies with the new events: []
+tgos-dev-general: log 52654 -> 54076 bytes; verdict not_met -> not_met; all 20 checks equal: True; anomalies with the new events: []
+fc45-mokmanager: log 50046 -> 51468 bytes; verdict not_met -> not_met; all 20 checks equal: True; anomalies with the new events: []
+fc45-mokpolicy: log 49972 -> 51394 bytes; verdict not_met -> not_met; all 20 checks equal: True; anomalies with the new events: []
+fc45-generic: log 49890 -> 51312 bytes; verdict not_met -> not_met; all 20 checks equal: True; anomalies with the new events: []
