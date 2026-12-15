@@ -101,6 +101,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-063](#d-063) | From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch` | accepted | 2026-12-15 |
 | [D-070](#d-070) | Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket | accepted | 2026-12-15 |
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
+| [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1834,3 +1835,37 @@ Open decisions that only the project's owner can take are not recorded here unti
   signature is inferred from how Secure Boot works, not seen. The limits are in [KI-73](known-issues.md).
 - **Evidence:** `tests/test_secure_boot_certs.py`, [record](../evidence/secureboot-certs/README.md),
   [review](../evidence/secureboot-certs/review/REPORT.md).
+
+### D-081
+
+**The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-106).
+- **Context:** dbx is the firmware's list of revoked boot programs and certificates. A PC whose dbx lacks Microsoft's revocations still
+  starts signed boot loaders with known flaws, which bootkits such as BlackLotus use to get around Secure Boot. `TGOS-SB-4` and `WIN-6`
+  ([requirements matrix](requirements-matrix.md)) ask for current revocations; TGOS read only whether dbx is empty (SB-1), and D-080 left dbx
+  out (KI-73). Microsoft publishes its list in `microsoft/secureboot_objects` (`dbx_info_msft_latest.json`): 445 Authenticode hashes for
+  x64, of which it marks 154 `isOptional`, and the certificate Windows Production PCA 2011, revoked for CVE-2023-24932. Its signed dbx
+  updates for x64 carry exactly the other 291 hashes (`dbx_x64.efiauth2`, read by a test); the optional ones come only with the optional
+  update that revokes PCA 2011 as a whole and can stop old Windows boot media.
+- **Decision:** `src/tgos/status/sbcerts.py` reads dbx too and compares it with a copy of Microsoft's list (`src/tgos/status/dbxlist.py`,
+  made by `tools/gen-dbx-list.py` from a pinned commit and SHA-256). A missing one of the 291 is a warning (`DBX-OLD`), with the dates
+  Microsoft added the missing ones; the optional ones are counted and never warned about; Microsoft's certificates in dbx are named by their
+  exact bytes, and Microsoft UEFI CA 2011 or 2023 there is a warning (`DBX-UEFI-CA`), because in EDK2's source one forbidden signature is
+  enough to refuse an image and TGOS's shim carries one under each. Only on 64-bit x86 firmware; no notes inside a virtual machine.
+  `tgos status`, the dashboard and the Windows pre-check show it, as D-080. Nothing of it changes a check, the verdict or an exit code.
+- **Rejected alternatives and why:** (1) All 445 hashes as required: a PC with every standard update from Microsoft would get a warning
+  that neither Windows Update nor fwupd clears (the review's finding 1). (2) "Complete up to a date" (the newest date whose hashes are all
+  there), as a single number: one missing hash in an old batch would hide behind newer ones, so the missing ones are counted per date. (3)
+  Comparing by fwupd's version number of dbx: it needs fwupd's own tables, and TGOS does not run fwupd. (4) Putting dbx into the verdict:
+  Epic has not said that it requires current revocations, and the Secure Boot policy files belong to the security audit's work. (5)
+  Updating dbx from TGOS: it changes PCR 7, can make Windows with BitLocker ask for its recovery key, and a wrong revocation can stop a
+  system from starting; Windows Update, fwupd and the maker's BIOS do it. (6) Naming the other entries: they are the maker's or owner's and
+  could identify the PC; they are counted.
+- **Consequences:** `tgos status` reads one more EFI variable (up to 256 KiB) and `fw_platform_size`. The data must be refreshed when
+  Microsoft adds revocations: change `COMMIT` and `JSON_SHA256` in the generator, copy the new file into the fixtures and run it. Until then
+  newer revocations are counted as other entries. The advice (Windows Update, `fwupdmgr update`, a BIOS update) and the inference about
+  EDK2-based firmware were not tried (**[UNTESTED]**). The limits are in [KI-74](known-issues.md).
+- **Evidence:** `tests/test_secure_boot_dbx.py`, [record](../evidence/secureboot-dbx/README.md),
+  [review](../evidence/secureboot-dbx/review-REPORT.md).

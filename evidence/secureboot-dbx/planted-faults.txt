@@ -1,0 +1,41 @@
+Planted faults, 2026-12-15, cloud container (UNIT), after the review fixes: python3 evidence/secureboot-dbx/planted-faults.py <repository> <scratch>.
+Each fault alone, in a copy; caught = a test of tests/test_secure_boot_dbx.py or tests/test_secure_boot_certs.py fails.
+
+CAUGHT D1 owner must be Microsoft: 1 failed, 20 passed in 0.16s
+CAUGHT D2 hash counted in any list type: 1 failed, 20 passed in 0.21s
+CAUGHT D3 dbx bound at the attester's 4096 entries: 1 failed, 21 passed in 0.16s
+CAUGHT D4 a gap counts only when a whole date is missing: 1 failed, 15 passed in 0.16s
+CAUGHT D5 optional ones counted as required: 1 failed, 1 passed in 0.19s
+CAUGHT D6 optional ones counted as other: 1 failed, 5 passed in 0.13s
+CAUGHT D7 duplicates of a hash counted as other: 1 failed, 20 passed in 0.17s
+CAUGHT D8 certificate in dbx not looked up: 1 failed, 40 passed in 0.22s
+CAUGHT D9 DBX-OLD as info: 1 failed, 12 passed in 0.16s
+CAUGHT D10 'is empty' whenever none of Microsoft's are there: 1 failed, 14 passed in 0.19s
+CAUGHT D11 empty ignores the optional ones: 1 failed, 14 passed in 0.18s
+CAUGHT D12 DBX-UEFI-CA for any revoked certificate: 1 failed, 43 passed in 0.27s
+CAUGHT D13 PCA 2011 lost ignores whether db was read: 1 failed, 43 passed in 0.25s
+CAUGHT D14 PCA 2011 db known for an empty db: 1 failed, 43 passed in 0.20s
+CAUGHT D15 PCA 2011 always info: 1 failed, 43 passed in 0.21s
+CAUGHT D16 notes inside a VM: 1 failed, 46 passed in 0.20s
+CAUGHT D17 dbx clause in setup mode: 1 failed, 47 passed in 0.25s
+CAUGHT D18 one date written as a range: 1 failed, 12 passed in 0.15s
+CAUGHT D19 up to two dates listed, not three: 1 failed, 13 passed in 0.21s
+CAUGHT D20 'all of its optional ones' for any count: 1 failed, 14 passed in 0.22s
+CAUGHT D21 i686 compared with the x64 list: 1 failed, 32 passed in 0.29s
+CAUGHT D22 machine case kept: 1 failed, 28 passed in 0.17s
+CAUGHT D23 32-bit firmware not looked at: 1 failed, 53 passed in 0.37s
+CAUGHT D24 dbx read under the global GUID: 1 failed, 52 passed in 0.34s
+CAUGHT D25 'not compared' shown as 'not read': 1 failed, 30 passed in 0.32s
+CAUGHT D26 a read error still sets the list: 1 failed, 22 passed in 0.31s
+CAUGHT D27 dashboard: no upper bound of a count: 1 failed, 57 passed in 0.22s
+CAUGHT D28 dashboard: any date: 1 failed, 56 passed in 0.25s
+CAUGHT D29 dashboard: bool as a count: 1 failed, 60 passed in 0.25s
+CAUGHT D30 dashboard: another list's status shown: 1 failed, 69 passed in 0.33s
+CAUGHT D31 dashboard: optional unchecked: 1 failed, 65 passed in 0.36s
+CAUGHT D32 dashboard: dbx line without dbx_checked: 1 failed, 73 passed in 0.33s
+CAUGHT D33 pre-check: closing for both: 1 failed, 76 passed in 0.31s
+CAUGHT D34 pre-check: missing dbx read as empty: 1 failed, 77 passed in 0.39s
+CAUGHT D35 pre-check: the machine of the PC running it: 1 failed, 77 passed in 0.30s
+CAUGHT D36 generator: the flag dropped: 1 failed in 0.18s
+CAUGHT D37 generator: other flag values accepted: 1 failed in 0.16s
+37/37 caught
