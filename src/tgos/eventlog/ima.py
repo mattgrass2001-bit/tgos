@@ -234,15 +234,20 @@ class BootSeal:
     boot_aggregate: str = ""         # hex digest IMA recorded when the kernel started
     replayed_pcr0_9: str = ""        # hex H(replayed PCR 0..9) of the TCG event log
     ima_entries_bound: int | None = None   # leading IMA entries proven by the TPM's PCR 10
+    tpm_pcr0_9: str = ""             # D-107: hex H(the TPM's own PCR 0..9), set when the seal is compared with those
 
     def to_dict(self) -> dict:
         return asdict(self)
 
 
-def check_boot_aggregate(log: ImaLog, bound_entries: int | None, event_log: tcg.EventLog | None) -> BootSeal:
+def check_boot_aggregate(log: ImaLog, bound_entries: int | None, event_log: tcg.EventLog | None,
+                         tpm_pcrs: dict[int, bytes] | None = None) -> BootSeal:
     """Compare the TPM-bound boot_aggregate with the replayed TCG event log.
 
-    `bound_entries`: how many leading entries of `log` the TPM's PCR 10 proves (None: PCR 10 not bound)."""
+    `bound_entries`: how many leading entries of `log` the TPM's PCR 10 proves (None: PCR 10 not bound).
+    `tpm_pcrs`: the TPM's own SHA-256 PCR 0-9 (read locally, or bound by a verified quote). Given only when the log does
+    not replay all of them (D-107): the seal then compares boot_aggregate with the TPM's values, which proves that PCR
+    0-9 were not extended after the kernel started, whatever the firmware left out of its log."""
     def missing(why: str) -> BootSeal:
         return BootSeal(SEAL_MISSING, why, ima_entries_bound=bound_entries)
 
@@ -269,6 +274,29 @@ def check_boot_aggregate(log: ImaLog, bound_entries: int | None, event_log: tcg.
         return missing(f"boot_aggregate digest has {len(digest)} bytes, not a {algo} digest.")
     if digest == bytes(len(digest)):
         return missing("boot_aggregate is all zeros: IMA had no usable TPM PCR bank when the kernel started.")
+    if tpm_pcrs is not None:
+        if algo != "sha256" or any(not isinstance(tpm_pcrs.get(p), bytes) or len(tpm_pcrs[p]) != 32
+                                   for p in SEALED_PCRS):
+            return missing(f"The event log does not replay every PCR, and the TPM's own PCR 0-9 are not all known in "
+                           f"the {algo} bank of the boot_aggregate, so the seal cannot be checked.")
+        expected = hashlib.sha256(b"".join(tpm_pcrs[p] for p in SEALED_PCRS)).digest()
+        replayed = ""
+        if event_log is not None:
+            try:
+                rep = event_log.replay(algo)
+                replayed = hashlib.sha256(b"".join(rep[p] for p in SEALED_PCRS)).hexdigest()
+            except tcg.EventLogError:
+                pass
+        seal = BootSeal(SEAL_OK, "", algo, digest.hex(), replayed, bound_entries, tpm_pcr0_9=expected.hex())
+        if hmac.compare_digest(expected, digest):
+            seal.detail = ("IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) "
+                           "equals the TPM's own PCR 0-9: no PCR 0-9 extension after the kernel started. The event "
+                           "log does not replay all of them (see MB-1).")
+        else:
+            seal.state = SEAL_MISMATCH
+            seal.detail = ("IMA boot_aggregate (PCR 0-9 when the kernel started) differs from the TPM's own PCR 0-9: "
+                           "PCRs 0-9 were extended after the kernel started (post-boot PCR extension).")
+        return seal
     if event_log is None:
         return missing("No usable TCG event log to compare the boot_aggregate with.")
     try:

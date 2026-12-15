@@ -176,6 +176,9 @@ class EvalContext:
     quote_ok: bool | None = None
     log_bound: bool | None = None                # event log replay equals quoted/local PCRs
     log_detail: str = ""
+    # D-107: the PCRs whose replay differs from the TPM when every PCR the policy reads (measured.POLICY_PCRS) replays;
+    # empty otherwise. Set by the collector and the verifier; gap_excused() decides what it changes.
+    log_gap: tuple[int, ...] = ()
     mok_binding: dict[str, str] = field(default_factory=dict)
     mok_variables: dict[str, bytes] = field(default_factory=dict)
     minimum_sbat: str = "2024040900"
@@ -213,6 +216,11 @@ REMEDIATION = {
     "sha256_bank": "The TPM works, but the firmware's measurement log has no SHA-256 values. Enable the SHA-256 PCR bank in firmware setup (under TPM, Security Device or Trusted Computing) or update the firmware. If Windows with BitLocker is on this PC, have its recovery key ready first.",
     "no_log": "The firmware hands over no measurement log (without root it cannot be read: run tgos status with sudo). Check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.",
     "log_mismatch": "Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every restart, the log of this PC's own firmware is incomplete, which is a firmware bug: update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton. If Windows with BitLocker is on this PC, have its recovery key ready first.",
+    "log_gap": "Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every "
+               "restart, this PC's firmware most likely leaves measurements out of the log it hands to the system. "
+               "Update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton in firmware "
+               "setup; report it to the PC's maker. MB-1 cannot pass while the log does not replay, because Epic's "
+               "requirement asks for a log that replays against the TPM (D-107).",
     "pcrs_unreadable": "The TPM's SHA-256 PCR values cannot be read: check in firmware setup that the TPM is enabled and that its SHA-256 PCR bank is active, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.",
     "unsigned_module": "A kernel module without a valid signature was loaded since this start. Remove the driver or program that loads it, then restart.",
     "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.",
@@ -263,6 +271,24 @@ def _iommu_remedy(cmd: kcmd.KernelCmdline | None, missing: list[str], table: obj
     if table is not True or not missing:
         parts.append(REMEDIATION["iommu_fw"])
     return " ".join(parts)
+
+
+# The checks that read measured.MeasuredBoot's separator_errors, anomalies or unbound_events, which come from every PCR
+# (review RG-1). tests/test_firmware_log_gap.py checks that no other check reads them.
+GAP_UNPROVABLE = ("MB-2", "K-1")
+
+
+def gap_excused(mb, ctx: EvalContext) -> bool:
+    """D-107 (roadmap task 7, review HW-1): the firmware's log does not replay every one of PCR 0-9 and 14, but it does
+    replay every PCR the policy reads (measured.POLICY_PCRS), and IMA's boot_aggregate equals the TPM's own PCR 0-9 (so
+    nothing was extended after the kernel started). MB-1 still fails; the other checks are judged instead of being
+    marked unverified, because every fact they read is bound to the TPM."""
+    from ..evidence import REQUIRED_BOUND_PCRS
+    from .measured import POLICY_PCRS
+    gap, policy = set(ctx.log_gap or ()), set(POLICY_PCRS)
+    return bool(ctx.log_bound is False and gap and ctx.boot_seal == "ok" and mb is not None
+                and mb.bound_pcrs is not None and policy <= mb.bound_pcrs
+                and gap <= set(REQUIRED_BOUND_PCRS) - policy and not gap & mb.bound_pcrs)
 
 
 def _log_remedy(detail: str, parsed: bool) -> str:
@@ -779,9 +805,24 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   f"No usable TCG event log: {ctx.log_detail}" if ctx.log_detail and not ctx.log_bound else
                   "No TCG event log available.", _log_remedy(ctx.log_detail or "", False), "EAC-4"))
     else:
-        add(Check("MB-1", "Measured boot log bound to TPM", PASS if ctx.log_bound else FAIL, "measured",
-                  ctx.log_detail or ("Event log replay equals the TPM PCR values." if ctx.log_bound else "Event log replay does NOT match TPM PCRs (log forged, truncated, or PCRs extended out of band)."),
-                  "" if ctx.log_bound else _log_remedy(ctx.log_detail or "Event log replay mismatch", True), "EAC-4"))
+        if gap_excused(mb, ctx):
+            from .measured import POLICY_PCRS
+            add(Check("MB-1", "Measured boot log bound to TPM", FAIL, "measured",
+                      (ctx.log_detail + " " if ctx.log_detail else "") +
+                      f"The log does not replay PCR {sorted(ctx.log_gap)}. Every PCR the policy reads "
+                      f"({', '.join(map(str, POLICY_PCRS))}) replays, and IMA's boot_aggregate equals the TPM's own "
+                      "PCR 0-9, so PCR 0-9 did not change after the kernel started: the difference was made before. "
+                      "The most likely cause is a firmware that leaves measurements out of its log (review HW-1)"
+                      + ("; this log came from the attester, so who left them out cannot be shown" if ctx.mode == "remote"
+                         else "") +
+                      ". The other checks are judged on the PCRs that replay; MB-2 and K-1 stay unverified, because "
+                      "an error event in the PCRs that do not replay cannot be excluded. MB-1 still fails, because "
+                      "Epic's requirement asks for a log that replays against the TPM (D-107).",
+                      REMEDIATION["log_gap"], "EAC-4", {"log_gap": sorted(ctx.log_gap)}))
+        else:
+            add(Check("MB-1", "Measured boot log bound to TPM", PASS if ctx.log_bound else FAIL, "measured",
+                      ctx.log_detail or ("Event log replay equals the TPM PCR values." if ctx.log_bound else "Event log replay does NOT match TPM PCRs (log forged, truncated, or PCRs extended out of band)."),
+                      "" if ctx.log_bound else _log_remedy(ctx.log_detail or "Event log replay mismatch", True), "EAC-4"))
         problems = []
         # Review FF3-9: the remediation follows the first failing problem that has a specific answer, in the order the
         # problems are listed: measured.boot_problem_remediation() for strings measured.py produced (boot path,
@@ -1430,7 +1471,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     else:
         add(Check("K-6", "No integrity-weakening or boot-control kernel parameters", UNKNOWN, "measured",
                   "No measured kernel command line (no GRUB kernel_cmdline event in the event log), so whether a "
-                  "weakening or boot-control parameter was passed cannot be shown.", REMEDIATION["measured" if ctx.log_bound else "no_cmdline"], "TGOS-K-6",
+                  "weakening or boot-control parameter was passed cannot be shown.", REMEDIATION["measured" if ctx.log_bound or gap_excused(mb, ctx) else "no_cmdline"], "TGOS-K-6",
                   {"counted": [], "not_counted": []}))
     add(boot_files_check(mb, cmd, wk))
     if rt.selinux is not None:
@@ -1553,11 +1594,22 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   "", "TGOS-VIRT"))
     # Facts read from an event log that is NOT bound to the TPM (quote or local PCR replay failed) are attester-supplied
     # data. MB-1 already fails; never let any other measured row claim pass/warn/n-a from that data (M6 finding N-09c).
-    if mb is not None and ctx.log_bound is False:
+    # D-107: unless every PCR the policy reads is bound and the seal holds against the TPM's own PCR 0-9 (gap_excused).
+    if mb is not None and ctx.log_bound is False and not gap_excused(mb, ctx):
         for c in checks:
             if c.id != "MB-1" and c.basis.startswith("measured") and c.status in (PASS, WARN, NA):
                 c.status = UNKNOWN
                 c.detail = "UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). " + c.detail
+    # D-107, independent review RG-1: MB-2 and K-1 fail on facts read from every PCR (an error separator, a second
+    # separator, an event that contradicts its digest). The PCRs of an excused gap do not replay, so such an event there
+    # cannot be excluded: those two checks may fail, but not pass.
+    if gap_excused(mb, ctx):
+        why = (f"the log does not replay PCR {sorted(ctx.log_gap)}, so a measurement-error separator, a second separator "
+               "or an event that contradicts its digest there cannot be excluded (D-107)")
+        for c in checks:
+            if c.id in GAP_UNPROVABLE and c.status in (PASS, WARN, NA):
+                c.status = UNKNOWN
+                c.detail = f"UNVERIFIED: {why}. " + c.detail
     # Remote attestation: attester-reported runtime facts may add failures but never yield a pass (agent-1/verifier-5).
     if ctx.mode == "remote":
         for c in checks:

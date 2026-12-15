@@ -152,6 +152,13 @@ DBX_REVOKED: dict[str, tuple[str, str]] = {
 # Firmware extends PCR 4 with each boot application's Authenticode SHA-256 and PCR 2 with each driver's that it loads
 # from an option ROM or a Driver#### entry (TCG PC Client PFP); shim extends PCR 4 with each image it verifies.
 DBX_PCRS = (2, 4)
+# D-107: the firmware-log PCRs whose events the policy reads - facts from PCR 4, 7, 8, 9 and 14, the dbx check from
+# PCR 2 and 4 (D-078). From PCR 0, 1, 3, 5 and 6 it reads only three facts, all of which fail MB-2 or K-1: an error
+# separator, a second separator, an event that contradicts its digest (separator_errors, anomalies, unbound_events).
+# A log that replays these PCRs, but not all of PCR 0-9 and 14, still fails MB-1; if IMA's boot_aggregate equals the
+# TPM's own PCR 0-9 the other checks are judged, and MB-2 and K-1 can at best be unknown (policy/checks.py,
+# gap_excused, GAP_UNPROVABLE; independent review RG-1).
+POLICY_PCRS = (2, 4, 7, 8, 9, 14)
 # Distinct revoked digests that K-1's detail and evidence name, each once (independent review RX-4: one text per event made
 # 20,000 appended events 33 MB of checks); the rest are counted. The verdict does not depend on it.
 DBX_NAMED = 8
