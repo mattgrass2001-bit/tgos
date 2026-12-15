@@ -271,6 +271,135 @@ def test_the_list_keeps_the_newest_entries(fu):
     assert listed(fu) == digests[-fu.KEEP:]
 
 
+# --- the note for the desktop (E-222, D-110) ------------------------------------------------------------------------------------------------------------------------------------
+# greenboot says that it went back only in /etc/motd.d, which a terminal shows and the desktop does not. record leaves a note at every healthy
+# start, which `tgos-dashboard --update-notice` shows at the login (src/tgos/dashboard/notice.py, tests/test_login_notice.py).
+DESK_BOOT = "6d1a7c58-0b7e-4f5e-9a35-2f1c0e8b9d41"
+
+
+@pytest.fixture
+def desk(fu, tmp_path, monkeypatch):
+    boot = tmp_path / "proc/boot_id"
+    boot.parent.mkdir()
+    boot.write_text(DESK_BOOT + "\n")
+    monkeypatch.setattr(fu, "BOOT_ID", boot)
+    return fu
+
+
+def told(fu):
+    return json.loads(fu.note_file().read_text())
+
+
+def test_the_desktop_is_told_that_greenboot_went_back(desk):
+    on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261214-tgos.0.1.9", BAD)], journal=BACK))
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD]
+    assert told(desk) == {"format": "tgos-update-notice/1", "boot_id": DESK_BOOT, "kind": "went_back", "left": "0.1.9", "now": "0.1.8"}
+    assert desk.note_file() == desk.BEFORE / "update-notice.json"
+    assert stat.S_IMODE(desk.note_file().stat().st_mode) == 0o644 and stat.S_IMODE(desk.BEFORE.stat().st_mode) == 0o755
+    assert sorted(f.name for f in desk.BEFORE.iterdir()) == ["update-notice.json"]          # no temporary file is left
+
+
+def test_the_desktop_is_told_that_grub_started_the_previous_version(desk):
+    """greenboot made the running version the next start, so the second entry is the update that did not start. The list stays empty:
+    a choice in the boot menu looks the same."""
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == []
+    assert told(desk) | {"boot_id": ""} == {"format": "tgos-update-notice/1", "boot_id": "", "kind": "not_started", "left": "0.1.9",
+                                            "now": "0.1.8"}
+    on(desk, PC([dep("0.1.9", BAD), dep("0.1.8", GOOD, booted=True)], journal=GRUB))     # greenboot's own step failed: no order
+    desk.main(["x", "record"])
+    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("not_started", "", "0.1.8")
+
+
+def test_a_normal_start_tells_the_desktop_that_nothing_happened(desk):
+    """The note comes at every healthy start, so that the notice knows that this start was looked at and need not wait any longer."""
+    on(desk, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
+    desk.main(["x", "record"])
+    assert told(desk) == {"format": "tgos-update-notice/1", "boot_id": DESK_BOOT, "kind": "none", "left": "", "now": "0.1.9"}
+
+
+@pytest.mark.parametrize("deps, left", [
+    ([dep("0.1.9", BAD), dep("0.1.8", GOOD, booted=True)], ""),                            # the running version does not start next
+    ([dep("0.1.8", GOOD, booted=True), dep("0.1.8", GOOD, checksum="other")], ""),         # the same image: nothing to skip
+])
+def test_a_way_back_that_lists_nothing_is_told_without_saying_that_updates_skip_it(desk, deps, left):
+    """greenboot went back all the same: the desktop is told, as a way back that is not on the list (review F-2)."""
+    on(desk, PC(deps, journal=BACK))
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("went_back_unlisted", left, "0.1.8")
+
+
+def test_a_list_that_cannot_be_saved_still_tells_the_desktop(desk, monkeypatch):
+    """A full or read-only /var: the version is not on the list, so the desktop is told only that greenboot went back, and record
+    fails as before, so that the journal says why (review F-1)."""
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+
+    def full(entries):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(desk, "save", full)
+    assert desk.main(["x", "record"]) == 1 and listed(desk) == []
+    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("went_back_unlisted", "0.1.9", "0.1.8")
+    assert any(p == 3 and "No space left" in msg for p, msg in desk.logged)
+
+
+def test_a_version_listed_before_counts_as_listed_when_the_list_cannot_be_saved(desk, monkeypatch):
+    """The failed version is on the list on disk from an earlier way back; this run's change (the running version, listed too, comes off
+    because it started healthy) cannot be saved. Updates still skip the failed version, and the desktop may say so."""
+    desk.STATE.parent.mkdir(parents=True)
+    desk.STATE.write_text(json.dumps({"format": desk.FORMAT, "entries": [{"digest": GOOD}, {"digest": BAD}]}))
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    monkeypatch.setattr(desk, "save", lambda entries: (_ for _ in ()).throw(OSError(30, "Read-only file system")))
+    assert desk.main(["x", "record"]) == 1
+    assert listed(desk) == [GOOD, BAD] and told(desk)["kind"] == "went_back"
+
+
+def test_two_builds_of_one_version_are_told_apart(desk):
+    """Two developer builds have the same version number; the notice names the start of each digest (review F-4)."""
+    on(desk, PC([dep("45.1-tgos.0.1.9", GOOD, booted=True), dep("45.2-tgos.0.1.9", BAD)], journal=BACK))
+    desk.main(["x", "record"])
+    assert (told(desk)["left"], told(desk)["now"]) == (f"0.1.9 (build {BAD[7:19]})", f"0.1.9 (build {GOOD[7:19]})")
+    on(desk, PC([dep("45.1-tgos.0.1.8", GOOD, booted=True), dep("45.2-tgos.0.1.9", BAD)], journal=BACK))
+    desk.main(["x", "record"])
+    assert (told(desk)["left"], told(desk)["now"]) == ("0.1.9", "0.1.8")
+
+
+def test_a_version_tried_again_by_hand_that_fails_again_is_told_again(desk):
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    desk.main(["x", "record"])
+    desk.note_file().unlink()
+    desk.main(["x", "record"])                                                             # listed already: still on the list
+    assert listed(desk) == [BAD] and told(desk)["kind"] == "went_back"
+
+
+def test_a_note_that_cannot_be_written_changes_nothing_else(desk, tmp_path, monkeypatch):
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    monkeypatch.setattr(desk, "BOOT_ID", tmp_path / "no-such-file")
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD]                       # the list is kept all the same
+    assert not desk.note_file().exists()
+    assert any(p == 4 and "note for the desktop could not be written" in msg for p, msg in desk.logged)
+    monkeypatch.setattr(desk, "BOOT_ID", tmp_path / "proc/boot_id")
+    desk.BEFORE.mkdir(parents=True, exist_ok=True)
+    desk.note_file().mkdir()                                                               # something else in the way
+    assert desk.main(["x", "record"]) == 0
+    assert sorted(f.name for f in desk.BEFORE.iterdir()) == ["update-notice.json"]          # the temporary file went again
+
+
+def test_the_note_is_what_the_notice_reads(desk):
+    """The two ends together: the note that record writes gives the notice's text."""
+    from tgos.dashboard import notice
+    on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261214-tgos.0.1.9", BAD)], journal=BACK))
+    desk.main(["x", "record"])
+    assert desk.NOTE_FORMAT == notice.UPDATE_FORMAT
+    assert notice.update_notice_for(told(desk)).body.startswith("The update 0.1.9 did not pass its checks at the start, so this PC "
+                                                                "runs 0.1.8 again.")
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    desk.main(["x", "record"])
+    assert notice.update_notice_for(told(desk)).title == "TGOS started the previous version"
+    on(desk, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
+    desk.main(["x", "record"])
+    assert notice.update_notice_for(told(desk)) is None
+
+
 # --- the daily update ----------------------------------------------------------------------------------------------------------------------------------------------------------
 def daily_update(fu, pc, digest, version, unit="uupd"):
     assert fu.main(["x", "before", unit]) == 0
@@ -793,7 +922,8 @@ def test_both_updaters_at_once_keep_their_own_note(fu):
     assert fu.main(["x", "after", "uupd-manual"]) == 0      # that run found it loaded already: not its doing
     assert fu.main(["x", "after", "uupd"]) == 0
     assert pc.next_start() == GOOD
-    assert sorted(f.name for f in fu.BEFORE.iterdir()) == ["after.lock", "loaded-before-uupd", "loaded-before-uupd-manual"]   # the lock: E-170, S-2
+    assert sorted(f.name for f in fu.BEFORE.iterdir()) == ["after.lock", "loaded-before-uupd", "loaded-before-uupd-manual",   # the lock: E-170, S-2
+                                                            "update-notice.json"]           # record's note for the desktop: E-222
 
 
 def test_the_priority_prefix_is_written_only_into_the_journal_itself(capfd, monkeypatch):
