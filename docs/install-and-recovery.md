@@ -472,10 +472,12 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
   answer yes there, because the version you run is the good one. **On `dev` since 2026-12-15, not in a released version yet**
-  (E-081, UNIT; KI-53): TGOS notes a version that greenboot took back, and the daily update does not load it again. You need not
-  hold; the next version that is published is loaded as usual. `journalctl -b -u uupd.service` names a version that was removed
-  again. To try that version once more: `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) and
-  restart; once it starts healthy it is taken off the list **[UNTESTED]**.
+  (E-081, UNIT only; KI-53): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
+  the updater app do not load it again. Then you need not hold; the next version that is published is loaded as usual
+  **[UNTESTED]**. A version that you left by choosing an older entry in the boot menu is not noted. `ujust update` does not show
+  that a version was removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does **[UNTESTED]**. To try that
+  version once more: `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) and restart; once it
+  starts healthy it is taken off the list **[UNTESTED]**.
 - **A PC with 0.1.5** does not know the address or the key yet. Run once
   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable` and restart. This one download is
   protected by HTTPS only; every later one must be signed. Packages from `rpm-ostree install` are not taken along: note them

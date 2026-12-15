@@ -953,28 +953,37 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** accepted. It adds to [D-029](#d-029) and changes none of it.
 - **Decided:** 2026-12-15 (E-081).
-- **Context:** greenboot takes a new version back by itself after it failed its start-up health check at four starts, or after
-  GRUB had to start the previous one. The daily update (`uupd`) follows `stable`, which still names the failed version, so it
-  loads that version again the next day, and after the next restart the PC goes through the failed starts once more. That
-  repeats every day until the user finds `ujust tgos-updates hold` ([install-and-recovery.md](install-and-recovery.md) §6),
-  and a hold then stops every later version too, security fixes included, until the user ends it.
+- **Context:** greenboot takes a new version back by itself after it failed its start-up health check at four starts. The daily
+  update (`uupd`) follows `stable`, which still names the failed version, so it loads that version again the next day, and after
+  the next restart the PC goes through the failed starts once more. That repeats every day until the user finds `ujust
+  tgos-updates hold` ([install-and-recovery.md](install-and-recovery.md) §6), and a hold then stops every later version too,
+  security fixes included, until the user ends it.
 - **Decision:** `/usr/libexec/tgos/tgos-failed-updates`. greenboot runs it after every healthy start (`green.d`): if greenboot
-  said in that start that it went back ("FALLBACK BOOT DETECTED", "GRUB kernel fallback detected"), the digest of the version
-  it left goes on a list in `/var/lib/tgos/failed-updates.json`, and a listed version that has now started healthy comes off it.
-  The daily update and an update started in Bazzite's updater app run it before and after (`ExecStartPre=-`, `ExecStopPost=-`):
-  if this run loaded a listed version for the next start, `rpm-ostree cleanup --pending` removes it again. The PC keeps following
-  its address, and the next version that is published, with another digest, is loaded as usual. A version loaded by hand
-  (`sudo bootc upgrade`) before the update stays, so the user can try it once more. The build stops on a greenboot that was not
-  read for this (0.16.4 to 0.16.7).
-- **Rejected alternatives and why:** (1) An automatic `hold` after the way back: it stops every later version, so a PC would miss
-  the fixed version and every security fix until the user acts. (2) A health check of TGOS's own: still not added, for D-029's
-  reasons; this change only remembers greenboot's verdict. (3) Recording in the failed version (`red.d`): the failed version may not
-  have the program, and a GRUB fallback never reaches its user space; the version that came back is the one installed before,
-  which is the one that has it. (4) Reading greenboot's GRUB variables instead of its words: they are cleared during the way back.
+  wrote "FALLBACK BOOT DETECTED!" into the journal of this start, which it does only after its own way back from failed health
+  checks, the digest of the version it left goes on a list in `/var/lib/tgos/failed-updates.json`. A listed version that has now
+  started healthy comes off it. The daily update (`uupd.service`) and an update started in Bazzite's updater app
+  (`uupd-manual.service`) run it before and after, each with its own note (`ExecStartPre=-`, `ExecStopPost=-`, `%N`): if this
+  run loaded a listed version for the next start, `rpm-ostree cleanup --pending` removes it again. The PC keeps following its
+  address, and the next version that is published, with another digest, is loaded as usual. A version loaded by hand (`sudo
+  bootc upgrade`) before the update stays, so the user can try it once more. The build stops on a greenboot that was not read
+  for this (0.16.4 to 0.16.7).
+- **Rejected alternatives and why:** (1) An automatic `hold` after the way back: it stops every later version, so a PC would
+  miss the fixed version and every security fix until the user acts. (2) A health check of TGOS's own: still not added, for
+  D-029's reasons; this change only remembers greenboot's verdict. (3) Recording in the failed version (`red.d`): the failed
+  version may not have the program; the version that came back is the one installed before, which is the one that has it. (4)
+  Noting greenboot's other way back too, when GRUB started another version than the loaded one ("GRUB kernel fallback
+  detected"): greenboot cannot tell a version that GRUB could not start from a choice in the boot menu, and a user who picked
+  the older entry has not seen the new one fail. It is logged and not noted. (5) Reading greenboot's GRUB variables instead of
+  its words: they are cleared during the way back. (6) greenboot's message of the day (`/etc/motd.d/boot-status`): it says the
+  same for both ways back.
 - **Consequences:** a version that failed here for a passing reason (a watchdog restart during the first starts, for example) is
-  skipped until a newer one is published or the user loads it by hand. Bazzite's updater app may still say that an update was
-  loaded before it is removed again (only if its "notify-staged" setting is on; it is off by default in uupd 1.5.9). The list holds
-  20 versions at most. Not shown yet: a real greenboot way back with the program in place (VIRTUAL); greenboot's words were read
-  in its source, not seen in the program.
-- **Evidence:** E-081, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`;
-  [D-029](#d-029); [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).
+  skipped until a newer one is published or the user loads it by hand. If the project moves `stable` back to a version that is
+  on this PC's list ([D-028](#d-028)), this PC does not load it; it stays on the version it runs. The drop-ins give
+  `uupd.service` and `uupd-manual.service` 180 s to stop instead of Bazzite's 15 s, so that the removal fits: a shutdown during
+  an update may wait that long. A shutdown or restart while an update is running may still start the listed version once
+  (`ostree-finalize-staged.service` and the update's stop are not ordered); greenboot then takes it back again. `ujust update` shows
+  only uupd's own lines (read in Bazzite's source, not seen), so the line that says the version was removed again is in the
+  journal only. The list holds 20 versions at most. Not shown yet: a real greenboot way back with the program in place
+  (VIRTUAL); greenboot's words were read in its source, not seen in the program.
+- **Evidence:** E-081, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
+  [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).

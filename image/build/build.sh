@@ -112,9 +112,10 @@ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libex
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 /usr/libexec/tgos/tgos-mode --bogus >/dev/null 2>&1 && { echo "tgos-mode accepted an unknown option" >&2; exit 1; }
 bash -n /usr/lib/greenboot/green.d/50-tgos-failed-updates
-# tgos-failed-updates notices that greenboot took a failed version back by greenboot's own words ("FALLBACK BOOT DETECTED", "GRUB kernel
-# fallback detected", in its message of the day before it runs /usr/lib/greenboot/green.d). That was read in the source of greenboot 0.16.4
-# to 0.16.7 (E-081). A base with another greenboot stops the build until a person has read it and added it here.
+# tgos-failed-updates notices that greenboot took a failed version back by greenboot's own line in the journal of the next start
+# ("FALLBACK BOOT DETECTED!", logged before greenboot runs /usr/lib/greenboot/green.d, and only after its way back from failed health
+# checks). That was read in the source of greenboot 0.16.4 to 0.16.7 (E-081, evidence/fixes/failed-updates/greenboot-source.py). A base
+# with another greenboot stops the build until a person has read it the same way and added it here.
 gb=$(rpm -q --qf '%{VERSION}' greenboot)
 [[ " 0.16.4 0.16.5 0.16.6 0.16.7 " == *" $gb "* ]] || { echo "greenboot $gb has not been read for tgos-failed-updates (image/build/build.sh)" >&2; exit 1; }
 # Of the two recipes check-anticheat TGOS's must be the one that runs: Bazzite's can take protected kernel parameters away. And Bazzite's check, which TGOS's recipe starts, must be there.

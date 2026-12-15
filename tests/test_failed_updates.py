@@ -1,8 +1,8 @@
 """A version that greenboot took back is not loaded again by the daily update (image/files/usr/libexec/tgos/tgos-failed-updates, E-081).
 
 The program runs rpm-ostree and journalctl. Here a stand-in answers for them with deployments shaped like rpm-ostree 2026.3's JSON (the keys
-in evidence/M4/0.1.7/helper.txt), and greenboot's lines are those of greenboot 0.16.4 to 0.16.7 (src/main.rs, generate_motd_message and
-detect_grub_fallback).
+in evidence/M4/0.1.7/helper.txt), and greenboot's lines are those of greenboot 0.16.4 to 0.16.7 (src/main.rs, health_check;
+evidence/fixes/failed-updates/greenboot-source.txt).
 """
 import importlib.machinery
 import importlib.util
@@ -24,11 +24,16 @@ DROPINS = [FILES / f"usr/lib/systemd/system/{u}.service.d/20-tgos-failed-updates
 
 GOOD, BAD, NEXT = "sha256:" + "a" * 64, "sha256:" + "b" * 64, "sha256:" + "c" * 64
 REF = "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable"
-# greenboot's message of the day: handle_motd writes generate_motd_message(...) and a full stop
-MOTD_BACK = "FALLBACK BOOT DETECTED! Default bootc deployment has been rolled back.\nGreenboot healthcheck is in progress."
-MOTD_NORMAL = "Greenboot healthcheck is in progress."
-MOTD_STALE = "FALLBACK BOOT DETECTED! Default bootc deployment has been rolled back.\nGreenboot healthcheck passed - status is GREEN."
-JOURNAL_GRUB = "GRUB kernel fallback detected: expected deployment default-1, booted default-0"
+# greenboot's lines in the journal of the start after its way back (src/main.rs): after failed health checks (BootState::PreviousRollback),
+# and after GRUB started another version than the loaded one (BootState::GrubFallback, also a choice in the boot menu). The ids are the
+# deployment ids that greenboot compares.
+BACK = ("INFO  greenboot            > FALLBACK BOOT DETECTED! Default bootc deployment has been rolled back.\n"
+        "INFO  greenboot::handler   > System detected as bootc")
+GRUB = ("WARN  greenboot            > GRUB kernel fallback detected: expected deployment default-" + "b" * 64 + ".0, booted default-"
+        + "a" * 64 + ".0\nINFO  greenboot            > GRUB kernel fallback detected - new deployment failed to boot\n"
+        "INFO  greenboot            > Rollback to previous deployment completed successfully")
+NORMAL = "INFO  greenboot            > greenboot health-check passed."
+JOURNAL_CMD = ["journalctl", "-q", "-b", "0", "-u", "greenboot-healthcheck.service", "-o", "cat", "--no-pager"]
 
 
 def module():
@@ -56,7 +61,7 @@ def dep(version, digest, booted=False, staged=False, checksum=None):
 class PC:
     """rpm-ostree and journalctl of one PC, as far as the program asks them."""
 
-    def __init__(self, deps, journal=""):
+    def __init__(self, deps, journal=NORMAL):
         self.deps, self.journal, self.calls = deps, journal, []
 
     def run(self, cmd, timeout=120):
@@ -66,7 +71,7 @@ class PC:
         if cmd[:3] == ["rpm-ostree", "cleanup", "--pending"]:
             self.deps = [d for d in self.deps if d.get("staged") is not True]
             return ""
-        if cmd[0] == "journalctl":
+        if cmd == JOURNAL_CMD:
             return self.journal
         raise AssertionError(f"unexpected command {cmd}")
 
@@ -83,18 +88,14 @@ class PC:
 def fu(tmp_path, monkeypatch):
     m = module()
     monkeypatch.setattr(m, "STATE", tmp_path / "var/lib/tgos/failed-updates.json")
-    monkeypatch.setattr(m, "BEFORE", tmp_path / "run/tgos/loaded-before-update")
-    monkeypatch.setattr(m, "MOTD", tmp_path / "etc/motd.d/boot-status")
-    m.MOTD.parent.mkdir(parents=True)
+    monkeypatch.setattr(m, "BEFORE", tmp_path / "run/tgos")
     m.logged = []
     monkeypatch.setattr(m, "log", lambda prio, msg: m.logged.append((prio, msg)))
     return m
 
 
-def on(fu, pc, motd=None):
+def on(fu, pc):
     fu.run = pc.run
-    if motd is not None:
-        fu.MOTD.write_text(motd + ".")
     return pc
 
 
@@ -104,7 +105,7 @@ def listed(fu):
 
 # --- recording what greenboot took back ---------------------------------------------------------------------------------------------------------------------------------------
 def test_a_version_that_greenboot_took_back_is_listed(fu):
-    on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]), MOTD_BACK)
+    on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     assert fu.main(["x", "record"]) == 0
     assert listed(fu) == [BAD]
     e = fu.load()[0]
@@ -113,49 +114,61 @@ def test_a_version_that_greenboot_took_back_is_listed(fu):
     assert stat.S_IMODE(fu.STATE.stat().st_mode) == 0o644
 
 
-def test_a_grub_fallback_whose_order_greenboot_could_not_change_lists_the_next_start(fu):
-    on(fu, PC([dep("0.1.9", BAD), dep("0.1.8", GOOD, booted=True)], journal=JOURNAL_GRUB), MOTD_NORMAL)
-    fu.main(["x", "record"])
-    assert listed(fu) == [BAD]
+def test_a_version_grub_did_not_start_is_not_listed(fu):
+    """greenboot cannot tell a version GRUB could not start from a choice in the boot menu, and makes both permanent. Neither is noted:
+    a person who picked the older version in the menu has not seen the new one fail."""
+    on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    assert fu.main(["x", "record"]) == 0
+    assert listed(fu) == [] and not fu.STATE.exists()
+    assert any(p == 6 and "not noted" in msg for p, msg in fu.logged)
 
 
 def test_an_update_loaded_already_is_not_taken_for_the_failed_version(fu):
-    on(fu, PC([dep("0.1.10", NEXT, staged=True), dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]), MOTD_BACK)
+    on(fu, PC([dep("0.1.10", NEXT, staged=True), dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     fu.main(["x", "record"])
     assert listed(fu) == [BAD]
 
 
 def test_a_normal_start_lists_nothing(fu):
-    on(fu, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]), MOTD_NORMAL)
+    on(fu, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
     fu.main(["x", "record"])
     assert listed(fu) == [] and not fu.STATE.exists()
 
 
-def test_a_message_of_the_day_from_an_earlier_start_does_not_count(fu):
-    """The file stays in /etc from start to start. At the end of a run greenboot writes "passed" or "failed" into it, so a file that does
-    not say "in progress" was not written in this run."""
-    on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.7", NEXT)]), MOTD_STALE)
+def test_only_this_starts_journal_is_read(fu):
+    """greenboot's line from an earlier start must not count again: the program asks for this start (-b 0) and greenboot's unit only,
+    and the stand-in answers that exact question and no other."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     fu.main(["x", "record"])
-    assert listed(fu) == []
+    assert [c for c in pc.calls if c[0] == "journalctl"] == [JOURNAL_CMD]
 
 
-def test_the_journal_alone_is_enough(fu):
-    on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal="FALLBACK BOOT DETECTED! Default bootc deployment has been rolled back."))
+def test_greenboots_line_without_the_deployment_type_counts_too(fu):
+    on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal="FALLBACK BOOT DETECTED! Cannot determine the deployment type."))
     fu.main(["x", "record"])
     assert listed(fu) == [BAD]
 
 
+def test_nothing_is_noted_when_the_running_version_does_not_start_next(fu):
+    """greenboot's way back makes the running version the next start. If something else starts next, the second choice may well be the
+    running version itself, which must never be listed."""
+    on(fu, PC([dep("0.1.9", BAD), dep("0.1.8", GOOD, booted=True)], journal=BACK))
+    fu.main(["x", "record"])
+    assert listed(fu) == []
+    assert any(p == 4 and "nothing noted" in msg for p, msg in fu.logged)
+
+
 def test_the_same_image_with_other_kernel_parameters_is_not_listed(fu):
-    on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.8", GOOD, checksum="other")]), MOTD_BACK)
+    on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.8", GOOD, checksum="other")], journal=BACK))
     fu.main(["x", "record"])
     assert listed(fu) == []
     assert any("nothing noted" in msg for _, msg in fu.logged)
 
 
 def test_a_listed_version_that_starts_healthy_comes_off_the_list(fu):
-    on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]), MOTD_BACK)
+    on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     fu.main(["x", "record"])
-    on(fu, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]), MOTD_NORMAL)        # tried again by hand, and it worked
+    on(fu, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))        # tried again by hand, and it worked
     fu.main(["x", "record"])
     assert listed(fu) == []
     assert any("started healthy now" in msg for _, msg in fu.logged)
@@ -163,7 +176,7 @@ def test_a_listed_version_that_starts_healthy_comes_off_the_list(fu):
 
 def test_a_version_is_listed_once(fu):
     for _ in range(3):
-        on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]), MOTD_BACK)
+        on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
         fu.main(["x", "record"])
     assert listed(fu) == [BAD]
 
@@ -171,20 +184,20 @@ def test_a_version_is_listed_once(fu):
 def test_the_list_keeps_the_newest_entries(fu):
     digests = [f"sha256:{i:064x}" for i in range(fu.KEEP + 5)]
     for d in digests:
-        on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("x", d)]), MOTD_BACK)
+        on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("x", d)], journal=BACK))
         fu.main(["x", "record"])
     assert listed(fu) == digests[-fu.KEEP:]
 
 
 # --- the daily update ----------------------------------------------------------------------------------------------------------------------------------------------------------
-def daily_update(fu, pc, digest, version):
-    fu.main(["x", "before"])
+def daily_update(fu, pc, digest, version, unit="uupd"):
+    assert fu.main(["x", "before", unit]) == 0
     pc.update(digest, version)
-    return fu.main(["x", "after"])
+    return fu.main(["x", "after", unit])
 
 
 def test_the_daily_update_does_not_load_a_listed_version_again(fu):
-    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]), MOTD_BACK)
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     fu.main(["x", "record"])
     for _day in range(3):                                   # every day the registry still offers the bad version
         assert daily_update(fu, pc, BAD, "0.1.9") == 0
@@ -195,20 +208,20 @@ def test_the_daily_update_does_not_load_a_listed_version_again(fu):
 
 def test_without_the_list_the_bad_version_starts_next_again(fu):
     """What the PC did before (and does without this program): the update loads the version that greenboot took back."""
-    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]), MOTD_NORMAL)
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
     daily_update(fu, pc, BAD, "0.1.9")
     assert pc.next_start() == BAD
 
 
 def test_the_next_published_version_is_loaded_as_usual(fu):
-    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]), MOTD_BACK)
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     fu.main(["x", "record"])
     daily_update(fu, pc, NEXT, "0.1.10")
     assert pc.next_start() == NEXT
 
 
 def test_a_listed_version_loaded_by_hand_before_the_update_stays(fu):
-    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]), MOTD_BACK)
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     fu.main(["x", "record"])
     pc.update(BAD, "0.1.9")                                 # sudo bootc upgrade, to try it once more
     daily_update(fu, pc, BAD, "0.1.9")
@@ -218,7 +231,7 @@ def test_a_listed_version_loaded_by_hand_before_the_update_stays(fu):
 
 def test_a_retry_of_the_update_after_an_error_still_removes_it(fu):
     """uupd.service restarts after a failure; ExecStopPost= runs after every attempt, so the second "before" sees nothing loaded."""
-    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]), MOTD_BACK)
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     fu.main(["x", "record"])
     daily_update(fu, pc, BAD, "0.1.9")
     daily_update(fu, pc, BAD, "0.1.9")
@@ -235,7 +248,7 @@ def test_an_unreadable_list_skips_nothing(fu):
 
 
 def test_a_removal_that_does_not_work_is_reported(fu, monkeypatch):
-    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]), MOTD_BACK)
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     fu.main(["x", "record"])
     real = pc.run
     monkeypatch.setattr(pc, "run", lambda cmd, timeout=120: "" if cmd[1:2] == ["cleanup"] else real(cmd, timeout))
@@ -248,11 +261,47 @@ def test_errors_never_stop_a_start_or_an_update(fu):
     def broken(cmd, timeout=120):
         raise subprocess.CalledProcessError(1, cmd)
     fu.run = broken
-    for step in ("record", "before", "after"):
+    for step in (["record"], ["before", "uupd"], ["after", "uupd"]):
         fu.STATE.parent.mkdir(parents=True, exist_ok=True)
         fu.STATE.write_text(json.dumps({"format": fu.FORMAT, "entries": [{"digest": BAD}]}))
-        assert fu.main(["x", step]) == 1
-    assert fu.main(["x"]) == 2 and fu.main(["x", "bogus"]) == 2
+        assert fu.main(["x", *step]) == 1
+    assert all(p == 3 for p, _ in fu.logged) and len(fu.logged) == 3
+
+
+@pytest.mark.parametrize("argv", [[], ["bogus"], ["before"], ["after"], ["record", "uupd"], ["before", "../../etc/x"], ["after", "a b"],
+                                  ["before", ""], ["before", "u" * 65], ["before", "uupd", "more"]])
+def test_a_wrong_call_changes_nothing(fu, argv):
+    fu.run = lambda cmd, timeout=120: pytest.fail(f"ran {cmd}")
+    assert fu.main(["x", *argv]) == 2
+    assert not fu.BEFORE.exists() and not fu.STATE.exists()
+
+
+def test_both_updaters_at_once_keep_their_own_note(fu):
+    """The daily update (uupd) and one started in the updater app (uupd-manual) can run at the same time. If they shared one note, the
+    second "before" would note the version the first one just loaded, and both would keep it."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.update(BAD, "0.1.9")                                 # the daily update loads it ...
+    assert fu.main(["x", "before", "uupd-manual"]) == 0     # ... while the updater app starts another run
+    assert fu.main(["x", "after", "uupd-manual"]) == 0      # that run found it loaded already: not its doing
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert pc.next_start() == GOOD
+    assert sorted(f.name for f in fu.BEFORE.iterdir()) == ["loaded-before-uupd", "loaded-before-uupd-manual"]
+
+
+def test_the_priority_prefix_is_written_only_into_the_journal_itself(capfd, monkeypatch):
+    """Under systemd stdout is the journal (JOURNAL_STREAM names it), and "<4>" sets the priority. Under greenboot, which logs what green.d
+    prints once more, it would only stand in the text."""
+    m = module()
+    st = os.fstat(sys.stdout.fileno())
+    monkeypatch.setenv("JOURNAL_STREAM", f"{st.st_dev}:{st.st_ino}")
+    m.log(4, "a")
+    monkeypatch.setenv("JOURNAL_STREAM", f"{st.st_dev}:{st.st_ino + 1}")
+    m.log(4, "b")
+    monkeypatch.delenv("JOURNAL_STREAM")
+    m.log(4, "c")
+    assert capfd.readouterr().out == "<4>a\nb\nc\n"
 
 
 # --- how the image wires it in -------------------------------------------------------------------------------------------------------------------------------------------------
@@ -266,9 +315,12 @@ def test_greenboot_runs_the_hook_and_the_hook_never_fails_the_health_check():
 
 @pytest.mark.parametrize("dropin", DROPINS, ids=lambda p: p.parent.name)
 def test_both_updaters_run_it_before_and_after_and_it_never_fails_them(dropin):
+    """ "-" never fails the update; %N gives each updater its own note; After= lets greenboot note a failed version before an update that
+    starts right after the start; ExecStopPost= has TimeoutStopSec= to run in, which Bazzite sets to 15 s for every unit."""
     lines = [ln for ln in dropin.read_text().splitlines() if ln and not ln.startswith("#")]
-    assert lines == ["[Service]", "ExecStartPre=-/usr/libexec/tgos/tgos-failed-updates before",
-                     "ExecStopPost=-/usr/libexec/tgos/tgos-failed-updates after"]
+    assert lines == ["[Unit]", "After=greenboot-healthcheck.service", "[Service]",
+                     "ExecStartPre=-/usr/libexec/tgos/tgos-failed-updates before %N",
+                     "ExecStopPost=-/usr/libexec/tgos/tgos-failed-updates after %N", "TimeoutStopSec=180"]
 
 
 def test_the_build_checks_the_script_and_the_greenboot_it_was_read_for():
@@ -280,10 +332,13 @@ def test_the_build_checks_the_script_and_the_greenboot_it_was_read_for():
 
 
 def test_the_words_it_looks_for_are_greenboots():
+    """The words of greenboot 0.16.4 to 0.16.7 (evidence/fixes/failed-updates/greenboot-source.txt), and the journal it reads."""
     m = module()
-    assert m.CAME_BACK == ("FALLBACK BOOT DETECTED", "GRUB kernel fallback detected")
-    assert m.IN_PROGRESS == "Greenboot healthcheck is in progress"
-    assert all(any(w in s for s in (MOTD_BACK, JOURNAL_GRUB)) for w in m.CAME_BACK) and m.IN_PROGRESS in MOTD_BACK
+    assert m.CAME_BACK == "FALLBACK BOOT DETECTED!" and m.GRUB_CHOSE == "GRUB kernel fallback detected"
+    assert m.CAME_BACK in BACK and m.CAME_BACK not in GRUB and m.GRUB_CHOSE in GRUB and m.GRUB_CHOSE not in BACK
+    assert m.JOURNAL == JOURNAL_CMD
+    facts = (REPO / "evidence/fixes/failed-updates/greenboot-source.txt").read_text()
+    assert facts.rstrip().endswith("all hold") and all(f"v0.16.{i} " in facts for i in (4, 5, 6, 7))
 
 
 def test_nothing_in_it_looks_like_a_rollback_to_the_build_check():

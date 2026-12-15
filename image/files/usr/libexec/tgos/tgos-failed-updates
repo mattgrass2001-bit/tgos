@@ -1,22 +1,28 @@
 #!/usr/bin/python3 -I
 """Do not load a version again that failed its start-up health check on this PC (DEVELOPMENT.md E-081, docs/decisions.md D-035).
 
-greenboot, which Bazzite ships and enables, takes a new version back by itself: when it fails its health check at four starts, or when
-GRUB had to start the previous version instead. But the daily update then loads the same version again the next day, and after the next
-restart the PC goes through the failed starts once more. That repeats every day until somebody runs `ujust tgos-updates hold`, which
-also stops every later update. So this program keeps a list of the versions that failed here, by the digest of their image:
+greenboot, which Bazzite ships and enables, takes a new version back by itself when it fails its health check at four starts. But the
+daily update then loads the same version again the next day, and after the next restart the PC goes through the failed starts once
+more. That repeats every day until somebody runs `ujust tgos-updates hold`, which also stops every later update. So this program keeps
+a list of the versions that failed here, by the digest of their image:
 
-  record  greenboot runs it after a healthy start (/usr/lib/greenboot/green.d). If greenboot said in this start that it came back from a
-          failed version, that version's digest goes on the list. A listed version that has now started healthy comes off it.
-  before  runs before the daily update and before an update started in Bazzite's updater app: it notes what is loaded for the next start.
-  after   runs after them: if the update loaded a listed version for the next start, that is removed again (rpm-ostree cleanup -p), and
-          the journal says why. What was loaded before the update stays, for example a version loaded again by hand to try it once more.
+  record        greenboot runs it after a healthy start (/usr/lib/greenboot/green.d). If greenboot said in this start that it came
+                back from a version that failed its health check, that version's digest goes on the list. A listed version that has now
+                started healthy comes off it.
+  before UNIT   runs before the daily update (uupd) and before an update started in Bazzite's updater app (uupd-manual): it notes,
+                for that unit, what is loaded for the next start.
+  after UNIT    runs after them: if that run loaded a listed version for the next start, it is removed again (rpm-ostree cleanup
+                --pending), and the journal says why. What was loaded before (by hand, to try it once more) stays.
+
+Only greenboot's own way back after failed health checks counts. When greenboot instead finds that GRUB started another version than
+the loaded one, the cause may be a version GRUB could not load, but also a choice in the boot menu: that is not noted.
 
 Nothing else changes. The PC keeps following its address and its signature rule, and the next version that is published is loaded as
 usual. This program never stops a start or an update: whatever goes wrong in it is only written to the journal.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -24,21 +30,32 @@ import time
 from pathlib import Path
 
 STATE = Path("/var/lib/tgos/failed-updates.json")
-BEFORE = Path("/run/tgos/loaded-before-update")
-MOTD = Path("/etc/motd.d/boot-status")                     # greenboot writes it in every start, before it runs green.d
-# What greenboot 0.16.4 to 0.16.7 says in a start that came back from a failed version (src/main.rs). image/build/build.sh checks that the
-# base's greenboot still says it.
-CAME_BACK = ("FALLBACK BOOT DETECTED", "GRUB kernel fallback detected")
-IN_PROGRESS = "Greenboot healthcheck is in progress"
+BEFORE = Path("/run/tgos")                                 # loaded-before-<unit>
+# greenboot 0.16.4 to 0.16.7 (src/main.rs) log this only in a start that follows its own way back after failed health checks
+# (BootState::PreviousRollback). image/build/build.sh stops on another greenboot version until a person has read it.
+CAME_BACK = "FALLBACK BOOT DETECTED!"
+GRUB_CHOSE = "GRUB kernel fallback detected"               # the other case: not noted (see above)
+JOURNAL = ["journalctl", "-q", "-b", "0", "-u", "greenboot-healthcheck.service", "-o", "cat", "--no-pager"]
 FORMAT = "tgos-failed-updates/1"
 KEEP = 20                                                  # the newest entries; older versions are long gone from the registry
 
 
+def to_journal() -> bool:
+    """Whether stdout is the journal itself (systemd's JOURNAL_STREAM), so that a <N> prefix sets the priority. Under greenboot, which
+    reads what green.d prints and logs it again, the prefix would only stand in the text."""
+    try:
+        dev, ino = (int(x) for x in os.environ.get("JOURNAL_STREAM", "").split(":"))
+        st = os.fstat(sys.stdout.fileno())
+        return (st.st_dev, st.st_ino) == (dev, ino)
+    except (ValueError, OSError):
+        return False
+
+
 def log(prio: int, msg: str) -> None:
-    print(f"<{prio}>{msg}", flush=True)
+    print((f"<{prio}>" if to_journal() else "") + msg, flush=True)
 
 
-def run(cmd: list[str], timeout: int = 120) -> str:
+def run(cmd: list[str], timeout: int = 30) -> str:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=True).stdout
 
 
@@ -82,35 +99,22 @@ def save(entries: list[dict]) -> None:
     os.replace(tmp, STATE)
 
 
-def came_back() -> str:
-    """greenboot's own line about having gone back in THIS start, or "". It writes the line into the journal, and into its message of the
-    day before it runs green.d. That file stays from start to start, so it counts only while it says that the check is in progress: at
-    the end of every run greenboot writes "passed" or "failed" into it."""
-    lines = []
-    try:
-        motd = MOTD.read_text(errors="replace")
-        lines += motd.splitlines() if IN_PROGRESS in motd else []
-    except OSError:
-        pass
-    try:
-        lines += run(["journalctl", "-q", "-b", "0", "-u", "greenboot-healthcheck.service", "-o", "cat", "--no-pager"], 30).splitlines()
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return next((ln.strip() for ln in lines if any(s in ln for s in CAME_BACK)), "")
+def greenboot_said() -> tuple[str, str]:
+    """(greenboot's line about its way back after failed health checks, its line about GRUB's choice) in THIS start's journal."""
+    lines = run(JOURNAL, 30).splitlines()
+    find = lambda s: next((ln.strip() for ln in lines if s in ln), "")  # noqa: E731
+    return find(CAME_BACK), find(GRUB_CHOSE)
 
 
 def failed_one(deps: list[dict]) -> dict | None:
-    """The version that greenboot went back from. It is the next start's second choice, right after the running one; if greenboot could
-    not change the order, it is still the next start. None if that is not another image."""
+    """The version that greenboot went back from: its way back made the running version the next start, so the failed one is the
+    second choice. None if that is not another image."""
     left = [d for d in deps if d.get("staged") is not True]
-    booted = next((i for i, d in enumerate(left) if d.get("booted") is True), None)
-    if booted is None:
+    if len(left) < 2 or left[0].get("booted") is not True:
         return None
-    i = 1 if booted == 0 else 0
-    other = left[i] if i < len(left) else None
-    if other is None or not digest(other) or digest(other) == digest(left[booted]):
+    if not digest(left[1]) or digest(left[1]) == digest(left[0]):
         return None                                         # the same image with other kernel parameters: not a version to skip
-    return other
+    return left[1]
 
 
 def record() -> int:
@@ -122,10 +126,13 @@ def record() -> int:
         entries = [e for e in entries if e["digest"] != digest(running)]
         log(5, f"version {name(running)} started healthy now; updates load it again")
         changed = True
-    said = came_back()
+    said, grub = greenboot_said()
+    if grub and not said:
+        log(6, "greenboot kept the version that GRUB started instead of the loaded one (a version GRUB could not start, or a choice "
+               "in the boot menu): not noted")
     other = failed_one(deps) if said else None
     if said and other is None:
-        log(4, f"greenboot went back ({said!r}), but no other image is the next start's second choice: nothing noted")
+        log(4, f"greenboot went back ({said!r}), but the next start's second choice is no other image: nothing noted")
     if other is not None and digest(other) not in {e["digest"] for e in entries}:
         entries.append({"digest": digest(other), "image": str(other.get("container-image-reference") or ""),
                         "version": str(other.get("version") or ""), "failed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -143,13 +150,17 @@ def loaded(deps: list[dict]) -> dict | None:
     return next((d for d in deps if d.get("staged") is True), None)
 
 
-def before() -> int:
-    BEFORE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
-    BEFORE.write_text(digest(loaded(deployments())) + "\n")
+def before_file(unit: str) -> Path:
+    return BEFORE / f"loaded-before-{unit}"
+
+
+def before(unit: str) -> int:
+    BEFORE.mkdir(mode=0o755, parents=True, exist_ok=True)
+    before_file(unit).write_text(digest(loaded(deployments())) + "\n")
     return 0
 
 
-def after() -> int:
+def after(unit: str) -> int:
     entries = {e["digest"]: e for e in load()}
     if not entries:
         return 0
@@ -157,14 +168,14 @@ def after() -> int:
     if digest(new) not in entries:
         return 0
     try:
-        was = BEFORE.read_text().strip()
+        was = before_file(unit).read_text().strip()
     except OSError:
         was = ""
     if was == digest(new):
         log(5, f"version {name(new)} failed on this PC before, but it was loaded before this update (by hand?): it stays")
         return 0
     e = entries[digest(new)]
-    run(["rpm-ostree", "cleanup", "--pending"], 300)
+    run(["rpm-ostree", "cleanup", "--pending"], 90)
     if digest(loaded(deployments())) == digest(new):
         log(3, f"version {name(new)} failed on this PC on {e.get('failed_at')}, but it could not be removed again: it starts next")
         return 1
@@ -174,12 +185,13 @@ def after() -> int:
 
 
 def main(argv: list[str]) -> int:
-    steps = {"record": record, "before": before, "after": after}
-    if len(argv) != 2 or argv[1] not in steps:
-        print(f"usage: {Path(argv[0]).name} record|before|after", file=sys.stderr)
+    unit = argv[2] if len(argv) == 3 else ""
+    if not ((len(argv) == 2 and argv[1] == "record") or
+            (len(argv) == 3 and argv[1] in ("before", "after") and re.fullmatch(r"[A-Za-z0-9_.@-]{1,64}", unit))):
+        print(f"usage: {Path(argv[0]).name} record | before UNIT | after UNIT", file=sys.stderr)
         return 2
     try:
-        return steps[argv[1]]()
+        return record() if argv[1] == "record" else {"before": before, "after": after}[argv[1]](unit)
     except Exception as exc:  # noqa: BLE001 - never stop a start or an update; say why instead
         log(3, f"{argv[1]}: {exc!r}")
         return 1
