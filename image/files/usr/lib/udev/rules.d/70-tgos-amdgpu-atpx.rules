@@ -1,0 +1,11 @@
+# TGOS: keep an AMD graphics card powered on a desktop PC whose BIOS offers ATPX, a laptop's switch for the card's power (KI-80, D-055).
+#
+# amdgpu powers a card down a few seconds after every monitor on it is disconnected and no program uses it. With two display devices (the processor's graphics enabled) and an
+# ATPX method in the BIOS it does that through ATPX, as on a laptop. On the Gigabyte Z890 EAGLE WIFI7 the method aborts at an ACPI object that does not exist, the card's link
+# does not come back at the next wake, and the screen stays dark until the PC is restarted (E-120). /usr/libexec/tgos/tgos-gpu-runtime-pm decides, and says why in the kernel log
+# (journalctl -k -t tgos-gpu-runtime-pm). When it says yes, "on" in power/control keeps the card out of runtime power management until the next start. Laptops, cards that amdgpu
+# powers down another way (BACO, BAMACO, BOCO, or a way forced with amdgpu.runpm) and PCs with one display device are left as they are.
+#
+# "bind": amdgpu has just taken the card, after it allowed runtime power management (it overrides an earlier "on"). "add": the coldplug after the switch from the initramfs,
+# where amdgpu takes the card; TGOS does not change the initramfs (D-002). amdgpu waits 5 seconds after its start before the first power-down, and a connected monitor prevents it.
+ACTION=="add|bind", SUBSYSTEM=="pci", DRIVER=="amdgpu", ATTR{class}=="0x03*", TEST=="power/control", PROGRAM=="/usr/libexec/tgos/tgos-gpu-runtime-pm %S%p", ATTR{power/control}="on"

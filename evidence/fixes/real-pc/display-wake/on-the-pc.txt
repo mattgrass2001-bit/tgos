@@ -1,0 +1,64 @@
+# Facts of the development PC that the fix reads, and the fix tried there without root (2026-12-15, TGOS 0.1.7 installed; the fix's files from the branch,
+# the program as changed after the review).
+
+## PCI tree of the card
+-[0000:00]---06.0-[01-03]----00.0-[02-03]----00.0-[03]--+-00.0  Advanced Micro Devices, Inc. [AMD/ATI] Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]
+                                                        \-00.1  Advanced Micro Devices, Inc. [AMD/ATI] Navi 48 HDMI/DP Audio Controller
+4: |           +-06.0-[01-03]----00.0-[02-03]----00.0-[03]--+-00.0
+
+## Display devices (class 0x03xxxx) and their drivers
+0000:00:02.0 0x030000 i915
+0000:03:00.0 0x030000 amdgpu
+
+## ACPI
+chassis_type (DMI): 3
+pm_profile (FADT): 1
+0000:00:06.0 firmware_node \_SB_.PC00.RP01, power resources D0: LNXPOWER:00, D3hot: LNXPOWER:00
+0000:01:00.0 firmware_node \_SB_.PC00.RP01.PXSX
+0000:00:02.0 firmware_node \_SB_.PC00.GFX0
+(No ACPI node \_SB.PC00.PEG0 exists: 0 device paths contain PEG0.)
+
+## udevadm 262 verify
+
+1 udev rules files have been checked.
+  Success: 1
+  Fail:    0
+
+## udevadm test --extra-rules-dir (a copy of the rule whose PROGRAM points into the checkout; test mode runs no program and writes nothing)
+### -a bind 0000:03:00.0
+Reading rules file: SCRATCH/udevtest/70-tgos-amdgpu-atpx.rules
+0000:03:00.0: SCRATCH/udevtest/70-tgos-amdgpu-atpx.rules:11 PROGRAM=="REPO/image/files/usr/libexec/tgos/tgos-gpu-runtime-pm %S%p": Running command "REPO/image/files/usr/libexec/tgos/tgos-gpu-runtime-pm /sys/devices/pci0000:00/0000:00:06.0/0000:01:00.0/0000:02:00.0/0000:03:00.0"
+0000:03:00.0: SCRATCH/udevtest/70-tgos-amdgpu-atpx.rules:11 ATTR{power/control}="on": Running in test mode, skipping writing "on" to sysfs attribute "power/control".
+  power/control : on
+(lines of the rule: 2)
+### -a add 0000:03:00.0
+Reading rules file: SCRATCH/udevtest/70-tgos-amdgpu-atpx.rules
+0000:03:00.0: SCRATCH/udevtest/70-tgos-amdgpu-atpx.rules:11 PROGRAM=="REPO/image/files/usr/libexec/tgos/tgos-gpu-runtime-pm %S%p": Running command "REPO/image/files/usr/libexec/tgos/tgos-gpu-runtime-pm /sys/devices/pci0000:00/0000:00:06.0/0000:01:00.0/0000:02:00.0/0000:03:00.0"
+0000:03:00.0: SCRATCH/udevtest/70-tgos-amdgpu-atpx.rules:11 ATTR{power/control}="on": Running in test mode, skipping writing "on" to sysfs attribute "power/control".
+  power/control : on
+(lines of the rule: 2)
+### -a change 0000:03:00.0
+Reading rules file: SCRATCH/udevtest/70-tgos-amdgpu-atpx.rules
+(lines of the rule: 0)
+### -a add 0000:00:02.0
+Reading rules file: SCRATCH/udevtest/70-tgos-amdgpu-atpx.rules
+(lines of the rule: 0)
+### -a bind 0000:03:00.1
+Reading rules file: SCRATCH/udevtest/70-tgos-amdgpu-atpx.rules
+(lines of the rule: 0)
+### -a add 0000:02:00.0
+Reading rules file: SCRATCH/udevtest/70-tgos-amdgpu-atpx.rules
+(lines of the rule: 0)
+
+## The program, run by hand as the user (no CAP_SYSLOG, so it cannot open /dev/kmsg; the ACPI tables belong to root): it takes the path without the kernel's word
+tgos-gpu-runtime-pm: 0000:03:00.0: runtime power management switched off for this boot: the kernel log could not be read; 2 display devices and the ACPI tables could not be read, on a PC that is not portable. The screen would not come back after the card powered down (KI-80)
+exit 0
+tgos-gpu-runtime-pm: 0000:00:02.0: runtime power management unchanged: not driven by amdgpu
+exit 1
+tgos-gpu-runtime-pm: 0000:03:00.1: runtime power management unchanged: not driven by amdgpu
+exit 1
+
+## The program's decision with this boot's kernel log (read with journalctl -k, as root would read /dev/kmsg)
+chosen way for 0000:03:00.0: ATPX | amdgpu found ATPX (driver-wide line): True
+decide: (True, "amdgpu uses ATPX, a laptop's power switch, on a PC that is not portable", 5)
+(The card's power/control is already "on" from the earlier workaround, and its runtime_status is "active".)
