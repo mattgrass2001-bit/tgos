@@ -1,0 +1,13 @@
+--- src/tgos/policy/measured.py	2026-12-15 06:24:26.635612421 +0000
++++ fixrp1/src/tgos/policy/measured.py	2026-12-15 06:41:42.219550772 +0000
+@@ -305,6 +305,10 @@
+                 mb.pcr7_unexplained.append(f"#{ev.index} second configuration event '{v.name}'")
+                 continue
+             seen_config.add(v.name)
++            if v.name not in ("SecureBoot", "PK", "KEK", "db", "dbx", "dbt", "dbr"):
++                # Reviewer's sketch (RP-1): no firmware measures another configuration variable into PCR 7; such an
++                # event may be a relabelled authority (e.g. shim's 'MokListRT') when the separator is late or absent.
++                mb.pcr7_unexplained.append(f"#{ev.index} configuration event '{v.name}' that firmware does not measure")
+             if v.name == "SecureBoot":
+                 mb.secure_boot_raw = v.data
+                 mb.secure_boot = v.data == b"\x01"

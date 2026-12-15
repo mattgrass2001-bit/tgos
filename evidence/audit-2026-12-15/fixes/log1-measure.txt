@@ -1,0 +1,10 @@
+# PYTHONPATH=src python3 evidence/audit-2026-12-15/fixes/log1_measure.py 4096 100000 1500000   (fixed tree, local/fix-policy)
+genuine boot: heap peak 0.3 MB, signed result 13724 bytes
+4096 entries (0.1 MB MokListRT): heap peak +1.5 MB (23.5 x its size); entries built 4096; SB-3 fail, detail 410 bytes: '4096 entries in MokListRT (bound to PCR 14): MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokLis'; signed result 15811 bytes; 0.16 s
+100000 entries (1.6 MB MokListRT): heap peak +6.2 MB (3.9 x its size); entries built 0; SB-3 fail, detail 152 bytes: '100000 entries in MokListRT (bound to PCR 14): more than the 4096 that TGOS reads. Its entries cannot be judged, so they are not shown to be well-know'; signed result 15143 bytes; 0.04 s
+1500000 entries (24.0 MB MokListRT): heap peak +95.8 MB (4.0 x its size); entries built 0; SB-3 fail, detail 153 bytes: '1500000 entries in MokListRT (bound to PCR 14): more than the 4096 that TGOS reads. Its entries cannot be judged, so they are not shown to be well-kno'; signed result 15145 bytes; 0.26 s
+
+# the same with src/ as at e091fe0 (before the fix), 4096 and 100000 entries only
+genuine boot: heap peak 0.3 MB, signed result 13697 bytes
+4096 entries (0.1 MB MokListRT): heap peak +1.5 MB (23.5 x its size); entries built 4096; SB-3 fail, detail 45099 bytes: '4096 entries in MokListRT (bound to PCR 14): MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokLis'; signed result 113302 bytes; 0.16 s
+100000 entries (1.6 MB MokListRT): heap peak +39.7 MB (24.8 x its size); entries built 100000; SB-3 fail, detail 1100045 bytes: '100000 entries in MokListRT (bound to PCR 14): MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokListRT; MokL'; signed result 2415000 bytes; 3.56 s
