@@ -6,7 +6,7 @@
         "step": "prepared session: create session",
         "http_status": 200,
         "response": {
-          "session_id": "9ad12f646c77499dc44c9686aaa3a6ab",
+          "session_id": "c034b7919b7d95e0b9314b5cf1f7fddd",
           "expires_in": 120,
           "challenge": null,
           "ek_certificate": {
@@ -24,7 +24,7 @@
       {
         "step": "prepared session: correct evidence built and saved, not submitted",
         "http_status": null,
-        "session_id": "9ad12f646c77499dc44c9686aaa3a6ab",
+        "session_id": "c034b7919b7d95e0b9314b5cf1f7fddd",
         "expires_in": 120,
         "saved": "/var/tmp/tgos-suite/out/late-evidence.json"
       }
@@ -41,7 +41,7 @@
         "response": {
           "error": "unknown, expired or already used session"
         },
-        "session_id": "9ad12f646c77499dc44c9686aaa3a6ab"
+        "session_id": "c034b7919b7d95e0b9314b5cf1f7fddd"
       }
     ]
   }

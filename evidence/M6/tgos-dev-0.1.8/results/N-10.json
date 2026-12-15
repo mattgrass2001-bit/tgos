@@ -21,7 +21,7 @@
           "step": "mok-substitute: create session",
           "http_status": 200,
           "verifier_response": {
-            "session_id": "e805463b54fdaa1cb7b76158d0e5bdf5",
+            "session_id": "24a455cff15ad0b95d9bdb864a8cdc91",
             "expires_in": 120,
             "challenge": null,
             "ek_certificate": {
@@ -57,7 +57,7 @@
           "step": "mok-omit: create session",
           "http_status": 200,
           "verifier_response": {
-            "session_id": "cfbac4d4c8bb6ee4773bec6f1f42bf42",
+            "session_id": "8a7e94f0525f33b0dea9b9040d5eed14",
             "expires_in": 120,
             "challenge": null,
             "ek_certificate": {
@@ -97,7 +97,7 @@
     "evidence/M6/tgos-dev-0.1.8/phases/rogue-mok/serial-console.txt"
   ],
   "notes": [],
-  "started": "2026-12-15T07:17:44",
+  "started": "2026-12-15T10:39:23",
   "duration_s": 2.0,
   "precondition_observed": {
     "kernel": "7.3.6-ogc4.1.fc45.x86_64",

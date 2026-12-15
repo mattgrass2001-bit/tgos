@@ -82,6 +82,7 @@
         "not_well_known": [
           "O=TGOS lab negative tests,CN=TGOS suite rogue MOK (self-made test CA\\, NOT well-known)"
         ],
+        "not_well_known_count": 1,
         "shim_vendor_db": []
       }
     },
@@ -267,7 +268,7 @@
       "title": "Protected Gaming Mode runtime enforcement",
       "status": "pass",
       "basis": "runtime",
-      "detail": "Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 469:plymouthd.",
+      "detail": "Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 469:plymouthd, 665:(systemd-resol).",
       "remediation": "",
       "requirement": "TGOS-PM-2",
       "evidence": {
@@ -322,13 +323,13 @@
         "mode": "DEVELOPMENT"
       },
       "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-      "issued_at": 1797319031,
-      "expires_at": 1797319631,
-      "session_id": "915ed346ceea74d9f9028d776a59e51d",
+      "issued_at": 1797331130,
+      "expires_at": 1797331730,
+      "session_id": "59e6890f4faa0be79ea16d7ace38df90",
       "subject": {
-        "ek_pseudonym": "f52d3a6ec92d781692e9cf6673a15b9e",
-        "ak_name": "000b84135fb507c87150f96f7ca92389a13d000591fa598d0f23cb4691ce1b7c45cb",
-        "note": "ek_pseudonym is per-verifier (HMAC), not the globally unique EK"
+        "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
+        "ak_name": "000b5283d030a2055cfa5684a44e4f8834dbe7ec88c55df66ff7bfc587d66ec05370",
+        "note": "ek_pseudonym is per-verifier (HMAC of the EK's public key), not the globally unique EK"
       },
       "relying_party_challenge": null,
       "platform": {
@@ -383,15 +384,15 @@
         "ok": true,
         "problems": [],
         "clock": {
-          "clock": 1340710,
+          "clock": 1290654,
           "reset_count": 19,
           "restart_count": 0,
           "safe": true
         },
         "tpm_firmware": "0x2024012500120000",
         "qualified_signer": {
-          "value": "000b76dc8c5ff1fcc78c6fd92d68ea8d3beb1020006c26f4b84983218316f1139376",
-          "expected": "000b76dc8c5ff1fcc78c6fd92d68ea8d3beb1020006c26f4b84983218316f1139376",
+          "value": "000b4c4da0ec73e335098e8db3fe19942197e0cada66d959e4592b4a394d1bbf5618",
+          "expected": "000b4c4da0ec73e335098e8db3fe19942197e0cada66d959e4592b4a394d1bbf5618",
           "matches": true,
           "enforced": true,
           "rule": "QN(AK) = H(QN(EK) || Name(AK)), QN(EK) = H(TPM_RH_ENDORSEMENT || Name(EK)) (TPM 2.0 Part 1, Qualified Name)"
@@ -478,6 +479,7 @@
           "requirement": "EAC-1/EAC-3",
           "evidence": {
             "not_well_known": [],
+            "not_well_known_count": 0,
             "shim_vendor_db": []
           }
         },
@@ -572,7 +574,7 @@
           "status": "fail",
           "basis": "runtime",
           "detail": "[attester-reported, not TPM-bound] no IOMMU groups: DMA remapping inactive; [attester-reported, not TPM-bound] firmware exposes no DMAR/IVRS table (IOMMU disabled in BIOS?).",
-          "remediation": "Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart.",
+          "remediation": "Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.",
           "requirement": "EAC-5",
           "evidence": {
             "handheld": false,
@@ -663,7 +665,7 @@
           "title": "Protected Gaming Mode runtime enforcement",
           "status": "pass",
           "basis": "attester-reported",
-          "detail": "Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 474:plymouthd. Attester-reported facts can only add a failure: a remote verifier cannot see the running system itself (e.g. an /etc mask).",
+          "detail": "Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 470:plymouthd, 665:(systemd-resol). Attester-reported facts can only add a failure: a remote verifier cannot see the running system itself (e.g. an /etc mask).",
           "remediation": "",
           "requirement": "TGOS-PM-2",
           "evidence": {
@@ -726,24 +728,57 @@
         "hardware_trust": "virtual"
       }
     },
-    "signature": "wJIXZ5ThBsm4D/XMHSf7qL4+3mflWC7Bd1urMgwc9oPNX0aHogF1RRqzAfzPUzvHYQ0s8t8aAC+W/ZvEOPkzCA==",
+    "signature": "K/fG+R9CKZpPmEdIKT79Fu0O1oYMM+FyyRBPd5jvteSSSaUflWRoQE5Njk6nwqbBHfZNBuAL2wALiVLIvhCjAQ==",
     "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
     "signature_alg": "Ed25519(canonical-json)",
     "agent_check": "authenticated",
     "authenticated": true,
-    "boot_id": "b89d3bc3-8fc6-424b-9383-61e5a8dc7ee9",
+    "boot_id": "f52a1f70-eeb0-45e4-8af0-1f28569ee783",
     "verifier_url": "http://10.0.2.2:8080"
   },
   "last_attestation_check": {
     "authenticated": null,
     "signature": "UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative",
     "same_boot": false,
-    "boot": "FROM AN EARLIER BOOT (boot_id b89d3bc3-8fc6-424b-9383-61e5a8dc7ee9, this boot 6e0685e5-cdc1-442b-a653-7b80bbab6356)",
-    "boot_id": "b89d3bc3-8fc6-424b-9383-61e5a8dc7ee9",
-    "current_boot_id": "6e0685e5-cdc1-442b-a653-7b80bbab6356",
+    "boot": "FROM AN EARLIER BOOT (boot_id f52a1f70-eeb0-45e4-8af0-1f28569ee783, this boot 74bcc0b1-27c1-4e49-bd51-2b35c00fa4ac)",
+    "boot_id": "f52a1f70-eeb0-45e4-8af0-1f28569ee783",
+    "current_boot_id": "74bcc0b1-27c1-4e49-bd51-2b35c00fa4ac",
     "lifetime": "valid",
-    "lifetime_text": "valid until 2026-12-15 07:27:11 UTC (569 s left by this machine's clock)",
+    "lifetime_text": "valid until 2026-12-15 10:48:50 UTC (569 s left by this machine's clock)",
     "current": false
   },
-  "last_attestation_problem": null
+  "last_attestation_problem": null,
+  "tpm": {
+    "read": true,
+    "manufacturer": "IBM",
+    "maker": "IBM",
+    "vendor_string": "SWTPM",
+    "firmware": "8228.293.18.0",
+    "firmware_raw": "0x2024012500120000",
+    "kind": "virtual",
+    "text": "a virtual TPM (inside a virtual machine: kvm)",
+    "notes": [
+      {
+        "id": "VIRTUAL",
+        "level": "info",
+        "text": "What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.",
+        "sources": []
+      }
+    ],
+    "error": ""
+  },
+  "board": {
+    "read": true,
+    "vendor": "",
+    "name": "",
+    "bios_version": "edk2-20261117-3.fc45",
+    "bios_date": "2026-11-17",
+    "chipset": "",
+    "chipset_from": "",
+    "dma_protection": "off",
+    "dma_protection_text": "the firmware does not offer it (ACPI DMAR flag not set)",
+    "text": "a board that the firmware does not name, BIOS edk2-20261117-3.fc45 from 2026-11-17 (inside a virtual machine: kvm; this is the virtual machine's board)",
+    "notes": [],
+    "error": ""
+  }
 }

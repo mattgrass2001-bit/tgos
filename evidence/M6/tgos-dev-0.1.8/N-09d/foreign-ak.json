@@ -5,7 +5,7 @@
       "step": "foreign AK: create session",
       "http_status": 200,
       "response": {
-        "session_id": "0fa2734a699c8370e53a6065094db11c",
+        "session_id": "d13c87e8eb3ec0637e2d8c8a39dae3c8",
         "expires_in": 120,
         "challenge": null,
         "ek_certificate": {
@@ -43,7 +43,7 @@
       "step": "foreign AK, second session: create session",
       "http_status": 200,
       "response": {
-        "session_id": "63840986cefe2c2196d29d31ef74ddca",
+        "session_id": "4d5c634511c131f754f5e2921f99e48b",
         "expires_in": 120,
         "challenge": null,
         "ek_certificate": {

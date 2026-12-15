@@ -108,7 +108,7 @@
       "quote_problems": [],
       "boot_mode": "protected",
       "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb",
-      "session_id": "6bea819aa1247ffe9b509e6da6dc8a13",
+      "session_id": "3fe7cb40a0b99ef47ba000759cf971d3",
       "signature": {
         "signature_valid_with_embedded_key": true,
         "verifier_key_pinned": true
@@ -121,10 +121,10 @@
         "detail": "kernel ACCEPTED the module (removed again)"
       },
       "machine_keyring": [
-        "470456036 ---lswrv      0     0  keyring: .machine",
-        "402503128 ---lswrv      0     0   \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
-        "948333865 ---lswrv      0     0   \\_ asymmetric: TGOS lab negative tests: TGOS suite rogue MOK (self-made test CA, NOT well-known): 538b582370818468a761dfbce8bff9167a2aad8c",
-        "361353661 ---lswrv      0     0   \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
+        "795395981 ---lswrv      0     0  keyring: .machine",
+        "287040793 ---lswrv      0     0   \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
+        "309129015 ---lswrv      0     0   \\_ asymmetric: TGOS lab negative tests: TGOS suite rogue MOK (self-made test CA, NOT well-known): 538b582370818468a761dfbce8bff9167a2aad8c",
+        "780136028 ---lswrv      0     0   \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
       ],
       "platform_keyring_has_rogue": false,
       "lockdown": "none [integrity] confidentiality",
@@ -147,8 +147,8 @@
   "notes": [
     "IMPACT: with the rogue MOK enrolled, a module signed by the user's own key LOADS in the protected boot despite lockdown=integrity and module.sig_enforce=1 (observed: the self-made CA certificate sits in the kernel's .machine keyring, which is trusted for module signatures). Runtime enforcement cannot see this; only SB-3 (all MOKs well-known, bound to PCR 14) rejects it."
   ],
-  "started": "2026-12-15T07:17:41",
-  "duration_s": 2.4,
+  "started": "2026-12-15T10:39:21",
+  "duration_s": 2.5,
   "precondition_observed": {
     "kernel": "7.3.6-ogc4.1.fc45.x86_64",
     "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb",

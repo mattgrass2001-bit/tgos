@@ -17,9 +17,9 @@
     "a-correct-binding": {
       "tpm_result": {
         "ok": true,
-        "secret": "d5a067cced5a4c15d6ebbed40a8f12eaca8001e4651f6584088f5a61e8565913"
+        "secret": "2e27dadfba9ead27ecb1084071c0f59b33bffdc94a61141da4e3e2ae45a4b2f1"
       },
-      "expected_secret": "d5a067cced5a4c15d6ebbed40a8f12eaca8001e4651f6584088f5a61e8565913"
+      "expected_secret": "2e27dadfba9ead27ecb1084071c0f59b33bffdc94a61141da4e3e2ae45a4b2f1"
     },
     "b-other-object-name": {
       "tpm_result": {
@@ -47,8 +47,8 @@
     "evidence/M6/tgos-dev-0.1.8/P-03/credential-activation.json"
   ],
   "notes": [],
-  "started": "2026-12-15T08:59:53",
-  "duration_s": 3.8,
+  "started": "2026-12-15T10:31:57",
+  "duration_s": 3.6,
   "precondition_observed": {
     "kernel": "7.3.6-ogc4.1.fc45.x86_64",
     "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb",
@@ -64,8 +64,8 @@
     "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
     "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
     "virt": "kvm",
-    "boot_to_ssh_s": 31.9,
-    "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+    "boot_to_ssh_s": 28.2,
+    "transition": "power cycle (VM configuration {'sb': 'on', 'tpm': 'on', 'iommu': 'on', 'vars': 'rogue-mok'} -> {'sb': 'on', 'tpm': 'on', 'iommu': 'on', 'vars': ''})",
     "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb"
   }
 }

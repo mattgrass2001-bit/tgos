@@ -7,12 +7,12 @@
       "mode": "DEVELOPMENT"
     },
     "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-    "issued_at": 1797325374,
-    "expires_at": 1797325974,
-    "session_id": "73b52f006d2409d2615434cdace6182c",
+    "issued_at": 1797330896,
+    "expires_at": 1797331496,
+    "session_id": "686dac1c2184c569d4575dab3a0b8a9d",
     "subject": {
       "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
-      "ak_name": "000b47a41cfd6c80722f2616f8d30b83542979472eed9b999eda07a0e2994c42a646",
+      "ak_name": "000b5283d030a2055cfa5684a44e4f8834dbe7ec88c55df66ff7bfc587d66ec05370",
       "note": "ek_pseudonym is per-verifier (HMAC of the EK's public key), not the globally unique EK"
     },
     "relying_party_challenge": null,
@@ -68,15 +68,15 @@
       "ok": true,
       "problems": [],
       "clock": {
-        "clock": 1089138,
+        "clock": 1080951,
         "reset_count": 12,
         "restart_count": 0,
         "safe": true
       },
       "tpm_firmware": "0x2024012500120000",
       "qualified_signer": {
-        "value": "000bf7bc49cbdc74ca3e2f6b6b22a6f16c5137a668c0217f0d8050dfbe2cdd3bf22d",
-        "expected": "000bf7bc49cbdc74ca3e2f6b6b22a6f16c5137a668c0217f0d8050dfbe2cdd3bf22d",
+        "value": "000b4c4da0ec73e335098e8db3fe19942197e0cada66d959e4592b4a394d1bbf5618",
+        "expected": "000b4c4da0ec73e335098e8db3fe19942197e0cada66d959e4592b4a394d1bbf5618",
         "matches": true,
         "enforced": true,
         "rule": "QN(AK) = H(QN(EK) || Name(AK)), QN(EK) = H(TPM_RH_ENDORSEMENT || Name(EK)) (TPM 2.0 Part 1, Qualified Name)"
@@ -410,11 +410,11 @@
       "hardware_trust": "virtual"
     }
   },
-  "signature": "GsQZDuD3l9qmTYni/hVgVyrV/KiD4PyEjEDSPPZyUQyHRbvWo8kD1N0s/hfIFRED56tbV2vWYraDqn8W6GsHBA==",
+  "signature": "HFaNcCk5+PT+7IXaH1TYMZwVTpT7nddarP+a//OvNgRrG60Vtk8sNGAqQSwlcKT4XAEBei9yM7XOun+y//BqCQ==",
   "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
   "signature_alg": "Ed25519(canonical-json)",
   "agent_check": "authenticated",
   "authenticated": true,
-  "boot_id": "52e28899-30cd-494a-88e5-eb57b780a5d4",
+  "boot_id": "b819a21b-0cec-46f0-8c99-59fb97feda0f",
   "verifier_url": "http://10.0.2.2:8080"
 }

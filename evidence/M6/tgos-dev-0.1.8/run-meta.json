@@ -52,7 +52,7 @@
     {
       "phases": "all",
       "only": "",
-      "seconds": 625
+      "seconds": 586
     }
   ]
 }

@@ -1,13 +1,13 @@
 {
   "format": "tgos-dashboard-model/1",
-  "generated_at": 1797325600.822241,
+  "generated_at": 1797331103.9764397,
   "source": {
     "kind": "file",
     "label": "Status file given on the command line (not measured on this machine by the dashboard)",
     "path": "/var/tmp/tgos-suite/out/dashboard-status.json",
-    "generated_at": 1797325600.0,
-    "generated_at_text": "2026-12-15 09:06:40 UTC",
-    "age_seconds": 0.8222410678863525,
+    "generated_at": 1797331103.0,
+    "generated_at_text": "2026-12-15 10:38:23 UTC",
+    "age_seconds": 0.9764397144317627,
     "stale": false,
     "stale_reason": "",
     "error": "",
@@ -15,7 +15,7 @@
       "kernel_release": "7.3.6-ogc4.1.fc45.x86_64",
       "os": "TGOS (Bazzite-based)",
       "virtualization": "kvm",
-      "boot_id": "f90e8f28-66c8-416c-9726-6923482f7007"
+      "boot_id": "cc8718cb-6879-45ec-93e8-603e8277f828"
     }
   },
   "platform": {
@@ -2924,6 +2924,14 @@
     "text": "Not read: no /dev/tpmrm0: the kernel drives no TPM 2.0",
     "firmware": "",
     "notes": [],
-    "note": "Read from the TPM by `tgos status` (its maker and firmware version) and shown for information: no check and no verdict depends on it. The list of faulty firmware has only versions that AMD, Activision or the Linux kernel name."
+    "note": "Read by `tgos status` (the TPM's maker and firmware version, the processor's family and model, and on an Infineon TPM the endorsement certificate, which is tested and never shown or kept) and shown for information: no check and no verdict depends on it. The lists of faulty TPM firmware have only versions that AMD, Activision, ST or the Linux kernel name."
+  },
+  "board": {
+    "read": true,
+    "status": "info",
+    "text": "a board that the firmware does not name, BIOS edk2-20261117-3.fc45 from 2026-11-17 (inside a virtual machine: kvm; this is the virtual machine's board)",
+    "dma_protection": "the firmware does not offer it (ACPI DMAR flag not set)",
+    "notes": [],
+    "note": "Read from the firmware by `tgos status` (the board's maker and model, the BIOS's version and date) and shown for information: no check and no verdict depends on it. The board makers name chipsets, not BIOS versions, so TGOS can tell only that a BIOS from before 2025 lacks the fix."
   }
 }
