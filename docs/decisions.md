@@ -86,6 +86,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-046](#d-046) | `tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows | accepted | 2026-12-15 |
 | [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
 | [D-048](#d-048) | Known firmware flaws of the board and the TPM are shown, not judged, and only as far as a source states them | accepted | 2026-12-15 |
+| [D-050](#d-050) | A fix that gives something up is an opt-in file in the person's settings, not a default of the image | accepted | 2026-12-15 |
+| [D-051](#d-051) | The check of the game drives is read-only and does not set up mounts | accepted | 2026-12-15 |
+| [D-052](#d-052) | One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
@@ -1663,3 +1666,19 @@ Open decisions that only the project's owner can take are not recorded here unti
   has tried it on a TGOS PC. (2) A recipe that changes the owner of the library: on a drive that holds other things it changes more than the games. (3) No check, only a paragraph: the causes look alike to the person (Steam shows "not installed" for most of them).
 - **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_game_drives.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
+
+### D-052
+
+**One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-112](../DEVELOPMENT.md)).
+- **Context:** Three complaints were looked at: a system that freezes when memory runs out, a desktop that stands still while `systemd-coredump` handles a crashed program, and a PlayStation controller's touchpad that moves the pointer.
+  Bazzite ships `systemd-oomd` with Fedora's configuration, swap on zram, and `ds-inhibit` for the DualSense (E-112). systemd copies up to 32 GiB of a crashed program's memory to disk and compresses it, and a game can hold 10 to 30 GiB.
+  No source gives a confirmed cure for the freeze at full memory; the thread about the core dump freeze did not find its cause.
+- **Decision:** `/usr/lib/systemd/coredump.conf.d/90-tgos-core-size.conf` sets `ProcessSizeMax=` and `ExternalSizeMax=` to 2 GiB (both: systemd copies at most the larger one). `systemd-oomd`, zram, swap and the touchpad stay as the base has them.
+- **Rejected alternatives and why:** (1) `Storage=none` or a size of 0, no core dumps at all: it takes away the cores that `coredumpctl` and a developer use, for a problem that one thread reports. (2) A lower pressure limit or duration for `systemd-oomd`, a bigger zram, a swap file or `earlyoom`: no source gives
+  values that are better, the Bazzite maintainers refuse a swap file, Fedora's bug about an oomd that kills too late is open upstream, and a threshold chosen without a PC that runs out of memory could kill games sooner. (3) A udev rule that makes libinput ignore the DualSense's touchpad: `ds-inhibit` is
+  installed and enabled in Bazzite's desktop build and turns the touchpad off while Steam runs, so a rule would also take away the touchpad as a pointer outside Steam, and no source shows a gap it would close. (4) A recipe that turns the core limit on for people who want it: it writes in `/etc`, which D-050 rejected for a trade-off of one person.
+- **Consequences:** A core of a program that used more than 2 GiB is cut ("Core file was truncated to ... bytes") and cannot show all of its memory. The three open points are in KI-77. The limit was not run on a PC.
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md) (item 14 and the notes under "Already handled" and "Needs hardware"), `tests/test_coredump_limit.py`, [record](../evidence/fixes/memory-and-cores/README.md).
