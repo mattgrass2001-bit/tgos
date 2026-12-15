@@ -88,13 +88,11 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import warnings
 from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 
-from cryptography import x509
-
 from ..eventlog import tcg, uefi
+from ..tpm.ekcert import load_certificate
 from . import cmdline as kcmd
 
 
@@ -214,15 +212,6 @@ class MeasuredBoot:
     mok_policy: int | None = None
 
 
-def _load_certificate(der: bytes) -> x509.Certificate:
-    """x509.load_der_x509_certificate() without one warning: that a serial number is zero or negative, and that a future
-    release of the library will raise an exception for it. Real firmware holds such certificates (E-064), nobody who reads
-    `tgos status` or the journal can do anything about them, and _cert_authority() is ready for the exception."""
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message="Parsed a serial number which wasn't positive")
-        return x509.load_der_x509_certificate(der)
-
-
 def _cert_authority(name: str, data: bytes) -> Authority:
     """Authority payloads come in two shapes: EFI_SIGNATURE_DATA (owner GUID + certificate or hash) for db/MokList
     matches, and a bare DER certificate when shim (>= 16) matches its built-in vendor certificate ("Shim").
@@ -239,7 +228,7 @@ def _cert_authority(name: str, data: bytes) -> Authority:
         candidates.append(data[16:])
     for der in candidates:
         try:
-            cert = _load_certificate(der)
+            cert = load_certificate(der)   # without the warning about a serial number that is not positive
             spki = cert.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
             subject, issuer = cert.subject.rfc4514_string(), cert.issuer.rfc4514_string()
         except Exception:  # noqa: BLE001 - try the other shape
