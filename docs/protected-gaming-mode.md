@@ -349,7 +349,8 @@ previous version came back without anybody doing anything: in Protected Gaming M
 After a first start that failed the check, each restart by hand counts as one of the four starts; a version whose first start
 already hangs is never counted and starts again at every restart (KI-10, read in greenboot's source, E-177). Neither case was tested.
 On `dev` TGOS starts greenboot's count at the shutdown that writes the update into the boot menu, so a first start that hangs is
-counted too, with four starts as before (E-224, [D-112](decisions.md#d-112), UNIT); **[UNTESTED]**: no VM has run that count.
+counted too, with four starts as before (E-224, [D-112](decisions.md#d-112), UNIT; seen in a lab VM with a first start that stops in the
+emergency shell, E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md); **[UNTESTED]** on a PC).
 
 **Lab/maintainer note:** the lab scripts answer the GRUB and MokManager menus through the serial console socket, e.g.
 `printf '\033[A\r' | socat - UNIX-CONNECT:/srv/tgos-lab/vms/<vm>/run/serial.sock` (DEVELOPMENT.md E-012). Key presses for the virtual screen

@@ -592,8 +592,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   source, E-177). Choose the previous version in the boot menu then; it shows for five seconds at every start, unless the
   menu was hidden or its time changed (§7,
   [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `back` (on `dev`) or `hold`
-  as above. **On `dev` since 2026-12-15, not in a released version yet** (E-224, [D-112](decisions.md#d-112), UNIT,
-  **[UNTESTED]** at a real start): TGOS counts a new version's first starts too, so after four starts that never finish, the fifth start
+  as above. **On `dev` since 2026-12-15, not in a released version yet** (E-224, [D-112](decisions.md#d-112), UNIT;
+  seen in a lab VM, E-204, VIRTUAL; **[UNTESTED]** on a PC): TGOS counts a new version's first starts too, so after four starts that never finish, the fifth start
   runs the previous version by itself, updates skip the version left, and a notice at the login says so. Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:

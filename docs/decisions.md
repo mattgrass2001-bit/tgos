@@ -2871,7 +2871,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A PC on which greenboot's check never passes gets no count, as before. A PC whose `grub.cfg` lacks greenboot's fragment never
     counts.
   - The way back after a failed check keeps its four starts. That the whole chain works at a real shutdown and start is
-    **[UNTESTED]**: no VM has run it ([record](../evidence/fixes/count-starts/README.md), "Not shown").
+    **[UNTESTED]**: no VM has run it ([record](../evidence/fixes/count-starts/README.md), "Not shown"). *Later, 2026-12-15:* seen in a
+    lab VM (E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md)): `arm` ran after greenboot's `ExecStop=` within the 15 s stop timeout, four starts that
+    stopped in the emergency shell were counted, and a failed check kept its four starts. Not on a PC.
 - **Evidence:** E-224; `image/files/usr/libexec/tgos/tgos-failed-updates`,
   `image/files/usr/lib/systemd/system/greenboot-set-rollback-trigger.service.d/20-tgos-count-starts.conf`, `image/build/build.sh`,
   `tests/test_unfinalized_trigger.py`, `tests/test_failed_updates.py`, [record](../evidence/fixes/count-starts/README.md),
