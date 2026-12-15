@@ -98,6 +98,9 @@ program that Microsoft revoked for 64-bit x86 PCs (DBX_REVOKED, built from tgos.
 is recorded in MeasuredBoot.dbx_revoked, whatever its logged type, and tgos_boot_path() makes each one a problem (K-1
 fails; MB-2 too on a GRUB boot). The PC's own dbx is not read for this: a stale or empty dbx lets a revoked program run.
 The appraiser's copy of the list decides (a verifier's, not the attester's), and an empty copy fails closed.
+Independent review (RX-4): K-1 names each revoked digest once, with its first event and how many events carry it, at most
+DBX_NAMED of them, and counts the rest; the logged device path is cut to TEXT_LIMIT characters. One problem stays for any
+number of hits, so the verdict still fails.
 """
 from __future__ import annotations
 
@@ -149,6 +152,9 @@ DBX_REVOKED: dict[str, tuple[str, str]] = {
 # Firmware extends PCR 4 with each boot application's Authenticode SHA-256 and PCR 2 with each driver's that it loads
 # from an option ROM or a Driver#### entry (TCG PC Client PFP); shim extends PCR 4 with each image it verifies.
 DBX_PCRS = (2, 4)
+# Distinct revoked digests that K-1's detail and evidence name, each once (independent review RX-4: one text per event made
+# 20,000 appended events 33 MB of checks); the rest are counted. The verdict does not depend on it.
+DBX_NAMED = 8
 
 
 @dataclass
@@ -1111,14 +1117,38 @@ P_REVOKED = "revoked by Microsoft's dbx list"                               # D-
 P_DBX_MISSING = "Microsoft's dbx list is not available to this appraiser"   # D-078
 
 
+def _dbx_by_digest(mb: MeasuredBoot) -> list[tuple[RevokedImage, int]]:
+    """mb.dbx_revoked by digest, in the order each digest first appears: (its first event, how many events carry it)."""
+    first: dict[str, RevokedImage] = {}
+    count: dict[str, int] = {}
+    for r in getattr(mb, "dbx_revoked", None) or []:
+        first.setdefault(r.sha256, r)
+        count[r.sha256] = count.get(r.sha256, 0) + 1
+    return [(r, count[d]) for d, r in first.items()]
+
+
+def dbx_evidence(mb: MeasuredBoot) -> dict:
+    """K-1's evidence `dbx_list` (D-078): the list this appraiser judged PCR 2 and PCR 4 against (in a signed result: the
+    verifier's), and the revoked digests in the order they first appear, at most DBX_NAMED, each with its first event and
+    the number of events that carry it. `revoked_digests` and `revoked_events` count all of them (review RX-4)."""
+    groups = _dbx_by_digest(mb)
+    return {"date": dbxlist.LIST_DATE, "source": dbxlist.SOURCE, "entries": len(DBX_REVOKED),
+            "revoked": [{"pcr": r.pcr, "event": r.index, "sha256": r.sha256, "list": r.table, "added": r.added, "events": n}
+                        for r, n in groups[:DBX_NAMED]],
+            "revoked_digests": len(groups), "revoked_events": sum(n for _, n in groups)}
+
+
 def dbx_problems(mb: MeasuredBoot, shims=None, grubs: GrubAllowlist | None = None) -> list[str]:
-    """D-078: one problem for each PCR 2 or PCR 4 measurement on Microsoft's dbx list (mb.dbx_revoked), naming the digest,
-    the table, the date Microsoft added it, the list's date and its source, and the allowlist entry if `shims` or `grubs`
-    list it. Without the list (an empty DBX_REVOKED) no boot can be shown free of revoked programs: fail closed."""
+    """D-078: one problem for each distinct digest on Microsoft's dbx list among the PCR 2 and PCR 4 measurements
+    (mb.dbx_revoked), naming its first event, how many events carry it, the table, the date Microsoft added it, the list's
+    date and its source, and the allowlist entry if `shims` or `grubs` list it. At most DBX_NAMED digests are named; one
+    more problem counts the rest (review RX-4), so any number of hits fails. Without the list (an empty DBX_REVOKED) no
+    boot can be shown free of revoked programs: fail closed."""
     if not DBX_REVOKED:
         return [f"{P_DBX_MISSING} (no entries): revocations cannot be checked, so no boot is accepted"]
+    groups = _dbx_by_digest(mb)
     out = []
-    for r in getattr(mb, "dbx_revoked", None) or []:
+    for r, n in groups[:DBX_NAMED]:
         what = ("carried by Microsoft's signed dbx updates" if r.table == "X64" else
                 "marked optional, left out of Microsoft's signed dbx updates")
         listed = []
@@ -1131,10 +1161,15 @@ def dbx_problems(mb: MeasuredBoot, shims=None, grubs: GrubAllowlist | None = Non
         grub = grubs.match(r.sha256) if grubs is not None else None
         if grub is not None:
             listed.append(f"the GRUB allowlist lists it as {grub.label}")
-        out.append(f"PCR {r.pcr} #{r.index} (Authenticode SHA-256 {r.sha256}, logged as '{r.path or r.type_name}') is "
-                   f"{P_REVOKED} for 64-bit x86 PCs ({r.table}: {what}; added {r.added}; the list as of "
+        out.append(f"PCR {r.pcr} #{r.index} (Authenticode SHA-256 {r.sha256}, logged as '{cut(r.path or r.type_name)}')"
+                   + (f" and {n - 1} more PCR 2 or PCR 4 measurement(s) with the same digest are " if n > 1 else " is ")
+                   + f"{P_REVOKED} for 64-bit x86 PCs ({r.table}: {what}; added {r.added}; the list as of "
                    f"{dbxlist.LIST_DATE}, {dbxlist.SOURCE}): a program that Microsoft revoked was measured on this boot"
                    + (f"; {' and '.join(listed)}, so that allowlist is out of date" if listed else ""))
+    rest = groups[DBX_NAMED:]
+    if rest:
+        out.append(f"{len(rest)} more distinct digest(s), in {sum(n for _, n in rest)} PCR 2 or PCR 4 measurement(s), are "
+                   f"{P_REVOKED} too (the list as of {dbxlist.LIST_DATE}); only the first {DBX_NAMED} digests are named")
     return out
 
 

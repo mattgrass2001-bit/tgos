@@ -431,7 +431,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_policy.py::test_mok_list_substitution_is_detected`,
   `tests/test_append_attack.py::test_appended_benign_moklist_is_rejected`,
   `tests/test_audit_policy.py` (87 tests: `test_sb1_*`, `test_sb2_*`, `test_sb4_*`, `test_rp1_*`, `test_holds_*` and controls; 0.1.8),
-  `tests/test_dbx_verdict.py` (33 tests, local and remote, real and virtual TPM; E-155).
+  `tests/test_dbx_verdict.py` (33 tests, local and remote, real and virtual TPM; E-155),
+  `tests/test_dbx_verdict_review.py` (49 tests: any logged type, both tables in PCR 2, every hit, a bounded detail; E-155's
+  independent review).
   Two cases stay open and THEORETICAL: a `db` authority relabelled as the first `db` configuration event, and a device
   authority relabelled as the first `devdb` policy ([record](../evidence/audit-2026-12-15/fixes/policy.md)).
 - **Level:** VIRTUAL: N-01 (Secure Boot off), N-07 (a self-made MOK; the kernel loaded a module signed with it, and only
@@ -441,12 +443,14 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   ([result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json)); hiding part or all of the
   enrolled-key list from the evidence fails SB-3 there (N-10p, N-10p2,
   [record](../evidence/physical/security-2026-12-11.md)). Needs physical: a changed boot path on a real PC (it needs a
-  restart). The dbx rule (E-155) is UNIT only: no real PC and no firmware ran a revoked program for it, and the lab's 91
-  saved VM logs have no hit ([record](../evidence/dbx-verifier/README.md)); the list is a snapshot
+  restart). The dbx rule (E-155) is UNIT only: no real PC and no firmware ran a revoked program for it, and the lab's 64
+  distinct saved VM logs have no hit ([record](../evidence/dbx-verifier/README.md)); the list is a snapshot
   ([KI-111](known-issues.md)).
 - **If broken:** an unlisted boot loader, or a kernel signed by a key that is not well-known, passes as a protected boot;
-  on a PC whose dbx is stale, a program or driver that Microsoft revoked passes wherever the other rules let it stand (a
-  shim or GRUB build revoked after it was allowlisted, the kernel's place, a PCR 2 driver).
+  on a PC whose dbx is stale, a program or driver that Microsoft revoked passes wherever the other rules let it stand: a
+  PCR 2 driver, or a shim, MokManager or GRUB build revoked after it was allowlisted. (In the kernel's place, a program
+  signed by one of Microsoft's CAs already fails K-1 through the `db` authority that shim logs after its SbatLevel; read
+  in shim's source, not seen.)
 
 ## INV-12
 

@@ -1934,17 +1934,24 @@ Open decisions that only the project's owner can take are not recorded here unti
   such a program is measured on a boot, the verdict should not depend on whether this PC's dbx caught it, and an
   allowlist entry that Microsoft revoked later should not keep passing. `TGOS-REV-1` in the
   [requirements matrix](requirements-matrix.md) asks for a verifier-side deny-list of PCR 4 digests; Microsoft's dbx
-  list is the first part of one.
+  list is the first part of one. Where K-1 let such a program stand before: as a PCR 2 driver, and as a shim, MokManager or
+  GRUB build revoked after it was allowlisted. In the kernel's place it mostly failed already: every entry of the list
+  that names a signer (416 of 445) names UEFI CA 2011 or PCA 2011, and shim logs such a `db` CA in PCR 7 after its
+  SbatLevel when it verifies an image with it, which K-1 refuses (read in shim's source and `checks.py`, not seen on a
+  boot; the independent review, record item 2).
 - **Decision:**
   - `src/tgos/policy/measured.py` builds `DBX_REVOKED` from both tables of `src/tgos/status/dbxlist.py`: `X64` (291
     Authenticode hashes, what Microsoft's signed dbx updates carry) and `X64_OPTIONAL` (154 hashes, which they leave
     out). `interpret()` records every PCR 2 and PCR 4 extension whose SHA-256 digest is on it (`MeasuredBoot.dbx_revoked`),
     whatever its logged type: event types are not covered by the digest. `EV_NO_ACTION` records are skipped, because
     they are never extended.
-  - `tgos_boot_path()` makes each one a problem, listed first. So K-1 fails, and MB-2 too on a GRUB boot. The detail
-    names the PCR, the event, the digest, the table, the date Microsoft added it, the list's date and its source, and
-    says if the shim or GRUB allowlist lists it ("that allowlist is out of date"). K-1's evidence gets `dbx_list`: the
-    list's date, source, number of entries and the hits. A pass says which list it was judged against.
+  - `tgos_boot_path()` makes each distinct revoked digest a problem, listed first. So K-1 fails, and MB-2 too on a GRUB
+    boot. The detail names the first event that carries the digest and how many do, the digest, the table, the date
+    Microsoft added it, the list's date and its source, and says if the shim or GRUB allowlist lists it ("that allowlist
+    is out of date"). K-1's evidence gets `dbx_list`: the list's date, source, number of entries and the hits. A pass
+    says which list it was judged against. At most 8 digests are named, each once, and one more problem counts the
+    rest; the logged device path is cut to 256 characters (independent review RX-4: one text per hit made 20,000
+    appended events 33 MB of checks).
   - An empty list fails closed: no boot is accepted.
   - The same code judges `tgos status` and the verifier. The agent sends only evidence, never a list, so the
     verifier's own copy of `dbxlist.py` decides a remote verdict.
@@ -1957,24 +1964,29 @@ Open decisions that only the project's owner can take are not recorded here unti
     TGOS's boot path, so counting them costs an honest TGOS boot nothing, and a PC that left out Microsoft's optional
     update would otherwise start them with no mark.
   - Only the PCR 4 applications that `_pcr4_applications()` classifies: it depends on the logged type, which an
-    attacker can change, and leaves out PCR 2, where firmware measures the drivers it loads (Microsoft's list has two
-    Intel entries named `HfiPcieGen3`, which look like such a driver).
+    attacker can change, and leaves out PCR 2, where firmware measures the drivers it loads from option ROMs and
+    `Driver####` entries. Which entries of Microsoft's list are such drivers is not known: the list names files,
+    companies and CVEs, not the kind of image.
   - Judging the PC's own dbx (PCR 7) instead: a stale or empty dbx is exactly the case this decision is for. Showing
     the PC's dbx stays as D-081 decided; its alternative (4), the PC's dbx in the verdict, is still rejected.
   - Letting the agent send the list: an attester could then choose the list it is judged against.
   - A warning only: a revoked program on the boot path is not a boot path TGOS accepts.
 - **Consequences:**
-  - An honest TGOS boot is not affected: no allowlisted build is on either table (a test), and none of the lab's 91
-    saved logs has a hit ([E-155](../DEVELOPMENT.md)). On the physical PC, TGOS's PCR 4 held only shim, GRUB and the
-    kernel (E-064). A Windows boot manager that ran before shim already failed K-1 (FF3-6); now the detail names it as
-    revoked too.
+  - An honest TGOS boot is not affected: no allowlisted build is on either table (a test), and none of the lab's 64
+    distinct saved logs has a hit ([E-155](../DEVELOPMENT.md)). On the physical PC, TGOS's PCR 4 held only shim, GRUB
+    and the kernel (E-064); its PCR 2 drivers are not in the repository's evidence. A Windows boot manager that ran
+    before shim already failed K-1 (FF3-6); now the detail names it as revoked too.
+  - A boot on which the firmware measured a revoked program and then refused to start it fails too, although the
+    program did not run: shim measures an image before it checks it (shim 16.1 `verify.c`), firmware may do the same,
+    and TGOS does not tell from the log whether it ran. The person then takes the program out of the boot order and
+    the ESP (K-1's remediation says so). Not seen on a real firmware.
   - The list is a snapshot (`LIST_DATE` 2026-12-01). A later revocation counts only after the list is regenerated and
     a new verifier is deployed: [KI-111](known-issues.md). When Microsoft revokes an allowlisted build, the refresh stops
     until the allowlist entry is removed, and every boot through that build then fails K-1, by design.
   - Only Authenticode SHA-256 hashes are used. Microsoft's revoked certificate (Windows Production PCA 2011), its SVNs
     and images the firmware loads without measuring them are not judged (KI-111).
-- **Evidence:** E-155; [record](../evidence/dbx-verifier/README.md); `tests/test_dbx_verdict.py`;
-  [INV-11](security-invariants.md#inv-11).
+- **Evidence:** E-155; [record](../evidence/dbx-verifier/README.md) with its independent review; `tests/test_dbx_verdict.py`,
+  `tests/test_dbx_verdict_review.py`; [INV-11](security-invariants.md#inv-11).
 
 ### D-052
 

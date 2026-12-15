@@ -493,8 +493,10 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   - no PCR 2 or PCR 4 extension (any logged type except `EV_NO_ACTION`) has the SHA-256 digest of a program on
     Microsoft's dbx list for x64, the optional revocations included (`src/tgos/status/dbxlist.py`), whatever the PC's own
     dbx holds ([D-078](decisions.md#d-078)). The verifier judges with its own copy of the list; the agent sends none. An
-    empty copy fails every boot. K-1's evidence `dbx_list` names the list's date, source and number of entries, and each
-    hit by PCR, event, digest, table and the date Microsoft added it. The list is a snapshot ([KI-111](known-issues.md)).
+    empty copy fails every boot. K-1's evidence `dbx_list` names the list's date, source and number of entries, and the
+    revoked digests in log order, at most 8, each with the PCR and event of its first measurement, its table, the date
+    Microsoft added it and how many events carry it; `revoked_digests` and `revoked_events` count all. The list is a
+    snapshot ([KI-111](known-issues.md)).
 
   K-1 does not compare the kernel or the initrd with a reference, so an old but validly signed kernel passes
   (threat-model R10). A GRUB build that the verifier's list does not have fails K-1 and MB-2 until the operator adds it

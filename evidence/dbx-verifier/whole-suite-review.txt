@@ -1,0 +1,5 @@
+Whole suite after the independent review's fixes (E-155), 2026-12-15, cloud container (UNIT), Python 3.13.18, pytest 9.1.1.
+Command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+Progress lines left out; the last line of the output:
+
+4160 passed, 63 skipped in 139.58s (0:02:19)

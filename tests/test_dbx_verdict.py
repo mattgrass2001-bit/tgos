@@ -10,7 +10,7 @@ Genuine data: tests/vectors/fc45-generic (re-measured for the protected command 
 and fc45-uki. Only the digests of single events are changed. All of it is UNIT: no real PC and no firmware ran a revoked program here.
 
 Tests named test_control_* pass on the code before the change too (dev 76dd150); every other test fails there
-(evidence/dbx-verifier/tests-on-old-code.txt).
+(evidence/dbx-verifier/tests-on-old-code.txt). The independent review's tests are in tests/test_dbx_verdict_review.py.
 """
 from __future__ import annotations
 
@@ -178,8 +178,11 @@ def test_control_the_honest_protected_boot_keeps_its_verdict(mode, virt, state):
 @pytest.mark.parametrize("table", ["X64", "X64_OPTIONAL"])
 @pytest.mark.parametrize("mode, virt", [("local", "none"), ("local", "kvm"), ("remote", "none")])
 def test_a_revoked_program_in_the_kernels_place_is_not_met(mode, virt, table):
-    """GRUB had shim verify an image whose Authenticode hash Microsoft revoked, and started it as the kernel. Before D-078 any third
-    application was accepted there: K-1 passed and the verdict was met (met_on_virtual_tpm in a VM)."""
+    """GRUB had shim verify an image whose Authenticode hash Microsoft revoked, and started it as the kernel. On these logs K-1 passed
+    before D-078 and the verdict was met (met_on_virtual_tpm in a VM). On a real boot shim would also log the 'db' CA that verified such
+    an image (every entry of Microsoft's list that names a signer names UEFI CA 2011 or PCA 2011) after its SbatLevel, and K-1 refused
+    that already (wrong_role in checks.py, audit finding SB-2; independent review, record item 2). The logs here carry no such
+    authority: the test pins the digest rule on its own."""
     digest, added = REVOKED[table]
     c, v = appraise(redigest(protected_log(), GEN_KERNEL, digest), mode, virt)
     assert c["K-1"].status == FAIL and c["MB-2"].status == FAIL, c["K-1"].detail
@@ -188,7 +191,7 @@ def test_a_revoked_program_in_the_kernels_place_is_not_met(mode, virt, table):
     assert f"PCR 4 #{GEN_KERNEL}" in c["K-1"].detail
     ev = c["K-1"].evidence["dbx_list"]
     assert ev["date"] == dbxlist.LIST_DATE and ev["source"] == dbxlist.SOURCE and ev["entries"] == 445
-    assert ev["revoked"] == [{"pcr": 4, "event": GEN_KERNEL, "sha256": digest, "list": table, "added": added}]
+    assert ev["revoked"] == [{"pcr": 4, "event": GEN_KERNEL, "sha256": digest, "list": table, "added": added, "events": 1}]
     assert "dbx" in c["K-1"].remediation and "dbx" in c["MB-2"].remediation, c["K-1"].remediation
 
 
@@ -196,7 +199,8 @@ def test_a_pass_names_the_list_it_was_judged_against():
     c, v = appraise(protected_log())
     assert v["state"] == "met"
     assert f"Microsoft's dbx list for 64-bit x86 PCs (as of {dbxlist.LIST_DATE})" in c["K-1"].detail, c["K-1"].detail
-    assert c["K-1"].evidence["dbx_list"] == {"date": dbxlist.LIST_DATE, "source": dbxlist.SOURCE, "entries": 445, "revoked": []}
+    assert c["K-1"].evidence["dbx_list"] == {"date": dbxlist.LIST_DATE, "source": dbxlist.SOURCE, "entries": 445, "revoked": [],
+                                             "revoked_digests": 0, "revoked_events": 0}
 
 
 # =============================================================================================================================================
@@ -313,7 +317,7 @@ def test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm(vfy, table):  #
     assert verdict(res)["state"] == "not_met" and c["K-1"]["status"] == FAIL and c["MB-2"]["status"] == FAIL, verdict(res)
     names_the_revocation(c["K-1"]["detail"], digest, table, added)
     assert c["K-1"]["evidence"]["dbx_list"]["revoked"] == [
-        {"pcr": 4, "event": PROT_KERNEL, "sha256": digest, "list": table, "added": added}]
+        {"pcr": 4, "event": PROT_KERNEL, "sha256": digest, "list": table, "added": added, "events": 1}]
 
 
 def test_the_verifiers_own_list_counts(vfy, monkeypatch):  # noqa: F811

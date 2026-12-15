@@ -30,19 +30,39 @@ OUT = Path(__file__).resolve().parents[1] / "src/tgos/status/dbxlist.py"
 ALLOWLISTS = tuple(Path(__file__).resolve().parents[1] / "data/reference" / n for n in ("shim-allowlist.json", "grub-allowlist.json"))
 
 
+DIGEST = re.compile(r"[0-9a-f]{64}")
+
+
+def _digest(item, p, where: str) -> str:
+    """The Authenticode SHA-256 of an allowlist entry or MokManager, in lower case. Anything else stops the tool with a
+    message that names the file and the place (independent review RX-3: before, a traceback)."""
+    h = item.get("authenticode_sha256") if isinstance(item, dict) else None
+    if not isinstance(h, str) or not DIGEST.fullmatch(h.lower()):
+        raise SystemExit(f"cannot read the allowlist {p}: {where} has no Authenticode SHA-256 "
+                         "('authenticode_sha256', 64 hexadecimal digits)")
+    return h.lower()
+
+
 def allowlisted(paths=ALLOWLISTS) -> dict[str, str]:
-    """Authenticode SHA-256 -> the allowlist entry that allows it: every shim, MokManager and GRUB build of `paths`."""
+    """Authenticode SHA-256 -> the allowlist entry that allows it: every shim, MokManager and GRUB build of `paths`. An
+    allowlist that cannot be read whole stops the tool: a build it skipped could be revoked unnoticed."""
     out: dict[str, str] = {}
     for p in paths:
         try:
             entries = json.loads(Path(p).read_text(encoding="utf-8"))["entries"]
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise SystemExit(f"cannot read the allowlist {p}: {exc}") from None
-        for e in entries:
+        if not isinstance(entries, list):
+            raise SystemExit(f"cannot read the allowlist {p}: 'entries' is not a list")
+        for n, e in enumerate(entries):
+            h = _digest(e, p, f"entry {n}")
             label = f"{Path(p).name}: {e.get('distro', '')} {e.get('release', '')} {e.get('package', '')} {e.get('version', '')}"
-            out[str(e["authenticode_sha256"]).lower()] = label
-            for m in e.get("mokmanager") or []:
-                out[str(m["authenticode_sha256"]).lower()] = f"{label} (its MokManager)"
+            out[h] = label
+            mokmanagers = e.get("mokmanager") or []
+            if not isinstance(mokmanagers, list):
+                raise SystemExit(f"cannot read the allowlist {p}: entry {n}: 'mokmanager' is not a list")
+            for k, m in enumerate(mokmanagers):
+                out[_digest(m, p, f"entry {n}, MokManager {k}")] = f"{label} (its MokManager)"
     return out
 
 

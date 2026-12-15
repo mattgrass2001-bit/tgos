@@ -1,0 +1,3 @@
+The reviewer's whole-suite run on c033cc0 (PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/), progress lines left out:
+
+4111 passed, 63 skipped in 144.40s (0:02:24)

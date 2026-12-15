@@ -1053,9 +1053,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                                  "kernel_sha256": k1_path.kernel.sha256 if k1_path.kernel else None,
                                  "problems": k1_path.problems, "pcr9_consistency": k1_path.consistency},
                    # D-078: the list this appraiser judged PCR 2 and PCR 4 against (in a signed result: the verifier's)
-                   "dbx_list": {"date": dbxlist.LIST_DATE, "source": dbxlist.SOURCE, "entries": len(measured.DBX_REVOKED),
-                                "revoked": [{"pcr": r.pcr, "event": r.index, "sha256": r.sha256, "list": r.table,
-                                             "added": r.added} for r in getattr(mb, "dbx_revoked", None) or []]}}))
+                   "dbx_list": measured.dbx_evidence(mb)}))
 
     # The measured command line is read exactly as the kernel reads it (cmdline.py; review policy-1/4/10). A malformed
     # one (lost or non-UTF-8 bytes, embedded NUL, over-long) has no certain kernel view: nothing may pass from it.
