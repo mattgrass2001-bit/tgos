@@ -136,6 +136,7 @@ def test_the_build_passes_the_variant_on_and_the_image_has_its_own_date():
 # --- at every start: the rule is still there (review PC-1 and UY-10) ----------------------------------------------------------------------------------------------------------
 def rule(tmp_path: Path, policy, monkeypatch, default=None):
     m = module("update_rule", FILES / "usr/libexec/tgos/tgos-update-rule")
+    monkeypatch.setattr(m, "ROOT_UID", os.geteuid())           # the files of the test are the test user's, as root's are on a PC (failed for any run that is not root's)
     (tmp_path / "etc").mkdir()
     (tmp_path / "rules.json").write_text(json.dumps(us.rules_for(SRC)))
     if policy is not None:
