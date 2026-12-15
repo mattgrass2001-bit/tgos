@@ -14,6 +14,12 @@ import os
 import pathlib
 import re
 import sys
+import importlib.util
+
+_spec = importlib.util.spec_from_file_location("archive_privacy", pathlib.Path(__file__).resolve().with_name("archive_privacy.py"))
+archive_privacy = importlib.util.module_from_spec(_spec)
+sys.modules["archive_privacy"] = archive_privacy  # dataclasses need the module registered
+_spec.loader.exec_module(archive_privacy)
 
 ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 ap.add_argument("root", type=pathlib.Path)
@@ -33,12 +39,24 @@ if not users or short or len(a.host) < 3:
 rx = [(re.compile(re.escape(u.encode()), re.I), b"user") for u in users] + [(re.compile(re.escape(a.host.encode()), re.I), b"lab-pc")]
 SKIP = {".git", "release", ".pytest_cache", "__pycache__"}
 files = changed = hits = 0
+arch_files = arch_hits = arch_unread = 0
+arch_rules = archive_privacy.Rules(names=[r for r, _ in rx])
 where: dict[str, int] = {}
 for d, sub, names in os.walk(a.root):
     sub[:] = [s for s in sub if s not in SKIP]
     for n in names:
         p = pathlib.Path(d, n)
         files += 1
+        if archive_privacy.kind_of_file(p):
+            arch_files += 1
+            res = archive_privacy.scan_archive(p, arch_rules, name=str(p.relative_to(a.root)))
+            for w, what in res.hits:
+                print(f"ARCHIVE, not changed: {w}: {what}")
+            for w, why in res.not_read:
+                print(f"ARCHIVE, not read: {w}: {why}")
+            arch_hits += len(res.hits)
+            arch_unread += len(res.not_read)
+            continue  # never rewritten: its bytes are compressed, a replacement would corrupt it
         data = p.read_bytes()
         new, k = data, 0
         for r, to in rx:
@@ -57,6 +75,9 @@ for d, sub, names in os.walk(a.root):
             p.write_bytes(new)
 print(f"{files} files read, {changed} with {hits} places {'changed' if a.write else 'to change'}: {where} ({len(users)} user name(s))",
       file=sys.stdout)
+print(f"{arch_files} archives looked into (one level of nesting), {arch_hits} places in them need a change, {arch_unread} not read")
+if arch_hits:
+    print(archive_privacy.FIX_HINT)
 # File and folder names too (the contents pass above never looked at them; on 2026-12-10 nine evidence files still carried the old
 # user name in their names). Deepest first, so a folder is renamed after what is in it.
 rx_names = [(re.compile(re.escape(u), re.I), "user") for u in users] + [(re.compile(re.escape(a.host), re.I), "lab-pc")]
@@ -78,3 +99,4 @@ for d, sub, names in os.walk(a.root, topdown=False):
         if a.write:
             src.rename(dst)
 print(f"{renamed} file or folder names {'renamed' if a.write else 'to rename'}")
+sys.exit(1 if arch_hits else 3 if arch_unread else 0)
