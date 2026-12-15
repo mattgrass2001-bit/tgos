@@ -1,0 +1,39 @@
+# Publishing the installer ISO of 0.1.8 (D-100)
+
+The owner decided on 2026-12-15 to publish the installer ISO ([D-100](../../../docs/decisions.md#d-100)). This folder records how
+it was done and checked.
+
+## The file
+
+The interactive ISO that the release run of 0.1.8 built, `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso`, is 6,214,385,664 bytes
+with SHA-256 `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`
+([build record](../../M4/0.1.8/iso/artifacts.txt), committed in the release run before the tag `v0.1.8`;
+[`release/`](../../../release/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256)). It is published unchanged. No ISO was
+built again: ISOs are not reproducible (KI-40).
+
+## The check before the attestation (UNIT, cloud container)
+
+`.github/scripts/iso-check.sh`, run by `.github/workflows/iso.yml` on `main`, downloads the parts of the release, joins them in
+order and compares the SHA-256 with `release/` and with the release run's record at the tag. Only then does the workflow attest.
+
+- `tests/test_iso_check.py`: 23 tests with a stand-in `gh`. Without the script, 22 of them fail; the one that passes reads the
+  workflow file ([output](old-code.txt)).
+- 11 planted faults in the script, all caught ([mutate.py](mutate.py), [output](mutants.txt)). Among them: the parts joined in
+  the order a file list sorts them (`part10` before `part2`), a missing part, a failed download, the release run's record not
+  compared, and the record of the unattended lab ISO taken.
+- The workflow test checks that the job runs only on `main`, has only `contents: read`, `id-token: write` and
+  `attestations: write`, reads no secret, pins every action by its commit, and does not put the tag input into the shell line.
+
+Not shown here: a run of the workflow on GitHub, and `gh attestation verify` on the result. Both come after the publication
+(E-209).
+
+## Still to record
+
+- E-208: the installation by hand of this file in a lab VM, before the upload (VIRTUAL).
+- E-209: the publication: the release's asset names, sizes and GitHub's digests, the run of `iso.yml`, a `gh attestation
+  verify`, and the guide's Linux commands run on the downloaded parts.
+
+## Follow-up
+
+One file on another host would be easier for players than three parts; it needs an account of the owner's (D-100, rejected
+alternative 1).

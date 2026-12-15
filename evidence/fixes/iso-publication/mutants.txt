@@ -1,0 +1,13 @@
+# python3 evidence/fixes/iso-publication/mutate.py . (cloud container, main + this change, 2026-12-15T23:24:18Z)
+CAUGHT   record not compared
+CAUGHT   final compare skipped
+CAUGHT   missing part not checked
+CAUGHT   download error ignored
+CAUGHT   no-parts allowed
+CAUGHT   two checksum files allowed
+CAUGHT   checksum file name not checked
+CAUGHT   tag check loose
+CAUGHT   unattended entry accepted
+CAUGHT   parts lexically ordered
+CAUGHT   record entry ignores name
+11 of 11 caught

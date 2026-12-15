@@ -27,12 +27,12 @@ signed boot chain and kernel: Microsoft-signed shim, Fedora-signed GRUB, and a k
 It adds no signing keys of its own to that boot chain. Since 0.1.6 the project has keys of its own, but only for the
 signatures of its update images (§6).
 
-**Only the updates are meant to be public, not the installer.** Since 0.1.6 an installed TGOS looks once a day for a new
+**The installer ISO of 0.1.8 has been public since 2026-12-15** ([release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8), [D-100](decisions.md#d-100)): the
+file that the release run built and tested, in three parts that you join (§2, step 1). Since 0.1.6 an installed TGOS looks once a day for a new
 version and accepts it only with the project's signature (§6; the update images are signed on GitHub and have been public
 since 10 December 2026). But security fixes arrive only when this small project publishes a new
-version: a fix of Bazzite can take weeks. Use TGOS for tests, not as your everyday PC. The ISO, the file you install from,
-is in the folder `release/` of the original project folder; it is too big for GitHub. If your copy does not have it, build
-it ([README.md](../README.md#build-a-release-lab)).
+version: a fix of Bazzite can take weeks. Use TGOS for tests, not as your everyday PC. The ISOs of 0.1.7 and 0.1.6 are not
+published; their checksums are in the folder `release/`.
 
 ## 1. What the PC needs
 
@@ -135,17 +135,33 @@ was installed, in a VM and without a person ([judgement](../evidence/M5/0.1.7/is
 follows `stable` and is offered 0.1.7 by its daily update (shown in a VM with the lab variant of
 that ISO, §6). Set up the firmware (§1) first.
 
-1. **Check the file.** The ISO of 0.1.8 is `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6.21 GB; [build record](../evidence/M4/0.1.8/iso/artifacts.txt)), that of 0.1.7 `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (6.19 GB). Each is in the folder
-   `release/`, with its SHA-256, a checksum, in a file next to it. On Windows, open the folder `release` in File Explorer,
-   click into the address bar, type `powershell`, press Enter, and run this line:
+1. **Download, join and check the file.** The ISO of 0.1.8 is `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6.21 GB;
+   [build record](../evidence/M4/0.1.8/iso/artifacts.txt)). GitHub takes no file of 2 GiB or more, so the
+   [release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8) has it in three parts, `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1`, `.part2` and `.part3`, and a
+   file `SHA256SUMS`. Download all four into one folder. Joining needs about 12.5 GB of free space; delete the parts afterwards.
+   Then join the parts in order and check the result:
+   - **On Windows:** open the folder in File Explorer, click into the address bar, type `powershell`, press Enter, and run these
+     two lines **[UNTESTED]**:
 
-   ```powershell
-   (Get-FileHash tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso).Hash -eq (Get-Content tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso.sha256).Split()[0]
-   ```
+     ```powershell
+     cmd /c copy /b tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 + tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 + tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+     (Get-FileHash tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso).Hash -eq '84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2'
+     ```
 
-   After a short while it must print `True`. If it prints `False`, copy the ISO again and do not use this one. On Linux, run
-   `sha256sum -c tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso.sha256` in that folder instead. The same SHA-256 is in
-   [evidence/M4/0.1.7/iso/artifacts.txt](../evidence/M4/0.1.7/iso/artifacts.txt).
+     After a while the second line must print `True`.
+   - **On Linux:** run this line in that folder; it must end with `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK`:
+
+     ```sh
+     cat tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 > tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso && sha256sum -c --ignore-missing SHA256SUMS
+     ```
+
+     On macOS, join with the same `cat` and compare `shasum -a 256 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` with the value above **[UNTESTED]**.
+
+   If the check fails, download the parts again and do not use the file. The same SHA-256 is in
+   [`release/`](../release/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256) and in the release run's build record. With GitHub's command line tool `gh`, this line
+   also checks the signature that GitHub made after it joined the published parts and compared them with the tested file
+   ([D-100](decisions.md#d-100)): `gh attestation verify tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso --repo mattgrass2001-bit/tgos --predicate-type
+   https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100`.
 2. **Write it to a USB stick** of 8 GB or more. This erases the stick. Copying the file onto the stick is not
    enough. Use Fedora Media Writer (free, from `fedoraproject.org`, for Windows, macOS and Linux): choose **Select .iso
    file**, then the ISO and the stick, and press **Write** **[UNTESTED]**. On Linux, `dd` works too. On Windows, the
