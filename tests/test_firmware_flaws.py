@@ -360,7 +360,8 @@ def test_an_amd_ftpm_of_zen_1_to_3_gets_the_faultpm_note(cpu, which):
 
 @pytest.mark.parametrize("cpu", [("AuthenticAMD", 25, 97), ("AuthenticAMD", 26, 68), ("GenuineIntel", 23, 113), None,
                                  ("AuthenticAMD", 21, 48)])
-def test_no_faultpm_note_for_zen_4_and_5_or_an_unknown_processor(cpu):
+def test_no_faultpm_note_for_zen_4_and_5_or_an_unknown_processor(cpu, monkeypatch):
+    monkeypatch.setattr(T, "read_cpu", lambda *a, **k: None)   # cpu=None reads /proc/cpuinfo: GitHub's AMD EPYC runners are Zen 2 or 3
     i = amd(cpu)
     assert i.read and not i.error and ids(i) == []                                # prover, finding 10: not an error that hides a note
 

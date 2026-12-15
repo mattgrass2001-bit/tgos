@@ -90,7 +90,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 | [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
+| [D-065](#d-065) | A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev` | accepted | 2026-12-15 |
+| [D-066](#d-066) | A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA | accepted | 2026-12-15 |
 | [D-062](#d-062) | One desktop notice at the login when this start does not meet the anti-cheat requirements | accepted | 2026-12-15 |
+| [D-063](#d-063) | From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch` | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1132,7 +1135,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   `keyCertSign`, the EKU `tcg-dice-kp-eca` only): under a physical anchor its leaf gave `trust=physical`, TPM-1 PASS and
   `met`. Now an intermediate (strict, or a pinned non-strict one) that has an EKU must name `tcg-kp-EKCertificate`
   (`2.23.133.8.1`) or `anyExtendedKeyUsage`; an intermediate without an EKU is not restricted (RFC 5280 4.2.1.12). All 199
-  stored CA certificates that carry an EKU name `2.23.133.8.1`, so no stored path changes. The no-EKU leniency (above)
+  stored CA certificates that carry an EKU name `2.23.133.8.1`, so no stored path changes. *Corrected on 2026-12-15:* the CAs that
+  come from the TPM were not looked at; Intel PTT's carry `2.23.133.8.12` only, and the development PC's chain was refused
+  (KI-90, [D-066](#d-066)). The no-EKU leniency (above)
   also needs a TPM maker from `TPM_MANUFACTURERS` (RE-2), not any value; a real maker missing from that table of 21 is
   refused when its EK certificate has no EKU.
 - **Accepted risks of the amendment:** (1) a DICE CA with no EKU and no critical DICE extension looks like any EK issuing
@@ -1532,3 +1537,114 @@ Open decisions that only the project's owner can take are not recorded here unti
   (WirePlumber changed its file format between 0.4 and 0.5).
 - **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether WirePlumber and KWin read them is [UNTESTED].
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_everyday_tweaks.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
+
+### D-065
+
+**A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev`**
+
+- **Status:** accepted. It adds to [D-013](#d-013) and changes nothing that a PC receives.
+- **Decided:** 2026-12-15, by the coordinator of the 0.1.8 work, after the release run had to wait for a passing GitHub build.
+- **Context:** before the lab's release run, the commit to be released needs a GitHub build of both images that passes every
+  check of the image build (HANDOFF-0.1.8.md, step 7). Only pushes to `dev` built a commit of `dev`, and a newer push to `dev`
+  cancels the running dev build (one group, D-013). On 2026-12-15 several threads merged into `dev` within minutes, and most
+  dev builds of that day were cancelled: those of `c8e5306`, `9f72edd` and `a0a9663` before either image was built, that of
+  `38401b7` after one image, those of `da185ea` and `c710df5` after both images, while publishing. Merges into `dev` had to be
+  held still for a quarter of an hour before the build jobs of `da185ea` could pass.
+- **Decision:** the candidate is pinned as a branch `release/...` (for example `release/0.1.8-candidate-2`) at the chosen commit
+  of `dev`. A push to such a branch starts `.github/workflows/image-check.yml`: both images built with every check, with the
+  build id of a release (`DEV=0`), read access only, no secret, nothing uploaded, in a group of its own for each branch. A push
+  to `dev` cannot cancel it.
+- **Rejected alternatives and why:**
+  1. Holding merges into `dev` while the candidate's dev build runs: it worked once, but it stops every other thread for 30 to
+     45 minutes per candidate, and one forgotten merge starts the wait again.
+  2. A dev build that a newer push does not cancel: the dev builds publish `tgos-dev:latest`, and an older build that ends last
+     would publish an older image as the latest.
+  3. "Run workflow" by hand without a version on the candidate branch (`image.yml`, a trial build): it also builds without
+     uploading, but someone has to start it, and it shares its group with the tag builds, so a trial build of a candidate can
+     hold a release up.
+  4. Adding the branches to `image.yml`'s push trigger: that workflow can write packages and holds the signing key in two jobs;
+     a build that needs neither stays in the workflow that has neither.
+- **Consequences:** a commit pinned this way must contain the trigger, so this works for commits of `dev` after it was merged.
+  A candidate branch is built as the tag will be, which a dev build is not (its build id names the commit). The branch's build
+  is the record of step 7; the lab's release run (step 8) builds the images again and does not need GitHub's images.
+- **Evidence:** `.github/workflows/image-check.yml`, `tests/test_update_source.py`
+  (`test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it`),
+  [build-and-test.md](build-and-test.md#what-starts-what); the cancelled runs are listed on GitHub under the workflow "TGOS image".
+### D-066
+
+**A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA**
+
+- **Status:** accepted. It narrows the EKU chaining of [D-042](#d-042) (amendment RE-1) for one purpose.
+- **Decided:** 2026-12-15 (E-141), after the PHYSICAL check of candidate 2 (E-140).
+- **Context:** EKU chaining refused every CA whose extended key usage names neither `tcg-kp-EKCertificate` nor
+  `anyExtendedKeyUsage`. The development PC's Intel PTT sends three on-die CAs (ROM CA, Kernel CA, PTT CA) that carry only
+  `2.23.133.8.12`; the PTT CA issues the EK certificates. With the rule, that PC got `not_met` (KI-90). The meaning of
+  `2.23.133.8.12` is not in TCG's public OID registry (revision 0.74), and nothing else was found.
+- **Decision:** `2.23.133.8.12` counts as a purpose that may issue EK certificates when the chain ends at one of the keys
+  of Intel's On-Die CA hierarchy that `data/tpm-roots/physical/intel` holds (`INTEL_ON_DIE_ANCHOR_KEYS` in
+  `src/tgos/tpm/ekcert.py`: the root and the CSME and OSSE CA2 intermediates, by the SHA-256 of their public keys). Under
+  any other anchor a CA restricted to it is refused, with a problem that names it. Every other purpose stays refused.
+- **Rejected alternatives and why:**
+  1. Accept `2.23.133.8.12` under every anchor: its meaning is not published, and another hierarchy may use it for a key
+     that whoever runs the firmware controls (the case RE-1 closed for DICE).
+  2. Accept every purpose in TCG's key-purpose arc `2.23.133.8`: that arc also holds the AIK and the platform certificate
+     purposes, which do not issue EK certificates.
+  3. Judge only the stored CAs and trust the CAs from the TPM by their place in the chain: the TPM's chain is untrusted
+     path material (INV-21), and the DICE attack sends its ECA the same way.
+  4. Drop EKU chaining again: it closed a high finding (RE-1).
+  5. Bind by the anchor's name or by the file's folder: the key is what signs; a name can be repeated by another anchor that
+     an operator adds.
+- **Consequences:** the development PC's chain is expected to pass again (PHYSICAL re-check open). An Intel PTT of another
+  generation whose on-die CAs carry another purpose, or that ends at a new Intel anchor (a CA3), is refused until the table
+  or the purpose list is extended, with a test: `not_met`, never a false `met`. A key of the table that Intel lost control of
+  would let its holder issue EK certificates under this purpose, as it could already through a CA with no EKU.
+  A CA that names `2.23.133.8.12` and another purpose (a DICE one, say) is accepted under Intel's On-Die CA too: CSME runs
+  only layers that Intel signed. The OSSE CA2 intermediate is in the table although no chain through it was seen: it is
+  Intel's On-Die hierarchy as well, and leaving it out would refuse a PTT behind it, as 0.1.7 did not (the reviewer
+  suggested leaving it out until one is seen; kept for that reason). Accepted residual (THEORETICAL, as in 0.1.7): TGOS
+  does not read the CSME security version in the on-die CAs' names ("SVN 01"). Intel recovers from a leaked CSME key by
+  raising it, so a chain from a known-compromised version would still pass; no ODCA platform is known to be affected.
+- **Review:** the audit's thread, adversarially, at `40c0e2c`: good, no blocking finding; the three remarks above.
+- **Evidence:** [record](../evidence/fixes/ki90/README.md), [the PHYSICAL check](../evidence/physical/ek-rules-2026-12-15.md);
+  `tests/test_audit_ekcert.py`, section KI-90.
+### D-063
+
+**From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch`**
+
+- **Status:** accepted. **[UNTESTED]** on a PC and in a VM.
+- **Decided:** 2026-12-15 (E-136).
+- **Context:** the installer ISO is not published ([D-027](#d-027)), so a player cannot install TGOS
+  ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1). A PC with Bazzite's KDE desktop has the same boot chain
+  and kernel key as TGOS. `bootc switch` applies a new image's kargs.d (D-027), and TGOS writes its General entries, its key file
+  and its update rule at every start. But Bazzite's `/etc/containers/policy.json` accepts any image from a registry it has no rule
+  for, so a plain `bootc switch --enforce-container-sigpolicy` to TGOS's address would check no signature, as the first switch of
+  a PC with 0.1.5 did (KI-11).
+- **Decision:** [tools/switch-from-bazzite.py](../tools/switch-from-bazzite.py), run once with sudo on the Bazzite PC. It looks
+  first and stops for what `bootc switch` or TGOS cannot follow: another variant than `bazzite` or `bazzite-nvidia-open`, a
+  Bazzite on a newer Fedora than the published TGOS or versions it cannot compare, a PC that follows TGOS already, a
+  `/etc/containers/policy.json` that is missing, not valid or accepts every image by default (bootc's
+  `--enforce-container-sigpolicy` refuses only such a default). It names local rpm-ostree changes of the running deployment and
+  of one loaded for the next start, which the switch does not take along, as `ujust tgos-updates` does. After a yes it writes
+  TGOS's rule, its two public keys and the signature store into `/etc`, the same as the image has them (tests compare them), and
+  then runs `bootc switch --enforce-container-sigpolicy` with `CONTAINERS_POLICY_JSON` set to the file in `/etc`, its output on
+  the terminal and without a time limit. The file carries the keys itself, so a player needs nothing else of the project.
+- **Rejected alternatives and why:**
+  1. A `ujust` recipe: recipes come with the image, and a Bazzite PC does not have TGOS's yet.
+  2. Only the `bootc switch` command in the guide: the first download would be accepted without a signature.
+  3. `rpm-ostree rebase`: it does not apply kargs.d (D-027).
+  4. Stopping for local rpm-ostree changes until the player runs `rpm-ostree reset`: `bootc switch` does not refuse them, it
+     writes a new origin with only the image (read in bootc's source, `main`, 2026-12-15; only `bootc upgrade` refuses), and a
+     reset needs a restart in between. The first version of the program stopped there, for a reason that was wrong; the
+     review found it.
+  5. Leaving the policy file to bootc's own search: bootc's container library reads a `policy.json` in root's home before
+     `/etc`, so a file there would decide instead of the rule just written (the image's `ujust tgos-updates` sets
+     `CONTAINERS_POLICY_JSON` for the same reason).
+- **Consequences:** the trust in the first download moves from GitHub's HTTPS for the image to GitHub's HTTPS for this file:
+  whoever can change the file can change the keys in it. Local rpm-ostree changes stay behind; a TPM disk unlock set up with
+  `ujust setup-luks-tpm-unlock` is one of them **[UNTESTED]**. What bootc does on Bazzite's own (older) version of it was read
+  in bootc's current source, not seen. The ISO's extra steps are not done: the clock with Windows, the rule that
+  every administrator needs a password (only a warning here), the page about the blue screen. A player's own kernel parameters
+  stay, also Epic's four from its guide; given twice with TGOS's, they still give `met` (seen with the policy engine on the
+  genuine boot log, E-136).
+- **Evidence:** E-136; `tests/test_switch_from_bazzite.py`; the review's planted faults
+  ([log](../evidence/fixes/first-boot/switch-mutants.txt)).
