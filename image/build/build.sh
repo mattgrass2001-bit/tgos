@@ -45,6 +45,10 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type d -print) | while read -r d; do
   install -d -m 0755 "/$d"; done
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type f ! -name '*.pyc' -print) | while read -r f; do
+  # A stand-in must never replace the real program: if a later base ships its own gamemoderun (GameMode back in Bazzite), ours is left out.
+  if [[ $f == ./usr/bin/gamemoderun && -e /usr/bin/gamemoderun ]]; then
+    echo "NOTE: the base ships /usr/bin/gamemoderun; TGOS's stand-in for a missing GameMode is not installed"; continue
+  fi
   case "$f" in
     ./usr/bin/*|./usr/libexec/*) mode=0755 ;;
     *) mode=0644 ;;

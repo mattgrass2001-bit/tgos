@@ -1,0 +1,60 @@
+--- /tmp/prover-udev/udev-check-new.py	2026-12-15 05:22:44.439567966 +0000
++++ /tmp/prover-udev/udev-check-proverfix.py	2026-12-15 05:29:57.088890586 +0000
+@@ -205,9 +205,9 @@
+         return answer([dev.subsystem], op, nocase, value)
+     if key == "ENV" and attr == "DEVTYPE" and attr not in env:                                                # none of these kinds of devices has one
+         return answer([""], op, nocase, value)
+-    if key == "ENV" and attr in ("DEVNAME", "SUBSYSTEM"):                                                     # the kernel's, for real hardware too (a rule cannot rename a node)
++    if key == "ENV" and attr in ("DEVNAME", "SUBSYSTEM") and not any(fnmatch(e, attr) for e in env):              # PROVER FIX: exact only while no import can have set it
+         return answer((dev.nodes or [""]) if attr == "DEVNAME" else [dev.subsystem], op, nocase, value)
+-    if key == "ATTR" and dev.parents is None and not re.match(r"\[|(\./)*(device|subsystem|driver)(/|$)|.*\.\.", attr):
++    if key == "ATTR" and dev.parents is None and re.fullmatch(r"(power/)?[A-Za-z0-9_-]+", attr) and attr not in ("device", "subsystem", "driver", "module"):  # PROVER FIX: plain names only
+         # ATTR asks the device itself, ATTRS its parents too. The node of real hardware is a class device whose own attributes the kernel fixes: dev, uevent and power/...
+         # (an idVendor is the USB device's, so 40-usb_modeswitch.rules' ATTR{idVendor}=="..." is not about it; the first builds on GitHub, 2026-12-15)
+         plain = re.sub(r"^(\./)+", "", attr)
+@@ -338,7 +338,7 @@
+                 if name == "hwdb" and every:
+                     broad.update(wide)
+             elif key == "IMPORT" and attr in ("db", "parent", "cmdline"):
+-                env.add(value)
++                env.add("*" if attr == "parent" and re.search(r"[%$]", value) else value)
+                 if attr == "cmdline" and every:                                  # the same boot line for every device
+                     broad.add(value)
+             elif key == "IMPORT" and attr == "file":                             # (what a program prints is for the person who reads the rule)
+@@ -386,20 +386,23 @@
+ REMOVES_NODE = re.compile(r"(?:/usr)?/bin/rm (?:%E\{DEVNAME\}|\$env\{DEVNAME\}|\$devnode|%N)")
+ 
+ 
+-def devname_fixed(all_rules) -> bool:
++def devname_fixed(all_rules, hwdb=frozenset()) -> bool:
+     """Can no rule change DEVNAME? (Fail closed: an import of a file, or of a pattern that fits DEVNAME, counts as a change.)"""
+     for *_, tokens in all_rules:
+         for key, attr, op, _, value in tokens:
+             if op in ASKS:
+                 continue
+-            if key == "ENV" and attr == "DEVNAME" or key == "IMPORT" and (attr == "file" or attr in ("parent", "db") and any(fnmatch(p, "DEVNAME") for p in value.split("|"))):
++            if key == "ENV" and attr == "DEVNAME" or key == "IMPORT" and (attr == "file" or attr in ("parent", "db", "cmdline") and any(fnmatch(p, "DEVNAME") for p in value.split("|"))):
+                 return False
+-    return True
++            if key == "IMPORT" and attr == "parent" and re.search(r"[%$]", value):                                # PROVER FIX: udev formats this pattern
++                return False
++    return not any(fnmatch(n, "DEVNAME") for n in hwdb)                                                        # PROVER FIX: the hardware database can set it
+ 
+ 
+ def without_removal(tokens, fixed: bool):
+     """The rule without the programs that only remove the device's own node (REMOVES_NODE), while DEVNAME cannot be changed."""
+-    return [t for t in tokens if not (fixed and t[0] == "RUN" and t[1] in ("", "program") and t[2] not in ASKS and REMOVES_NODE.fullmatch(t[4]))]
++    return [t for t in tokens if not (t[0] == "RUN" and t[1] in ("", "program") and t[2] not in ASKS and REMOVES_NODE.fullmatch(t[4])
++                                      and (fixed or re.search(r"\$devnode|%N", t[4])))]          # PROVER FIX: $devnode and %N are the node's own name, which no import changes
+ 
+ 
+ def fields(line: str) -> list[str]:
+@@ -412,7 +415,7 @@
+ def found(root: Path) -> list[tuple[Path, int, str, str]]:
+     """(file, line, text, what is wrong) for every rule that gives input away or runs a program for a made-up device. One line for each rule and kind of wrong."""
+     all_rules, hwdb, wide, out = rules(root), hwdb_names(root), hwdb_wide(root), {}
+-    fixed = devname_fixed(all_rules)
++    fixed = devname_fixed(all_rules, hwdb)
+     for name in sorted(hwdb & set(LATER)):
+         out[root / HWDB[-1], 0, name, "the hardware database sets a property with which root runs a program"] = []
+     for f, n, text, tokens in all_rules:
