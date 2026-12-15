@@ -10,7 +10,7 @@ NVIDIA_BASE="${NVIDIA_BASE:-ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab
 # `skopeo inspect docker://ghcr.io/OWNER/tgos:VERSION | jq -r .Created` and the same for tgos-nvidia name them (`rpm-ostree status` shows the same date on a PC).
 # lab/image-build.sh uses it where it is later than the base's date. Leave it here until a base newer than it comes: a later version on the older base would otherwise be
 # refused in the same way. Only here, never from the environment: the lab and GitHub must build the same image.
-IMAGE_DATE_FLOOR="2026-12-15T00:00:00Z"
+IMAGE_DATE_FLOOR=""
 
 # Universal Blue's public key, with which every Bazzite is signed: https://github.com/ublue-os/bazzite/blob/main/cosign.pub (read on 2026-12-11), the same file as
 # /etc/pki/containers/ublue-os.pub in the bases of 0.1.7 and 0.1.8. The hash is here so that another key needs two changes that a person sees, not one.

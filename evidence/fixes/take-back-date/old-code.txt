@@ -1,0 +1,22 @@
+# tests/test_image_date_floor.py against lab/image-build.sh of origin/dev (0a90a9e), with this change's lab/bases.sh (floor empty)
+FAILED tests/test_image_date_floor.py::test_the_image_date_is_the_later_of_the_base_and_the_floor[later: the floor-desktop]
+FAILED tests/test_image_date_floor.py::test_the_image_date_is_the_later_of_the_base_and_the_floor[later: the floor-nvidia-open]
+FAILED tests/test_image_date_floor.py::test_the_image_date_is_the_later_of_the_base_and_the_floor[earlier: the base-desktop]
+FAILED tests/test_image_date_floor.py::test_the_image_date_is_the_later_of_the_base_and_the_floor[earlier: the base-nvidia-open]
+FAILED tests/test_image_date_floor.py::test_the_image_date_is_the_later_of_the_base_and_the_floor[the desktop's date: the base-desktop]
+FAILED tests/test_image_date_floor.py::test_the_image_date_is_the_later_of_the_base_and_the_floor[the desktop's date: the base-nvidia-open]
+FAILED tests/test_image_date_floor.py::test_a_floor_that_is_not_a_plain_utc_date_stops_the_build[2026-12-15]
+FAILED tests/test_image_date_floor.py::test_a_floor_that_is_not_a_plain_utc_date_stops_the_build[2026-12-15 00:00:00]
+FAILED tests/test_image_date_floor.py::test_a_floor_that_is_not_a_plain_utc_date_stops_the_build[2026-12-15T00:00Z]
+FAILED tests/test_image_date_floor.py::test_a_floor_that_is_not_a_plain_utc_date_stops_the_build[2026-12-15T00:00:00+01:00]
+FAILED tests/test_image_date_floor.py::test_a_floor_that_is_not_a_plain_utc_date_stops_the_build[2026-12-15T00:00:00.5Z]
+FAILED tests/test_image_date_floor.py::test_a_floor_that_is_not_a_plain_utc_date_stops_the_build[2026-12-15t00:00:00z]
+FAILED tests/test_image_date_floor.py::test_a_floor_that_is_not_a_plain_utc_date_stops_the_build[2026-13-40T00:00:00Z]
+FAILED tests/test_image_date_floor.py::test_a_floor_that_is_not_a_plain_utc_date_stops_the_build[2026-02-30T00:00:00Z]
+FAILED tests/test_image_date_floor.py::test_a_floor_that_is_not_a_plain_utc_date_stops_the_build[tomorrow]
+FAILED tests/test_image_date_floor.py::test_a_floor_that_is_not_a_plain_utc_date_stops_the_build[@1797292800]
+FAILED tests/test_image_date_floor.py::test_a_floor_that_is_not_a_plain_utc_date_stops_the_build[ 2026-12-15T00:00:00Z]
+FAILED tests/test_image_date_floor.py::test_a_floor_later_than_now_stops_the_build
+FAILED tests/test_image_date_floor.py::test_the_evidence_names_a_floor_only_when_one_is_set
+19 failed, 4 passed in 6.70s
+# The 4 that pass check what must not change: the unset cases (both images), the unset build command, and a floor in the environment that is ignored.
