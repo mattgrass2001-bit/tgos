@@ -399,6 +399,12 @@ Two remedies exist:
   boot files, not the deployment.
 - **A sealed image**: a composefs digest bound into a signed UKI's measured command line. This is upstream bootc
   work, and it needs a signer on Epic's list, so Universal Blue would have to sign it.
+- **A TGOS-built initramfs that measures the deployment** (proposed, [D-115](decisions.md#d-115), E-230; THEORETICAL). On protected
+  boots, fs-verity is required and the composefs digest goes into PCR 11 between systemd's initrd barriers; a
+  verifier check compares it with the published digests. It needs no signer and no upstream change. The read of
+  0.1.8 found composefs without fs-verity, so the files behind `/usr` are not checked today. It also found that the
+  initrd's emergency shell asks for no password ([note](../research/deployment-pinning.md)). The prototype in the lab VM
+  comes next.
 
 ### R11 — The vendor's anti-cheat service on TGOS · **[PARTIAL]** (installs, starts and ran through 8 matches on one PC; what it checks is not published)
 

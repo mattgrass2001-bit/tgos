@@ -131,6 +131,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted | 2026-12-15 |
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
+| [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | proposed; THEORETICAL, the VM prototype decides | 2026-12-15 |
 
 ## Records
 
@@ -3241,3 +3242,51 @@ Open decisions that only the project's owner can take are not recorded here unti
   planted faults caught.
 - **Evidence:** [record](../evidence/fixes/verifier-disk/README.md), [review](../evidence/fixes/verifier-disk/review/REPORT.md);
   `tests/test_verifier_disk.py`.
+
+### D-115
+
+**Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required, and the composefs digest measured into PCR 11 (2026-12-15)**
+
+- **Status:** proposed. THEORETICAL. The prototype in the lab VM decides; until then nothing in the image, the verifier or
+  the verdict changes.
+- **Decided:** 2026-12-15 (E-230), after the owner asked for a way around the upstream gaps of R10.
+- **Context:** K-10 pins the kernel and the initrd on TGOS protected boots ([D-106](#d-106)), but not what the initrd
+  mounts. The 0.1.8 initrd mounts composefs without fs-verity, and the command line cannot switch verity on
+  ([note](../research/deployment-pinning.md), [evidence](../evidence/pinning/README.md)).
+- **Decision (proposed):** option B of the note.
+  1. TGOS builds its own initramfs: Bazzite's dracut configuration and one TGOS module.
+  2. The image's `prepare-root.conf` asks for verity, so ostree writes every file's digest into the composefs image when
+     it deploys. The initrd keeps Bazzite's `enabled = yes`. On `tgos.mode=protected` boots only, the module writes
+     `/etc/ostree/prepare-root.conf` with `enabled = verity`.
+  3. A unit computes the composefs image's fs-verity digest from its content. It measures
+     `tgos-deployment:composefs-verity:sha256:<digest>` into PCR 11 with `systemd-pcrextend`. It runs between
+     `enter-initrd` and `leave-initrd`, under `measured-os`, with `FailureAction=reboot-force`. Verity mode does not
+     check the image file itself, so this measurement is what pins it.
+  4. The initrd's emergency units cap PCR 11 before the shell starts.
+  5. The protected entry gets `systemd.tpm2_measured_os=1`. K-6 counts `ostree.prepare-root.composefs=`, `composefs=`
+     and `composefs.digest=` there.
+  6. A verifier check, K-11, requires exactly `enter-initrd`, the TGOS event and `leave-initrd` in PCR 11. It compares
+     the digest with a published list. It is shown and not counted until it has run on a real PC.
+- **Rejected alternatives and why:**
+  1. Signed composefs with a per-build key: the config applies to every boot of the deployment. A PC with layered
+     packages would not boot at all, and the derived images would need a new, signing release pipeline.
+  2. bootc's composefs-native backend with a UKI: it needs a fresh install, has no layering and is still experimental, and
+     a signed UKI was rejected ([D-019](#d-019)).
+  3. IMA `ima_policy=tcb`: it hashes game files on first use, and its log grows with every file and carries home-directory
+     paths.
+  4. Measuring from the real root (after the switch): the code that measured would be part of what it measures.
+- **Consequences:**
+  - D-106's build rule "the boot payload is unchanged" becomes "the kernel is unchanged and the initrd is this build's".
+  - PCs need fs-verity switched on for their existing ostree objects before a protected boot can use verity.
+  - `/etc`, `/var` and runtime root stay open (R10).
+  - Whether a PC with layered packages may use Protected Gaming Mode is the owner's decision.
+- **Review:** an independent agent read the note against the sources and the 0.1.8 initrd. It confirmed the facts about
+  the command line, the config order and the password-less shell. It found 14 points (PF-1 to PF-14), all folded into
+  the note:
+  - verity mode does not check the composefs image itself;
+  - the emergency path runs `emergency.service`, and isolating it measures `leave-initrd` before the shell;
+  - `rd.shell=0` in the initrd is overridden by the command line;
+  - `composefs=` starts bootc's root setup;
+  - turning on fs-verity later does not rewrite old images.
+- **Evidence:** [note](../research/deployment-pinning.md), [evidence](../evidence/pinning/README.md),
+  [review](../evidence/pinning/review/REPORT.md).
