@@ -1,0 +1,24 @@
+# Status F1-F4: the new and changed tests on the tree before the fixes (edd09dc) and on the fixed tree. UNIT, 2026-12-15, no VM.
+# test_mok_owner_guid.py: F1. test_certificate_reading.py: F2 and F4. test_dashboard_helper.py: F3.
+# The one new test that passes on the old tree, test_the_crafted_entry_is_a_trap, checks the attack's premise (the crafted payload parses as the key).
+
+== old tree (edd09dc) with the new test files
+$ PYTHONPATH=src python -m pytest -q -rfs -p no:cacheprovider tests/test_mok_owner_guid.py tests/test_certificate_reading.py tests/test_dashboard_helper.py
+FAILED tests/test_mok_owner_guid.py::test_an_efi_signature_data_is_read_after_its_owner_guid[db]
+FAILED tests/test_mok_owner_guid.py::test_an_efi_signature_data_is_read_after_its_owner_guid[MokListRT]
+FAILED tests/test_mok_owner_guid.py::test_an_efi_signature_data_is_read_after_its_owner_guid[vendor_db]
+FAILED tests/test_mok_owner_guid.py::test_an_efi_signature_data_is_read_after_its_owner_guid[devdb]
+FAILED tests/test_mok_owner_guid.py::test_an_enrolled_mok_is_read_after_its_owner_guid
+FAILED tests/test_mok_owner_guid.py::test_only_shims_own_certificate_is_bare
+FAILED tests/test_mok_owner_guid.py::test_local_status_names_the_attackers_key
+FAILED tests/test_mok_owner_guid.py::test_the_real_verifier_names_the_attackers_key
+FAILED tests/test_certificate_reading.py::test_two_threads_that_load_at_once_leave_the_warning_filters_as_they_were
+FAILED tests/test_certificate_reading.py::test_the_agent_reads_such_an_ek_certificate_quietly_and_goes_on_without_it_if_the_library_refuses
+FAILED tests/test_certificate_reading.py::test_the_ek_certificate_checks_read_such_certificates_quietly
+FAILED tests/test_dashboard_helper.py::test_it_waits_for_recorded_processes_after_the_first_64
+12 failed, 29 passed
+
+== fixed tree
+$ PYTHONPATH=src python -m pytest -q -rfs -p no:cacheprovider tests/test_mok_owner_guid.py tests/test_certificate_reading.py tests/test_dashboard_helper.py
+41 passed
+
