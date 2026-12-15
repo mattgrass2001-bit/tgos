@@ -358,10 +358,29 @@ def readable_dir() -> Path:
     return d
 
 
+NOBODY = ["setpriv", "--reuid=65534", "--regid=65534", "--clear-groups"]
+
+
+def why_not_as_nobody(*cmd: str) -> str | None:
+    """None when this process can run CMD as another user (65534); otherwise the reason. It needs root and setpriv, and the program, its interpreter and the files it reads must
+    be readable by that user: a Python in a root-only folder, a root-only temporary folder or a container without the right to change user all end here, and the test is skipped
+    with the reason instead of failing for a cause that is not the code's."""
+    if os.geteuid() != 0:
+        return "needs root, to act as another user"
+    if shutil.which("setpriv") is None:
+        return "setpriv is missing, to act as another user"
+    try:
+        done = subprocess.run([*NOBODY, *cmd], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"cannot act as another user here: {e}"
+    return None if done.returncode == 0 else f"cannot act as another user here: {(done.stderr or done.stdout).strip()[:200]}"
+
+
 def as_nobody(d: Path, home: Path, *args: str) -> subprocess.CompletedProcess:
-    if os.geteuid() != 0 or shutil.which("setpriv") is None:
-        pytest.skip("needs root and setpriv, to act as another user")
-    return subprocess.run(["setpriv", "--reuid=65534", "--regid=65534", "--clear-groups", sys.executable, "-I", str(d / "tgos-tweak"), *args], capture_output=True, text=True,
+    why = why_not_as_nobody(sys.executable, "-I", "-c", "import sys; open(sys.argv[1]).read()", str(d / "tgos-tweak"))
+    if why:
+        pytest.skip(why)                                           # the caller's `finally` removes the folder
+    return subprocess.run([*NOBODY, sys.executable, "-I", str(d / "tgos-tweak"), *args], capture_output=True, text=True,
                           env=env_of(home), timeout=30)
 
 
@@ -377,11 +396,32 @@ def test_a_file_that_cannot_be_removed_is_an_error_not_a_success():
         for sub in (home / ".config" / "environment.d", home / ".config"):
             os.chown(sub, 0, 0)                                    # the folder belongs to root now: nobody cannot remove a file in it
             sub.chmod(0o755)
+        why = why_not_as_nobody(sys.executable, "-I", "-c", "import os, sys; sys.exit(1 if os.access(sys.argv[1], os.W_OK) else 0)", str(home / ".config" / "environment.d"))
+        if why:                                                    # on some file systems another user may change a folder of root anyway
+            pytest.skip(f"the folder of root can be written by another user here: {why}")
         done = as_nobody(d, home, "software-cursor", "off")
         assert done.returncode == 1 and "Nothing changed" in done.stderr
         assert (home / ".config" / CURSOR).exists()
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+def test_a_file_that_cannot_be_removed_is_an_error_not_a_success_for_any_user(home, monkeypatch, capsys):
+    """The same fault without a second user, so that it is tried as root too (in the cloud container and in the lab, where the tests run as root): the removal itself is refused."""
+    mod = load_helper()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    assert mod.main(["software-cursor", "on"]) == 0
+    target = home / ".config" / CURSOR
+    capsys.readouterr()
+
+    def refused(self, *a, **k):
+        raise PermissionError(13, "Permission denied", str(self))
+    monkeypatch.setattr(Path, "unlink", refused)
+    assert mod.main(["software-cursor", "off"]) == 1
+    err = capsys.readouterr()
+    assert "Nothing changed" in err.err and "Turned off" not in err.out
+    assert target.exists()
 
 
 @pytest.mark.parametrize("args", [[], ["sound-idle"], ["sound-idle", "on"], ["sound-idle", "off"]])
@@ -461,9 +501,10 @@ def test_the_recipe_refuses_root(home):
 def test_the_recipe_passes_what_is_typed_as_data_not_as_shell():
     d = recipe_dir()
     nobody = os.geteuid() == 0
-    if nobody and shutil.which("setpriv") is None:
+    why = why_not_as_nobody(shutil.which("just"), "--justfile", str(d / "t.just"), "--summary") if nobody else None
+    if why:
         shutil.rmtree(d, ignore_errors=True)
-        pytest.skip("setpriv is missing: the recipe cannot be run as a user from root")
+        pytest.skip(f"the recipe cannot be run as a user from root: {why}")
     try:
         home = d / "home"                                          # inside the readable folder: pytest's own temporary folders are closed to other users
         home.mkdir()
