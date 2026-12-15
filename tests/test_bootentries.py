@@ -880,17 +880,16 @@ def test_the_guide_names_the_key_that_the_image_writes():
     """The guide is read on another device, so it is what a person can trust when the EFI partition was changed. Its two places
     (§2 step 5 "Without the password", §7.2) must name what MokManager shows for the image's certificate, and say how to say no."""
     guide = (REPO / "docs" / "install-and-recovery.md").read_text()
-    row1, row2 = be.mokmanager_fingerprint(CERT)
-    assert (be.certificate_subject_cn(CERT), row1, row2) == ("ublue kernel", UB_ROW1, UB_ROW2)
     step5 = guide[guide.index("**Without the password (since 0.1.8):**"):guide.index("**The first screen says \"Reset MOK\"")]
     s72 = guide[guide.index("### 7.2 "):guide.index("### 7.3 ")]
     for part in (step5, s72):
         flat = " ".join(part.split())
-        assert "**View key 0**" in flat and f"`{UB_CN}`" in flat and row1 in flat and row2 in flat, flat
+        assert "**View key 0**" in flat and f"`{UB_CN}`" in flat and UB_ROW1 in flat and UB_ROW2 in flat, flat
         assert "**No** (not Esc: there Esc counts as yes), then **Continue boot**" in flat
         assert flat.index("**View key 0**") < flat.index("**Continue**, **Yes** and **Reboot**")
         assert "**[UNTESTED]**" in flat and "evidence/fixes/real-pc/menu/FIXES.md" in flat
     assert "**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md))" in s72
+    assert (be.certificate_subject_cn(CERT), *be.mokmanager_fingerprint(CERT)) == ("ublue kernel", UB_ROW1, UB_ROW2)
 
 
 @pytest.mark.parametrize("env, gone, offered, fallback", [
