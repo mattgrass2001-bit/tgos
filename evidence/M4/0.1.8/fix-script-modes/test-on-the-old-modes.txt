@@ -1,0 +1,22 @@
+# tests/test_lab_scripts_executable.py on the old file modes (da185ea), 2026-12-15T06:28:21Z
+..F                                                                      [100%]
+=================================== FAILURES ===================================
+_______________ test_every_script_started_by_path_is_executable ________________
+
+    def test_every_script_started_by_path_is_executable():
+        missing, not_exec = [], []
+        for f, n, target in started_by_path():
+            path = ROOT / "lab" / target
+            if not path.is_file():
+                missing.append(f"{f}:{n}: lab/{target}")
+            elif not path.stat().st_mode & stat.S_IXUSR or not os.access(path, os.X_OK):
+                not_exec.append(f"{f}:{n}: lab/{target}")
+        assert not missing, "started but not in the repository: " + "; ".join(missing)
+>       assert not not_exec, "started by path but not executable (git update-index --chmod=+x): " + "; ".join(sorted(set(not_exec)))
+E       AssertionError: started by path but not executable (git update-index --chmod=+x): lab/release-build.sh:68: lab/image-helper-test.sh; lab/release-build.sh:71: lab/github-scripts-test.sh
+E       assert not ['lab/release-build.sh:68: lab/image-helper-test.sh', 'lab/release-build.sh:71: lab/github-scripts-test.sh']
+
+tests/test_lab_scripts_executable.py:68: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lab_scripts_executable.py::test_every_script_started_by_path_is_executable
+1 failed, 2 passed in 0.05s
