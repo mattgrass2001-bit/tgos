@@ -57,7 +57,8 @@ help. So the block ends with the entry ``tgos-enroll-key``: it says what to do a
 to GRUB on the EFI partition), where "Enroll key from disk" adds the key without a password.
   * The key file is TGOS-KERNEL-KEY.cer at the top of the EFI partition, where MokManager's file list begins. `regenerate`
     keeps it equal to the certificate in the image and touches nothing else there (the partition can be Windows' too).
-    Whatever goes wrong with it (no EFI partition, read-only, full, damaged) is a note, never a failed `regenerate`.
+    Whatever goes wrong with it (no EFI partition, read-only, full, damaged) is a note, never a failed `regenerate`;
+    `tgos bootentries status` exits 1 when the file is missing, different or unusable (sync_key_file).
   * GRUB starts the entry by itself when the automatic start of the default entry fails (``fallback``, grub-core/normal/
     menu.c grub_menu_execute_with_fallback). A key pressed in the menu switches GRUB's automatic start and with it the
     fallback off, so the title has to speak for itself, too.
@@ -86,11 +87,14 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import errno
+import fcntl
 import hashlib
 import json
 import os
 import platform
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -122,6 +126,8 @@ KEY_ENTRY_TITLE = "TGOS does not start: bad shim signature? Let this PC trust th
 KEY_FILE_NAME = "TGOS-KERNEL-KEY.cer"      # the installer (image/installer) writes the same file; MokManager takes .cer/.der/.crt
 KEY_SOURCE_REL = Path("etc/pki/akmods/certs/akmods-ublue.der")      # the certificate of Bazzite's kernel key, in the image
 KEY_WAIT_SECONDS = 3600
+KEY_TMP_PREFIX, KEY_TMP_SUFFIX = ".TGOS-KERNEL-KEY.", ".tmp"     # sync_key_file's temporary files (a random name between)
+KEY_OLD_TMP = "TGOS-KERNEL-KEY.tmp"     # the one fixed temporary name of the first 0.1.8 code; removed like the others
 KEY_SUBJECT_MAX = 23                    # longest CN that still fits its line of KEY_HELP; a longer one is left out of the text
 # What the entry prints. Many PCs give GRUB 80 x 25 characters, and GRUB's two error messages stay above the text there (with
 # the lines around them: ten rows), so at most 14 lines. It has to be true as well when TGOS failed for another reason (a
@@ -829,51 +835,116 @@ def kernel_certificate(roots: list[Path]) -> bytes:
     raise BootEntriesError(f"no usable certificate at /{KEY_SOURCE_REL} in this image")
 
 
+def _read_regular(path: Path, limit: int) -> bytes | None:
+    """At most limit + 1 bytes of `path`; None when there is nothing at that name. Never follows a symbolic link (O_NOFOLLOW)
+    and never waits on a FIFO (O_NONBLOCK): anything but a regular file is an error (prover's F3)."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except FileNotFoundError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(errno.EINVAL, f"{path} is not a regular file; left as it is")
+        chunks, size = [], 0
+        while size <= limit:
+            chunk = os.read(fd, limit + 1 - size)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+        return b"".join(chunks)
+    finally:
+        os.close(fd)
+
+
+def _write_new(dfd: int, esp: Path, data: bytes) -> str:
+    """Write `data` to a new file with a random name in `esp` (O_CREAT | O_EXCL | O_NOFOLLOW, mode 0600: whatever already lies
+    there is never used) and fsync it. Returns its path; on an error it is removed again."""
+    fd, tmp = tempfile.mkstemp(prefix=KEY_TMP_PREFIX, suffix=KEY_TMP_SUFFIX, dir=esp)
+    try:
+        view = memoryview(data)
+        while view:
+            view = view[os.write(fd, view):]
+        os.fsync(fd)
+    except BaseException:
+        os.close(fd)
+        with contextlib.suppress(OSError):
+            os.unlink(os.path.basename(tmp), dir_fd=dfd)
+        raise
+    os.close(fd)
+    return tmp
+
+
+def _remove_leftovers(dfd: int) -> None:
+    """Temporary files of runs that a power cut stopped: removed only when they are regular files (a link is not followed,
+    a directory stays). Runs hold the lock, so none of these belongs to a run that is still going."""
+    for name in os.listdir(dfd):
+        if name == KEY_OLD_TMP or (name.startswith(KEY_TMP_PREFIX) and name.endswith(KEY_TMP_SUFFIX)):
+            with contextlib.suppress(OSError):
+                if stat.S_ISREG(os.stat(name, dir_fd=dfd, follow_symlinks=False).st_mode):
+                    os.unlink(name, dir_fd=dfd)
+
+
 def sync_key_file(boot: Path, roots: list[Path], dry_run: bool = False) -> dict:
     """Keep the key file on the EFI partition (<boot>/efi) equal to the kernel's certificate. Returns {"path", "state", "note"},
     state = current | written | missing | different (the last two: dry_run, it would be written) | failed | unknown (not
-    readable by this user) | none (no EFI partition). Never raises: a PC must not fail to start or to shut down cleanly for it."""
+    readable by this user) | none (no EFI partition). Never raises: a PC must not fail to start or to shut down cleanly for it.
+
+    Hardened after the prover's F3 and F4 (evidence/fixes/real-pc/menu/FIXES.md): one run at a time (flock on the EFI
+    directory: the units, `tgos mode general` and a run by hand can overlap); the key file is read without following a link
+    or waiting on a FIFO and must be a regular file; the new content goes to a temporary file with a random name, then fsync,
+    rename and fsync of the directory; when the partition is full, a different old file is removed and the write tried once
+    more, because a wrong key file is worse than none (without one GRUB hides the entry)."""
     esp = boot / "efi"
     path = esp / KEY_FILE_NAME
-    tmp = path.with_suffix(".tmp")      # one fixed name: a power cut leaves at most this file, and the next run replaces it
 
     def result(state: str, note: str = "") -> dict:
         return {"path": str(path), "state": state, "note": note}
 
     if not os.path.ismount(esp):        # otherwise the file would land in /boot, where MokManager cannot see it
         return result("none", f"no EFI partition is mounted at {esp}")
+    dfd = None
     try:
         want = kernel_certificate(roots)
-        try:
-            have = path.read_bytes()
-        except FileNotFoundError:
-            have = None
+        if not dry_run:
+            dfd = os.open(esp, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+            fcntl.flock(dfd, fcntl.LOCK_EX)
+        have = _read_regular(path, len(want))
         if have == want:
             return result("current")
         if dry_run:
             return result("missing" if have is None else "different")
         if is_readonly(esp):            # not remounted as /boot is: the kernel makes a damaged FAT file system read-only
             return result("failed", f"{esp} is mounted read-only")
+        _remove_leftovers(dfd)
+        note = ""
         try:
-            with open(tmp, "wb") as f:
-                f.write(want)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(tmp, path)
+            tmp = _write_new(dfd, esp, want)
+        except OSError as exc:
+            if exc.errno != errno.ENOSPC or have is None:
+                raise
+            os.unlink(KEY_FILE_NAME, dir_fd=dfd)
+            os.fsync(dfd)
+            note = "the partition was full: the different old file was removed first"
+            try:
+                tmp = _write_new(dfd, esp, want)
+            except OSError as again:
+                raise OSError(again.errno, f"{again.strerror}; the different old file was removed") from again
+        try:
+            os.replace(os.path.basename(tmp), KEY_FILE_NAME, src_dir_fd=dfd, dst_dir_fd=dfd)
         except OSError:
             with contextlib.suppress(OSError):
-                tmp.unlink()
+                os.unlink(os.path.basename(tmp), dir_fd=dfd)
             raise
-        dfd = os.open(esp, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(dfd)
-        finally:
-            os.close(dfd)
-        return result("written")
+        os.fsync(dfd)
+        return result("written", note)
     except PermissionError as exc:
         return result("unknown" if dry_run else "failed", str(exc))
     except (OSError, BootEntriesError) as exc:
         return result("failed", str(exc))
+    finally:
+        if dfd is not None:
+            os.close(dfd)            # also releases the lock
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -992,7 +1063,9 @@ def status(boot: Path = BOOT, sysroot: Path = SYSROOT, running_root: Path = Path
 
     Up to date = custom.cfg holds exactly the block `regenerate` would write - or no block at all when no deployment
     gets a General entry (`tgos_deployments` == 0) - and no second (duplicate) block. `key_file` (see sync_key_file) is
-    reported next to it and does not count: a PC without an EFI partition can never have it."""
+    reported next to it and does not count for `up_to_date` (`tgos mode` reads that); `tgos bootentries status` exits 1 when
+    it is missing, different or unusable. A PC without an EFI partition ("none") or a user who cannot read it ("unknown")
+    is not an error."""
     cfg = boot / CUSTOM_CFG_REL
     out: dict = {"custom_cfg": str(cfg), "entries_dir": None, "default_entries": [], "general_entries": [],
                  "key_entry": False, "key_file": None,
@@ -1062,10 +1135,14 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--quiet", action="store_true", help="print nothing unless something changed or failed")
 
 
-def _key_file_text(k: dict) -> str:
+KEY_FILE_WRONG = ("missing", "different", "failed")     # `tgos bootentries status` exits 1 for these (prover's F3)
+
+
+def _key_file_text(k: dict, status: bool = False) -> str:
     state = {"current": "up to date", "written": "written", "missing": "MISSING", "different": "DIFFERENT from the image's key",
-             "failed": "NOT WRITTEN", "unknown": "unknown (run as root)", "none": "not possible"}[k["state"]]
-    return f"{k['path']}: {state}" + (f" ({k['note']})" if k["note"] else "")
+             "failed": "UNUSABLE" if status else "NOT WRITTEN", "unknown": "unknown (run as root)", "none": "not possible"}[k["state"]]
+    fix = " - 'sudo tgos bootentries regenerate' writes it" if status and k["state"] in ("missing", "different") else ""
+    return f"{k['path']}: {state}" + (f" ({k['note']})" if k["note"] else "") + fix
 
 
 def _removed_text(res: Result, dry_run: bool) -> str:
@@ -1105,10 +1182,12 @@ def cli_main(args) -> int:
                 if st["key_entry"]:
                     print(f"  {KEY_ENTRY_ID}: {KEY_ENTRY_TITLE} (shown only under Secure Boot)")
                 if st["key_file"]:
-                    print(_key_file_text(st["key_file"]))
+                    print(_key_file_text(st["key_file"], status=True))
                 for err in st["errors"]:
                     print(f"error: {err}", file=sys.stderr)
-            return 0 if st["up_to_date"] and not st["errors"] else 1
+            # The key file counts here (the release test reads this exit code), never in the units: they run `regenerate`.
+            key_wrong = bool(st["key_file"]) and st["key_file"]["state"] in KEY_FILE_WRONG
+            return 0 if st["up_to_date"] and not st["errors"] and not key_wrong else 1
         if args.action in ("regenerate", "remove") and not args.dry_run and os.geteuid() != 0:
             print(f"error: 'tgos bootentries {args.action}' must run as root", file=sys.stderr)
             return 2
