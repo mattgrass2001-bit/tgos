@@ -1,0 +1,22 @@
+##### 06:22:49 start: release-all.sh --from m6-protected-0.1.7 (commit da185ea; the container lab on the development PC, data on its SSD; lab memory 8 GB (container limit, no swap), LAB_MEM_RESERVE_MB=25395, BIB_CPUS=default)
+[lab 06:22:49] === TGOS 0.1.8: 1. build
+
+=================== [06:22:49Z] local registry
+Trying to pull docker.io/library/registry:2...
+Getting image source signatures
+Copying blob sha256:6d464ea18732475d5c3591f1eba3ee96a974808791a5fe103ea1c33199f2eb74
+Copying blob sha256:44cf07d57ee4424189f012074a59110ee2065adfdde9c7d9826bebdffce0a885
+Copying blob sha256:8e82f80af0de06ae95429a79d00ae7e98c0f5ded5555a06c024757d81371a742
+Copying blob sha256:bbbdd6c6894b7d41bab22098e3a0fff77de4a231f5b407224ead5b3f26cc4ff3
+Copying blob sha256:3493bf46cdec3b8ecbb96c0b1cd7fc5f90964306b7c55a0136dac0beeaa627f9
+Copying config sha256:26b2eb03618e749084668eaff68cff8f81dda12d06ac641be7a6398b82a6f25b
+Writing manifest to image destination
+6fe9f8d6d0e1506e65adede1c3dee0b1a3329245fbe7602f068d5d4c9152d960
+{}registry up at http://registry.tgos.lab:5000
+key tgos-lab-updates: public 14807ba5f568ebbd…
+key foreign: public 2044ee74c3c6cd6e…
+[lab 06:22:51] TGOS 0.1.8: release build
+[lab 06:22:51] unit tests
+2174 passed, 6 skipped in 66.15s (0:01:06)
+[lab 06:23:57] freezing the code in /srv/tgos-lab/snap/release-0.1.8 and restarting the lab verifier from it
+[lab 06:23:58] building the desktop image (with a bit-identical rebuild check)

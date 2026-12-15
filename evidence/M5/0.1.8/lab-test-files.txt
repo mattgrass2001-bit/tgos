@@ -1,0 +1,5 @@
+ok  grub2-efi-x64-2.12-81.fc45.x86_64.rpm
+ok  grub2-efi-x64-2.12-83.fc45.x86_64.rpm
+ok  grub2-efi-x64-cc-2.12-83.fc45.x86_64.rpm
+ok  shim-x64-16.1-7.el9.alma.1.x86_64.rpm
+rc=0
