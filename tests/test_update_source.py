@@ -309,6 +309,15 @@ def bazzite_root(root: Path, tips_done: bool = True) -> Path:
 @linux
 def test_the_image_of_today_passes_the_check_for_other_ways_back(tmp_path):
     assert rc.check(bazzite_root(tmp_path)) == []
+
+
+@linux
+def test_every_file_that_tgos_installs_passes_the_check_for_other_ways_back(tmp_path):
+    """build.sh installs every file of image/files and then runs rollback-check.py on the whole image. The unit tests did not, and a dev
+    build stopped there (2026-12-15, tgos-update-kargs). Here all of TGOS's files are checked together, as in the build."""
+    root = bazzite_root(tmp_path)
+    shutil.copytree(FILES, root, symlinks=True, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    assert rc.check(root) == []
     assert rc.TIP.pattern == us.TIP.pattern and set(rc.KNOWN) == {("usr/share/ublue-os/just/60-custom.just", "tgos-updates"),
                                                                  ("usr/share/ublue-os/just/40-nvidia.just", "toggle-nvk"), ("usr/share/ublue-os/just/92-bazzite-verify.just", "verify-image")}
 
@@ -591,6 +600,24 @@ def test_the_workflow_gives_away_as_little_as_possible():
                 assert re.fullmatch(r"actions/checkout@[0-9a-f]{40}", step["uses"]) and step["with"] == {"persist-credentials": False}
             assert "${{" not in step.get("run", "")                                                                 # values reach the scripts through the environment only
     assert [j for j, job in JOBS.items() if "secrets." in json.dumps(job)] == ["sign", "dev"]
+
+
+def test_a_pull_request_runs_the_image_builds_checks_and_gets_nothing_else():
+    """image-check.yml (E-133): the same build as image.yml's job "build", on a pull request, with read access only, no secret and no upload."""
+    check = yaml.safe_load((GITHUB / "workflows/image-check.yml").read_text())
+    assert set(check[True]) == {"pull_request"} and check["permissions"] == {"contents": "read"} and set(check["jobs"]) == {"build"}
+    job = check["jobs"]["build"]
+    assert job["permissions"] == {"contents": "read"} and job["if"] == "github.event.pull_request.head.repo.full_name == github.repository"
+    assert "secrets." not in json.dumps(check) and "github.token" not in json.dumps(check) and "TOKEN" not in json.dumps(check)
+    assert job["strategy"]["matrix"] == JOBS["build"]["strategy"]["matrix"]
+    runs = [s.get("run") for s in job["steps"]]
+    assert runs == [s.get("run") for s in JOBS["build"]["steps"] if "upload.sh" not in s.get("run", "")]
+    assert job["steps"][0] == JOBS["build"]["steps"][0] and job["steps"][-1]["env"]["MUST_MATCH"] == "0" and job["steps"][-1]["env"]["DEV"] == "0"
+    assert check["concurrency"]["group"].startswith("tgos-image-check-") and check["concurrency"]["cancel-in-progress"] is True
+    for step in job["steps"]:
+        assert "${{" not in step.get("run", "")
+    assert set(check[True]["pull_request"]["branches"]) == {"dev", "main"}
+    assert {"image/**", "src/**", "data/**", ".github/scripts/**"} <= set(check[True]["pull_request"]["paths"])
 
 
 def test_a_trial_run_uploads_nothing_and_only_a_person_gives_a_version_to_all_pcs():

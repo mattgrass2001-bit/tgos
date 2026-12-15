@@ -1,0 +1,35 @@
+# ostree 2026.4, rpm-ostree 2026.3, uupd 1.5.9, systemd 262 (raw.githubusercontent.com at those tags), read by shutdown-source.py.
+# ostree-finalize-staged.service: https://raw.githubusercontent.com/ostreedev/ostree/v2026.4/src/boot/ostree-finalize-staged.service
+# ostree-sysroot-deploy.c: https://raw.githubusercontent.com/ostreedev/ostree/v2026.4/src/libostree/ostree-sysroot-deploy.c
+# rpm-ostreed.service: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/daemon/rpm-ostreed.service
+# rpmostreed-transaction.cxx: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/daemon/rpmostreed-transaction.cxx
+# rpmostreed-daemon.cxx: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/daemon/rpmostreed-daemon.cxx
+# rpmostree-builtin-status.cxx: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/app/rpmostree-builtin-status.cxx
+# uupd.service: https://raw.githubusercontent.com/ublue-os/uupd/v1.5.9/uupd.service
+# basic.target: https://raw.githubusercontent.com/systemd/systemd/v262/units/basic.target
+# systemd.service.xml: https://raw.githubusercontent.com/systemd/systemd/v262/man/systemd.service.xml
+# systemd.target.xml: https://raw.githubusercontent.com/systemd/systemd/v262/man/systemd.target.xml
+# systemd.unit.xml: https://raw.githubusercontent.com/systemd/systemd/v262/man/systemd.unit.xml
+holds: ostree writes a loaded update into the boot menu when ostree-finalize-staged.service stops
+    ostree-finalize-staged.service:40: ExecStop=/usr/bin/ostree admin finalize-staged
+holds: ... and that unit is ordered before basic.target
+    ostree-finalize-staged.service:26: Before=basic.target final.target
+holds: basic.target keeps systemd's default dependencies (no line matches '^DefaultDependencies=no')
+holds: systemd: a target gains Conflicts= and Before= on shutdown.target (so basic.target is stopped at a shutdown)
+    systemd.target.xml:84: Target units automatically gain <varname>Conflicts=</varname>
+holds: uupd.service keeps systemd's default dependencies (no line matches '^DefaultDependencies=no')
+holds: systemd: a service is ordered After=basic.target and stopped at a shutdown
+    systemd.service.xml:108: a dependency of type <varname>After=</varname> on
+holds: systemd: at a shutdown the order is the inverse of the start (uupd stops, with its ExecStopPost=, before basic.target, which stops before ostree-finalize-staged.service)
+    systemd.unit.xml:840: When two units with an ordering dependency between them are shut down, the inverse of the
+holds: rpm-ostreed.service keeps systemd's default dependencies (stopped at a shutdown) (no line matches '^DefaultDependencies=no')
+holds: ... and has no ordering of its own against the updater (no line matches '^(After|Before)=')
+holds: rpm-ostree cancels a transaction only if its client goes away before it started
+    rpmostreed-transaction.cxx:254: "client disconnected before calling Start; cancelling transaction"
+holds: rpm-ostree's service ends by itself 60 s after its last client and transaction, by default
+    rpmostreed-daemon.cxx:428: get_config_uint64 (config, "IdleExitTimeout", 60)
+holds: rpm-ostree status --json names the active transaction, or null
+    rpmostree-builtin-status.cxx:1252: json_builder_set_member_name (builder, "transaction");
+holds: ostree: a staged deployment whose finalization is locked is not written into the boot menu (not used here)
+    ostree-sysroot-deploy.c:4084: "Not finalizing; deployment is locked for finalization"
+all hold

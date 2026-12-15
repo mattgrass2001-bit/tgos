@@ -11,8 +11,8 @@ conversation, chat history or private note is needed, and none should be trusted
 A research prototype. It is a Linux gaming system built as a bootc image on top of Bazzite, plus Python tools in
 `src/tgos`: a TPM attestation agent, a development verifier, a policy engine and a dashboard. Its aim is to meet the
 platform requirements that anti-cheat vendors publish, first of all Epic's EAC Linux v2, and to meet them legitimately.
-The command `tgos` has the subcommands `status`, `attest`, `verifier`, `verify-result`, `mode` and `bootentries`
-(`src/tgos/cli.py`). Its verdict exit codes: `met` 0, `not_met` 1, error 2, `met_on_virtual_tpm` 3, no privilege 4,
+The command `tgos` has the subcommands `status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` and
+`games` (`src/tgos/cli.py`). Its verdict exit codes: `met` 0, `not_met` 1, error 2, `met_on_virtual_tpm` 3, no privilege 4,
 unauthenticated result 5.
 
 ## Rules that are never broken
@@ -77,9 +77,11 @@ The repository map is in the [README](README.md#repository-map). The evidence is
 - **Prove, then claim.** A change counts as done only when someone who did not write it has tried to break it: an
   independent prover or reviewer. The project has worked this way since its first review rounds (DEVELOPMENT.md
   section 5, milestone M3). Show that each new test fails on the old code.
-- **Record it.** Every experiment gets a row in DEVELOPMENT.md section 4, with the next free number. The last row is
-  E-080 (E-071 to E-079 are the unreleased 0.1.8 work); E-070 is reserved for the restart tests on `wip/restart-tests`,
-  so the next new experiment is E-081. Raw output goes under `evidence/`. A choice between alternatives gets a
+- **Record it.** Every experiment gets a row in DEVELOPMENT.md section 4. Since 2026-12-15 several threads work at once,
+  and the numbers of experiments (E-), decisions (D-) and known issues (KI-) come from blocks that the project's coordinator
+  gives each thread; take the next number of your own block, not the next number after the last row. The rows are
+  therefore not always in order and may have gaps. E-071 to E-079 are the unreleased 0.1.8 work, and E-070 is reserved for
+  the restart tests on `wip/restart-tests`. Without a block, ask for one. Raw output goes under `evidence/`. A choice between alternatives gets a
   record in docs/decisions.md. When a fact about the current state changes, update docs/status.md and search the
   other documents for the old wording. Many of them repeat the current state, and E-069 had to change twelve documents.
 - **Tests and checks before every commit:** see [docs/build-and-test.md](docs/build-and-test.md). In short, from the

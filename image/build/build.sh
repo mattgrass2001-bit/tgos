@@ -45,6 +45,10 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type d -print) | while read -r d; do
   install -d -m 0755 "/$d"; done
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type f ! -name '*.pyc' -print) | while read -r f; do
+  # A stand-in must never replace the real program: if a later base ships its own gamemoderun (GameMode back in Bazzite), ours is left out.
+  if [[ $f == ./usr/bin/gamemoderun && -e /usr/bin/gamemoderun ]]; then
+    echo "NOTE: the base ships /usr/bin/gamemoderun; TGOS's stand-in for a missing GameMode is not installed"; continue
+  fi
   case "$f" in
     ./usr/bin/*|./usr/libexec/*) mode=0755 ;;
     *) mode=0644 ;;
@@ -107,9 +111,28 @@ python3 "$CTX/image/build/udev-check.py"
 /usr/bin/tgos bootentries --help >/dev/null
 /usr/bin/tgos mode --help >/dev/null
 bash -n /usr/libexec/tgos/tgos-protected-hardening
-for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/bin/tgos; do
+for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule \
+         /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
+# tgos-update-kargs must be able to read this image's own kargs.d (TGOS's file and the base's): a word it refuses would make it change
+# nothing at every update to this version (D-060).
+python3 -I -B - <<'PY'
+import importlib.machinery, importlib.util, pathlib
+spec = importlib.util.spec_from_loader("k", importlib.machinery.SourceFileLoader("k", "/usr/libexec/tgos/tgos-update-kargs"))
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+words = m.kargs_d(pathlib.Path("/"))
+assert "tgos.mode=protected" in words, words
+assert {"lockdown", "lsm", "tgos.mode"} <= m.protected_keys(), m.protected_keys()     # it never takes these away (rollback-check.py, KNOWN_WORDS)
+print("tgos-update-kargs reads", len(words), "kernel parameters from /usr/lib/bootc/kargs.d")
+PY
 /usr/libexec/tgos/tgos-mode --bogus >/dev/null 2>&1 && { echo "tgos-mode accepted an unknown option" >&2; exit 1; }
+bash -n /usr/lib/greenboot/green.d/50-tgos-failed-updates
+# tgos-failed-updates notices that greenboot took a failed version back by greenboot's own line in the journal of the next start
+# ("FALLBACK BOOT DETECTED!", logged before greenboot runs /usr/lib/greenboot/green.d, and only after its way back from failed health
+# checks). That was read in the source of greenboot 0.16.4 to 0.16.7 (E-087, evidence/fixes/failed-updates/greenboot-source.py). A base
+# with another greenboot stops the build until a person has read it the same way and added it here.
+gb=$(rpm -q --qf '%{VERSION}' greenboot)
+[[ " 0.16.4 0.16.5 0.16.6 0.16.7 " == *" $gb "* ]] || { echo "greenboot $gb has not been read for tgos-failed-updates (image/build/build.sh)" >&2; exit 1; }
 # Of the two recipes check-anticheat TGOS's must be the one that runs: Bazzite's can take protected kernel parameters away. And Bazzite's check, which TGOS's recipe starts, must be there.
 [[ "$(ujust --show check-anticheat)" == *"ujust tgos-mode general"* ]] || { echo "ujust check-anticheat is not TGOS's recipe" >&2; exit 1; }
 just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just --show check-anticheat >/dev/null

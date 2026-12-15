@@ -1,0 +1,53 @@
+# Unit tests of the display-wake fix, after the review, on the development PC outside the lab, 2026-12-15.
+
+## tests/test_gpu_runtime_pm.py as the user (Python 3.15.2, pytest 9.2.0)
+58 passed in 0.13s
+
+## The same as root, in a Fedora 45 container (rootless podman; the lab and the CI container also run the tests as root)
+uid 0, Python 3.15.2, pytest 9.1.1
+SKIPPED [1] tests/test_gpu_runtime_pm.py:342: no udevadm
+57 passed, 1 skipped in 0.13s
+29 of 29 caught
+
+## The test module against dev's image/files before the fix (TGOS_TEST_IMAGE_FILES=<git archive origin/dev image>/image/files): it cannot be collected, the program is missing
+E   FileNotFoundError: [Errno 2] No such file or directory: 'SCRATCH/olddev/image/files/usr/libexec/tgos/tgos-gpu-runtime-pm'
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+
+## Planted faults ([planted-faults.py](planted-faults.py)), as the user: each changes one thing in a copy of image/files, then the tests run against the copy
+portable check dropped       CAUGHT 12 failed, 46 passed in 0.17s
+pm_profile ignored           CAUGHT 3 failed, 55 passed in 0.21s
+laptop chassis 9 missing     CAUGHT 1 failed, 57 passed in 0.14s
+system battery ignored       CAUGHT 2 failed, 56 passed in 0.14s
+a device's battery counts    CAUGHT 10 failed, 48 passed in 0.16s
+BACO taken as ATPX           CAUGHT 4 failed, 54 passed in 0.14s
+forced taken as automatic    CAUGHT 3 failed, 55 passed in 0.14s
+external line unread         CAUGHT 1 failed, 57 passed in 0.14s
+first line wins              CAUGHT 4 failed, 54 passed in 0.14s
+slot not compared            CAUGHT 1 failed, 57 passed in 0.13s
+kernel line not anchored     CAUGHT 1 failed, 57 passed in 0.14s
+[drm] prefix unread          CAUGHT 1 failed, 57 passed in 0.14s
+BAMACO fallback unparsed     CAUGHT 1 failed, 57 passed in 0.13s
+driver-wide ATPX line ignored CAUGHT 1 failed, 57 passed in 0.13s
+hybrid ATPX taken as PX      CAUGHT 1 failed, 57 passed in 0.13s
+driver not checked           CAUGHT 1 failed, 57 passed in 0.13s
+removable card counted       CAUGHT 1 failed, 57 passed in 0.13s
+any 0x03 class counted       CAUGHT 1 failed, 57 passed in 0.13s
+display count ignored        CAUGHT 2 failed, 56 passed in 0.14s
+unreadable tables -> no      CAUGHT 1 failed, 57 passed in 0.14s
+dynamic tables skipped       CAUGHT 1 failed, 57 passed in 0.13s
+any table counts             CAUGHT 1 failed, 57 passed in 0.13s
+unreadable log taken as empty CAUGHT 1 failed, 57 passed in 0.13s
+EPIPE stops reading          CAUGHT 1 failed, 57 passed in 0.13s
+powered-down card woken      CAUGHT 3 failed, 55 passed in 0.14s
+wrong exit code              CAUGHT 2 failed, 56 passed in 0.14s
+rule: bind only              CAUGHT 1 failed, 57 passed in 0.13s
+rule: auto                   CAUGHT 1 failed, 57 passed in 0.13s
+rule: any driver             CAUGHT 1 failed, 57 passed in 0.13s
+29 of 29 caught
+
+## The whole suite on a clean copy of the branch (git archive), as in docs/build-and-test.md
+2154 passed, 48 skipped in 49.66s
+(before the rebase onto dev at 8b63552)
+
+After the rebase onto dev at 8b63552, the same way:
+2221 passed, 48 skipped in 53.72s

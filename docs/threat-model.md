@@ -260,7 +260,7 @@ Residuals:
   [record](../evidence/fixes/real-pc/status/README.md)). An independent prover repeated it with real processes (UNIT, E-077).
 - Tools that need `CAP_SYS_RAWIO` fail in protected mode (some smartctl/hdparm passthrough, MSR reads), and a program
   file that carries it as a forced file capability does not start at all.
-- Whether Epic's anti-cheat service needs `CAP_SYS_RAWIO` during a game is untested (R11).
+- Epic's anti-cheat service ran through 8 Fortnite matches without `CAP_SYS_RAWIO` and logged no error (R11, E-122, one PC).
 - The durable fix is upstream: lockdown should gate this sysfs write. Until then, the vendor's BPF LSM must watch
   it during play.
 
@@ -374,15 +374,18 @@ Two remedies exist:
 - **A sealed image**: a composefs digest bound into a signed UKI's measured command line. This is upstream bootc
   work, and it needs a signer on Epic's list, so Universal Blue would have to sign it.
 
-### R11 — The vendor's anti-cheat service on TGOS · **[PARTIAL]** (installs and starts; game-time untested)
+### R11 — The vendor's anti-cheat service on TGOS · **[PARTIAL]** (installs, starts and ran through 8 matches on one PC; what it checks is not published)
 
 EAC Linux v2 installs a root system service on first launch (from the launcher, or with `easyanticheat_eos_setup`
 for Flatpak launchers). Tested install-only on TGOS 0.1.0 in Protected Gaming Mode (VIRTUAL, E-031,
 [evidence](../evidence/M7/eac/README.md); not repeated on later versions): Epic's installer detects the read-only `/usr` and installs a
 **systemd-sysext**, which merges fine on TGOS. The socket-activated service starts as root in SELinux
 `unconfined_service_t` without `CAP_SYS_RAWIO` (TGOS's drop applies) with no error or denial, and Epic's uninstaller
-removes its units and the system extension (the rest of the disk was not searched). Still untested: what it does while a protected game runs (loading Epic's eBPF programs; whether
-it needs `CAP_SYS_RAWIO` then) and Epic's server verdict. That needs a physical machine and a recorded game session (the owner reports that Fortnite plays on TGOS, but nothing was recorded: [report](../evidence/owner-reports/fortnite-2026-12-15.md)). On the first physical PC
+removes its units and the system extension (the rest of the disk was not searched). On the development PC (TGOS 0.1.7, Protected Gaming Mode, PHYSICAL, E-122,
+[record](../evidence/physical/fortnite-2026-12-13-and-14.md)) the game's own setup installed it the same way, and it ran through 8
+Fortnite matches on 2026-12-13 and 14, without `CAP_SYS_RAWIO`, with no error in its log, no violation reported by the
+game and no kick. Not known: what it checked, whether it loaded Epic's eBPF programs, and Epic's server verdict beyond
+letting the PC play. On the first physical PC
 Epic's launcher found nothing missing in its own check (in lab VMs the same check names what is missing, but it does not look at the
 enrolled keys: [record](../evidence/M7/eac/launcher-check/README.md), E-068), and two other anti-cheats, EAC through Proton and BattlEye, ran there without a violation or a kick
 ([record](../evidence/physical/games-2026-12-11.md), E-065); neither uses this service. Two
@@ -524,7 +527,7 @@ and apply for listing; it cannot grant itself acceptance.
 | Item | Owner | Blocks |
 |---|---|---|
 | Physical validation (`met` is shown in one start of one PC with an Intel PTT, [record](../evidence/physical/first-start-2026-12-10.md), E-064; not shown: every test that needs a restart, AMD fTPM, a discrete TPM, an NVIDIA card) and real-firmware false fails (R13) | needs restarts of that PC, and other physical PCs ([physical-validation.md](physical-validation.md)) | a physical-platform-trust claim beyond that one PC and start |
-| Anti-cheat service on TGOS (R11) | TGOS, on hardware with an Epic account; vendor coordination | a recorded end-to-end Fortnite result (`fully_verified`); the owner's report of 2026-12-15 is not one |
+| Anti-cheat service on TGOS (R11) | TGOS, on hardware with an Epic account; vendor coordination | more than one PC; what the service checks (Fortnite is `fully_verified` on one PC, E-122) |
 | Kernel/initrd reference values per release (R10, R14, BYOVK) | TGOS verifier + image release process | closing the old-signed-kernel and changed-initrd gaps; provable kernel config; K-6's word list tied to the kernel it was checked on |
 | Measured userspace: sealed composefs image + signed UKI (R10) | upstream bootc; a well-known signer (Universal Blue) | attestable userspace hardening |
 | Runtime IOMMU-group lock that is not bypassable by later boots (R2) | upstream kernel (lockdown gate) or vendor BPF LSM | runtime IOMMU guarantee |

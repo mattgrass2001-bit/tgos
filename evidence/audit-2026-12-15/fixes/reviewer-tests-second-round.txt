@@ -1,0 +1,23 @@
+# The reviewer's own tests (evidence/audit-2026-12-15/review/verifier/) on branch local/fix-verifier after the second round.
+# Level UNIT (cloud container, Python 3.13.18). old_src/ was e091fe0's src/ (git archive), removed after the run.
+# command: PYTHONPATH=$PWD/src python3 -m pytest -q -p no:cacheprovider --tb=line -rf evidence/audit-2026-12-15/review/verifier/
+# The one failure is expected: test_rv_the_saved_unauthenticated_answer_then_crashes_tgos_status first asserts that
+# tgos attest SAVED the answer with the surrogate. The fix refuses that answer (exit 2) and saves nothing, so the
+# test stops at that precondition. A file saved by 7b6fa2d is covered instead by
+# tests/test_audit_verifier.py::test_rv1_a_saved_answer_with_an_unpaired_surrogate_does_not_crash_tgos_status.
+
+......F................................................................. [ 16%]
+........................................................................ [ 32%]
+........................................................................ [ 49%]
+........................................................................ [ 65%]
+........................................................................ [ 82%]
+........................................................................ [ 98%]
+.......                                                                  [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert False
+     +  where False = exists()
+     +    where exists = (((PosixPath('<tmp>/test_rv_the_saved_unauthentica0') / 'state') / 'attestation') / 'latest.json').exists
+evidence/audit-2026-12-15/review/verifier/test_rv_attest_exit_codes.py:32: AssertionError: assert False
+=========================== short test summary info ============================
+FAILED evidence/audit-2026-12-15/review/verifier/test_rv_attest_exit_codes.py::test_rv_the_saved_unauthenticated_answer_then_crashes_tgos_status
+1 failed, 438 passed in 6.16s

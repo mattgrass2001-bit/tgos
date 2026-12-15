@@ -58,6 +58,8 @@ KNOWN_WORDS = {
     ("usr/share/ublue-os/just/96-bazzite-anticheat.just", "check-anticheat"): "TGOS's recipe of the same name runs in its place and never passes these options on",
     ("usr/lib/python3*/site-packages/tuned/plugins/plugin_bootloader.py", ""): "TuneD takes back only what it added itself; it keeps a list in /etc/tuned/bootcmdline",
     ("usr/lib/tuned/profiles/aws/tuned.conf", ""): "a profile for Amazon's servers that nothing here turns on; its iommu.strict=0 is for ARM processors only (uname_regex=aarch64)",
+    ("usr/libexec/tgos/tgos-update-kargs", ""): "TGOS's own (D-060): it gives an update that the updater loaded the difference between the two versions' kargs.d, as bootc "
+                                                "does, and takes a protected parameter away only when the new version gives it another value (kept_protected)",
 }
 MARK = "TGOS does not use Bazzite's rollback and rebase helper"
 RECIPE = re.compile(r"^@?([A-Za-z_][A-Za-z0-9_-]*)(?:[ \t][^\n]*?)?:(?!=)")          # name, parameters (WHAT="" too), colon; not an assignment (:=)

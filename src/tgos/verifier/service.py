@@ -30,7 +30,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 from .. import __version__
 from ..eventlog import ima as imamod
 from ..eventlog import tcg
-from ..evidence import REQUIRED_BOUND_PCRS, Evidence, derive_nonce, unb64
+from ..evidence import (QUOTE_BANK, REQUIRED_BOUND_PCRS, Evidence, derive_nonce, refuse_unpaired_surrogates,
+                        strict_b64decode, strict_json_loads, unb64)
+from ..evidence import _no_constant as evidence_no_constant
 from ..policy import measured as mbmod
 from ..policy.checks import FAIL, UNKNOWN, Check, EvalContext, RuntimeState, eac_v2_verdict, evaluate
 from ..policy.wellknown import WellKnownKeys
@@ -49,6 +51,10 @@ SESSION_TTL = 120
 MAX_BODY = 32 * 1024 * 1024          # POST /v1/sessions/<id>/evidence: carries the IMA list (ima_policy=tcb lists can
                                      # exceed 8 MiB; threat-model row D: larger fails closed with 413)
 MAX_SESSION_BODY = 1024 * 1024       # POST /v1/sessions
+# The EK certificate and each ek_chain certificate, once base64 is decoded. Refused before the certificate is parsed
+# (review RE-5: one 760,000-byte OID in a ~1 MB session request cost 44 s of CPU in the certificate parser, before any
+# signature check and outside the appraisal slots). Real EK certificates are 1-2 KB.
+MAX_CERTIFICATE = 16 * 1024
 MAX_OPEN_SESSIONS = 1024             # created but not yet used/expired sessions; 503 beyond (bounds session memory)
 # Evidence is parsed and appraised by at most MAX_APPRAISALS requests at a time; the others wait up to APPRAISAL_WAIT
 # seconds, then get 503. With MAX_CONNECTIONS buffered bodies this bounds the verifier's memory (lab/verifier-start.sh
@@ -214,17 +220,18 @@ def json_body_problem(raw: bytes, limits: JsonLimits) -> str | None:
     return None
 
 
-def _no_constant(name: str):
-    raise ValueError(f"non-standard JSON constant {name}")
+_no_constant = evidence_no_constant   # kept for evidence/fixes/round4b/protocol/ds1_json_loads_shapes.py
 
 
 def parse_request_json(raw: bytes, limits: JsonLimits) -> dict:
-    """The request body as a JSON object, or VerifierError. json.loads runs only after json_body_problem() passed."""
+    """The request body as a JSON object, or VerifierError. json.loads runs only after json_body_problem() passed. It
+    reads strictly (evidence.strict_json_loads): a key twice, NaN, Infinity or a number that overflows to infinity
+    (1e999, audit VER-5) is refused, so nothing non-standard can reach a signed result."""
     problem = json_body_problem(raw, limits)
     if problem:
         raise VerifierError(problem)
     try:
-        body = json.loads(raw, parse_constant=_no_constant)
+        body = strict_json_loads(raw)
     except (ValueError, RecursionError) as exc:
         raise VerifierError(f"request body is not valid JSON: {str(exc)[:200]}") from None
     if not isinstance(body, dict):
@@ -292,15 +299,23 @@ class Session:
     created: float = field(default_factory=time.time)
     used: bool = False
     challenge: bytes = b""          # optional relying-party nonce, mixed into the quote nonce
-    ek_public_raw: bytes = b""
+    ek_pseudonym: str = ""          # Verifier.ek_pseudonym(ek), computed once when the session is created
     client: str | None = None       # client_key() of the address that created it (per-client session limit)
 
 
 def canonical(obj) -> bytes:
-    return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()
+    """The signed form: sorted keys, no spaces, standard JSON only. A non-finite number (audit VER-5) or an unpaired
+    surrogate (review RV-2) raises ValueError instead of becoming NaN, Infinity or a lone "\\ud800" escape, which
+    strict JSON readers cannot read or read differently."""
+    refuse_unpaired_surrogates(obj)
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
 RESULT_TTL = 600  # seconds a signed result is meant to be relied on
+PCR_BANKS = (QUOTE_BANK,)   # the banks the verifier takes PCR values for; a quote that selects another is refused
+# subject.ek_pseudonym, version 2 (audit TPM-2): an HMAC of this label and the EK's DER SubjectPublicKeyInfo. Version 1
+# (up to dev 37794b8) was an HMAC of the ek_public bytes of the request, so every pseudonym changed value with version 2.
+EK_PSEUDONYM_LABEL = b"tgos-ek-pseudonym-v2\x00"
 
 
 def _write_private(path: Path, data: bytes) -> None:
@@ -341,16 +356,12 @@ def bind_ima_pcr10(quote_message: bytes, quote_signature: bytes, pcr_values: dic
         return imamod.BootSeal(imamod.SEAL_MISSING, "The quote does not cover PCR 10, so the IMA measurement list "
                                "cannot be bound to the TPM."), ""
     prefixes = (ima_log or imamod.ImaLog()).replay_prefixes("sha256", imamod.IMA_PCR)
-    bound = None
-    trial = {bank: dict(vals) for bank, vals in pcr_values.items()}
-    for k, value in enumerate(prefixes):
-        trial["sha256"][imamod.IMA_PCR] = value
-        try:
-            if hmac.compare_digest(quote.expected_pcr_digest(att, trial, sig.hash_alg), att.pcr_digest):
-                bound = k
-                break
-        except (KeyError, s.TPMParseError):  # another PCR value is unusable: verify_quote reports it
-            break
+    try:
+        # One hash of (prefix value || the PCR values after PCR 10) per prefix; the values before it are hashed once.
+        # With the parser's limits and _admit's bank check that is at most 32 + 13 x 32 bytes per prefix (audit TPM-1).
+        bound = quote.first_matching_pcr_value(att, pcr_values, sig.hash_alg, "sha256", imamod.IMA_PCR, prefixes)
+    except (KeyError, s.TPMParseError):  # another PCR value is unusable: verify_quote reports it
+        bound = None
     sha256[imamod.IMA_PCR] = prefixes[bound if bound is not None else -1]
     if ima_log is None:
         if bound == 0:
@@ -488,8 +499,15 @@ class Verifier:
         self._audit("busy", refused=n, last_client=client, last_limit=limit, max_connections=self.max_connections,
                     max_connections_per_client=self.max_connections_per_client)
 
-    def ek_pseudonym(self, ek_public_raw: bytes) -> str:
-        return hmac.new(self.pseudonym_key, ek_public_raw, hashlib.sha256).hexdigest()[:32]
+    def ek_pseudonym(self, ek: s.PublicArea | bytes) -> str:
+        """How this verifier's results name the TPM without its globally unique EK (review verifier-9): an HMAC, with
+        this verifier's secret key, of EK_PSEUDONYM_LABEL and the EK's public key as DER SubjectPublicKeyInfo. It is
+        computed over the key, not over the bytes the attester sent: the EK as TPM2B_PUBLIC or as bare TPMT_PUBLIC, and
+        with any authPolicy, attributes or explicit exponent that the certificate check and MakeCredential ignore, has one
+        pseudonym (audit TPM-2). `ek` may be the marshalled public area."""
+        area = s.parse_public(ek) if isinstance(ek, (bytes, bytearray)) else ek
+        spki = area.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+        return hmac.new(self.pseudonym_key, EK_PSEUDONYM_LABEL + spki, hashlib.sha256).hexdigest()[:32]
 
     @property
     def public_key_b64(self) -> str:
@@ -519,6 +537,16 @@ class Verifier:
         """`client`: client_key() of the requesting address (the HTTP front end always passes it). None, for in-process
         callers, means no per-client limit; the global limit always applies."""
         self.check_session_capacity(client)   # before the RSA work; the insertion below re-checks under the lock
+        # The certificates' sizes come first, before anything in the request is parsed (review RE-5).
+        cert = unb64(req.get("ek_certificate"))
+        if cert is not None and len(cert) > MAX_CERTIFICATE:
+            raise VerifierError(f"ek_certificate too large ({len(cert)} bytes, at most {MAX_CERTIFICATE})")
+        chain = req.get("ek_chain") or []
+        if not isinstance(chain, list) or len(chain) > 16:
+            raise VerifierError("ek_chain must be a list of at most 16 certificates")
+        extra = [unb64(c) for c in chain]
+        if any(len(c) > MAX_CERTIFICATE for c in extra):
+            raise VerifierError(f"ek_chain certificate too large (at most {MAX_CERTIFICATE} bytes each)")
         try:
             ek = s.parse_public(unb64(req["ek_public"]))
             ak_raw = unb64(req["ak_public"])
@@ -528,13 +556,6 @@ class Verifier:
         problems = s.check_attestation_key(ak)
         if problems:
             raise VerifierError("; ".join(problems))
-        cert = unb64(req.get("ek_certificate"))
-        chain = req.get("ek_chain") or []
-        if not isinstance(chain, list) or len(chain) > 16:
-            raise VerifierError("ek_chain must be a list of at most 16 certificates")
-        extra = [unb64(c) for c in chain]
-        if any(len(c) > 16384 for c in extra):
-            raise VerifierError("ek_chain certificate too large")
         if cert:
             # TPM-supplied chain certificates are untrusted inputs: they can only help build a path that still
             # has to end at a configured trust anchor, with every signature verified.
@@ -553,13 +574,13 @@ class Verifier:
         secret = secrets.token_bytes(32)
         id_obj, enc_secret = credential.make_credential(ek, secret, ak.name)
         sid = secrets.token_hex(16)
-        ek_raw = unb64(req["ek_public"])
+        pseudonym = self.ek_pseudonym(ek)       # after MakeCredential, which proved the EK is a usable public key
         with self.lock:
             self._expire()
             self._refuse_if_full(client)        # PROTO-1 / P-SESS: session memory is bounded, globally and per client
-            self.sessions[sid] = Session(sid, ek, ak, ak_raw, ek_res, secret, challenge=challenge, ek_public_raw=ek_raw,
+            self.sessions[sid] = Session(sid, ek, ak, ak_raw, ek_res, secret, challenge=challenge, ek_pseudonym=pseudonym,
                                          client=client)
-        self._audit("session_created", session=sid, ek_pseudonym=self.ek_pseudonym(ek_raw), ak_name=ak.name.hex(),
+        self._audit("session_created", session=sid, ek_pseudonym=pseudonym, ak_name=ak.name.hex(),
                     ek_ok=ek_res.ok, ek_trust=ek_res.trust, ek_problems=ek_res.problems)
         return {"session_id": sid, "expires_in": SESSION_TTL,
                 "challenge": req.get("challenge"),
@@ -605,8 +626,10 @@ class Verifier:
         if not same_keys:
             raise VerifierError("evidence keys differ from the keys bound at session creation" + open_note)
         try:
+            # usable_banks: a quote over a bank the verifier takes no values for can never verify; the parser has
+            # already refused selections no PC Client TPM signs (audit TPM-1, TPM-3)
             proof = quote.verify_quote(ev.quote_message, ev.quote_signature, sess.ak,
-                                       derive_nonce(sid, sess.secret, sess.challenge))
+                                       derive_nonce(sid, sess.secret, sess.challenge), usable_banks=PCR_BANKS)
         except Exception as exc:  # noqa: BLE001 - attacker-shaped bytes; refuse, never consume
             raise VerifierError(f"quote unusable ({type(exc).__name__}){open_note}") from exc
         if not proof.ok:
@@ -618,12 +641,17 @@ class Verifier:
     def appraise(self, sid: str, body: dict) -> dict:
         sess = self._open_session(sid)
         ev = self._admit(sid, sess, body)
+        # Content-addressed copy of the evidence (verifier-11), serialised before the session is used up, so that a body
+        # that is not standard JSON (an in-process caller's float('inf'), audit VER-5) is refused with the session left
+        # open, and written before the appraisal builds its own objects, so the serialised copy is not alive at the same
+        # time as the parsed IMA list (PROTO-1: peak memory).
+        try:
+            evidence_blob = canonical(body)
+        except (ValueError, TypeError) as exc:
+            raise VerifierError(f"evidence is not standard JSON: {exc} (session left open)") from None
         self._consume(sid, sess)
-        # Content-addressed copy of the evidence (verifier-11), written before the appraisal builds its own objects, so
-        # the serialised copy is not alive at the same time as the parsed IMA list (PROTO-1: peak memory).
         store = self.state / "results"
         store.mkdir(exist_ok=True)
-        evidence_blob = canonical(body)
         evidence_sha = hashlib.sha256(evidence_blob).hexdigest()
         (store / f"evidence-{evidence_sha}.json").write_bytes(evidence_blob)
         del evidence_blob
@@ -647,7 +675,7 @@ class Verifier:
         enforce_qn = self.qualified_signer == "enforce"
         qv = quote.verify_quote(ev.quote_message, ev.quote_signature, sess.ak, nonce, pcr_values,
                                 required_pcrs={"sha256": set(REQUIRED_BOUND_PCRS)},
-                                expected_qualified_signer=expected_qn if enforce_qn else None)
+                                expected_qualified_signer=expected_qn if enforce_qn else None, usable_banks=PCR_BANKS)
         qn_matches = bool(qv.attest and hmac.compare_digest(qv.attest.qualified_signer, expected_qn))
         if not qv.ok and seal.state in (imamod.SEAL_OK, imamod.SEAL_MISMATCH):
             seal = imamod.BootSeal(imamod.SEAL_MISSING, "The quote did not verify, so PCR 10 and the IMA boot_aggregate "
@@ -684,8 +712,8 @@ class Verifier:
             "verifier": {"name": "tgos-dev-verifier", "version": __version__, "mode": "DEVELOPMENT"},
             "disclaimer": DISCLAIMER,
             "issued_at": issued_at, "expires_at": issued_at + RESULT_TTL, "session_id": sid,
-            "subject": {"ek_pseudonym": self.ek_pseudonym(sess.ek_public_raw), "ak_name": sess.ak.name.hex(),
-                        "note": "ek_pseudonym is per-verifier (HMAC), not the globally unique EK"},
+            "subject": {"ek_pseudonym": sess.ek_pseudonym, "ak_name": sess.ak.name.hex(),
+                        "note": "ek_pseudonym is per-verifier (HMAC of the EK's public key), not the globally unique EK"},
             "relying_party_challenge": base64.b64encode(sess.challenge).decode() if sess.challenge else None,
             "platform": {"tpm_trust": trust,
                          "tpm_manufacturer": sess.ek_result.manufacturer if tpm_verified else None,
@@ -734,14 +762,15 @@ def verify_result_signature(signed: dict, expected_public_key: str | bytes | Non
     in the result*: anyone can re-sign an edited result with their own key and embed that key. Pass the verifier's
     known public key (base64 text or 32 raw bytes) to also authenticate who signed it."""
     try:
-        embedded = base64.b64decode(signed["verifier_public_key"], validate=True)
+        # base64 in its one spelling (audit VER-3, review RV-3): a signature or key text has exactly one accepted form
+        embedded = strict_b64decode(signed["verifier_public_key"])
         if expected_public_key is not None:
             want = (expected_public_key if isinstance(expected_public_key, bytes)
-                    else base64.b64decode(expected_public_key, validate=True))
+                    else strict_b64decode(expected_public_key))
             if not hmac.compare_digest(embedded, want):
                 return False
         pub = Ed25519PublicKey.from_public_bytes(embedded)
-        pub.verify(base64.b64decode(signed["signature"]), canonical(signed["result"]))
+        pub.verify(strict_b64decode(signed["signature"]), canonical(signed["result"]))
         return True
     except Exception:
         return False
@@ -828,7 +857,7 @@ def make_handler(verifier: Verifier):
             self.close_connection = True
 
         def _send(self, code: int, obj: dict, headers: dict[str, str] | None = None) -> None:
-            data = json.dumps(obj).encode()
+            data = json.dumps(obj, allow_nan=False).encode()     # standard JSON only (audit VER-5)
             self.connection.settimeout(self.timeout)
             self.send_response(code)
             self.send_header("Content-Type", "application/json")

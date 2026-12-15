@@ -1,0 +1,32 @@
+== the four new test files on this tree
+tests/test_keyboard_popup_default.py             5 passed in 0.01s
+tests/test_gamemoderun_shim.py                   15 passed in 0.21s
+tests/test_shader_and_wifi_defaults.py           9 passed in 0.01s
+tests/test_hostname_default.py                   7 passed in 0.02s
+== the same tests on an image without the new files (the old image)
+tests/test_keyboard_popup_default.py             5 failed in 0.08s
+tests/test_gamemoderun_shim.py                   15 failed in 0.52s
+tests/test_shader_and_wifi_defaults.py           9 failed in 0.14s
+tests/test_hostname_default.py                   6 failed, 1 passed in 0.08s
+== mutants: a copy of image/files with one change; every line must say 'failed'
+keyboard: value true                           1 failed, 4 passed in 0.02s
+keyboard: key locked with [$i]                 3 failed, 2 passed in 0.03s
+keyboard: other key renamed                    2 failed, 3 passed in 0.03s
+shim: no exec                                  1 failed, 14 passed in 0.21s
+shim: signals ignored                          2 failed, 13 passed in 10.24s
+shim: exports variables                        1 failed, 14 passed in 0.21s
+shim: changes directory and umask              1 failed, 14 passed in 0.21s
+shim: removes HOME                             2 failed, 13 passed in 0.26s
+shim: no -- before the program                 1 failed, 14 passed in 0.22s
+shim: unguarded message                        1 failed, 14 passed in 0.21s
+shim: unquoted arguments                       8 failed, 7 passed in 5.38s
+caches: Mesa 1G                                2 failed, 7 passed in 0.02s
+caches: NVIDIA 1 GiB                           2 failed, 7 passed in 0.03s
+caches: unbounded NVIDIA cache                 2 failed, 7 passed in 0.02s
+wifi: power saving 3                           1 failed, 8 passed in 0.02s
+wifi: wrong section                            1 failed, 8 passed in 0.02s
+hostname: mode default                         2 failed, 5 passed in 0.03s
+hostname: mode dhcp                            2 failed, 5 passed in 0.03s
+hostname: wrong section                        2 failed, 5 passed in 0.03s
+hostname: same name in /etc shadows ours       1 failed, 6 passed in 0.02s
+hostname: a later file says dhcp               1 failed, 6 passed in 0.02s

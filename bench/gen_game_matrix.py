@@ -140,6 +140,13 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
     games = doc.get("games") or []
     profiles = doc.get("profiles") or {}
     by_status = Counter(g["status"] for g in games)
+    verified = sorted((g for g in games if g["status"] == "fully_verified"), key=lambda g: g["title"].lower())
+    # titles run with their anti-cheat: a fully verified one, or one whose path has no platform checks (the earlier eac-linux-v2 run was the launcher only)
+    ran_ac = sum(1 for g in games if g.get("runs") and (g["status"] == "fully_verified" or g.get("profile") != "eac-linux-v2"))
+    banner = ((f"> **{len(verified)} title{'s' if len(verified) != 1 else ''} fully verified: "
+               + ", ".join(md_escape(g["title"]) for g in verified) + ".** A whole match in an anti-cheat-protected online session "
+               "was recorded in Protected Gaming Mode on one physical PC ([below](#run-on-tgos)); no other title has one. ")
+              if verified else "> **Nothing here is fully verified.** No title has a recorded whole match on TGOS. ")
     out = [
         "# TGOS game compatibility matrix",
         "",
@@ -150,8 +157,8 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
         "**platform security deficiency** and **publisher authorization** - and it never treats an executable that "
         "launches as a supported game.",
         "",
-        "> **Nothing here is fully verified.** No title has a recorded whole match on TGOS. So far "
-        f"{sum(1 for g in games if g.get('runs') and g.get('profile') != 'eac-linux-v2')} titles have been run with their anti-cheat on one "
+        banner + "So far "
+        f"{ran_ac} titles have been run with their anti-cheat on one "
         "physical PC ([below](#run-on-tgos)); the lab's VMs have no graphics card and cannot do that. "
         + ("What people reported without a record of the run ([below](#reported-not-recorded)) counts for nothing here. "
            if any(g.get("reports") for g in games) else "")

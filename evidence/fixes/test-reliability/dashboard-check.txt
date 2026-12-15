@@ -1,0 +1,10 @@
+# 2026-12-15T07:06Z, the test files of this change on dev at 3b825ae (run before the move onto 11e64de, which changes none of these tests), Python 3.13.18, cloud container as root (UNIT). Last line of pytest per run; only the 11 tests of the wait (-k).
+$ python3 -I evidence/fixes/test-reliability/dashboard-check.py
+old                                                      11 passed, 13 deselected in 6.51s
+old stall                                                1 failed, 10 passed, 13 deselected in 7.31s
+new                                                      11 passed, 13 deselected in 6.51s
+new stall                                                11 passed, 13 deselected in 8.16s
+new, W1 it never waits                                   8 failed, 3 passed, 13 deselected in 2.55s
+new, W2 it waits to the limit after the process ended    3 failed, 8 passed, 13 deselected in 18.98s
+new, W3 a result of another start counts                 2 failed, 9 passed, 13 deselected in 6.67s
+new, W4 it does not give up at the limit                 5 failed, 6 passed, 13 deselected in 153.48s (0:02:33)

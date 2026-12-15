@@ -1,0 +1,4 @@
+M4-sb1-separator-only-when-second (reviewer tests): 27 passed in 1.81s 
+M6-sb1-duplicate-spdm-policy-not-unexplained (reviewer tests): test_rp_sb1_sb2.py::test_holds_a_device_authority_relabelled_as_a_second_device_policy 1 failed, 26 passed in 1.72s 
+M10-sb2-only-variable-db (reviewer tests): test_rp_sb1_sb2.py::test_rp1_kernel_verified_by_microsofts_uefi_ca_as_a_mok_hidden_by_relabelling[separator-after-the-kernel-authority] test_rp_sb1_sb2.py::test_rp1_kernel_verified_by_microsofts_uefi_ca_as_a_mok_hidden_by_relabelling[no-pcr7-separator] test_rp_sb1_sb2.py::test_rp1_the_real_verifier_signs_met_on_virtual_tpm test_rp_sb1_sb2.py::test_holds_microsoft_ca_enrolled_as_a_mok_fails_k1_by_role 4 failed, 23 passed in 1.74s 
+M15-log1-no-list-cap (reviewer tests): test_rp_sb3_sb4_log1.py::test_holds_4096_empty_lists_and_one_more 1 failed, 26 passed in 1.62s 

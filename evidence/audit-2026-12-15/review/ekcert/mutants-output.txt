@@ -1,0 +1,60 @@
+M1 pathLen count skips the first CA below
+    audit: FAILED tests/test_audit_ekcert.py::test_ek3_a_pinned_non_strict_intermediate_keeps_its_path_length ['test_ek3_path_length_constraint_is_enforced', 'test_ek3_path_length_counts_every_ca_below[1-None]', 'test_ek3_path_length_counts_every_ca_below[None-0]']
+    others: FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek3_path_length_constraint_is_enforced ['test_ek3_path_length_constraint_is_enforced']
+M2 self-issued CAs counted
+    audit: FAILED tests/test_audit_ekcert.py::test_control_a_self_issued_ca_does_not_count_against_the_path_length ['test_control_a_self_issued_ca_does_not_count_against_the_path_length']
+    others: ........................................................................ [100%] []
+M3 intermediate notBefore ignored
+    audit: FAILED tests/test_audit_ekcert.py::test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[not-yet-valid-store] ['test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[no', 'test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[no']
+    others: FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[not-yet-valid] ['test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[no']
+M4 first candidate, not first problem-free
+    audit: FAILED tests/test_audit_ekcert.py::test_control_a_renewed_intermediate_is_used_instead_of_its_expired_copy ['test_control_a_renewed_intermediate_is_used_instead_of_its_expired_cop']
+    others: ........................................................................ [100%] []
+M5 anyExtendedKeyUsage accepted as EK purpose
+    audit: FAILED tests/test_audit_ekcert.py::test_ek1_any_extended_key_usage_is_not_the_ek_purpose ['test_ek1_any_extended_key_usage_is_not_the_ek_purpose']
+    others: ........................................................................ [100%] []
+M6 any TCG SAN attribute replaces the EKU
+    audit: ........................................................                 [100%] []
+    others: ........................................................................ [100%] []
+M7 pinned non-strict pathLen ignored
+    audit: FAILED tests/test_audit_ekcert.py::test_ek3_a_pinned_non_strict_intermediate_keeps_its_path_length ['test_ek3_a_pinned_non_strict_intermediate_keeps_its_path_length']
+    others: ........................................................................ [100%] []
+M8 strict intermediate unknown critical ignored
+    audit: FAILED tests/test_audit_ekcert.py::test_ek5_an_unknown_critical_extension_is_refused[intermediate from the store] ['test_ek5_an_unknown_critical_extension_is_refused[intermediate]', 'test_ek5_an_unknown_critical_extension_is_refused[intermediate from th']
+    others: FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek5_an_unknown_critical_extension_is_refused[intermediate] ['test_ek5_an_unknown_critical_extension_is_refused[intermediate]']
+M9 pinned non-strict validity ignored
+    audit: ........................................................                 [100%] []
+    others: ........................................................................ [100%] []
+M10 intermediate without BasicConstraints accepted
+    audit: ........................................................                 [100%] []
+    others: ........................................................................ [100%] []
+M11 intermediate cA=FALSE accepted
+    audit: ........................................................                 [100%] []
+    others: ........................................................................ [100%] []
+M12 intermediate keyCertSign not checked
+    audit: FAILED tests/test_audit_ekcert.py::test_ek3_an_intermediate_without_keycertsign_cannot_issue ['test_ek3_an_intermediate_without_keycertsign_cannot_issue']
+    others: FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek3_an_intermediate_without_keycertsign_cannot_issue ['test_ek3_an_intermediate_without_keycertsign_cannot_issue']
+M13 leaf unknown critical ignored
+    audit: FAILED tests/test_audit_ekcert.py::test_ek5_an_unknown_critical_extension_is_refused[non-strict leaf] ['test_ek5_an_unknown_critical_extension_is_refused[leaf]', 'test_ek5_an_unknown_critical_extension_is_refused[non-strict leaf]']
+    others: FAILED evidence/audit-2026-12-15/proof-tests/ekcert/test_ek_audit.py::test_ek5_an_unknown_critical_extension_is_refused[leaf] ['test_ek5_an_unknown_critical_extension_is_refused[leaf]']
+M14 strict issuer signature not checked
+    audit: FAILED tests/test_audit_ekcert.py::test_control_a_self_issued_ca_does_not_count_against_the_path_length ['test_control_a_self_issued_ca_does_not_count_against_the_path_length']
+    others: ........................................................................ [100%] []
+M15 non-strict leaf SAN not read
+    audit: FAILED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[san-empty-oid] ['test_control_a_non_strict_intel_like_ek_certificate_is_accepted', 'test_ek4_malformed_extensions_give_a_result_not_an_exception[san-no-va', 'test_ek4_malformed_extensions_give_a_result_not_an_exception[san-empty']
+    others: ........................................................................ [100%] []
+M16 duplicate extensions allowed
+    audit: FAILED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[eku-twice] ['test_ek4_malformed_extensions_give_a_result_not_an_exception[eku-twice']
+    others: ........................................................................ [100%] []
+M17 pinned non-strict keyCertSign not checked
+    audit: FAILED tests/test_audit_ekcert.py::test_ek3_a_pinned_non_strict_intermediate_without_keycertsign_is_not_used ['test_ek3_a_pinned_non_strict_intermediate_without_keycertsign_is_not_u']
+    others: ........................................................................ [100%] []
+M18 keyUsage bit order reversed
+    audit: FAILED tests/test_audit_ekcert.py::test_control_the_critical_extensions_real_tpm_certificates_carry_are_accepted ['test_ek1_a_certificate_signing_key_is_not_an_ek[None-key_usage3-cRLSig', 'test_control_a_renewed_intermediate_is_used_instead_of_its_expired_cop', 'test_ek3_path_length_constraint_is_enforced']
+    others: FAILED tests/test_ek_and_credential.py::test_swtpm_never_classified_physical_even_if_misconfigured ['test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[TGL_PROD_00', 'test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[EBG_PROD_00', 'test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[EBG_PROD_00']
+M19 leaf cRLSign allowed
+    audit: FAILED tests/test_audit_ekcert.py::test_ek1_a_certificate_signing_key_is_not_an_ek[None-key_usage3-cRLSign] ['test_ek1_a_certificate_signing_key_is_not_an_ek[None-key_usage3-cRLSig']
+    others: ........................................................................ [100%] []
+M20 leaf validity window used for intermediates' clock (now=leaf.notBefore)
+    audit: ........................................................                 [100%] []
+    others: ........................................................................ [100%] []

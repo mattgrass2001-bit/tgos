@@ -1,0 +1,31 @@
+# The same PC after the workaround (boot 0, started 2026-12-14 08:34 CST, TGOS 0.1.7, the same kernel and BIOS).
+# 08:39:04 CST (the journal's sudo line): power/control of 0000:03:00.0 set to "on" by hand (the earlier workaround; runtime PM forbidden for this boot).
+# Read on 2026-12-15 05:3x UTC (23:3x CST) with journalctl, without root.
+
+## amdgpu's choice at start (unchanged: still ATPX)
+2026-12-14T02:34:46-06:00 kernel: amdgpu: vga_switcheroo: detected switching method \_SB_.PC00.GFX0.ATPX handle
+2026-12-14T02:34:46-06:00 kernel: amdgpu: ATPX version 1, functions 0x000000bf
+2026-12-14T02:34:47-06:00 kernel: amdgpu 0000:03:00.0: Using ATPX for runtime pm
+
+## The monitor's connection as powerdevil (ddcutil) saw it: DDCA_EVENT_DISPLAY_DISCONNECTED / _CONNECTED, first line per minute
+2026-12-14T09:51  DDCA_EVENT_DISPLAY_DISCONNECTED
+2026-12-14T17:17  DDCA_EVENT_DISPLAY_CONNECTED
+2026-12-14T22:17  DDCA_EVENT_DISPLAY_DISCONNECTED
+2026-12-14T23:14  DDCA_EVENT_DISPLAY_CONNECTED
+2026-12-14T23:26  DDCA_EVENT_DISPLAY_DISCONNECTED
+
+## Lines of this boot that the failure writes (expected: 0 each)
+PEGP._OFF                    0
+PEGP._ON                     0
+Aborting method .*ATPX       0
+resume of IP block           0
+Link Active not set          0
+retraining non-functional    0
+
+## The card's state now
+0000:03:00.0 power/control               on
+0000:03:00.0 power/runtime_status        active
+0000:03:00.0 power_state                 D0
+0000:03:00.0 power/autosuspend_delay_ms  5000
+amdgpu runpm parameter            -1
+DRM connector card2-DP-5          disconnected

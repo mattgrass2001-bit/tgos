@@ -16,18 +16,21 @@ Requirement IDs (EAC-n, TGOS-n) refer to docs/requirements-matrix.md.
 
 The verdict (eac_v2_verdict, decision D-009) counts VERDICT_CHECKS: Epic's published EAC Linux v2 list (12 checks),
 the measured command-line integrity K-6, and PM-2, Protected Gaming Mode's runtime enforcement (n/a off TGOS
-protected boots). UNKNOWN or missing in any of them means not_met.
+protected boots). UNKNOWN, missing, or any status other than pass, warn and n/a in any of them means not_met.
 """
 from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass, field
 
+from ..eventlog import uefi
 from . import cmdline as kcmd
 from .measured import MeasuredBoot, mok_certificates
 from .wellknown import WellKnownKeys
 
 PASS, FAIL, WARN, UNKNOWN, NA = "pass", "fail", "warn", "unknown", "n/a"
+SATISFIED = (PASS, WARN, NA)        # the only states that satisfy the verdict (audit 2026-12-15, CMD-3)
+SB3_LISTED = 32                     # MokListRT entries that SB-3 names; it counts the rest (audit 2026-12-15, LOG-1)
 
 
 @dataclass
@@ -179,6 +182,21 @@ class EvalContext:
     # which remote mode treats like no-ima-evidence). Replay binds what PCRs 0-9 hold, the seal binds when.
     boot_seal: str | None = None
     boot_seal_detail: str = ""
+
+
+# Changing a setting in firmware setup can make Windows ask for its BitLocker recovery key at its next start, and many
+# PCs have that encryption on without their owner knowing (Windows Home calls it "Device encryption"). The guide says so
+# before its firmware steps (docs/install-and-recovery.md section 1); every advice of a check that names firmware setup
+# says it too, once, at its end (with_bitlocker_note, applied by evaluate(); E-134). An advice that names it only to say
+# "not through firmware setup" gets it as well: a precaution, and none of TGOS's texts says only that.
+BITLOCKER_NOTE = "If Windows with BitLocker is on this PC, have its recovery key ready first."
+
+
+def with_bitlocker_note(text: str) -> str:
+    """`text` with BITLOCKER_NOTE at its end if it names firmware setup (in any case) and does not warn about BitLocker yet."""
+    if "firmware setup" in text.lower() and "bitlocker" not in text.lower():
+        return f"{text.rstrip()} {BITLOCKER_NOTE}"
+    return text
 
 
 REMEDIATION = {
@@ -876,20 +894,51 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                 add(Check("SB-3", "All enrolled MOKs are well-known", FAIL, "measured",
                           f"MokListRT contents not bound to the PCR 14 measurement (status: {binding}).", REMEDIATION["mok"], "EAC-1/EAC-3"))
             else:
-                moks = [a for a in mok_certificates(raw)]
-                # shim mirrors its built-in vendor_db/vendor_cert into MokListRT (mok.c: an ESL vendor_db is used
-                # "wholesale"), so those entries are not user-enrolled MOKs (policy-7). Leaves recognised with role
-                # shim-vendor-db are accepted here; SB-2/K-1 never count them as boot authorities.
-                vendor_db = [a for a in moks if a.is_certificate and not wk.is_well_known(a.spki_sha256)
-                             and wk.is_shim_vendor_db(a.spki_sha256)]
-                bad = [a for a in moks if not a.is_certificate
-                       or not (wk.is_well_known(a.spki_sha256) or wk.is_shim_vendor_db(a.spki_sha256))]
-                listing = "; ".join((wk.match(a.spki_sha256).name if a.is_certificate and wk.match(a.spki_sha256) else (a.subject or a.variable))
-                                    + (" (shim built-in vendor_db entry, not a boot authority)" if a in vendor_db else "") for a in moks)
-                add(Check("SB-3", "All enrolled MOKs are well-known", FAIL if bad else PASS, "measured",
-                          f"{len(moks)} entries in MokListRT (bound to PCR 14): {listing}",
-                          REMEDIATION["mok"] if bad else "", "EAC-1/EAC-3", {"not_well_known": [a.subject or a.variable for a in bad],
-                                                                             "shim_vendor_db": [a.subject for a in vendor_db]}))
+                try:
+                    moks = mok_certificates(raw)
+                except uefi.UEFIParseError as exc:
+                    # Audit SB-3 and LOG-1: a bound list that the parser refuses (trailing bytes, a bad header, more
+                    # entries than TGOS reads) cannot show that its entries are well-known: FAIL with the reason.
+                    moks = None
+                    too_long = isinstance(exc, uefi.SignatureListTooLong) and exc.entries is not None
+                    what = (f"{exc.entries} entries in MokListRT (bound to PCR 14): more than the "
+                            f"{uefi.MAX_SIGNATURE_ENTRIES} that TGOS reads" if too_long else
+                            f"MokListRT is bound to PCR 14 but cannot be read as EFI_SIGNATURE_LISTs: {exc}")
+                    add(Check("SB-3", "All enrolled MOKs are well-known", FAIL, "measured",
+                              what + ". Its entries cannot be judged, so they are not shown to be well-known.",
+                              REMEDIATION["mok"], "EAC-1/EAC-3", {"unreadable": str(exc)}))
+                if moks is not None:
+                    # shim mirrors its built-in vendor_db/vendor_cert into MokListRT (mok.c: an ESL vendor_db is used
+                    # "wholesale"), so those entries are not user-enrolled MOKs (policy-7). A leaf with role
+                    # shim-vendor-db is accepted here only when the shim that ran, the first PCR 4 application, carries
+                    # it (audit SB-4): any other copy was enrolled as a MOK. SB-2/K-1 never count such leaves.
+                    leaves = [a for a in moks if a.is_certificate and not wk.is_well_known(a.spki_sha256)
+                              and wk.is_shim_vendor_db(a.spki_sha256)]
+                    vendor_db = [a for a in leaves if first_shim is not None and first_shim.carries(a.spki_sha256)]
+                    accepted, foreign = {id(a) for a in vendor_db}, {id(a) for a in leaves} - {id(a) for a in vendor_db}
+                    why = ("a vendor_db entry of a shim build, but the first boot application is not an allowlisted "
+                           "shim, so nothing shows that the shim that ran carries it" if first_shim is None else
+                           f"a vendor_db entry of a shim build, but data/reference/shim-allowlist.json records no vendor "
+                           f"certificates for the {first_shim.label} shim that ran, so nothing shows that it carries it"
+                           if not first_shim.vendor_spki else
+                           f"a vendor_db entry of another shim build: the {first_shim.label} shim that ran does not carry "
+                           "it, so it was enrolled as a MOK")
+                    bad = [a for a in moks if not a.is_certificate
+                           or not (wk.is_well_known(a.spki_sha256) or id(a) in accepted)]
+
+                    def named(a) -> str:
+                        k = wk.match(a.spki_sha256) if a.is_certificate else None
+                        return ((k.name if k else (a.subject or a.variable))
+                                + (" (shim built-in vendor_db entry, not a boot authority)" if id(a) in accepted else
+                                   f" ({why})" if id(a) in foreign else ""))
+                    listing = "; ".join(named(a) for a in moks[:SB3_LISTED]) + (
+                        f"; and {len(moks) - SB3_LISTED} more" if len(moks) > SB3_LISTED else "")
+                    add(Check("SB-3", "All enrolled MOKs are well-known", FAIL if bad else PASS, "measured",
+                              f"{len(moks)} entries in MokListRT (bound to PCR 14): {listing}",
+                              REMEDIATION["mok"] if bad else "", "EAC-1/EAC-3",
+                              {"not_well_known": [a.subject or a.variable for a in bad[:SB3_LISTED]],
+                               "not_well_known_count": len(bad),
+                               "shim_vendor_db": [a.subject for a in vendor_db[:SB3_LISTED]]}))
         level = _sbat_date(mb.sbat_level)
         if mb.sbat_level:
             st = PASS if level >= ctx.minimum_sbat else WARN
@@ -920,6 +969,11 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         shim_start = next((a.index for a in mb.authorities if a.variable == "SbatLevel"), None)
         boot_ca_first = [a for a in boot_ca if shim_start is not None and a.index < shim_start]
         all_known = bool(boot_certs) and all(wk.is_well_known(a.spki_sha256) for a in boot_certs)
+        # Audit SB-2: what shim logs after its SbatLevel verified GRUB, MokManager or the kernel. Only a shim vendor
+        # certificate, an enrolled MOK or a kernel signer does that; a 'db' CA or an option-ROM CA there (shim also
+        # checks the firmware's db) means a kernel signed by a key that signs shims, UEFI programs or option ROMs.
+        wrong_role = [a for a in certs if shim_start is not None and a.index > shim_start
+                      and wk.match(a.spki_sha256) is not None and not wk.is_kernel_path_key(a.spki_sha256)]
         later_shim = (next((a for a in mb.boot_apps[1:] if wk.shims.match(a.sha256)), None)
                       if first_app is not None and first_shim is None else None)
         reasons = []
@@ -949,6 +1003,16 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             reasons.append("non-certificate authority (db image hash or unparseable) in PCR 7")
         if not all_known:
             reasons.append("not every boot-path verifying authority is well-known")
+        if wrong_role:
+            keys = [wk.match(a.spki_sha256) for a in wrong_role[:3]]
+            wrong_names = [f"'{k.name}' (PCR 7 #{a.index}, logged as '{a.variable}', role {', '.join(k.roles) or 'none'})"
+                           for a, k in zip(wrong_role, keys)]
+            firmware_ca = any({"db", "option-rom"} & set(k.roles) for k in keys)
+            reasons.append(f"{'; '.join(wrong_names)} verified an image after shim started (after its SbatLevel "
+                           f"#{shim_start}): after shim only a shim vendor certificate, an enrolled MOK or a kernel signer "
+                           "verifies GRUB and the kernel"
+                           + (" (Microsoft's UEFI CAs sign shims and other UEFI programs, its Option ROM CA option ROMs, "
+                              "never a Linux kernel)" if firmware_ca else ""))
         if mb.pcr7_unexplained:
             reasons.append(f"PCR 7 events that cannot be evaluated ({', '.join(mb.pcr7_unexplained[:3])})")
         if mb.anomalies:
@@ -1463,6 +1527,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             if c.id != "MB-1" and c.basis.startswith("measured") and c.status in (PASS, WARN, NA):
                 c.status = UNKNOWN
                 c.detail = f"UNVERIFIED: {why}. " + c.detail
+    for c in checks:
+        c.remediation = with_bitlocker_note(c.remediation)
     return checks
 
 
@@ -1474,8 +1540,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
 #     are a WARN and do not count);
 #  3. PM-2: Protected Gaming Mode's runtime enforcement - n/a on everything but a measured TGOS protected boot, so a
 #     distribution that meets Epic's list is judged by the same rules as TGOS.
-# PM-1, K-7, K-8, K-9, IO-2, CPU-1, VIRT-1 (and the verifier's MB-3) stay informational. A FAIL, an UNKNOWN or a
-# missing check among VERDICT_CHECKS means not_met.
+# PM-1, K-7, K-8, K-9, IO-2, CPU-1, VIRT-1 (and the verifier's MB-3) stay informational. A FAIL, an UNKNOWN, any other
+# status than pass, warn and n/a (SATISFIED), or a missing check among VERDICT_CHECKS means not_met.
 EPIC_EAC_V2_CHECKS = ("TPM-1", "MB-1", "MB-2", "SB-1", "SB-2", "SB-3", "K-1", "K-2", "K-3", "K-4", "K-5", "IO-1")
 VERDICT_CHECKS = EPIC_EAC_V2_CHECKS + ("K-6", "PM-2")
 EAC_V2_CHECKS = VERDICT_CHECKS    # former name, kept for importers: now the verdict's whole check list (D-009)
@@ -1490,7 +1556,10 @@ def eac_v2_verdict(checks: list[Check]) -> dict:
     by = {c.id: c for c in checks}
     missing = [i for i in VERDICT_CHECKS if i not in by]
     failing = [i for i in VERDICT_CHECKS if i in by and by[i].status == FAIL]
-    unverified = [i for i in VERDICT_CHECKS if i in by and by[i].status == UNKNOWN]  # cannot count as satisfied
+    # UNKNOWN, and any status that is not a known satisfied state ("error", "", None, "Fail"...), cannot count as
+    # satisfied (audit 2026-12-15, CMD-3: an allowlist, not a list of the unsatisfied states).
+    unverified = [i for i in VERDICT_CHECKS if i in by and by[i].status != FAIL
+                  and not (isinstance(by[i].status, str) and by[i].status in SATISFIED)]
     virtual = by.get("TPM-1") is not None and by["TPM-1"].status == WARN
     if failing or missing or unverified:
         state = "not_met"

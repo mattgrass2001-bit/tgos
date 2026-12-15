@@ -1,0 +1,2 @@
+M14: FAILED tests/test_audit_ekcert.py::test_control_a_self_issued_ca_does_not_count_against_the_path_length
+M14: 1 failed, 2355 passed, 50 skipped in 83.11s (0:01:23)

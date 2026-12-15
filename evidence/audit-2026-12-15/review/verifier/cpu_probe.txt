@@ -1,0 +1,9 @@
+honest fc45 body: body 0.1 MiB, 0.01 s CPU, not_met
+300,000 violation IMA entries: body 12.7 MiB, 0.95 s CPU, not_met
+300,000 legacy 'ima' IMA entries: body 21.0 MiB, 1.58 s CPU, not_met
+one IMA entry with 23 MiB template data: body 30.7 MiB, 0.44 s CPU, not_met
+PCR 8: one 'linux' load with a 11 MiB argument list: body 29.4 MiB, 0.49 s CPU, not_met
+PCR 8: 99,000 small grub_cmd events: body 8.6 MiB, 0.88 s CPU, not_met
+runtime proc_cmdline of 30 MiB: body 30.1 MiB, 0.38 s CPU, not_met
+PCR 7: 60,000 authority events (264-byte EC cert): body 28.0 MiB, 2.52 s CPU, not_met
+PCR 7: 99,000 unknown EV_EFI_ACTION events: body 7.3 MiB, 0.58 s CPU, not_met

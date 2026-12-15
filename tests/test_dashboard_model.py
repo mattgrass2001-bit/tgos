@@ -381,11 +381,12 @@ def test_dump_model_does_not_need_gtk(tmp_path):
     out = subprocess.run([sys.executable, "-m", "tgos.dashboard", "--dump-model",
                           "--status-file", str(FIX / "status-dash-fc45-protected-attested.json"),
                           "--games", str(FIX / "games-fixture.yaml"), "--now", "1796300000",
-                          "--attestation-conf", str(conf)],
+                          "--attestation-conf", str(conf), "--no-library"],
                          capture_output=True, text=True, env=env, timeout=60)
     assert out.returncode == 0, out.stderr
     d = json.loads(out.stdout)
     assert d["format"] == "tgos-dashboard-model/1" and d["source"]["kind"] == "file"
+    assert d["games"]["library"]["read"] is False                    # --no-library: the developer's own games stay out of the output
     assert d["verdict"]["state"] == "met" and d["attestation"]["usable"] is True
     assert {g["id"] for g in d["games"]["items"]} >= {"fixture-arena"}
 

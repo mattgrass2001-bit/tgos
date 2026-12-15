@@ -554,7 +554,7 @@ def test_ff3_2_trust_store_gap_is_not_told_to_enable_the_tpm():
     tpm1 = {c.id: c for c in evaluate(mb, RuntimeState(), WK, EvalContext(ek_ok=False, ak_bound=True, **mismatch))}["TPM-1"]
     assert "does not belong to this TPM" in tpm1.remediation
     tpm1 = {c.id: c for c in evaluate(mb, RuntimeState(), WK, EvalContext(ek_ok=False, ak_bound=False, **base))}["TPM-1"]
-    assert tpm1.remediation == checks.REMEDIATION["tpm"]               # no AK proof: the TPM may really be off
+    assert tpm1.remediation == checks.with_bitlocker_note(checks.REMEDIATION["tpm"])   # no AK proof: the TPM may really be off
 
 
 # === FF3-5: IO-1 remediation for the firmware's own 'DMA Protection Disabled' event ================================
