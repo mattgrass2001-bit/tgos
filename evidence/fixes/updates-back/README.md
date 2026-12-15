@@ -1,6 +1,7 @@
 # `ujust tgos-updates back`: going back from a bad update without stopping updates (E-170, D-085)
 
-**Level: UNIT.** Nothing here ran on a PC or in a VM. rpm-ostree, ostree, journalctl and pkexec are stand-ins in the tests.
+**Level: UNIT, and one VIRTUAL run with 3 of 84 checks failed (below).** Nothing here ran on a PC. In the tests rpm-ostree, ostree,
+journalctl and pkexec are stand-ins; the lab run used the real ones in a VM.
 
 ## The problem a newcomer had
 
@@ -64,14 +65,67 @@ person's skip (S-4). The tables at the end of both reviews say how each finding 
   [vm-test-check.txt](vm-test-check.txt) puts nine faults into the lab test as it was then (cases 1 to 6), and the check fails on eight; the one it lets pass is a
   sentence that the program also says in that output.
 
+## The lab run (VIRTUAL, 2026-12-15)
+
+*Numbering:* the run and its review filed case 7's defect as KI-94. It is the same defect as KI-116, which reached `dev` from E-177
+while the records were written, so the records now name KI-116; the files written during the run and its review keep the old number as written.
+
+`lab/updates-back-test.sh --from m6-protected-0.1.8` ran once in the lab on the development PC, with `dev` at `0a90a9e` and an image
+built from it there (`localhost/tgos:dev`, [dev-image-build.txt](dev-image-build.txt)). The versions are that image under the lab labels
+`0.1.8` and `0.1.9` (and `0.1.10` for case 8), served signed from the lab's registry at one address. Output: [vm.txt](vm.txt); the run's
+log: [vm-run.log](vm-run.log). **Result: FAIL, 81 checks ok and 3 failed.**
+
+What it showed, in one VM with the real rpm-ostree, ostree, GRUB, greenboot, `uupd` and `bootc`:
+
+- The test gives the newer image a creation time one day earlier, as a later version on an older base has. rpm-ostree showed each
+  image's creation time as its commit time (vm.txt, the lines before case 1; the older one's is the Bazzite base's date,
+  [dev-image-build.txt](dev-image-build.txt)), so going by the time would go the wrong way, as D-085 assumed. That real TGOS versions
+  are dated so is not shown here.
+- Cases 1 to 6 passed, except one check of case 1 (below). `back` named both versions, changed nothing on "no", made the older version
+  start next as root, put the newer one on the list, and the restart ran the older version with its own `/etc`, in Protected Gaming Mode,
+  `met_on_virtual_tpm`. While the daily update ran, `back` refused; the update then loaded 0.1.9 again and TGOS removed it (case 2). A
+  start from the boot menu, a version tried again by hand that comes off the list at its healthy start, and `back` from the older
+  version started from the boot menu (cases 4 to 6) all did what the unit tests say.
+- Case 7 (E-173, D-086): the VM was restarted while `uupd` still ran, after bootc had loaded the skipped 0.1.9 and rpm-ostree's
+  service had ended. TGOS asked bootc and locked the finalization, and ostree logged `Not finalizing; deployment is locked for
+  finalization`: it wrote nothing into the boot menu, and the next start ran 0.1.8. This is D-086's lock at a real shutdown, for the
+  first time (VIRTUAL). But see the second failure below.
+- Case 8 (E-087): a version `0.1.10` that fails a lab-only health check started four times, greenboot went back to 0.1.8 by itself,
+  TGOS noted it, and the next daily update's reload of 0.1.10 was removed.
+
+The three failed checks. Three analysts (one for each) and a fourth who tried to refute them read the code and the log, without
+starting a VM ([lab-run-analysis.md](lab-run-analysis.md)):
+
+1. **Case 1, low.** Run over ssh as the person, the answer `y` came after pkexec's error line instead of right after the question.
+   `tgos-failed-updates` echoes an answer from a pipe with `print(answer)` without a flush, and pkexec writes at once to the same
+   stream. Only the order of lines in a captured log is wrong; nothing changed, as it should when pkexec cannot ask. The fix is
+   `print(answer, flush=True)`; [case1-order-repro.py](case1-order-repro.py) is a test that fails on the old code. Not fixed yet.
+2. **Case 7, high ([KI-116](../../../docs/known-issues.md)).** After the locked shutdown the boot menu read `0.1.9 | *0.1.8`: 0.1.8 ran,
+   but the skipped 0.1.9 was first, so it would start next. The cause, found by the analysts in greenboot's source and then seen in the VM's kept journal: greenboot's own shutdown unit,
+   `greenboot-set-rollback-trigger.service`, stores the loaded deployment's digest in grubenv without asking whether it is locked. At
+   the next start greenboot sees another deployment booted than the one it stored, takes that for a failed start (`GrubFallback`) and
+   runs `bootc rollback`, which puts the old 0.1.9 entry first. TGOS's note (D-085) is used up at that start; from the code, the start after
+   it runs 0.1.9 and takes it off the list, so `back` is undone without a warning (the run went on to case 8 instead). The journal ([greenboot-journal.txt](greenboot-journal.txt), read afterwards from the VM as the test left it, with
+   [greenboot-journal.sh](greenboot-journal.sh); greenboot 0.16.6): at the shutdown `Setting rollback trigger for deployment:
+   sha256:fe1bff…` (0.1.9) before ostree's `Not finalizing`; at the next start `GRUB kernel fallback detected: expected deployment
+   sha256:fe1bff…, booted sha256:281381…`, `Making GRUB fallback permanent by rolling back to the currently booted deployment` and
+   bootc's `Next boot: rollback deployment`. greenboot meant to keep the running version, but that version was already first, so
+   `bootc rollback` put the other one first. The fix the analysts propose is in
+   [lab-run-analysis.md](lab-run-analysis.md); not fixed yet. Released 0.1.8 has neither the lock nor `back`.
+   Whether the same greenboot step can follow its removal at a shutdown on the rpm-ostree path (`after` removes a loaded listed version
+   with `rpm-ostree cleanup --pending`, and greenboot's trigger stops at the same time, as the journal shows) was not examined, for
+   0.1.8 or for `dev`'s own path through rpm-ostree's service.
+3. **Case 8, one check.** The daily update loaded 0.1.10 in front of `0.1.9 | *0.1.8`, the order case 7 left, so the check that 0.1.8
+   comes right behind it failed. This is case 7's fault seen a second time; every check of case 8's own behaviour passed.
+
+A review of these records (three reviewers, each followed by an agent that tried to refute its findings) found 35 points, all
+confirmed and handled ([review-lab-run.md](review-lab-run.md)). Most were sentences elsewhere that still said the test had not run;
+one turned "0.1.8 is not affected" into "not examined".
+
 ## Not shown
 
-- A VIRTUAL run: a VM with two TGOS versions, `ujust tgos-updates back` in each case, a restart, and the daily update afterwards. The test is written,
-  [lab/updates-back-test.sh](../../../lab/updates-back-test.sh) (eight cases, with the real rpm-ostree, ostree, GRUB, greenboot and `uupd`; the seventh is a
-  shutdown during the daily update, for E-173; the eighth is greenboot's own way back from a failing version, for E-087), and nobody has
-  run it yet **[UNTESTED]**. It needs an image with `back` (0.1.8's candidate 4 has none); its evidence goes to `vm.txt` here. An
-  independent review of the test found no blocker and nine smaller points, all handled ([review-lab.md](review-lab.md)).
-- What rpm-ostree really shows for two TGOS versions (`rpm-ostree status --json | jq '.deployments[] | [.version, .timestamp]'`), and that rpm-ostree's cleanup and ostree's set-default behave as read in their sources and as the stand-in does.
+- A second lab run after the fixes for case 1 and case 7, and the start after case 7's first one (the run went on to case 8).
+- Whether rpm-ostree's cleanup and ostree's set-default behave as read in their sources in every case; the lab run saw only the cases above.
 - That `pkexec` asks for the password as expected when started from `ujust` in Konsole, and that `ostree admin set-default` takes the
   index as the tests assume when the other version has local rpm-ostree changes (read in ostree's source; `ujust tgos-updates` has used the
   same call since 0.1.7, E-057).

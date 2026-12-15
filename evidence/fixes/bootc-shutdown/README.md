@@ -1,6 +1,7 @@
-# A shutdown during an update on the bootc path no longer lets a skipped version start once more (E-173, D-086)
+# A shutdown during an update on the bootc path no longer lets a skipped version start once more (E-173, D-086; but see KI-116)
 
-**Level: UNIT.** Nothing here ran at a real shutdown, in a VM or on a PC. What the change rests on was read in the upstream sources
+**Level: UNIT, and one VIRTUAL run of the case at a real shutdown (below), which found [KI-116](../../../docs/known-issues.md).**
+Nothing here ran on a PC. What the change rests on was read in the upstream sources
 ([source.txt](source.txt)).
 
 ## The gap (KI-55, left open by D-061)
@@ -75,12 +76,14 @@ journal of the start before must be kept on disk), fixed with the rest ([review-
 
 ## Not shown
 
-- Any of it at a real shutdown **[UNTESTED]**. Case 7 of [lab/updates-back-test.sh](../../../lab/updates-back-test.sh) (added after
-  PR 69 merged) restarts a VM while the daily update still runs after bootc loaded a skipped version, and checks the journal of that
-  shutdown (the VM must keep its journal on disk; the case checks that first); nobody has run it yet. What it would show: that systemd refuses rpm-ostree's service then; that `bootc status` and `ostree admin
-  lock-finalization` work at that point (the lock command takes ostree's lock on `/sysroot` and may need it writable in a mount
-  namespace of its own; `bootc status` may enter one too; SELinux runs the updater unconfined); and that ostree then writes nothing into
-  the boot menu.
+- At a real shutdown in a VM it was seen once (VIRTUAL, case 7 of E-170's lab run on 2026-12-15,
+  [record](../updates-back/README.md#the-lab-run-virtual-2026-12-15)): the VM had no local rpm-ostree changes, bootc loaded the skipped
+  version, rpm-ostree's service had ended and the updater still ran when the VM restarted. TGOS asked bootc and locked the
+  finalization, and ostree logged `Not finalizing; deployment is locked for finalization`; the next start ran the older version. But
+  that start then made the skipped version the next start: greenboot's own shutdown unit had stored the locked deployment's digest, and
+  greenboot took the start of the older version for a failed one and ran `bootc rollback` (seen in the VM's
+  [journal](../updates-back/greenboot-journal.txt); [KI-116](../../../docs/known-issues.md), high,
+  not fixed yet; [analysis](../updates-back/lab-run-analysis.md#case-7-a-product-defect-severity-high)). On a PC: **[UNTESTED]**.
 - Which bootc and ostree versions the base ships. The lock needs ostree 2023.8 or later; Fedora's current releases have later versions.
   A bootc without `downloadOnly` is covered by ostree's mark.
 - How often the gap happened: it needs a shutdown while uupd still runs after bootc has loaded a listed version (uupd's other parts,
