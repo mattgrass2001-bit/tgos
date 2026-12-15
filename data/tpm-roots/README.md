@@ -30,3 +30,22 @@ checked per chain). Today that covers Intel's `OnDie_CA_CSME_Intermediate.cer` (
 Emmitsburg and Mule Creek Canyon On-Die issuing CAs) and six STMicro intermediates that also have strict twins
 (review FF3-2, `tgos.tpm.ekcert.TrustStore.verify_lenient`). Any other non-strict intermediate, and every non-strict
 certificate a TPM supplies in its EK chain, is ignored and never trusted; chains that need it fail closed.
+
+**What the verifier checks on a path (since 0.1.8, UNIT; [D-042](../../docs/decisions.md#d-042), [record](../../evidence/audit-2026-12-15/fixes/ekcert.md)).**
+Every intermediate, strict or pinned non-strict, must be within its validity period (a renewed copy that the TPM sends is
+used instead of an expired stored one), keep its `pathLenConstraint` (self-issued certificates do not count) and have
+`keyCertSign` (no keyUsage extension means it may sign). A critical extension that TGOS does not know makes a certificate
+unusable; the known ones are basicConstraints, keyUsage, extendedKeyUsage, subjectAltName, certificatePolicies and six
+that restrict nothing here. The leaf must be an EK certificate (see [D-042](../../docs/decisions.md#d-042)). Anchors are
+a pinned name and key; their own constraints are not read. For a pinned non-strict intermediate, path length, keyUsage
+and critical extensions are read from its signed TBS bytes. `index.json` has no per-anchor purpose, and
+`tools/tpm_roots.py` would drop one.
+
+**What the stored set does not cover.**
+- 36 AMD fTPM intermediates in `intermediates/amd` name the issuer `CN=AMDTPM`, and no stored anchor has that name, so
+  those paths do not reach an anchor ([KI-68](../../docs/known-issues.md)).
+- `intermediates/` holds `IFX_TPM_EK_Intermediate_CA_01`, which expired on 2025-10-20. Paths through it are refused. The
+  anchor `IFX_TPM_RootCert_008` expired on 2018-11-20 and was already refused.
+- Of the 401 stored certificates (52 anchors, 341 intermediates, 8 in the test vectors), all critical extensions are on the
+  known list, and the 199 CA certificates that carry an EKU all name the EK purpose. No real AMD fTPM or discrete TPM
+  (Infineon, STMicro, Nuvoton) chain has been seen with these checks: their intermediates pass in copied paths only.

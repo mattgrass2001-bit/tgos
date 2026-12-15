@@ -50,6 +50,16 @@ reads as the Universal Blue kernel key, so the verifier can say `met_on_virtual_
 through the real verifier; that shim and MokManager keep such a GUID is THEORETICAL). Enrolling such a key needs the MOK password
 at the next start. Only the unreleased 0.1.8 fixes it ([known-issues.md](known-issues.md), KI-47; E-077).
 
+**An audit after KI-47 found 19 more faults** (2 critical, 3 high, 7 medium, 7 low), all in the code of 0.1.7 too
+([audit](../evidence/audit-2026-12-15/README.md), E-090). The critical two let a crafted kernel command line pass K-6 and give
+`met`, through how systemd and kmod read `/proc/cmdline`; that those programs read it so is THEORETICAL. They are fixed on `dev`
+only, unreleased, at level UNIT (E-091 to E-094; [KI-60 to KI-68](known-issues.md); independent review: pending). On the
+integrated tree the whole suite gave 2356 passed, 50 skipped (a cloud container, no VM, no TPM). Two things are not closed: an
+EK leaf with no EKU but a TCG subjectAltName is still accepted (KI-62), and some stored AMD and Infineon chains do not reach
+an anchor (KI-68). The PHYSICAL `met` of E-064 came from 0.1.7's code; the new EK certificate rules need a PHYSICAL re-check
+on that PC ([record](../evidence/audit-2026-12-15/fixes/ekcert.md)). Every EK pseudonym changes value once with 0.1.8
+([D-041](decisions.md#d-041)).
+
 ## Branches
 
 | Branch | What it holds |
@@ -74,13 +84,13 @@ The verdict counts 14 checks: Epic's 12 published requirements, plus K-6 and PM-
 
 | Check | Passes on the real PC | Its failure case, highest level shown |
 |---|---|---|
-| TPM-1 (a TPM 2.0 is present; physical or virtual) | PHYSICAL: local and remote; the EK chain leads to Intel's on-die CA | A virtual TPM gives `met_on_virtual_tpm`: VIRTUAL. A log that no longer matches the quote: PHYSICAL (E-067) |
+| TPM-1 (a TPM 2.0 is present; physical or virtual) | PHYSICAL (0.1.7's code): local and remote; the EK chain leads to Intel's on-die CA. 0.1.8's stricter EK rules are UNIT only (KI-62) | A virtual TPM gives `met_on_virtual_tpm`: VIRTUAL. A log that no longer matches the quote: PHYSICAL (E-067) |
 | MB-1, MB-2 (measured boot: log replay; logged command line) | PHYSICAL | Changed log or command line: PHYSICAL (E-067). A start through the firmware's own boot menu: **[UNTESTED]** |
 | SB-1, SB-2, SB-3 (Secure Boot on; its key lists; no foreign MOK) | PHYSICAL | Hidden or missing key list: PHYSICAL (E-067). Secure Boot off, a foreign MOK: VIRTUAL only |
 | K-1 to K-4 (lockdown, module signatures, kernel parameters) | PHYSICAL | VIRTUAL only (they need a restart, task 1 of the roadmap) |
 | K-5 | PHYSICAL | UNIT only; the security suite has no case for it (KI-38) |
 | IO-1 (IOMMU with DMA translation) | PHYSICAL: 30 groups translated, 0 identity | VIRTUAL only. AMD-Vi never ran on real hardware |
-| K-6 (no weakening kernel parameter) | PHYSICAL | VIRTUAL (the parameter sweep, E-044) |
+| K-6 (no weakening kernel parameter) | PHYSICAL | VIRTUAL (the parameter sweep, E-044). 0.1.8 also reads the line as systemd, dracut and kmod do: UNIT, those readers THEORETICAL (KI-60) |
 | PM-2 (Protected Gaming Mode is in force) | PHYSICAL after the login. **The check during the start fails at every start** (KI-01) | A changed sysctl: PHYSICAL (E-067). A masked hardening unit: VIRTUAL |
 
 Results on the real PC: [status after login](../evidence/physical/first-start-2026-12-10/status-after-login.json),
@@ -99,7 +109,7 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | Remote attestation with the PC's real TPM (Intel PTT) | PHYSICAL, verifier on the same PC | [verify-result.txt](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064 | A verifier on a second machine |
 | Attacks on the attestation that need no restart | PHYSICAL: 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md), E-067 | - |
 | Tests that need a restart (Secure Boot off, a foreign MOK, General mode, changed kernel parameters, a refused module) | VIRTUAL: security suite 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) | **Yes**, roadmap task 1 |
-| EK certificate chain, Intel PTT | PHYSICAL | [record](../evidence/physical/intel-ptt-ek-chain.md), E-015, E-064 | - |
+| EK certificate chain, Intel PTT | PHYSICAL, by 0.1.7's code | [record](../evidence/physical/intel-ptt-ek-chain.md), E-015, E-064 | A re-check with 0.1.8's EK rules (KI-62) |
 | EK certificate chain, AMD fTPM and discrete TPMs | THEORETICAL: trust anchors only (D-005) | `data/tpm-roots` | **Yes** |
 | EK certificate fetched online when the TPM has none stored | UNIT | `tests/test_review_regressions.py` | Yes |
 | Protected Gaming Mode as the default start | PHYSICAL, all 10 starts | [all starts](../evidence/physical/starts-2026-12-10-to-14.txt) | More PCs |
@@ -205,6 +215,7 @@ bad cases (`lab/suite/provoke_restarts.py`) never ran, and nothing about it is r
 | Unit tests of the 0.1.7 release build | 1,717 passed, 1 skipped | [unit-tests.txt](../evidence/M4/0.1.7/unit-tests.txt) |
 | Unit tests, `wip/0.1.8`, on the development PC outside the lab, 2026-12-14 | 1 failed (KI-20), 1,911 passed, 48 skipped | [HANDOFF-0.1.8.md](../HANDOFF-0.1.8.md) |
 | Unit tests, the 0.1.8 work after the provers' fixes, in a cloud container (Python 3.14), 2026-12-15 | 2,107 passed, 9 skipped (the lab's kernels and packages are missing there) | [log](../evidence/fixes/real-pc/unit-tests-2026-12-15.txt) |
+| Unit tests, `dev` with the four audit fixes merged (E-091 to E-094), in a cloud container (Python 3.13.18), 2026-12-15 | 2,356 passed, 50 skipped, 73.6 s | run while writing these records, output not stored; the fix records give each fix's own run ([audit](../evidence/audit-2026-12-15/README.md#fixes)) |
 | Security suite, 0.1.7 (VIRTUAL) | 35 tests: 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) |
 | Attacks without a restart on the real PC (PHYSICAL) | 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md) |
 

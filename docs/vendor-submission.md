@@ -291,7 +291,10 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 8. **Read each parameter with its own parser.** Finding the required tokens is not enough. A line can contain every
    one of them and still switch the protection off:
    - **Quoting and the end of the line.** The kernel's `next_arg()` has no escape character, so a shell tokenizer
-     reads a different line. A bare `--` ends the kernel's normal parsing, but not the x86 early parser's.
+     reads a different line. A bare `--` ends the kernel's normal parsing, but not the x86 early parser's. Programs
+     in user space read `/proc/cmdline` themselves with their own rules: systemd also quotes with `'`, and kmod and dracut
+     read module options and words after `--` (0.1.8 judges these readings too: [D-040](decisions.md#d-040); ports from
+     memory, THEORETICAL).
    - **Prefixes.** `iommu=`, `intel_iommu=` and `amd_iommu=` elements are matched by prefix: `iommu=pt,` is
      passthrough and `intel_iommu=offline` is off.
    - **Repetition.** Neither "first wins" nor "last wins" is right. `lockdown=` can only be raised. In
