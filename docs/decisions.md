@@ -1529,7 +1529,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   command, more than the `20-` drop-in's 180 s.
   Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
   after its last use, and starting it during a shutdown may be refused (not read). A listed version that bootc loaded right
-  before a shutdown can then still start once. A wait longer than 120 s is not covered either. UNIT only: the order at a shutdown
+  before a shutdown can then still start once. *Closed in code on 2026-12-15 by [D-086](#d-086) (E-173, UNIT only, [UNTESTED] at a
+  real shutdown): systemd refuses that start (inferred from its source); `after` then asks bootc and locks the loaded deployment's
+  finalization, alternative 2 below with bootc's status as the second way to read the digest.* A wait longer than 120 s is not covered. UNIT only: the order at a shutdown
   was read in the units and not seen in a VM.
 - **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
   [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
@@ -1924,7 +1926,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   next, as before; otherwise with the same ostree call, because rpm-ostree's cleanup removes every deployment before the running one,
   the older version included; that removal reads the status itself right before, and `after` runs one at a time (a lock in
   `/run/tgos`), because the same call on an old list would move another entry. When an update at a shutdown could not be checked (the
-  gap of KI-55 on the bootc path), a note in `/var/lib/tgos` keeps a person's entry at the next start, once. Bazzite's rollback helper
+  gap of KI-55 on the bootc path; since [D-086](#d-086) only when bootc cannot tell either), a note in `/var/lib/tgos` keeps a person's
+  entry at the next start, once. Bazzite's rollback helper
   and the terminal tip name `back`. `image/build/rollback-check.py` lists the
   program as TGOS's own place that changes the next start.
 - **Rejected alternatives and why:** (1) Keep `hold` as the advice: it stops security fixes for as long as the person forgets to end it.
@@ -1953,6 +1956,48 @@ Open decisions that only the project's owner can take are not recorded here unti
   release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it.
 - **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md),
   [first review](../evidence/fixes/updates-back/review.md), [second review](../evidence/fixes/updates-back/review-2.md).
+
+### D-086
+
+**At a shutdown without rpm-ostree's service, bootc says what was loaded, and ostree keeps a listed version out of the boot menu**
+
+- **Status:** accepted. It closes the gap that [D-061](#d-061) left open; D-036's removal changes only at such a shutdown.
+- **Decided:** 2026-12-15 ([E-173](../DEVELOPMENT.md)).
+- **Context:** uupd updates with `bootc upgrade` when bootc's status calls the PC compatible (no local rpm-ostree changes; uupd's
+  `drv/system/system.go`), inside its own process and without rpm-ostree's service. That service ends 60 s after its last use, and
+  systemd refuses to start it while the PC shuts down (inferred from its source, not seen): a start that would replace the shutdown's
+  queued, irreversible job is "destructive" (`src/core/transaction.c`), and `rpm-ostreed.service` keeps the default
+  `Conflicts=shutdown.target`. So when the PC
+  shut down after bootc had loaded a listed version and while uupd still ran, `after` could not ask what was loaded, and ostree wrote
+  the version into the boot menu: it started once more. For a version a person left with `back`, a note ([D-085](#d-085)) kept the
+  skip.
+- **Decision:** when rpm-ostree's service cannot be asked at a shutdown and `systemctl is-active rpm-ostreed.service` says `inactive`
+  or `failed`, `after` asks bootc (`bootc status --format=json`; bootc reads ostree itself, and uupd reads the same
+  `.status.staged.image.imageDigest`). If the loaded deployment's digest is listed and was not loaded before the update, `after` writes D-085's note and
+  runs `ostree admin lock-finalization` (ostree 2023.8 and later), which needs no service but takes ostree's lock (60 s at most).
+  `ostree-finalize-staged.service` stops after the updater and then writes nothing into the boot menu; the next start runs what would
+  have started without the update. The lock is checked: bootc must still name the same deployment (else the lock is taken back with
+  `--unlock`, because it may have landed on another one) and say it is locked (`downloadOnly`); an older bootc does not say it, and
+  then ostree's mark in `/run/ostree/staged-deployment-locked` counts. The note is written also when the lock holds, until a VM shows
+  the lock at a real shutdown: if the version started after all, a person's skip would otherwise end. All waits together end within
+  230 s, inside the updaters' `TimeoutStopSec=600`. When bootc cannot tell (an error,
+  a deployment with local rpm-ostree changes, which bootc shows without an image, anything that is not a whole digest), when the
+  service may still run (any state but `inactive` and `failed`), or when the lock cannot be set or checked, it stays as before: the journal says so, and D-085's note is
+  written.
+- **Rejected alternatives and why:**
+  1. Start rpm-ostree's service at the shutdown: systemd refuses it (above).
+  2. Write ostree's mark in `/run` directly: it is ostree's private path (`ostree-sysroot-private.h`). The command writes it and the
+     mark in the loaded deployment's own data, and it is ostree's interface.
+  3. Use bootc's answer also while rpm-ostree's service still runs and only the bus is gone: the service could load an update after
+     bootc was asked, so "nothing listed is loaded" would not be sure.
+  4. Lock every update loaded at a shutdown ([D-061](#d-061)'s alternative 2 without the digest): it drops good updates.
+  5. Read the digest from ostree's commit metadata (`ostree show`): bootc and uupd already read it from bootc's status, and a third way
+     to read it would be one more place to keep right.
+- **Consequences:** a listed version that bootc loaded right before a shutdown no longer starts once more. The next daily update loads
+  it again (or a newer version) and removes it the usual way. ostree removes the unfinalized deployment's files at its next cleanup.
+  The rpm-ostree path keeps D-061's wait. UNIT only: read in ostree's, bootc's, uupd's, systemd's and rpm-ostree's source
+  ([source.txt](../evidence/fixes/bootc-shutdown/source.txt)); never seen at a real shutdown, in a VM or on a PC.
+- **Evidence:** `tests/test_failed_updates.py`, [record](../evidence/fixes/bootc-shutdown/README.md).
 
 ### D-095
 

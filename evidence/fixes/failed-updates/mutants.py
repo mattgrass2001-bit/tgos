@@ -46,7 +46,7 @@ MUTANTS = {
     "M24 it waits for rpm-ostree also without a shutdown": [(SCRIPT, '    while doc.get("transaction") and stopping():',
                                                              '    while doc.get("transaction"):')],
     "M25 the wait at a shutdown has no end": [(SCRIPT, "        if time.monotonic() > deadline:", "        if False:")],
-    "M26 without rpm-ostree's service at a shutdown it fails": [(SCRIPT, "        if stopping():\n            log(4,", "        if False:\n            log(4,")],
+    "M26 without rpm-ostree's service at a shutdown it fails": [(SCRIPT, "        if stopping():\n            by_bootc", "        if False:\n            by_bootc")],   # moved in E-173
     "M27 the drop-in lets rpm-ostree's service stop first": [(DROPIN, "After=rpm-ostreed.service\n", "")],
 }
 
