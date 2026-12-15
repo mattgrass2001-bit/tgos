@@ -50,6 +50,17 @@ reads as the Universal Blue kernel key, so the verifier can say `met_on_virtual_
 through the real verifier; that shim and MokManager keep such a GUID is THEORETICAL). Enrolling such a key needs the MOK password
 at the next start. Only the unreleased 0.1.8 fixes it ([known-issues.md](known-issues.md), KI-47; E-077).
 
+**An audit after KI-47 found 19 more faults** (2 critical, 3 high, 7 medium, 7 low), in the code of 0.1.7 too
+([audit](../evidence/audit-2026-12-15/README.md), E-090). The two critical ones let a crafted kernel command line pass K-6 and
+give `met` on a line without `tgos.mode=protected`, through how systemd and kmod read `/proc/cmdline` (THEORETICAL on their
+side). Independent reviewers then broke the first fixes in several places (E-095), among them two more critical bypasses of the
+command-line fix. Everything found is fixed on `dev` only, unreleased, at level UNIT (E-091 to E-095;
+[KI-60 to KI-69](known-issues.md); [D-040 to D-043](decisions.md)). Still open: residuals of the EK checks (KI-62), stored AMD
+and Infineon chains that reach no anchor (KI-68), the dashboard's lenient reading of results (KI-69), and a boot that shows how
+systemd, dracut and kmod read the line. The PHYSICAL `met` of E-064 came from 0.1.7's code; 0.1.8's stricter EK rules need a
+PHYSICAL re-check on that PC ([record](../evidence/audit-2026-12-15/fixes/ekcert.md)). Every EK pseudonym changes value once
+with 0.1.8 ([D-041](decisions.md#d-041)).
+
 ## Branches
 
 | Branch | What it holds |
@@ -74,13 +85,13 @@ The verdict counts 14 checks: Epic's 12 published requirements, plus K-6 and PM-
 
 | Check | Passes on the real PC | Its failure case, highest level shown |
 |---|---|---|
-| TPM-1 (a TPM 2.0 is present; physical or virtual) | PHYSICAL: local and remote; the EK chain leads to Intel's on-die CA | A virtual TPM gives `met_on_virtual_tpm`: VIRTUAL. A log that no longer matches the quote: PHYSICAL (E-067) |
+| TPM-1 (a TPM 2.0 is present; physical or virtual) | PHYSICAL (0.1.7's code): local and remote; the EK chain leads to Intel's on-die CA. 0.1.8's stricter EK rules are UNIT only (KI-62) | A virtual TPM gives `met_on_virtual_tpm`: VIRTUAL. A log that no longer matches the quote: PHYSICAL (E-067) |
 | MB-1, MB-2 (measured boot: log replay; logged command line) | PHYSICAL | Changed log or command line: PHYSICAL (E-067). A start through the firmware's own boot menu: **[UNTESTED]** |
 | SB-1, SB-2, SB-3 (Secure Boot on; its key lists; no foreign MOK) | PHYSICAL | Hidden or missing key list: PHYSICAL (E-067). Secure Boot off, a foreign MOK: VIRTUAL only |
 | K-1 to K-4 (lockdown, module signatures, kernel parameters) | PHYSICAL | VIRTUAL only (they need a restart, task 1 of the roadmap) |
 | K-5 | PHYSICAL | UNIT only; the security suite has no case for it (KI-38) |
 | IO-1 (IOMMU with DMA translation) | PHYSICAL: 30 groups translated, 0 identity | VIRTUAL only. AMD-Vi never ran on real hardware |
-| K-6 (no weakening kernel parameter) | PHYSICAL | VIRTUAL (the parameter sweep, E-044) |
+| K-6 (no weakening kernel parameter) | PHYSICAL | VIRTUAL (the parameter sweep, E-044). 0.1.8 also reads the line as systemd, dracut and kmod do: UNIT, those readers THEORETICAL (KI-60) |
 | PM-2 (Protected Gaming Mode is in force) | PHYSICAL after the login. **The check during the start fails at every start** (KI-01) | A changed sysctl: PHYSICAL (E-067). A masked hardening unit: VIRTUAL |
 
 Results on the real PC: [status after login](../evidence/physical/first-start-2026-12-10/status-after-login.json),
@@ -99,7 +110,7 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | Remote attestation with the PC's real TPM (Intel PTT) | PHYSICAL, verifier on the same PC | [verify-result.txt](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064 | A verifier on a second machine |
 | Attacks on the attestation that need no restart | PHYSICAL: 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md), E-067 | - |
 | Tests that need a restart (Secure Boot off, a foreign MOK, General mode, changed kernel parameters, a refused module) | VIRTUAL: security suite 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) | **Yes**, roadmap task 1 |
-| EK certificate chain, Intel PTT | PHYSICAL | [record](../evidence/physical/intel-ptt-ek-chain.md), E-015, E-064 | - |
+| EK certificate chain, Intel PTT | PHYSICAL, by 0.1.7's code | [record](../evidence/physical/intel-ptt-ek-chain.md), E-015, E-064 | A re-check with 0.1.8's EK rules (KI-62) |
 | EK certificate chain, AMD fTPM and discrete TPMs | THEORETICAL: trust anchors only (D-005) | `data/tpm-roots` | **Yes** |
 | EK certificate fetched online when the TPM has none stored | UNIT | `tests/test_review_regressions.py` | Yes |
 | Protected Gaming Mode as the default start | PHYSICAL, all 10 starts | [all starts](../evidence/physical/starts-2026-12-10-to-14.txt) | More PCs |
@@ -121,7 +132,8 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | Epic launcher's own check | PHYSICAL: "0 failing". A counter-check of 19 cases: VIRTUAL | E-065, [E-068 record](../evidence/M7/eac/launcher-check/README.md) | - |
 | Game matrix | 45 titles, 1 `fully_verified` (Fortnite, E-122); the owner's report is listed apart and changed no status | [matrix](game-compatibility-matrix.md) | - |
 | Which installed games are on the list, and what their status means for the player (`tgos games`, `ujust tgos-games`, the dashboard's Games page) | UNIT: Steam libraries, and Heroic's and legendary's Epic games, written by the tests; two independent provers' findings fixed. On `dev` (0.1.8), unreleased. Not read: the Epic Games Launcher in Wine or Proton, Lutris (KI-70) | E-100, [fixes](../evidence/games/FIXES.md), [D-045](decisions.md#d-045); E-101, [fixes](../evidence/games/prover-2/FIXES.md), [D-046](decisions.md#d-046) | A real Steam library and a real Heroic on a PC; the window |
-| This PC's TPM (maker, firmware) and firmware that AMD, Activision or the Linux kernel call faulty (`tgos status`, the dashboard, the Windows pre-check); shown only, never part of the verdict | UNIT: a fake TPM in the tests; an independent prover's findings fixed. On `dev` (0.1.8), unreleased. Three list entries; ROCA, TPM-Fail and faulTPM are not detected (KI-71) | E-102, [fixes and sources](../evidence/tpm/FIXES.md), [D-047](decisions.md#d-047) | A real AMD fTPM, Intel PTT and Pluton; tpm.msc on Windows |
+| This PC's TPM (maker, firmware) and firmware that AMD, Activision, ST or the Linux kernel call faulty; faulTPM on AMD fTPMs of Zen 1 to 3; ROCA in an Infineon TPM's endorsement certificate (`tgos status`, the dashboard, the Windows pre-check); shown only, never part of the verdict | UNIT: a fake TPM in the tests; two independent provers' findings fixed. On `dev` (0.1.8), unreleased. TPM-Fail on Intel PTT is not detected (KI-71) | E-102, E-103, [fixes and sources](../evidence/tpm/FIXES.md), [D-047](decisions.md#d-047), [D-048](decisions.md#d-048) | A real AMD fTPM, Intel PTT, Pluton, ST33 and Infineon TPM; tpm.msc on Windows |
+| This PC's board and BIOS, the firmware's Kernel DMA Protection flag, and the pre-boot DMA flaw of boards that ASUS, GIGABYTE, MSI, ASRock and ASRock Rack listed (CERT VU#382314; `tgos status`, the dashboard, the Windows pre-check); shown only, never part of the verdict | UNIT: board files and ACPI tables made in the tests; an independent prover's findings fixed. On `dev` (0.1.8), unreleased. The makers name chipsets, not BIOS versions: only a BIOS from before 2025 is known to lack the fix (KI-72) | E-103, [fixes and sources](../evidence/firmware-flaws/FIXES.md), [D-048](decisions.md#d-048) | A real board's data and ACPI tables; the registry and `GetSystemFirmwareTable` on Windows |
 | Performance | VIRTUAL, on a Fedora prototype and TGOS 0.1.1, without a GPU | [performance.md](performance.md), E-040 | **Yes** |
 | Reproducible builds | The desktop image id was identical in the lab, on GitHub and in the E-066 container. ISOs are not reproducible | [reproducibility](../evidence/M4/reproducibility.txt), [image/README.md](../image/README.md) | - |
 | Publication on GitHub: only tested digests are signed | Done on GitHub's real service | `.github/workflows/image.yml`, E-059 | - |
@@ -206,12 +218,17 @@ Five small image defaults for annoyances that Linux gamers repeat, from the rank
 unchanged, shader caches of 10 GiB, Wi-Fi power saving off, and NetworkManager never renaming the PC. UNIT only (E-086): their tests read the files, and nothing
 was started as an image or on a PC. They are not in a release.
 
+Three more are opt-in, because each gives something up: `ujust tgos-tweaks` turns on a Bluetooth headset that keeps its music quality when a program opens a
+microphone, sound devices that do not go to sleep after 5 seconds (no pop after a pause), and a software mouse cursor. Each is one file in the person's own
+settings folder (D-050, E-110). UNIT only: no WirePlumber or KWin has read the files. They are not in a release.
+
 ### Fixes on `dev` beside the five parts
 
 | Fix | Highest level | Record |
 |---|---|---|
 | The dashboard test that failed on every PC that runs TGOS (KI-20) | UNIT | E-080 |
 | An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | The fault and the workaround's effect PHYSICAL; the rule UNIT, and udev's test mode on the PC | E-120, [record](../evidence/fixes/real-pc/display-wake/README.md) |
+| The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock, with a desktop warning (KI-34, D-056) | UNIT; not started anywhere | E-124 |
 
 ### Restart tests (branch `wip/restart-tests`)
 
@@ -229,6 +246,7 @@ bad cases (`lab/suite/provoke_restarts.py`) never ran, and nothing about it is r
 | Unit tests of the 0.1.7 release build | 1,717 passed, 1 skipped | [unit-tests.txt](../evidence/M4/0.1.7/unit-tests.txt) |
 | Unit tests, `wip/0.1.8`, on the development PC outside the lab, 2026-12-14 | 1 failed (KI-20), 1,911 passed, 48 skipped | [HANDOFF-0.1.8.md](../HANDOFF-0.1.8.md) |
 | Unit tests, the 0.1.8 work after the provers' fixes, in a cloud container (Python 3.14), 2026-12-15 | 2,107 passed, 9 skipped (the lab's kernels and packages are missing there) | [log](../evidence/fixes/real-pc/unit-tests-2026-12-15.txt) |
+| Unit tests, `dev` (`38401b7`, with the audit's command-line and policy fixes) merged with the EK and verifier fixes and the audit's records, in a cloud container (Python 3.13.18), 2026-12-15 | 2,945 passed, 59 skipped, no failure | [log](../evidence/audit-2026-12-15/whole-suite.txt), E-095 |
 | Unit tests, `dev` (`37794b8`) with the KI-20 test fix, in a cloud container as root, with a met `/run/tgos/status.json` and without one, 2026-12-15 | 2,094 passed, 50 skipped, no failure, each time | [log](../evidence/fixes/ki-20/whole-suite.txt), E-080 |
 | Unit tests, `dev` (`abc6966`) with the skipped-updates change (E-087), in a cloud container, 2026-12-15 | 2,191 passed, 50 skipped, no failure | [log](../evidence/fixes/failed-updates/whole-suite.txt) |
 | Unit tests, `dev` (`3b825ae`) with the kernel-parameter change (E-130), in a cloud container, 2026-12-15 | 2,379 passed, 59 skipped, no failure | [log](../evidence/fixes/update-kargs/whole-suite.txt) |

@@ -184,7 +184,8 @@ kernel modules", and named distribution diversity, VMs and the small number of p
 - Boot state, attested by a TPM quote with an EK chain to Intel's CA (PHYSICAL, one PC).
 - The IOMMU translates every device group, in strict mode (PHYSICAL, Intel VT-d only).
 - IMA measures module loads into PCR 10, but TGOS's verifier ignores those entries (`WIN-17`, `TGOS-IMA-1`).
-- No check of TPM type (firmware or discrete) and no BIOS advisory check (`VAN-3`).
+- The TPM's type (firmware or discrete) and a BIOS older than the pre-boot DMA fix of a chipset its maker listed are shown as
+  warnings, outside the verdict (`VAN-3`, UNIT, E-102, E-103). The makers name chipsets, not BIOS versions (KI-72).
 - No VBS or HVCI (`WIN-7`, `WIN-8`).
 
 **What is missing.** A Linux client is Riot's decision. Of the technical reason Riot gave, boot state has been shown to
@@ -282,7 +283,7 @@ The properties behind most of the gaps above, across vendors.
 | Hypervisor-enforced kernel integrity (VBS, HVCI) | Vanguard's on-demand mode, FACEIT for some players, EA (listed), Windows baseline | None (`WIN-7`, `WIN-8`) | No. Only a written profile that vendors may accept |
 | A protected game process (handle stripping, protected processes) | The Windows drivers of EAC, BattlEye, RICOCHET and Vanguard (`WIN-13`, `WIN-14`) | Yama `ptrace_scope=1`; root can still attach | Partly: a TGOS policy (`TGOS-BPF-1`). For EAC v2, Epic says its own eBPF programs do this (Vendor, [R1 §3](../research/R1-eac-linux-v2.md#3-how-the-v2-runtime-is-described-and-what-is-inferred)) |
 | An attestation key certified by Microsoft | RICOCHET through MAA (`RIC-3`, `WIN-4`) | None | No: Microsoft |
-| TPM firmware and BIOS not on a known-bad list | Activision (`RIC-4`), Riot (`VAN-3`) | TPM firmware: a warning for Activision's and AMD's versions, outside the verdict (UNIT, E-102). BIOS: not checked (`TGOS-FW-1`) | Yes |
+| TPM firmware and BIOS not on a known-bad list | Activision (`RIC-4`), Riot (`VAN-3`) | TPM firmware: a warning for Activision's, AMD's and ST's versions and for ROCA in an Infineon EK certificate, outside the verdict (UNIT, E-102, E-103). BIOS: a warning when it is older than the pre-boot DMA fix of a listed chipset, outside the verdict (UNIT, E-103; no BIOS versions known, KI-72) | Yes |
 | An OS version floor | Activision, Riot, FACEIT (`FCT-5`) | Not checked | Yes, with reference values (rank 4) |
 | A hardware identity for bans (the EK) | Riot, Activision | The EK chain is sent; the consent design is unfinished (`TGOS-PRIV-1`) | Yes, the consent part |
 
@@ -354,7 +355,8 @@ The effect on titles is our estimate (**Assumption**).
    Riot named, Secure Boot that is shown on but not enforced, and missing 2023 Microsoft certificates (`TGOS-FW-1`,
    `RIC-4`, `VAN-3`). This moves no title by itself. The TPM firmware part is built as a warning (E-102): it does not prevent a
    `met`, because EAC v2 names no firmware version and the verdict says only what EAC v2 publishes
-   ([D-047](decisions.md#d-047)). The BIOS and certificate parts are open.
+   ([D-047](decisions.md#d-047)). The BIOS part is built the same way (E-103, [D-048](decisions.md#d-048)): the makers name
+   chipsets, so TGOS warns only about a BIOS from before 2025. The certificate part is open.
 7. **Dual-boot proof.** On a PC with TGOS next to Windows, show that FACEIT, Vanguard and RICOCHET on the Windows side
    still pass their attestation (`TGOS-DUAL-1`, `FCT-4`). The 13 blocked titles have no Linux path, so for now a TGOS
    user plays them on Windows. TGOS must not cost them that.

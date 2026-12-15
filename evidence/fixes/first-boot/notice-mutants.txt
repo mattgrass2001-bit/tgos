@@ -1,0 +1,11 @@
+# evidence/fixes/first-boot/notice-mutants.sh on 43d92f8 plus the review's fixes, 2026-12-15T08:12Z
+M0 no fault                                      13 passed in 0.14s
+M1 another notice's click opens the dashboard    1 failed, 12 passed in 0.15s
+M2 any action opens the dashboard                1 failed, 12 passed in 0.15s
+M3 a met start uses up the mark                  2 failed, 11 passed in 0.16s
+M4 the wait never ends                           1 failed, 12 passed in 0.15s
+M5 a notice never shown keeps the mark           1 failed, 12 passed in 0.15s
+M6 markup also for a service without it          1 failed, 12 passed in 0.15s
+M7 a virtual TPM gets the notice                 1 failed, 12 passed in 0.15s
+M8 an earlier start's result counts              1 failed, 12 passed in 0.16s
+M9 a file others could write counts              1 failed, 12 passed in 0.16s

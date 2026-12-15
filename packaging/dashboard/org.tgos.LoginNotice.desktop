@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=TGOS login notice
+Comment=One notice after the login if this start does not meet the anti-cheat requirements (E-135)
+Exec=tgos-dashboard --login-notice
+Icon=org.tgos.Dashboard
+Terminal=false
+X-GNOME-Autostart-enabled=true

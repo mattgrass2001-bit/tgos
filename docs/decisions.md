@@ -78,9 +78,22 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-033](#d-033) | A title is `fully_verified` only after a whole match | accepted | 2026-12-11 |
 | [D-034](#d-034) | An owner's report without a record is listed apart from runs and has no level | accepted | 2026-12-15 |
 | [D-036](#d-036) | The automatic updates skip a version that greenboot took back on this PC | accepted | 2026-12-15 |
+| [D-040](#d-040) | K-6 judges the measured line as the kernel, systemd, dracut and kmod read it | accepted (amends D-009); UNIT, THEORETICAL for the ports | 2026-12-15 |
+| [D-041](#d-041) | The EK pseudonym is computed over the key, version 2 | accepted | 2026-12-15 |
+| [D-042](#d-042) | An EK leaf must be for an EK | accepted (extends D-005) | 2026-12-15 |
+| [D-043](#d-043) | An EK intermediate must have been valid when it issued its child | accepted (amends D-042) | 2026-12-15 |
+| [D-045](#d-045) | A player's own games are matched with the game list on the PC, by the list's status only | accepted | 2026-12-15 |
+| [D-046](#d-046) | `tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows | accepted | 2026-12-15 |
+| [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
+| [D-048](#d-048) | Known firmware flaws of the board and the TPM are shown, not judged, and only as far as a source states them | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
+| [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 | [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
+| [D-065](#d-065) | A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev` | accepted | 2026-12-15 |
+| [D-066](#d-066) | A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA | accepted | 2026-12-15 |
+| [D-062](#d-062) | One desktop notice at the login when this start does not meet the anti-cheat requirements | accepted | 2026-12-15 |
+| [D-063](#d-063) | From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch` | accepted | 2026-12-15 |
 
 ## Records
 
@@ -173,7 +186,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 **Physical TPM trust store = Microsoft's signed TrustedTpm package; lenient anchors, strict paths**
 
 > - **Status:** accepted; amended in place on 2026-12-08 (round 4, E-042, changed the rule for non-strict
->   intermediates).
+>   intermediates); extended by [D-042](#d-042) on 2026-12-15 (what an EK leaf and an intermediate must be).
 > - **Decided:** 2026-12-02 (E-016, E-017).
 > - **Related:** E-015 (the EK chain of the development PC's Intel PTT, read from Windows, PHYSICAL), E-016, E-017,
 >   E-042.
@@ -226,7 +239,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   H(replayed TCG PCR 0..9). Any post-boot extension of PCR 0-9 then fails, however events are relabelled or ordered.
 - Device paths and labels are attacker-editable; only digests count. The first PCR 4 application must be a
   Microsoft-signed shim on an Authenticode-digest allowlist (`data/reference/`), and a well-known `db` authority must exist.
-- Kernel command lines are interpreted with the kernel's own `next_arg()` semantics, exact sysctl names, allowlisted IOMMU
+- Kernel command lines are interpreted with the kernel's own `next_arg()` semantics (and, since 0.1.8, for the words that user
+  space applies, also with the rules of systemd, dracut and kmod: [D-040](#d-040)), exact sysctl names, allowlisted IOMMU
   tokens, and protected boots must have a "clean" command line (review policy-1/3/4/6).
 - Round 3 (E-034): IMA can be kept from extending PCR 10 (kdump-mode `ima=off`, `initcall_blacklist=security_initcall_late`
   on 7.x or `init_ima` on older kernels, TPM-bypass), so the boot path may not rely on the seal. TGOS accepts exactly
@@ -261,14 +275,15 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **The verdict counts Epic's list, measured command-line integrity and runtime enforcement (2026-12-04)**
 
-> - **Status:** accepted.
+> - **Status:** accepted; amended by [D-040](#d-040) on 2026-12-15 (what K-6 reads, not what the verdict counts).
 > - **Decided:** 2026-12-04 (in the heading); drafted on 2026-12-03 as "D-008" in the round-4 lead brief.
 > - **Related:** E-036 (the round-3 review that found the bypass), E-042, E-043, E-044, E-045, E-058; [D-017](#d-017),
 >   [D-023](#d-023), [D-024](#d-024).
 
 - **Decision.** `eac_linux_v2_platform_requirements` is met only if all of these pass:
   - TGOS's 12 checks for Epic's eight published requirements (corrected on 2026-12-08: this said "Epic's 12 published checks"): TPM-1, MB-1, MB-2, SB-1..3, K-1..5, IO-1;
-  - **K-6:** no integrity-weakening or boot-control parameter on the measured kernel command line;
+  - **K-6:** no integrity-weakening or boot-control parameter on the measured kernel command line (judged as the kernel,
+    systemd, dracut and kmod read it since 0.1.8, [D-040](#d-040));
   - **PM-2:** Protected Gaming Mode's runtime enforcement is in force. This applies only on TGOS protected boots
     (measured `tgos.mode=protected`); elsewhere it is n/a.
 
@@ -463,7 +478,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   for root (E-040). Root cannot open `/proc/kcore` in Protected Gaming Mode (VIRTUAL, E-047; on 0.1.7:
   [log](../evidence/M7/proton-tgos-0.1.7/protected.txt)). A mask of the unit is reported locally by PM-2 and, when it is
   on the measured line, by K-6; a remote verifier cannot see an `/etc` mask ([threat-model.md](threat-model.md) R2,
-  [PARTIAL]). A lockdown gate for this write in the kernel is one of the upstream proposals of roadmap task 8.
+  [PARTIAL]). A lockdown gate for this write in the kernel is one of the upstream proposals of roadmap task 8. *(Since 2026-12-15, [D-056](#d-056): the SATA disks' health is read once at each start, before the drop.)*
 - **Evidence:** E-022; [experiment](../evidence/M4/iommu-lock-experiment-fc45.txt) (VIRTUAL, Fedora 45 VM); test N-11 of
   the security suite in every release run; [protected-gaming-mode.md](protected-gaming-mode.md) §2.
 - Written down on 2026-12-14 from: DEVELOPMENT.md E-022, E-040, E-047; image/README.md lines 81-130;
@@ -997,6 +1012,184 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-087, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
   [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).
 
+### D-040
+
+**K-6 judges the measured line as the kernel, systemd, dracut and kmod read it**
+
+- **Status:** accepted; amends [D-009](#d-009) (what K-6 reads). UNIT. The ports of the user-space readers are
+  THEORETICAL. Independent review (E-095): needs fixes; the second round fixed RC-1 to RC-5 and the debug units, below.
+- **Decided:** 2026-12-15 (E-091); amended 2026-12-15 (E-095).
+- **Context:** D-009 made K-6 count the words of the measured line that weaken a protection or take over the boot. K-6
+  read the line only as the kernel splits it (`next_arg()`: only `"` quotes, a backslash is an ordinary character, a
+  bare `--` ends the kernel's parameters). Programs in user space read `/proc/cmdline` themselves, to its end, with other
+  rules: systemd also takes `'` as a quote, kmod reads `module.param=value` after `--`, and dracut and `systemctl
+  switch-root` read on after a second `--`. A line that the kernel reads as one parameter can hold a word that user
+  space applies, and K-6 passed it (audit CMD-1 and CMD-2, [KI-60](known-issues.md); four more of the class were found
+  while fixing). Only lines without `tgos.mode=protected` were affected: the protected entry's clean-line rule forbids
+  quotes, backslashes and a bare `--`.
+- **Decision:** K-6 also judges the line in four user-space readings (systemd, an older systemd that unescapes a
+  backslash, dracut's `dracut-getarg`, a shell's field splitting) and in kmod's reading of module options. The words
+  that user space applies (`_USERSPACE`: `rd.break`, `rd.shell`, `systemd.debug_shell`, `systemd.break`, `init` and the
+  others) are judged by the rules of `DANGEROUS` in every reading, because which program applies which word is not
+  modelled. A counted module parameter (`_MODULE_OPTIONS`, a name decides whatever the module part is, so that an alias
+  cannot hide it), kgdb's switches and `virtio_mmio.device` are judged in kmod's reading. A finding is added only where the
+  kernel's own reading did not already judge the same name and value, so an honest line gives the findings it gave
+  before. On a protected line the unit-control words are judged in the user-space readings too. The readers' rules are
+  ports of systemd 262, dracut 111 and kmod 34, the versions of the 0.1.8 image. The first round wrote them from memory;
+  the independent review compared them with the sources and found two wrong (RC-1: kmod ends an option at every C space
+  character, not only at space and newline; RC-2: `dracut-getarg` splits with the kernel's character table, which
+  includes 0xA0). Both are corrected. systemd reads the line with its trailing newline (RC-4), and dracut's
+  `getcmdline()` joins the lines with spaces and adds one at the end.
+- **Rejected alternatives and why:** a K-6 finding for any quote character, backslash or `--` on every line. It would
+  be simple and would close the class, but it would fail honest lines that quote a value (a quoted value is one word for the kernel), while the protected entry already has this rule where TGOS writes the line. Judging each word in each reading fails only a line that some reader
+  reads as a dangerous word. Not modelling which program reads which word was kept because it fails closed.
+- **Consequences:** a line that no reader reads as a dangerous word keeps its verdict: all 151 distinct lines recorded in
+  the repository give identical findings before and after ([record](../evidence/audit-2026-12-15/fixes/cmdline.md)). K-6
+  is still a reject list ([D-024](#d-024)). The code carries the readers' rules, which must follow systemd, dracut and
+  kmod when they change; a test keeps `_MODULE_OPTIONS` in step with `DANGEROUS`. Whether the programs really read a line
+  this way is not shown: the record lists the lab boots that would show it. The ports now follow the sources, which the
+  reviewer and the second round read; still no boot has run them (THEORETICAL).
+- **Amendment, the debug units (E-095):** off the protected entry, `systemd.wants=debug-shell.service` starts the root
+  shell of `systemd.debug_shell`, but K-6 passed it. systemd's debug generator turns `systemd.debug_shell` into "the boot
+  wants `debug-shell.service`" and `systemd.break=<name>` into "wants `breakpoint-<name>.service`"; the unit words are
+  those words by another name. K-6 now counts, on every line, the debug units (`debug-shell.service` and the four
+  `breakpoint-*.service` units, `DEBUG_UNITS`) when they are named by `systemd.wants=`, `rd.systemd.wants=`,
+  `systemd.unit=` or `rd.systemd.unit=` (a name without a unit type gets `.service`, as systemd mangles it), and by
+  systemd's `--unit` in init's arguments (`init_argv_debug_units()`; the lab saw systemd 262 take `--un` for `--unit`). They
+  count in the kernel's reading, after `--` and in every user-space reading.
+- **Considered and not changed:** `emergency`, `rescue`, `single`, `s`, `S`, `1`, `-b`, `systemd.unit=emergency.target`
+  and `systemd.unit=rescue.target` still count only on the protected entry (IMG-1, [D-009](#d-009)). On a General-mode
+  line they give a root shell at boot: the root account is locked, and `coreos-sulogin-force-generator` opens sulogin for
+  exactly these words. But the owner already has root on their own PC, and those modes do not start the normal session, so
+  they are no way to a game with a hidden change. A distribution may also boot with `systemd.unit=` of its own. The other
+  unit-control words (`systemd.mask=`, `systemd.run=`, `systemd.setenv=` and the rest of `UNIT_CONTROL`) and
+  `systemd.wants=` of any other unit stay uncounted off the protected entry: the generator's whole source was not read,
+  and a getty asks for a login. Counting them on every line would be a further change to D-009.
+- **Evidence:** E-091, E-095; [record](../evidence/audit-2026-12-15/fixes/cmdline.md); [review](../evidence/audit-2026-12-15/review/cmdline/README.md);
+  `tests/test_audit_cmdline.py` (187 tests); [INV-12](security-invariants.md#inv-12); [KI-60](known-issues.md).
+
+### D-041
+
+**The EK pseudonym is computed over the key, version 2**
+
+- **Status:** accepted. UNIT. Independent review (E-095): no fault found; the reviewer's test, over every encoding of one key,
+  gives one pseudonym.
+- **Decided:** 2026-12-15 (E-094).
+- **Context:** `subject.ek_pseudonym` was an HMAC, with the verifier's secret, over the `ek_public` bytes of the request.
+  Nothing checks those bytes against the certificate, only the key, `nameAlg` and the symmetric definition are used by
+  the certificate check and by MakeCredential. One TPM sent its EK as `TPM2B_PUBLIC` and as a bare `TPMT_PUBLIC` and got two
+  pseudonyms; in `report` mode, with other `authPolicy` or attribute bytes or an explicit exponent 65537, as many as it
+  wished. A ban or rate list by pseudonym could be evaded (audit TPM-2 and VER-2, [KI-65](known-issues.md)).
+- **Decision:** the pseudonym is the first 32 hex digits of HMAC-SHA256 with the pseudonym key over
+  `b"tgos-ek-pseudonym-v2\x00"` followed by the DER SubjectPublicKeyInfo of the EK's public key. It is computed once in
+  `create_session`, after MakeCredential has used the key, and stored in the session. The label makes it version 2.
+- **Rejected alternatives and why:** canonicalising the request bytes (re-encoding the public area in one form) and
+  keeping the HMAC over them. In `report` mode the attribute bytes and `authPolicy` are left unchecked, so a canonical
+  form would have to drop or fix them, and every future field would need a rule. The key is what only the TPM that holds
+  it can use, and it is all that the check reads.
+- **Consequences:** every pseudonym changes value once, also for a verifier that keeps its `ek-pseudonym.key`.
+  `tgos verify-result --expect-ek-pseudonym` values that a relying party saved, ban and rate lists, and the
+  `ek_pseudonym` in a verifier's `audit.jsonl` across the upgrade no longer match; the pseudonyms in `evidence/M5`,
+  `evidence/M6` and `evidence/fixes` stay as recorded (version 1). No test or lab script depends on an old value. The
+  pseudonym is still different for each verifier (its own secret), so [INV-19](security-invariants.md#inv-19)'s limit on
+  linking is unchanged.
+- **Evidence:** E-094; [record](../evidence/audit-2026-12-15/fixes/verifier.md); `tests/test_audit_verifier.py`
+  (`test_tpm2_*`); [attestation-protocol.md section 5.2](attestation-protocol.md#52-response--the-signed-attestation-result).
+
+### D-042
+
+**An EK leaf must be for an EK**
+
+- **Status:** accepted; extends [D-005](#d-005). UNIT. Independent review (E-095): needs fixes; the second round added
+  EKU chaining (below) and [D-043](#d-043).
+- **Decided:** 2026-12-15 (E-093); amended 2026-12-15 (E-095).
+- **Context:** D-005 made TPM-1 pass for a certificate whose chain reaches a physical anchor. The leaf's purpose was not
+  checked: an EKU without the EK purpose, `cA=TRUE` or `keyCertSign` only added a warning, and an intermediate was used
+  outside its dates, with no path length, with no `keyCertSign`, and with unknown critical extensions ignored. A DICE
+  alias or TLS client certificate issued under a physical anchor gave TPM-1 PASS and `met`; that a real hierarchy
+  certifies a key its owner can use is not shown (audit EK-1 to EK-5, [KI-62](known-issues.md)).
+- **Decision:** these are problems, not warnings. The leaf must have the EK purpose `2.23.133.8.1` in its EKU
+  (`anyExtendedKeyUsage` alone is not enough), or, without an EKU, a TCG subjectAltName that names a TPM maker; it must not
+  be a CA and must not allow `keyCertSign` or `cRLSign`. Every intermediate must be within its validity period (a renewed
+  copy that the TPM sends is used instead of an expired stored one), keep its `pathLenConstraint` (self-issued certificates
+  do not count, RFC 5280 6.1.4 l) and have `keyCertSign` (no keyUsage means it may sign). A critical extension that is
+  not on a short known list (basicConstraints, keyUsage, extendedKeyUsage, subjectAltName, certificatePolicies and six
+  more that TGOS knows to restrict nothing) makes a leaf or an intermediate unusable. One strict reader reads the
+  extensions of every certificate and raises only `ValueError`.
+- **The leniency:** a leaf with no EKU, `cA=FALSE`, no signing key usage and a TCG subjectAltName that names a TPM maker is
+  still accepted, with the old warning. The TCG EK Credential Profile makes the EKU optional, and older TPMs leave it out.
+  Refusing it would reject EK certificates that nobody here has seen.
+  The cost: a real hierarchy that issued such a certificate for a key that is not an EK would pass. None is known. No real
+  EK certificate without an EKU is stored; the rule rests on the TCG profile and on the test SimTPM ([KI-62](known-issues.md)).
+- **Rejected alternatives and why:** (1) A per-anchor purpose in `data/tpm-roots/index.json`, to ask for the EKU only under
+  some anchors (DICE, Pluton, OPTIGA). `tools/tpm_roots.py` writes that file again and would drop a field added by hand;
+  the DICE path is closed without it (a leaf without the EK EKU needs the subjectAltName); and an anchor-specific rule
+  could refuse real certificates that nobody has seen. (2) Requiring the EKU always: see the leniency.
+- **Consequences:** the PHYSICAL `met` of E-064 came from the code of 0.1.7. The PC's on-die certificates are not stored,
+  so it is not shown that they pass; a failure gives `not_met`, never a false `met`, and needs a PHYSICAL re-check.
+  Chains through the Infineon intermediate that expired on 2025-10-20 are refused now, and 36 AMD fTPM paths have no
+  anchor ([KI-68](known-issues.md)). Chains through the expired Infineon intermediate are refused only for a certificate
+  dated after it expired ([D-043](#d-043)).
+- **Amendment, EKU chaining (E-095, RE-1):** the first round judged only the leaf, so a CA whose EKU restricts its key to
+  other purposes could issue a certificate with the full EK profile. The reviewer's case is a DICE Embedded CA (`cA=TRUE`,
+  `keyCertSign`, the EKU `tcg-dice-kp-eca` only): under a physical anchor its leaf gave `trust=physical`, TPM-1 PASS and
+  `met`. Now an intermediate (strict, or a pinned non-strict one) that has an EKU must name `tcg-kp-EKCertificate`
+  (`2.23.133.8.1`) or `anyExtendedKeyUsage`; an intermediate without an EKU is not restricted (RFC 5280 4.2.1.12). All 199
+  stored CA certificates that carry an EKU name `2.23.133.8.1`, so no stored path changes. *Corrected on 2026-12-15:* the CAs that
+  come from the TPM were not looked at; Intel PTT's carry `2.23.133.8.12` only, and the development PC's chain was refused
+  (KI-90, [D-066](#d-066)). The no-EKU leniency (above)
+  also needs a TPM maker from `TPM_MANUFACTURERS` (RE-2), not any value; a real maker missing from that table of 21 is
+  refused when its EK certificate has no EKU.
+- **Accepted risks of the amendment:** (1) a DICE CA with no EKU and no critical DICE extension looks like any EK issuing
+  CA and still issues (`test_control_re1_residual_a_dice_ca_without_any_eku_still_issues` passes on purpose and has to
+  change when this is closed). (2) If a genuine DICE-based PTT (Intel's Nova Lake, say) has its EK certificate issued by a
+  CA whose EKU names DICE purposes only, TGOS refuses it: TPM-1 fails, `not_met`, never a false `met`. None is stored or
+  seen; a PHYSICAL check on such a PC would show it (THEORETICAL).
+- **Not done: anchoring the DICE hierarchy at Intel's DICE SubCA instead of the DCP root.** `physical/intel/Intel_DICE_SubCA_CAID343_1_001.cer`
+  is already an anchor, and it is the only stored certificate that names `DCP DICE Global Root CA` as its issuer. The walk
+  checks the anchors first, so both copied `DICE_CSME_NVL_P_*` paths already end at the SubCA, and removing
+  `physical/intel/DCP_DICE_Global_RootCA.cer` would change no stored path. It was not done because it is not small:
+  `tools/tpm_roots.py import-trustedtpm` writes `physical/` and `index.json` from Microsoft's package, which holds the DCP
+  root, so the next refresh would bring it back unless the tool gets an exclusion list; the anchor count (52) is written
+  in `data/tpm-roots/README.md` and in documents; and it would refuse a genuine DICE TPM of another DCP licensee, which
+  Windows accepts (from memory, THEORETICAL). It also does not help against an Embedded CA under Intel's own SubCA. If the
+  project wants it, it needs its own record: the exclusion list in `tools/tpm_roots.py`, a test that the DCP root is no
+  anchor, and the documents' counts.
+- **Evidence:** E-093, E-095; [record](../evidence/audit-2026-12-15/fixes/ekcert.md); [review](../evidence/audit-2026-12-15/review/ekcert/README.md);
+  `tests/test_audit_ekcert.py` (101 tests); [INV-08](security-invariants.md#inv-08); [data/tpm-roots/README.md](../data/tpm-roots/README.md).
+
+### D-043
+
+**An EK intermediate must have been valid when it issued its child**
+
+- **Status:** accepted; amends [D-042](#d-042) (EK-2). UNIT.
+- **Decided:** 2026-12-15 (E-095, finding RE-4).
+- **Context:** the first round of EK-2 refused an intermediate outside its validity period now, while an EK certificate
+  outside its own dates is only a warning. TPMs outlive the CAs that certified them. `IFX_TPM_EK_Intermediate_CA_01`
+  expired on 2025-10-20 and `_CA_02` expires on 2026-12-21: with that rule every TPM they certified is refused from then
+  on, a false `not_met` (never a false `met`).
+- **Decision:** an intermediate of an EK certificate path is used if it is valid now (RFC 5280 6.1.3 (a)(2); the child's
+  dates are not compared, so a renewed copy with a later `notBefore` is still used). If it has expired, and the
+  `notBefore` of the certificate it signed (its child, not the EK certificate) lies inside its period, it is used with a
+  warning ("expired on ...; it was valid on ..., the notBefore of the certificate it issued"). It is refused if it is not
+  yet valid, or if it expired and the child's `notBefore` lies outside its period. Each intermediate of a path is judged at
+  the `notBefore` of its own child. Pinned non-strict intermediates follow the same rule. Anchors keep "valid now" (a
+  separate choice: it refuses the chains of `IFX_TPM_RootCert_008`, expired 2018-11-20).
+- **Risk accepted:** a leaked key of an expired intermediate can sign a certificate dated back into the intermediate's
+  period, and TGOS accepts it with a warning. The first round refused it, and `e091fe0` accepted it without a warning (it
+  did not check the dates of strict intermediates). The EK certificate's own dates were already only a warning, for the
+  same reason. TGOS has no trusted time of issuance and checks no revocation, so a leaked CA key, expired or not, signs
+  whatever dates it likes; an expired CA's period bounds only the dates its certificates claim. The defence against a
+  leaked CA key is to take it out of `data/tpm-roots`.
+- **Rejected alternatives and why:** (1) RFC 5280's rule for intermediates ("valid now"), which was the first round: it
+  refuses honest TPMs of two Infineon intermediates. (2) No check of an intermediate's dates at all, as `e091fe0` did for
+  strict intermediates: a CA that is not yet valid, or a child dated outside its issuer's period, was accepted.
+- **Consequences:** the stored chain check gives the same paths as before for the stored data (the copied Infineon path is
+  dated after `_CA_01` expired, so it is still refused); the warning is shown by a test with the real `_CA_01` and
+  `_CA_02` ([KI-68](known-issues.md)). A real TPM that Infineon certified has not been seen with these checks.
+- **Evidence:** E-095; [record](../evidence/audit-2026-12-15/fixes/ekcert.md#re-4-an-intermediate-that-expired-after-it-issued-d-043);
+  `tests/test_audit_ekcert.py` (`test_re4_*`, `test_control_re4_*`, `test_kill_m9_*`); [INV-08](security-invariants.md#inv-08).
+
 ### D-045
 
 **A player's own games are matched with the game list on the PC, from Steam's files, by the list's status only**
@@ -1083,6 +1276,41 @@ Open decisions that only the project's owner can take are not recorded here unti
   lockout) and creates no handle. Its output names the TPM's maker and firmware version, which are model-level facts, not identifiers.
 - **Evidence:** E-102; [prover's report](../evidence/tpm/prover/REPORT.md), [fixes and sources](../evidence/tpm/FIXES.md),
   [tests](../evidence/tpm/unit-tests.txt); `tests/test_tpm_info.py`.
+
+### D-048
+
+**Known firmware flaws of the board and the TPM are shown, not judged: TGOS names only what a source states for that hardware**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-103).
+- **Context:** Riot found in 2025 that the firmware of some ASUS, GIGABYTE, MSI and ASRock boards said that it protected memory
+  against devices before the start but switched the IOMMU on too late (CERT VU#382314: CVE-2025-11901, -14302, -14303, -14304). Riot's
+  Vanguard may ask for the BIOS update before VALORANT starts (`VAN-3`). The makers name chipsets, not boards or BIOS versions. KI-71
+  listed three TPM flaws that TGOS did not detect: ROCA (Infineon, CVE-2017-15361), TPM-Fail (ST33, CVE-2019-16863; Intel PTT,
+  CVE-2019-11090) and faulTPM (AMD fTPM, Zen 1 to 3). `TGOS-FW-1` asks for BIOS and TPM firmware to be checked against such lists.
+- **Decision:** `src/tgos/status/boardinfo.py` reads the board's maker and model, the BIOS's version and date, the chipset (the Intel
+  chipset's PCI id, else a chipset in the board's name) and the firmware's Kernel DMA Protection flag (ACPI DMAR or IVRS). It warns
+  when the maker lists the chipset and the BIOS is dated before 2025: the flaw was found in 2025, so such a BIOS cannot have the fix. A
+  newer BIOS gets an information note, because no list that TGOS uses says which versions have the fix. `tpminfo.py` adds ST's list of
+  TPM-Fail firmware (warning) and a faulTPM note for an AMD fTPM on a processor the Linux kernel counts as Zen 1 to 3 (information);
+  `ekroca.py` tests the RSA endorsement certificate of an Infineon TPM for ROCA's fingerprint (warning if found). `tgos status`, the
+  dashboard and the Windows pre-check show all of it; none of it changes a check, the verdict or an exit code (as D-047).
+- **Rejected alternatives and why:** (1) Comparing BIOS versions with a list: the makers published none in their advisories, and a
+  version string means something else for each maker. (2) Trusting the Kernel DMA Protection flag: the flaw was firmware that set it
+  without protecting the start; the flag is shown, never taken as proof. (3) A warning for every BIOS of a listed chipset: a BIOS from
+  2026 most likely has the fix, and a warning would ask players to do what they did. (4) ROCA by Infineon's firmware version: no primary
+  list of affected versions could be read (Microsoft's ADV170012 and Infineon's page need a browser), and a firmware update leaves the
+  factory certificate's key as it was; the key itself is the exact test. (5) Reading the EK certificate with an owner or lockout-counted
+  authorization: the read is made only when the index allows its own empty password and is exempt from the lockout counter
+  (TPMA_NV_AUTHREAD and TPMA_NV_NO_DA), so a refusal can never count towards a lockout. (6) Detecting TPM-Fail on Intel PTT: Intel lists
+  fixed versions of its Management Engine, not of the TPM's reported firmware, and no source maps one to the other. (7) Rejecting a ROCA
+  key in the verifier: that belongs to the EK checks, which another thread is changing; it is proposed there.
+- **Consequences:** `tgos status` reads `/sys/class/dmi/id` (four values, never a serial number or UUID), the PCI ids of ISA bridges,
+  the first bytes of the DMAR and IVRS tables, `/proc/cpuinfo`, and on an Infineon TPM up to 4 KB of its endorsement certificate, which
+  is tested and never printed or kept. The Windows pre-check reads the same through the registry, `GetSystemFirmwareTable` and Windows'
+  TPM Base Services. What is not covered is in KI-72.
+- **Evidence:** E-103; [prover's report](../evidence/firmware-flaws/prover/REPORT.md), [fixes and sources](../evidence/firmware-flaws/FIXES.md),
+  [tests](../evidence/firmware-flaws/unit-tests.txt); `tests/test_firmware_flaws.py`.
 
 ### D-055
 
@@ -1220,3 +1448,203 @@ Open decisions that only the project's owner can take are not recorded here unti
   was read in the units and not seen in a VM.
 - **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
   [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
+
+### D-062
+
+**One desktop notice at the login when this start does not meet the anti-cheat requirements**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-135).
+- **Context:** whether a PC meets the requirements was shown only by `tgos status` and the TGOS Security Dashboard. A new player is
+  not told that either exists: after the first login Bazzite's welcome window and Steam come up. A PC whose firmware has the IOMMU
+  or Secure Boot off is `NOT_MET`, and the first sign is a game with Easy Anti-Cheat that does not start
+  ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 7).
+- **Decision:** an XDG autostart entry, `/etc/xdg/autostart/org.tgos.LoginNotice.desktop`, runs `tgos-dashboard --login-notice`
+  at the login. It waits up to 180 s for the result that `tgos-status.service` writes for this start (`/run/tgos/status.json`,
+  root's only, `meta.boot_id` of this start) and shows one notice through the desktop's notification service if the verdict is
+  `not_met`: the failed checks by name, or in General mode, which never meets them, that a restart brings Protected Gaming Mode
+  back. A click on it (and its button, where the desktop shows one) opens the dashboard for 30 minutes. Nothing is shown for
+  `met` and `met_on_virtual_tpm`, or when no trusted result of this start comes; a VM whose checks fail gets the notice like a PC.
+  One notice per start and login (a mark in `$XDG_RUNTIME_DIR`). If the desktop's notification service does not answer yet, it
+  asks again for a minute; if it never answers, the mark goes, and the next login tries again.
+- **Rejected alternatives and why:**
+  1. Opening the dashboard at every login: a window nobody asked for, also when everything is met.
+  2. A notice from the root service itself: a system service has no desktop session to show it in.
+  3. `notify-send`: it is not certain to be in the image; the dashboard already needs PyGObject, which talks to the same service.
+  4. A notice also for `met_on_virtual_tpm`: VMs are the lab's, and their result is never `met` on purpose (KI-42).
+- **Consequences:** a player in General mode sees the notice at every login of that start, also when they chose General on
+  purpose. After 30 minutes a click on a notice that the desktop keeps in its history does nothing. A user switches it off in the desktop's autostart settings, or with a file of their own of the same name in
+  `~/.config/autostart` that says `Hidden=true`. It measures nothing and changes nothing; it repeats the root service's result.
+  UNIT only: the notification service of KDE Plasma was replaced by a stand-in in the tests, so how Plasma shows the notice and
+  its actions is **[UNTESTED]**.
+- **Evidence:** E-135; `src/tgos/dashboard/notice.py`, `tests/test_login_notice.py`.
+
+### D-056
+
+**The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (KI-34, after the development PC's journal showed udisks failing every 10 minutes and smartd
+  skipping its SATA disk in Protected Gaming Mode, E-121).
+- **Context:** a SATA disk's health (SMART) is read with raw ATA commands, which the kernel allows only with
+  `CAP_SYS_RAWIO`. Protected Gaming Mode removes that capability from every process for the whole start, so that no
+  process can change an IOMMU group's domain type ([D-015](#d-015), INV-13). Without SMART, a failing SATA disk gives no
+  warning. NVMe disks are not affected. The kernel offers no intended other way to a SATA disk's health: SCSI LOG SENSE,
+  which an unprivileged reader may send, is not translated for ATA disks, and `drivetemp` gives only the temperature.
+  (THEORETICAL, read in Linux v7.3.5, not tried: ATA_12 pass-through shares opcode 0xa1 with GPCMD_BLANK, which
+  `scsi_cmd_allowed()` lets a process that opened the disk for writing send without `CAP_SYS_RAWIO`. That alias is no way
+  for TGOS to build on.)
+- **Decision:** `tgos-disk-health.service` runs right after the switch to the real root, ordered before
+  `tgos-protected-hardening.service`, only on protected boots. It runs `smartctl --json -H -A -l error` (read
+  commands only) for every whole disk that the kernel's ATA layer drives (not USB, not NVMe, not SAS), at most 8 s each
+  and 12 s in all; a `smartctl` that has not ended by then is killed and not waited for. It writes
+  `/run/tgos-disk-health/disk-health.json` without serial numbers, before the first disk and after each one, and names a
+  failing or suspect disk in the journal. Its only capability is `CAP_SYS_RAWIO`, with which it could send any ATA
+  command, writes included, to the `sd` disks it may open; `/sys` is read-only for it, so it cannot change an IOMMU
+  group's type even before the drop; it has no network, and it may write only its own directory, not `/run/tgos`, where
+  the lock writes its results. A manual start is refused, and without the capability it changes nothing. The user unit
+  `tgos-disk-health-notify.service` shows a desktop notification for each failing or suspect disk at the login.
+- **Rejected alternatives and why:**
+  1. A daemon that keeps `CAP_SYS_RAWIO` after the drop, sandboxed, with PM-2 allowing it: a living holder of the
+     capability is exactly what INV-13 forbids, and a remote verifier could not tell it from any other holder.
+  2. Leaving it to General mode: a player who stays in Protected Gaming Mode would never be warned.
+  3. `drivetemp` (the kernel's SATA temperature sensor): temperature is not health.
+  4. Running the check later in parallel and letting the hardening unit wait for it: more moving parts for the same
+     result, and the lock would start later.
+- **Consequences:** the health is read once per start, not watched while the PC runs. A disk that is asleep at the
+  start is woken by the reads. Each start of Protected Gaming Mode takes longer by the time the reads take (not
+  measured), at most about 12.5 s when disks do not answer: the program bounds itself, and the unit does not wait for a
+  left-behind `smartctl` (`KillMode=process`). Such a `smartctl`, stuck in the kernel on a disk that does not answer
+  (smartctl's own command timeout is 60 s), still holds the capability at the drop: it is recorded as a holder and PM-2
+  fails until it ends (fails closed, INV-13). A disk that did not answer is shown as a warning. USB disks are not read
+  (their bridges vary). udisks still logs its failures every 10 minutes.
+- **Evidence:** [image/files/usr/libexec/tgos/tgos-disk-health](../image/files/usr/libexec/tgos/tgos-disk-health),
+  [tests/test_disk_health.py](../tests/test_disk_health.py); E-124, [record](../evidence/fixes/disk-health/README.md)
+  with the independent review. Not yet seen at a real start.
+
+### D-050
+
+**A fix that gives something up is an opt-in file in the person's settings, not a default of the image**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-110](../DEVELOPMENT.md)).
+- **Context:** Five everyday fixes became image defaults ([E-086](../DEVELOPMENT.md)): each costs little and helps nearly everybody who has the complaint. Three more do not fit that: a Bluetooth headset that stays in
+  music quality loses its own microphone; sound devices that never sleep use more power and stay busy; a software cursor may use more power and helps only some graphics cards.
+- **Decision:** those three are files that `ujust tgos-tweaks NAME on` writes into the person's own settings folder (`$XDG_CONFIG_HOME` or `~/.config`), and `off` removes. The helper writes no file below `/usr` or `/etc`, asks for
+  no password, starts no program, removes only a file whose whole text is its own, and refuses a link (also as a folder above the file; the settings folder itself may be one), an edited file and anything that is not a plain file. The recipe refuses to run as root. A default is for a complaint where the cost is small and the same for everybody.
+- **Rejected alternatives and why:** (1) Defaults in the image, with a note on how to turn them off: the headset's microphone is what many people buy a headset for, and the cursor file helps only a few cards. (2) A `ujust` recipe that writes below
+  `/etc` with `pkexec`: it would change the system for a trade-off of one person, and it would be a file that an image update has to carry. (3) Only a paragraph of instructions: the files are short, and people copy them wrongly
+  (WirePlumber changed its file format between 0.4 and 0.5).
+- **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether WirePlumber and KWin read them is [UNTESTED].
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_everyday_tweaks.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
+
+### D-065
+
+**A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev`**
+
+- **Status:** accepted. It adds to [D-013](#d-013) and changes nothing that a PC receives.
+- **Decided:** 2026-12-15, by the coordinator of the 0.1.8 work, after the release run had to wait for a passing GitHub build.
+- **Context:** before the lab's release run, the commit to be released needs a GitHub build of both images that passes every
+  check of the image build (HANDOFF-0.1.8.md, step 7). Only pushes to `dev` built a commit of `dev`, and a newer push to `dev`
+  cancels the running dev build (one group, D-013). On 2026-12-15 several threads merged into `dev` within minutes, and most
+  dev builds of that day were cancelled: those of `c8e5306`, `9f72edd` and `a0a9663` before either image was built, that of
+  `38401b7` after one image, those of `da185ea` and `c710df5` after both images, while publishing. Merges into `dev` had to be
+  held still for a quarter of an hour before the build jobs of `da185ea` could pass.
+- **Decision:** the candidate is pinned as a branch `release/...` (for example `release/0.1.8-candidate-2`) at the chosen commit
+  of `dev`. A push to such a branch starts `.github/workflows/image-check.yml`: both images built with every check, with the
+  build id of a release (`DEV=0`), read access only, no secret, nothing uploaded, in a group of its own for each branch. A push
+  to `dev` cannot cancel it.
+- **Rejected alternatives and why:**
+  1. Holding merges into `dev` while the candidate's dev build runs: it worked once, but it stops every other thread for 30 to
+     45 minutes per candidate, and one forgotten merge starts the wait again.
+  2. A dev build that a newer push does not cancel: the dev builds publish `tgos-dev:latest`, and an older build that ends last
+     would publish an older image as the latest.
+  3. "Run workflow" by hand without a version on the candidate branch (`image.yml`, a trial build): it also builds without
+     uploading, but someone has to start it, and it shares its group with the tag builds, so a trial build of a candidate can
+     hold a release up.
+  4. Adding the branches to `image.yml`'s push trigger: that workflow can write packages and holds the signing key in two jobs;
+     a build that needs neither stays in the workflow that has neither.
+- **Consequences:** a commit pinned this way must contain the trigger, so this works for commits of `dev` after it was merged.
+  A candidate branch is built as the tag will be, which a dev build is not (its build id names the commit). The branch's build
+  is the record of step 7; the lab's release run (step 8) builds the images again and does not need GitHub's images.
+- **Evidence:** `.github/workflows/image-check.yml`, `tests/test_update_source.py`
+  (`test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it`),
+  [build-and-test.md](build-and-test.md#what-starts-what); the cancelled runs are listed on GitHub under the workflow "TGOS image".
+### D-066
+
+**A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA**
+
+- **Status:** accepted. It narrows the EKU chaining of [D-042](#d-042) (amendment RE-1) for one purpose.
+- **Decided:** 2026-12-15 (E-141), after the PHYSICAL check of candidate 2 (E-140).
+- **Context:** EKU chaining refused every CA whose extended key usage names neither `tcg-kp-EKCertificate` nor
+  `anyExtendedKeyUsage`. The development PC's Intel PTT sends three on-die CAs (ROM CA, Kernel CA, PTT CA) that carry only
+  `2.23.133.8.12`; the PTT CA issues the EK certificates. With the rule, that PC got `not_met` (KI-90). The meaning of
+  `2.23.133.8.12` is not in TCG's public OID registry (revision 0.74), and nothing else was found.
+- **Decision:** `2.23.133.8.12` counts as a purpose that may issue EK certificates when the chain ends at one of the keys
+  of Intel's On-Die CA hierarchy that `data/tpm-roots/physical/intel` holds (`INTEL_ON_DIE_ANCHOR_KEYS` in
+  `src/tgos/tpm/ekcert.py`: the root and the CSME and OSSE CA2 intermediates, by the SHA-256 of their public keys). Under
+  any other anchor a CA restricted to it is refused, with a problem that names it. Every other purpose stays refused.
+- **Rejected alternatives and why:**
+  1. Accept `2.23.133.8.12` under every anchor: its meaning is not published, and another hierarchy may use it for a key
+     that whoever runs the firmware controls (the case RE-1 closed for DICE).
+  2. Accept every purpose in TCG's key-purpose arc `2.23.133.8`: that arc also holds the AIK and the platform certificate
+     purposes, which do not issue EK certificates.
+  3. Judge only the stored CAs and trust the CAs from the TPM by their place in the chain: the TPM's chain is untrusted
+     path material (INV-21), and the DICE attack sends its ECA the same way.
+  4. Drop EKU chaining again: it closed a high finding (RE-1).
+  5. Bind by the anchor's name or by the file's folder: the key is what signs; a name can be repeated by another anchor that
+     an operator adds.
+- **Consequences:** the development PC's chain is expected to pass again (PHYSICAL re-check open). An Intel PTT of another
+  generation whose on-die CAs carry another purpose, or that ends at a new Intel anchor (a CA3), is refused until the table
+  or the purpose list is extended, with a test: `not_met`, never a false `met`. A key of the table that Intel lost control of
+  would let its holder issue EK certificates under this purpose, as it could already through a CA with no EKU.
+  A CA that names `2.23.133.8.12` and another purpose (a DICE one, say) is accepted under Intel's On-Die CA too: CSME runs
+  only layers that Intel signed. The OSSE CA2 intermediate is in the table although no chain through it was seen: it is
+  Intel's On-Die hierarchy as well, and leaving it out would refuse a PTT behind it, as 0.1.7 did not (the reviewer
+  suggested leaving it out until one is seen; kept for that reason). Accepted residual (THEORETICAL, as in 0.1.7): TGOS
+  does not read the CSME security version in the on-die CAs' names ("SVN 01"). Intel recovers from a leaked CSME key by
+  raising it, so a chain from a known-compromised version would still pass; no ODCA platform is known to be affected.
+- **Review:** the audit's thread, adversarially, at `40c0e2c`: good, no blocking finding; the three remarks above.
+- **Evidence:** [record](../evidence/fixes/ki90/README.md), [the PHYSICAL check](../evidence/physical/ek-rules-2026-12-15.md);
+  `tests/test_audit_ekcert.py`, section KI-90.
+### D-063
+
+**From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch`**
+
+- **Status:** accepted. **[UNTESTED]** on a PC and in a VM.
+- **Decided:** 2026-12-15 (E-136).
+- **Context:** the installer ISO is not published ([D-027](#d-027)), so a player cannot install TGOS
+  ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1). A PC with Bazzite's KDE desktop has the same boot chain
+  and kernel key as TGOS. `bootc switch` applies a new image's kargs.d (D-027), and TGOS writes its General entries, its key file
+  and its update rule at every start. But Bazzite's `/etc/containers/policy.json` accepts any image from a registry it has no rule
+  for, so a plain `bootc switch --enforce-container-sigpolicy` to TGOS's address would check no signature, as the first switch of
+  a PC with 0.1.5 did (KI-11).
+- **Decision:** [tools/switch-from-bazzite.py](../tools/switch-from-bazzite.py), run once with sudo on the Bazzite PC. It looks
+  first and stops for what `bootc switch` or TGOS cannot follow: another variant than `bazzite` or `bazzite-nvidia-open`, a
+  Bazzite on a newer Fedora than the published TGOS or versions it cannot compare, a PC that follows TGOS already, a
+  `/etc/containers/policy.json` that is missing, not valid or accepts every image by default (bootc's
+  `--enforce-container-sigpolicy` refuses only such a default). It names local rpm-ostree changes of the running deployment and
+  of one loaded for the next start, which the switch does not take along, as `ujust tgos-updates` does. After a yes it writes
+  TGOS's rule, its two public keys and the signature store into `/etc`, the same as the image has them (tests compare them), and
+  then runs `bootc switch --enforce-container-sigpolicy` with `CONTAINERS_POLICY_JSON` set to the file in `/etc`, its output on
+  the terminal and without a time limit. The file carries the keys itself, so a player needs nothing else of the project.
+- **Rejected alternatives and why:**
+  1. A `ujust` recipe: recipes come with the image, and a Bazzite PC does not have TGOS's yet.
+  2. Only the `bootc switch` command in the guide: the first download would be accepted without a signature.
+  3. `rpm-ostree rebase`: it does not apply kargs.d (D-027).
+  4. Stopping for local rpm-ostree changes until the player runs `rpm-ostree reset`: `bootc switch` does not refuse them, it
+     writes a new origin with only the image (read in bootc's source, `main`, 2026-12-15; only `bootc upgrade` refuses), and a
+     reset needs a restart in between. The first version of the program stopped there, for a reason that was wrong; the
+     review found it.
+  5. Leaving the policy file to bootc's own search: bootc's container library reads a `policy.json` in root's home before
+     `/etc`, so a file there would decide instead of the rule just written (the image's `ujust tgos-updates` sets
+     `CONTAINERS_POLICY_JSON` for the same reason).
+- **Consequences:** the trust in the first download moves from GitHub's HTTPS for the image to GitHub's HTTPS for this file:
+  whoever can change the file can change the keys in it. Local rpm-ostree changes stay behind; a TPM disk unlock set up with
+  `ujust setup-luks-tpm-unlock` is one of them **[UNTESTED]**. What bootc does on Bazzite's own (older) version of it was read
+  in bootc's current source, not seen. The ISO's extra steps are not done: the clock with Windows, the rule that
+  every administrator needs a password (only a warning here), the page about the blue screen. A player's own kernel parameters
+  stay, also Epic's four from its guide; given twice with TGOS's, they still give `met` (seen with the policy engine on the
+  genuine boot log, E-136).
+- **Evidence:** E-136; `tests/test_switch_from_bazzite.py`; the review's planted faults
+  ([log](../evidence/fixes/first-boot/switch-mutants.txt)).
