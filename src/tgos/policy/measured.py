@@ -1140,8 +1140,9 @@ def tgos_boot_path(mb: MeasuredBoot, shims, grubs: GrubAllowlist | None = None) 
 
 
 # --- IMA boot_aggregate seal: kernel parameters that disable or weaken it (round 3) --------------------------------
-# Checked against Linux v7.3.5 (the TGOS kernel is 7.3.5-ogc3.1.fc45: CONFIG_IMA=y, CONFIG_IMA_INIT_LATE_SYNC unset,
-# CONFIG_KALLSYMS=y, CONFIG_CRASH_DUMP=y, CONFIG_TCG_TIS=y, CONFIG_TCG_CRB=y):
+# Checked against Linux v7.3.5 (the kernel of TGOS 0.1.7 is 7.3.5-ogc3.1.fc45: CONFIG_IMA=y, CONFIG_IMA_INIT_LATE_SYNC unset,
+# CONFIG_KALLSYMS=y, CONFIG_CRASH_DUMP=y, CONFIG_TCG_TIS=y, CONFIG_TCG_CRB=y). The kernel of 0.1.8, 7.3.6-ogc4.1.fc45, was
+# compared with it by its initcalls and parameter tables only (evidence/fixes/real-pc/kernel/tables.log), not by source:
 #   init/main.c initcall_blacklist=   comma list of initcall function names (exact strcmp of the kallsyms name)
 #   security/lsm_init.c               IMA's init_ima() is DEFINE_LSM(ima).initcall_late, run by the late_initcall
 #                                     security_initcall_late() (_late_sync with IMA_INIT_LATE_SYNC); older kernels
@@ -1170,8 +1171,9 @@ HASH_ALGO_NAMES = ("md4", "md5", "sha1", "rmd160", "sha256", "sha384", "sha512",
                    "sha3-256", "sha3-384", "sha3-512")
 # Initcalls an honest boot entry may blacklist (FF3-3): CPU-frequency and firmware-framebuffer drivers and (round 4b) the
 # AF_ALG mitigations below, which no TGOS guarantee depends on (no IOMMU/DMA, TPM, IMA/EVM, LSM, key/revocation list,
-# module-signing code or sysctl that TGOS measures). Each name is the init function in Linux v7.3.5 and in the TGOS kernel
-# 7.3.5-ogc3.1.fc45 (System.map; acpi_cpufreq_init is the init of the acpi-cpufreq module, CONFIG_X86_ACPI_CPUFREQ=m):
+# module-signing code or sysctl that TGOS measures). Each name is the init function in Linux v7.3.5 and in the TGOS kernels
+# 7.3.5-ogc3.1.fc45 (0.1.7) and 7.3.6-ogc4.1.fc45 (0.1.8) (System.map, tests/fixtures/kernel; acpi_cpufreq_init is the
+# init of the acpi-cpufreq module, CONFIG_X86_ACPI_CPUFREQ=m):
 #   acpi_cpufreq_init  drivers/cpufreq/acpi-cpufreq.c (old amd-pstate advice blacklists it)
 #   amd_pstate_init / intel_pstate_init  drivers/cpufreq/{amd-pstate,intel_pstate}.c device_initcall
 #   simpledrm_platform_driver_init  drivers/gpu/drm/sysfb/simpledrm.c module_platform_driver (old NVIDIA advice)
@@ -1193,9 +1195,11 @@ HARMLESS_INITCALLS = frozenset({"acpi_cpufreq_init", "amd_pstate_init", "intel_p
 # (do_sysctl_args) only after every initcall level ran. What the initcall sets up or registers is then missing while the
 # measured line still asks for it; a sysctl is left at its default ("Failed to set sysctl parameter '...': parameter not
 # found", fs/proc/proc_sysctl.c) and the boot goes on. The names in the two tables are initcalls of the TGOS kernel
-# 7.3.5-ogc3.1.fc45 (its System.map, identical in localhost/tgos:dev2 and localhost/tgos-nvidia:dev; list:
+# 7.3.5-ogc3.1.fc45 of 0.1.7 (its System.map, identical in localhost/tgos:dev2 and localhost/tgos-nvidia:dev; list:
 # tests/fixtures/kernel), each checked against the Linux v7.3.5 source at the same file and line
-# (evidence/fixes/round4b/bootpath/initcall_classification.txt). The effect of the four sysctl initcalls, pci_iommu_init and
+# (evidence/fixes/round4b/bootpath/initcall_classification.txt). The kernel of 0.1.8, 7.3.6-ogc4.1.fc45, has every one of
+# them too: its initcalls differ from 7.3.5's only by dquot_init -> init_fs_dquot_sysctls (tests/fixtures/kernel,
+# evidence/fixes/real-pc/kernel/tables.log). The effect of the four sysctl initcalls, pci_iommu_init and
 # the five that IMA needs was shown on real boots of Fedora 45's 7.2.11 kernel (vm_genuine_boots.log part I,
 # vm_ima_closure.log and vm_cryptomgr.log there).
 # Not reachable through initcall_blacklist at all, because security_init() runs them from start_kernel() and not as
@@ -1266,7 +1270,8 @@ SECURITY_INITCALLS = {
                         "late_initcall)",
     "kfunc_init": "kernel functions that BPF programs call (kernel/bpf/helpers.c and arena.c late_initcall)",
 }
-# Measured sysctl -> the initcalls that register it (TGOS kernel and Linux v7.3.5). kernel.yama.ptrace_scope has none.
+# Measured sysctl -> the initcalls that register it (TGOS kernels 7.3.5 and 7.3.6, Linux v7.3.5). kernel.yama.ptrace_scope
+# has none.
 SYSCTL_REGISTRARS = {
     "kernel.kexec_load_disabled": ("kexec_core_sysctl_init",),
     "kernel.kptr_restrict": ("printk_late_init",),

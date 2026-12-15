@@ -1292,7 +1292,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     if cmd is not None:
         k6 = kcmd.k6_findings(cmd)
         # Round 3: parameters that keep IMA from extending PCR 10 at boot or weaken its boot_aggregate seal
-        # (measured.ima_seal_params, checked against Linux v7.3.5); the protected entry needs none of them. Round 4b
+        # (measured.ima_seal_params, checked against Linux v7.3.5, the kernel of 0.1.7; for 0.1.8's 7.3.6 see there); the
+        # protected entry needs none of them. Round 4b
         # (review DV-R02): its initcall_blacklist= findings count on EVERY line (_k6_seal_findings).
         known = set(k6.gating)
         k6.gating += [f for f in _k6_seal_findings(cmd) if f not in known]
