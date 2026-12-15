@@ -215,8 +215,9 @@ their logs hold the player's name and ids and are never published as they are), 
 
 ## Unit tests
 
-The unit tests are in `tests/` and `bench/tests/`, 1,753 of them on `main` (5c9b454). GitHub does not run them: they run in
-the release build (step 1) and by hand.
+The unit tests are in `tests/` and `bench/tests/`, 1,753 of them on `main` (5c9b454). GitHub runs them on every pull request and every push to
+`main` (`.github/workflows/tests.yml`: Python 3.13 in the official `python` image, with only pytest, `cryptography` and PyYAML, so the
+tests that need lab tools skip). That run is a check of the code, not a release test. They also run in the release build (step 1) and by hand.
 
 **In the lab**, in the lab shell, the release build's command (`lab/release-build.sh`):
 
@@ -608,4 +609,4 @@ As `git log` shows them:
   line kept git's message (`Merge branch 'main' into next`).
 - **Pull requests:** since 2026-12-11 changes reach `main` as pull requests from a branch of their own, merged with a merge
   commit (not squashed) whose subject is the pull request's title and its number: `(#1)` 9fbe38f, `(#2)` 674fb5c, `(#3)`
-  5c9b454. GitHub runs nothing for a pull request: run the unit tests and the checks above before.
+  5c9b454. GitHub runs the unit tests for a pull request (`tests.yml`), and nothing else; run the checks above before.
