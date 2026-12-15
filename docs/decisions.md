@@ -858,7 +858,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   reasons in the context. An active health check: not added; the review left it at documentation (UY-7), and the records
   give no further reason.
 - **Consequences:** a hang or a black screen does not trigger the way back; the user picks the previous version in the
-  boot menu ([protected-gaming-mode.md](protected-gaming-mode.md) §6). Since 0.1.7 every release build runs the helper
+  boot menu ([protected-gaming-mode.md](protected-gaming-mode.md) §6). *Corrected on 2026-12-15 (E-177, read in greenboot's
+  source):* a hang at a new version's first start is never counted, because greenboot sets its counter only after a failed
+  check. A hang after a failed check is counted, one start per restart. A kernel that GRUB cannot start at the first start
+  after an update brings the previous version back in the same start ([KI-10](known-issues.md), [record](../evidence/fixes/boot-counting/README.md)). Since 0.1.7 every release build runs the helper
   against the real bootc, ostree and rpm-ostree in containers: 241 facts in 28 scenarios (VIRTUAL, E-057).
 - **Evidence:** [review record](../evidence/fixes/updates/review-0.1.6.md); [architecture.md](architecture.md) §7;
   E-055, E-057.

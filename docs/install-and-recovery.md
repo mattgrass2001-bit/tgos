@@ -564,7 +564,9 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   whole PC ([record](../evidence/fixes/updates/taken-back/README.md), E-055): bootc took the older version; rpm-ostree took
   it only if both had the same image date, or with `--allow-downgrade`. In TGOS the image date is that of the Bazzite base.
 - **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
-  trigger that check: a black screen or a hang is not counted. Choose the previous version in the boot menu then (§7,
+  trigger that check. A new version whose first start never gets that far (it hangs, the kernel panics, or an emergency shell
+  opens) starts again at every restart, and a black screen on a running system is not noticed either (KI-10, read in greenboot's
+  source, E-177). Choose the previous version in the boot menu then; it shows for five seconds at every start (§7,
   [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `back` (on `dev`) or `hold`
   as above. Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the

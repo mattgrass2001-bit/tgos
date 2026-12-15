@@ -1,0 +1,12 @@
+fact | v0.16.4 | v0.16.6 | v0.16.7
+GRUB counts only when boot_counter is set and the last start did not report success | yes | yes | yes
+GRUB starts entry 1 (the previous deployment) once the counter is 0 or -1 | yes | yes | yes
+GRUB clears boot_success at every start | yes | yes | yes
+the counter is set in one place only: the health check's failure branch, when no counter exists | yes | yes | yes
+a passing check sets boot_success=1 and clears the counter | yes | yes | yes
+at an update (a staged deployment) greenboot sets only greenboot_next_deployment_id and fallback=1 | yes | yes | yes
+that runs when the trigger unit stops, which is ordered after ostree-finalize-staged (so it stops before it) | yes | yes | yes
+a start of another deployment than greenboot_next_deployment_id is taken as GRUB's fallback and made permanent | yes | yes | yes
+a passing first start clears greenboot_next_deployment_id | yes | yes | yes
+the health check runs only on the way to multi-user.target (not in an emergency or rescue shell) | yes | yes | yes
+bootupd's static grub.cfg shows the menu (timeout_style=menu, timeout=1) | yes
