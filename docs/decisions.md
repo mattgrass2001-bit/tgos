@@ -125,6 +125,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
 | [D-106](#d-106) | The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release, by PCR 4 and PCR 9 digests | accepted; UNIT and VIRTUAL vectors | 2026-12-15 |
 | [D-107](#d-107) | A firmware log that does not replay in a PCR the policy never reads still fails MB-1, but no longer hides the other checks | accepted; UNIT | 2026-12-15 |
+| [D-108](#d-108) | The development verifier keeps at most 1 GiB of evidence and results and rotates its audit log: the oldest records go first | accepted; UNIT | 2026-12-15 |
 | [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted | 2026-12-15 |
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 
@@ -3051,3 +3052,53 @@ Open decisions that only the project's owner can take are not recorded here unti
   recorded above and tested. 20 of 22 planted faults caught; the other two cannot change a result.
 - **Evidence:** [record](../evidence/fixes/firmware-log-gap/README.md), [review](../evidence/fixes/firmware-log-gap/review/REPORT.md);
   `tests/test_firmware_log_gap.py`.
+
+### D-108
+
+**The development verifier keeps at most 1 GiB of evidence and results and rotates its audit log: the oldest records go first (2026-12-15)**
+
+- **Status:** accepted; UNIT. It closes the threat-model row "fill the verifier's disk"
+  ([threat-model.md](threat-model.md) section 4.5) for the development verifier; [KI-31](known-issues.md) stays open.
+- **Decided:** 2026-12-15 (E-217).
+- **Context:** the verifier keeps every appraised evidence body (up to 32 MiB as sent) and every signed result in
+  `<state>/results/` (verifier-11), and writes a line to `<state>/audit.jsonl` for every session, appraisal and refused
+  request. Nothing bounded either. Any client can get sessions and appraisals with a software TPM and its own CA (the
+  result says `untrusted`), and one client address stored 1.6 GiB in 30 s
+  ([measurement](../evidence/fixes/round4b/protocol/psess_appraisal_load.txt)). Refused requests need no TPM at all. A
+  full disk stops the verifier for every attester and can disturb the rest of the machine.
+- **Decision:**
+  1. `<state>/results/` has a size limit, 1 GiB by default (`tgos verifier --store-limit MiB`, `STORE_LIMIT`). To make
+     room the verifier removes the oldest files first (by modification time), also files from before a restart: it
+     counts the directory when it starts. A file it cannot remove stays counted and the next oldest goes; if no room can
+     be made, the new file is not written.
+  2. An evidence body larger than the whole limit is not kept, and nothing is removed for it. The appraisal still runs and
+     returns its signed result. The audit record of each appraisal says whether its evidence and its result are still
+     kept (`evidence_stored`, `result_stored`).
+  3. `audit.jsonl` is renamed to `audit.jsonl.1` before a line would take it past 64 MiB (`AUDIT_LIMIT`; `.1` becomes
+     `.2`, and so on), and three old files are kept (`AUDIT_KEEP`). Every audit field is cut to 300 characters and ten list
+     items, so one line has a few KiB at most.
+  4. So the state directory holds at most about 1 GiB + 4 × 64 MiB, plus its two key files, whatever clients send, as
+     long as the verifier is the only one that writes there. `GET /v1/verifier` names the limits.
+- **Rejected alternatives and why:**
+  1. Refuse new appraisals when the store is full: then one client that fills it stops every other attester, which is
+     the denial of service this record is about.
+  2. Keep no evidence of an `untrusted` attester (one whose EK certificate chains to no configured anchor): it narrows
+     who can fill the store, but the store would still have no bound for an attester with a real TPM, and evidence of
+     refused attesters is what an operator looks at first.
+  3. A limit per client address: clients behind one address share it, and many addresses together still fill the disk.
+     A public verifier needs a proxy with its own limits in any case (KI-31).
+  4. Leave it to the operator (a file system or quota of its own, the advice before): the limit costs little in the
+     verifier, and the development verifier is often run without that care.
+- **Consequences:**
+  - A client that sends enough pushes older evidence, results and audit lines out. The relying party gets its signed
+    result in the HTTP response, so nothing it relies on is lost; an operator who must keep records copies them elsewhere
+    first.
+  - A full disk is still possible from outside the verifier (other programs, files added to the state directory while it
+    runs). A write that fails then answers `500` and the session is already used up, as before (review RD-6).
+  - The disk bound adds no limit on CPU or memory; those are the limits of [attestation-protocol.md](attestation-protocol.md#21-limits).
+- **Review:** an independent agent: five lows (RD-1 audit fields not cut, RD-2 the audit said evidence was kept after its
+  own result pushed it out, RD-3 a file that cannot be removed, RD-4 a bad `--store-limit` gave a traceback, RD-5 a result
+  larger than the limit was not recorded) and RD-6 (recorded above, not changed). All five fixed and tested; 23 of 23
+  planted faults caught.
+- **Evidence:** [record](../evidence/fixes/verifier-disk/README.md), [review](../evidence/fixes/verifier-disk/review/REPORT.md);
+  `tests/test_verifier_disk.py`.
