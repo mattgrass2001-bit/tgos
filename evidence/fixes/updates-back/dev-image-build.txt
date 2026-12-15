@@ -1,0 +1,96 @@
+# TGOS image build (2026-12-15T15:47:20Z, lab/image-build.sh)
+tag:               localhost/tgos:dev
+image id:          7602c2110445f66358bc638516115d24f3ba3224bd196f265b1eca49f097efba
+manifest digest:   sha256:2cf47dd92a11e1bd8fc351e026db9f738a164217613433d12c3915dc7e77c2ad
+size (bytes):      11036649303
+build seconds:     43
+base image:        ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f (Bazzite 45.20261207, created 2026-12-07T04:43:55Z)
+base signature:    Universal Blue's, checked in this run (lab/bases.sh)
+tgos version:      0.1.8   image version: 45.20261207-tgos.0.1.8   build id: dev-20261215
+SOURCE_DATE_EPOCH: 1796618635 (--rewrite-timestamp)
+context digest:    5e9a08d52c18735933cf8ef56fa89be9a44d89bc30a5a231ee2535a2a3c63862 (sha256 of the sorted per-file sha256 list, /srv/tgos-lab/build/ctx.sha256)
+podman:            podman version 6.2.1
+
+## layers (newest first)
+5debc86930a5 0B /bin/sh -c #(nop) LABEL org.opencontainers...
+<missing> 1.02kB |11 BASE_DIGEST=sha256:c26449834016a830bd5...
+d2d31ad4904f 5.26MB |11 BASE_DIGEST=sha256:c26449834016a830bd5...
+9ccc06b04974 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+<missing> 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+<missing> 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+
+## labels
+containers.bootc=1
+io.artifacthub.package.logo-url=
+io.artifacthub.package.readme-url=
+io.buildah.version=1.42.1
+io.tgos.base.bazzite-revision=924340efd05423211a460ddf516a6e313c011ec3
+io.tgos.base.bazzite-version=45.20261207
+io.tgos.base.image=ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+io.tgos.protected-kargs=/usr/lib/bootc/kargs.d/10-tgos-protected.toml
+io.tgos.variant=desktop
+io.tgos.version=0.1.8
+org.opencontainers.image.base.digest=sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+org.opencontainers.image.base.name=ghcr.io/ublue-os/bazzite
+org.opencontainers.image.created=2026-12-15T00:00:00Z
+org.opencontainers.image.description=TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware.
+org.opencontainers.image.documentation=/usr/share/doc/tgos/image-README.md
+org.opencontainers.image.licenses=Apache-2.0
+org.opencontainers.image.revision=dev-20261215
+org.opencontainers.image.source=https://github.com/mattgrass2001-bit/tgos
+org.opencontainers.image.title=TGOS
+org.opencontainers.image.url=
+org.opencontainers.image.vendor=TGOS project (based on Bazzite by Universal Blue)
+org.opencontainers.image.version=45.20261207-tgos.0.1.8
+ostree.bootable=true
+ostree.linux=7.3.6-ogc4.1.fc45.x86_64
+quay.expires-after=
+rpmostree.inputhash=
+version=45.20261207-tgos.0.1.8
+
+## build log (tail, without the per-file install trace)
+    #!/usr/bin/bash
+    # Bazzite's recipe can also change the boot entry (--set-kargs, --unset-kargs). On TGOS these parameters belong to Protected Gaming Mode: without them
+    # the next start is no longer that mode, and nothing would say so. So its check runs here, and the two options only explain TGOS's way.
+    case "{{ ACTION }}" in
+        "") SHELL=/usr/bin/bash exec /usr/bin/just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just check-anticheat ;;
+        --unset-kargs)
+            echo "Nothing changed. On TGOS these kernel parameters belong to Protected Gaming Mode. To run without them, change the mode; that takes one restart,"
+            echo "and Protected Gaming Mode stays as it is for the next time:"
+            echo "  ujust tgos-mode general      restart into General mode (games with Easy Anti-Cheat for Linux may refuse to start there)"
+            echo "  ujust tgos-mode protected    restart into Protected Gaming Mode" ;;
+        --set-kargs)
+            echo "Nothing changed. Protected Gaming Mode has these kernel parameters already, and more of them."
+            echo "  ujust tgos-mode protected         restart into Protected Gaming Mode, if this is General mode"
+            echo "  ujust tgos-restore-parameters     put the parameters back, if something removed them from the boot entry" ;;
+        *)
+            echo "usage: ujust check-anticheat"
+            exit 2 ;;
+    esac
+    exit 1 == *ujust tgos\-mode general* ]]
++ just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just --show check-anticheat
++ python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.policy.wellknown import WellKnownKeys; print(len(WellKnownKeys.load().keys), "well-known keys")'
+13 well-known keys
+++ boot_path_digest
+++ find /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot -xdev -type f
+++ LC_ALL=C
+++ sort
+++ sha256sum
+++ xargs -r sha256sum
+++ cut '-d ' -f1
++ BOOT_AFTER=49f890a03a9921552835f3a741e727523fb09afbcf3a477ab443987e20de6942
++ echo 'boot path digest before=49f890a03a9921552835f3a741e727523fb09afbcf3a477ab443987e20de6942 after=49f890a03a9921552835f3a741e727523fb09afbcf3a477ab443987e20de6942'
++ tee /usr/share/tgos/build/boot-path-digest.txt
+boot path digest before=49f890a03a9921552835f3a741e727523fb09afbcf3a477ab443987e20de6942 after=49f890a03a9921552835f3a741e727523fb09afbcf3a477ab443987e20de6942
++ [[ 49f890a03a9921552835f3a741e727523fb09afbcf3a477ab443987e20de6942 == 49f890a03a9921552835f3a741e727523fb09afbcf3a477ab443987e20de6942 ]]
++ rm -rf '/var/tmp/*' /var/cache/dnf '/var/log/dnf*' '/var/lib/dnf/history*'
+--> d2d31ad4904f
+[2/2] STEP 14/15: RUN bootc container lint
+Checks passed: 14
+Checks skipped: 1
+--> 5debc86930a5
+[2/2] STEP 15/15: LABEL org.opencontainers.image.title="TGOS"       org.opencontainers.image.description="TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware."       org.opencontainers.image.version="${TGOS_IMAGE_VERSI
+[2/2] COMMIT localhost/tgos:dev
+--> 7602c2110445
+Successfully tagged localhost/tgos:dev
+7602c2110445f66358bc638516115d24f3ba3224bd196f265b1eca49f097efba
