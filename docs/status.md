@@ -149,6 +149,12 @@ Starts so far: the PC's journal holds 10 starts of 0.1.7 from 2026-12-10 to 2026
 after the login (`met`) ([all starts](../evidence/physical/starts-2026-12-10-to-14.txt)). The daily update ran from its
 timer on 2026-12-11 (E-069) and found no newer version.
 
+The screen did not come back after the monitor had dropped its connection in 2 of these 10 starts: amdgpu powers the
+Radeon down through ATPX, a laptop's switch that this board's BIOS offers and cannot work (KI-80, E-120). Since
+2026-12-14 08:39 a workaround by hand keeps the card powered: `power/control` is `on` until the next start, and
+`amdgpu.runpm=0` is staged for the next start. Since then the screen came back twice, after 7 h 26 min and 57 min
+(PHYSICAL). The fix in the image is on `dev` (D-055), not yet in a version.
+
 ## The lab
 
 The lab is how TGOS is built and tested. Since 2026-12-11 it runs on the development PC, in one rootful podman container
@@ -197,6 +203,13 @@ Five small image defaults for annoyances that Linux gamers repeat, from the rank
 [linux-annoyances.md](linux-annoyances.md): Plasma Keyboard's hold-a-key pop-up off, a `gamemoderun` that starts the program
 unchanged, shader caches of 10 GiB, Wi-Fi power saving off, and NetworkManager never renaming the PC. UNIT only (E-086): their tests read the files, and nothing
 was started as an image or on a PC. They are not in a release.
+
+### Fixes on `dev` beside the five parts
+
+| Fix | Highest level | Record |
+|---|---|---|
+| The dashboard test that failed on every PC that runs TGOS (KI-20) | UNIT | E-080 |
+| An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | The fault and the workaround's effect PHYSICAL; the rule UNIT, and udev's test mode on the PC | E-120, [record](../evidence/fixes/real-pc/display-wake/README.md) |
 
 ### Restart tests (branch `wip/restart-tests`)
 

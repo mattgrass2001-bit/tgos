@@ -1,0 +1,236 @@
+#!/usr/bin/python3 -I
+"""Say whether an AMD graphics card must be kept out of runtime power management, because the BIOS would power it down through ATPX and it would not come back.
+
+The rule 70-tgos-amdgpu-atpx.rules runs this program for every PCI display device that the amdgpu driver has taken. Exit code 0 means "yes": the rule then writes "on" to the
+card's power/control, and the card stays powered for the rest of the boot. Exit code 1 means "no", and nothing changes. The program only reads; it writes one line to the kernel
+log (/dev/kmsg) with its answer and the reason, so `journalctl -k -t tgos-gpu-runtime-pm` shows it.
+
+Why. amdgpu powers a card down a few seconds after every monitor on it is disconnected and no program uses it. It chooses how at start, and the kernel log says which way ("Using
+ATPX for runtime pm"). ATPX is AMD PowerXpress, a laptop's ACPI method for switching the discrete graphics chip's power. amdgpu uses it whenever the PC has exactly two display
+devices, one of them has an ATPX method, and that method can switch power. Some desktop boards with the processor's graphics enabled have such a method too, copied from a laptop
+design. On the Gigabyte Z890 EAGLE WIFI7 (BIOS F21) it calls \\_SB.PC00.PEG0.PEGP._OFF, an object that the board does not have, and aborts with AE_NOT_FOUND; the driver goes on as
+if it had worked. At the next wake the card's link does not come back ("Data Link Layer Link Active not set", "resume of IP block <gfx_v12_0> failed -110"); why exactly was not
+shown. The screen stays dark until the PC is restarted. That happened at the first power-down of 2 boots out of 2 that reached one (DEVELOPMENT.md, E-120). A desktop's slot has no
+power switch that a laptop's ATPX method could work, so the program says "yes" there. A laptop keeps ATPX: there it is how the chip is switched off, and the battery needs it.
+
+How it decides:
+  1. A laptop, tablet or other portable PC (a system battery, the SMBIOS chassis type, or the ACPI profile "Mobile" or "Tablet"): no.
+  2. The kernel log names the way that amdgpu chose for this card: yes for ATPX; no for every other way (BACO, BAMACO, BOCO, none, an external card), and no when the user forced
+     BACO or BAMACO with amdgpu.runpm=1 or 2 (the ATPX method then still runs at every power-down, but two upstream reports say the card comes back; the user's choice stands).
+  3. The log does not name it (rotated, unreadable, or the words changed in a newer kernel): yes if amdgpu's own line says that it found an ATPX method that is not a hybrid
+     one; without that line, yes if the PC has exactly two display devices of the classes that amdgpu counts, the card is not removable, and an ACPI table holds the name ATPX,
+     or the tables cannot be read. That way the answer errs on the side of a screen that comes back, at the cost of some watts while no monitor is connected.
+  4. A "yes" for a card that has already powered down (the start without a monitor, before this rule could run) becomes a warning and "no": writing "on" would only run the
+     failing wake inside udev. Such a card comes back only with a restart.
+"""
+import os
+import re
+import sys
+from pathlib import Path
+
+NAME = "tgos-gpu-runtime-pm"
+# SMBIOS 3.x chassis types of portable PCs: Portable, Laptop, Notebook, Hand Held, Sub Notebook, Tablet, Convertible, Detachable
+PORTABLE_CHASSIS = {8: "portable", 9: "laptop", 10: "notebook", 11: "hand held", 14: "sub notebook", 30: "tablet", 31: "convertible", 32: "detachable"}
+# The ACPI FADT's preferred power management profile: 2 Mobile, 8 Tablet
+PORTABLE_PROFILE = {2: "mobile", 8: "tablet"}
+# What amdgpu says when it has chosen (drivers/gpu/drm/amd/amdgpu: amdgpu_device_detect_runtime_pm_mode), as "amdgpu 0000:03:00.0: Using ATPX for runtime pm".
+# Only at the start of a message, where dev_info() puts the driver and the device: text that the kernel copies from a device (a USB product name) cannot pose as it.
+# "Using" is the automatic choice; "Forcing" and the BAMACO fallback come from amdgpu.runpm=1 or 2.
+CHOICE = re.compile(r"^amdgpu (?P<slot>[0-9a-f]{4,}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]): (?:\[drm\] )?(?:"
+                    r"Using (?P<way>[A-Za-z]+) for runtime pm"
+                    r"|Forcing (?P<forced>[A-Za-z]+) for runtime pm"
+                    r"|Requested mode BAMACO not available,\s*fallback to use (?P<fallback>BACO)"
+                    r"|(?P<external>Runtime PM disabled for externally attached device)"
+                    r"|(?P<off>runtime pm is manually disabled|Runtime PM not available))", re.I)
+# amdgpu_atpx_handler.c: printed once when an ATPX method was found with exactly two display devices, and when that ATPX is a hybrid one (then amdgpu uses BOCO or BACO)
+ATPX_FOUND = re.compile(r"^amdgpu: vga_switcheroo: detected switching method \S+ATPX handle")
+ATPX_HYBRID = re.compile(r"^amdgpu: ATPX Hybrid Graphics(?P<forced>, forcing to ATPX)?")
+# amdgpu_atpx_detect() counts the devices of exactly these two classes (pci_get_class): VGA compatible, and other display controller
+DISPLAY_CLASSES = ("0x030000", "0x038000")
+TABLES = ("sys/firmware/acpi/tables", "sys/firmware/acpi/tables/dynamic")
+LOST = ("suspended", "error")
+
+
+def read(path: Path) -> str | None:
+    try:
+        return path.read_text().strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def number(path: Path) -> int | None:
+    text = read(path)
+    try:
+        return int(text, 0) if text else None
+    except ValueError:
+        return None
+
+
+def portable(root: Path) -> str | None:
+    """The reason to call this PC portable, or None."""
+    for supply in sorted((root / "sys/class/power_supply").glob("*")):
+        if read(supply / "type") == "Battery" and read(supply / "scope") != "Device":       # "Device": a mouse's or a controller's own battery
+            return f"a system battery ({supply.name})"
+    chassis = number(root / "sys/class/dmi/id/chassis_type")
+    if chassis in PORTABLE_CHASSIS:
+        return f"chassis type {chassis} ({PORTABLE_CHASSIS[chassis]})"
+    profile = number(root / "sys/firmware/acpi/pm_profile")
+    if profile in PORTABLE_PROFILE:
+        return f"ACPI profile {profile} ({PORTABLE_PROFILE[profile]})"
+    return None
+
+
+def kernel_log(path: Path = Path("/dev/kmsg")) -> list[str] | None:
+    """The messages in the kernel's ring buffer, oldest first, without their header and dictionary; None if it cannot be opened. Reading /dev/kmsg needs CAP_SYSLOG while
+    kernel.dmesg_restrict is 1 (Protected Gaming Mode sets it)."""
+    out = []
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+    except OSError:
+        return None
+    try:
+        while True:
+            try:
+                record = os.read(fd, 8192)
+            except BlockingIOError:
+                break                                                    # the end of the buffer
+            except BrokenPipeError:
+                continue                                                 # the record was overwritten while reading: the next one follows
+            except OSError:
+                break
+            if not record:
+                break
+            head, _, rest = record.decode(errors="replace").partition(";")
+            if rest:
+                out.append(rest.split("\n", 1)[0])
+    finally:
+        os.close(fd)
+    return out
+
+
+def chosen_way(messages: list[str], slot: str) -> str | None:
+    """The way of runtime power management that amdgpu last named for this card: "ATPX", "BACO", "BAMACO", "BOCO", "forced BACO", "forced BAMACO", "external", "none",
+    or None if the log does not say."""
+    way = None
+    for message in messages:
+        m = CHOICE.search(message)
+        if not m or m["slot"] != slot:
+            continue
+        if m["way"]:
+            way = m["way"].upper()
+        elif m["forced"] or m["fallback"]:
+            way = "forced " + (m["forced"] or m["fallback"]).upper()
+        elif m["external"]:
+            way = "external"
+        else:
+            way = "none"
+    return way
+
+
+def atpx_in_log(messages: list[str]) -> bool | None:
+    """amdgpu's own word on ATPX: True if it found an ATPX method that it uses to switch power, False if that ATPX is a hybrid one, None if the log does not say."""
+    found, hybrid = None, False
+    for message in messages:
+        if ATPX_FOUND.search(message):
+            found = True
+        elif (m := ATPX_HYBRID.search(message)) and not m["forced"]:
+            hybrid = True
+    return None if found is None else not hybrid
+
+
+def display_devices(root: Path) -> list[str]:
+    """The PCI devices that amdgpu_atpx_detect() counts: class 0x030000 or 0x038000."""
+    found = []
+    for dev in sorted((root / "sys/bus/pci/devices").glob("*")):
+        cls = read(dev / "class")
+        if cls and cls.lower() in DISPLAY_CLASSES:
+            found.append(dev.name)
+    return found
+
+
+def acpi_has_atpx(root: Path) -> bool | None:
+    """Does a DSDT or SSDT, loaded at start or later, contain the name ATPX? None if no table could be read (they belong to root)."""
+    read_any = False
+    for folder in TABLES:
+        for table in sorted((root / folder).glob("*")):
+            if not (table.name.startswith("DSDT") or table.name.startswith("SSDT")) or not table.is_file():
+                continue
+            try:
+                data = table.read_bytes()
+            except OSError:
+                continue
+            read_any = True
+            if b"ATPX" in data:
+                return True
+    return False if read_any else None
+
+
+def through_atpx(root: Path, device: Path, messages: list[str] | None) -> tuple[bool, str]:
+    """(amdgpu powers this card down through ATPX, why we think so)"""
+    log = "the kernel log could not be read" if messages is None else "the kernel log does not say how amdgpu powers the card down"
+    way = chosen_way(messages or [], device.name)
+    if way == "ATPX":
+        return True, "amdgpu uses ATPX, a laptop's power switch"
+    if way is not None and way.startswith("forced"):
+        return False, (f"amdgpu was told to use {way[7:]} (amdgpu.runpm=1 or 2); an ATPX method of the BIOS may still run at every power-down, and upstream reports say "
+                       "the card then comes back; left as the user set it")
+    if way == "external":
+        return False, "amdgpu does not power down an externally attached card"
+    if way is not None:
+        return False, f"amdgpu uses {way} for runtime power management, not ATPX"
+    said = atpx_in_log(messages or [])
+    if said is True:
+        return True, f"{log}; amdgpu found an ATPX method that switches the card's power"
+    if said is False:
+        return False, f"{log}; amdgpu found a hybrid ATPX method, which it does not use to power the card down"
+    if read(device / "removable") == "removable":
+        return False, f"{log}; the card is removable, and amdgpu uses ATPX only for built-in cards"
+    displays = display_devices(root)
+    if len(displays) != 2:
+        return False, f"{log}; {len(displays)} display device(s) of the classes that amdgpu counts, and ATPX needs exactly 2"
+    atpx = acpi_has_atpx(root)
+    if atpx is False:
+        return False, f"{log}; no ACPI table has an ATPX method"
+    return True, f"{log}; 2 display devices and " + ("an ACPI table has an ATPX method" if atpx else "the ACPI tables could not be read")
+
+
+def decide(root: Path, device: Path, messages: list[str] | None) -> tuple[bool, str, int]:
+    """(keep the card powered, the reason, the kernel log level of the line)"""
+    driver = device / "driver"
+    if not driver.is_symlink() or os.path.basename(os.readlink(driver)) != "amdgpu":
+        return False, "not driven by amdgpu", 6
+    if reason := portable(root):
+        return False, f"portable PC, {reason}: runtime power management left as amdgpu set it", 6
+    atpx, reason = through_atpx(root, device, messages)
+    if not atpx:
+        return False, reason, 6
+    state = read(device / "power/runtime_status")
+    if state in LOST:
+        return False, (f"{reason}, on a PC that is not portable, but the card's runtime power state is already '{state}': it powered down before TGOS could keep it "
+                       "on (a start without a monitor?). It will not come back until a restart (KI-80)"), 4
+    return True, f"{reason}, on a PC that is not portable", 5
+
+
+def note(prio: int, message: str, path: Path = Path("/dev/kmsg")) -> None:
+    try:
+        with open(path, "w") as kmsg:
+            kmsg.write(f"<{prio}>{NAME}: {message}\n")
+    except OSError:
+        print(f"{NAME}: {message}", file=sys.stderr)
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print(f"usage: {NAME} /sys/devices/.../DEVICE", file=sys.stderr)
+        return 2
+    device = Path(argv[1])
+    keep, reason, prio = decide(Path("/"), device, kernel_log())
+    if keep:
+        note(prio, f"{device.name}: runtime power management switched off for this boot: {reason}. The screen would not come back after the card powered down (KI-80)")
+    else:
+        note(prio, f"{device.name}: runtime power management unchanged: {reason}")
+    return 0 if keep else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
