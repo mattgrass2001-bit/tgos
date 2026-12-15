@@ -621,7 +621,6 @@ def test_a_pull_request_runs_the_image_builds_checks_and_gets_nothing_else():
     assert {"image/**", "src/**", "data/**", ".github/scripts/**"} <= set(check[True]["pull_request"]["paths"])
 
 
-
 def test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it():
     """A candidate for a release (a branch "release/...", pinned at a commit of dev) gets the build with every check. Before, only the dev build checked it, and every
     merge into dev cancelled that build (HANDOFF-0.1.8.md, step 7), so dev had to be held still until one passed. Its group is its own, and it uploads nothing."""
@@ -638,6 +637,7 @@ def test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it():
         assert group not in (_gh("dev", WORKFLOW["concurrency"]["group"]), _gh("tag", WORKFLOW["concurrency"]["group"])), name
     assert job["steps"][-1]["env"]["DEV"] == "0" and job["steps"][-1]["env"]["MUST_MATCH"] == "0"                    # the build id of a release, nothing compared yet
     assert not [s for s in job["steps"] if "upload" in s.get("run", "") or "sign" in s.get("run", "")]
+
 
 def test_a_trial_run_uploads_nothing_and_only_a_person_gives_a_version_to_all_pcs():
     """Review UY-2: a run by hand on an old tag published that version and moved "stable" back to it on every PC."""

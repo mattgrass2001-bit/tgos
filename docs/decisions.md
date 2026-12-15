@@ -1231,9 +1231,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Decided:** 2026-12-15, by the coordinator of the 0.1.8 work, after the release run had to wait for a passing GitHub build.
 - **Context:** before the lab's release run, the commit to be released needs a GitHub build of both images that passes every
   check of the image build (HANDOFF-0.1.8.md, step 7). Only pushes to `dev` built a commit of `dev`, and a newer push to `dev`
-  cancels the running dev build (one group, D-013). On 2026-12-15 several threads merged into `dev` within minutes; the dev
-  builds of `c8e5306` and `9f72edd` were cancelled whole, those of `da185ea`, `a0a9663`, `c710df5` and `38401b7` in part, and
-  merges into `dev` had to be held still for a quarter of an hour before the build jobs of `da185ea` could pass.
+  cancels the running dev build (one group, D-013). On 2026-12-15 several threads merged into `dev` within minutes, and most
+  dev builds of that day were cancelled: those of `c8e5306`, `9f72edd` and `a0a9663` before either image was built, that of
+  `38401b7` after one image, those of `da185ea` and `c710df5` after both images, while publishing. Merges into `dev` had to be
+  held still for a quarter of an hour before the build jobs of `da185ea` could pass.
 - **Decision:** the candidate is pinned as a branch `release/...` (for example `release/0.1.8-candidate-2`) at the chosen commit
   of `dev`. A push to such a branch starts `.github/workflows/image-check.yml`: both images built with every check, with the
   build id of a release (`DEV=0`), read access only, no secret, nothing uploaded, in a group of its own for each branch. A push
