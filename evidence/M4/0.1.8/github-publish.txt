@@ -39,3 +39,13 @@ rule of the 0.1.7 for ghcr.io/mattgrass2001-bit: sigstoreSigned, keyPaths tgos-u
 bootc switch: Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.8, Version 45.20261207-tgos.0.1.8, Digest sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
 after the restart: origin ghcr.io/mattgrass2001-bit/tgos:0.1.8, signature containerPolicy; booted 45.20261207-tgos.0.1.8, imageDigest sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73, kernel 7.3.6-ogc4.1
 tgos status: exit 3, met_on_virtual_tpm | tgos attest: exit 3, met_on_virtual_tpm, authenticated, measured mode protected
+
+## The way of updates from GitHub (publishing step 6; VIRTUAL, lab VM tgos-iso, GitHub's real registry and keys, 2026-12-15 14:42 to 15:20 UTC)
+## The old version's LAB-unattended ISO was made from the PUBLISHED 0.1.7 (pulled by its tested digest 2f3b5121..., only with a signature of one of TGOS's keys;
+## image id fee3ac3c..., the id of 0.1.7's release build) with v0.1.7's own lab/image-iso.sh (../../M5/0.1.8/github-step6.sh, ../../M5/0.1.8/github-step6-run.log).
+lab/github-update-test.sh OLD-ISO --by-itself: RESULT: PASS (33 checks)   ../../M5/0.1.8/github-update.txt
+  the installed 0.1.7 got 0.1.8 from ghcr.io/mattgrass2001-bit/tgos:stable through its daily update (uupd.service, started at once), under TGOS's rule;
+  hold, the refusal of another key's signature, and Bazzite's updater afterwards
+lab/github-nvidia-test.sh: RESULT: PASS (17 checks)   ../../M5/0.1.8/github-nvidia.txt
+  ujust tgos-updates nvidia -> tgos-nvidia:stable (sha256:c0022207..., the tested one), a restart, met on a virtual TPM; ujust tgos-updates desktop and back
+A first run of both, stopped at the owner's pause during the NVIDIA test, is in the same log; the second run started again from the installation.
