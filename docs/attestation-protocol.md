@@ -68,6 +68,8 @@ a scan that takes linear time for every body bounds the structure.
 | PCR selection of a quote | the SHA-256 bank only; `sizeofSelect` at most 3 (PCR 0 to 23); no bank twice; only hash algorithms TGOS can name (at most as many entries as the 7 known algorithms) | `400` "(session left open)"; nothing is signed (§5.1, §6) |
 | `MokListRT`, `MokListXRT` and the PCR 7 `devdb` policy | 4096 entries each are read; SB-3 names at most 32 and counts the rest | SB-3 fails: the entries cannot be judged, so they are not shown to be well-known |
 | IMA list | 300,000 entries (a genuine SHA-2 list that fits into 32 MiB has at most about 286,000) | the list is rejected: no IMA seal, PCR 10 cannot be derived, and TPM-1, MB-1 and MB-2 fail (§6) |
+| EK certificate and each `ek_chain` certificate | at most 16 KiB each, checked after base64 decoding and before anything else in the request is parsed (RE-5) | `400` "ek_certificate too large ..." (the session is not created); an OBJECT IDENTIFIER over 64 bytes, or a sub-identifier over 19 bytes, inside a certificate is a problem and the result is `untrusted` |
+| Certificate subject and issuer in SB-2, SB-3, K-1 and `boot.authorities` | cut to 256 characters (RP-2); a cut text ends with "... [N characters]" | a reader of the signed result must not expect the full name |
 | Measured command line | the first 16 KiB are read; the kernel accepts 2,047 bytes | malformed: MB-2, K-2, K-3, K-4, IO-1 and K-6 fail |
 | Time to deliver a request | 30 s per socket operation, 120 s in total | connection closed |
 | Session | 120 s, single use | `400` |
@@ -78,7 +80,11 @@ Neither is a verdict: nothing is signed, and a session that was open stays open 
 **Strict JSON.** A request must be strict JSON: a key twice in one object, a number that is not finite (`NaN`, `Infinity`,
 `1e999`) and nesting that is too deep are refused with `400`. The verifier signs and sends strict JSON only. The agent and
 `tgos verify-result` read the verifier's answers and files the same way (since 0.1.8, audit VER-3 to VER-5). The agent prints the
-reason (exit code 2) and does not retry by itself.
+reason (exit code 2) and does not retry by itself. Since the second round of the audit fixes (E-095, RV-1 to RV-3), strict
+also means: no unpaired surrogate (RFC 7493, I-JSON, section 2.1; a request with one gets `400`, and the answer of a verifier
+with one is refused by the agent, exit 2, nothing saved), and every base64 field (the signature, the keys, the evidence's
+fields) exactly as `base64.b64encode` writes it: the standard alphabet, `=` padding, unused bits zero. A text with another
+spelling is refused, also a pinned key (`tgos attest` refuses it before any TPM work).
 
 **Client address** means the IPv4 address. All of 127.0.0.0/8 counts as one, because a local process can use any of it.
 Machines behind one NAT share that address's limits, and so do all lab guests, which QEMU shows as 127.0.0.1. A session
@@ -135,7 +141,11 @@ without a size limit. A verifier on a public network needs a proxy with its own 
    in its EKU; or, with no EKU, a TCG subjectAltName naming a TPM maker; not a CA; no `keyCertSign` or `cRLSign`); every
    intermediate must be within its validity period, keep its `pathLenConstraint` and have `keyCertSign`; a critical
    extension that TGOS does not know makes a certificate unusable; and a malformed extension is a problem, not an error.
-   An expired leaf is still only a warning, because TPMs outlive their EK certificates.
+   An expired leaf is still only a warning, because TPMs outlive their EK certificates. Since the second round (E-095):
+   an intermediate with an EKU must name `tcg-kp-EKCertificate` or `anyExtendedKeyUsage` (EKU chaining; a CA with no EKU is
+   not restricted); the no-EKU leniency needs a TPM maker that is a key of `TPM_MANUFACTURERS`; an intermediate that has
+   expired is used with a warning if the certificate it issued has its `notBefore` inside the intermediate's period, and
+   refused if not ([D-043](decisions.md#d-043)); and the certificates are bounded in size and in OID length (§2.1).
 4. Generate a 32-byte random `secret`; compute `(id_object, enc_secret) = MakeCredential(EK, secret, Name(AK))`.
 5. Store a single-use session; return the challenge.
 
@@ -394,7 +404,7 @@ preferably by the TPM reset counter in the signed quote. They never trust `agent
 |---|---|---|
 | 0 | met | valid for the pinned key, within its lifetime, and every `--challenge`/`--expect-*` matches |
 | 1 | not met | signature invalid, expired, no valid `expires_at`, or a mismatch |
-| 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key, malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object or nesting too deep) |
+| 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate) |
 | 3 | met only on a virtual TPM | not used |
 | 5 | not authenticated: no key pinned | no key pinned |
 

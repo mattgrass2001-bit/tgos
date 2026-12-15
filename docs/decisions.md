@@ -81,6 +81,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-040](#d-040) | K-6 judges the measured line as the kernel, systemd, dracut and kmod read it | accepted (amends D-009); UNIT, THEORETICAL for the ports | 2026-12-15 |
 | [D-041](#d-041) | The EK pseudonym is computed over the key, version 2 | accepted | 2026-12-15 |
 | [D-042](#d-042) | An EK leaf must be for an EK | accepted (extends D-005) | 2026-12-15 |
+| [D-043](#d-043) | An EK intermediate must have been valid when it issued its child | accepted (amends D-042) | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 | [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
@@ -1007,8 +1008,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 **K-6 judges the measured line as the kernel, systemd, dracut and kmod read it**
 
 - **Status:** accepted; amends [D-009](#d-009) (what K-6 reads). UNIT. The ports of the user-space readers are
-  THEORETICAL. Independent review: pending.
-- **Decided:** 2026-12-15 (E-091).
+  THEORETICAL. Independent review (E-095): needs fixes; the second round fixed RC-1 to RC-5 and the debug units, below.
+- **Decided:** 2026-12-15 (E-091); amended 2026-12-15 (E-095).
 - **Context:** D-009 made K-6 count the words of the measured line that weaken a protection or take over the boot. K-6
   read the line only as the kernel splits it (`next_arg()`: only `"` quotes, a backslash is an ordinary character, a
   bare `--` ends the kernel's parameters). Programs in user space read `/proc/cmdline` themselves, to its end, with other
@@ -1025,7 +1026,11 @@ Open decisions that only the project's owner can take are not recorded here unti
   cannot hide it), kgdb's switches and `virtio_mmio.device` are judged in kmod's reading. A finding is added only where the
   kernel's own reading did not already judge the same name and value, so an honest line gives the findings it gave
   before. On a protected line the unit-control words are judged in the user-space readings too. The readers' rules are
-  ports written from memory of systemd 262, dracut 111 and kmod 34, the versions of the 0.1.8 image.
+  ports of systemd 262, dracut 111 and kmod 34, the versions of the 0.1.8 image. The first round wrote them from memory;
+  the independent review compared them with the sources and found two wrong (RC-1: kmod ends an option at every C space
+  character, not only at space and newline; RC-2: `dracut-getarg` splits with the kernel's character table, which
+  includes 0xA0). Both are corrected. systemd reads the line with its trailing newline (RC-4), and dracut's
+  `getcmdline()` joins the lines with spaces and adds one at the end.
 - **Rejected alternatives and why:** a K-6 finding for any quote character, backslash or `--` on every line. It would
   be simple and would close the class, but it would fail honest lines that quote a value (a quoted value is one word for the kernel), while the protected entry already has this rule where TGOS writes the line. Judging each word in each reading fails only a line that some reader
   reads as a dangerous word. Not modelling which program reads which word was kept because it fails closed.
@@ -1033,15 +1038,33 @@ Open decisions that only the project's owner can take are not recorded here unti
   the repository give identical findings before and after ([record](../evidence/audit-2026-12-15/fixes/cmdline.md)). K-6
   is still a reject list ([D-024](#d-024)). The code carries the readers' rules, which must follow systemd, dracut and
   kmod when they change; a test keeps `_MODULE_OPTIONS` in step with `DANGEROUS`. Whether the programs really read a line
-  this way is not shown: the record lists the lab boots, or the source files to read, that would show it.
-- **Evidence:** E-091; [record](../evidence/audit-2026-12-15/fixes/cmdline.md); `tests/test_audit_cmdline.py` (91 tests);
-  [INV-12](security-invariants.md#inv-12); [KI-60](known-issues.md).
+  this way is not shown: the record lists the lab boots that would show it. The ports now follow the sources, which the
+  reviewer and the second round read; still no boot has run them (THEORETICAL).
+- **Amendment, the debug units (E-095):** off the protected entry, `systemd.wants=debug-shell.service` starts the root
+  shell of `systemd.debug_shell`, but K-6 passed it. systemd's debug generator turns `systemd.debug_shell` into "the boot
+  wants `debug-shell.service`" and `systemd.break=<name>` into "wants `breakpoint-<name>.service`"; the unit words are
+  those words by another name. K-6 now counts, on every line, the debug units (`debug-shell.service` and the four
+  `breakpoint-*.service` units, `DEBUG_UNITS`) when they are named by `systemd.wants=`, `rd.systemd.wants=`,
+  `systemd.unit=` or `rd.systemd.unit=` (a name without a unit type gets `.service`, as systemd mangles it), and by
+  systemd's `--unit` in init's arguments (`init_argv_debug_units()`; the lab saw systemd 262 take `--un` for `--unit`). They
+  count in the kernel's reading, after `--` and in every user-space reading.
+- **Considered and not changed:** `emergency`, `rescue`, `single`, `s`, `S`, `1`, `-b`, `systemd.unit=emergency.target`
+  and `systemd.unit=rescue.target` still count only on the protected entry (IMG-1, [D-009](#d-009)). On a General-mode
+  line they give a root shell at boot: the root account is locked, and `coreos-sulogin-force-generator` opens sulogin for
+  exactly these words. But the owner already has root on their own PC, and those modes do not start the normal session, so
+  they are no way to a game with a hidden change. A distribution may also boot with `systemd.unit=` of its own. The other
+  unit-control words (`systemd.mask=`, `systemd.run=`, `systemd.setenv=` and the rest of `UNIT_CONTROL`) and
+  `systemd.wants=` of any other unit stay uncounted off the protected entry: the generator's whole source was not read,
+  and a getty asks for a login. Counting them on every line would be a further change to D-009.
+- **Evidence:** E-091, E-095; [record](../evidence/audit-2026-12-15/fixes/cmdline.md); [review](../evidence/audit-2026-12-15/review/cmdline/README.md);
+  `tests/test_audit_cmdline.py` (187 tests); [INV-12](security-invariants.md#inv-12); [KI-60](known-issues.md).
 
 ### D-041
 
 **The EK pseudonym is computed over the key, version 2**
 
-- **Status:** accepted. UNIT. Independent review: pending.
+- **Status:** accepted. UNIT. Independent review (E-095): no fault found; the reviewer's test, over every encoding of one key,
+  gives one pseudonym.
 - **Decided:** 2026-12-15 (E-094).
 - **Context:** `subject.ek_pseudonym` was an HMAC, with the verifier's secret, over the `ek_public` bytes of the request.
   Nothing checks those bytes against the certificate, only the key, `nameAlg` and the symmetric definition are used by
@@ -1068,8 +1091,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **An EK leaf must be for an EK**
 
-- **Status:** accepted; extends [D-005](#d-005). UNIT. Independent review: pending.
-- **Decided:** 2026-12-15 (E-093).
+- **Status:** accepted; extends [D-005](#d-005). UNIT. Independent review (E-095): needs fixes; the second round added
+  EKU chaining (below) and [D-043](#d-043).
+- **Decided:** 2026-12-15 (E-093); amended 2026-12-15 (E-095).
 - **Context:** D-005 made TPM-1 pass for a certificate whose chain reaches a physical anchor. The leaf's purpose was not
   checked: an EKU without the EK purpose, `cA=TRUE` or `keyCertSign` only added a warning, and an intermediate was used
   outside its dates, with no path length, with no `keyCertSign`, and with unknown critical extensions ignored. A DICE
@@ -1095,10 +1119,65 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** the PHYSICAL `met` of E-064 came from the code of 0.1.7. The PC's on-die certificates are not stored,
   so it is not shown that they pass; a failure gives `not_met`, never a false `met`, and needs a PHYSICAL re-check.
   Chains through the Infineon intermediate that expired on 2025-10-20 are refused now, and 36 AMD fTPM paths have no
-  anchor ([KI-68](known-issues.md)). A possible follow-up is EKU chaining: all 199 stored CA certificates that carry an
-  EKU name the EK purpose.
-- **Evidence:** E-093; [record](../evidence/audit-2026-12-15/fixes/ekcert.md); `tests/test_audit_ekcert.py` (56 tests);
-  [INV-08](security-invariants.md#inv-08); [data/tpm-roots/README.md](../data/tpm-roots/README.md).
+  anchor ([KI-68](known-issues.md)). Chains through the expired Infineon intermediate are refused only for a certificate
+  dated after it expired ([D-043](#d-043)).
+- **Amendment, EKU chaining (E-095, RE-1):** the first round judged only the leaf, so a CA whose EKU restricts its key to
+  other purposes could issue a certificate with the full EK profile. The reviewer's case is a DICE Embedded CA (`cA=TRUE`,
+  `keyCertSign`, the EKU `tcg-dice-kp-eca` only): under a physical anchor its leaf gave `trust=physical`, TPM-1 PASS and
+  `met`. Now an intermediate (strict, or a pinned non-strict one) that has an EKU must name `tcg-kp-EKCertificate`
+  (`2.23.133.8.1`) or `anyExtendedKeyUsage`; an intermediate without an EKU is not restricted (RFC 5280 4.2.1.12). All 199
+  stored CA certificates that carry an EKU name `2.23.133.8.1`, so no stored path changes. The no-EKU leniency (above)
+  also needs a TPM maker from `TPM_MANUFACTURERS` (RE-2), not any value; a real maker missing from that table of 21 is
+  refused when its EK certificate has no EKU.
+- **Accepted risks of the amendment:** (1) a DICE CA with no EKU and no critical DICE extension looks like any EK issuing
+  CA and still issues (`test_control_re1_residual_a_dice_ca_without_any_eku_still_issues` passes on purpose and has to
+  change when this is closed). (2) If a genuine DICE-based PTT (Intel's Nova Lake, say) has its EK certificate issued by a
+  CA whose EKU names DICE purposes only, TGOS refuses it: TPM-1 fails, `not_met`, never a false `met`. None is stored or
+  seen; a PHYSICAL check on such a PC would show it (THEORETICAL).
+- **Not done: anchoring the DICE hierarchy at Intel's DICE SubCA instead of the DCP root.** `physical/intel/Intel_DICE_SubCA_CAID343_1_001.cer`
+  is already an anchor, and it is the only stored certificate that names `DCP DICE Global Root CA` as its issuer. The walk
+  checks the anchors first, so both copied `DICE_CSME_NVL_P_*` paths already end at the SubCA, and removing
+  `physical/intel/DCP_DICE_Global_RootCA.cer` would change no stored path. It was not done because it is not small:
+  `tools/tpm_roots.py import-trustedtpm` writes `physical/` and `index.json` from Microsoft's package, which holds the DCP
+  root, so the next refresh would bring it back unless the tool gets an exclusion list; the anchor count (52) is written
+  in `data/tpm-roots/README.md` and in documents; and it would refuse a genuine DICE TPM of another DCP licensee, which
+  Windows accepts (from memory, THEORETICAL). It also does not help against an Embedded CA under Intel's own SubCA. If the
+  project wants it, it needs its own record: the exclusion list in `tools/tpm_roots.py`, a test that the DCP root is no
+  anchor, and the documents' counts.
+- **Evidence:** E-093, E-095; [record](../evidence/audit-2026-12-15/fixes/ekcert.md); [review](../evidence/audit-2026-12-15/review/ekcert/README.md);
+  `tests/test_audit_ekcert.py` (101 tests); [INV-08](security-invariants.md#inv-08); [data/tpm-roots/README.md](../data/tpm-roots/README.md).
+
+### D-043
+
+**An EK intermediate must have been valid when it issued its child**
+
+- **Status:** accepted; amends [D-042](#d-042) (EK-2). UNIT.
+- **Decided:** 2026-12-15 (E-095, finding RE-4).
+- **Context:** the first round of EK-2 refused an intermediate outside its validity period now, while an EK certificate
+  outside its own dates is only a warning. TPMs outlive the CAs that certified them. `IFX_TPM_EK_Intermediate_CA_01`
+  expired on 2025-10-20 and `_CA_02` expires on 2026-12-21: with that rule every TPM they certified is refused from then
+  on, a false `not_met` (never a false `met`).
+- **Decision:** an intermediate of an EK certificate path is used if it is valid now (RFC 5280 6.1.3 (a)(2); the child's
+  dates are not compared, so a renewed copy with a later `notBefore` is still used). If it has expired, and the
+  `notBefore` of the certificate it signed (its child, not the EK certificate) lies inside its period, it is used with a
+  warning ("expired on ...; it was valid on ..., the notBefore of the certificate it issued"). It is refused if it is not
+  yet valid, or if it expired and the child's `notBefore` lies outside its period. Each intermediate of a path is judged at
+  the `notBefore` of its own child. Pinned non-strict intermediates follow the same rule. Anchors keep "valid now" (a
+  separate choice: it refuses the chains of `IFX_TPM_RootCert_008`, expired 2018-11-20).
+- **Risk accepted:** a leaked key of an expired intermediate can sign a certificate dated back into the intermediate's
+  period, and TGOS accepts it with a warning. The first round refused it, and `e091fe0` accepted it without a warning (it
+  did not check the dates of strict intermediates). The EK certificate's own dates were already only a warning, for the
+  same reason. TGOS has no trusted time of issuance and checks no revocation, so a leaked CA key, expired or not, signs
+  whatever dates it likes; an expired CA's period bounds only the dates its certificates claim. The defence against a
+  leaked CA key is to take it out of `data/tpm-roots`.
+- **Rejected alternatives and why:** (1) RFC 5280's rule for intermediates ("valid now"), which was the first round: it
+  refuses honest TPMs of two Infineon intermediates. (2) No check of an intermediate's dates at all, as `e091fe0` did for
+  strict intermediates: a CA that is not yet valid, or a child dated outside its issuer's period, was accepted.
+- **Consequences:** the stored chain check gives the same paths as before for the stored data (the copied Infineon path is
+  dated after `_CA_01` expired, so it is still refused); the warning is shown by a test with the real `_CA_01` and
+  `_CA_02` ([KI-68](known-issues.md)). A real TPM that Infineon certified has not been seen with these checks.
+- **Evidence:** E-095; [record](../evidence/audit-2026-12-15/fixes/ekcert.md#re-4-an-intermediate-that-expired-after-it-issued-d-043);
+  `tests/test_audit_ekcert.py` (`test_re4_*`, `test_control_re4_*`, `test_kill_m9_*`); [INV-08](security-invariants.md#inv-08).
 
 ### D-045
 

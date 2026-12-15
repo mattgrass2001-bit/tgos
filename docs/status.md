@@ -52,11 +52,18 @@ at the next start. Only the unreleased 0.1.8 fixes it ([known-issues.md](known-i
 
 **An audit after KI-47 found 19 more faults** (2 critical, 3 high, 7 medium, 7 low), all in the code of 0.1.7 too
 ([audit](../evidence/audit-2026-12-15/README.md), E-090). The critical two let a crafted kernel command line pass K-6 and give
-`met`, through how systemd and kmod read `/proc/cmdline`; that those programs read it so is THEORETICAL. They are fixed on `dev`
-only, unreleased, at level UNIT (E-091 to E-094; [KI-60 to KI-68](known-issues.md); independent review: pending). On the
-integrated tree the whole suite gave 2356 passed, 50 skipped (a cloud container, no VM, no TPM). Two things are not closed: an
-EK leaf with no EKU but a TCG subjectAltName is still accepted (KI-62), and some stored AMD and Infineon chains do not reach
-an anchor (KI-68). The PHYSICAL `met` of E-064 came from 0.1.7's code; the new EK certificate rules need a PHYSICAL re-check
+`met`, through how systemd and kmod read `/proc/cmdline`; that those programs read it so is THEORETICAL. Four independent
+reviewers then tried to break the four fixes and each found more (E-095): two more critical bypasses of the command-line
+fix (kmod and `dracut-getarg` split at characters the first port missed), the root shell that `systemd.wants=debug-shell.service`
+starts, a PCR 7 separator that comes late or never, no EKU chaining in the EK certificate check, and one long OID that cost
+44 s of CPU. All 19 findings and those of the reviewers are fixed on the fix branches and will be fixed on `dev` once the
+pull requests merge, unreleased, at level UNIT (E-091 to E-095; [KI-60 to KI-69](known-issues.md);
+[D-040 to D-043](decisions.md)). Not closed: a DICE CA with no EKU still issues and an EK leaf with no EKU but a TCG
+subjectAltName is still accepted (KI-62), some stored AMD and Infineon chains do not reach an anchor (KI-68), the
+dashboard reads results leniently (KI-69), and no boot has shown how systemd, dracut and kmod read the line. The whole
+suite on the tree of these records (`dev` at `5dfd786` with the first-round audit fixes, a cloud container, no VM, no TPM)
+gave 2939 passed, 59 skipped; the count of the full integration with the second rounds is not recorded yet. The PHYSICAL
+`met` of E-064 came from 0.1.7's code; the new EK certificate rules need a PHYSICAL re-check
 on that PC ([record](../evidence/audit-2026-12-15/fixes/ekcert.md)). Every EK pseudonym changes value once with 0.1.8
 ([D-041](decisions.md#d-041)).
 
@@ -239,7 +246,7 @@ bad cases (`lab/suite/provoke_restarts.py`) never ran, and nothing about it is r
 | Unit tests of the 0.1.7 release build | 1,717 passed, 1 skipped | [unit-tests.txt](../evidence/M4/0.1.7/unit-tests.txt) |
 | Unit tests, `wip/0.1.8`, on the development PC outside the lab, 2026-12-14 | 1 failed (KI-20), 1,911 passed, 48 skipped | [HANDOFF-0.1.8.md](../HANDOFF-0.1.8.md) |
 | Unit tests, the 0.1.8 work after the provers' fixes, in a cloud container (Python 3.14), 2026-12-15 | 2,107 passed, 9 skipped (the lab's kernels and packages are missing there) | [log](../evidence/fixes/real-pc/unit-tests-2026-12-15.txt) |
-| Unit tests, `dev` with the four audit fixes merged (E-091 to E-094), in a cloud container (Python 3.13.18), 2026-12-15 | 2,356 passed, 50 skipped, 73.6 s | run while writing these records, output not stored; the fix records give each fix's own run ([audit](../evidence/audit-2026-12-15/README.md#fixes)) |
+| Unit tests, `dev` (`5dfd786`) merged with the first round of the four audit fixes (E-091 to E-094) and these records (`3263c55`), in a cloud container (Python 3.13.18), 2026-12-15 | 2,939 passed, 59 skipped, 86 s | run while writing the records of E-095 (`PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/`), output not stored; each fix branch's own run, with its second round, is in its record ([audit](../evidence/audit-2026-12-15/README.md#fixes)): command line 2281 passed, 50 skipped; policy 2181, 50; EK certificate 2196, 50; verifier 2216, 50 |
 | Unit tests, `dev` (`37794b8`) with the KI-20 test fix, in a cloud container as root, with a met `/run/tgos/status.json` and without one, 2026-12-15 | 2,094 passed, 50 skipped, no failure, each time | [log](../evidence/fixes/ki-20/whole-suite.txt), E-080 |
 | Unit tests, `dev` (`abc6966`) with the skipped-updates change (E-087), in a cloud container, 2026-12-15 | 2,191 passed, 50 skipped, no failure | [log](../evidence/fixes/failed-updates/whole-suite.txt) |
 | Unit tests, `dev` (`3b825ae`) with the kernel-parameter change (E-130), in a cloud container, 2026-12-15 | 2,379 passed, 59 skipped, no failure | [log](../evidence/fixes/update-kargs/whole-suite.txt) |

@@ -4,7 +4,8 @@ After KI-47 (a crafted MOK owner GUID made an attacker's MOK read as the Univers
 auditors looked for more faults of that class on `dev` at `37794b8` (0.1.8, unreleased). Each took one part of the code
 and attacked it with crafted inputs. Every finding below, except the four marked "found while fixing", has a test that fails on that commit because of the fault.
 Everything here is **UNIT**: a cloud container (Python 3.13.18, cryptography 50.0.1) without a VM, a lab or a TPM. Claims
-about how systemd, kmod or shim read their input come from memory of their source and are **THEORETICAL**.
+about how systemd, kmod or shim read their input are **THEORETICAL**: the auditors wrote them from memory, and the
+reviewers (E-095) checked the command-line ports against the sources, which is still no boot.
 
 The auditors' tests are kept as they ran, in [proof-tests/](proof-tests/). On `37794b8`: 56 failed, 2 passed (the two
 controls) ([output](proof-tests-on-dev-37794b8.txt)). Run them from the repository's root with
@@ -48,7 +49,7 @@ here for the record. They have their own tests, which fail on `e091fe0` (`37794b
 ## Fixes
 
 Four fixes, each made from `e091fe0` and then merged. All **UNIT**; the independent review of each
-is pending. The records say what changed, the tests that fail on the old code, the whole-suite result and what is not shown.
+is in [Review](#review) below (E-095). The records say what changed, the tests that fail on the old code, the whole-suite result and what is not shown.
 
 | Record | Findings | Experiment | Known issue |
 |---|---|---|---|
@@ -58,9 +59,29 @@ is pending. The records say what changed, the tests that fail on the old code, t
 | [fixes/verifier.md](fixes/verifier.md) | TPM-1/VER-1, TPM-2/VER-2, TPM-3, VER-3, VER-4, VER-5 | E-094 | KI-63, KI-65, KI-67 |
 
 Decisions: [D-040](../../docs/decisions.md#d-040) (K-6 readers), [D-041](../../docs/decisions.md#d-041) (the EK pseudonym),
-[D-042](../../docs/decisions.md#d-042) (the EK leaf). The audit itself is E-090. Open after the fixes: two SB-1 cases (THEORETICAL), an EK
-leaf with no EKU but a TCG subjectAltName is still accepted (KI-62), the ports of systemd, dracut and kmod are unconfirmed
-(KI-60), and 36 AMD fTPM intermediates and the expired Infineon intermediate do not chain (KI-68).
+[D-042](../../docs/decisions.md#d-042) (the EK leaf), [D-043](../../docs/decisions.md#d-043) (an expired intermediate). The audit itself is E-090. Open after the fixes and the review: two PCR 7 relabelling cases (THEORETICAL), an EK
+leaf with no EKU but a TCG subjectAltName naming a TPM maker is still accepted and a DICE CA with no EKU still issues
+(KI-62), the ports of systemd, dracut and kmod follow their sources but no boot has shown them (KI-60), 36 AMD fTPM
+intermediates do not chain and a certificate dated after the expired Infineon intermediate's end is refused (KI-68), and
+the dashboard's readers are lenient (KI-69).
+
+## Review
+
+Four independent reviewers, who did not write the fixes, each tried to break one fix (E-095, all **UNIT**). Each gave the
+verdict **needs fixes**, and the second round of each fix answers every finding (the section "Independent review and second
+round" of each record). Severity as in [Findings](#findings). The ids RC, RP, RE and RV are the reviewers' own.
+
+| Review | Reviewed | Findings | Known issue |
+|---|---|---|---|
+| [review/cmdline/](review/cmdline/README.md) | `af00eb9` (E-091) | RC-1 (critical: kmod ends an option at tab, vertical tab, form feed and return), RC-2 (critical: `dracut-getarg` splits at 0xA0), RC-3 (medium: 6 of 16 planted faults uncaught), RC-4 (low: systemd's trailing newline), RC-5 (low: the script of recorded lines had holes), and a fault older than the fix (critical by the scale): `systemd.wants=debug-shell.service` passed K-6 | [KI-60](../../docs/known-issues.md) |
+| [review/policy/](review/policy/README.md) | `2dd667d` (E-092) | RP-1 (medium, THEORETICAL: a late or missing PCR 7 separator hides a relabelled authority), RP-2 (low: names of any length), 4 of 20 planted faults uncaught | KI-61, KI-66 |
+| [review/ekcert/](review/ekcert/README.md) | `bf78d36` (E-093) | RE-1 (high: no EKU chaining, a DICE Embedded CA could issue an EK leaf), RE-2 (low: any TCG subjectAltName value counted as a maker), RE-3 (low: a test filter hid too much), RE-4 (medium: an intermediate that expired after it issued was refused, [D-043](../../docs/decisions.md#d-043)), RE-5 (high, older than the fix: one long OID cost 44 s of CPU), 4 planted faults uncaught | KI-62, KI-63, KI-68 |
+| [review/verifier/](review/verifier/README.md) | `7b6fa2d` (E-094) | RV-1 (low: an unpaired surrogate crashed the printing), RV-2 (low: an unpaired surrogate was signed back), RV-3 (low: base64 with more than one spelling), RV-4 (low: 5 of 10 planted faults uncaught) | KI-67; open: KI-69 |
+
+The second rounds found nothing the reviewers' scripts and tests still break: the planted faults are all caught (command
+line 24 of 24, policy 25 of 25, EK certificate 29 of 30 with one equivalent fault, verifier 36 of 36 and the reviewer's
+10 of 10). Not shown: any boot, TPM or lab run; how systemd, dracut and kmod read the line (their sources were read, not
+run). Still open: a DICE CA with no EKU (KI-62), the dashboard's lenient readers (KI-69).
 
 ## What was found sound
 
