@@ -944,3 +944,19 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
   [bench/tests/test_bench.py](../bench/tests/test_bench.py).
+
+### D-050
+
+**A fix that gives something up is an opt-in file in the person's settings, not a default of the image**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-110](../DEVELOPMENT.md)).
+- **Context:** Five everyday fixes became image defaults ([E-086](../DEVELOPMENT.md)): each costs little and helps nearly everybody who has the complaint. Three more do not fit that: a Bluetooth headset that stays in
+  music quality loses its own microphone; sound devices that never sleep use more power and stay busy; a software cursor may use more power and helps only some graphics cards.
+- **Decision:** those three are files that `ujust tgos-tweaks NAME on` writes into the person's own settings folder (`$XDG_CONFIG_HOME` or `~/.config`), and `off` removes. The helper writes no file below `/usr` or `/etc`, asks for
+  no password, starts no program, removes only a file that carries its mark, and refuses a link. The recipe refuses to run as root. A default is for a complaint where the cost is small and the same for everybody.
+- **Rejected alternatives and why:** (1) Defaults in the image, with a note on how to turn them off: the headset's microphone is what many people buy a headset for, and the cursor file helps only a few cards. (2) A `ujust` recipe that writes below
+  `/etc` with `pkexec`: it would change the system for a trade-off of one person, and it would be a file that an image update has to carry. (3) Only a paragraph of instructions: the files are short, and people copy them wrongly
+  (WirePlumber changed its file format between 0.4 and 0.5).
+- **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether WirePlumber and KWin read them is [UNTESTED].
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_everyday_tweaks.py`, [record](../evidence/fixes/everyday-tweaks/README.md).

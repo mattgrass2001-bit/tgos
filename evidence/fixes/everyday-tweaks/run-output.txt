@@ -1,0 +1,23 @@
+== the new test files on this tree
+tests/test_everyday_tweaks.py                    30 passed in 2.66s
+== the same tests on an image without the new files (the old image)
+tests/test_everyday_tweaks.py                    30 failed in 0.76s
+== mutants: a copy of image/files with one change; every line must say 'failed'
+bluetooth: autoswitch stays true               2 failed, 28 passed in 4.35s
+bluetooth: setting renamed                     2 failed, 28 passed in 2.50s
+sound: timeout 5                               1 failed, 29 passed in 2.57s
+sound: inputs left out                         1 failed, 29 passed in 2.30s
+sound: no pattern mark                         1 failed, 29 passed in 2.55s
+cursor: variable 0                             1 failed, 29 passed in 2.59s
+no mark line in the files                      2 failed, 28 passed in 2.69s
+foreign files overwritten and removed          6 failed, 24 passed in 2.60s
+links followed                                 2 failed, 28 passed in 2.74s
+mode 0600                                      1 failed, 29 passed in 2.86s
+on writes again when it is on                  1 failed, 29 passed in 2.48s
+off of an absent file is an error              1 failed, 29 passed in 2.62s
+relative XDG_CONFIG_HOME accepted              1 failed, 29 passed in 2.42s
+restarts WirePlumber itself                    1 failed, 29 passed in 3.13s
+writes beside the settings folder instead      17 failed, 13 passed in 2.47s
+recipe: typed words reach the shell            2 failed, 28 passed in 2.89s
+recipe: root allowed                           1 failed, 29 passed in 2.94s
+recipe: asks for a password                    2 failed, 28 passed in 2.38s
