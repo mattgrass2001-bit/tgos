@@ -18,6 +18,7 @@ import binascii
 import hashlib
 import ipaddress
 import json
+import math
 from dataclasses import asdict, dataclass, field
 from urllib.parse import urlsplit
 
@@ -26,6 +27,7 @@ NONCE_LABEL = b"tgos-attest-v1"
 # PCR 10 (IMA) is quoted so that the IMA list, read right after the quote, can be bound by replay: its first entry,
 # boot_aggregate, seals PCRs 0-9 as they were when the kernel started (review eventlog-1/policy-2, eventlog/ima.py).
 QUOTE_PCRS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+QUOTE_BANK = "sha256"    # the one PCR bank the agent quotes and the verifier replays; it refuses quotes over others
 REQUIRED_BOUND_PCRS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14)         # replayable from the firmware event log
 
 
@@ -67,6 +69,39 @@ def verifier_url_problem(url: str | None, allow_insecure_http: bool = False) -> 
                 "it explicitly for a lab network you control (--allow-insecure-http, or ALLOW_INSECURE_HTTP=yes in "
                 "/etc/tgos/attestation.conf)")
     return None
+
+
+def _one_value_per_key(pairs: list) -> dict:
+    out = {}
+    for key, value in pairs:
+        if key in out:
+            raise ValueError(f"duplicate JSON key {key[:60]!r}")
+        out[key] = value
+    return out
+
+
+def _finite_number(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError(f"number {text[:40]} is not finite")
+    return value
+
+
+def _no_constant(name: str):
+    raise ValueError(f"non-standard JSON constant {name}")
+
+
+def strict_json_loads(data: str | bytes):
+    """json.loads for a document that another party wrote, read the way a signature over it is checked: one value per
+    key (with two "result" keys, a reader that keeps the first would see another verdict than the one signed, audit
+    VER-3), finite numbers only (1e999 parses to infinity, which standard JSON cannot carry back, audit VER-5) and no
+    NaN or Infinity. Nesting too deep for the parser is a ValueError too, not a RecursionError (audit VER-4), so every
+    refusal is a ValueError."""
+    try:
+        return json.loads(data, object_pairs_hook=_one_value_per_key, parse_float=_finite_number,
+                          parse_constant=_no_constant)
+    except RecursionError:
+        raise ValueError("JSON document is nested too deeply") from None
 
 
 def b64(data: bytes | None) -> str | None:

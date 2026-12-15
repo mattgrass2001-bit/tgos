@@ -152,16 +152,34 @@ class PCRSelection:
         return hash_name(self.hash_alg)
 
 
+# A PC Client TPM has 24 PCRs (TCG PC Client Platform TPM Profile), so it takes a pcrSelect of at most PCR_SELECT_MAX
+# bytes and refuses a larger sizeofSelect (TPM_RC_VALUE).
+IMPLEMENTATION_PCR = 24
+PCR_SELECT_MAX = 3
+
+
 def parse_pcr_selection_list(r: Reader) -> list[PCRSelection]:
+    """TPML_PCR_SELECTION. Refused (TPMParseError) is what no PC Client TPM signs or the TGOS agent never asks for,
+    because every selected value multiplies the verifier's work (audit TPM-1: 16 x SHA-256 PCR 0-63 cost 108.5 s of
+    CPU): more entries than there are hash algorithms here, a hash algorithm this module cannot name (audit TPM-3:
+    SM3-256, TPM_ALG_NULL, unassigned values), the same algorithm twice, and a sizeofSelect above PCR_SELECT_MAX (PCR 24
+    and up). A TPM does not refuse a repeated bank itself, but the agent never asks for one and a verifier gains nothing
+    from it."""
     count = r.u32()
-    if count > 16:
-        raise TPMParseError(f"TPML_PCR_SELECTION: implausible count {count}")
-    out = []
+    if count > len(HASH_ALGS):
+        raise TPMParseError(f"TPML_PCR_SELECTION: {count} entries, more than the {len(HASH_ALGS)} known hash algorithms")
+    out, seen = [], set()
     for _ in range(count):
         alg = r.u16()
+        if alg not in HASH_ALGS:
+            raise TPMParseError(f"TPMS_PCR_SELECTION: unsupported hash algorithm 0x{alg:04x}")
+        if alg in seen:
+            raise TPMParseError(f"TPML_PCR_SELECTION: the {HASH_ALGS[alg]} bank is listed twice")
+        seen.add(alg)
         size = r.u8()
-        if size > 8:
-            raise TPMParseError(f"TPMS_PCR_SELECTION: sizeofSelect {size} too large")
+        if size > PCR_SELECT_MAX:
+            raise TPMParseError(f"TPMS_PCR_SELECTION: sizeofSelect {size} is larger than {PCR_SELECT_MAX} "
+                                f"(a PC Client TPM has PCR 0-{IMPLEMENTATION_PCR - 1})")
         bitmap = r.take(size)
         pcrs = tuple(i for i in range(size * 8) if bitmap[i // 8] & (1 << (i % 8)))
         out.append(PCRSelection(alg, pcrs))

@@ -41,11 +41,13 @@ def _latest_path() -> Path:
 
 
 def _load_last_attestation() -> tuple[dict | None, str]:
+    from .evidence import strict_json_loads
+
     latest = _latest_path()
     if not latest.exists():
         return None, ""
     try:
-        data = json.loads(latest.read_text())
+        data = strict_json_loads(latest.read_bytes())      # a key twice or deep nesting: unreadable (audit VER-3, VER-4)
         data["result"]["verdicts"]["eac_linux_v2_platform_requirements"]["state"]  # noqa: B018 - shape check
         return data, ""
     except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -129,6 +131,9 @@ def cmd_attest(args) -> int:
     except (AgentError, ValueError, OSError) as exc:
         print(f"attestation failed: {exc}", file=sys.stderr)
         return EXIT_ERROR
+    except Exception as exc:  # noqa: BLE001 - a traceback would exit 1, which means 'not met' (audit VER-4)
+        print(f"attestation failed: unexpected {type(exc).__name__}: {exc}", file=sys.stderr)
+        return EXIT_ERROR
     r = signed["result"]
     authenticated = signed.get("agent_check") == "authenticated"
     if args.json:
@@ -189,15 +194,29 @@ def cmd_verifier(args) -> int:
     return 0
 
 
+def _signed_verdict(result: dict) -> str:
+    """The verdict and hardware trust that the signature covers, for people who read verify-result's output instead of
+    parsing the file themselves (audit VER-3)."""
+    verdicts = result.get("verdicts") if isinstance(result.get("verdicts"), dict) else {}
+    eac = verdicts.get("eac_linux_v2_platform_requirements")
+    state = eac.get("state") if isinstance(eac, dict) else None
+    trust = verdicts.get("hardware_trust")
+    return (f"signed verdict: {state if isinstance(state, str) else 'MISSING'}, "
+            f"hardware_trust: {trust if isinstance(trust, str) else 'MISSING'}")
+
+
 def cmd_verify_result(args) -> int:
     import base64
     import time
 
     from .agent.agent import _config
+    from .evidence import strict_json_loads
     from .verifier.service import result_lifetime, verify_result_signature
 
     try:
-        signed = json.loads(Path(args.file).read_text())
+        # Strict: with a key twice the signature covers the last value and another reader may keep the first (VER-3);
+        # nesting too deep is unreadable input, not a traceback (VER-4).
+        signed = strict_json_loads(Path(args.file).read_bytes())
         if not isinstance(signed, dict) or not isinstance(signed.get("result"), dict):
             raise ValueError("not a signed attestation result")
         want_challenge = base64.b64encode(bytes.fromhex(args.challenge)).decode() if args.challenge else None
@@ -231,12 +250,12 @@ def cmd_verify_result(args) -> int:
         if want and str(subject.get(key, "")).lower() != want.strip().lower():
             problems.append(f"subject.{key} is {subject.get(key)!r}, expected {want.strip().lower()!r}")
     if problems:
-        print("signature valid (pinned key) but " + "; ".join(problems))
+        print("signature valid (pinned key) but " + "; ".join(problems) + f"; {_signed_verdict(r)}")
         return 1
     checked = [n for n, v in (("challenge", want_challenge), ("AK name", args.expect_ak_name),
                               ("EK pseudonym", args.expect_ek_pseudonym)) if v]
     print("signature valid (pinned verifier key)" + (f"; {', '.join(checked)} as expected" if checked else "")
-          + f"; {lifetime_text}")
+          + f"; {lifetime_text}; {_signed_verdict(r)}")
     return 0
 
 
