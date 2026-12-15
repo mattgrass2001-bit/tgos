@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -389,6 +390,28 @@ def test_pm2_remote_reported_ok_passes_attester_reported(harness):
     c = S.by_id(res)
     assert c["PM-2"]["status"] == PASS and c["PM-2"]["basis"] == "attester-reported", c["PM-2"]["detail"]
     assert verdict(res)["state"] == "met_on_virtual_tpm"
+
+
+def test_the_dashboard_legend_does_not_deny_the_remote_pm2_pass(harness):
+    """KI-41: the dashboard explained the basis "attester-reported" as one that can never make a check pass, while the
+    remote PM-2 above passes on exactly that basis. The explanation must name that pass and say what it is worth."""
+    from tgos.dashboard import model as M
+    res = appraise_vector(harness, runtime=dict(runtime_txt(), **P.enforcement_ok(_body())))
+    pm2 = S.by_id(res)["PM-2"]
+    assert pm2["status"] == PASS
+    kind, label, text = M.basis_info(pm2["basis"])
+    assert (kind, label) == ("attester", "ATTESTER-REPORTED")
+    flat = " ".join(text.lower().split())
+    sentences = [s for s in re.split(r"(?<=[.:;])\s+", flat) if s]
+    # review of E-216: no sentence may deny a pass in other words either ("cannot make a check pass", ...)
+    denial = re.compile(r"\b(never|cannot|can't|can not|not able to|unable to)\b[^.]{0,40}\b(make|yield|give|let)\b"
+                        r"[^.]{0,30}\bpass")
+    assert not [s for s in sentences if denial.search(s)], text
+    # the one check that passes on it is named where the pass is, and what the verdict counts that pass as
+    assert any("pm-2" in s and "passes" in s for s in sentences), text
+    assert any("counts" in s and "n/a" in s for s in sentences), text
+    assert {"kind": "attester", "label": "ATTESTER-REPORTED", "text": text} in [
+        {k: b.get(k) for k in ("kind", "label", "text")} for b in M.legend()["basis"]]
 
 
 @pytest.mark.parametrize("changes, text", [

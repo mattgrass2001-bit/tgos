@@ -101,10 +101,14 @@ BASIS = {
     "measured+runtime": ("mixed", "MEASURED + RUNTIME",
                          "Combines a measured boot fact with a value reported by the running kernel."),
     # Remote attestation (review L2): what the attesting machine's own software sent is not bound to the TPM quote.
+    # KI-41: PM-2 is the one check that passes on this basis (INV-04's documented exception); say what that pass is worth.
     "attester-reported": ("attester", "ATTESTER-REPORTED",
-                          "Sent by the attesting machine's own software (the TGOS agent), NOT bound to the TPM quote. "
-                          "A verifier uses such a value only to add a failure: it can never make a check pass, and a "
-                          "dishonest attester can hide a problem here."),
+                          "Sent by the attesting machine's own software (the TGOS agent), NOT bound to the TPM quote, "
+                          "so a dishonest attester can hide a problem here. Such a value can add a failure. One check "
+                          "passes on it, PM-2 (Protected Gaming Mode's runtime enforcement): that PASS says only that the "
+                          "attester reported nothing wrong, never that the running state is proven, and the verdict "
+                          "counts it the same as no report (n/a, which the verdict accepts too). Platform facts with this "
+                          "basis are shown only."),
     "measured+attester-reported": ("mixed-attester", "MEASURED + ATTESTER-REPORTED",
                                    "A pass rests on a measured, TPM-bound boot parameter (what the boot requested). The "
                                    "running state it requested is only attester-reported: not bound to the TPM quote, "
