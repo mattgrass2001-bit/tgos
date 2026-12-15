@@ -11,8 +11,8 @@ conversation, chat history or private note is needed, and none should be trusted
 A research prototype. It is a Linux gaming system built as a bootc image on top of Bazzite, plus Python tools in
 `src/tgos`: a TPM attestation agent, a development verifier, a policy engine and a dashboard. Its aim is to meet the
 platform requirements that anti-cheat vendors publish, first of all Epic's EAC Linux v2, and to meet them legitimately.
-The command `tgos` has the subcommands `status`, `attest`, `verifier`, `verify-result`, `mode` and `bootentries`
-(`src/tgos/cli.py`). Its verdict exit codes: `met` 0, `not_met` 1, error 2, `met_on_virtual_tpm` 3, no privilege 4,
+The command `tgos` has the subcommands `status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` and
+`games` (`src/tgos/cli.py`). Its verdict exit codes: `met` 0, `not_met` 1, error 2, `met_on_virtual_tpm` 3, no privilege 4,
 unauthenticated result 5.
 
 ## Rules that are never broken

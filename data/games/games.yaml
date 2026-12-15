@@ -22,6 +22,9 @@
 # run of the title: date, where, result, evidence; a run does not change the status, only a whole protected match does).
 # `reports` (optional): what somebody told the project about the title on TGOS without a record of the run (date, by, result, evidence = a file
 # that says what is missing). A report is not a run and changes no status.
+# `played_via_steam_appid` (optional): the Steam app through which a way of playing that has no Steam app of its own is started (FACEIT's
+# Counter-Strike 2 is started from Counter-Strike 2, app 730). `tgos games` and the dashboard read it (src/tgos/games.py), to name
+# that way next to the game; it is not the title's own app, and Valve's rating of that app does not cover it.
 # A Valve rating is evidence about the anti-cheat's Linux path on Valve's hardware, never proof that a title works on TGOS.
 schema: tgos-games/1
 profiles:
@@ -501,6 +504,7 @@ games:
     publisher: "FACEIT (ESL FACEIT Group)"
     anti_cheat: [faceit]
     profile: null
+    played_via_steam_appid: 730
     status: blocked_proprietary_os_dependency
     blocker: "FACEIT Anti-Cheat is available only for Windows 10 and 11 (boot-time kernel driver); TPM 2.0 attestation has been mandatory since 2025-11-25, with IOMMU + VBS enforced in waves (all players above 3,000 Elo). No Linux client by design."
     sources:
