@@ -297,9 +297,12 @@ intermediate without an EKU is not restricted (RFC 5280 4.2.1.12). The 199 store
 `test_control_eku_chaining_lets_an_ek_issuing_ca_issue` (the EK purpose, `anyExtendedKeyUsage`, the EK purpose with
 Pluton's `1.3.6.1.4.1.311.122.2`, no EKU), `test_control_re1_a_dice_ca_that_marks_its_tcbinfo_critical_is_refused`.
 
-**Not closed:** a DICE CA that carries no EKU and marks no DICE extension critical looks like any EK issuing CA. It
-still issues: `test_control_re1_residual_a_dice_ca_without_any_eku_still_issues` passes on purpose, and has to change
-when this is closed. Two ways to narrow it, neither done here:
+**Not closed here:** a DICE CA that carries no EKU and marks no DICE extension critical looks like any EK issuing CA. It
+still issued: `test_control_re1_residual_a_dice_ca_without_any_eku_still_issues` passed on purpose. *Later (E-210,
+[D-105](../../../docs/decisions.md#d-105), [record](../../fixes/ki62-dice-layer-ca/README.md)):* a CA that carries DICE
+evidence needs the EK purpose or a chain that ends at one of Intel's own anchors; that test became
+`test_ki62_re1_residual_a_dice_ca_without_any_eku_cannot_issue`. A CA with neither an EKU nor DICE evidence still
+issues. The two ways to narrow it that were considered here:
 
 - Refuse every CA in the path that carries a TCG DICE extension (`2.23.133.5.4.*`), critical or not. No stored CA
   carries one. But the per-device certificates of a DICE-based PTT are not stored and may well carry TcbInfo, so this

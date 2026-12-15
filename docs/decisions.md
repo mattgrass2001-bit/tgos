@@ -121,6 +121,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-088](#d-088) | A take-back version gets a date no older than the bad version's, through a date floor in `lab/bases.sh` | accepted | 2026-12-15 |
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
+| [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
 
 ## Records
 
@@ -1176,8 +1177,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   also needs a TPM maker from `TPM_MANUFACTURERS` (RE-2), not any value; a real maker missing from that table of 21 is
   refused when its EK certificate has no EKU.
 - **Accepted risks of the amendment:** (1) a DICE CA with no EKU and no critical DICE extension looks like any EK issuing
-  CA and still issues (`test_control_re1_residual_a_dice_ca_without_any_eku_still_issues` passes on purpose and has to
-  change when this is closed). (2) If a genuine DICE-based PTT (Intel's Nova Lake, say) has its EK certificate issued by a
+  CA and still issues. *Narrowed on 2026-12-15 by [D-105](#d-105) (E-210):* a CA that carries DICE evidence now needs the
+  EK purpose, or one of Intel's own anchors; a CA with neither an EKU nor DICE evidence still issues. (2) If a genuine DICE-based PTT (Intel's Nova Lake, say) has its EK certificate issued by a
   CA whose EKU names DICE purposes only, TGOS refuses it: TPM-1 fails, `not_met`, never a false `met`. None is stored or
   seen; a PHYSICAL check on such a PC would show it (THEORETICAL).
 - **Not done: anchoring the DICE hierarchy at Intel's DICE SubCA instead of the DCP root.** `physical/intel/Intel_DICE_SubCA_CAID343_1_001.cer`
@@ -2727,3 +2728,47 @@ Open decisions that only the project's owner can take are not recorded here unti
   `test_a_malformed_statement_is_left_out`, `test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters`,
   `test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper` and others),
   [record](../evidence/games-trust-display/README.md), [review](../evidence/games-trust-display/review-REPORT.md).
+
+### D-105
+
+**A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors**
+
+- **Status:** accepted. It narrows [D-042](#d-042)'s accepted risk 1 (the residual of RE-1). UNIT.
+- **Decided:** 2026-12-15 (E-210).
+- **Context:** EKU chaining (D-042, RE-1) refuses a CA whose EKU names other purposes, but a CA with no EKU is not
+  restricted (RFC 5280 4.2.1.12). So a DICE layer CA without an EKU still issued EK certificates. Its key belongs to the
+  firmware layer it certifies, and whoever runs that layer can certify any key as an EK under a physical anchor. The
+  danger of a fix: the per-device CAs of a DICE-based PTT are not stored and may carry TcbInfo. What the repository shows:
+  no stored certificate carries a DICE extension; the development PC's Intel PTT chain ends at a key of Intel's On-Die CA
+  ([D-066](#d-066)); the TCG DICE profiles give every DICE CA an EKU, which EKU chaining already judges.
+- **Decision:** a CA in the path is a DICE layer CA if its certificate carries DICE evidence: an extension in TCG DICE's
+  arc `2.23.133.5.4`, Open DICE's extension `1.3.6.1.4.1.11129.2.1.24`, or a key purpose in TCG DICE's arc (review RK-1).
+  It may issue EK certificates only if its EKU names `tcg-kp-EKCertificate` (`2.23.133.8.1`), or if the chain ends at one
+  of Intel's own anchors: the keys of Intel's On-Die CA (`INTEL_ON_DIE_ANCHOR_KEYS`) or Intel's DICE SubCA
+  (`INTEL_DICE_ANCHOR_KEYS`), by the SHA-256 of the public key. There it is a warning, everywhere else a problem that
+  names each such CA, its evidence and the anchor. Every CA of the path is judged; the EK certificate itself is not.
+- **Rejected alternatives and why:**
+  1. Refuse every CA with DICE evidence, also under Intel's anchors: a Nova Lake PTT whose CSME DICE layer CAs carry a
+     non-critical TcbInfo without an EKU would get `not_met`. None is seen, but TGOS already trusts Intel's on-die PTT CA,
+     which is CSME firmware too ([D-066](#d-066)), so refusing Intel's DICE layers would buy nothing.
+  2. Exempt the DCP DICE Global Root as well: it certifies other licensees, whose firmware TGOS knows nothing about.
+     D-042 already rejected moving the DICE anchor from the DCP root to Intel's SubCA; this decision keys only the
+     exemption to the SubCA, so no trust file changes.
+  3. Exempt only paths that pass through a stored Intel product CA (today the two `DICE_CSME_NVL_P_*` files), as the
+     reviewer offered (RK-3): an Intel PTT of another generation or SKU would be refused until its product CA is stored,
+     for a gain only against Intel's own products. The exemption covers every Intel product below the SubCA instead.
+  4. Refuse every CA without an EKU: 142 stored intermediates and all 54 anchors have none; real chains would fail.
+  5. Judge the DICE rule while choosing among candidate issuers: the anchor is not known then. As with D-066's rule it is
+     judged at the end of the walk. A candidate with DICE evidence chosen ahead of a DICE-free twin can only fail closed.
+- **Consequences:** no stored path changes (`test_control_ki62_no_stored_certificate_carries_a_dice_extension`). A
+  genuine DICE TPM outside Intel's anchors whose EK issuer carries DICE evidence without the EK purpose is refused:
+  `not_met`, never a false `met` (THEORETICAL; none seen). A layer CA that marks TcbInfo critical is refused by EK-5 under
+  every anchor, Intel's included (RK-4); the exemption helps only non-critical DICE extensions. Below Intel's anchors
+  every DICE layer CA is trusted as Intel's, and the security version in TcbInfo is not read (as D-066 does not read "SVN
+  01"). **Still open (accepted, THEORETICAL):** a CA with neither an EKU nor DICE evidence looks like any EK issuing CA
+  and issues; a DeviceID key holder can sign the next layer's CA certificate without evidence, and layers marked only by
+  name or by DMTF SPDM OIDs are not detected.
+- **Review:** an independent agent at `af9327a`: good, with small fixes (RK-1 to RK-6), all taken up; 29 of 29 planted
+  faults are caught after the fixes.
+- **Evidence:** [record](../evidence/fixes/ki62-dice-layer-ca/README.md), [review](../evidence/fixes/ki62-dice-layer-ca/review/REPORT.md);
+  `tests/test_audit_ekcert.py`, section KI-62.
