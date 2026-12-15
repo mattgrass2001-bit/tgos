@@ -5,6 +5,9 @@ who wrote the feature, not by the prover. Every result here is **UNIT**: tests a
 1.40.0 from the pip package `rust-just`), without a VM, a TPM, GTK or a real Steam library. The Steam files in the tests are written
 by the tests in Steam's formats. The test log is [unit-tests.txt](unit-tests.txt).
 
+The records were first written as D-035, E-081 and KI-54. Other work took those numbers on `dev` first, so they are
+D-045, E-100 and KI-70 (2026-12-15). The prover's report keeps the old numbers.
+
 | Finding | Severity | State | What changed | Test (`tests/test_games_library.py`) |
 |---|---|---|---|---|
 | 1 Digits that are not ASCII crash `int()` or match a wrong game; the dashboard does not open | medium | **Fixed** | `games.number()` takes `[0-9]{1,10}` only, for app ids, `StateFlags`, file names and the game list | `test_f1_only_ascii_digits_are_numbers` |
@@ -16,7 +19,7 @@ by the tests in Steam's formats. The test log is [unit-tests.txt](unit-tests.txt
 | 7 Problem texts have no size limit; names reach the terminal with control characters | low | **Fixed** | `games.clean()` removes control and direction characters and cuts at 300 characters; a key in an error is cut at 60 | `test_f7_names_and_problems_are_cleaned_and_short` |
 | 8 `ujust tgos-games '$(touch /tmp/x)'` runs the command (as the user) | low | **Fixed** | `case {{ quote(WHAT) }} in`. Seen with the real just 1.40.0: the word is never run | `test_the_games_recipe`, `test_the_games_recipe_with_just` (skipped where just is not installed, as in CI) |
 | 9 Fixed counts of 45; tests read the developer's library; home paths and game names in the output | low | **Fixed** in part | Counts come from the list; `test_dump_model_does_not_need_gtk` passes `--no-library`; paths in the output show the home directory as `~`. Game names stay in `tgos games --json` and `--dump-model`: they are what the command is for. [install-and-recovery.md §3](../../docs/install-and-recovery.md) says so | `test_cli_text_and_json` (no home path in the output) |
-| 10 D-035 and the documents are missing | low | **Fixed** | D-035, E-081, KI-54, status.md, install-and-recovery.md §3, architecture.md, CLAUDE.md | - |
+| 10 D-035 (now D-045) and the documents are missing | low | **Fixed** | D-045, E-100, KI-70, status.md, install-and-recovery.md §3, architecture.md, CLAUDE.md | - |
 
 The tests on the code that the prover checked, with the new recipe copied in: 10 failed, 49 passed. With that code's own recipe, the
 recipe tests: 10 failed, 6 passed; the real just ran the injected word there. Both are in [unit-tests.txt](unit-tests.txt). The 49

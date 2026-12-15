@@ -338,10 +338,10 @@ Windows expects
 **Your games.** Since 0.1.8, `ujust tgos-games` (or `tgos games`, without `sudo`) reads your Steam libraries and says for each
 installed game that is on TGOS's [game list](game-compatibility-matrix.md) what that list knows: "Linux path open", "No Linux path
 yet" or "Needs Windows" (play those on Windows), with the anti-cheat. `ujust tgos-games all` also lists every game on the list, for
-games from other launchers, which are not read yet ([known-issues.md](known-issues.md), KI-54). The dashboard's Games page shows the
+games from other launchers, which are not read yet ([known-issues.md](known-issues.md), KI-70). The dashboard's Games page shows the
 same, your games first. None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
 servers. Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it. Unit-tested only,
-with Steam libraries written by the tests (E-081); **[UNTESTED]** on a PC.
+with Steam libraries written by the tests (E-100); **[UNTESTED]** on a PC.
 
 **Remote attestation: players do not need it.** `sudo tgos attest --verifier URL --verifier-key KEY` talks to TGOS's
 development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine or with

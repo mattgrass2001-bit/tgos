@@ -118,7 +118,7 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | Fortnite on TGOS | **None: reported, not recorded.** On 2026-12-15 the owner wrote that it "runs perfectly" and that one can "fully play with no issues". No version, mode, machine, match or log came with it. Epic's beta itself is confirmed by Epic's page | [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md), [Epic's page as read](../evidence/sources/epic-eac-linux-v2-beta-2026-12-03.md) | A recorded whole match (roadmap task 5) |
 | Epic launcher's own check | PHYSICAL: "0 failing". A counter-check of 19 cases: VIRTUAL | E-065, [E-068 record](../evidence/M7/eac/launcher-check/README.md) | - |
 | Game matrix | 45 titles, 0 `fully_verified`; one owner's report (Fortnite) is listed apart and changes no status | [matrix](game-compatibility-matrix.md) | - |
-| Which installed games are on the list, and what their status means for the player (`tgos games`, `ujust tgos-games`, the dashboard's Games page) | UNIT: Steam libraries written by the tests; an independent prover's findings fixed. On `dev` (0.1.8), unreleased. Steam only (KI-54) | E-081, [fixes](../evidence/games/FIXES.md), [D-035](decisions.md#d-035) | A real Steam library on a PC; the window |
+| Which installed games are on the list, and what their status means for the player (`tgos games`, `ujust tgos-games`, the dashboard's Games page) | UNIT: Steam libraries written by the tests; an independent prover's findings fixed. On `dev` (0.1.8), unreleased. Steam only (KI-70) | E-100, [fixes](../evidence/games/FIXES.md), [D-045](decisions.md#d-035) | A real Steam library on a PC; the window |
 | Performance | VIRTUAL, on a Fedora prototype and TGOS 0.1.1, without a GPU | [performance.md](performance.md), E-040 | **Yes** |
 | Reproducible builds | The desktop image id was identical in the lab, on GitHub and in the E-066 container. ISOs are not reproducible | [reproducibility](../evidence/M4/reproducibility.txt), [image/README.md](../image/README.md) | - |
 | Publication on GitHub: only tested digests are signed | Done on GitHub's real service | `.github/workflows/image.yml`, E-059 | - |
@@ -189,6 +189,13 @@ lab's release run, which must also show in a VM what the provers could not.
 | base | Bazzite 45.20261207, kernel 7.3.6-ogc4.1, the base image's signature checked, `/dev/uhid` closed, build checks for udev rules and for ways out of the protected parameters | VIRTUAL in the lab; the GitHub path THEORETICAL. Trial images never started; the fixed build checks never saw a real base | needs_fixes: F1 high, F3 and F4 low, fixed; F2 medium fixed for the six forms found, the rest open (KI-48); the udev check's limits (KI-49) ([result](../evidence/fixes/real-pc/base/prover/PROVER.md), [fixes](../evidence/fixes/real-pc/base/FIXES.md)) |
 | kernel | Tables and tests for kernel 7.3.6; K-6 counts `virtio_mmio.device` | UNIT and VIRTUAL; genuine 7.3.6 boot vectors are missing | None, by design; needs applied ([record](../evidence/fixes/real-pc/kernel/FIXES.md)) |
 | installer | Clock chip, a required password, a page with the MOK answers, the key file, text mode (KI-03, KI-04, KI-07) | VIRTUAL on 0.1.7 ISOs with the changed files; report written afterwards from the record | good, six low findings: F1, F4 and F5 fixed; F2, F3 and F6 open (KI-50 to KI-52) ([result](../evidence/fixes/real-pc/installer/prover/PROVER.md), [fixes](../evidence/fixes/real-pc/installer/FIXES.md)) |
+
+### Everyday defaults (branch `dev`)
+
+Five small image defaults for annoyances that Linux gamers repeat, from the ranked list in
+[linux-annoyances.md](linux-annoyances.md): Plasma Keyboard's hold-a-key pop-up off, a `gamemoderun` that starts the program
+unchanged, shader caches of 10 GiB, Wi-Fi power saving off, and NetworkManager never renaming the PC. UNIT only (E-086): their tests read the files, and nothing
+was started as an image or on a PC. They are not in a release.
 
 ### Restart tests (branch `wip/restart-tests`)
 

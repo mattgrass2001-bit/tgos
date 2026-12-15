@@ -1,4 +1,4 @@
-"""`tgos games` and the dashboard's "Your games on this PC" (src/tgos/games.py, decision D-035).
+"""`tgos games` and the dashboard's "Your games on this PC" (src/tgos/games.py, decision D-045).
 
 The Steam trees below are written by the tests in the layout and format that Steam uses (libraryfolders.vdf in the 2021 format with "path"
 entries and in the older one where the value is the path; appmanifest_<id>.acf with AppState). No real Steam library was read (UNIT)."""

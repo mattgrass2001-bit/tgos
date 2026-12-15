@@ -945,12 +945,12 @@ Open decisions that only the project's owner can take are not recorded here unti
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
   [bench/tests/test_bench.py](../bench/tests/test_bench.py).
 
-### D-035
+### D-045
 
 **A player's own games are matched with the game list on the PC, from Steam's files, by the list's status only**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-15 (E-081).
+- **Decided:** 2026-12-15 (E-100).
 - **Context:** The game list (`data/games/games.yaml`) says for 45 titles whether their anti-cheat has a Linux path. The dashboard showed
   all 45 in the list's order. A player who wants to know which of their own games they can play on TGOS, and which need Windows, had to
   look each one up. A player decides this before installing TGOS and before starting a game.
@@ -967,10 +967,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   showing them next to the reviewed ones would blur what TGOS has checked. It can come later as a separate, labelled source. (3) Valve's
   Steam Deck rating for every installed game: it needs the network, and a rating is about Valve's hardware, not TGOS (the list's header
   says so). (4) Reading Epic Games Launcher, Heroic and Lutris now: their formats on Linux were not checked; Steam covers 40 of the 45
-  titles (KI-54). (5) Running the scan as root through `pkexec`, like `tgos status`: it reads a user's own files, and a root process
+  titles (KI-70). (5) Running the scan as root through `pkexec`, like `tgos status`: it reads a user's own files, and a root process
   that parses files a user controls is a risk with no gain.
 - **Consequences:** The dashboard reads paths that the user controls for the first time. It does so in a separate thread with a 3 s
   limit, so a sleeping or missing disk cannot hold up the window. The output of `tgos games --json` and of the dashboard's
   `--dump-model` contains the player's game names; `--no-library` leaves the library out of the dashboard's.
-- **Evidence:** E-081; [prover's report](../evidence/games/prover/PROVER.md), [fixes](../evidence/games/FIXES.md),
+- **Evidence:** E-100; [prover's report](../evidence/games/prover/PROVER.md), [fixes](../evidence/games/FIXES.md),
   [tests](../evidence/games/unit-tests.txt); `tests/test_games_library.py`.

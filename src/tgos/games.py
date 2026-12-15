@@ -2,7 +2,7 @@
 
 It reads the Steam libraries of the user who runs it and matches the installed games, by their Steam app id, against TGOS's game list
 (data/games/games.yaml, schema tgos-games/1). It reads files only: it runs no program, needs no root and no network, and sends nothing.
-Decision D-035.
+Decision D-045.
 
 What it may say comes from the game list's status, never from this PC's measurements (those belong to `tgos status`):
 
