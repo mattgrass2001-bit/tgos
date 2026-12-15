@@ -1,0 +1,34 @@
+.....................MokListRT 6402843 bytes; SB-3 detail 5760901 bytes; evidence 5760880 bytes; evaluate 0.28 s
+.MokListRT 6402873 bytes; signed result 11535265 bytes (genuine 13488); SB-3 detail 5760901 bytes
+..4096 certificate entries (4763648 bytes): evaluate 0.23 s; SB-3 pass; detail 1146 bytes
+...
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_rp1_own_mok_relabelled_as_configuration_is_hidden_without_an_early_separator[separator-after-the-kernel-authority]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_rp1_own_mok_relabelled_as_configuration_is_hidden_without_an_early_separator[no-pcr7-separator]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_rp1_kernel_verified_by_microsofts_uefi_ca_as_a_mok_hidden_by_relabelling[separator-after-the-kernel-authority]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_rp1_kernel_verified_by_microsofts_uefi_ca_as_a_mok_hidden_by_relabelling[no-pcr7-separator]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_rp1_the_real_verifier_signs_met_on_virtual_tpm
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_other_relabels_of_the_kernel_authority[3]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_other_relabels_of_the_kernel_authority[2147483656]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_other_relabels_of_the_kernel_authority[2147483655]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_other_relabels_of_the_kernel_authority[5]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_other_relabels_of_the_kernel_authority[2147483875]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_other_relabels_of_the_kernel_authority[2147483876]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_other_relabels_of_the_kernel_authority[13]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_other_relabels_of_the_kernel_authority[2147483650]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_other_relabels_of_the_kernel_authority[1]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_the_genuine_separator_cannot_be_relabelled_away
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_microsoft_ca_enrolled_as_a_mok_fails_k1_by_role
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_a_firmware_db_authority_appended_after_shim_fails_k1[microsoft-uefi-ca-2011]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_a_firmware_db_authority_appended_after_shim_fails_k1[microsoft-uefi-ca-2023]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_a_firmware_db_authority_appended_after_shim_fails_k1[microsoft-option-rom-uefi-ca-2023]
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_a_second_sbatlevel_cannot_hide_a_db_authority
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb1_sb2.py::test_holds_a_device_authority_relabelled_as_a_second_device_policy
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb3_sb4_log1.py::test_rp2_local_sb3_detail_grows_with_the_size_of_32_names
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb3_sb4_log1.py::test_rp2_the_real_verifier_signs_a_result_larger_than_the_moklist
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb3_sb4_log1.py::test_holds_4096_empty_lists_and_one_more
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb3_sb4_log1.py::test_holds_4096_certificates_are_read_in_reasonable_time
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb3_sb4_log1.py::test_holds_sb4_alma_leaf_needs_almas_shim_first_not_anywhere_in_pcr4
+PASSED evidence/audit-2026-12-15/review/policy/test_rp_sb3_sb4_log1.py::test_holds_cmd3_missing_check_and_tpm1_na
+27 passed in 1.64s
