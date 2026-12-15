@@ -17,16 +17,29 @@ REPO = Path.cwd()
 SCRIPT = "usr/libexec/tgos/tgos-failed-updates"
 MUTANTS = {
     "none": [],
-    "K1 the change is never named": [(SCRIPT, "    if what:\n        log(4,", "    if False:\n        log(4,")],
-    "K2 it is named also when nothing was loaded": [(SCRIPT, "    if what:\n        log(4,", "    if True:\n        log(4,")],
-    "K3 the running version's packages count too": [(SCRIPT, 'return ", ".join(sorted(kinds(d) - kinds(base or {})))', 'return ", ".join(sorted(kinds(d)))')],
+    "K1 the change is never named": [(SCRIPT, 'if isinstance(info, dict) and info.get("name"):', "if False:")],
+    "K2 a second line that is JSON but no object is used": [(SCRIPT, 'if isinstance(info, dict) and info.get("name"):', "if info:")],
+    "K3 the running version's packages count too": [(SCRIPT, "sorted(kinds(d) - kinds(base or {}))", "sorted(kinds(d))")],
     "K4 local packages are left out": [(SCRIPT, '("requested-packages", "requested-local-packages", "requested-local-fileoverride-packages")', '("requested-packages",)')],
-    "K5 the note keeps only the digest": [(SCRIPT, 'before_file(unit).write_text(digest(new) + "\\n" + what + "\\n")', 'before_file(unit).write_text(digest(new) + "\\n")')],
+    "K5 the note keeps only the digest": [(SCRIPT, 'before_file(unit).write_text(digest(new) + "\\n" + (json.dumps(info) if info else "") + "\\n")',
+                                           'before_file(unit).write_text(digest(new) + "\\n")')],
     "K6 after reads the second line as the digest": [(SCRIPT, 'was = note[0].strip() if note else ""', 'was = note[-1].strip() if note else ""')],
-    "K7 removals and replacements are left out": [(SCRIPT, '        out |= {f"removed {v}" for v in (x.get("requested-base-removals") or [])}\n'
-                                                           '        out |= {f"replaced {v}" for v in (x.get("requested-base-local-replacements") or [])}\n', "")],
+    "K7 removals and local replacements are left out": [(SCRIPT, '        out |= {f"removed {v}" for v in names(x, "requested-base-removals") if isinstance(v, str)}\n'
+                                                                 '        out |= {f"replaced {v}" for v in names(x, "requested-base-local-replacements") if isinstance(v, str)}\n', "")],
     "K8 initramfs settings are left out": [(SCRIPT, '            out.add("initramfs settings")', "            pass")],
-    "K9 the name of what was loaded is left out": [(SCRIPT, 'what = name(new) + (f" with {own}" if own else "")', 'what = own')],
+    "K9 the name of what was loaded is left out": [(SCRIPT, 'what = str(info.get("name")) + (f" with {own}" if own else "")', "what = own")],
+    "K10 an earlier run's note is not removed first": [(SCRIPT, "    before_file(unit).unlink(missing_ok=True)\n", "")],
+    "K11 a switch to another address is never seen": [(SCRIPT, "    if address(new) != address(running):", "    if False:")],
+    "K12 a change by hand is never seen": [(SCRIPT, "    elif digest(new) and digest(new) == digest(running):", "    elif False:")],
+    "K13 every loaded version counts as a change by hand": [(SCRIPT, '        kind = "update"', '        kind = "change"')],
+    "K14 replacements from a repository are left out": [(SCRIPT, "out.add(f\"replaced from {v[0]}: {' '.join(map(str, v[1]))}\")", "pass")],
+    "K15 any shape of rpm-ostree's lists is read": [(SCRIPT, "return [i for i in v if isinstance(i, (str, list))] if isinstance(v, list) else []",
+                                                       "return v or []")],
+    "K16 white space in a name is kept": [(SCRIPT, '", ".join(" ".join(k.split()) for k in sorted(', '", ".join(k for k in sorted(')],
+    "K17 a second line that is no JSON stops after": [(SCRIPT, "    except ValueError:\n        info = None", "    except ValueError:\n        raise")],
+    "K18 an update's own changes are not asked to be made again": [(SCRIPT, 'is loaded as usual."\n                     + again}', 'is loaded as usual."}')],
+    "K19 the first entry counts as the running version": [(SCRIPT, 'next((d for d in deps if d.get("booted") is True), None)) if new',
+                                                           'next((d for d in deps if d.get("staged") is not True), None)) if new')],
 }
 
 

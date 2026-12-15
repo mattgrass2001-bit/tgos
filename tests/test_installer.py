@@ -610,7 +610,6 @@ def test_a_folder_under_the_key_name_gets_nothing_moved_into_it(tmp_path):
     assert sorted(p.name for p in f.parent.iterdir()) == ["TGOS-KERNEL-KEY.cer"]                                      # and no temporary file left beside it
 
 
-
 @pytest.mark.parametrize("before", [None, b"an older key"], ids=["no-key-file", "an-older-key-file"])
 def test_a_folder_under_the_temporary_name_is_left_alone(tmp_path, before):
     """A folder named TGOS-KERNEL-KEY.cer.new on the EFI partition: a plain `cp` copied the key INTO it, and `mv -T` then renamed that folder to the key's
@@ -626,6 +625,7 @@ def test_a_folder_under_the_temporary_name_is_left_alone(tmp_path, before):
     r, _ = key_file(tmp_path)
     assert r.returncode == 0 and "WARNING: the kernel key could not be copied" in r.stdout, r.stdout + r.stderr
     assert new.is_dir() and sorted(p.name for p in new.iterdir()) == ["inside"] and (new / "inside").read_bytes() == b"x"   # nothing written into it
+    assert "rm:" not in r.stderr, r.stderr                                                                                # and no complaint about it in the log
     assert not f.exists()                                                                                                  # no folder moved onto the name
     assert ("removed TGOS-KERNEL-KEY.cer" in r.stdout) is (before is not None)                                             # an older key does not stay either
     assert sorted(p.name for p in efi.iterdir()) == ["TGOS-KERNEL-KEY.cer.new"]

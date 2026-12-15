@@ -30,7 +30,7 @@ MUTANTS = {
     "M9 a version that starts healthy stays listed": [(SCRIPT, "    elif mine is not None:", "    elif False:")],         # since E-170
     "M10 the list is readable by root only": [(SCRIPT, "    os.chmod(tmp, 0o644)\n", "")],
     "M11 the list grows for ever": [(SCRIPT, "entries[-KEEP:]", "entries")],
-    "M12 before notes nothing": [(SCRIPT, 'before_file(unit).write_text(digest(new) + "\\n" + what + "\\n")', 'before_file(unit).write_text("\\n\\n")')],   # since E-172
+    "M12 before notes nothing": [(SCRIPT, 'before_file(unit).write_text(digest(new) + "\\n" + (json.dumps(info) if info else "") + "\\n")', 'before_file(unit).write_text("\\n\\n")')],   # since E-172
     "M13 both updaters share one note": [(SCRIPT, 'return BEFORE / f"loaded-before-{unit}"', 'return BEFORE / "loaded-before"')],
     "M14 what was loaded before the update is removed too": [(SCRIPT, "    if was == digest(new):", "    if False:")],
     "M15 nothing is removed": [(SCRIPT, '        run(["rpm-ostree", "cleanup", "--pending"], 90)\n', "        pass\n")],   # since E-170 in drop_loaded()

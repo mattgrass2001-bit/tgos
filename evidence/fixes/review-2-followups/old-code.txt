@@ -1,18 +1,26 @@
-# The new tests of E-171 (KI-93) and E-172 (KI-92) on the code before the fixes (dev 621d39e) and after. 2026-12-15T12:19:26Z, cloud container, UNIT.
+# The new tests of E-171 (KI-93) and E-172 (KI-92, with its review's tests) on the code before the fixes (dev 621d39e) and after. 2026-12-15T12:32:35Z, cloud container, UNIT.
 
-## before the fixes (the image files of dev 621d39e)
+## before the fixes (the image files and installer of dev 621d39e, with the new test files)
 FAILED tests/test_installer.py::test_a_folder_under_the_temporary_name_is_left_alone[no-key-file]
 FAILED tests/test_installer.py::test_a_folder_under_the_temporary_name_is_left_alone[an-older-key-file]
 2 failed, 47 deselected
+PASSED tests/test_failed_updates.py::test_a_removal_that_does_not_work_names_no_replaced_change
+PASSED tests/test_failed_updates.py::test_an_old_note_of_one_line_or_a_broken_second_line_names_nothing
 FAILED tests/test_failed_updates.py::test_a_change_loaded_by_hand_that_the_update_replaced_is_named
 FAILED tests/test_failed_updates.py::test_a_kernel_parameter_loaded_by_hand_is_named_by_its_version
 FAILED tests/test_failed_updates.py::test_with_nothing_loaded_before_the_update_only_the_removal_is_said
+FAILED tests/test_failed_updates.py::test_the_own_changes_are_counted_against_the_version_that_runs_not_the_first_entry
+FAILED tests/test_failed_updates.py::test_an_update_that_an_earlier_run_loaded_is_named_as_such[nothing-of-its-own]
+FAILED tests/test_failed_updates.py::test_an_update_that_an_earlier_run_loaded_is_named_as_such[a-package-of-its-own]
+FAILED tests/test_failed_updates.py::test_a_loaded_switch_to_another_address_is_named_as_such
+FAILED tests/test_failed_updates.py::test_a_before_that_fails_leaves_no_note_of_an_earlier_run
 FAILED tests/test_failed_updates.py::test_the_own_changes_are_those_the_running_version_does_not_have
-4 failed, 112 deselected
+9 failed, 2 passed, 112 deselected
+(the two that pass on the old code guard the new note: a removal that fails, and an old or broken note, must name nothing. The old code names nothing at all.)
 
 ## after the fixes
 2 passed, 47 deselected
-4 passed, 112 deselected
+11 passed, 112 deselected
 
 ## the two whole files after the fixes
-165 passed
+172 passed
