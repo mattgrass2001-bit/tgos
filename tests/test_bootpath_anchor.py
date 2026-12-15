@@ -24,6 +24,7 @@ import struct
 import sys
 from pathlib import Path
 
+import lab_files
 import pytest
 import test_ima_seal as S
 
@@ -253,7 +254,7 @@ def test_fedora_signed_grub_that_measures_no_pcr8_cannot_stand_in_for_tgos_grub(
     assert measured.grub_allowlist().match(GRUB_CC) is None
 
 
-@pytest.mark.skipif(not (LAB_GRUB / "cc-x").exists(), reason="grub2-efi-x64-cc package only unpacked in the tgos-lab distro")
+@pytest.mark.skipif(not lab_files.readable(LAB_GRUB / "cc-x"), reason="grub2-efi-x64-cc package only unpacked in the tgos-lab distro")
 def test_grub_builds_that_skip_pcr8_or_shim_are_refused_by_the_tool():
     refvalues = _refvalues()
     cc = next((LAB_GRUB / "cc-x").rglob("grubx64-cc.efi")).read_bytes()
@@ -539,7 +540,7 @@ def test_grub_allowlist_loader_fails_closed(tmp_path):
         measured.GrubAllowlist.load(bad)
 
 
-@pytest.mark.skipif(not LAB_GRUB.exists(), reason="verified grub2-efi-x64 packages only unpacked in the tgos-lab distro")
+@pytest.mark.skipif(not lab_files.readable(LAB_GRUB), reason="verified grub2-efi-x64 packages only unpacked in the tgos-lab distro")
 def test_grub_allowlist_rehashes_the_verified_packages():
     roots = sorted(LAB_GRUB.glob("x-grub2-efi-x64-*"))
     refvalues = _refvalues()

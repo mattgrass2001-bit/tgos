@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+import lab_files
 import pm2_support as P
 import test_cmdline_semantics as cs
 import test_ima_seal as S
@@ -434,8 +435,8 @@ def test_cover_early_words_fixture_matches_the_kernel(fixture):
     import subprocess
     import sys
     kernel = KERNELS / fixture.name.removeprefix("early-words-").removesuffix(".tsv")
-    if not kernel.exists():
-        pytest.skip(f"{kernel.name} is not in the lab")
+    if not lab_files.readable(kernel):
+        pytest.skip(f"{kernel.name} is not in the lab, or this user cannot read it")
     script = Path(__file__).resolve().parents[1] / "evidence/fixes/round4c/engineer/early_words_in_kernel.py"
     got = subprocess.run([sys.executable, "-I", str(script), str(kernel)], capture_output=True, text=True, check=True).stdout
     def rows(text):                                                  # the header names the image by hand; the kernel's hash in it must fit
