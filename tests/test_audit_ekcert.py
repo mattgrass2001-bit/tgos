@@ -6,6 +6,11 @@ evidence/audit-2026-12-15/fixes/ekcert.md. Ported from the auditor's proof tests
 Every certificate here is built in code with throw-away keys; nothing is a real TPM's certificate. Tests whose name
 starts with test_control_ pass on the old code on purpose: they show that honest inputs keep their result. Every other
 test fails on the old code (evidence/audit-2026-12-15/fixes/ekcert-tests-on-old.txt).
+
+The last part holds the second round: the findings RE-1 to RE-5 of the independent review of that fix
+(evidence/audit-2026-12-15/review/ekcert/), ported from the reviewer's tests. On the first round's code (bf78d36) every
+test_re* function fails; test_control_* and test_kill_* pass there on purpose. A test_kill_* test guards a fault that
+the reviewer planted and that no earlier test caught (evidence/audit-2026-12-15/fixes/ekcert-review-tests-before.txt).
 """
 from __future__ import annotations
 
@@ -14,6 +19,8 @@ import datetime as dt
 import hashlib
 import json
 import random
+import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -184,7 +191,7 @@ def with_null_ecdsa_params(cert: x509.Certificate, issuer_key) -> bytes:
 
 
 def lenient_trust_set(tmp_path: Path, *, key_usage: x509.KeyUsage | None = CA_KU, pathlen: int | None = None,
-                      extra: tuple = ()):
+                      extra: tuple = (), not_before: dt.datetime | None = None, not_after: dt.datetime | None = None):
     """A miniature hash-pinned trust set as data/tpm-roots lays it out: a strict physical root and ONE non-strict
     intermediate pinned in index.json as a lenient intermediate. Returns (store, intermediate key, its name)."""
     rk = ec.generate_private_key(ec.SECP384R1())
@@ -195,8 +202,8 @@ def lenient_trust_set(tmp_path: Path, *, key_usage: x509.KeyUsage | None = CA_KU
              .add_extension(CA_KU, critical=True).sign(rk, hashes.SHA384()))
     ik = ca_key()
     b = (x509.CertificateBuilder().subject_name(_name("Pinned Lenient CA")).issuer_name(_name("Pinned Root"))
-         .public_key(ik.public_key()).serial_number(2).not_valid_before(NOW - dt.timedelta(days=1))
-         .not_valid_after(NOW + dt.timedelta(days=3650))
+         .public_key(ik.public_key()).serial_number(2).not_valid_before(not_before or NOW - dt.timedelta(days=1))
+         .not_valid_after(not_after or NOW + dt.timedelta(days=3650))
          .add_extension(x509.BasicConstraints(ca=True, path_length=pathlen), critical=True))
     if key_usage is not None:
         b = b.add_extension(key_usage, critical=True)
@@ -676,3 +683,389 @@ def test_ek5_every_critical_extension_of_the_stored_trust_set_and_the_vectors_is
     assert set(seen) <= set(ekcert.KNOWN_CRITICAL_EXTENSIONS), {o: f for o, f in seen.items()
                                                                  if o not in ekcert.KNOWN_CRITICAL_EXTENSIONS}
     assert set(seen) == {"2.5.29.15", "2.5.29.19", "2.5.29.17", "2.5.29.32", "2.5.29.37"}, seen
+
+
+# =====================================================================================================================
+# Second round: the independent review of the fix (evidence/audit-2026-12-15/review/ekcert/README.md), findings RE-1
+# to RE-5, and the faults the reviewer planted that no earlier test caught (M6, M9, M10/M11, M14).
+# =====================================================================================================================
+DICE_KP_ECA = x509.ObjectIdentifier("2.23.133.5.4.100.12")     # tcg-dice-kp-eca (TCG DICE Certificate Profiles)
+PLUTON_PURPOSE = x509.ObjectIdentifier("1.3.6.1.4.1.311.122.2")  # the second EKU purpose of the 18 stored Pluton CAs
+UTC = dt.timezone.utc
+
+
+# --- RE-1: EKU chaining ------------------------------------------------------------------------------------------------
+def dice_eca_chain(*, tcb_critical: bool = False, eca_eku: list | None = None):
+    """A vendor DICE hierarchy: root (physical anchor) -> DeviceID CA -> Embedded CA (ECA: cA=TRUE, keyCertSign, by
+    default the EKU tcg-dice-kp-eca only, a TcbInfo extension). The ECA's key belongs to the firmware layer it
+    certifies, so whoever runs that layer can issue a certificate with any profile. Returns (root, ek_chain, ECA key)."""
+    rk, rootc = root("Vendor DICE Root CA")
+    dk, eca_key = ca_key(), ca_key()
+    devid = make_cert("DeviceID", "Vendor DICE Root CA", dk.public_key(), rk, ca=True, key_usage=CA_KU)
+    eca = make_cert("Layer1 ECA", "DeviceID", eca_key.public_key(), dk, ca=True, key_usage=CA_KU,
+                    eku=[DICE_KP_ECA] if eca_eku is None else eca_eku, extra=((TCB, tcb_critical),))
+    return rootc, [eca, devid], eca_key
+
+
+def test_re1_a_dice_embedded_ca_cannot_issue_an_ek_certificate(tmp_path, ek):
+    """The ECA's certificate restricts its key to tcg-dice-kp-eca. The certificate it issues has the full EK profile
+    (EK EKU, TPM subjectAltName, keyEncipherment), so the leaf checks of EK-1 find nothing; only the CA's purpose can."""
+    rootc, chain, eca_key = dice_eca_chain()
+    res = validate(ek_leaf("Layer1 ECA", ek[0], eca_key), ek, physical_store(tmp_path, rootc), chain)
+    assert refused(res, "Layer1 ECA", "2.23.133.8.1"), (res.ok, res.trust, res.chain, res.problems)
+
+
+def test_re1_e2e_an_ek_certificate_from_a_dice_embedded_ca_never_gives_met(tmp_path):
+    """The same through the real Verifier: the attacker's software TPM uses a key that the ECA certified as its EK."""
+    tpm = S.SimTPM(tmp_path)
+    rootc, chain, eca_key = dice_eca_chain()
+    sess, result = _run_attestation(tmp_path, physical_store(tmp_path, rootc), tpm,
+                                    ek_leaf("Layer1 ECA", tpm.ek, eca_key).public_bytes(DER),
+                                    [c.public_bytes(DER) for c in chain])
+    assert not sess["ek_certificate"]["ok"]
+    assert _tpm1(result) != "pass" and _verdict(result) != "met", (sess["ek_certificate"], _tpm1(result))
+
+
+def test_re1_a_pinned_non_strict_intermediate_without_the_ek_purpose_cannot_issue(tmp_path, ek):
+    st, ik, name = lenient_trust_set(tmp_path, extra=((x509.ExtendedKeyUsage([DICE_KP_ECA]), False),))
+    assert len(st.usable_lenient()) == 1, st.skipped
+    res = validate(ek_leaf(name, ek[0], ik), ek, st)
+    assert refused(res, "2.23.133.8.1"), (res.chain, res.problems)
+
+
+@pytest.mark.parametrize("purposes", [[EK_EKU], [ExtendedKeyUsageOID.ANY_EXTENDED_KEY_USAGE], [EK_EKU, PLUTON_PURPOSE],
+                                      None], ids=["ek", "any", "ek-and-pluton", "no-eku"])
+def test_control_eku_chaining_lets_an_ek_issuing_ca_issue(tmp_path, ek, purposes):
+    """What the stored CAs carry: 181 name tcg-kp-EKCertificate only, 18 (Pluton) also 1.3.6.1.4.1.311.122.2, the
+    others no EKU (ekcert_chain_check.py, part 4). anyExtendedKeyUsage restricts nothing."""
+    rk, rootc = root()
+    ik = ca_key()
+    inter = make_cert("EK Issuing CA", "Vendor TPM Root", ik.public_key(), rk, ca=True, key_usage=CA_KU, eku=purposes)
+    res = validate(ek_leaf("EK Issuing CA", ek[0], ik), ek, physical_store(tmp_path, rootc), [inter])
+    assert accepted(res), res.problems
+
+
+def test_control_re1_residual_a_dice_ca_without_any_eku_still_issues(tmp_path, ek):
+    """NOT closed (record: fixes/ekcert.md, second round): an ECA that carries no EKU and marks no DICE extension
+    critical looks like any EK issuing CA. If this test starts to fail, the residual is closed: update the record."""
+    rootc, chain, eca_key = dice_eca_chain(eca_eku=[])
+    res = validate(ek_leaf("Layer1 ECA", ek[0], eca_key), ek, physical_store(tmp_path, rootc), chain)
+    assert accepted(res), res.problems
+
+
+def test_control_re1_a_dice_ca_that_marks_its_tcbinfo_critical_is_refused(tmp_path, ek):
+    rootc, chain, eca_key = dice_eca_chain(tcb_critical=True, eca_eku=[])
+    res = validate(ek_leaf("Layer1 ECA", ek[0], eca_key), ek, physical_store(tmp_path, rootc), chain)
+    assert refused(res, "unknown critical extension", "2.23.133.5.4.1"), res.problems
+
+
+# --- RE-2: the TPM maker of the no-EKU leniency must be one of the TCG registry --------------------------------------
+def _tcg_san(**attrs: str) -> x509.SubjectAlternativeName:
+    oids = {"manufacturer": "2.23.133.2.1", "model": "2.23.133.2.2", "version": "2.23.133.2.3"}
+    return x509.SubjectAlternativeName([x509.DirectoryName(x509.Name([
+        x509.NameAttribute(x509.ObjectIdentifier(oids[k]), v) for k, v in attrs.items()]))])
+
+
+@pytest.mark.parametrize("manufacturer", ["not a TPM maker", "id:00000000", "id:"])
+def test_re2_a_manufacturer_outside_the_tcg_registry_does_not_replace_the_ek_eku(tmp_path, ek, manufacturer):
+    rk, rootc = root()
+    leaf = ek_leaf("Vendor TPM Root", ek[0], rk, eku=None, san=False,
+                   extra=((_tcg_san(manufacturer=manufacturer, model="m", version="id:00010000"), True),))
+    res = validate(leaf, ek, physical_store(tmp_path, rootc))
+    assert refused(res, "subjectAltName"), (res.ok, res.manufacturer, res.problems, res.warnings)
+
+
+def test_kill_m6_a_tcg_subjectaltname_without_the_manufacturer_does_not_replace_the_ek_eku(tmp_path, ek):
+    rk, rootc = root()
+    leaf = ek_leaf("Vendor TPM Root", ek[0], rk, eku=None, san=False,
+                   extra=((_tcg_san(model="tgos-sim", version="id:00010000"), True),))
+    res = validate(leaf, ek, physical_store(tmp_path, rootc))
+    assert refused(res, "subjectAltName"), (res.ok, res.problems, res.warnings)
+
+
+# --- RE-3: the walk filter of tests/test_round4_protocol.py -----------------------------------------------------------
+@pytest.mark.parametrize("problem", [
+    "EK certificate could not be checked: RuntimeError: boom",
+    "EK certificate extensions unreadable: extension 2.5.29.37 appears twice",
+    "EK certificate is not valid DER X.509: error parsing asn1 value",
+    "EK certificate carries an unknown critical extension 1.2.3.4 (RFC 5280 4.2: refused)",
+])
+def test_re3_the_round4_walk_filter_hides_only_the_leaf_profile_and_the_key_mismatch(problem):
+    """Those tests walk a genuine CA certificate as if it were an EK certificate and filter what that must give. A
+    crash, unreadable extensions or another fault of the walked certificate must stay visible to their asserts."""
+    import test_round4_protocol as R
+    assert R.chain_problems(ekcert.EKCertResult(problems=[problem])) == [problem]
+
+
+# --- RE-4 (D-043): an intermediate is judged at the notBefore of the certificate it issued ---------------------------
+def _expired_issuing_ca(ek, *, expired_days_ago: int = 30, leaf_not_before_days_ago: int = 5000):
+    rk, rootc = root()
+    ik = ca_key()
+    inter = make_cert("Old Issuing CA", "Vendor TPM Root", ik.public_key(), rk, ca=True, key_usage=CA_KU,
+                      not_before=NOW - dt.timedelta(days=7000), not_after=NOW - dt.timedelta(days=expired_days_ago))
+    leaf = ek_leaf("Old Issuing CA", ek[0], ik, not_before=NOW - dt.timedelta(days=leaf_not_before_days_ago))
+    return rootc, inter, leaf
+
+
+@pytest.mark.parametrize("source", ["tpm", "store"])
+def test_re4_an_intermediate_that_expired_after_it_issued_the_ek_certificate_gives_a_warning(tmp_path, ek, source):
+    """An EK certificate issued 5000 days ago by a CA that expired 30 days ago. Like an EK certificate outside its own
+    dates (TPMs outlive their certificates), this is a warning, not a refusal."""
+    rootc, inter, leaf = _expired_issuing_ca(ek)
+    st = physical_store(tmp_path, rootc)
+    if source == "store":
+        st.intermediates.append(inter)
+    res = validate(leaf, ek, st, [inter] if source == "tpm" else [])
+    assert accepted(res), res.problems
+    assert any("Old Issuing CA" in w and "expired" in w for w in res.warnings), res.warnings
+
+
+def test_re4_each_intermediate_is_judged_at_the_not_before_of_the_certificate_it_issued(tmp_path, ek):
+    """Top CA (expired 30 days ago) -> Middle CA (issued 3000 days ago, valid now) -> EK certificate (issued
+    yesterday). The top CA is judged at the middle CA's notBefore, not at the EK certificate's."""
+    rk, rootc = root()
+    tk, mk = ca_key(), ca_key()
+    top = make_cert("Top CA", "Vendor TPM Root", tk.public_key(), rk, ca=True, key_usage=CA_KU,
+                    not_before=NOW - dt.timedelta(days=7000), not_after=NOW - dt.timedelta(days=30))
+    mid = make_cert("Middle CA", "Top CA", mk.public_key(), tk, ca=True, key_usage=CA_KU,
+                    not_before=NOW - dt.timedelta(days=3000))
+    res = validate(ek_leaf("Middle CA", ek[0], mk), ek, physical_store(tmp_path, rootc), [mid, top])
+    assert accepted(res), res.problems
+    assert any("Top CA" in w and "expired" in w for w in res.warnings), res.warnings
+
+
+def test_re4_a_pinned_non_strict_intermediate_that_expired_after_it_issued_gives_a_warning(tmp_path, ek):
+    st, ik, name = lenient_trust_set(tmp_path, not_before=NOW - dt.timedelta(days=3000),
+                                     not_after=NOW - dt.timedelta(days=10))
+    assert len(st.usable_lenient()) == 1, st.skipped
+    res = validate(ek_leaf(name, ek[0], ik, not_before=NOW - dt.timedelta(days=2000)), ek, st)
+    assert accepted(res), res.problems
+    assert any("expired" in w for w in res.warnings), res.warnings
+
+
+def test_re4_the_stored_infineon_intermediates_are_judged_at_the_not_before_of_their_child():
+    """The real IFX_TPM_EK_Intermediate_CA_01 (expired 2025-10-20) and CA_02 (valid to 2026-12-21), judged on
+    2026-12-22: a certificate one of them issued while it was valid gives a warning; one dated later is refused."""
+    later = dt.datetime(2026, 12, 22, tzinfo=UTC)
+    for name in ("IFX_TPM_EK_Intermediate_CA_01.crt", "IFX_TPM_EK_Intermediate_CA_02.crt"):
+        cert = ekcert.load_certificate((ROOTS / "intermediates" / "infineon" / name).read_bytes())
+        problems, cautions = ekcert._strict_issuer_problems(cert, 0, later,
+                                                            child_not_before=dt.datetime(2015, 1, 1, tzinfo=UTC))
+        assert problems == [] and any("expired" in w for w in cautions), (name, problems, cautions)
+        problems, _ = ekcert._strict_issuer_problems(cert, 0, later, child_not_before=later)
+        assert any("not currently valid" in p for p in problems), (name, problems)
+
+
+def test_control_re4_an_expired_ek_certificate_is_only_a_warning(tmp_path, ek):
+    rk, rootc = root()
+    ik = ca_key()
+    inter = make_cert("Issuing CA", "Vendor TPM Root", ik.public_key(), rk, ca=True, key_usage=CA_KU)
+    leaf = ek_leaf("Issuing CA", ek[0], ik, not_before=NOW - dt.timedelta(days=5000),
+                   not_after=NOW - dt.timedelta(days=60))
+    res = validate(leaf, ek, physical_store(tmp_path, rootc), [inter])
+    assert accepted(res) and any("validity period" in w for w in res.warnings), (res.problems, res.warnings)
+
+
+@pytest.mark.parametrize("leaf_not_before_days_ago", [1, 7001], ids=["after-it-expired", "before-it-existed"])
+def test_control_re4_a_certificate_dated_outside_its_expired_issuers_period_is_refused(tmp_path, ek,
+                                                                                       leaf_not_before_days_ago):
+    rootc, inter, leaf = _expired_issuing_ca(ek, leaf_not_before_days_ago=leaf_not_before_days_ago)
+    res = validate(leaf, ek, physical_store(tmp_path, rootc), [inter])
+    assert refused(res, "Old Issuing CA", "not currently valid"), res.problems
+
+
+@pytest.mark.parametrize("window", [(-3000, -10), (10, 4000)], ids=["expired-before-it-issued", "not-yet-valid"])
+def test_kill_m9_the_validity_of_a_pinned_non_strict_intermediate_is_checked(tmp_path, ek, window):
+    st, ik, name = lenient_trust_set(tmp_path, not_before=NOW + dt.timedelta(days=window[0]),
+                                     not_after=NOW + dt.timedelta(days=window[1]))
+    assert len(st.usable_lenient()) == 1, st.skipped
+    res = validate(ek_leaf(name, ek[0], ik), ek, st)
+    assert refused(res, "not currently valid"), res.problems
+
+
+# --- RE-5: an OBJECT IDENTIFIER is read in bounded time ---------------------------------------------------------------
+def _oid_content(dotted: str) -> bytes:
+    """The content octets of an OBJECT IDENTIFIER (X.690 8.19), independent of the code under test."""
+    arcs = [int(a) for a in dotted.split(".")]
+    out = b""
+    for v in [arcs[0] * 40 + arcs[1]] + arcs[2:]:
+        chunk = [v & 0x7F]
+        v >>= 7
+        while v:
+            chunk.append(0x80 | (v & 0x7F))
+            v >>= 7
+        out += bytes(reversed(chunk))
+    return out
+
+
+def _with_extension(der: bytes, extension: bytes) -> bytes:
+    """`der` with one more Extension element at the end of its extensions, lengths re-encoded, the old signature kept
+    (an EK certificate's extensions are read before any signature is checked)."""
+    c0, c_end = _header(der, 0)
+    t0, t_end = _header(der, c0)
+    x_start, x_end = _extensions_span(der)
+    s0, s_end = _header(der, _header(der, x_start)[0])
+    tbs = _tlv(0x30, der[t0:x_start] + _tlv(0xA3, _tlv(0x30, der[s0:s_end] + extension)) + der[x_end:t_end])
+    return _tlv(0x30, tbs + der[t_end:c_end])
+
+
+def _long_oid_leaf(pub, where: str, n: int) -> bytes:
+    """An EK certificate with one OBJECT IDENTIFIER of n + 2 bytes, 1.3.<one sub-identifier of n + 1 bytes>."""
+    oid = _tlv(0x06, b"\x2b" + b"\x81" * n + b"\x01")
+    if where == "eku":
+        ext = x509.UnrecognizedExtension(x509.ObjectIdentifier("2.5.29.37"), _tlv(0x30, oid))
+    elif where == "san":
+        attribute = _tlv(0x31, _tlv(0x30, oid + _tlv(0x0C, b"x")))
+        ext = x509.UnrecognizedExtension(x509.ObjectIdentifier("2.5.29.17"), _tlv(0x30, _tlv(0xA4, _tlv(0x30, attribute))))
+    else:
+        der = make_cert("", "nobody", pub, ca_key(), ca=False, key_usage=EK_KU).public_bytes(DER)
+        return _with_extension(der, _tlv(0x30, oid + _tlv(0x04, b"\x05\x00")))
+    return make_cert("", "nobody", pub, ca_key(), ca=False, key_usage=EK_KU, extra=((ext, False),)).public_bytes(DER)
+
+
+def _lines_of_ekcert(call):
+    """(call(), number of source lines of ekcert.py that ran): a measure of work that does not depend on the machine."""
+    count, target = 0, ekcert.__file__
+
+    def local(frame, event, arg):
+        nonlocal count
+        if event == "line":
+            count += 1
+        return local
+
+    def tracer(frame, event, arg):
+        return local if frame.f_code.co_filename == target else None
+
+    before = sys.gettrace()
+    sys.settrace(tracer)
+    try:
+        return call(), count
+    finally:
+        sys.settrace(before)
+
+
+def _refused_cheaply(der: bytes, ek) -> ekcert.EKCertResult:
+    res, lines = _lines_of_ekcert(lambda: ekcert.validate_ek_certificate(der, ek[1], ekcert.TrustStore()))
+    assert not res.ok and res.trust == "untrusted" and res.problems
+    assert lines < 5_000, f"{lines} lines of ekcert.py ran for one {len(der)}-byte certificate: {res.problems[:1]}"
+    started = time.process_time()
+    ekcert.validate_ek_certificate(der, ek[1], ekcert.TrustStore())
+    assert time.process_time() - started < 2.0   # a second guard only; the line count decides
+    return res
+
+
+@pytest.mark.parametrize("where", ["eku", "san"])
+def test_re5_a_long_object_identifier_in_the_unsigned_leaf_is_refused_cheaply(ek, where):
+    """The leaf is read before any signature is checked. The first round's _oid was quadratic in the length of one
+    sub-identifier: 2.9 s of CPU for this 200 kB certificate, 44 s for one 1 MB session request (review RE-5). The
+    library parses these extension values only when asked, so ekcert's own reader meets the OID."""
+    res = _refused_cheaply(_long_oid_leaf(ek[0].public_key(), where, 200_000), ek)
+    assert any("OBJECT IDENTIFIER" in p for p in res.problems), res.problems
+
+
+def test_control_a_long_extension_id_is_refused_cheaply_by_the_library(ek):
+    """An extension's own id is parsed when the library loads the certificate, and it refuses one over 63 bytes."""
+    res = _refused_cheaply(_long_oid_leaf(ek[0].public_key(), "extension-id", 200_000), ek)
+    assert any("not valid DER X.509" in p for p in res.problems), res.problems
+
+
+@pytest.mark.parametrize("raw", [b"\x2b" + b"\x81" * 64 + b"\x01", b"\x2b" + b"\x06" * 64, b"\x2b" + b"\x81" * 19 + b"\x01"],
+                         ids=["one-sub-identifier-of-65-bytes", "65-bytes-of-short-sub-identifiers",
+                              "a-sub-identifier-of-20-bytes"])
+def test_re5_oid_refuses_more_than_it_needs_to_read(raw):
+    with pytest.raises(ValueError):
+        ekcert._oid(raw)
+
+
+@pytest.mark.parametrize("dotted", ["2.25.329800735698586629295641978511506172918", "1.3" + ".6" * 62,
+                                    "2.23.133.8.1", "1.2.840.10045.4.3.3"],
+                         ids=["uuid-arc-of-128-bits", "63-bytes", "ek-purpose", "ecdsa-with-sha384"])
+def test_control_oid_reads_every_identifier_the_library_reads(dotted):
+    """The library (pyca/cryptography) reads OIDs of up to 63 bytes, and arcs of up to 128 bits: a UUID OID (ITU-T
+    X.667, 2.25 and a 128-bit arc in 19 bytes) is one. ekcert's reader reads all of them, and 64 bytes too."""
+    assert x509.ObjectIdentifier(dotted).dotted_string == dotted
+    assert ekcert._oid(_oid_content(dotted)) == dotted
+    assert ekcert._oid(b"\x2b" + b"\x06" * 63) == "1.3" + ".6" * 63
+
+
+# --- planted faults that no earlier test caught (the reviewer's M10/M11, M14) and bypass attempts the fix withstands --
+@pytest.mark.parametrize("ca", [False, None], ids=["cA=FALSE", "no-BasicConstraints"])
+def test_kill_m10_m11_an_end_entity_certificate_cannot_issue(tmp_path, ek, ca):
+    """A genuine non-CA certificate under a physical anchor (another TPM's EK certificate whose private key was
+    extracted, say) used as the issuer of a made-up EK certificate."""
+    rk, rootc = root()
+    victim = ca_key()
+    other_ek = make_cert("Other EK", "Vendor TPM Root", victim.public_key(), rk, ca=ca, key_usage=None)
+    res = validate(ek_leaf("Other EK", ek[0], victim), ek, physical_store(tmp_path, rootc), [other_ek])
+    assert refused(res, "Other EK"), (res.chain, res.problems)
+
+
+def test_kill_m14_a_leaf_not_signed_by_the_intermediate_it_names_is_refused(tmp_path, ek):
+    rk, rootc = root()
+    ik, attacker = ca_key(), ca_key()
+    inter = make_cert("Issuing CA", "Vendor TPM Root", ik.public_key(), rk, ca=True, key_usage=CA_KU)
+    forged = ek_leaf("Issuing CA", ek[0], attacker)              # names the genuine CA, signed by the attacker
+    res = validate(forged, ek, physical_store(tmp_path, rootc), [inter])
+    assert refused(res, "no trusted issuer"), (res.chain, res.problems)
+
+
+def test_control_an_eku_marked_critical_without_the_ek_purpose_is_refused(tmp_path, ek):
+    rk, rootc = root()
+    leaf = make_cert("", "Vendor TPM Root", ek[0].public_key(), rk, ca=False, key_usage=EK_KU, san=True,
+                     extra=((x509.ExtendedKeyUsage([ExtendedKeyUsageOID.CLIENT_AUTH]), True),))
+    assert refused(validate(leaf, ek, physical_store(tmp_path, rootc)), "2.23.133.8.1")
+
+
+def test_control_a_same_name_ca_with_a_foreign_key_cannot_stretch_the_path(tmp_path, ek):
+    """A self-issued CA (same names) does not count against pathLenConstraint, but it must still be signed by the CA
+    above it: an attacker's same-name CA with its own key never verifies under the pathLen-0 CA."""
+    rk, rootc = root()
+    k0, kx = ca_key(), ca_key()
+    top = make_cert("Issuing CA", "Vendor TPM Root", k0.public_key(), rk, ca=True, pathlen=0, key_usage=CA_KU)
+    fake = make_cert("Issuing CA", "Issuing CA", kx.public_key(), kx, ca=True, key_usage=CA_KU)
+    res = validate(ek_leaf("Issuing CA", ek[0], kx), ek, physical_store(tmp_path, rootc), [fake, top])
+    assert not res.ok and res.trust == "untrusted", (res.chain, res.problems)
+
+
+def test_control_any_extended_key_usage_next_to_the_ek_purpose_is_accepted(tmp_path, ek):
+    rk, rootc = root()
+    leaf = ek_leaf("Vendor TPM Root", ek[0], rk, eku=[ExtendedKeyUsageOID.ANY_EXTENDED_KEY_USAGE, EK_EKU])
+    assert accepted(validate(leaf, ek, physical_store(tmp_path, rootc)))
+
+
+@pytest.mark.parametrize("region", ["extensions", "certificate"])
+def test_control_no_change_to_a_tpm_supplied_intermediate_raises_or_gives_trust(tmp_path, ek, region):
+    """INV-21 for ek_chain (the first round fuzzed only the leaf): 1,500 seeded changes inside one TPM-supplied
+    intermediate's extensions, or anywhere in it, never reach the last-resort handler and never give `ok`."""
+    rk, rootc = root()
+    ik = ca_key()
+    inter = make_cert("Issuing CA", "Vendor TPM Root", ik.public_key(), rk, ca=True, pathlen=0, key_usage=CA_KU,
+                      eku=[EK_EKU], extra=((TCB, False),)).public_bytes(DER)
+    leaf = ek_leaf("Issuing CA", ek[0], ik).public_bytes(DER)
+    store = physical_store(tmp_path, rootc)
+    assert ekcert.validate_ek_certificate(leaf, ek[1], store, extra_intermediates=[inter]).ok
+    start, end = _extensions_span(inter) if region == "extensions" else (0, len(inter))
+    rnd, bad = random.Random(4711), []
+    for i in range(1500):
+        b = bytearray(inter)
+        pos = rnd.randrange(start, end)
+        op = i % 4
+        if op == 0:
+            b[pos] = rnd.randrange(256)
+        elif op == 1:
+            del b[pos]
+        elif op == 2:
+            b.insert(pos, rnd.randrange(256))
+        else:
+            b[pos] = rnd.choice((0x00, 0x01, 0x7F, 0x80, 0x81, 0x82, 0x84, 0xFF))
+        if bytes(b) == inter:
+            continue
+        try:
+            res = ekcert.validate_ek_certificate(leaf, ek[1], store, extra_intermediates=[bytes(b)])
+        except Exception as exc:  # noqa: BLE001
+            bad.append((i, "raised", type(exc).__name__))
+            continue
+        bad += [(i, p[:60]) for p in res.problems if "could not be checked" in p]
+        if res.ok:
+            bad.append((i, pos, "ok with a changed intermediate"))
+    assert bad == [], bad[:5]

@@ -59,8 +59,15 @@ FIX = Path(__file__).parent / "fixtures"
 VEC = Path(__file__).parent / "vectors"
 # The walk starts from a genuine CA certificate, not from an EK certificate: the problems about the leaf itself are
 # expected and filtered (its key is not the EK; since audit EK-1 also: it is a CA, may sign certificates, has no EK
-# EKU). Every one of them starts with "EK certificate"; the chain's problems name the certificate they are about.
-LEAF_PROBLEM = "EK certificate"
+# EKU). Only those are filtered: a crash ("EK certificate could not be checked"), unreadable extensions or any other
+# fault of the walked certificate stays visible (review RE-3). The chain's problems name the certificate they are about.
+LEAF_PROBLEMS = (
+    "EK certificate public key does not match the TPM's endorsement key",
+    "EK certificate is a CA certificate (BasicConstraints cA=TRUE)",
+    "EK certificate's key usage allows keyCertSign",
+    "EK certificate's extended key usage lacks tcg-kp-EKCertificate",
+    "EK certificate has neither the tcg-kp-EKCertificate EKU",
+)
 # The genuine Intel issuing CAs whose ONLY issuer is the non-strict 'OnDie CA CSME Intermediate CA' (review FF3-2)
 CSME_CHILDREN = ("TGL_PROD_00002004_OnDie_CA.cer", "EBG_PROD_00002001_OnDie_CA.cer", "EBG_PROD_00002483_OnDie_CA.cer",
                  "EBG_PROD_00002600_OnDie_CA.cer", "MCC_PROD_00001881_OnDie_CA.cer")
@@ -87,7 +94,7 @@ def walk(store: ekcert.TrustStore, der: bytes, extra: list[bytes] | None = None)
 
 
 def chain_problems(res: ekcert.EKCertResult) -> list[str]:
-    return [p for p in res.problems if not p.startswith(LEAF_PROBLEM)]
+    return [p for p in res.problems if not p.startswith(LEAF_PROBLEMS)]
 
 
 # =====================================================================================================================
@@ -189,7 +196,8 @@ def test_a_lenient_intermediate_is_unused_until_its_pinned_issuer_verifies_it():
     assert "no trusted issuer found" in chain_problems(res)[0]
     st.add_dir(ROOTS / "physical", "physical")
     st.verify_lenient()                                                       # cli.cmd_verifier runs it after loading
-    assert chain_problems(walk(st, (INTEL / "TGL_PROD_00002004_OnDie_CA.cer").read_bytes())) == []
+    res = walk(st, (INTEL / "TGL_PROD_00002004_OnDie_CA.cer").read_bytes())
+    assert chain_problems(res) == [] and res.anchor == ONDIE_ROOT_LABEL, res.problems
 
 
 def test_a_non_strict_certificate_from_the_tpm_is_ignored_never_trusted(store):
@@ -206,9 +214,10 @@ def test_a_non_strict_certificate_from_the_tpm_is_ignored_never_trusted(store):
     _flip_in_tbs(forged)
     res = walk(store, tgl, extra=[bytes(forged)])                             # a forged copy from the TPM: ignored
     assert any("ignored" in w for w in res.warnings) and chain_problems(res) == []   # the PINNED copy completes it
+    assert res.anchor == ONDIE_ROOT_LABEL, res.problems
     res = walk(store, tgl, extra=[csme])                                      # byte-identical to the pinned one
     assert any("byte-identical to the hash-pinned non-strict intermediate" in w for w in res.warnings)
-    assert chain_problems(res) == []
+    assert chain_problems(res) == [] and res.anchor == ONDIE_ROOT_LABEL, res.problems
 
 
 def test_a_session_whose_tpm_chain_holds_the_csme_intermediate_is_not_refused(tmp_path):

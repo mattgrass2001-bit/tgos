@@ -59,6 +59,7 @@ def load_pem_certificates(data: bytes) -> list[x509.Certificate]:
 
 
 OID_TCG_KP_EK_CERTIFICATE = x509.ObjectIdentifier("2.23.133.8.1")
+OID_ANY_EXTENDED_KEY_USAGE = "2.5.29.37.0"
 OID_TPM_MANUFACTURER = x509.ObjectIdentifier("2.23.133.2.1")
 OID_TPM_MODEL = x509.ObjectIdentifier("2.23.133.2.2")
 OID_TPM_VERSION = x509.ObjectIdentifier("2.23.133.2.3")
@@ -190,8 +191,9 @@ def _signed_by(child: x509.Certificate, public_key) -> bool:
 #      and outside the TBS, under the key of a configured trust anchor whose subject is byte-for-byte its issuer;
 #   3. BasicConstraints cA=TRUE, read from the signed TBS bytes; keyCertSign if it has a keyUsage extension; no critical
 #      extension outside KNOWN_CRITICAL_EXTENSIONS (audit EK-3, EK-5);
-#   4. at chain-walk time it is within its validity period, its pathLenConstraint allows the CAs below it (EK-3), and
-#      its own child's signature verifies under its key.
+#   4. at chain-walk time it is valid now, or it was valid at its child's notBefore and has expired since (a warning,
+#      D-043); its pathLenConstraint allows the CAs below it (EK-3); an extendedKeyUsage, if it has one, names the EK
+#      purpose (EKU chaining, review RE-1); and its own child's signature verifies under its key.
 # Certificates the TPM supplies (ek_chain) are never handled leniently: a non-strict one is ignored, not trusted.
 PINNED_INDEX_NAME = "index.json"
 PINNED_INDEX_FORMAT = "tgos-tpm-roots/1"
@@ -278,6 +280,7 @@ class LenientIntermediate:
     path_length: int | None = None   # BasicConstraints pathLenConstraint, read from the signed TBS (audit EK-3)
     key_usage: frozenset[int] | None = None       # keyUsage bits set (5 = keyCertSign); None: no keyUsage extension
     unknown_critical: tuple[str, ...] = ()        # critical extensions not in KNOWN_CRITICAL_EXTENSIONS (audit EK-5)
+    eku: tuple[str, ...] | None = None            # extendedKeyUsage purposes; None: no EKU extension (review RE-1)
     pinned_as: str = ""              # path of the index entry that pins this file
     verified_by: TrustAnchor | None = None
     problem: str = ""
@@ -335,13 +338,16 @@ def parse_lenient_intermediate(der: bytes, label: str) -> LenientIntermediate:
     tag_nb, nb_s, nb_e, after_nb = _der_element(der, vs)
     tag_na, na_s, na_e, _ = _der_element(der, after_nb)
     tbs = der[c0:tbs_end]
-    ca, path_length, key_usage, unknown = _ca_constraints(_extension_map(tbs))
+    exts = _extension_map(tbs)
+    ca, path_length, key_usage, unknown = _ca_constraints(exts)
+    eku = _eku(exts[OID_EXTENDED_KEY_USAGE][1]) if OID_EXTENDED_KEY_USAGE in exts else None
     return LenientIntermediate(
         label=label, sha256=hashlib.sha256(der).hexdigest(), tbs=tbs, signature=der[b0 + 1:b1], sig_oid=sig_oid,
         tbs_sig_oid=tbs_sig_oid, issuer_der=der[fields[2][1]:fields[2][4]], subject_der=der[fields[4][1]:fields[4][4]],
         public_key=load_der_public_key(der[fields[5][1]:fields[5][4]]),
         not_before=_der_time(der, nb_s, nb_e, tag_nb), not_after=_der_time(der, na_s, na_e, tag_na),
-        is_ca=ca, path_length=path_length, key_usage=key_usage, unknown_critical=unknown)
+        is_ca=ca, path_length=path_length, key_usage=key_usage, unknown_critical=unknown,
+        eku=None if eku is None else tuple(eku))
 
 
 @dataclass
@@ -499,9 +505,8 @@ _KU_NAMES = {_KU_KEY_CERT_SIGN: "keyCertSign", _KU_CRL_SIGN: "cRLSign"}
 KNOWN_CRITICAL_EXTENSIONS = {
     OID_BASIC_CONSTRAINTS: "basicConstraints: read (cA, pathLenConstraint)",
     OID_KEY_USAGE: "keyUsage: read (keyCertSign, cRLSign)",
-    OID_EXTENDED_KEY_USAGE: "extKeyUsage: read in the EK certificate (tcg-kp-EKCertificate); in a CA certificate it is "
-                            "not part of RFC 5280 path validation (Intel's EPID and Microsoft's Pluton issuing CAs mark it "
-                            "critical)",
+    OID_EXTENDED_KEY_USAGE: "extKeyUsage: read in the EK certificate (tcg-kp-EKCertificate) and in every intermediate "
+                            "(EKU chaining, review RE-1); Intel's EPID and Microsoft's Pluton issuing CAs mark it critical",
     OID_SUBJECT_ALT_NAME: "subjectAltName: read in the EK certificate (TCG TPM manufacturer, model, version); RFC 5280 "
                           "makes it critical when the subject is empty, as in TPM 2.0 EK certificates",
     "2.5.29.32": "certificatePolicies: every policy is accepted, as RFC 5280 6.1 with the initial policy set "
@@ -515,17 +520,31 @@ KNOWN_CRITICAL_EXTENSIONS = {
 }
 
 
+# Review RE-5: decoding one sub-identifier of n bytes costs time quadratic in n (each step shifts a growing integer), and
+# the EK certificate is read before any signature is checked. The library (pyca/cryptography) refuses an OBJECT
+# IDENTIFIER over 63 content bytes and an arc over 128 bits; a UUID OID (ITU-T X.667, 2.25.<128-bit arc>) needs 19 bytes
+# for its arc. The longest OID in the stored trust set and the vectors has 12 bytes, its longest sub-identifier 3
+# (evidence/audit-2026-12-15/fixes/ekcert_chain_check.py, part 4).
+_OID_MAX_BYTES = 64
+_OID_MAX_SUBID_BYTES = 19
+
+
 def _oid(raw: bytes) -> str:
-    """Dotted text of the content octets of an OBJECT IDENTIFIER. ValueError if it is empty or its last sub-identifier
-    never ends (audit EK-4)."""
+    """Dotted text of the content octets of an OBJECT IDENTIFIER. ValueError if it is empty, its last sub-identifier
+    never ends (audit EK-4), it is longer than 64 bytes or one sub-identifier is longer than 19 bytes (review RE-5)."""
     if not raw or raw[-1] & 0x80:
         raise ValueError("empty or truncated OBJECT IDENTIFIER")
-    subids, val = [], 0
+    if len(raw) > _OID_MAX_BYTES:
+        raise ValueError(f"OBJECT IDENTIFIER of {len(raw)} bytes (at most {_OID_MAX_BYTES} are read)")
+    subids, val, run = [], 0, 0
     for b in raw:
+        run += 1
+        if run > _OID_MAX_SUBID_BYTES:
+            raise ValueError(f"OBJECT IDENTIFIER with a sub-identifier over {_OID_MAX_SUBID_BYTES} bytes")
         val = (val << 7) | (b & 0x7F)
         if not b & 0x80:
             subids.append(val)
-            val = 0
+            val, run = 0, 0
     first = subids[0]
     head = [0, first] if first < 40 else [1, first - 40] if first < 80 else [2, first - 80]
     return ".".join(map(str, head + subids[1:]))
@@ -617,7 +636,9 @@ def _key_usage(v: bytes) -> frozenset[int]:
     if v[s] and v[e - 1] & ((1 << v[s]) - 1):
         raise ValueError("keyUsage sets a bit its encoding marks as unused")
     used = (e - s - 1) * 8 - v[s]
-    return frozenset(i for i in range(used) if v[s + 1 + i // 8] & (0x80 >> (i % 8)))
+    # Only the nine named bits (0 digitalSignature ... 8 decipherOnly) mean something; reading no further keeps the work
+    # independent of the length of a keyUsage in an unsigned certificate (review RE-5).
+    return frozenset(i for i in range(min(used, 9)) if v[s + 1 + i // 8] & (0x80 >> (i % 8)))
 
 
 def _eku(v: bytes) -> list[str]:
@@ -691,10 +712,17 @@ def _issued_by(child: x509.Certificate, parent: x509.Certificate) -> bool:
         return False
 
 
+def _names_a_tpm_maker(attrs: dict[str, str]) -> bool:
+    """Does the TCG subjectAltName's TPM manufacturer (2.23.133.2.1) name a vendor of TPM_MANUFACTURERS? Any other
+    value, or none, does not (review RE-2)."""
+    return attrs.get("manufacturer", "").removeprefix("id:").upper() in TPM_MANUFACTURERS
+
+
 def _leaf_profile_problems(exts: dict[str, tuple[bool, bytes]], attrs: dict[str, str],
                            warnings: list[str]) -> list[str]:
     """Audit EK-1 and EK-5: is the leaf an EK certificate? A key certified for another purpose (a DICE alias or TLS
-    client certificate, a device-identity key, a CA key) is not an EK, even when a physical anchor's hierarchy issued it."""
+    client certificate, a device-identity key, a CA key) is not an EK, even when a physical anchor's hierarchy issued it.
+    The purpose of the CAs above it is checked in the walk (EKU chaining, review RE-1)."""
     problems = []
     unknown = [o for o, (critical, _) in exts.items() if critical and o not in KNOWN_CRITICAL_EXTENSIONS]
     if unknown:
@@ -704,11 +732,12 @@ def _leaf_profile_problems(exts: dict[str, tuple[bool, bytes]], attrs: dict[str,
         if OID_TCG_KP_EK_CERTIFICATE.dotted_string not in _eku(exts[OID_EXTENDED_KEY_USAGE][1]):
             problems.append("EK certificate's extended key usage lacks tcg-kp-EKCertificate (2.23.133.8.1): its key is "
                             "certified for other purposes only (RFC 5280 4.2.1.12)")
-    elif attrs.get("manufacturer"):
+    elif _names_a_tpm_maker(attrs):
         warnings.append("EK certificate has no EKU (common on older TPMs); its TCG subjectAltName names the TPM maker")
     else:
         problems.append("EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG "
-                        "subjectAltName naming a TPM manufacturer: nothing says that it certifies a TPM's endorsement key")
+                        "subjectAltName naming a TPM manufacturer of the TCG vendor registry: nothing says that it "
+                        "certifies a TPM's endorsement key")
     ca, _, ku, _ = _ca_constraints(exts)
     if ca:
         problems.append("EK certificate is a CA certificate (BasicConstraints cA=TRUE): an EK is a decryption key")
@@ -719,12 +748,14 @@ def _leaf_profile_problems(exts: dict[str, tuple[bool, bytes]], attrs: dict[str,
 
 
 def _issuer_problems(name: str, not_before: dt.datetime, not_after: dt.datetime, ca: bool | None,
-                     path_length: int | None, ku: frozenset[int] | None, unknown: tuple[str, ...], below: int,
-                     now: dt.datetime) -> list[str]:
-    """Why an intermediate cannot issue the certificate below it: RFC 5280 6.1.3 (a)(2) and 6.1.4 (k), (l), (m), (n)
-    (audit EK-2, EK-3, EK-5). `below`: the CA certificates between it and the EK certificate, self-issued ones not
-    counted."""
-    problems = []
+                     path_length: int | None, ku: frozenset[int] | None, unknown: tuple[str, ...],
+                     eku: list[str] | tuple[str, ...] | None, below: int, child_not_before: dt.datetime,
+                     now: dt.datetime) -> tuple[list[str], list[str]]:
+    """(problems, warnings): why an intermediate cannot issue the certificate below it, and what is only worth a
+    warning. RFC 5280 6.1.4 (k), (l), (m), (n) (audit EK-3, EK-5); EKU chaining (review RE-1); validity (audit EK-2, D-043).
+    `below`: the CA certificates between it and the EK certificate, self-issued ones not counted. `child_not_before`: the
+    notBefore of the certificate it issued."""
+    problems, warnings = [], []
     if unknown:
         problems.append(f"{name} carries an unknown critical extension {', '.join(unknown)} (RFC 5280 4.2: refused)")
     if ca is None:
@@ -735,20 +766,41 @@ def _issuer_problems(name: str, not_before: dt.datetime, not_after: dt.datetime,
         problems.append(f"{name} allows {path_length} CA certificate(s) below it (pathLenConstraint), the path has {below}")
     if ku is not None and _KU_KEY_CERT_SIGN not in ku:
         problems.append(f"{name} may not sign certificates (its keyUsage lacks keyCertSign)")
-    if not not_before <= now <= not_after:
-        problems.append(f"intermediate {name} is not currently valid (valid from {not_before:%Y-%m-%d} to "
-                        f"{not_after:%Y-%m-%d})")
-    return problems
+    # Review RE-1, EKU chaining: a CA whose extendedKeyUsage restricts its key to other purposes (a DICE Embedded CA:
+    # tcg-dice-kp-eca) does not issue EK certificates, whatever profile the certificate it signed claims. A CA without
+    # an EKU is not restricted (RFC 5280 4.2.1.12); the stored ones that have one all name tcg-kp-EKCertificate.
+    if eku is not None and OID_TCG_KP_EK_CERTIFICATE.dotted_string not in eku and OID_ANY_EXTENDED_KEY_USAGE not in eku:
+        problems.append(f"{name} may not issue EK certificates: its extended key usage names "
+                        f"{', '.join(list(eku)[:4])}{' ...' if len(eku) > 4 else ''}, neither tcg-kp-EKCertificate "
+                        "(2.23.133.8.1) nor anyExtendedKeyUsage (EKU chaining)")
+    # D-043 (review RE-4): valid now, or valid when it issued the certificate below it and expired since. The second is
+    # a warning, as for an EK certificate outside its dates: TPMs outlive the CAs that certified them. Not yet valid
+    # now, or expired and dated outside its period by the certificate it issued: refused.
+    period = f"valid from {not_before:%Y-%m-%d} to {not_after:%Y-%m-%d}"
+    if now < not_before:
+        problems.append(f"intermediate {name} is not currently valid ({period})")
+    elif now > not_after:
+        if not not_before <= child_not_before <= not_after:
+            problems.append(f"intermediate {name} is not currently valid ({period}), and the certificate it issued is "
+                            f"dated outside that period (notBefore {child_not_before:%Y-%m-%d})")
+        else:
+            warnings.append(f"intermediate {name} expired on {not_after:%Y-%m-%d}; it was valid on "
+                            f"{child_not_before:%Y-%m-%d}, the notBefore of the certificate it issued (D-043: like an "
+                            "EK certificate outside its dates, a warning)")
+    return problems, warnings
 
 
-def _strict_issuer_problems(cert: x509.Certificate, below: int, now: dt.datetime) -> list[str]:
+def _strict_issuer_problems(cert: x509.Certificate, below: int, now: dt.datetime, *,
+                            child_not_before: dt.datetime) -> tuple[list[str], list[str]]:
     name = cert.subject.rfc4514_string()
     try:
-        ca, path_length, ku, unknown = _ca_constraints(_extension_map(cert.tbs_certificate_bytes))
+        exts = _extension_map(cert.tbs_certificate_bytes)
+        ca, path_length, ku, unknown = _ca_constraints(exts)
+        eku = _eku(exts[OID_EXTENDED_KEY_USAGE][1]) if OID_EXTENDED_KEY_USAGE in exts else None
     except ValueError as exc:
-        return [f"extensions of {name} unreadable: {exc}"]
+        return [f"extensions of {name} unreadable: {exc}"], []
     return _issuer_problems(name, cert.not_valid_before_utc, cert.not_valid_after_utc, ca, path_length, ku, unknown,
-                            below, now)
+                            eku, below, child_not_before, now)
 
 
 def validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
@@ -811,21 +863,24 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
         # EK-3: CA certificates between the next issuer and the EK certificate; a self-issued one does not count
         below = sum(1 for c in chain[1:] if c.subject != c.issuer)
         # Every certificate that names `current`'s issuer and verifies its signature is a candidate; the first one that
-        # may issue it (validity, CA, path length, keyCertSign, critical extensions) is used, so a stored expired copy
-        # of a CA does not hide the renewed one the TPM sends (audit EK-2).
-        options = [(c, _strict_issuer_problems(c, below, now))
+        # may issue it (validity, CA, path length, keyCertSign, critical extensions, EKU) is used, so a stored expired
+        # copy of a CA does not hide the renewed one the TPM sends (audit EK-2).
+        child_not_before = current.not_valid_before_utc
+        options = [(c, *_strict_issuer_problems(c, below, now, child_not_before=child_not_before))
                    for c in pool if c.subject == current.issuer and _issued_by(current, c)]
         # FF3-2: a hash-pinned non-strict intermediate whose own signature over its original TBS bytes was verified
         # with a configured anchor (TrustStore.verify_lenient); `current` must verify under its key. The walk ends at
         # that anchor, which is checked again here.
         li = next((x for x in lenient if x.issues(current)), None)
         if li is not None and li.signed_by(li.verified_by.public_key):
-            options.append((li, _issuer_problems(li.label, li.not_before, li.not_after, li.is_ca, li.path_length,
-                                                 li.key_usage, li.unknown_critical, below, now)))
+            options.append((li, *_issuer_problems(li.label, li.not_before, li.not_after, li.is_ca, li.path_length,
+                                                  li.key_usage, li.unknown_critical, li.eku, below, child_not_before,
+                                                  now)))
         if not options:
             res.problems.append(f"no trusted issuer found for {current.issuer.rfc4514_string()}")
             break
-        parent, problems = next(((c, p) for c, p in options if not p), options[0])
+        parent, problems, cautions = next((o for o in options if not o[1]), options[0])
+        res.warnings += cautions
         if isinstance(parent, LenientIntermediate):
             anchor = parent.verified_by
             res.trust, res.anchor = anchor.klass, anchor.label
