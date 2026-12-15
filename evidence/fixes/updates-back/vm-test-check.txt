@@ -1,14 +1,19 @@
 # tests/test_failed_updates.py::test_the_vm_test_of_back_looks_for_what_the_program_says against planted faults in lab/updates-back-test.sh
-# 2026-12-15T11:45:28Z, cloud container; each fault is put into the lab test, the test is run, and the file is put back
+# 2026-12-15T12:12:34Z, cloud container; each fault is put into the lab test, the test is run, and the file is put back.
+# Faults 7 and 8 are the two that the reviewer of the lab test found passing the first version of this check (L-5); it now matches each
+# word in the output of one command, as the lab test does, not in the output of a whole case.
 
-## unchanged: 1 passed, 111 deselected in 3.38s
-## fault: 'prog "$o" "It was removed again"' -> 'prog "$o" "It was taken away again"': 1 failed, 111 deselected in 5.43s
-## fault: 'prog "$o" "Already done: $VA" "back says that it is done"' -> 'prog "$o" "Already done: $VB" "back says that it is done"': 1 failed, 111 deselected in 0.07s
-## fault: 'prog "$o" "No restart is needed." "no restart is needed"' -> 'prog "$o" "no restart is needed." "no restart is needed"': 1 passed, 111 deselected in 0.04s
-## fault: 'prog "$o" "Nothing changed: pkexec could not get permission"' -> 'prog "$o" "Nothing changed: the password window was closed"': 1 failed, 111 deselected in 0.07s
-## fault: 'step "case 5: try' -> 'step "case 4b: try': 1 failed, 111 deselected in 0.06s
-## fault: 'prog "$o" "Keep $SA and skip $SB? [y/N] n"' -> 'prog "$o" "Keep $SB and skip $SA? [y/N] n"': 1 failed, 111 deselected in 0.07s
+## unchanged: 1 passed, 111 deselected
+## fault 1: 'prog "$o" "It was removed again"' -> 'prog "$o" "It was taken away again"': 1 failed, 111 deselected
+## fault 2: 'prog "$o" "Already done: $VA" "back says that it is done"' -> 'prog "$o" "Already done: $VB" "back says that it is done"' (case 3): 1 failed, 111 deselected
+## fault 3: 'prog "$o" "No restart is needed." "no restart is needed"' -> 'prog "$o" "no restart is needed." "no restart is needed"': 1 passed, 111 deselected
+## fault 4: 'prog "$o" "Nothing changed: pkexec could not get permission"' -> 'prog "$o" "Nothing changed: the password window was closed"': 1 failed, 111 deselected
+## fault 5: 'step "case 5: try' -> 'step "case 4b: try': 1 failed, 111 deselected
+## fault 6: 'prog "$o" "Keep $SA and skip $SB? [y/N] n"' -> 'prog "$o" "Keep $SB and skip $SA? [y/N] n"': 1 failed, 111 deselected
+## fault 7: 'prog "$o" "To try it once more later, run in $SA: sudo bootc' -> 'prog "$o" "Already done: $VA" "planted"': 1 failed, 111 deselected
+## fault 8: 'o=$(journal uupd.service); echo "$o"' -> 'x=$(journal uupd.service); echo "$x"': 1 failed, 111 deselected
+## fault 9: 'lacks "$o" "Restart the computer" "and asks for no restart"' -> 'lacks "$o" "Already done" "and asks for no restart"': 1 failed, 111 deselected
 
-# The third fault passes, and rightly: back-now says "and no restart is needed." in the same case, so the lower-case words are the program's too.
+# Fault 3 passes, and rightly: back-now says "and no restart is needed." in the same output, so the lower-case words are the program's too.
 
-## put back: 1 passed, 111 deselected in 0.04s
+## put back: 1 passed, 111 deselected

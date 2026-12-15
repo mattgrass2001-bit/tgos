@@ -4,9 +4,12 @@
 #
 #   lab/updates-back-test.sh --from SNAPSHOT [IMAGE]
 #
-# IMAGE (default localhost/tgos:dev, which lab/image-build.sh builds from this checkout) must have `back`; 0.1.8 does not (it came after).
-# Two images are made from it, each with one label more, so that each has a digest of its own: "older" keeps IMAGE's version, "newer" has
-# the same files and the next TGOS number (a lab label: no version of that number is meant). Both are signed with the lab update key and
+# IMAGE (default localhost/tgos:dev, which lab/image-build.sh builds from this checkout) must have `back`, which came to dev in 26f2253:
+# 0.1.8's candidate 4 (ec446e5) and every version before it have none. Another source of such an image is GitHub's developer build
+# (podman pull ghcr.io/mattgrass2001-bit/tgos-dev:latest). Two images are made from it, each with one label more, so that each has a digest of
+# its own: "older" keeps IMAGE's version and time, "newer" has the same files, the next TGOS number (a lab label: no version of that number is
+# meant) and a time one day EARLIER, as a later TGOS version on an older Bazzite base has: back must go by the number (D-085, review R-2),
+# and a back that went by the time would fail here. Both are signed with the lab update key and
 # served one after the other at one address, registry.tgos.lab:5000/tgos:back-test, as a published version replaces the one before it at
 # :stable (lab/image-update-test.sh registry and guest-trust set up the registry and the VM's rule for it).
 #
@@ -28,13 +31,14 @@ FROM=""; IMAGE=localhost/tgos:dev
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --from) FROM="${2:?--from SNAPSHOT}"; shift 2 ;;
-    -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^# Evidence:/p' "$0"; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) IMAGE="$1"; shift ;;
   esac
 done
 [[ -n "$FROM" ]] || die "usage: updates-back-test.sh --from SNAPSHOT [IMAGE] (a snapshot of tgos-dev, e.g. m6-protected-0.1.8)"
 VM=tgos-dev
+[[ -d "$LAB_VMS/$VM/snapshots/$FROM" ]] || die "no snapshot $FROM of $VM (lab/vm-snapshot.sh $VM list)"
 REG=registry.tgos.lab:5000
 ADDR="$REG/tgos:back-test"
 KEYS="$LAB_KEYS/image-signing"
@@ -43,7 +47,8 @@ OUT="$EV/vm.txt"
 P=/usr/libexec/tgos/tgos-failed-updates
 podman image exists "$IMAGE" || die "no image $IMAGE (lab/image-build.sh builds localhost/tgos:dev from this checkout)"
 podman run --rm --network=none --entrypoint /usr/bin/grep "$IMAGE" -q back-now "$P" \
-  || die "$IMAGE has no \`ujust tgos-updates back\` (it came after 0.1.8): build this checkout with lab/image-build.sh"
+  || die "$IMAGE has no \`ujust tgos-updates back\` (it came to dev after 0.1.8's candidate 4): build this checkout with lab/image-build.sh"
+T=$(podman image inspect "$IMAGE" --format '{{ .Created.Unix }}')
 VA=$(podman image inspect "$IMAGE" --format '{{ index .Labels "org.opencontainers.image.version" }}')
 [[ "$VA" =~ ^(.+-tgos\.[0-9]+\.[0-9]+\.)([0-9]+)$ ]] || die "the version of $IMAGE, '$VA', is not BASE-tgos.X.Y.Z"
 VB="${BASH_REMATCH[1]}$(( BASH_REMATCH[2] + 1 ))"
@@ -65,17 +70,20 @@ has() {  # TEXT PATTERN WHAT
 lacks() {  # TEXT FIXED WHAT
   if grep -qF -- "$2" <<<"$1"; then bad "$3 ('$2' above)"; else ok "$3"; fi
 }
-variant() {  # NAME [VERSION]: IMAGE with one label more (and another version), as localhost/tgos-back-test:NAME
-  local ctx; ctx=$(mktemp -d)
-  printf 'FROM %s\nLABEL io.tgos.lab.back-test=%s%s\n' "$IMAGE" "$1" "${2:+ org.opencontainers.image.version=$2}" >"$ctx/Containerfile"
-  podman build -q --network=none --pull=never -t "localhost/tgos-back-test:$1" "$ctx" >/dev/null
+variant() {  # NAME TIME [VERSION]: IMAGE with one label more, the creation time TIME (which ostree takes as the commit's time) and another
+             # version, as localhost/tgos-back-test:NAME
+  local ctx rc=0; ctx=$(mktemp -d)
+  printf 'FROM %s\nLABEL io.tgos.lab.back-test=%s%s\n' "$IMAGE" "$1" "${3:+ org.opencontainers.image.version=$3}" >"$ctx/Containerfile"
+  podman build -q --network=none --pull=never --timestamp "$2" -t "localhost/tgos-back-test:$1" "$ctx" >/dev/null || rc=$?
   rm -f "$ctx/Containerfile"; rmdir "$ctx"
+  return "$rc"
 }
-publish() {  # NAME: serve localhost/tgos-back-test:NAME at ADDR, signed with the lab update key; prints the digest
+publish() {  # NAME: serve localhost/tgos-back-test:NAME at ADDR, signed with the lab update key; prints the digest. In $(...) bash does not
+             # stop at a failed command, so each one returns by hand: a failed push must not print the digest of what ADDR served before.
   skopeo copy --quiet --dest-tls-verify=false --dest-compress-format zstd --dest-compress-level 3 \
     --sign-by-sigstore-private-key "$KEYS/tgos-lab-updates.private" --sign-passphrase-file "$KEYS/tgos-lab-updates.pass" \
-    "containers-storage:localhost/tgos-back-test:$1" "docker://$ADDR" >&2
-  skopeo inspect --tls-verify=false "docker://$ADDR" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["Digest"])'
+    "containers-storage:localhost/tgos-back-test:$1" "docker://$ADDR" >&2 || return 1
+  skopeo inspect --tls-verify=false "docker://$ADDR" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["Digest"])' || return 1
 }
 # The entries in boot order (first = next start), from rpm-ostree as `back` reads it: VERSION#DIGEST, "*" = running, "+" = loaded for the
 # next start, "@ADDRESS" only when the entry follows another address than ADDR.
@@ -106,8 +114,9 @@ except FileNotFoundError:
 print("--- skipped:", " ".join(x["version"].split("-tgos.")[-1] + "#" + x["digest"][7:19] + "/" + x.get("by", "greenboot") for x in e) or "none")
 EOF
 }
-back() {  # ANSWER [sudo]: ujust tgos-updates back, answered with ANSWER, as the lab user or as root
-  gssh "printf '%s\n' '$1' | ${2:-} ujust tgos-updates back 2>&1; echo rc=\$?" 2>&1 || true
+back() {  # ANSWER [sudo]: ujust tgos-updates back, answered with ANSWER, as the lab user or as root. A time limit in case pkexec ever finds a
+          # way to ask for the password over ssh, which nobody would answer (timeout ends with 124 then).
+  gssh "printf '%s\n' '$1' | ${2:-} timeout 300 ujust tgos-updates back 2>&1; echo rc=\$?" 2>&1 || true
 }
 reboot_wait() {
   local old new; old=$(gssh 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null || true)
@@ -157,11 +166,14 @@ protected() {  # Protected Gaming Mode, and the verdict
 
 mkdir -p "$EV"
 {
-step "two versions from $IMAGE: older $VA, newer $VB (the same files under the next TGOS number; a lab label)"
+step "two versions from $IMAGE: older $VA, newer $VB (the same files under the next TGOS number, made a day older; lab labels)"
+echo "--- this checkout: $(git -C "$REPO" rev-parse HEAD 2>/dev/null || echo unknown); $IMAGE: $(podman image inspect "$IMAGE" --format '{{ .Id }} {{ index .Labels "org.opencontainers.image.revision" }} {{ .Created }}')"
 "$REPO/lab/image-update-test.sh" registry >/dev/null
-variant older && variant newer "$VB"
-podman image inspect localhost/tgos-back-test:newer --format '--- labels of the newer: {{ index .Labels "org.opencontainers.image.version" }} {{ index .Labels "io.tgos.lab.back-test" }}'
-DA=$(publish older)
+variant older "$T" || { bad "the older image cannot be made"; exit 1; }
+variant newer "$(( T - 86400 ))" "$VB" || { bad "the newer image cannot be made"; exit 1; }
+podman image inspect localhost/tgos-back-test:older localhost/tgos-back-test:newer \
+  --format '--- {{ index .Labels "io.tgos.lab.back-test" }}: {{ index .Labels "org.opencontainers.image.version" }}, made {{ .Created }}'
+DA=$(publish older) && [[ "$DA" == sha256:* ]] || { bad "the older version cannot be published at $ADDR"; exit 1; }
 echo "--- $ADDR serves the older version: $DA"
 A="$SA#${DA:7:12}"
 
@@ -173,26 +185,31 @@ for p in $(pgrep -f "process=tgos-$VM"); do echo -900 >"/proc/$p/oom_score_adj";
 echo "--- system state: $(gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1)"
 VM=$VM "$REPO/lab/image-update-test.sh" guest-trust
 gssh 'sudo systemctl disable --now uupd.timer 2>&1 | tail -1; true'
-o=$(gssh "test -x $P && grep -c back-now $P || echo 'no $P'" 2>&1 || true); echo "--- the running version's program: $o"
 echo "--- boot menu: $(state)"
 
 step "the PC follows $ADDR: bootc switch to the older version, restart"
 gssh "sudo bootc switch --enforce-container-sigpolicy $ADDR 2>&1 | tail -3; echo rc=\${PIPESTATUS[0]}" 2>&1 || true
 reboot_wait
 expect_state "*$A" "the older version $SA runs and follows $ADDR"
+o=$(gssh "grep -c back-now $P 2>&1; true" 2>&1 || true)
+has "$o" "^[1-9]" "it has the program under test (back-now in $P)"
 
 step "the newer version $SB is published at the same address; the daily update (uupd.service, started at once) loads it; restart"
-DB=$(publish newer)
+DB=$(publish newer) && [[ "$DB" == sha256:* && "$DB" != "$DA" ]] || { bad "the newer version cannot be published at $ADDR (digest '$DB')"; exit 1; }
 echo "--- $ADDR serves the newer version: $DB"
 B="$SB#${DB:7:12}"
-[[ "$DA" != "$DB" ]] || bad "the two versions have one digest: nothing below would mean anything"
+# uupd.service is a oneshot unit: `systemctl start` returns when it has ended, after TGOS's ExecStopPost. Upstream's unit restarts it 60 s
+# after a failure (Restart=on-failure), so a failed run may show up twice in its journal.
 o=$(gssh 'sudo timeout 1800 systemctl start uupd.service; echo "uupd.service: exit $?"' 2>&1 || true); echo "$o"
 expect_state "+$B | *$A" "the daily update loaded the newer version for the next start"
 reboot_wait
 expect_state "*$B | $A" "the newer version runs; the older one is the previous entry in the boot menu"
-echo "--- what rpm-ostree says of the two (D-085: TGOS images carry their Bazzite base's date, so back goes by the TGOS number):"
-gssh "rpm-ostree status --json | python3 -I -c 'import json, sys
-for d in json.load(sys.stdin)[\"deployments\"]: print(\"   \", d.get(\"version\"), d.get(\"timestamp\"), d.get(\"checksum\", \"\")[:12])'; true" 2>&1 || true
+o=$(gssh "rpm-ostree status --json | python3 -I -c 'import json, sys
+d = json.load(sys.stdin)[\"deployments\"]
+for x in d: print(\"   \", x.get(\"version\"), x.get(\"timestamp\"), x.get(\"checksum\", \"\")[:12])
+if len(d) > 1: print(\"--- times: the running one is\", \"earlier\" if d[0][\"timestamp\"] < d[1][\"timestamp\"] else \"not earlier\")'; true" 2>&1 || true)
+echo "--- what rpm-ostree says of the two: version, commit time, checksum"; echo "$o"
+says "$o" "times: the running one is earlier" "the newer version has the earlier commit time, so going by the time would go the wrong way (D-085)"
 gssh 'echo "written while the newer version ran" | sudo tee /etc/tgos-back-test-marker >/dev/null; true'
 listed
 
@@ -209,6 +226,7 @@ step "case 1: as the person over ssh, answered yes: pkexec has no way to ask for
 o=$(back y); echo "$o"
 prog "$o" "Keep $SA and skip $SB? [y/N] y" "the question, and the answer yes"
 prog "$o" "Nothing changed: pkexec could not get permission" "pkexec refuses, and back says that nothing changed"
+has "$o" "^rc=127$" "and ends with pkexec's status (127: not authorized)"
 lacks "$o" "Done." "back does not say done"
 expect_state "*$B | $A" "the boot menu is as before"
 listed
@@ -234,8 +252,12 @@ s=$(listed); echo "$s"; says "$s" "$B/user" "the newer version is still on the l
 protected
 
 step "case 2: the daily update runs; while it runs, back refuses"
-# A unit that runs is in one of these states (as tgos-failed-updates' updating() counts them); uupd.service is a oneshot unit.
-o=$(gssh 'sudo systemctl start --no-block uupd.service
+# The lab holds the update for 60 s at its start, so that back surely asks while it runs: a drop-in in /run (gone at the next restart, and
+# removed below), read after TGOS's own 20-tgos-failed-updates.conf, which notes first what is loaded. A unit that runs is in one of the
+# states below (as tgos-failed-updates' updating() counts them); uupd.service is a oneshot unit.
+o=$(gssh 'sudo mkdir -p /run/systemd/system/uupd.service.d
+  printf "[Service]\nExecStartPre=/usr/bin/sleep 60\n" | sudo tee /run/systemd/system/uupd.service.d/99-lab-hold.conf >/dev/null
+  sudo systemctl daemon-reload; sudo systemctl start --no-block uupd.service
   for i in $(seq 1 60); do case "$(systemctl show -p ActiveState --value uupd.service)" in active|activating|deactivating) break ;; esac; sleep 0.5; done
   echo "uupd.service: $(systemctl show -p ActiveState --value uupd.service)"' 2>&1 || true); echo "$o"
 o=$(back y sudo); echo "$o"
@@ -245,8 +267,9 @@ if [[ "$u" =~ ^(active|activating|deactivating|reloading)$ ]]; then   # it ran b
   prog "$o" "An update is running right now. Nothing changed." "back refuses while the daily update runs"
   has "$o" "^rc=1$" "and ends with 1"
 else
-  echo "(not judged: the daily update had ended before back asked)"
+  bad "back did not ask while the daily update ran (uupd.service: $u): the refusal is not shown"
 fi
+gssh 'sudo rm -f /run/systemd/system/uupd.service.d/99-lab-hold.conf; sudo systemctl daemon-reload; true' 2>&1 || true
 o=$(gssh 'for i in $(seq 1 360); do case "$(systemctl show -p ActiveState --value uupd.service)" in active|activating|deactivating|reloading) sleep 5 ;; *) break ;; esac; done
   echo "uupd.service: $(systemctl show -p ActiveState,Result --value uupd.service | tr "\n" " ")"' 2>&1 || true); echo "$o"
 o=$(journal uupd.service); echo "$o"
