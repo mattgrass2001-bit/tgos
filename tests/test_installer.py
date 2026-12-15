@@ -437,10 +437,18 @@ def test_the_page_comes_only_if_our_key_waits_for_an_answer(facts, tmp_path):
     assert not queued()                                                                                                  # another key waits, with a password that we do not know
     (efi / facts.MOK_NEW).write_bytes(b"\x07\0\0\0" + b"\xa1Y\xc0\xa5" + b"\x30\x82 the kernel key")
     assert queued()
-    assert not facts.secure_boot(str(efi))
-    for value, on in ((b"\x06\0\0\0\x01", True), (b"\x06\0\0\0\x00", False), (b"", False)):
+    assert not facts.secure_boot(str(efi)) and not facts.secure_boot_off(str(efi))                                       # no variable: nothing is said
+    for value, on, off in ((b"\x06\0\0\0\x01", True, False), (b"\x06\0\0\0\x00", False, True), (b"", False, False), (b"\x06\0\0\0", False, False)):
         (efi / facts.SECURE_BOOT).write_bytes(value)
-        assert facts.secure_boot(str(efi)) is on
+        assert facts.secure_boot(str(efi)) is on and facts.secure_boot_off(str(efi)) is off, value
+
+
+def in_order(words: str) -> bool:
+    """Guide section 7.2's order, word for word where it counts: the key first (with the password it asks for), then the blue screen, then Secure Boot on
+    in firmware setup, saved. The other order keeps TGOS from starting."""
+    marks = ("ujust enroll-secure-boot-key (it asks for your password)", "Restart. A blue screen", "systemctl reboot --firmware-setup", "Turn Secure Boot on there, and save")
+    at = [words.find(m) for m in marks]
+    return -1 not in at and at == sorted(at)
 
 
 class Anaconda:
@@ -493,10 +501,13 @@ class Anaconda:
             return load(file or ADDON / ui / "spokes/kernel_key.py", f"{ui}_page")
 
 
-@pytest.mark.parametrize("queued, fault, shown", [(True, False, True), (False, False, False), (True, True, False)])
-def test_the_page_never_holds_up_a_finished_installation(facts, monkeypatch, queued, fault, shown):
-    """Shown: it goes on by itself after a while. Not shown (no request, or a fault in the page): it goes on at once, but not before Anaconda has made it the current page."""
+@pytest.mark.parametrize("queued, off, fault, shown", [(True, False, False, "question"), (False, False, False, None), (True, False, True, None),
+                                                       (True, True, False, "question"), (False, True, False, "off"), (False, True, True, None)])
+def test_the_page_never_holds_up_a_finished_installation(facts, monkeypatch, queued, off, fault, shown):
+    """Shown: it goes on by itself after a while. Not shown (no request and Secure Boot not off, or a fault in the page): it goes on at once, but not before Anaconda has made it the
+    current page. With Secure Boot off (no request then), the page says how to turn it on without locking TGOS out (E-137)."""
     monkeypatch.setattr(facts, "key_is_queued", lambda: queued)
+    monkeypatch.setattr(facts, "secure_boot_off", lambda: off)
     a = Anaconda(facts)
     module = a.page("gui")
     page = module.KernelKeySpoke(None, None, None)
@@ -511,6 +522,13 @@ def test_the_page_never_holds_up_a_finished_installation(facts, monkeypatch, que
         assert a.timers[module.SECONDS]() is False and a.window.set_may_continue.call_args == mock.call(True)
         words = " ".join(c.kwargs["label"] for c in a.gtk.Label.call_args_list)
         assert all(says in words and answer in words for says, answer in facts.STEPS) and facts.HOW in words
+        title = a.window.set_property.call_args.args
+        if shown == "off":
+            assert title == ("window-name", facts.OFF_TITLE) and facts.OFF_INTRO in words and facts.OFF_BITLOCKER in words
+            assert all(f"{n}. {step}" in words for n, step in enumerate(facts.OFF_STEPS, 1))
+            assert in_order(words)
+        else:
+            assert title == ("window-name", "ONE QUESTION AFTER THE RESTART") and facts.OFF_INTRO not in words
         leave = a.timers[module.MINUTES * 60]
     else:
         assert a.timers == {} and len(a.idle) == 1
@@ -533,9 +551,11 @@ def test_the_page_comes_after_the_installation_and_its_layout_has_what_the_code_
     assert name and f"#{name} label" in (ADDON / "gui/spokes/kernel_key.py").read_text(encoding="utf-8")                 # the style sheet finds its box
 
 
-@pytest.mark.parametrize("secure_boot, automatic, ksprompt, skipped", [(True, False, True, False), (False, False, True, True), (True, True, True, True), (True, False, False, True)])
-def test_text_mode_says_it_before_the_installation_and_never_waits_without_a_person(facts, monkeypatch, secure_boot, automatic, ksprompt, skipped):
+@pytest.mark.parametrize("secure_boot, off, automatic, ksprompt, skipped", [(True, False, False, True, False), (False, False, False, True, True), (True, False, True, True, True),
+                                                                        (True, False, False, False, True), (False, True, False, True, False), (False, True, True, True, True)])
+def test_text_mode_says_it_before_the_installation_and_never_waits_without_a_person(facts, monkeypatch, secure_boot, off, automatic, ksprompt, skipped):
     monkeypatch.setattr(facts, "secure_boot", lambda: secure_boot)
+    monkeypatch.setattr(facts, "secure_boot_off", lambda: off)
     a = Anaconda(facts, automatic=automatic)
     a.flags.ksprompt = ksprompt
     page = a.page("tui").KernelKeySpoke(None, None, None)
@@ -544,6 +564,8 @@ def test_text_mode_says_it_before_the_installation_and_never_waits_without_a_per
     page.refresh()
     words = a.window.add.call_args.args[0]
     assert all(says in words and answer in words for says, answer in facts.STEPS) and facts.HOW in words
+    assert (facts.OFF_INTRO in words and facts.OFF_BITLOCKER in words and page.title == facts.OFF_TITLE.capitalize()) is off
+    assert all(f"{n}. {step}" in words for n, step in enumerate(facts.OFF_STEPS, 1)) is off and in_order(words) is off
     assert page.input(None, "") == "PROCESSED_AND_CLOSE" and page.input(None, "q") == "q"                                # "q" leaves the installer, as on Anaconda's pages
     assert page.input(None, "x") == "DISCARDED"                                                                          # no other word starts the installation
 

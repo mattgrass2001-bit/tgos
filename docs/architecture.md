@@ -503,7 +503,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   enrolled **[VERIFIED, physical]** (E-063, E-064).
   The installer of 0.1.8 adds `image/installer/clock.ks` (the clock chip stays as a Windows beside it keeps it), a password
   rule for users and a page of its own in text mode, a page before the restart with the questions and answers of the blue
-  screen, the kernel's key as `TGOS-KERNEL-KEY.cer` on the EFI partition, and `xconfig --startxonboot`. Shown with the 0.1.7
+  screen (on `dev`, with Secure Boot off, the order in which to turn it on instead, E-137, UNIT), the kernel's key as `TGOS-KERNEL-KEY.cer` on the EFI partition, and `xconfig --startxonboot`. Shown with the 0.1.7
   ISOs and the changed files put in, in the lab **[VERIFIED, virtual]** (E-075,
   [record](../evidence/fixes/real-pc/installer/README.md)); no ISO with the 0.1.8 image exists yet.
   The lab installed the unattended variant of 0.1.7 without a person, in German and with the real MokManager step:
