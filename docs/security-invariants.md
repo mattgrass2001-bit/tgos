@@ -62,12 +62,12 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `VERDICT_CHECKS` is present and none of them is FAIL or UNKNOWN; anything else gives `not_met`. Only `pass`, `warn` and `n/a` count as
   satisfied: any other status (`"error"`, an empty one, `None`) is listed as `unverified` (audit CMD-3, [KI-67](known-issues.md)). Which checks count, and why, is [D-009](decisions.md#d-009).
 - **Why:** [D-009](decisions.md#d-009), [D-017](decisions.md#d-017) (TGOS's own hardening is reported, not counted);
-  requirements EAC-1 to EAC-8, TGOS-K-6 and TGOS-PM-2
+  [D-106](decisions.md#d-106) (K-10); requirements EAC-1 to EAC-8, TGOS-K-6, TGOS-PM-2 and TGOS-K-10
   ([matrix §E](requirements-matrix.md#e-cross-reference-implemented-checks--requirements)).
 - **Enforced in:** `src/tgos/policy/checks.py` `VERDICT_CHECKS`, `SATISFIED`, `eac_v2_verdict`. The dashboard takes the list from
   there and keeps no copy (`src/tgos/dashboard/model.py` `verdict_check_ids`). `src/tgos/cli.py` returns exit code 1 for
   every state other than `met` (0) and `met_on_virtual_tpm` (3).
-- **Tests:** `tests/test_verdict_r4.py::test_verdict_counts_epics_twelve_plus_k6_and_pm2`,
+- **Tests:** `tests/test_verdict_r4.py::test_verdict_counts_epics_twelve_plus_k6_pm2_and_k10`, `tests/test_boot_files.py`,
   `tests/system/test_suite_regressions.py::test_unknown_eac_check_never_yields_met`,
   `tests/test_verdict_r4b.py::test_p_mut_v24_k6_is_unknown_without_a_measured_command_line`,
   `tests/test_verdict_r4.py::test_k6_review_advisory_entries_are_reported_but_not_counted`,

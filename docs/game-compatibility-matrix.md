@@ -24,7 +24,7 @@
 - **Blocked: proprietary OS dependency** (`blocked_proprietary_os_dependency`): The anti-cheat requires a Windows kernel driver and/or Windows-specific attestation (e.g. Microsoft Azure Attestation of a Windows boot) and its vendor offers no Linux path. OS engineering cannot remove this; only the vendor can.
 - **Not tested / unresolved** (`not_tested`): Evidence is missing or contradictory. TGOS makes no claim.
 
-What "TGOS meets the platform requirements" rests on: for `eac-linux-v2`, every check that counts in TGOS's EAC v2 verdict (TGOS's 12 checks for Epic's published requirements, K-6 and PM-2), met in Protected Gaming Mode on one physical PC (DEVELOPMENT.md E-064) and in the lab on a VIRTUAL TPM (latest release test). For `proton-runtime` and `native-linux` no vendor publishes platform requirements, so TGOS checks the preconditions the Proton path itself needs, in Protected Gaming Mode: unprivileged user namespaces (pressure-vessel), `/dev/ntsync`, Wine's cross-process memory access under Yama `ptrace_scope=1`, and Direct3D 9-12 with pixel read-back through the real Proton stack (Steam Linux Runtime, Proton's Wine, DXVK, VKD3D-Proton: DEVELOPMENT.md, latest release test) - see docs/performance.md (lab VM, VIRTUAL; software rendering).
+What "TGOS meets the platform requirements" rests on: for `eac-linux-v2`, every check that counts in TGOS's EAC v2 verdict (TGOS's 12 checks for Epic's published requirements, K-6 and PM-2), met in Protected Gaming Mode on one physical PC (DEVELOPMENT.md E-064, TGOS 0.1.7) and in the lab on a VIRTUAL TPM (latest release test); since 0.1.9 the verdict also counts K-10 (the kernel and initrd of a published release, D-106), which has not run on a physical PC yet. For `proton-runtime` and `native-linux` no vendor publishes platform requirements, so TGOS checks the preconditions the Proton path itself needs, in Protected Gaming Mode: unprivileged user namespaces (pressure-vessel), `/dev/ntsync`, Wine's cross-process memory access under Yama `ptrace_scope=1`, and Direct3D 9-12 with pixel read-back through the real Proton stack (Steam Linux Runtime, Proton's Wine, DXVK, VKD3D-Proton: DEVELOPMENT.md, latest release test) - see docs/performance.md (lab VM, VIRTUAL; software rendering).
 
 ## Run on TGOS
 
@@ -52,7 +52,7 @@ A profile lists the TGOS checks (see `tgos status`) that the title's Linux anti-
 
 | Profile | Meaning | TGOS checks |
 |---|---|---|
-| `eac-linux-v2` | Easy Anti-Cheat Linux v2 | TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1, K-2, K-3, K-4, K-5, IO-1, K-6, PM-2 |
+| `eac-linux-v2` | Easy Anti-Cheat Linux v2 | TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1, K-2, K-3, K-4, K-5, IO-1, K-6, PM-2, K-10 |
 | `proton-runtime` | User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published) | none published |
 | `native-linux` | Native Linux client (no platform security requirements published) | none published |
 

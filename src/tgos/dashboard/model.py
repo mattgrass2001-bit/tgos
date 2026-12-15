@@ -61,7 +61,8 @@ def look_again(active: bool, busy: bool, built_at: float | None, now: float) -> 
 
 def verdict_check_ids(present=()) -> tuple[str, ...]:
     """D-009: the checks that gate the 'EAC Linux v2 platform requirements' verdict - Epic's published list plus the
-    measured command-line integrity (K-6) and, on TGOS protected boots, the runtime enforcement (PM-2). ONE definition,
+    measured command-line integrity (K-6) and, on TGOS protected boots, the runtime enforcement (PM-2) and the published
+    kernel and initrd (K-10, D-106). ONE definition,
     in tgos.policy.checks; the dashboard keeps no copy. It uses tgos.policy.checks.VERDICT_CHECKS when the policy names
     the set so; otherwise it asks the policy's own verdict function which checks it counts: every id in `present` (the
     rows on screen) and EAC_V2_CHECKS is offered as FAILING, and the verdict's failing + not_evaluated lists are exactly
@@ -127,7 +128,7 @@ PROVENANCE = {
 GROUPS = (
     ("boot", "Secure Boot and boot chain", ("SB-1", "SB-2", "SB-3", "SB-4")),
     ("tpm", "TPM and measured boot", ("TPM-1", "MB-1", "MB-2", "MB-3")),
-    ("kernel", "Kernel integrity", ("K-1", "K-2", "K-3", "K-4", "K-5", "K-6")),
+    ("kernel", "Kernel integrity", ("K-1", "K-2", "K-3", "K-4", "K-5", "K-6", "K-10")),
     ("dma", "DMA protection (IOMMU)", ("IO-1", "IO-2")),
     ("hardening", "System hardening", ("K-7", "K-8", "K-9", "CPU-1")),
     ("mode", "Boot mode, Protected Gaming Mode enforcement and disclosure", ("PM-1", "PM-2", "VIRT-1")),
@@ -158,7 +159,7 @@ TILES = (
     ("iommu", "IOMMU (DMA protection)", ("IO-1",),
      {"pass": "DMA remapping on, passthrough off", "fail": "IOMMU off or passthrough allowed",
       "n/a": "Not required for this device class"}),
-    # D-009: both count in the verdict as well (CheckRow.eac_v2 / "COUNTS IN VERDICT")
+    # D-009: these count in the verdict as well (CheckRow.eac_v2 / "COUNTS IN VERDICT")
     ("cmdline_integrity", "Boot parameters (K-6)", ("K-6",),
      {"pass": "No integrity-weakening or boot-control parameter measured",
       "fail": "An integrity-weakening or boot-control parameter was measured"}),
@@ -167,6 +168,10 @@ TILES = (
       "fail": "Runtime enforcement missing, masked, failed or drifted",
       "n/a": "Not a TGOS Protected Gaming Mode boot",
       "unknown": "Could not be determined"}),
+    ("boot_files", "Kernel and initrd (K-10)", ("K-10",),
+     {"pass": "The kernel and initrd of a published TGOS release",
+      "fail": "A kernel or initrd that no TGOS release published (an initramfs built on this PC, for example)",
+      "n/a": "Not a TGOS Protected Gaming Mode boot"}),
 )
 HARDWARE_TILES = {"secure_boot", "tpm", "measured_boot", "iommu"}
 GENERIC_TEXT = {"pass": "Requirement met", "fail": "Requirement not met", "warn": "Warning - see details",
@@ -240,7 +245,7 @@ class CheckRow:
     detail: str
     remediation: str
     requirement: str
-    eac_v2: bool                  # counts in the 'EAC Linux v2 platform requirements' verdict (D-009: incl. K-6, PM-2)
+    eac_v2: bool                  # counts in the 'EAC Linux v2 platform requirements' verdict (D-009: incl. K-6, PM-2, K-10)
     evidence: dict = field(default_factory=dict)
 
 
@@ -1290,7 +1295,8 @@ def build_actions(inp: Inputs, mode: ModeView) -> list[ActionState]:
 
 GATING_TEXT = ("Counts in the 'EAC Linux v2 platform requirements' verdict (D-009): Epic's published list, plus the "
                "measured kernel command-line integrity (K-6) and, on TGOS Protected Gaming Mode boots, the runtime "
-               "enforcement (PM-2). A FAIL, UNKNOWN or missing result in any of them means NOT MET.")
+               "enforcement (PM-2) and the published kernel and initrd (K-10). A FAIL, UNKNOWN or missing result in "
+               "any of them means NOT MET.")
 
 
 def legend(gating: tuple[str, ...] = VERDICT_CHECKS) -> dict:

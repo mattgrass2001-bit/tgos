@@ -123,6 +123,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 | [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
+| [D-106](#d-106) | The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release, by PCR 4 and PCR 9 digests | accepted; UNIT and VIRTUAL vectors | 2026-12-15 |
 
 ## Records
 
@@ -331,6 +332,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   - remote PM-2 facts are attester-reported, so they can only add failures; an attester that reports nothing gets
     n/a, and a remote verifier never sees an `/etc` mask;
   - removing `tgos.mode=protected` makes PM-2 n/a, so the boot is judged like any distribution: Epic's 12 + K-6.
+- *Amended on 2026-12-15 by [D-106](#d-106) (E-211):* the verdict also counts K-10, the kernel and the initrd of a published
+  TGOS release, on TGOS protected boots only (n/a elsewhere, like PM-2).
 
 ### D-010
 
@@ -2828,3 +2831,63 @@ Open decisions that only the project's owner can take are not recorded here unti
   faults are caught after the fixes.
 - **Evidence:** [record](../evidence/fixes/ki62-dice-layer-ca/README.md), [review](../evidence/fixes/ki62-dice-layer-ca/review/REPORT.md);
   `tests/test_audit_ekcert.py`, section KI-62.
+
+### D-106
+
+**The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release (2026-12-15)**
+
+- **Status:** accepted. It amends [D-009](#d-009) (a fifteenth counted check) and gives threat-model R10's planned
+  remedy its first part.
+- **Decided:** 2026-12-15 (E-211, roadmap task 6).
+- **Context:** GRUB measures the kernel file and every initrd file into PCR 9 and shim measures the kernel's Authenticode
+  digest into PCR 4, but nothing compared them: root could rebuild the initramfs, keep the measured line, and keep `met`
+  (R10). TGOS boots its Bazzite base's kernel and initramfs unchanged (`image/build/build.sh` stops when the boot payload
+  changes), so every image of a release has known files. The published images of 0.1.6 to 0.1.8 and the two bases of
+  0.1.8 were read from the registry: their files' digests equal the PCR 4 and PCR 9 digests of the genuine lab boots of
+  the 0.1.7 base and of 0.1.8 (VIRTUAL vectors), which shows that GRUB measures the raw file SHA-256.
+- **Decision:**
+  1. Each release publishes its kernel's Authenticode digest, its kernel file's SHA-256 and its initrd's SHA-256 per image
+     variant in `data/reference/boot-files.json` (format `tgos-boot-files/1`, written by `tools/bootfiles.py` from the
+     published images or the bases). The image build stops if the image's own files are not listed (section 8b).
+  2. K-10 passes when the PCR 4 kernel of TGOS's path (shim, GRUB, kernel) is a listed kernel that no entry of any list
+     withdraws; that entry's kernel file occurs exactly once among the PCR 9 extensions; directly after it come exactly
+     the entry's initrd digests and nothing else; GRUB's last `initrd` command after `linux` (PCR 8) names as many files;
+     and PCR 4, 8 and 9 are bound to the TPM. Only digests that replay binds are read: PCR 9's labels and event types are
+     not. A missing or unreadable list fails (fail closed).
+  3. K-10 counts in the verdict but is n/a unless the measured command line carries `tgos.mode=protected`, as PM-2.
+  4. A remote verifier pinned to its own copy (a `boot-files.json` next to its shim allowlist) reads only that. The
+     default copy on a booted ostree system also reads every installed deployment's list, so a rollback to an older
+     release passes; a withdrawal in any list wins over the others.
+  5. A non-empty `withdrawn` refuses the kernel of that entry in every list: the home of a deny-list for vulnerable
+     kernels (BYOVK, threat-model §4.6). None is withdrawn yet.
+- **Rejected alternatives and why:**
+  1. Apply K-10 whenever the PCR 4 kernel is a listed one, whatever the marker (review RB-1, option b): TGOS's kernel is
+     Bazzite's, so Bazzite PCs on the same base would be judged by TGOS's list and fail with any local initramfs, while a
+     Fedora PC with one passes. That breaks D-009's rule that every distribution is judged by the same rules.
+  2. A second, TGOS-only result beside Epic's verdict (RB-1, option c): useful for a relying party that wants "an
+     unchanged TGOS release", but it needs a protocol change and a consumer; nobody asks for it yet. A relying party can
+     require K-10 = pass and PM-1 = pass today.
+  3. Read the labels of PCR 9 (file names): they are not covered by the digests, so they prove nothing.
+  4. Allow further PCR 9 measurements after the initrd (for example an EFI stub's second measurement of the same
+     initrd): none happens on TGOS's GRUB today (vectors), and every allowance is room for an overriding cpio. A base whose
+     GRUB or kernel starts to measure more fails closed; the release run in the lab shows it.
+  5. Keep the list only in the verifier: `tgos status` and the build gate need it too, and a list in the image is the
+     release's own statement.
+- **Consequences:**
+  - A boot that drops `tgos.mode=protected` is judged like any distribution: an exchanged initrd then still gives `met`
+    (R10 stays open for that case, review RB-1). K-10 also does not read `ostree=`: any image built on a listed base
+    boots the same files and passes K-10 (the deployment is not pinned; R10).
+  - A PC with an initramfs built on it fails in Protected Gaming Mode: `rpm-ostree initramfs --enable`,
+    `rpm-ostree initramfs-etc --track`, and a TPM disk unlock set up with `ujust setup-luks-tpm-unlock` (KI-135). This
+    fails closed (`not_met`, never a false `met`).
+  - A verifier must know the PC's release: a verifier older than the release, and a release verifier judging a developer
+    build on a newer base, give `not_met`. So a base change adds the base's entries first ([build-and-test.md, "Changing
+    the base"](build-and-test.md#changing-the-base)), and a release publishes the list with its images.
+  - Local status trusts root for the lists under `/ostree/deploy` (as for GRUB's allowlist, threat-model §4.4).
+  - The NVIDIA image's entries were read from the registry only; no NVIDIA boot was measured. K-10 has never run on a
+    physical boot.
+- **Review:** an independent agent at `85b48a2`: no forged log got past the rule; 13 findings (RB-1 to RB-13). Fixed:
+  RB-2, RB-4 to RB-7, RB-11 to RB-13; recorded: RB-1 (this decision), RB-3 (§4.4), RB-8 (KI-135), RB-9 (consequences
+  above), RB-10 (tests added; 23 of 25 planted faults caught, the other two cannot change a result).
+- **Evidence:** [record](../evidence/fixes/boot-files/README.md), [review](../evidence/fixes/boot-files/review/REPORT.md);
+  `tests/test_boot_files.py`.

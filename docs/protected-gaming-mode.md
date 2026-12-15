@@ -185,6 +185,11 @@ On the one physical PC a Radeon RX 9070 XT draws the desktop with acceleration (
 
 ### 3.3 Your own kernel parameters that make the verdict fail
 
+(Since 0.1.9 the same is true of an initramfs built on the PC: `rpm-ostree initramfs --enable`, `initramfs-etc`, and a TPM
+disk unlock set up with `ujust setup-luks-tpm-unlock` make K-10 fail in Protected Gaming Mode, because only a published
+release's initrd passes. A TPM disk unlock and a met verdict exclude each other: KI-135, D-106.)
+
+
 Parameters you add with `rpm-ostree kargs` land on the protected entry too. Some that tuning guides recommend switch a
 protection off, and `tgos status` then says `NOT_MET` **on purpose**. TGOS does not stop you from
 using them. Examples:

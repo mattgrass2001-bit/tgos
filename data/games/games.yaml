@@ -39,8 +39,9 @@ profiles:
   eac-linux-v2:
     title: "Easy Anti-Cheat Linux v2"
     # The checks of the 'EAC Linux v2 platform requirements' verdict (tgos.policy.checks.VERDICT_CHECKS, decision D-009; a test compares them):
-    # TGOS's 12 checks for Epic's published requirements, K-6 (measured command line) and PM-2 (runtime enforcement; n/a outside TGOS protected boots).
-    checks: [TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1, K-2, K-3, K-4, K-5, IO-1, K-6, PM-2]
+    # TGOS's 12 checks for Epic's published requirements, K-6 (measured command line), PM-2 (runtime enforcement) and K-10 (a published
+    # release's kernel and initrd, D-106); PM-2 and K-10 are n/a outside TGOS protected boots.
+    checks: [TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1, K-2, K-3, K-4, K-5, IO-1, K-6, PM-2, K-10]
   proton-runtime:
     title: "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)"
     checks: []

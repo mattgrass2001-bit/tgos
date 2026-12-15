@@ -193,7 +193,7 @@ def check_row(r: CheckRow) -> Adw.ActionRow:
     row.add_suffix(status_word(r.status))
     row.add_suffix(basis_badge(r.basis_kind, r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
     row.add_suffix(provenance_badge(r.provenance))
-    if r.eac_v2:   # D-009: the verdict's check list, as the view-model resolved it (Epic's list + K-6 + PM-2)
+    if r.eac_v2:   # D-009: the verdict's check list, as the view-model resolved it (Epic's list + K-6 + PM-2 + K-10)
         row.add_suffix(flag_badge("COUNTS IN VERDICT", "tgos-gating", GATING_TEXT))
     return row
 

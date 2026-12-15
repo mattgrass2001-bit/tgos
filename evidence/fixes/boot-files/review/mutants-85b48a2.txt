@@ -1,0 +1,16 @@
+M01 trailing PCR 9 extensions allowed: CAUGHT by tests/test_boot_files.py::test_a_second_initrd_after_the_published_one_fails
+M02 kernel file twice allowed (last one counts): CAUGHT by tests/test_boot_files.py::test_the_kernel_file_measured_twice_fails
+M03 withdrawn ignored: CAUGHT by tests/test_boot_files.py::test_a_withdrawn_kernel_fails
+M04 EV_NO_ACTION counted in PCR 9: CAUGHT by evidence/fixes/boot-files/review/test_k10_review.py::test_holds_a_hidden_exchanged_initrd_relabelled_no_action_does_not_pass
+M05 PCR 9 binding ignored: CAUGHT by tests/test_boot_files.py::test_an_unbound_pcr9_proves_nothing
+M06 only EV_IPL counted in PCR 9 (labels read): CAUGHT by tests/test_boot_files.py::test_labels_and_event_types_of_pcr9_do_not_count
+M07 kernel_loads not required: SURVIVED: 66 passed, 2 deselected, 2 xfailed in 1.44s
+M08 kernel file not tied to the matched entry: SURVIVED: 66 passed, 2 deselected, 2 xfailed in 1.22s
+M09 K-10 applies to every boot (not only protected): CAUGHT by tests/test_boot_files.py::test_control_any_distribution_without_the_protected_mode_is_judged_without_k10
+M10 union drops nothing / withdrawal ignored in union: SURVIVED: 66 passed, 2 deselected, 2 xfailed in 1.33s
+M11 no deployment lists: CAUGHT by tests/test_boot_files.py::test_local_appraisal_adds_every_deployments_list
+M12 deployment lists also for a pinned verifier: CAUGHT by evidence/fixes/boot-files/review/test_k10_review.py::test_holds_a_verifier_pinned_to_its_own_list_ignores_the_hosts_deployments
+M13 empty list passes: CAUGHT by tests/test_boot_files.py::test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails[missing]
+M14 gate ignores the initrd: CAUGHT by tests/test_boot_files.py::test_the_gate_stops_an_image_whose_files_are_not_listed[initrd]
+M15 gate ignores withdrawn: CAUGHT by tests/test_boot_files.py::test_the_gate_stops_an_image_whose_files_are_not_listed[withdrawn]
+M16 first kernel occurrence of several taken: SURVIVED: 66 passed, 2 deselected, 2 xfailed in 1.21s

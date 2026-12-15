@@ -1,0 +1,28 @@
+{
+ "image": "tgos",
+ "version": "0.1.6",
+ "image_digest": "sha256:6f0df29a09950a0e76e1b9409467933d1678f872b2b90b7731be5f293441532e",
+ "layers": [
+  {
+   "digest": "sha256:3bca523e5c5ce52b6994fe5908be0823cdab535916b54dceb0b6f2f71d5c60bd",
+   "history": "chunkah rpm/kernel-core"
+  },
+  {
+   "digest": "sha256:c9e7d0fdbed83a30923b7fa5733a7fd70caa28530a663abd17fa727f74387574",
+   "history": "chunkah bigfiles/initramfs.img"
+  }
+ ],
+ "files": [
+  {
+   "path": "/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/initramfs.img",
+   "size": 266184319,
+   "sha256": "82821ce657efe784e5ee93ff4c9005b801cf3a0bf207921fd3791a588054fff8"
+  },
+  {
+   "path": "/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz",
+   "size": 19659792,
+   "sha256": "4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016",
+   "authenticode_sha256": "ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330"
+  }
+ ]
+}
