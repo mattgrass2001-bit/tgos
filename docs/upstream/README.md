@@ -1,6 +1,7 @@
 # Reports for other projects (drafts, not filed)
 
-**Status: nothing here has been filed.** These are drafts of bug reports and comments for projects that TGOS builds on.
+**Status: nothing here has been filed or sent.** These are drafts of bug reports, comments and patches for projects
+that TGOS builds on.
 The owner decides whether to file each one, from which account, and under whose name. Filing needs an account on the
 other project's tracker, which agents do not create (CLAUDE.md, rule 6). Each draft says where it would go, what was
 already reported there, and which TGOS record holds the evidence.
@@ -12,6 +13,7 @@ the draft has a placeholder in angle brackets, to be filled in only in the form 
 |---|---|---|---|
 | [ki-82-xwayland-abort.md](ki-82-xwayland-abort.md) | A rejected command submission (`-ENOMEM`, most likely the card's memory full) makes Mesa's radeonsi abort Xwayland, which ends Steam and the game | A comment on [Mesa #16098](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16098) (first), and a comment on [xserver #1612](https://gitlab.freedesktop.org/xorg/xserver/-/work_items/1612) | KI-82, E-123, E-125, [record](../../evidence/physical/ki-82-screen-failure-2026-12-14.md) |
 | [ki-80-atpx-z890.md](ki-80-atpx-z890.md) | A desktop board's BIOS offers ATPX, whose power method calls a missing ACPI object, so amdgpu powers the card down and it never comes back | A comment on [drm/amd #4591](https://gitlab.freedesktop.org/drm/amd/-/work_items/4591), and a report to the board maker's support | KI-80, E-120, D-055, [record](../../evidence/fixes/real-pc/display-wake/README.md) |
+| [iommu-lockdown-and-measurement.md](iommu-lockdown-and-measurement.md) | Three kernel patches (RFC): a fix for a crash when the type of a group is written while its last device is removed, lockdown refuses switching an IOMMU group to identity, and IMA records which PCI devices the IOMMU translates (roadmap task 8) | The `iommu` list and `linux-security-module`, with `linux-integrity` and the VFIO maintainer in Cc; the patches carry no sign-off, which only the sender may add | E-109, [D-097](../decisions.md#d-097) |
 | [openrgb-uaccess.md](../../evidence/input-devices-2026-12-15/upstream-drafts/openrgb-uaccess.md) | OpenRGB's udev rules (`SUBSYSTEMS=="usb\|hidraw"`) give every node of a keyboard or mouse, its input events included, to the person at the screen; where a mouse's lighting interface also declares keys (Logitech's G mice), no rule can give one without the other | A new OpenRGB issue | KI-83, E-154, D-075, [record](../../evidence/input-devices-2026-12-15/README.md) |
 | [input-remapper-dbus.md](../../evidence/input-devices-2026-12-15/upstream-drafts/input-remapper-dbus.md) | input-remapper's D-Bus policy lets any local account call its root service and own its name; its root reader-service uses pipes under `/tmp` that another account can make first | A private security report to input-remapper, otherwise an issue | KI-84, KI-110, E-154, D-076, [record](../../evidence/input-devices-2026-12-15/README.md) |
 
