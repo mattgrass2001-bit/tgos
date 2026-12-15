@@ -42,7 +42,8 @@ with its level today:
   "Continue, then No" with another certificate in the real MokManager, the wait with the real `plymouthd`, whether shim keeps an owner
   GUID chosen as a DER header (KI-47), the build checks on a base's real files in the image (`udevadm test`, `ujust check-anticheat`),
   the Logitech question of KI-26, the installer's page against Anaconda at other screen sizes, over RDP and in German, and a real full
-  or read-only EFI partition (KI-51).
+  or read-only EFI partition (KI-51). Anaconda's error path with the clock section's new `%onerror` (KI-51, E-226,
+  [record](../evidence/fixes/clock-onerror/README.md#what-the-lab-can-run-virtual)).
 - **Genuine boot vectors of kernel 7.3.6** (KI-28): captured in the release run (E-144,
   [record](../evidence/M5/0.1.8/handoff-8c/README.md)). **Done on `dev` on 2026-12-15** (E-214,
   [record](../evidence/fixes/vectors-0.1.8/README.md)): they are `tests/vectors/tgos-0.1.8-protected` and `-general`, and the
@@ -51,7 +52,9 @@ with its level today:
 - **On the real PC, at its first start of 0.1.8** (PHYSICAL once seen; task 3): `journalctl -b -u tgos-status` names the wait or nothing,
   there is no `CryptographyDeprecationWarning`, the dashboard says MET without "Refresh"; the event log of a start is 1,422 bytes longer
   with the key entry, so compare its size with the firmware's log area; on a PC with Windows installed from the 0.1.8 ISO, check
-  `/root/tgos-ks-clock.log` and Windows' time ([physical-validation.md](physical-validation.md)).
+  `/root/tgos-ks-clock.log` and Windows' time ([physical-validation.md](physical-validation.md)). `sudo python3 -I
+  tools/first-start-report.py` checks these at once, read-only, and writes a folder ready to commit (E-225, UNIT,
+  [record](../evidence/fixes/first-start-report/README.md)); the dashboard and Windows' time stay checks by eye.
 - **Suspend and resume on the real PC, with the monitor off** (needs the owner; THEORETICAL until then). The development PC has
   never been suspended; its kernel's default sleep is `deep` (S3). After the resume the screen must come back, and the AMD card's
   `power/control` must still read `on`. The rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it
@@ -69,7 +72,8 @@ No real PC has changed version yet. The first real PC follows `stable` and has a
 upgrade`, the path its daily update takes (E-148, PHYSICAL); it starts at the PC's next restart. Done when the first real PC started a
 new version and was `met` three ways:
 the status check during the start (this also proves the PM-2 fix of 0.1.8 on real hardware), `sudo tgos status` after
-the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence.
+the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence. The first two, and the rest of task 2's list, are
+in the report of `tools/first-start-report.py` (E-225); the attestation is not.
 
 ### 4. Physical validation beyond one PC — owner
 
@@ -145,7 +149,7 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |
 | Confirm that `/dev/uhid` belongs to root only and that `quiet rhgb` stays; confirm that Universal Blue's backup key is not accepted, so that a change of their key stops the build until a person changes `lab/ublue-os.pub` and its hash | Done in 0.1.8; `logi-ffb` then works only as root | [known-issues.md](known-issues.md), KI-25, KI-26 |
 | Keep the status helper's wait while systemd still starts the system (after 180 s of uptime) and PM-2's count of zombies? | The brief did not ask for either | [known-issues.md](known-issues.md), KI-01 |
-| The installer's page: ask for the key check ("View key 0"), and say the page in more than English? Now or after 0.1.8 for KI-50 (write nothing into the chip when its time is within 60 s of the network time), KI-51 and KI-52? | All are code under `image/installer/` that only an Anaconda VM can test | [known-issues.md](known-issues.md), KI-04, KI-50 to KI-52 |
+| The installer's page: ask for the key check ("View key 0"), and say the page in more than English? Now or after 0.1.8 for KI-50 (write nothing into the chip when its time is within 60 s of the network time)? KI-52 and KI-51 are fixed on `dev`, after 0.1.8 (E-174, E-226) | All are code under `image/installer/` that only an Anaconda VM can test | [known-issues.md](known-issues.md), KI-04, KI-50 to KI-52 |
 | Keep the words of the key check until a VM has shown MokManager's screen; keep the exit code 1 of `tgos bootentries status` for a missing or different key file | Chosen by the menu part | [known-issues.md](known-issues.md), KI-04, KI-46 |
 | Search every text file in `rollback-check.py` (KI-48), and accept a likely false stop of the stricter udev check at a new base | False stops on a whole image are unknown | [known-issues.md](known-issues.md), KI-48, KI-49 |
 | `docker.io/library/registry:2` from Docker Hub in two lab scripts: acceptable or another source? | A supply-chain question for the lab | [known-issues.md](known-issues.md), KI-27 |

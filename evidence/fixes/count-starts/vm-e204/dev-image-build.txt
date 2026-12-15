@@ -1,0 +1,77 @@
+##### 21:37:01 dev-checkout to the latest dev; its untracked records (E-201 to E-203, copied to the repository already) kept in /srv/tgos-lab/work/kept-2026-12-15-dev-checkout-before-e204
+ca69862 Keep greenboot from undoing `tgos-updates back` (KI-116, E-178, D-089) (#95)
+bca03ec The dashboard's legend no longer says an attester-reported value never passes (E-216, KI-41) (#112)
+has 9054bc3 (PR 113, E-224)
+##### keep the previous dev build
+localhost/tgos:dev 839f0b6e74184ace4e76810a54c0bb63871e99f0165e2803b2685933d3c782cb dev-20261215 2026-12-07 04:43:55 +0000 UTC
+localhost/tgos:dev-ca69862 839f0b6e74184ace4e76810a54c0bb63871e99f0165e2803b2685933d3c782cb dev-20261215 2026-12-07 04:43:55 +0000 UTC
+localhost/tgos:0.1.8 16637ba2ff242e6a1c50797ed0d301167d893487c8061b5c66c1fe84d3cf2cd6 release 2026-12-07 04:43:55 +0000 UTC
+##### 21:37:02 lab/image-build.sh from bca03ec
+2026/12/15 21:37:02 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+[lab 21:37:05] building localhost/tgos:dev (45.20261207-tgos.0.1.8, build id dev-20261215, SOURCE_DATE_EPOCH=1796618635); log: /srv/tgos-lab/build/logs/image-build-20261215T213705Z.log
+# boot-path reference check (2026-12-15T21:37:59Z): Authenticode of the image's EFI payload vs data/reference
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 21:37:59] built localhost/tgos:dev id=6638d76ae9057e2176a421c81b9b4481596a357ae06d8d03b8279ea49decd1b4 digest=sha256:9075451a1258f80614f267566e3d3e9e39d4388ae9256836614fa5ddce59312d in 44s; evidence in /srv/tgos-lab/work/dev-checkout/evidence/M4
+localhost/tgos:dev 6638d76ae9057e2176a421c81b9b4481596a357ae06d8d03b8279ea49decd1b4 sha256:9075451a1258f80614f267566e3d3e9e39d4388ae9256836614fa5ddce59312d
+localhost/tgos:dev 6638d76ae9057e2176a421c81b9b4481596a357ae06d8d03b8279ea49decd1b4 2026-12-07 04:43:55 +0000 UTC
+##### the arm drop-in and greenboot in the image
+20-tgos-count-starts.conf
+# TGOS: count the first starts of an update (/usr/libexec/tgos/tgos-failed-updates arm; KI-10, D-112, E-224). greenboot 0.16.4 to 0.16.7
+# counts the starts of a new version (boot_counter) only after a failed health check, so a version whose first start never reaches the
+# check (a kernel panic, a root file system that is not mounted, an emergency shell, a hang) started again at every restart. At the
+# shutdown that writes the update into the boot menu this sets boot_counter (greenboot's setting plus one: four starts, as greenboot gives
+# a version whose check fails) and boot_success=0. GRUB's part of greenboot then counts down at each start and starts the previous version
+# when the count ends; a start that passes the check ends the count. The cost: a version whose first four starts all end before the
+# check passes (switched off early each time) is left and skipped like a failed one. Only after a start whose check passed, not for an
+# update whose finalization is locked (D-086), and not while greenboot counts failed starts itself.
+# ExecStop= lines run one after the other: greenboot's own (its trigger) first, then this one, which reads the trigger; if greenboot's
+# fails, systemd skips this one and nothing is counted. Like greenboot's command it runs with PrivateMounts=yes, in a mount namespace of
+# its own, where /boot is made writable for a moment as greenboot does it. This unit stops before ostree-finalize-staged.service writes
+# the update into the boot menu. "-": this never fails the unit or the shutdown.
+[Service]
+ExecStop=-/usr/libexec/tgos/tgos-failed-updates arm
+3
+greenboot-0.16.6-0.fc45.x86_64
+[Unit]
+Description=Greenboot Rollback trigger
+DefaultDependencies=no
+After=ostree-finalize-staged.service rpm-ostreed.service
+RequiresMountsFor=/boot
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStop=/usr/libexec/greenboot/greenboot set-rollback-trigger
+PrivateMounts=yes
+
+[Install]
+RequiredBy=ostree-finalize-staged.service
+grub-boot-success.service
+grub-boot-success.timer
+grub-boot-indeterminate.service
+# Suppress console output and enable Plymouth
+# This might be able to be upstreamed into Fedora https://forge.fedoraproject.org/atomic-desktops/config
+kargs = ["quiet rhgb"]
+# Generated at image build time by image/build/gen-kargs.py from data/protected-kargs.conf - do not edit.
+# TGOS Protected Gaming Mode: bootc applies these to every deployment (default boot entry); the
+# 'General (developer) mode' GRUB entries are generated without them (tgos bootentries).
+# Kernel 7.3.6-ogc4.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+kargs = [
+  "lockdown=integrity",
+  "module.sig_enforce=1",
+  "sysctl.kernel.kexec_load_disabled=1",
+  "intel_iommu=on",
+  "amd_iommu=force_isolation",
+  "iommu.passthrough=0",
+  "iommu.strict=1",
+  "efi=disable_early_pci_dma",
+  "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "sysctl.kernel.yama.ptrace_scope=1",
+  "sysctl.kernel.kptr_restrict=1",
+  "sysctl.kernel.dmesg_restrict=1",
+10-bazzite-plymouth.toml
+10-tgos-protected.toml
+##### e204-build exit

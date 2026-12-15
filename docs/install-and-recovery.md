@@ -407,6 +407,9 @@ Windows expects
 - **Windows keeps the clock on UTC** (you have set `RealTimeIsUniversal` in Windows): the installer of 0.1.8 puts the clock
   on local time if it has a network connection. In TGOS run `sudo timedatectl set-local-rtc 0`, then let Windows correct its
   clock once **[UNTESTED]** ([known-issues.md](known-issues.md), KI-50).
+- **The installation stopped with an error** after the installer had set the clock: Windows may show a wrong time. Let
+  Windows set its clock again (Settings, Time & language, Date & time, "Sync now"). The installer of 0.1.8 leaves UTC in the clock then; the next one
+  puts local time back on its way out (`dev` only, **[UNTESTED]**; [known-issues.md](known-issues.md), KI-51).
 
 **Your games.** Since 0.1.8, `ujust tgos-games` (or `tgos games`, without `sudo`) reads your Steam libraries and the Epic games
 you installed with Heroic or legendary, and says for each installed game that is on TGOS's [game list](game-compatibility-matrix.md) what that list knows: "Linux path open", "No Linux path
@@ -592,8 +595,9 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   source, E-177). Choose the previous version in the boot menu then; it shows for five seconds at every start, unless the
   menu was hidden or its time changed (§7,
   [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `back` (on `dev`) or `hold`
-  as above. **On `dev` since 2026-12-15, not in a released version yet** (E-224, [D-112](decisions.md#d-112), UNIT,
-  **[UNTESTED]** at a real start): TGOS counts a new version's first starts too, so after four starts that never finish, the fifth start
+  as above. **On `dev` since 2026-12-15, not in a released version yet** (E-224, [D-112](decisions.md#d-112), UNIT;
+  in a lab VM, E-204, VIRTUAL: four starts, the previous version at the fifth, the version listed and the login note written; a later
+  update skipping it and the notice on a desktop not shown; **[UNTESTED]** on a PC): TGOS counts a new version's first starts too, so after four starts that never finish, the fifth start
   runs the previous version by itself, updates skip the version left, and a notice at the login says so. Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
