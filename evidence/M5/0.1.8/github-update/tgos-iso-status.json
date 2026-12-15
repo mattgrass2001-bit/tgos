@@ -265,7 +265,7 @@
       "title": "Protected Gaming Mode runtime enforcement",
       "status": "pass",
       "basis": "runtime",
-      "detail": "Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 470:plymouthd.",
+      "detail": "Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 469:plymouthd.",
       "remediation": "",
       "requirement": "TGOS-PM-2",
       "evidence": {

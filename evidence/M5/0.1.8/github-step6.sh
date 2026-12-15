@@ -22,7 +22,7 @@ skopeo --policy "$d/policy.json" --registries.d "$d/registries.d" copy --quiet -
 rm -rf "$d"
 echo "localhost/tgos-published:0.1.7: $(podman image inspect localhost/tgos-published:0.1.7 --format '{{ index .Labels "org.opencontainers.image.version" }} {{.Id}}')"
 echo "##### $(date -u +%T) v0.1.7's lab/image-iso.sh --iso-unattended --image localhost/tgos-published:0.1.7"
-( cd "$V17" && bash lab/image-iso.sh --iso-unattended --image localhost/tgos-published:0.1.7 )
+ls /srv/tgos-lab/images/tgos/*-tgos.0.1.7-x86_64-LAB-unattended.iso >/dev/null 2>&1 && echo "the old ISO is there already" || ( cd "$V17" && bash lab/image-iso.sh --iso-unattended --image localhost/tgos-published:0.1.7 )
 ISO=$(ls -t /srv/tgos-lab/images/tgos/*-tgos.0.1.7-x86_64-LAB-unattended.iso | head -1); echo "old ISO: $ISO"
 cd /work/tgos
 echo "##### $(date -u +%T) lab/github-update-test.sh $ISO --by-itself"
