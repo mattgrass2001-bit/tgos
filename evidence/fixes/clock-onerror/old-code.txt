@@ -1,0 +1,13 @@
+KI-51 / E-226: tests/test_installer.py of this change, run with image/installer/clock.ks as it is on dev before the change (6fe18b3), the rest of
+the tree as in the change. Command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_installer.py -k 'error or stopped or quitting'
+
+FAILED tests/test_installer.py::test_the_error_section_runs_the_clock_section_line_for_line_after_its_check[interactive]
+FAILED tests/test_installer.py::test_the_error_section_runs_the_clock_section_line_for_line_after_its_check[unattended]
+FAILED tests/test_installer.py::test_windows_finds_its_local_time_in_the_chip_after_an_installation_that_stopped[True]
+FAILED tests/test_installer.py::test_windows_finds_its_local_time_in_the_chip_after_an_installation_that_stopped[False]
+FAILED tests/test_installer.py::test_an_error_before_anacondas_step_or_quitting_the_installer_leaves_the_chip_alone
+FAILED tests/test_installer.py::test_without_windows_an_error_leaves_anacondas_utc_in_the_chip
+FAILED tests/test_installer.py::test_an_error_after_the_clock_section_writes_the_same_time_again[True]
+FAILED tests/test_installer.py::test_an_error_after_the_clock_section_writes_the_same_time_again[False]
+FAILED tests/test_installer.py::test_a_chip_that_cannot_be_set_does_not_make_the_error_worse
+9 failed, 53 deselected in 0.83s

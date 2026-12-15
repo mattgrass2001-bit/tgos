@@ -131,7 +131,7 @@ class Pc:
         (self.t / "clock").write_text(f"{seconds}\n")
 
     def run(self, script: str) -> subprocess.CompletedProcess:
-        for old, new in (("/mnt/sysroot", "/sysroot"), ("/sys/class/rtc", ""), ("/run/tgos-clock-at-start", "/clock-at-start"), ("/etc/chrony.conf", "/etc/chrony.conf"),
+        for old, new in (("/mnt/sysroot", "/sysroot"), ("/sys/class/rtc", ""), ("/run/tgos-clock-at-start", "/clock-at-start"), ("/run/tgos-clock-onerror-ran", "/onerror-ran"), ("/etc/chrony.conf", "/etc/chrony.conf"),
                          ("/.buildstamp", "/buildstamp"), ("/proc/uptime", "/uptime")):
             script = script.replace(old, f"{self.t}{new}")
         # "bash --posix": what /bin/sh is in the installer (Fedora), also if the tests run on a system with another sh.
@@ -153,6 +153,27 @@ class Pc:
                 r = self.run(script)
                 assert r.returncode == 0 and "--erroronfail" not in options, (options, r.stderr)                          # a wrong clock never stops an installation
                 out += r.stdout + r.stderr
+                if log := re.search(r"--log=/mnt/sysroot/(\S+)", options):                                              # Anaconda writes the output there
+                    (self.t / "sysroot" / log[1]).write_text(r.stdout + r.stderr)
+        return out
+
+    def fail(self, after_anacondas_step: bool = True) -> str:
+        """A fatal error, or Quit: Anaconda runs the %onerror sections outside the new system (KI-51). AFTER_ANACONDAS_STEP: its own step for the clock has run (hwclock --systohc
+        --local or --utc, without a time zone), and then it wrote /etc/adjtime. Otherwise the new system has no /etc/adjtime yet."""
+        if after_anacondas_step:
+            local = (self.t / "sysroot/etc/adjtime").read_text().endswith("LOCAL\n")
+            assert self.run("hwclock --systohc " + ("--local" if local else "--utc")).returncode in (0, 1)
+        else:
+            (self.t / "sysroot/etc/adjtime").unlink()
+        return self.errors()
+
+    def errors(self) -> str:
+        """Anaconda's %onerror sections, as they are, outside the new system."""
+        out = ""
+        for options, script in sections(self.text, "onerror"):
+            r = self.run(script)
+            assert r.returncode == 0 and "--erroronfail" not in options, (options, r.stderr)                              # a wrong clock never stops anything
+            out += r.stdout + r.stderr
         return out
 
     def chip(self) -> int:
@@ -236,6 +257,94 @@ def test_a_chip_that_cannot_be_set_does_not_stop_the_installation(tmp_path):
     (tmp_path / "broken-chip").touch()
     said = pc.finish()
     assert "WARNING: the clock chip could not be set" in said and "ioctl(RTC_SET_TIME) failed" in said
+
+
+# --- KI-51: an installation that stops between Anaconda's step for the clock and TGOS's -------------------------------------------------------------------------------------
+
+def onerror_and_post(text: str) -> tuple[list[tuple[str, str]], str]:
+    clock = [script for options, script in sections(text, "post") if "tgos-ks-clock.log" in options]
+    assert len(clock) == 1
+    return sections(text, "onerror"), clock[0]
+
+
+@pytest.mark.parametrize("kind", ["interactive", "unattended"])
+def test_the_error_section_runs_the_clock_section_line_for_line_after_its_check(tmp_path, kind):
+    """Anaconda runs %onerror outside the new system; pykickstart's %onerror knows --log, --interpreter and --erroronfail, no --nochroot (a kickstart with it does not parse)."""
+    onerror, post = onerror_and_post(kickstart(tmp_path, kind))
+    assert [o for o, _ in onerror if "tgos-ks-clock" in o] == ["--log=/tmp/tgos-ks-clock-onerror.log"]
+    script = next(s for o, s in onerror if "tgos-ks-clock" in o)
+    *checks, rest = script.split("\n", 3)
+    assert rest == post                                                                                                  # one code for the chip, not two
+    assert checks == ['[[ "$(sed -n 3p /mnt/sysroot/etc/adjtime 2>/dev/null)" == LOCAL ]] || { echo "TGOS: the new system does not take the clock chip for local time: '
+                      'the chip is left as it is"; exit 0; }',
+                      '[[ ! -e /mnt/sysroot/root/tgos-ks-clock.log && ! -e /run/tgos-clock-onerror-ran ]] || { echo "TGOS: the clock section has run already: the chip is '
+                      'left as it is"; exit 0; }',
+                      "echo >/run/tgos-clock-onerror-ran"]
+
+
+@needs_zones
+@pytest.mark.parametrize("network", [True, False])
+def test_windows_finds_its_local_time_in_the_chip_after_an_installation_that_stopped(tmp_path, network):
+    """KI-51: the installation stops after Anaconda's own step for the clock, which left UTC in the chip, and before TGOS's clock section."""
+    pc = Pc(tmp_path, kickstart(tmp_path, "interactive"), windows=True)
+    pc.set_clock(0 if network else chicago())                                                                            # without network: the kernel has read the chip
+    pc.start()
+    (tmp_path / "chronyd").write_text("Normal" if network else "Not synchronised")
+    (tmp_path / "synced").touch()
+    said = pc.fail()
+    assert pc.chip() == chicago() != 0, said
+    assert ("it comes from the network" if network else "nobody knows") in said and "as the new system expects it" in said
+    assert not (tmp_path / "chronyd").exists() and not (tmp_path / "synced").exists()
+    log = pc.log()
+    assert pc.errors() == "TGOS: the clock section has run already: the chip is left as it is\n" and pc.log() == log     # Anaconda may run it twice
+    assert pc.chip() == chicago()
+
+
+@needs_zones
+def test_an_error_before_anacondas_step_or_quitting_the_installer_leaves_the_chip_alone(tmp_path):
+    """Nobody has written the chip then: Windows' local time is in it. Written now, it would get the installer's idea of the time, which is that local time taken for UTC."""
+    pc = Pc(tmp_path, kickstart(tmp_path, "interactive"), windows=True)
+    pc.set_clock(chicago())
+    pc.start()
+    (tmp_path / "chronyd").write_text("Normal")
+    said = pc.fail(after_anacondas_step=False)
+    assert "the chip is left as it is" in said and not (tmp_path / "rtc0/date").exists()
+    assert not (tmp_path / "log").exists() and (tmp_path / "chronyd").exists()                                          # no hwclock, no date -s, chronyd not stopped
+
+
+@needs_zones
+def test_without_windows_an_error_leaves_anacondas_utc_in_the_chip(tmp_path):
+    pc = Pc(tmp_path, kickstart(tmp_path, "interactive"), windows=False)
+    pc.start()
+    (tmp_path / "chronyd").write_text("Normal")
+    said = pc.fail()
+    assert pc.chip() == 0 and "the chip is left as it is" in said and "date -s" not in pc.log()
+
+
+@needs_zones
+@pytest.mark.parametrize("network", [True, False])
+def test_an_error_after_the_clock_section_leaves_the_chip_alone(tmp_path, network):
+    """A later section stops the installation (protected-kargs.ks is --erroronfail). Run again without chronyd, the clock section could take a clock that came from the network
+    for one that nobody knows, and write UTC over the right time."""
+    pc = Pc(tmp_path, kickstart(tmp_path, "interactive"), windows=True)
+    pc.set_clock(0 if network else chicago())
+    pc.start()
+    (tmp_path / "chronyd").write_text("Normal" if network else "Not synchronised")
+    pc.finish()
+    assert pc.chip() == chicago()
+    log = pc.log()
+    said = pc.errors()
+    assert pc.chip() == chicago() and said == "TGOS: the clock section has run already: the chip is left as it is\n" and pc.log() == log
+
+
+@needs_zones
+def test_a_chip_that_cannot_be_set_does_not_make_the_error_worse(tmp_path):
+    pc = Pc(tmp_path, kickstart(tmp_path, "interactive"), windows=True)
+    pc.start()
+    (tmp_path / "chronyd").write_text("Normal")
+    (tmp_path / "broken-chip").touch()
+    said = pc.fail()
+    assert "WARNING: the clock chip could not be set" in said
 
 
 @pytest.mark.parametrize("args,refused", [
@@ -384,7 +493,7 @@ def test_the_stock_bazzite_of_the_lab_gets_only_the_lab_login_and_the_mok_step(t
 @pytest.mark.parametrize("kind", ["interactive", "unattended"])
 def test_the_new_system_starts_its_desktop_also_after_an_installation_in_text_mode(tmp_path, kind):
     """Anaconda gives a system that was installed in text mode or over RDP a text login, unless the kickstart asks for the desktop."""
-    commands = [c for c in re.sub(r"(?ms)^%(pre|pre-install|post)\b.*?^%end$", "", kickstart(tmp_path, kind)).splitlines() if c and not c.startswith("#")]
+    commands = [c for c in re.sub(r"(?ms)^%(pre|pre-install|post|onerror)\b.*?^%end$", "", kickstart(tmp_path, kind)).splitlines() if c and not c.startswith("#")]
     assert commands.count("xconfig --startxonboot") == 1 and "skipx" not in commands
     assert kind == "unattended" or len(commands) == 1                                                                    # the interactive installer gets no other answer from us
 

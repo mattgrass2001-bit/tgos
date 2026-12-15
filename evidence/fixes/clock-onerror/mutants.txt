@@ -1,0 +1,17 @@
+without a fault: 32 passed, 30 deselected in 1.90s
+caught  no %onerror section (the code before the change): 9 failed, 23 passed, 30 deselected in 1.78s
+caught  it writes the chip without Anaconda's /etc/adjtime (an error before Anaconda's step, or Quit): 4 failed, 28 passed, 30 deselected in 2.03s
+caught  it takes a missing /etc/adjtime for LOCAL: 3 failed, 29 passed, 30 deselected in 2.08s
+caught  it reads the wrong line of /etc/adjtime: 7 failed, 25 passed, 30 deselected in 2.01s
+caught  it runs again after the clock section: 6 failed, 26 passed, 30 deselected in 2.64s
+caught  it does not look for the clock section's log: 4 failed, 28 passed, 30 deselected in 2.24s
+caught  it does not look for its own earlier run: 4 failed, 28 passed, 30 deselected in 2.35s
+caught  it does not note its own run: 4 failed, 28 passed, 30 deselected in 2.38s
+caught  it stops Anaconda's error handling when the chip cannot be set: 9 failed, 23 passed, 30 deselected in 2.20s
+caught  an option that %onerror does not have: 2 failed, 30 passed, 30 deselected in 2.02s
+caught  its log goes into the new system: 2 failed, 30 passed, 30 deselected in 2.30s
+caught  its copy writes the chip without the time zone (as Anaconda does): 3 failed, 29 passed, 30 deselected in 2.25s
+caught  its copy does not stop chronyd: 4 failed, 28 passed, 30 deselected in 2.23s
+caught  its copy ends with an error when the chip cannot be set: 3 failed, 29 passed, 30 deselected in 2.23s
+caught  its copy does not ask chronyd for the network time: 3 failed, 29 passed, 30 deselected in 1.94s
+15 of 15 caught
