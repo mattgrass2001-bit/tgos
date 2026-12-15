@@ -340,3 +340,14 @@ def test_a_verifier_refusal_is_read_only_up_to_the_limit():
             return b'{"error": "too big"}'
     assert helper._http_error_text(Refusal()) == "too big"
     assert asked == [helper.MAX_ERROR_BODY]
+
+
+@pytest.mark.parametrize("value", [5, "SB-1", {"SB-1": 1}, [["SB-1"]], [1, "SB-1"]])
+def test_the_login_notice_comes_for_a_not_met_verdict_of_another_shape(value):
+    """notice.py (E-135) reads the verdict's lists as the dashboard does: a list of another shape names no check (a text was
+    read letter by letter, a number raised), and the notice that the start is not met still comes."""
+    from tgos.dashboard import notice
+    st = capture("status-dash-fc45-default-noattest.json")
+    st["verdict"] = {"state": "not_met", "failing": value, "unverified": [], "not_evaluated": []}
+    n = notice.notice_for(st)
+    assert n is not None and "does not meet" in n.title and "Not met:" not in n.body

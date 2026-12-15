@@ -25,12 +25,14 @@ verify and the agent refused the key. A signed result or a local verdict with a 
 | `model.py` `_result_shape_problem` | A signed result whose `verifier`, `platform`, `verdicts`, EAC v2 verdict, `boot`, `quote`, the quote's `clock`, `checks` or the verdict's `failing` has another type is ignored with "unexpected shape (...)", never half read. |
 | `model.py` `finite_number` | `generated_at`, `boot_time` and `issued_at` are read as finite numbers. Strict JSON keeps integers of up to 4300 digits, and `float(10**400)` raised `OverflowError` (found by the review). |
 | `actions.py` | The output of `pkexec tgos status --json` and `pkexec tgos attest` is read strictly, and the attest output is walked without `.get` on a value that may not be an object. |
+| `notice.py` (the login notice, E-135) | Reads the verdict's lists as `build_verdict` does: a list of another shape names no check (a text was read letter by letter, a number raised), and the notice that the start is not met still comes. |
 | `helper.py` | The root helper reads `tgos status --json` strictly, so output that is not strict becomes an error snapshot with its reason. A verifier's refusal is read up to 64 KiB, strictly, and only a text `error` goes into the run record; otherwise the body's first 300 characters, decoded with U+FFFD for bad bytes. |
 
 ## What was checked
 
-- **Tests:** [`tests/test_dashboard_strict.py`](../../../tests/test_dashboard_strict.py), 50 tests. On the code before the
-  fix, 49 fail and 1 passes: the control that every real capture still reads ([tests-on-old-code.txt](tests-on-old-code.txt)).
+- **Tests:** [`tests/test_dashboard_strict.py`](../../../tests/test_dashboard_strict.py), 55 tests. On the code before the
+  fix, 53 fail and 2 pass: the control that every real capture still reads, and one login-notice case that the old code
+  handled too (a list of lists) ([tests-on-old-code.txt](tests-on-old-code.txt)).
   The whole suite: [unit-tests.txt](unit-tests.txt).
 - **Real data is not refused:** every status capture and attestation result in `tests/fixtures/` and `evidence/` (lab VMs,
   0.1.0 to 0.1.7, and the first real PC's captures of 2026-12-10) reads strictly. All 419 signed results among them pass the
@@ -44,8 +46,8 @@ verify and the agent refused the key. A signed result or a local verdict with a 
   unreadable `latest.json` or run record replaced without a word (major), `issued_at` as text, and three test gaps (the
   size check after the read, strict attest output, the bounded refusal read). The reviewer's own scripts were in a
   temporary folder and are not kept; its fuzzing (35,520 cases) found no exception in the new code and 11 places in the old.
-- **Planted faults:** 34 single changes to a copy of the fixed code. 32 are caught; the 2 that survive are equivalent
-  ([planted-faults.txt](planted-faults.txt)).
+- **Planted faults:** 34 single changes to a copy of the fixed code (before the `notice.py` change). 32 are caught; the 2
+  that survive are equivalent ([planted-faults.txt](planted-faults.txt)).
 
 ## Not changed
 
