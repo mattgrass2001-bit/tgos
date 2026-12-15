@@ -41,7 +41,7 @@ Older tags in the documents map to these levels:
 | **0.1.7** | Released, the current version. `stable` has pointed to it since 2026-12-10 11:23 CST. Base: Bazzite 45.20261125 with kernel 7.3.5-ogc3.1.fc45. Two images: `tgos` (desktop) and `tgos-nvidia`. | Digests of both images and the update keys: [release/tested-images.json](../release/tested-images.json). Release run: E-057 ([summary](../evidence/M5/0.1.7/summary.txt)). Publication: E-059. |
 | 0.1.7 ISO | Built and tested in the lab and on one PC; **not published**. It lacks the fix for an old GRUB file on the shared EFI partition ([known-issues.md](known-issues.md), KI-05). | [artifacts.txt](../evidence/M4/0.1.7/iso/artifacts.txt) |
 | 0.1.6 | Previous release. Its digests are also in `release/tested-images.json`. | E-054 to E-056 |
-| **0.1.8** | **Unfinished, unreleased; no release run.** It fixes the faults the first real PC showed and moves to Bazzite 45.20261207 with kernel 7.3.6-ogc4.1. Independent provers checked four of its five parts on 2026-12-15, without a VM (UNIT). | Branch `wip/0.1.8`, see [Work in progress](#work-in-progress) |
+| **0.1.8** | **Unfinished, unreleased; no release run.** It fixes the faults the first real PC showed and moves to Bazzite 45.20261207 with kernel 7.3.6-ogc4.1. Independent provers checked four of its five parts on 2026-12-15, without a VM (UNIT). | Branch `dev` since 2026-12-15, see [Work in progress](#work-in-progress) |
 
 The version history, experiment by experiment, is in [DEVELOPMENT.md](../DEVELOPMENT.md) section 4.
 
@@ -55,8 +55,9 @@ at the next start. Only the unreleased 0.1.8 fixes it ([known-issues.md](known-i
 | Branch | What it holds |
 |---|---|
 | `main` | Released 0.1.7, plus documents, evidence and lab tools added after the release. It also holds one image file newer than any release, `image/installer/shared-efi.ks` (KI-05). |
-| `dev`, `next` | Commit `224162a` of 2026-12-10, behind `main`. A push to `dev` builds both images on GitHub and publishes them as untested developer builds (`tgos-dev`, `tgos-nvidia-dev`). Bring `dev` up to `main` before the next push ([build-and-test.md](build-and-test.md#branches)). |
-| `wip/0.1.8` | The unfinished 0.1.8. Its [HANDOFF-0.1.8.md](https://github.com/mattgrass2001-bit/tgos/blob/wip/0.1.8/HANDOFF-0.1.8.md) says what is done and what is left. Do not merge it as it is. |
+| `dev` | `main` plus the unreleased 0.1.8, merged on 2026-12-15 in one pull request per part (PRs 8 to 14). A push to `dev` builds both images on GitHub and publishes them as untested developer builds (`tgos-dev`, `tgos-nvidia-dev`) ([build-and-test.md](build-and-test.md#branches)). |
+| `next` | Commit `224162a` of 2026-12-10, behind `main`. Not used since. |
+| `wip/0.1.8` | Superseded: its work, with the provers' fixes and the records, is on `dev`. Kept for its history. |
 | `wip/restart-tests` | The unfinished tool for the restart tests on a real PC (E-070 is reserved for it). Its [HANDOFF-restart-tests.md](https://github.com/mattgrass2001-bit/tgos/blob/wip/restart-tests/HANDOFF-restart-tests.md) says what is left. |
 | `v0.1.6`, `v0.1.7` | Release tags. |
 
@@ -93,7 +94,7 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | Capability | Highest level | Evidence | Needs physical |
 |---|---|---|---|
 | Local verdict `met` (`sudo tgos status`, after the login) | PHYSICAL, first start only | [tgos-status.txt](../evidence/physical/first-start-2026-12-10/tgos-status.txt), E-064 | More PCs; a later start checked after the login |
-| Status check during the start (`tgos-status.service`, used by the dashboard) | PHYSICAL, **faulty**: `not_met` at all 9 starts that reached it | [all starts](../evidence/physical/starts-2026-12-10-to-14.txt), [2026-12-14](../evidence/physical/start-2026-12-14.txt) | The fix, on `wip/0.1.8`, is VIRTUAL |
+| Status check during the start (`tgos-status.service`, used by the dashboard) | PHYSICAL, **faulty**: `not_met` at all 9 starts that reached it | [all starts](../evidence/physical/starts-2026-12-10-to-14.txt), [2026-12-14](../evidence/physical/start-2026-12-14.txt) | The fix, on `dev` (0.1.8, unreleased), is VIRTUAL |
 | `met_on_virtual_tpm` with a virtual TPM | VIRTUAL | [0.1.7 release run](../evidence/M5/0.1.7/summary.txt), E-057 | - |
 | Remote attestation with the PC's real TPM (Intel PTT) | PHYSICAL, verifier on the same PC | [verify-result.txt](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064 | A verifier on a second machine |
 | Attacks on the attestation that need no restart | PHYSICAL: 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md), E-067 | - |
@@ -169,14 +170,16 @@ named `tgos-lab` (decision [D-010](decisions.md#d-010), E-066). How to start, us
 
 ## Work in progress
 
-### 0.1.8 (branch `wip/0.1.8`)
+### 0.1.8 (branch `dev`)
 
 Five parts, written by engineer agents on 2026-12-11 (E-071 to E-075). The first provers stopped at a usage limit. On
 2026-12-15 new independent provers checked menu, status, base and installer, their findings were fixed or listed as known
 issues, and every part's needs were applied to the documents and lab scripts (E-076 to E-079). That work ran in a cloud
-container without a VM, a lab or a TPM, so it is UNIT or THEORETICAL. Nothing in 0.1.8 is PHYSICAL, no release run has used
-it, and it is not on `dev`. The remaining steps, with acceptance criteria, are in `HANDOFF-0.1.8.md` on the branch: next are
-the lab's release run, which must also show in a VM what the provers could not, and a final review.
+container without a VM, a lab or a TPM, so it is UNIT or THEORETICAL. Nothing in 0.1.8 is PHYSICAL, and no release run has used
+it. A final review on 2026-12-15 found it ready for the release run (UNIT,
+[review](../evidence/fixes/real-pc/REVIEW-2026-12-15.md)); the same day it was merged into `dev` in one pull request per part
+(PRs 8 to 14). The remaining steps, with acceptance criteria, are in [HANDOFF-0.1.8.md](../HANDOFF-0.1.8.md): next is the
+lab's release run, which must also show in a VM what the provers could not.
 
 | Part | What it changes | Highest level | Prover (2026-12-15, UNIT) |
 |---|---|---|---|
@@ -200,7 +203,7 @@ bad cases (`lab/suite/provoke_restarts.py`) never ran, and nothing about it is r
 | Unit tests, `main` (`5c9b454`), on the development PC outside the lab, 2026-12-14 | 1 failed (KI-20, only on a PC that runs TGOS), 1,715 passed, 37 skipped (KI-21) | [log](../evidence/handoff/unit-tests-on-the-development-pc-2026-12-14.txt) |
 | Unit tests, `main` (`9fbe38f`), in the lab container, 2026-12-11 | 1,748 passed, 5 skipped | [lab README](../evidence/fixes/real-pc/lab/README.md) |
 | Unit tests of the 0.1.7 release build | 1,717 passed, 1 skipped | [unit-tests.txt](../evidence/M4/0.1.7/unit-tests.txt) |
-| Unit tests, `wip/0.1.8`, on the development PC outside the lab, 2026-12-14 | 1 failed (KI-20), 1,911 passed, 48 skipped | `HANDOFF-0.1.8.md` on the branch |
+| Unit tests, `wip/0.1.8`, on the development PC outside the lab, 2026-12-14 | 1 failed (KI-20), 1,911 passed, 48 skipped | [HANDOFF-0.1.8.md](../HANDOFF-0.1.8.md) |
 | Unit tests, the 0.1.8 work after the provers' fixes, in a cloud container (Python 3.14), 2026-12-15 | 2,107 passed, 9 skipped (the lab's kernels and packages are missing there) | [log](../evidence/fixes/real-pc/unit-tests-2026-12-15.txt) |
 | Security suite, 0.1.7 (VIRTUAL) | 35 tests: 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) |
 | Attacks without a restart on the real PC (PHYSICAL) | 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md) |
