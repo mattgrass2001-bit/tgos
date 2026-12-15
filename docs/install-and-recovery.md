@@ -356,7 +356,7 @@ result is UNAUTHENTICATED (exit code 5). The verifier keeps all evidence it rece
 
 ## 4. Fortnite and other EAC Linux v2 games
 
-**No run of Fortnite on TGOS is recorded** ([threat-model.md R11](threat-model.md)); the owner reports that it plays fully, without a version, machine or log ([report](../evidence/owner-reports/fortnite-2026-12-15.md)). Epic's launcher was started once on a real PC
+**Fortnite was played on TGOS 0.1.7 in Protected Gaming Mode on one PC:** 8 online matches on 2026-12-13 and 14, each in its own Easy Anti-Cheat session, two of them played to their end and won, with no violation and no kick ([record](../evidence/physical/fortnite-2026-12-13-and-14.md), E-122). That is one PC, not a promise for yours: Epic decides on its servers. Before that, Epic's launcher was started once on a real PC
 with TGOS, without an account: its own check found nothing missing ([record](../evidence/physical/games-2026-12-11.md), E-065).
 In General mode the same check names four things (`Lockdown`, `KexecEnabled`, `IommuDisabled`, `IommuPassthrough`; seen in a lab VM,
 [record](../evidence/M7/eac/launcher-check/README.md), E-068): restart the PC, and it is in Protected Gaming Mode again.

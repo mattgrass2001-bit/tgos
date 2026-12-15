@@ -676,7 +676,10 @@ def advice(entry: dict, mode: str | None = None) -> Advice:
     # The anti-cheats are named as the list names them, but only the list's status is said about them: an entry with two anti-cheats
     # (Fortnite: Easy Anti-Cheat and BattlEye; THE FINALS: Denuvo Anti-Cheat and Easy Anti-Cheat) does not say that each has a Linux path.
     if kind == "verified":
-        text = "A whole match in Protected Gaming Mode was recorded on TGOS."
+        text = "A whole match in Protected Gaming Mode was recorded on one TGOS PC."
+        if eac_v2:
+            text += (" Easy Anti-Cheat Linux v2 checks this PC's security: play it in Protected Gaming Mode; `ujust tgos-status` shows "
+                     "whether this PC meets what it checks.")
     elif kind == "open":
         if eac_v2:
             text = ("The publisher turned on Easy Anti-Cheat Linux v2 for this game, and it checks this PC's security. Play it in Protected "

@@ -75,13 +75,13 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 - **No anti-cheat vendor has accepted or reviewed it.** The verifier in this repository is a development verifier, not fit
   for a public service ([limits](docs/threat-model.md)), and the [vendor submission](docs/vendor-submission.md) is a draft
   that has not been sent.
-- **Two games with an anti-cheat have run on it, and no whole match is recorded yet** ([record](evidence/physical/games-2026-12-11.md),
-  DEVELOPMENT.md E-065; that PC, Protected Gaming Mode). Easy Anti-Cheat loaded through Proton and let the player into an
-  online room (Goose Goose Duck, seconds only); BattlEye kept the native client of Unturned connected to a server of our own
-  for almost 15 minutes. Epic's launcher for Linux finds nothing missing on the PC (in lab VMs it names what is missing,
-  [record](evidence/M7/eac/launcher-check/README.md)), but Fortnite has no record of a run. The owner reports that it plays fully on TGOS, without a version, machine or log
-  ([report](evidence/owner-reports/fortnite-2026-12-15.md)). So no
-  game is called verified ([matrix](docs/game-compatibility-matrix.md)).
+- **One game is verified: Fortnite, with Easy Anti-Cheat Linux v2.** On that PC, with TGOS 0.1.7 in Protected Gaming Mode,
+  the owner played 8 online matches on 2026-12-13 and 14, each in its own EAC session, with no violation and no kick; two
+  Blitz matches were played to their end and won ([record](evidence/physical/fortnite-2026-12-13-and-14.md), DEVELOPMENT.md
+  E-122, read afterwards from the PC's logs). TGOS's own verdict at match time was not recorded. Earlier, Easy Anti-Cheat
+  let Goose Goose Duck into an online room for seconds, and BattlEye kept the native client of Unturned connected to a
+  server of our own for almost 15 minutes ([record](evidence/physical/games-2026-12-11.md), E-065). Every other title is
+  unverified ([matrix](docs/game-compatibility-matrix.md)).
 - **The installer is not published.** Only the updates are meant to be public, and their images on GitHub have been
   public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO of 0.1.7,
   `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (SHA-256 `67f807a8fa13ebdc7b2e9fbe46440724b9bdb14be0df88c06d8fd4807a860aa9`,
