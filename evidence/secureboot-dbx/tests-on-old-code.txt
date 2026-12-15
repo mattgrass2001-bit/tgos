@@ -1,0 +1,68 @@
+tests/test_secure_boot_dbx.py run against dev f8dd068 (before this change), with only the new data files added (src/tgos/status/dbxlist.py,
+tools/gen-dbx-list.py, tests/fixtures/secureboot-dbx/). 2026-12-15, cloud container, Python 3.13.18.
+Expected: every test of the new behaviour fails; the three that pass check only data (the list's revoked certificate, the six lab files) or
+that setup mode says nothing about dbx, which the old code also does.
+
+PASSED tests/test_secure_boot_dbx.py::test_microsofts_revoked_certificate_is_the_windows_pca_2011_of_the_table
+PASSED tests/test_secure_boot_dbx.py::test_six_lab_dbx_files
+PASSED tests/test_secure_boot_dbx.py::test_setup_mode_without_keys_says_nothing_of_dbx
+FAILED tests/test_secure_boot_dbx.py::test_the_module_is_microsofts_list_and_the_generator_makes_it
+FAILED tests/test_secure_boot_dbx.py::test_the_module_is_sorted_unique_and_complete
+FAILED tests/test_secure_boot_dbx.py::test_no_shim_that_tgos_allows_is_on_microsofts_list
+FAILED tests/test_secure_boot_dbx.py::test_the_lab_vms_dbx_holds_all_of_microsofts_list[fc45-generic]
+FAILED tests/test_secure_boot_dbx.py::test_the_lab_vms_dbx_holds_all_of_microsofts_list[fc45-mokmanager]
+FAILED tests/test_secure_boot_dbx.py::test_the_lab_vms_dbx_holds_all_of_microsofts_list[fc45-mokpolicy]
+FAILED tests/test_secure_boot_dbx.py::test_the_lab_vms_dbx_holds_all_of_microsofts_list[fc45-uki]
+FAILED tests/test_secure_boot_dbx.py::test_the_lab_vms_dbx_holds_all_of_microsofts_list[tgos-dev-general]
+FAILED tests/test_secure_boot_dbx.py::test_the_lab_vms_dbx_holds_all_of_microsofts_list[tgos-dev-protected]
+FAILED tests/test_secure_boot_dbx.py::test_the_newest_revocations_missing
+FAILED tests/test_secure_boot_dbx.py::test_revocations_of_three_and_of_four_dates_missing
+FAILED tests/test_secure_boot_dbx.py::test_one_hash_missing_in_an_old_batch_counts
+FAILED tests/test_secure_boot_dbx.py::test_an_empty_or_missing_dbx[None]
+FAILED tests/test_secure_boot_dbx.py::test_an_empty_or_missing_dbx[]
+FAILED tests/test_secure_boot_dbx.py::test_an_empty_or_missing_dbx[value2]
+FAILED tests/test_secure_boot_dbx.py::test_a_dbx_with_only_other_entries
+FAILED tests/test_secure_boot_dbx.py::test_owner_duplicates_and_list_types
+FAILED tests/test_secure_boot_dbx.py::test_a_dbx_larger_than_the_limit_for_attesters_is_read
+FAILED tests/test_secure_boot_dbx.py::test_a_dbx_that_cannot_be_read[not in the measurement log of this start-not in the measurement log of this start]
+FAILED tests/test_secure_boot_dbx.py::test_a_dbx_that_cannot_be_read[-not read]
+FAILED tests/test_secure_boot_dbx.py::test_a_dbx_that_cannot_be_read[\x01\x02-its signature lists cannot be read]
+FAILED tests/test_secure_boot_dbx.py::test_a_dbx_that_cannot_be_read[5-an unexpected value (int)]
+FAILED tests/test_secure_boot_dbx.py::test_a_dbx_that_cannot_be_read[value4-an unexpected value (list)]
+FAILED tests/test_secure_boot_dbx.py::test_only_on_64_bit_x86[x86_64-True]
+FAILED tests/test_secure_boot_dbx.py::test_only_on_64_bit_x86[AMD64-True]
+FAILED tests/test_secure_boot_dbx.py::test_only_on_64_bit_x86[x64-True]
+FAILED tests/test_secure_boot_dbx.py::test_only_on_64_bit_x86[aarch64-False]
+FAILED tests/test_secure_boot_dbx.py::test_only_on_64_bit_x86[ARM64-False]
+FAILED tests/test_secure_boot_dbx.py::test_only_on_64_bit_x86[-False]
+FAILED tests/test_secure_boot_dbx.py::test_only_on_64_bit_x86[None-False]
+FAILED tests/test_secure_boot_dbx.py::test_only_on_64_bit_x86[7-False]
+FAILED tests/test_secure_boot_dbx.py::test_only_on_64_bit_x86[i686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\ni686\n-False]
+FAILED tests/test_secure_boot_dbx.py::test_without_a_dbx_key_nothing_about_dbx
+FAILED tests/test_secure_boot_dbx.py::test_a_revoked_uefi_ca_stops_tgoss_shim[uefi-2011]
+FAILED tests/test_secure_boot_dbx.py::test_a_revoked_uefi_ca_stops_tgoss_shim[uefi-2023]
+FAILED tests/test_secure_boot_dbx.py::test_the_edk2_source_is_pinned
+FAILED tests/test_secure_boot_dbx.py::test_the_windows_pca_2011_revoked_as_microsoft_does
+FAILED tests/test_secure_boot_dbx.py::test_another_revoked_certificate_of_microsofts
+FAILED tests/test_secure_boot_dbx.py::test_padded_certificate_in_dbx_is_still_microsofts
+FAILED tests/test_secure_boot_dbx.py::test_inside_a_virtual_machine_the_line_without_notes
+FAILED tests/test_secure_boot_dbx.py::test_secure_boot_off_adds_its_note_after_dbx
+FAILED tests/test_secure_boot_dbx.py::test_notes_come_after_the_certificate_notes
+FAILED tests/test_secure_boot_dbx.py::test_describe_never_raises_on_odd_dbx_values
+FAILED tests/test_secure_boot_dbx.py::test_read_linux_reads_dbx
+FAILED tests/test_secure_boot_dbx.py::test_read_linux_without_a_dbx_variable
+FAILED tests/test_secure_boot_dbx.py::test_the_json_and_the_dashboard_line
+FAILED tests/test_secure_boot_dbx.py::test_the_dashboard_refuses_odd_missing_counts[change0]
+FAILED tests/test_secure_boot_dbx.py::test_the_dashboard_refuses_odd_missing_counts[change1]
+FAILED tests/test_secure_boot_dbx.py::test_the_dashboard_refuses_odd_missing_counts[change2]
+FAILED tests/test_secure_boot_dbx.py::test_the_dashboard_refuses_odd_missing_counts[change3]
+FAILED tests/test_secure_boot_dbx.py::test_the_dashboard_refuses_odd_missing_counts[change4]
+FAILED tests/test_secure_boot_dbx.py::test_the_dashboard_refuses_odd_missing_counts[change5]
+FAILED tests/test_secure_boot_dbx.py::test_the_dashboard_refuses_odd_missing_counts[change6]
+FAILED tests/test_secure_boot_dbx.py::test_the_dashboard_refuses_odd_missing_counts[change7]
+FAILED tests/test_secure_boot_dbx.py::test_the_dashboard_checks_the_other_fields
+FAILED tests/test_secure_boot_dbx.py::test_tgos_status_prints_the_dbx_line
+FAILED tests/test_secure_boot_dbx.py::test_the_windows_precheck_reads_dbx_from_the_log
+FAILED tests/test_secure_boot_dbx.py::test_the_windows_precheck_closing_for_a_revoked_uefi_ca
+FAILED tests/test_secure_boot_dbx.py::test_the_windows_precheck_on_arm_and_without_dbx_in_the_log
+59 failed, 3 passed in 0.68s

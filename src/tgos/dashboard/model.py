@@ -39,7 +39,8 @@ from dataclasses import asdict, dataclass, field
 from .. import games as _games
 from ..evidence import strict_b64decode
 from ..policy import checks as policy_checks
-from ..status.sbcerts import BY_ID as SB_CERT_IDS, store_line as sb_store_line
+from ..status.dbxlist import X64 as DBX_X64
+from ..status.sbcerts import BY_ID as SB_CERT_IDS, dbx_line as sb_dbx_line, store_line as sb_store_line
 from .actions import attest_command, mode_command, refresh_command
 
 MODEL_FORMAT = "tgos-dashboard-model/1"
@@ -207,8 +208,9 @@ TPM_NOTE = ("Read by `tgos status` (the TPM's maker and firmware version, the pr
 BOARD_NOTE = ("Read from the firmware by `tgos status` (the board's maker and model, the BIOS's version and date) and shown for "
               "information: no check and no verdict depends on it. The board makers name chipsets, not BIOS versions, so TGOS can tell "
               "only that a BIOS from before 2025 lacks the fix.")
-SB_CERTS_NOTE = ("Read from the firmware's KEK and db by `tgos status` and shown for information: no check and no verdict depends on it. "
-                 "A certificate counts when its bytes are exactly Microsoft's; other entries are counted, never named.")
+SB_CERTS_NOTE = ("Read from the firmware's KEK, db and dbx by `tgos status` and shown for information: no check and no verdict depends on "
+                 "it. A certificate counts when its bytes are exactly Microsoft's, a revocation in dbx when its hash is on Microsoft's list; "
+                 "other entries are counted, never named.")
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -464,7 +466,7 @@ class SbCertsView:
     read: bool = False
     status: str = "unknown"        # info | warn | unknown
     text: str = "No status yet."
-    lines: list[str] = field(default_factory=list)       # "KEK: ...", "db: ..."
+    lines: list[str] = field(default_factory=list)       # "KEK: ...", "db: ...", "dbx: ..."
     notes: list[dict] = field(default_factory=list)      # {"id", "level": warn | info, "text", "sources": [url, ...]}
     note: str = SB_CERTS_NOTE
 
@@ -1268,10 +1270,27 @@ def build_secure_boot_certs(status: dict | None) -> SbCertsView:
         error = raw.get(f"{store}_error") if isinstance(raw.get(f"{store}_error"), str) else ""
         lines.append(f"{store.upper() if store == 'kek' else store}: " + _short_text(sb_store_line(
             [i for i in SB_CERT_IDS if i in ids], other if type(other) is int and 0 <= other < 100000 else 0, error)))
+    if raw.get("dbx_checked") is True:
+        lines.append("dbx: " + _short_text(_sb_dbx_line(raw)))
     notes = _notes(raw)
     text = raw.get("text") if isinstance(raw.get("text"), str) else ""
     return SbCertsView(True, "warn" if any(n["level"] == "warn" for n in notes) else "info",
                        _short_text(text or "Secure Boot certificates"), lines, notes)
+
+
+def _sb_dbx_line(raw: dict) -> str:
+    """The dbx line of a `secure_boot_certs` block, rebuilt from its fields: the missing counts only for dates and up to the counts of
+    Microsoft's list (tgos.status.dbxlist), the certificates only by id. A count that does not fit makes the line say so."""
+    error = raw.get("dbx_error") if isinstance(raw.get("dbx_error"), str) else ""
+    if error:
+        return sb_dbx_line({}, [], 0, error)
+    missing = raw.get("dbx_missing")
+    if not isinstance(missing, dict) or not all(
+            isinstance(d, str) and d in DBX_X64 and type(n) is int and 0 < n <= len(DBX_X64[d]) for d, n in missing.items()):
+        return "not read: the status has an odd list of missing revocations"
+    revoked = raw.get("dbx_revoked") if isinstance(raw.get("dbx_revoked"), list) else []
+    other = raw.get("dbx_other")
+    return sb_dbx_line(missing, [i for i in SB_CERT_IDS if i in revoked], other if type(other) is int and 0 <= other < 100000 else 0, "")
 
 
 def _short_text(text: str, limit: int = 300) -> str:
