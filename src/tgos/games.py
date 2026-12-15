@@ -88,7 +88,7 @@ ANTI_CHEAT_NAMES = {   # the same names as the dashboard (tgos.dashboard.model.A
     "xigncode": "XIGNCODE3", "denuvo-anti-cheat": "Denuvo Anti-Cheat", "punkbuster": "PunkBuster",
     "mhyprot": "mhyprot", "hyperion": "Hyperion (Byfron)", "ace": "Anti-Cheat Expert",
     "nexon-game-security": "Nexon Game Security", "kss": "Krafton Security Services",
-    "netease-game-security": "NetEase Game Security",
+    "netease-game-security": "NetEase Game Security", "blizzard-warden": "Warden (Blizzard)",
 }
 NOT_A_PROMISE = "This is no promise that a game lets you play: its publisher and its anti-cheat decide that on their servers."
 NO_MATCH_YET = "TGOS has not recorded a whole match of any game yet."

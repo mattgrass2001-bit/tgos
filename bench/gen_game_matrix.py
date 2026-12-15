@@ -10,11 +10,15 @@ defined profile; fully_verified only with an `evidence` list of existing repo pa
 has a non-empty blocker; at least one http(s) source; ids unique; last_reviewed is a date; every entry of `runs` (what TGOS itself has run)
 names date, where (PHYSICAL or VIRTUAL), result and an existing evidence file. An entry of `reports` (what somebody told the
 project about a title on TGOS, without a record of the run) names date, by, result and an existing evidence file; it never changes a status.
+An entry of `trust_signals` (a publisher or anti-cheat maker naming Secure Boot, a TPM or attestation for the title) names kind,
+signals, said, by, date and an http(s) source; its optional `rows` must be rows of docs/requirements-matrix.md, and the kind
+required_on_linux needs the profile of a Linux path. Like a report, it never changes a status.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import re
 import sys
 from collections import Counter, OrderedDict
 from pathlib import Path
@@ -48,8 +52,25 @@ AC_NAMES = {
     "faceit": "FACEIT AC", "javelin": "EA Javelin", "vac": "Valve Anti-Cheat", "gameguard": "nProtect GameGuard",
     "xigncode": "XIGNCODE3", "denuvo-anti-cheat": "Denuvo Anti-Cheat", "hyperion": "Hyperion (Byfron)",
     "ace": "Anti-Cheat Expert (ACE)", "kss": "Krafton Security Services", "nexon-game-security": "Nexon Game Security",
-    "netease-game-security": "NetEase Game Security",
+    "netease-game-security": "NetEase Game Security", "blizzard-warden": "Warden (Blizzard)",
 }
+# What a publisher or an anti-cheat's maker says about the proof of a PC's state that TGOS is built to give (field `trust_signals`).
+TRUST_SIGNALS = OrderedDict([("secure_boot", "Secure Boot"), ("tpm", "TPM 2.0"), ("attestation", "attestation")])
+TRUST_KINDS = OrderedDict([
+    ("said_missing_on_linux", ("Says Linux lacks it",
+                               "The publisher or its anti-cheat's maker said that Linux cannot prove this about a PC. TGOS's Protected "
+                               "Gaming Mode is built to give a verifier this kind of proof (Secure Boot, a TPM 2.0 and a measured boot it "
+                               "can check; what TGOS does not cover is in the requirement row named), but no verifier of this publisher "
+                               "checks a TGOS PC, so only the publisher can close the gap.")),
+    ("required_on_windows", ("Requires it on Windows",
+                             "The publisher requires it of Windows PCs, and the title has no Linux path that asks for it or accepts a "
+                             "proof of it from Linux. TGOS's verdict for its Protected Gaming Mode needs the same firmware features "
+                             "(Secure Boot and a TPM 2.0), but that does not open the title on Linux.")),
+    ("required_on_linux", ("Requires it on Linux",
+                           "The anti-cheat's Linux path asks for it. TGOS's own verifier finds the published requirements met on one "
+                           "physical PC (DEVELOPMENT.md E-064); the anti-cheat maker's own verdict on a TGOS PC has not been seen in a record.")),
+])
+REQUIREMENT_ROWS = REPO / "docs/requirements-matrix.md"
 REQUIRED = ("id", "title", "publisher", "anti_cheat", "profile", "status", "blocker", "sources", "last_reviewed")
 
 
@@ -58,8 +79,43 @@ def load(path: Path) -> dict:
         return yaml.safe_load(f)
 
 
+def requirement_rows(path: Path = REQUIREMENT_ROWS) -> set[str]:
+    """The row ids of docs/requirements-matrix.md (lines that start with `| **ID** |`)."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return set()
+    return set(re.findall(r"^\| \*\*([A-Za-z0-9-]+)\*\* \|", text, re.M))
+
+
+def validate_trust(g: dict, where: str, rows: set[str]) -> list[str]:
+    """Check the optional `trust_signals` list of one title."""
+    trust = g.get("trust_signals")
+    if trust is None:
+        return []
+    if not isinstance(trust, list) or not trust:
+        return [f"{where}: trust_signals must be a non-empty list"]
+    errs = []
+    for t in trust:
+        t = t if isinstance(t, dict) else {}
+        sig = t.get("signals")
+        if t.get("kind") not in TRUST_KINDS or not isinstance(sig, list) or not sig or not all(x in TRUST_SIGNALS for x in sig) \
+                or len(set(sig)) != len(sig) or not str(t.get("said") or "").strip() or not str(t.get("by") or "").strip() \
+                or not isinstance(t.get("date"), dt.date) or not str(t.get("source") or "").startswith(("https://", "http://")):
+            errs.append(f"{where}: a trust_signals entry needs kind ({', '.join(TRUST_KINDS)}), signals ({', '.join(TRUST_SIGNALS)}), "
+                        "said, by, date and an http(s) source")
+            continue
+        named = t.get("rows", [])
+        if not isinstance(named, list) or any(r not in rows for r in named):
+            errs.append(f"{where}: trust_signals rows must be rows of docs/requirements-matrix.md, got {named!r}")
+        if t["kind"] == "required_on_linux" and g.get("profile") is None:
+            errs.append(f"{where}: trust_signals kind required_on_linux needs the profile of the title's Linux path")
+    return errs
+
+
 def validate(doc: dict) -> list[str]:
     errs = []
+    rows = requirement_rows()
     if doc.get("schema") != SCHEMA:
         errs.append(f"schema must be {SCHEMA}")
     profiles = doc.get("profiles") or {}
@@ -98,6 +154,7 @@ def validate(doc: dict) -> list[str]:
             if not isinstance(r.get("date"), dt.date) or not str(r.get("by") or "").strip() or not str(r.get("result") or "").strip() \
                     or not ev.is_file() or (REPO / "evidence").resolve() not in ev.parents:
                 errs.append(f"{where}: a report needs date, by, result and an existing evidence file under evidence/")
+        errs += validate_trust(g, where, rows)
         if not any(str(s).startswith(("https://", "http://")) for s in g.get("sources") or []):
             errs.append(f"{where}: at least one http(s) source required")
         if not isinstance(g.get("last_reviewed"), dt.date):
@@ -162,6 +219,7 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
         "physical PC ([below](#run-on-tgos)); the lab's VMs have no graphics card and cannot do that. "
         + ("What people reported without a record of the run ([below](#reported-not-recorded)) counts for nothing here. "
            if any(g.get("reports") for g in games) else "")
+        + trust_sentence(games)
         + "TGOS's Protected Gaming "
         "Mode meets the EAC Linux v2 platform checks on that PC (`met`, DEVELOPMENT.md E-064) and on the lab's VIRTUAL TPMs "
         "(`met_on_virtual_tpm`), as TGOS's own verifier judges them; Epic's server verdict on a TGOS PC has not been seen in a record. "
@@ -216,6 +274,7 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
         out.append(f"| {md_escape(g['title'])} | {md_escape(g['publisher'])} | {ac_label(g['anti_cheat'])} | "
                    f"{('`' + g['profile'] + '`') if g.get('profile') else 'none'} | {md_escape(valve_cell(g))} | "
                    f"**{STATUSES[g['status']][0]}** |")
+    out += render_trust(games)
     out += ["", "## Blockers and sources", "",
             "Per title: the precise blocker and the sources it rests on (primary first). Valve compatibility reports "
             "were fetched with `bench/valve_compat.py`; raw responses are in `evidence/M7/sources/valve/`.", ""]
@@ -247,6 +306,38 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
     if envs:
         out += render_envs(envs)
     return "\n".join(out).rstrip() + "\n"
+
+
+def trust_sentence(games: list[dict]) -> str:
+    """One sentence of the header: how many titles have a publisher statement about Secure Boot, a TPM or attestation."""
+    named = [g for g in games if g.get("trust_signals")]
+    if not named:
+        return ""
+    missing = sum(1 for g in named if any(t["kind"] == "said_missing_on_linux" for t in g["trust_signals"]))
+    return (f"For {len(named)} titles a publisher or an anti-cheat's maker names Secure Boot, a TPM or attestation, and for {missing} of "
+            "them it said that Linux lacks that proof ([below](#where-a-publisher-names-secure-boot-tpm-or-attestation)). ")
+
+
+def render_trust(games: list[dict]) -> list[str]:
+    """The section of `trust_signals` statements, by kind, then title. Empty when no title has one."""
+    rows = [(t, g) for g in games for t in g.get("trust_signals") or []]
+    if not rows:
+        return []
+    kinds = list(TRUST_KINDS)
+    rows.sort(key=lambda x: (kinds.index(x[0]["kind"]), x[1]["title"].lower(), str(x[0]["date"])))
+    out = ["", "## Where a publisher names Secure Boot, TPM or attestation", "",
+           "What a publisher or an anti-cheat's maker said about the proof of a PC's state that TGOS is built to give. Words in "
+           "quotation marks are theirs, as the source gives them; the rest of a cell is our summary. Which of Secure Boot, TPM and "
+           "attestation a statement is about is our reading of it. A statement changes no status.", ""]
+    for k, (label, text) in TRUST_KINDS.items():
+        out.append(f"- **{label}** (`{k}`): {text}")
+    out += ["", "| Title | Status | What they ask | Of | What was said | By, date | Requirement rows |", "|---|---|---|---|---|---|---|"]
+    for t, g in rows:
+        named = ", ".join(f"`{r}`" for r in t.get("rows") or []) or "-"
+        out.append(f"| {md_escape(g['title'])} | {STATUSES[g['status']][0]} | {TRUST_KINDS[t['kind']][0]} | "
+                   f"{', '.join(TRUST_SIGNALS[x] for x in t['signals'])} | {md_escape(t['said'])} | "
+                   f"[{md_escape(t['by'])}, {t['date']}]({t['source']}) | {named} |")
+    return out
 
 
 def render_envs(envs: dict) -> list[str]:
