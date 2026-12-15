@@ -1,0 +1,41 @@
+name: Unit tests
+
+# Runs the unit tests on every pull request and on every push to main. It does not build or publish anything and has no secrets: the image is built by image.yml.
+#
+# Python 3.13 runs inside the official python image, so the workflow needs no action besides the checkout that image.yml already pins. The image is pinned by digest.
+# To move to a newer Python or a newer patch release: change the tag and the digest together (docker buildx imagetools inspect python:3.13-bookworm).
+# Only pytest, cryptography and PyYAML are installed; tests that need lab tools (xorriso, grub, the unpacked kernel, root-only checks) skip themselves.
+# This is the unit tests only: it says nothing about real hardware (PHYSICAL) and replaces neither the release test in the lab nor docs/build-and-test.md.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces the run in progress. Runs on main are never cancelled.
+concurrency:
+  group: tgos-tests-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unit-tests:
+    name: unit tests (Python 3.13)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: python:3.13-bookworm@sha256:24350ce1cdf71fde4eb3d42047cb2e822b461d9ec32308138e0fec7d450c4135
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the test dependencies
+        run: |
+          python --version
+          python -m pip install --no-cache-dir pytest cryptography pyyaml
+      - name: Run the unit tests
+        env:
+          PYTHONPATH: src
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m pytest -q -rs -p no:cacheprovider bench/tests tests
