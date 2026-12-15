@@ -306,6 +306,10 @@ def udev_root(root: Path, **rules) -> Path:
     ('KERNEL==ie"UH\\x49D", MODE="0666"', "/dev/uhid"),
     ('KERNEL==ei"UINPUT", MODE="0666"', "/dev/uinput"),
     ('KERNEL==i"UHID", MODE="0666"', "/dev/uhid"),
+    # a property that an earlier rule sets for every input device picks nobody in particular (the real udev 255 tagged all three event nodes)
+    ('SUBSYSTEM=="input", ENV{ID_FOO}="1"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"', "/dev/input/event*"),
+    ('SUBSYSTEM=="input", IMPORT{cmdline}="x.y"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{x.y}=="1", TAG+="uaccess"', "/dev/input/event*"),   # the boot line
+    ('SUBSYSTEM=="input", IMPORT{file}="/etc/x"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_BAR}=="1", TAG+="uaccess"', "/dev/input/event*"),
 ])
 def test_a_rule_that_gives_input_away_stops_the_build(tmp_path, rule, device):
     """The base of 0.1.8 made /dev/uhid writable for everybody: any program could have typed and aimed as a keyboard and mouse of any name."""
@@ -353,6 +357,9 @@ def test_a_rule_that_runs_a_program_for_a_made_up_device_stops_the_build(tmp_pat
     'SUBSYSTEM=="leds", KERNEL=="*::RPM[1-5]", ATTRS{idVendor}=="046d", RUN+="/usr/bin/x"',                                    # a device from /dev/uinput has no USB parent
     'SUBSYSTEM=="input", RUN{builtin}+="kmod load hid-logitech-dd"',
     '# KERNEL=="uhid", MODE="0666"',
+    # a property that an earlier rule sets for one maker's devices, or that holds a maker's number, still names certain products
+    'SUBSYSTEM=="input", ATTRS{idVendor}=="046d", ENV{ID_FOO}="1"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"',
+    'SUBSYSTEM=="input", ENV{ID_VID}="$attr{id/vendor}"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_VID}=="046d", TAG+="uaccess"',
 ])
 def test_a_harmless_rule_does_not_stop_the_build(tmp_path, rule):
     assert uc.check(udev_root(tmp_path, **{"70_new": rule + "\n"})) == []
@@ -475,6 +482,21 @@ L /dev/uhid-link - - - - /dev/null
 
 
 @linux
+@linux
+@pytest.mark.parametrize("hwdb, stops", [
+    ("evdev:input:b*\n ID_FOO=1\n", True),                                                                                    # every input device
+    ("# all of them\nevdev:name:*:*\n# (a comment inside an entry is skipped)\n ID_FOO=1\n", True),
+    ("evdev:input:b0003v1A2Bp*\nevdev:input:b*\n ID_FOO=1\n", True),                                                          # one match for one maker, one for all
+    ("evdev:input:b0003v046Dp*\n ID_FOO=1\n", False),                                                                         # one maker's devices
+])
+def test_a_property_that_the_hardware_database_gives_to_every_device_picks_nobody(tmp_path, hwdb, stops):
+    root = udev_root(tmp_path, **{"70_new": 'SUBSYSTEM=="input", IMPORT{builtin}="hwdb"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"\n'})
+    (root / "usr/lib/udev/hwdb.d").mkdir(parents=True)
+    (root / "usr/lib/udev/hwdb.d/70-x.hwdb").write_text(hwdb)
+    found = uc.check(root)
+    assert found == (['usr/lib/udev/rules.d/70-new.rules:2 gives away /dev/input/event*: SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"'] if stops else []), found
+
+
 def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
     """systemd's own rule runs REMOVE_CMD when a device goes away (KNOWN), so a hardware database that sets it stops the build."""
     root = udev_root(tmp_path)

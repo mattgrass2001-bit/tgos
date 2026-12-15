@@ -7,8 +7,8 @@ The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one raci
   * a rule (or a line in tmpfiles.d) that lets everybody read or write a device that makes input or hands it out, gives it to a user or a group other than root, or runs a
     program as root or starts a unit for it: such a program can do the same (chown, install ...), and this check cannot read it;
   * a rule that gives such a device to the person at the screen ("uaccess") or to any session that asks for it ("xaccess-..."), and so to every program there, if it makes whole HID
-    devices (PRIVATE), or if the rule is about every device of a kind on which typing can be read (TYPING), not only certain products. /dev/uinput may belong to the person at the
-    screen: Steam Input needs it, as in every Bazzite;
+    devices (PRIVATE), or if the rule is about every device of a kind on which typing can be read (TYPING), not only certain products. A property that an earlier rule or the
+    hardware database gives to every device of a kind names no products. /dev/uinput may belong to the person at the screen: Steam Input needs it, as in every Bazzite;
   * a rule that runs a program as root, or starts a unit, for an input device that a program can make with /dev/uinput. Such a program chooses the device's name and numbers.
     (Rules about HID devices, such as the one that changes a Logitech wheel's driver, are not looked at: no program can make those up as long as /dev/uhid belongs to root.)
   * a rule with a part that this check cannot read, or a static node that it does not follow.
@@ -171,6 +171,23 @@ def hwdb_names(root: Path) -> set[str]:
     return names or {"*"}
 
 
+def hwdb_wide(root: Path) -> set[str]:
+    """The properties that the hardware database can give to every device of a kind: those of an entry with a match that names no maker's number (v and four hex digits),
+    such as "evdev:input:b*" or "evdev:name:*". Fail closed: without a hardware database every property counts."""
+    names, matches = set(), []
+    for f in files(root, HWDB, ".hwdb"):
+        for line in f.read_text(errors="replace").splitlines():                   # (as systemd reads it: an empty line ends an entry, a comment is skipped)
+            if not line.strip():
+                matches = []
+            elif line.lstrip().startswith("#"):
+                continue
+            elif not line[0].isspace():
+                matches.append(line)
+            elif any(not re.search(r"v[0-9A-Fa-f]{4}", match) for match in matches) and (prop := re.match(r"\s+([^\s#=]+)=", line)):
+                names.add(prop[1])
+    return names if hwdb_names(root) != {"*"} else {"*"}
+
+
 def answer(values, op: str, nocase: bool, pattern: str) -> int:
     """Does "a|b*" fit? All values: yes, some: maybe, none: no. The other way round for !=."""
     hits = sum(any(fnmatch(p, v, nocase) for p in pattern.split("|")) for v in values)
@@ -220,9 +237,13 @@ def narrow(key: str, attr: str, pattern: str, nocase: bool) -> bool:
     return True
 
 
-def picks(token) -> int:
-    """1: only certain devices fit this condition, by their maker, their product or a kind that nobody types on. -1: all but such devices fit. 0: it is about something else."""
+def picks(token, broad=frozenset()) -> int:
+    """1: only certain devices fit this condition, by their maker, their product or a kind that nobody types on. -1: all but such devices fit. 0: it is about something else.
+    broad: properties that an earlier rule sets for every such device; a condition on one of them picks only by a value that names certain products."""
     key, attr, op, nocase, value = token
+    if key == "ENV" and any(fnmatch(b, attr) for b in broad):
+        certain = narrow(key, attr, value, nocase) and not any(fnmatch(p, v, nocase) for p in value.split("|") for v in ("0", "1", "x", "yes", "true"))
+        return 0 if not certain else 1 if op == "==" else -1
     if key == "ENV" and not any(fnmatch(c, attr) for c in COMMON):                                          # a property that only certain devices have
         alternatives = value.split("|")
         if any(fnmatch(p, "", nocase) for p in alternatives) != (op == "=="):                                 # it does not hold without the property: ENV{X}=="?*", ENV{X}!=""
@@ -281,9 +302,10 @@ def tmpfiles_covers(part: list[str], node: str) -> bool:
     return any(fnmatch(p, node) or part[0][:1] in ("Z", "A") and fnmatch(p.rstrip("/") + "/*", node) for p in tmpfiles_paths(part[1]))
 
 
-def for_device(all_rules, dev: Device, hwdb: set[str]):
-    """The rules that can apply to such a device, and whether each is about every one of its kind. A GOTO is followed on all ways that a device can take, so no rule is left out."""
-    env, file = {*ANY_ENV, *dev.env}, None
+def for_device(all_rules, dev: Device, hwdb: set[str], wide: set[str] = frozenset()):
+    """The rules that can apply to such a device, and whether each is about every one of its kind. A GOTO is followed on all ways that a device can take, so no rule is left out.
+    wide: the properties that the hardware database can give to every device of a kind (hwdb_wide)."""
+    env, broad, file = {*ANY_ENV, *dev.env}, set(), None
     labels = {(f, value): i for i, (f, _, _, tokens) in enumerate(all_rules) for key, _, _, _, value in tokens if key == "LABEL"}
     for i, (f, n, text, tokens) in enumerate(all_rules):
         if f != file:
@@ -296,19 +318,27 @@ def for_device(all_rules, dev: Device, hwdb: set[str]):
         static = any(static_node(v) in dev.nodes for v in static_nodes(tokens))
         if not applies and not static:                                           # (a static node gets its rights at every start, whatever is asked and whoever gets here)
             continue
-        picked = [picks(t) for t, a in asked if a == MAYBE]
+        picked = [picks(t, broad) for t, a in asked if a == MAYBE]
         every = bool(here) and 1 not in picked
         yield f, n, text, tokens, every
         for key, attr, op, _, value in tokens if applies else []:
             if key == "ENV" and op not in ASKS:
                 env.add(attr)
+                if every:                                                        # set for every such device: a later ENV{X}=="1" picks nobody in particular
+                    broad.add(attr)
             elif key == "IMPORT" and attr == "builtin":
                 name = value.split()[0]
                 env.update(hwdb if name == "hwdb" else BUILTIN.get(name, ["*"]))
+                if name == "hwdb" and every:
+                    broad.update(wide)
             elif key == "IMPORT" and attr in ("db", "parent", "cmdline"):
                 env.add(value)
+                if attr == "cmdline" and every:                                  # the same boot line for every device
+                    broad.add(value)
             elif key == "IMPORT" and attr == "file":                             # (what a program prints is for the person who reads the rule)
                 env.add("*")
+                if every:                                                        # the same file for every device
+                    broad.add("*")
             elif key == "GOTO" and labels.get((f, value), -1) > i:               # udev ignores a GOTO without a label ahead
                 ways[value] = ways.get(value, False) or every
                 here = here and any(p >= 0 for p in picked) if picked else None
@@ -352,7 +382,7 @@ def fields(line: str) -> list[str]:
 
 def found(root: Path) -> list[tuple[Path, int, str, str]]:
     """(file, line, text, what is wrong) for every rule that gives input away or runs a program for a made-up device. One line for each rule and kind of wrong."""
-    all_rules, hwdb, out = rules(root), hwdb_names(root), {}
+    all_rules, hwdb, wide, out = rules(root), hwdb_names(root), hwdb_wide(root), {}
     for name in sorted(hwdb & set(LATER)):
         out[root / HWDB[-1], 0, name, "the hardware database sets a property with which root runs a program"] = []
     for f, n, text, tokens in all_rules:
@@ -361,7 +391,7 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
         if any(static_node(v) is None for v in static_nodes(tokens)):
             out[f, n, text, "names a static node in a way that this check does not follow"] = []
     for dev in NODES:
-        for f, n, text, tokens, every in for_device(all_rules, dev, hwdb):
+        for f, n, text, tokens, every in for_device(all_rules, dev, hwdb, wide):
             if gives_away(dev, tokens, every):
                 out.setdefault((f, n, text, "gives away"), []).append(dev.what)
     for f in files(root, TMPFILES, ".conf"):
@@ -372,7 +402,7 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
                 if any(tmpfiles_covers(part, node) for node in dev.nodes):
                     out.setdefault((f, n, " ".join(line.split()), "gives away"), []).append(dev.what)
     for dev in MADE:
-        for f, n, text, tokens, _ in for_device(all_rules, dev, hwdb):
+        for f, n, text, tokens, _ in for_device(all_rules, dev, hwdb, wide):
             if runs_as_root(tokens):
                 out.setdefault((f, n, text, "runs a program as root for what any program can make up with /dev/uinput:"), []).append(dev.what)
     return [(f, n, text, f"{what} {', '.join(devices)}".strip()) for (f, n, text, what), devices in out.items()]
