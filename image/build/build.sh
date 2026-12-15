@@ -111,9 +111,22 @@ python3 "$CTX/image/build/udev-check.py"
 /usr/bin/tgos bootentries --help >/dev/null
 /usr/bin/tgos mode --help >/dev/null
 bash -n /usr/libexec/tgos/tgos-protected-hardening
-for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-tweak \
-         /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
+for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule \
+         /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
+# The helpers of the everyday fixes (`ujust tgos-tweaks`)
+for f in /usr/libexec/tgos/tgos-tweak; do
+  python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
+# tgos-update-kargs must be able to read this image's own kargs.d (TGOS's file and the base's): a word it refuses would make it change
+# nothing at every update to this version (D-060).
+python3 -I -B - <<'PY'
+import importlib.machinery, importlib.util, pathlib
+spec = importlib.util.spec_from_loader("k", importlib.machinery.SourceFileLoader("k", "/usr/libexec/tgos/tgos-update-kargs"))
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+words = m.kargs_d(pathlib.Path("/"))
+assert "tgos.mode=protected" in words, words
+print("tgos-update-kargs reads", len(words), "kernel parameters from /usr/lib/bootc/kargs.d")
+PY
 /usr/libexec/tgos/tgos-mode --bogus >/dev/null 2>&1 && { echo "tgos-mode accepted an unknown option" >&2; exit 1; }
 bash -n /usr/lib/greenboot/green.d/50-tgos-failed-updates
 # tgos-failed-updates notices that greenboot took a failed version back by greenboot's own line in the journal of the next start

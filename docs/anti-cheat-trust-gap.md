@@ -118,7 +118,7 @@ Epic has not published the evidence format its server checks
 | Fortnite has no record of a run on TGOS. The owner reports that it plays fully (2026-12-15), without a version, machine or log ([report](../evidence/owner-reports/fortnite-2026-12-15.md)). Epic's server verdict for a TGOS PC has never been seen in a record (KI-33). | Owner (a recorded match); Epic | Roadmap task 5 |
 | What the service needs while a protected game runs is unknown. It might need something that Protected Gaming Mode removes (threat-model risk R11). | Epic; TGOS | Record a Fortnite match with the service's log. Ask Epic ([vendor-submission.md §7](vendor-submission.md#7-requests-to-epic), question 3) |
 | Only Intel PTT on one PC was tested. AMD fTPM, discrete TPMs, AMD-Vi and NVIDIA cards never ran on real hardware (KI-36). | Owner (hardware); TGOS | Roadmap task 4 |
-| Updates and the base's own tool can lose the parameters. On the `rpm-ostree` path a new version's parameters are not applied (KI-08). `ujust check-anticheat --unset-kargs` in the 0.1.8 base removes four of them (KI-25). TGOS's own check during the start fails PM-2 at every start (KI-01; a TGOS check, not Epic's). | TGOS | Roadmap tasks 2 and 3 |
+| Updates and the base's own tool can lose the parameters. On the `rpm-ostree` path a new version's parameters are not applied (KI-08; a fix is on `dev`, UNIT only, D-060). `ujust check-anticheat --unset-kargs` in the 0.1.8 base removes four of them (KI-25). TGOS's own check during the start fails PM-2 at every start (KI-01; a TGOS check, not Epic's). | TGOS | Roadmap tasks 2 and 3 |
 | Key coverage for a derivative (B1), the server's evidence format and rules (B2). | Epic | The [vendor submission](vendor-submission.md) is a draft. Sending it is the owner's decision (KI-17) and needs a licence first (KI-16) |
 | Steam Deck and Steam Machine | Valve | Not a TGOS target ([D-006](decisions.md#d-006)) |
 | Tournaments | Epic | None |
@@ -224,7 +224,8 @@ Remote attestation through MAA, with an attestation key enrolled by `enrollaik.e
 (`RIC-3`). TPM firmware that is not on Activision's list of versions that need a BIOS update (`RIC-4`).
 
 **What TGOS gives.** A nonce-bound SHA-256 quote, a replayed firmware event log and an EK chain to Intel's CA, judged by
-TGOS's own verifier (PHYSICAL). MAA has not been tried (`WIN-19`). TPM firmware versions are not checked (`RIC-4`).
+TGOS's own verifier (PHYSICAL). MAA has not been tried (`WIN-19`). The TPM firmware versions on Activision's list are named as a
+warning, outside the verdict (`RIC-4`, UNIT, E-102).
 TGOS cannot produce MAA's Windows-derived claims, such as code integrity or HVCI flags, and must not fake them
 (`TGOS-WINE-1`).
 
@@ -281,7 +282,7 @@ The properties behind most of the gaps above, across vendors.
 | Hypervisor-enforced kernel integrity (VBS, HVCI) | Vanguard's on-demand mode, FACEIT for some players, EA (listed), Windows baseline | None (`WIN-7`, `WIN-8`) | No. Only a written profile that vendors may accept |
 | A protected game process (handle stripping, protected processes) | The Windows drivers of EAC, BattlEye, RICOCHET and Vanguard (`WIN-13`, `WIN-14`) | Yama `ptrace_scope=1`; root can still attach | Partly: a TGOS policy (`TGOS-BPF-1`). For EAC v2, Epic says its own eBPF programs do this (Vendor, [R1 §3](../research/R1-eac-linux-v2.md#3-how-the-v2-runtime-is-described-and-what-is-inferred)) |
 | An attestation key certified by Microsoft | RICOCHET through MAA (`RIC-3`, `WIN-4`) | None | No: Microsoft |
-| TPM firmware and BIOS not on a known-bad list | Activision (`RIC-4`), Riot (`VAN-3`) | Not checked (`TGOS-FW-1`) | Yes |
+| TPM firmware and BIOS not on a known-bad list | Activision (`RIC-4`), Riot (`VAN-3`) | TPM firmware: a warning for Activision's and AMD's versions, outside the verdict (UNIT, E-102). BIOS: not checked (`TGOS-FW-1`) | Yes |
 | An OS version floor | Activision, Riot, FACEIT (`FCT-5`) | Not checked | Yes, with reference values (rank 4) |
 | A hardware identity for bans (the EK) | Riot, Activision | The EK chain is sent; the consent design is unfinished (`TGOS-PRIV-1`) | Yes, the consent part |
 
@@ -333,7 +334,8 @@ The effect on titles is our estimate (**Assumption**).
    online session. So far two anti-cheats were run once, on 0.1.7: EAC under Proton and BattlEye's native client
    (E-065). The scripts in [lab/games](../lab/games) are a start. Its last step needs no one outside the project.
 2. **Keep the EAC Linux v2 conditions true.** Release 0.1.8 with the fix for the check during the start (KI-01). Make
-   sure an update on the `rpm-ostree` path carries new protected parameters (KI-08), and that the base's
+   sure an update on the `rpm-ostree` path carries new protected parameters (KI-08; written on `dev`, D-060, not yet
+   shown in a VM), and that the base's
    `ujust check-anticheat --unset-kargs` cannot silently remove them (KI-25). Then the first real change of version
    (roadmap task 3). Epic plans to open v2 to other developers, so every EAC title that adopts v2 depends on this.
 3. **More hardware.** `met` holds on one PC with Intel PTT. AMD fTPM, discrete TPMs, AMD-Vi and NVIDIA have never run on
@@ -351,8 +353,9 @@ The effect on titles is our estimate (**Assumption**).
    themselves.
 6. **Firmware and TPM checks.** Warn about TPM firmware on Activision's list, BIOS versions with the pre-boot DMA flaw
    Riot named, Secure Boot that is shown on but not enforced, and missing 2023 Microsoft certificates (`TGOS-FW-1`,
-   `RIC-4`, `VAN-3`). This moves no title by itself. It prevents a `met` on firmware that a vendor already distrusts,
-   which would weaken the case for Linux.
+   `RIC-4`, `VAN-3`). This moves no title by itself. The TPM firmware part is built as a warning (E-102): it does not prevent a
+   `met`, because EAC v2 names no firmware version and the verdict says only what EAC v2 publishes
+   ([D-047](decisions.md#d-047)). The BIOS and certificate parts are open.
 7. **Dual-boot proof.** On a PC with TGOS next to Windows, show that FACEIT, Vanguard and RICOCHET on the Windows side
    still pass their attestation (`TGOS-DUAL-1`, `FCT-4`). The 13 blocked titles have no Linux path, so for now a TGOS
    user plays them on Windows. TGOS must not cost them that.

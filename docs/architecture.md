@@ -263,6 +263,7 @@ flowchart TB
 |---|---|---|
 | **Policy engine** — the 23 check IDs; local and remote paths share all but MB-3, which is remote only | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py` | **[VERIFIED]** unit suite: 1,717 passed, 1 skipped ([0.1.7](../evidence/M4/0.1.7/unit-tests.txt)) |
 | **Collectors** — runtime security state from kernel interfaces, plus the state of TGOS's enforcement units | [status/collectors.py](../src/tgos/status/collectors.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-052, E-054) |
+| **TPM type** — the TPM's maker and firmware (one TPM2_GetCapability) and firmware on a list of faulty versions; shown by `tgos status`, the dashboard and the Windows pre-check, never part of the verdict | [status/tpminfo.py](../src/tgos/status/tpminfo.py) | UNIT only (E-102, [D-047](decisions.md#d-047)) |
 | **Attestation agent** — gathers TPM-signed evidence (tpm2-tools) | [agent/agent.py](../src/tgos/agent/agent.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **Development verifier** — independent, pure-Python appraiser | [verifier/service.py](../src/tgos/verifier/service.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **TPM core** — quote, MakeCredential, EK-cert, structures | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |
@@ -412,7 +413,10 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   version started from the boot menu, a restart, then `ujust tgos-updates`).
 - **Protected parameters survive updates** because they ship in `/usr/lib/bootc/kargs.d/` inside the image
   (decision D-003), not in a host-side GRUB edit that an update could drop. `rpm-ostree rebase` does not read that
-  directory, so switch images with `bootc switch`.
+  directory, so switch images with `bootc switch`. `rpm-ostree upgrade` does not read it either; it updates a PC with local
+  rpm-ostree changes. On `dev` (unreleased, [D-060](decisions.md#d-060), UNIT) `tgos-update-kargs` runs after the daily update and
+  the updater app there and applies the difference between the two versions' kargs.d to the update they loaded, as `bootc upgrade`
+  does; up to 0.1.7 a new parameter is missing after such an update (KI-08).
 - **Image signatures** — since 0.1.6 the image carries one `sigstoreSigned` rule for the project's namespace
   `ghcr.io/mattgrass2001-bit` in `/etc/containers/policy.json`, with two keys (main and spare) and `matchRepository`. Every
   image under it, also names that Bazzite's recipes derive, needs one of those signatures; `tgos-update-rule.service` puts
