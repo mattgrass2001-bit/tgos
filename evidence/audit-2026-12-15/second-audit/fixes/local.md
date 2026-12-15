@@ -15,20 +15,20 @@ which tests show it, and what is not shown.
   New tests: `tests/test_audit2_local.py`. Not changed, on purpose: `src/tgos/dashboard/*` and `src/tgos/tpm/ekcert.py`
   (other threads change them).
 - **Numbers:** known issues KI-97 and KI-102 to KI-105, experiment E-151, decision D-070, from the coordinator's block.
-  The rows for `docs/known-issues.md`, `DEVELOPMENT.md` and `docs/decisions.md` are at the end, in
-  [Record rows](#record-rows); they are not in those files yet.
+  The rows are in `docs/known-issues.md`, `DEVELOPMENT.md` section 4 and `docs/decisions.md` (see
+  [Records](#records)). A second round followed an independent review ([Review](#review): RL-1 to RL-3).
 
 ## Results in short
 
 | Finding | State | Tests (all in `tests/test_audit2_local.py`) |
 |---|---|---|
-| L-1 (medium, KI-97) | fixed: over plain `http://` the agent sends nothing until the kernel shows that root, or the agent's own user, owns the socket that took this very connection; `localhost` is refused for plain `http://` ([D-070](#docsdecisionsmd)) | `test_l1_*` (15 with their parameters) |
+| L-1 (medium, KI-97) | fixed: over plain `http://` the agent sends nothing until the kernel shows that root, or the agent's own user, owns the socket that took this very connection; `localhost` is refused for plain `http://`; a proxy in the agent's environment is refused for a checked request (RL-1) ([D-070](../../../../docs/decisions.md#d-070)) | `test_l1_*` (15 with their parameters) |
 | L-2 (low, KI-102) | fixed: an answer is read up to 4 MiB, a refusal text is cut to 300 characters, a result that would make `latest.json` larger than 4 MiB is refused, `tgos status` reads at most 4 MiB | `test_l2_*` (11) |
 | L-3 (low, KI-103) | fixed: a task that has ended during the scan is left out; one that cannot be read and is still there counts | `test_l3_*` (5) |
 | L-4 (low, KI-104) | fixed: a failing `systemd-detect-virt` means "cannot tell", and the CPU's hypervisor flag decides | `test_l4_*` (5) |
-| L-5 (low, KI-105) | fixed for the agent, `tgos status` and `tgos verify-result`: one parser, `src/tgos/attestconf.py`; the dashboard must switch to it ([below](#changes-needed-outside-this-files-scope)) | `test_l5_*` (37) |
+| L-5 (low, KI-105) | fixed for the agent, `tgos status` and `tgos verify-result`: one parser, `src/tgos/attestconf.py`; a file with problems and no clear `ONLINE_EK_CERT=yes` switches the lookup off, and `tgos attest` prints the problems (RL-2); the dashboard must switch to it ([below](#changes-needed-outside-this-files-scope)) | `test_l5_*` (37) |
 
-- **New tests:** 73. On the old code 56 fail and 17 pass; the 17 that pass are the `..._control_...` tests, which pass on
+- **New tests:** 73 in the first round (87 with round 2, see [Review](#review)). On the old code 56 fail and 17 pass; the 17 that pass are the `..._control_...` tests, which pass on
   purpose: they show that what must keep working still works
   ([old code](local-tests-on-old.txt): `cf58885` with only the test file copied in; [fixed code](local-tests-on-new.txt):
   73 passed).
@@ -44,8 +44,8 @@ which tests show it, and what is not shown.
   tests (a whole read followed by the size check, for the answer, the refusal and `latest.json`); the tests
   `test_l2_an_answer_is_read_with_a_bound`, `test_l2_a_refusal_is_read_with_a_bound` and the second half of
   `test_l2_tgos_status_reads_latest_json_with_a_bound` were added for them.
-- **Whole suite:** 3396 passed, 61 skipped (96.6 s); on `cf58885` 3323 passed, 61 skipped. The difference, 73, is the
-  new tests ([output](local-whole-suite.txt), [Checks](#checks)).
+- **Whole suite:** first round 3396 passed, 61 skipped (96.6 s); on `cf58885` 3323 passed, 61 skipped. The difference, 73,
+  is the new tests ([output](local-whole-suite.txt)). After round 2 and the merge of `dev`: 3550 passed, 63 skipped.
 
 ## L-1: any local user could answer a plain-http loopback verifier
 
@@ -111,8 +111,9 @@ listed in `tcp6` as `::ffff:127.0.0.1`), `test_l1_localhost_is_refused_for_plain
   exit code 2 and the message above; `lab/suite/physical.py` passes the flag. `lab/suite/physical.py` also fetches the
   verifier's key from the same port before it pins it, so a listener that takes the port first would be pinned (older
   than this fix, not changed).
-- An `http_proxy` in the agent's environment: the agent then connects to the proxy, and the check judges the proxy's
-  socket, not the verifier's. `tgos-attest.service` sets no proxy; `sudo` normally drops it.
+- An `http_proxy` in the agent's environment: the first version connected to the proxy and the check judged the proxy's
+  socket, not the verifier's (review RL-1). Now a checked plain-http request that would go through a proxy is refused
+  (see [Review](#review)); `https://` and an allowed plain-http request keep the proxy.
 - A verifier in another network namespace (a container's port reached by DNAT) is not listed in the agent's
   `/proc/net/tcp`, so it is refused (fails closed); so is a port forwarder that runs as the user (rootless containers).
 - IPv6: the container has IPv6 switched off, so the `tcp6` parsing is shown only with a written file, and the `[::1]`
@@ -225,7 +226,7 @@ keys case-sensitively).
   `ALLOW_INSECURE_HTTP` is on only for `1`, `yes`, `true` or `on`; `ONLINE_EK_CERT` keeps its documented default (yes)
   while it is unset, is on for those four words, and is off for anything else, an empty value included. A file that is
   there but cannot be read (not UTF-8, unreadable) gives no key, no allowance and no lookup. Unknown keys and unclear
-  switch values are listed in `problems` (for the dashboard; the agent prints none).
+  switch values are listed in `problems`; `tgos attest` prints them to stderr (RL-2).
 - `src/tgos/agent/agent.py:237-240`: `_config()` returns `attestconf.load(CONFIG)`; `agent.py:113`
   (`_online_ek_certificate`), `agent.py:466-471` (`attest`) use its fields.
 - `src/tgos/cli.py:43-46`: `_pinned_verifier_key()`, used by `tgos status` (116) and `tgos verify-result` (240).
@@ -253,6 +254,10 @@ real service run.
 - `agent._config()` returns `attestconf.AttestationConf` instead of a dictionary; `agent.TRUE_WORDS` is gone (no other
   user in the repository).
 - `ONLINE_EK_CERT` with a value that is not a clear yes or no, or empty, now means no (before: yes).
+- A configuration file with any problem (a line the parser cannot read, an unknown key) and no clear `ONLINE_EK_CERT=yes`
+  switches the lookup off too; a leading UTF-8 byte-order mark is dropped (round 2, RL-2).
+- Plain `http://` to a loopback verifier is refused when the agent's environment sends it through a proxy (`http_proxy`,
+  unless `no_proxy` covers the host), unless plain http is allowed (round 2, RL-1).
 
 ## Documents changed
 
@@ -272,92 +277,39 @@ real service run.
   itself and can go.
 - **`src/tgos/dashboard/helper.py`** `_http_error_text` reads `exc.read()` without a bound. It is not reached for
   attestation (`agent._post` turns every HTTP error into `AgentError`), but should read `exc.read(64 * 1024)` if it stays.
-- `docs/known-issues.md` KI-67 says "Not changed: the agent reads a verifier's answer without a size limit" (the
-  sentence is there twice); that is now fixed (KI-102).
+- KI-67's two sentences "the agent reads a verifier's answer without a size limit" now point to KI-102 (done in round 2).
+- `helper.py` `_http_error_text` and `sources.py` `parse_attestation_conf` are still to be changed by a dashboard change.
+
+## Review
+
+An independent reviewer read round 1 (`ae53b8f` with `dev` merged at `6d60650`) and said "needs fixes". Their files are in
+[review/local/](../review/local/): [tests](../review/local/test_review_local.py), [planted faults](../review/local/mutants.py)
+and [their result](../review/local/mutants.txt) (15 of 19 caught), and the test runs
+([on the branch](../review/local/review-tests-on-branch.txt), [with their fixes](../review/local/review-tests-on-fixed.txt),
+[on round 2](../review/local/review-tests-on-round2.txt): 12 passed).
+
+| Finding | What was done |
+|---|---|
+| RL-1 (low): an `http_proxy` makes the L-1 check judge the proxy; a root-run proxy passes it and forwards to another user's listener | `_CheckedHTTPHandler.http_open` raises `AgentError` when a checked request has a proxy (`req.has_proxy()`), with a message that names `no_proxy`, `https://` and the allowance. Chosen over connecting directly: a direct connection would ignore the proxy the administrator set and the failure would be silent; the refusal says what to change, and a loopback verifier is normally in `no_proxy`. An allowed plain-http request and `https://` (the proxy's CONNECT, TLS to the verifier) are not touched. Tests: `test_rl1_*` (2) |
+| RL-2 (low): an `ONLINE_EK_CERT` opt-out the parser cannot read left the lookup on (BOM, `:`, no `=`, `Export`, `-`, a near-miss key) | `attestconf.parse` drops a leading BOM; a file with `problems` and no clear `ONLINE_EK_CERT=yes` sets `online_ek_cert` off (INV-19 and the documents say so); `tgos attest` prints each problem to stderr. Tests: `test_rl2_*` (6 cases of the reviewer, the agent's no-lookup, the stderr output, the BOM, and a control that a clear yes stays on) |
+| RL-3 (test gap): nothing checked that an end the kernel does not list is refused | `test_rl3_an_end_the_kernel_does_not_list_is_refused`. The L-2 test of `MAX_ERROR_BODY` compares with `64 * 1024`, not with the constant. The reviewer's two other survivors: `test_l4_exit_0_with_no_output_is_no_answer_either` catches "exit 0 with no output is none"; "localhost refusal case-sensitive" is equivalent (`urlsplit().hostname` is already lower case) and is left out of the run |
+
+- **Tests:** 87 in `tests/test_audit2_local.py`; on the code before round 2, 10 of the new ones fail (the RL-1 and RL-2 ones;
+  RL-3 and the others are tests of existing behaviour).
+- **Planted faults:** [21 of 21 caught](local-mutants-round2.txt) ([script](local_mutants_round2.py): the reviewer's list, the
+  equivalent one removed, three added for RL-1 and RL-2). The fault `if uid is None: return None` was missed before.
+- **Not changed, still open:** `src/tgos/dashboard/sources.py` must switch to `attestconf` (it still has its own parser),
+  and `src/tgos/dashboard/helper.py` `_http_error_text` still reads an error body without a bound. A dashboard change will do both.
+
+## Records
+
+The rows are written into the documents (round 2): `docs/known-issues.md` (KI-97, KI-102 to KI-105; KI-67's two sentences
+now point to KI-102), `DEVELOPMENT.md` section 4 (E-151) and `docs/decisions.md` (D-070, with the index row). The six plain
+mentions of D-070 in `docs/attestation-protocol.md`, `docs/security-invariants.md` and `docs/threat-model.md` are links.
 
 ## Checks
 
-- `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/`: **3396 passed, 61 skipped** on the fixed
-  code; 3323 passed, 61 skipped on `cf58885` (a `git archive` copy).
+- `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/`: **3550 passed, 63 skipped** after round 2
+  (first round: 3396 passed, 61 skipped; `cf58885`: 3323 passed, 61 skipped).
 - `python3 -I tools/linkcheck.py . <changed .md files>`: 0 broken links.
 - The privacy scan of the diff (CLAUDE.md rule 4) finds nothing.
-
-## Record rows
-
-These rows are for the coordinator to add. The links are written for the file each row goes into, so they are kept in
-code blocks here. The documents changed here name D-070 without a link; once the record is in `docs/decisions.md`,
-`D-070` in `docs/attestation-protocol.md` (3 times), `docs/security-invariants.md` (2) and `docs/threat-model.md` (1)
-can link to `decisions.md#d-070`.
-
-### docs/known-issues.md
-
-```markdown
-| ID | Problem | Affects | Effect, and what to do | State |
-|---|---|---|---|---|
-| KI-97 | **Medium.** A plain-http loopback verifier could be answered by any local user. Any account can listen on a loopback port from 1024 up (the development verifier's 8080 too), and the user of the active session may start `tgos-attest.service` without a password. The root agent sent the EK, its certificate, the AK and the firmware event log to that listener before any signature was checked; once it answered with a credential, also the IMA list, the MOK variables and the runtime report, and the TPM quoted a session the listener chose. A pinned key does not help. With `http://localhost:8080`, `::1` was tried first, so a listener on `[::1]:8080` won while the verifier ran on `127.0.0.1` (THEORETICAL). (L-1) | 0.1.7 and `dev` before E-151: `is_loopback_host`, `verifier_url_problem` and `attest` at the tag (read, not run) | The TPM's identity and the boot log reached another user; that user chose the session the TPM quoted (UNIT, [audit](../evidence/audit-2026-12-15/second-audit/local-audit.md)). The real PC was attested to `http://127.0.0.1:8080` (E-064). | Fixed on `dev` (0.1.8), unreleased (UNIT, tests, E-151, [record](../evidence/audit-2026-12-15/second-audit/fixes/local.md)): over plain `http://` the agent sends nothing until `/proc/net/tcp` or `tcp6` shows that root or its own user owns the socket that took this very connection; `localhost` is refused for plain `http://` ([D-070](decisions.md#d-070)). A verifier run as an ordinary user on the same PC needs `--allow-insecure-http`, and then the exposure returns for that run. A root-owned socket handed to another process is trusted |
-| KI-102 | **Low.** Verifier answers had no size limit. The agent (root) read an answer and a refusal whole (80 MiB in a test); a refusal text of any size became the error message and the dashboard helper's run record; without a pinned key an answer of any size was saved to `latest.json`, and every `tgos status` read it back whole and embedded it, so a 20 MiB answer made the dashboard refuse the status snapshot. Found while fixing: `latest.json` is written with indent 2, so a 90 KB answer nested 100 deep became a 6.3 MB file. (L-2) | 0.1.7 and `dev` before E-151: `_post`, `attest` and `_load_last_attestation` at the tag (read, not run) | Memory of the root agent; a dashboard without local status until the next attestation (UNIT, [audit](../evidence/audit-2026-12-15/second-audit/local-audit.md)). Whoever can answer for the verifier can do it: a local listener (KI-97), anyone on the path of an allowed `http://` URL, or the verifier. | Fixed on `dev` (0.1.8), unreleased (UNIT, tests, E-151, [record](../evidence/audit-2026-12-15/second-audit/fixes/local.md)): an answer is read up to 4 MiB (a genuine result has 17 to 31 KB), a refusal up to 64 KiB with its text cut to 300 characters, a result that would make `latest.json` larger than 4 MiB is refused and not saved, and `tgos status` reads at most 4 MiB. An unauthenticated result is still saved, as documented |
-| KI-103 | **Low.** A task that ended during the PM-2 scan counted as a `CAP_SYS_RAWIO` holder. A task in its own user namespace (`unshare -U`, bwrap, browser and Steam sandboxes) has bit 17 there; if it ended between the read of its status and the read of its namespace, the ENOENT became "unreadable" and it counted as a holder in the initial namespace. (L-3) | 0.1.7 and `dev` before E-151: `rawio_holders` at the tag (read, not run) | PM-2 FAIL and `not_met`, locally and in the agent's report; never a false pass. An ordinary program that keeps starting such tasks makes it likely (UNIT, [audit](../evidence/audit-2026-12-15/second-audit/local-audit.md)). | Fixed on `dev` (0.1.8), unreleased (UNIT, tests, E-151, [record](../evidence/audit-2026-12-15/second-audit/fixes/local.md)): on ENOENT or ESRCH a task whose `/proc` entry is gone is left out; one still listed, or unreadable for another reason, counts (fail closed). Not run against a real kernel race |
-| KI-104 | **Low.** A failing `systemd-detect-virt` was read as bare metal. It prints nothing and exits 1 when its detection fails; `detect_virtualization` returned `stdout or "none"` and skipped the CPU hypervisor flag. (L-4) | 0.1.7 and `dev` before E-151: `detect_virtualization` at the tag (read, not run) | In a VM: TPM-1 PASS and `met` locally instead of `met_on_virtual_tpm` (UNIT, [audit](../evidence/audit-2026-12-15/second-audit/local-audit.md)). No unprivileged trigger is known (THEORETICAL). Remote attestation was not affected (the EK certificate decides). | Fixed on `dev` (0.1.8), unreleased (UNIT, tests, E-151, [record](../evidence/audit-2026-12-15/second-audit/fixes/local.md)): only `none`, or output with exit code 0, is taken as the answer; anything else lets the CPU's hypervisor flag decide. Unchanged (INV-03): without the flag the value is `unknown`, which counts as not virtual |
-| KI-105 | **Low.** Two parsers read `/etc/tgos/attestation.conf` differently: `agent._config` (keys exact, only `"` removed, no `export`) and the dashboard's `parse_attestation_conf` (keys in any case, `export`, `'` and `"` quotes), which `tgos-attest.service` uses for the URL, the key and `ALLOW_INSECURE_HTTP`. With `ONLINE_EK_CERT='no'`, `online_ek_cert=no` or `export ONLINE_EK_CERT=no` the agent still asked the TPM maker's service; a quoted, lower-case or `export` `VERIFIER_PUBLIC_KEY` was pinned by the service but not by `tgos status`, which then called the genuine result's signature invalid. (L-5) | 0.1.7 and `dev` before E-151: both parsers at the tag (read, not run) | A privacy opt-out ignored (INV-19), and a false "signature does not verify" in `tgos status` (UNIT, [audit](../evidence/audit-2026-12-15/second-audit/local-audit.md)). Not an attack: the file is root's. | Fixed on `dev` (0.1.8), unreleased (UNIT, tests, E-151, [record](../evidence/audit-2026-12-15/second-audit/fixes/local.md)) for the agent, `tgos status` and `tgos verify-result`: one parser, `src/tgos/attestconf.py`, with the dashboard's rules; `ONLINE_EK_CERT` is on only while unset or a clear yes, and off for an unreadable file. **Open:** `src/tgos/dashboard/sources.py` must call it too (how: the record, "Changes needed outside this file's scope") |
-```
-
-### DEVELOPMENT.md section 4
-
-```markdown
-| ID | Date | Experiment | Result | Root cause / resolution |
-|---|---|---|---|---|
-| E-151 | 2026-12-15 | **second audit, local part: fixes for L-1 to L-5 (UNIT).** An auditor read `dev` at `eb8bf1e` read-only and found five faults in the agent and the local status ([report](evidence/audit-2026-12-15/second-audit/local-audit.md), [tests](evidence/audit-2026-12-15/second-audit/proof-tests/local/)). Fixed on `dev` at `cf58885`, in a cloud container as root (Python 3.13.18, Linux 6.18, IPv6 off, no TPM): the listener check of plain-http connections, `localhost` refused for plain http, size bounds on answers, refusal texts and `latest.json`, an ended task left out of PM-2's scan, a failing `systemd-detect-virt` read as "cannot tell", and one parser for `attestation.conf`, `src/tgos/attestconf.py` ([record](evidence/audit-2026-12-15/second-audit/fixes/local.md), `tests/test_audit2_local.py`, [D-070](docs/decisions.md#d-070)) | **KI-97 and KI-102 to KI-105 fixed on `dev`.** 73 new tests: 56 fail on the old code, 17 pass (controls) ([old](evidence/audit-2026-12-15/second-audit/fixes/local-tests-on-old.txt)); 73 pass on the new ([output](evidence/audit-2026-12-15/second-audit/fixes/local-tests-on-new.txt)). A real listener of uid 65534 on a loopback port received the EK certificate, the event log and five other fields before; after, it receives nothing. 24 of 24 planted faults caught ([output](evidence/audit-2026-12-15/second-audit/fixes/local-mutants.txt)). The auditor's tests: 13 of 16 pass; the other 3 call `.get` on `agent._config()`, which now returns the parsed settings, and their adapted copies pass ([output](evidence/audit-2026-12-15/second-audit/fixes/local-proof-tests-on-new.txt)). Whole suite 3396 passed, 61 skipped (3323 on `cf58885`) | A verifier run as an ordinary user on the same PC (as on 2026-12-10, E-064) now needs `--allow-insecure-http`; `lab/suite/physical.py` passes it. Not shown: IPv6 (off in the container), `tgos-attest.service` in its sandbox, a real failing `systemd-detect-virt`, a real kernel race for L-3, any run on the real PC or in the lab. Open: the dashboard's own parser (`sources.py`, another thread's file) must switch to `attestconf`; a root-owned socket handed to another process is trusted |
-```
-
-### docs/decisions.md
-
-Index row:
-
-```markdown
-| ID | Decision | Status | Date |
-|---|---|---|---|
-| [D-070](#d-070) | Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket | accepted | 2026-12-15 |
-```
-
-Record:
-
-```markdown
-### D-070
-
-**Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket**
-
-- **Status:** accepted. UNIT.
-- **Decided:** 2026-12-15 (E-151, audit finding L-1).
-- **Context:** the agent took plain `http://` to a loopback address as safe. Any process of any user can listen on a
-  loopback port from `net.ipv4.ip_unprivileged_port_start` (1024) up, the development verifier's 8080 included, and the
-  user of the active session may start `tgos-attest.service` without a password. The root agent sent the EK, its
-  certificate, the AK and the event log to that listener before any signature was checked, and the TPM quoted a session
-  the listener chose ([KI-97](known-issues.md)). The flows that must keep working: the lab's verifier
-  (`lab/verifier-start.sh`, a root unit on `127.0.0.1:8080`, reached by guests at `http://10.0.2.2:8080` with
-  `ALLOW_INSECURE_HTTP=yes`), the unit tests' in-process verifiers, and `lab/suite/physical.py`, whose verifier runs as
-  the user who called sudo on a random port.
-- **Decision:** over plain `http://` the agent sends nothing until it knows who owns the other end of the connection.
-  After the TCP handshake and before the first byte, it reads `/proc/net/tcp` and `tcp6` and finds the one live entry
-  (`ESTABLISHED` or `SYN_RECV`) whose local address is its peer and whose remote address is its own. The connection is
-  used only if that socket belongs to root or to the agent's own user. Every request is a new connection and is checked
-  again. `--allow-insecure-http` and `ALLOW_INSECURE_HTTP=yes` turn the check off, as they already allowed plain `http://`
-  where anyone could answer. Plain `http://localhost` is refused: the address must be written out (`127.0.0.1`,
-  `[::1]`).
-- **Rejected alternatives and why:** (1) plain-http loopback only below `ip_unprivileged_port_start`: the development
-  verifier's default 8080 and the random port of `lab/suite/physical.py` are above it, and root can lower the value
-  (to 0, as some container runtimes do inside their containers), so the rule would both break the documented flow and
-  depend on a setting. (2) The verifier proves its pinned key before anything is sent: it needs a key pinned (the
-  service runs without one), a new step in the protocol, and a listener that relays to the real verifier passes the
-  proof and still reads the plain-text evidence; only encryption to the verifier would stop that, which is `https://`. (3) Checking who owns the listening
-  port, by port: raced by a listener that binds between the check and the connection, and blind to `SO_REUSEPORT` groups
-  and to `[::1]` against `127.0.0.1`. The chosen check reads the socket of this very connection. (4) Plain http only
-  with the allowance, also to loopback: breaks the lab's and the tests' root-run verifiers for no gain. (5) `SO_PEERCRED`:
-  only for Unix sockets.
-- **Consequences:** a verifier started as an ordinary user on the same PC, as on the real PC on 2026-12-10 (E-064), needs
-  `--allow-insecure-http`, and then any local user who takes the port first gets the data for that run;
-  `lab/suite/physical.py` passes the flag. A socket that root created and handed to another process (socket activation
-  with `User=`, a root proxy in front of a user's service) is trusted. A verifier in another network namespace is not
-  listed and is refused. An `http_proxy` in the agent's environment is judged instead of the verifier.
-- **Evidence:** E-151; [record](../evidence/audit-2026-12-15/second-audit/fixes/local.md);
-  `tests/test_audit2_local.py` (`test_l1_*`); [INV-10](security-invariants.md#inv-10), [INV-19](security-invariants.md#inv-19).
-```

@@ -16,6 +16,7 @@ Every TPM step below the agent's network exchange is replaced; the sockets and /
 from __future__ import annotations
 
 import base64
+import http.client
 import http.server
 import ipaddress
 import json
@@ -27,12 +28,14 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 from pathlib import Path
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
+from tgos import attestconf
 from tgos.agent import agent
 from tgos.policy.checks import EvalContext, RuntimeState, evaluate
 from tgos.policy.wellknown import WellKnownKeys
@@ -348,7 +351,7 @@ def test_l2_a_refusal_is_read_with_a_bound(monkeypatch):
     monkeypatch.setattr(agent, "_OPENER", type("Opener", (), {"open": refuse})())
     with pytest.raises(agent.AgentError, match=r"verifier refused \(503\): Service Unavailable"):
         agent._post("http://127.0.0.1:9/v1/sessions", {})
-    assert reads == [agent.MAX_ERROR_BODY]
+    assert reads == [64 * 1024]          # a fixed number: the bound itself must not be able to grow unnoticed (review RL-3)
 
 
 def test_l2_without_a_pinned_key_a_20_mib_self_signed_answer_is_saved_and_read_back_by_tgos_status(stubbed):
@@ -593,6 +596,11 @@ def test_l4_an_answer_that_is_not_one_of_its_own_falls_back_to_the_cpu_flag(tmp_
     assert collectors.detect_virtualization() == "unknown-hypervisor"
 
 
+def test_l4_exit_0_with_no_output_is_no_answer_either(tmp_path, monkeypatch):
+    _stub_detect_virt(tmp_path, monkeypatch, "exit 0")
+    assert collectors.detect_virtualization() == "unknown-hypervisor"
+
+
 def test_l4_a_failing_tool_on_a_cpu_without_the_flag_cannot_tell(tmp_path, monkeypatch):
     """No answer and no hypervisor flag: 'unknown', as when the program cannot run (INV-03), never 'none'."""
     _stub_detect_virt(tmp_path, monkeypatch, "exit 1", METAL_CPUINFO)
@@ -686,7 +694,6 @@ LINES = ["VERIFIER_URL=https://v.example/", "verifier_url = 'https://v.example:8
 def test_l5_the_agent_reads_what_the_dashboard_reads(line):
     """Until the dashboard's own parser is replaced by tgos.attestconf (sources.py belongs to another change), both must
     give the same URL, key and allowance for every line."""
-    from tgos import attestconf
     from tgos.dashboard.sources import parse_attestation_conf
 
     ours, theirs = attestconf.parse(line + "\n", "x.conf"), parse_attestation_conf(line + "\n", "x.conf")
@@ -703,3 +710,122 @@ def test_l5_unknown_keys_and_unclear_values_are_reported():
     assert any("ONLINE_EK_CERTS" in p and "unknown" in p for p in conf.problems), conf.problems
     assert any("ONLINE_EK_CERT" in p and "maybe" in p for p in conf.problems), conf.problems
     assert any("ALLOW_INSECURE_HTTP" in p and "perhaps" in p for p in conf.problems), conf.problems
+
+
+# === review round 2 (RL-1 to RL-3, /tmp copy of the reviewer's tests, adapted) ====================================
+class _RootForwardProxy(http.server.BaseHTTPRequestHandler):
+    """A plain forward proxy run by root (this test process): what a root-run local proxy (system-wide http_proxy in
+    /etc/environment, which pam_env adds under sudo; an endpoint agent's local proxy) does with an absolute-form request."""
+    def log_message(self, *a):
+        pass
+
+    def do_POST(self):
+        target = urllib.request.urlparse(self.path)
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        c = http.client.HTTPConnection(target.hostname, target.port, timeout=10)
+        c.request("POST", target.path, body=body, headers={"Content-Type": "application/json"})
+        r = c.getresponse()
+        data = r.read()
+        self.send_response(r.status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+@pytest.mark.skipif(not IS_ROOT, reason="needs root to run the squatter as uid 65534")
+def test_rl1_a_root_run_local_proxy_lets_another_users_listener_get_the_evidence(stubbed, monkeypatch):
+    squatter, port = _start_unprivileged_listener()                      # uid 65534 on 127.0.0.1:port
+    proxy = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _RootForwardProxy)
+    threading.Thread(target=proxy.serve_forever, daemon=True).start()
+    monkeypatch.setenv("http_proxy", f"http://127.0.0.1:{proxy.server_address[1]}")
+    for name in ("no_proxy", "NO_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+    # _OPENER is built when agent.py is imported, so a process started with http_proxy has exactly this opener:
+    monkeypatch.setattr(agent, "_OPENER", urllib.request.build_opener(agent._NoRedirect, agent._CheckedHTTPHandler))
+    try:
+        with pytest.raises(agent.AgentError, match="through the proxy"):
+            agent.attest(f"http://127.0.0.1:{port}", save=False, pinned_key=base64.b64encode(b"\x01" * 32).decode())
+        time.sleep(0.2)
+    finally:
+        proxy.shutdown()
+        squatter.terminate()
+        out, _ = squatter.communicate(timeout=10)
+    got = sorted({f for line in out.splitlines() if line.startswith("GOT ") for f in json.loads(line[4:])["fields"]})
+    assert not got, f"uid 65534's listener received {got} through root's proxy; the check judged the proxy's socket"
+
+
+
+
+def test_rl1_control_a_proxy_does_not_stop_a_request_that_is_not_checked(monkeypatch):
+    """Plain http that is allowed (check_listener False) and https are not judged by the listener check: a proxy stays."""
+    seen = []
+    monkeypatch.setattr(agent._CheckedHTTPHandler, "do_open", lambda self, cls, req: seen.append(cls) or "opened")
+    req = urllib.request.Request("http://127.0.0.1:9/")
+    req.set_proxy("127.0.0.1:3128", "http")
+    req.check_listener = False
+    assert agent._CheckedHTTPHandler().http_open(req) == "opened" and seen == [http.client.HTTPConnection]
+    req.check_listener = True
+    with pytest.raises(agent.AgentError, match="through the proxy 127.0.0.1:3128"):
+        agent._CheckedHTTPHandler().http_open(req)
+    assert [h for h in agent._OPENER.handlers if isinstance(h, urllib.request.HTTPSHandler)], "https keeps its handler"
+
+
+@pytest.mark.parametrize("text", [
+    "﻿ONLINE_EK_CERT=no\n",          # a UTF-8 byte-order mark before the first key
+    "ONLINE_EK_CERT: no\n",               # ':' instead of '='
+    "ONLINE_EK_CERT no\n",                # no '='
+    "Export ONLINE_EK_CERT=no\n",         # 'export' in another case (keys are in any case)
+    "ONLINE-EK-CERT=no\n",                # '-' for '_'
+    "ONLINE_EK_CERTS=no\n",               # a near-miss key
+])
+def test_rl2_an_opt_out_the_parser_cannot_read_still_asks_the_tpm_maker(text):
+    conf = attestconf.parse(text, "attestation.conf")
+    # On the branch the parser notices every one of these (conf.problems is not empty) and still asks the TPM maker.
+    assert conf.online_ek_cert is False, f"{text!r}: problems {conf.problems}, but the lookup stays on"
+
+
+def test_rl2_the_agent_does_not_ask_the_tpm_maker_for_an_opt_out_it_could_not_read(tmp_path, monkeypatch):
+    conf = tmp_path / "attestation.conf"
+    conf.write_text("ONLINE_EK_CERT: no\n")
+    monkeypatch.setattr(agent, "CONFIG", conf)
+    called = []
+    monkeypatch.setattr(agent, "_run", lambda cmd, w: called.append(cmd))
+    assert agent._online_ek_certificate(tmp_path) is None
+    assert not called, f"{called[0][0]} was run although the file asks for no lookup"
+
+
+def test_rl2_tgos_attest_says_what_it_could_not_read(tmp_path, monkeypatch, capsys):
+    from tgos import cli
+
+    conf = tmp_path / "attestation.conf"
+    conf.write_text("ONLINE_EK_CERT: no\n")
+    monkeypatch.setattr(agent, "CONFIG", conf)
+    monkeypatch.setattr(agent, "attest", lambda *a, **k: (_ for _ in ()).throw(agent.AgentError("stop")))
+    args = type("A", (), {"verifier": "https://v.example", "verifier_key": None, "challenge": None,
+                          "allow_insecure_http": False})()
+    assert cli.cmd_attest(args) != 0
+    err = capsys.readouterr().err
+    assert "attestation.conf" in err and "not a KEY=VALUE line" in err, err
+
+
+def test_rl2_a_byte_order_mark_is_dropped_and_the_first_line_is_read():
+    conf = attestconf.parse("\ufeffVERIFIER_URL=https://v.example\nONLINE_EK_CERT=yes\n", "attestation.conf")
+    assert conf.verifier_url == "https://v.example" and conf.problems == [] and conf.online_ek_cert is True
+
+
+def test_rl2_control_a_clear_yes_keeps_the_lookup_on_next_to_an_unrelated_problem():
+    conf = attestconf.parse("ONLINE_EK_CERT=yes\nsomething odd\n", "attestation.conf")
+    assert conf.problems and conf.online_ek_cert is True
+
+
+def test_rl3_an_end_the_kernel_does_not_list_is_refused(monkeypatch):
+    """Fails under the planted fault `if uid is None: return None`. This is the branch a sandbox that hides /proc/net (ProcSubset=pid, PrivateNetwork=) or a proxy would take."""
+    srv, port = _serve({"/v1/sessions": (200, b'{"ok": 1}')})
+    monkeypatch.setattr(agent, "_server_end_uid", lambda here, there, proc_net=None: None)
+    monkeypatch.setattr(agent.time, "sleep", lambda s: None)
+    try:
+        with pytest.raises(agent.AgentError, match="lists no live socket"):
+            agent._post(f"http://127.0.0.1:{port}/v1/sessions", {})
+    finally:
+        srv.shutdown()

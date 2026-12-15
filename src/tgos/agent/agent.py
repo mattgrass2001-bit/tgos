@@ -377,6 +377,14 @@ class _CheckedHTTPHandler(urllib.request.HTTPHandler):
     """Plain http: the listener check, unless the request carries check_listener = False (plain http allowed)."""
     def http_open(self, req):
         checked = getattr(req, "check_listener", True)
+        if checked and req.has_proxy():
+            # An http_proxy in the environment (urllib reads it at import) would make the check judge the proxy's socket,
+            # and a root-run proxy would pass it on to whoever listens on the verifier's port (review RL-1). The check is
+            # for a loopback verifier, so no proxy is wanted: refuse, and say how to go on. https is not affected.
+            raise AgentError(f"refusing to send to the plain-http verifier at {req.origin_req_host} through the proxy "
+                             f"{req.host}: the listener check would judge the proxy, not the verifier. Unset http_proxy "
+                             f"for the agent, add the verifier's host to no_proxy, use https://, or allow plain http for "
+                             f"a verifier you started yourself (--allow-insecure-http, ALLOW_INSECURE_HTTP=yes)")
         return self.do_open(_CheckedHTTPConnection if checked else http.client.HTTPConnection, req)
 
 

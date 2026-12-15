@@ -9,7 +9,9 @@ keys in any case; spaces around '=' and around the value are dropped; a value in
 them; a key given twice takes its last value. Switches are read safely: ALLOW_INSECURE_HTTP is on only for 1, yes, true or
 on; ONLINE_EK_CERT (default yes, attestation.conf.example) stays on only while it is unset or one of those words, so any
 other value, an empty one included, switches the lookup at the TPM maker's service off. A file that is there but cannot be
-read also switches it off. Standard library only (the dashboard imports it without GTK or TPM tooling).
+read also switches it off, and so does a file with any problem (a line the parser cannot read, an unknown or misspelt key)
+unless it says ONLINE_EK_CERT with a clear yes: an opt-out written in a form the parser does not know must not leave the
+lookup on (review RL-2). A UTF-8 byte-order mark at the start of the file is dropped. Standard library only (the dashboard imports it without GTK or TPM tooling).
 """
 from __future__ import annotations
 
@@ -45,7 +47,8 @@ def _switch(conf: AttestationConf, where: str, key: str, value: str) -> bool:
 
 def parse(text: str, path: str = str(PATH)) -> AttestationConf:
     conf = AttestationConf(path=path, present=True)
-    for n, line in enumerate(text.splitlines(), 1):
+    clear_yes = False                         # ONLINE_EK_CERT was given, readably, as one of YES
+    for n, line in enumerate(text.removeprefix("\ufeff").splitlines(), 1):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -67,9 +70,11 @@ def parse(text: str, path: str = str(PATH)) -> AttestationConf:
         elif key == "ALLOW_INSECURE_HTTP":
             conf.allow_insecure_http = _switch(conf, f"{path}:{n}", key, value)
         elif key == "ONLINE_EK_CERT":
-            conf.online_ek_cert = _switch(conf, f"{path}:{n}", key, value)
+            conf.online_ek_cert = clear_yes = _switch(conf, f"{path}:{n}", key, value)
         else:
             conf.problems.append(f"{path}:{n}: unknown key {key[:40]} (known: {', '.join(KEYS)})")
+    if conf.problems and not clear_yes:
+        conf.online_ek_cert = False           # fail safe: an opt-out may be hidden in what could not be read
     return conf
 
 

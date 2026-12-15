@@ -95,6 +95,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-066](#d-066) | A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA | accepted | 2026-12-15 |
 | [D-062](#d-062) | One desktop notice at the login when this start does not meet the anti-cheat requirements | accepted | 2026-12-15 |
 | [D-063](#d-063) | From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch` | accepted | 2026-12-15 |
+| [D-070](#d-070) | Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1672,6 +1673,45 @@ Open decisions that only the project's owner can take are not recorded here unti
   genuine boot log, E-136).
 - **Evidence:** E-136; `tests/test_switch_from_bazzite.py`; the review's planted faults
   ([log](../evidence/fixes/first-boot/switch-mutants.txt)).
+
+### D-070
+
+**Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-15 (E-151, audit finding L-1).
+- **Context:** the agent took plain `http://` to a loopback address as safe. Any process of any user can listen on a
+  loopback port from `net.ipv4.ip_unprivileged_port_start` (1024) up, the development verifier's 8080 included, and the
+  user of the active session may start `tgos-attest.service` without a password. The root agent sent the EK, its
+  certificate, the AK and the event log to that listener before any signature was checked, and the TPM quoted a session
+  the listener chose ([KI-97](known-issues.md)). The flows that must keep working: the lab's verifier
+  (`lab/verifier-start.sh`, a root unit on `127.0.0.1:8080`, reached by guests at `http://10.0.2.2:8080` with
+  `ALLOW_INSECURE_HTTP=yes`), the unit tests' in-process verifiers, and `lab/suite/physical.py`, whose verifier runs as
+  the user who called sudo on a random port.
+- **Decision:** over plain `http://` the agent sends nothing until it knows who owns the other end of the connection.
+  After the TCP handshake and before the first byte, it reads `/proc/net/tcp` and `tcp6` and finds the one live entry
+  (`ESTABLISHED` or `SYN_RECV`) whose local address is its peer and whose remote address is its own. The connection is
+  used only if that socket belongs to root or to the agent's own user. Every request is a new connection and is checked
+  again. `--allow-insecure-http` and `ALLOW_INSECURE_HTTP=yes` turn the check off, as they already allowed plain `http://`
+  where anyone could answer. Plain `http://localhost` is refused: the address must be written out (`127.0.0.1`,
+  `[::1]`).
+- **Rejected alternatives and why:** (1) plain-http loopback only below `ip_unprivileged_port_start`: the development
+  verifier's default 8080 and the random port of `lab/suite/physical.py` are above it, and root can lower the value
+  (to 0, as some container runtimes do inside their containers), so the rule would both break the documented flow and
+  depend on a setting. (2) The verifier proves its pinned key before anything is sent: it needs a key pinned (the
+  service runs without one), a new step in the protocol, and a listener that relays to the real verifier passes the
+  proof and still reads the plain-text evidence; only encryption to the verifier would stop that, which is `https://`. (3) Checking who owns the listening
+  port, by port: raced by a listener that binds between the check and the connection, and blind to `SO_REUSEPORT` groups
+  and to `[::1]` against `127.0.0.1`. The chosen check reads the socket of this very connection. (4) Plain http only
+  with the allowance, also to loopback: breaks the lab's and the tests' root-run verifiers for no gain. (5) `SO_PEERCRED`:
+  only for Unix sockets.
+- **Consequences:** a verifier started as an ordinary user on the same PC, as on the real PC on 2026-12-10 (E-064), needs
+  `--allow-insecure-http`, and then any local user who takes the port first gets the data for that run;
+  `lab/suite/physical.py` passes the flag. A socket that root created and handed to another process (socket activation
+  with `User=`, a root proxy in front of a user's service) is trusted. A verifier in another network namespace is not
+  listed and is refused. A checked request is refused when the agent's environment sends it through a proxy (`http_proxy`; the review's RL-1 found that the check would otherwise judge the proxy's socket, and a root-run proxy passes it on to whoever listens on the verifier's port): the message names `no_proxy`, `https://` and the allowance. Connecting directly instead was rejected: it would ignore a proxy the administrator set, without a word. `https://` keeps its proxy.
+- **Evidence:** E-151; [record](../evidence/audit-2026-12-15/second-audit/fixes/local.md);
+  `tests/test_audit2_local.py` (`test_l1_*`); [INV-10](security-invariants.md#inv-10), [INV-19](security-invariants.md#inv-19).
 
 ### D-051
 

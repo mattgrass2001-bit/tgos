@@ -137,7 +137,10 @@ def cmd_status(args) -> int:
 
 
 def cmd_attest(args) -> int:
-    from .agent.agent import AgentError, attest
+    from .agent.agent import AgentError, _config, attest
+
+    for problem in _config().problems:    # never silent: a setting that could not be read is switched off (review RL-2)
+        print(f"attestation.conf: {problem}", file=sys.stderr)
 
     try:
         challenge = bytes.fromhex(args.challenge) if args.challenge else None

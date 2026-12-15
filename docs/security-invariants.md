@@ -339,7 +339,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `expires_at`, or with a lifetime of 0 or less or of more than 24 hours, is never current. The agent accepts only
   results for its session and pinned key and saves no other. It talks to `https://` or to a loopback `http://` address
   only, unless `ALLOW_INSECURE_HTTP` allows plain `http://`, follows no redirect, and refuses a malformed pinned key
-  before any TPM work. Since 0.1.8 (audit L-1, D-070) a loopback address must be written out
+  before any TPM work. Since 0.1.8 (audit L-1, [D-070](decisions.md#d-070)) a loopback address must be written out
   (`localhost` is refused), and over plain `http://` the agent sends nothing until `/proc/net/tcp` or `tcp6` shows that
   the socket that took this very connection belongs to root or to its own user; `ALLOW_INSECURE_HTTP` turns that check
   off too. It reads at most 4 MiB of an answer, cuts a refusal text to 300 characters, refuses a result that would make
@@ -727,8 +727,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 - **Rule:** `tgos status` uses no network. The EK and the event log leave the PC only in an explicit `tgos attest` (or a
   start of `tgos-attest.service`), over `https://` or to a loopback socket that root owns unless plain `http://` is
-  allowed ([INV-10](#inv-10); since 0.1.8, D-070: before, any local user listening on the loopback
-  port got them). `ONLINE_EK_CERT` asks the TPM maker's service only while it is unset or a clear yes (audit L-5).
+  allowed ([INV-10](#inv-10); since 0.1.8, [D-070](decisions.md#d-070): before, any local user listening on the loopback
+  port got them). `ONLINE_EK_CERT` asks the TPM maker's service only while it is unset or a clear yes (audit L-5). A file that cannot be read, or that has any problem (a line that is not `KEY=VALUE`, an unknown or misspelt key) without a clear `ONLINE_EK_CERT=yes`, switches it off too (review RL-2); `tgos attest` prints each problem to stderr.
   A signed result names the TPM by a pseudonym, an HMAC of the EK's public key with a secret of that verifier,
   never by the EK. Since 0.1.8 (version 2, [D-041](decisions.md#d-041)) the HMAC input is a label and the DER
   SubjectPublicKeyInfo of the key, so one TPM has one pseudonym whatever the encoding of its request, and every pseudonym

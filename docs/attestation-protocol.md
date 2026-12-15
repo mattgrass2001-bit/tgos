@@ -42,7 +42,7 @@ the TPM as physical/virtual/untrusted from its EK-certificate chain, and returns
 HTTP/JSON, served on `127.0.0.1:8080` by default ([verifier/service.py](../src/tgos/verifier/service.py)
 `serve`). Guests in the lab reach it at `http://10.0.2.2:8080`. The verifier itself speaks plain HTTP over IPv4; TLS needs
 a reverse proxy in front of it. On the same PC the agent uses `http://127.0.0.1:8080` without `--allow-insecure-http`
-only when the verifier runs as root (§7b, D-070).
+only when the verifier runs as root (§7b, [D-070](decisions.md#d-070)).
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -121,7 +121,8 @@ without a size limit. A verifier on a public network needs a proxy with its own 
   (`tpm2_createak -C ek.ctx -G rsa -g sha256 -s rsassa`). The quote must name it:
   TPMS_ATTEST.qualifiedSigner = QN(AK) (§7 step 3a).
 - `ek_certificate` — read from TPM NV (`0x01c00002`, RSA). Some fTPMs store none. The agent then asks the TPM vendor's
-  service (`tpm2_getekcertificate`), unless `ONLINE_EK_CERT=no` is set in `/etc/tgos/attestation.conf`
+  service (`tpm2_getekcertificate`), unless `ONLINE_EK_CERT=no` is set in `/etc/tgos/attestation.conf` (the lookup also stays off for a file the parser
+  cannot read fully, unless it says `ONLINE_EK_CERT=yes`)
   ([agent.py](../src/tgos/agent/agent.py) `prepare_keys`).
 - `ek_chain` — certificates the TPM itself stores for its EK chain (NV `0x01c00100` to `0x01c001ff`; Intel On-Die CA
   platforms need them). They are untrusted: they only help to build a path to an anchor the verifier already trusts.
@@ -398,7 +399,7 @@ or `ALLOW_INSECURE_HTTP=yes` is given (lab networks only: the EK certificate and
 Plain `http://` to a loopback verifier needs the address written out (`127.0.0.1`, `[::1]`; `localhost` is refused),
 and since 0.1.8 the agent sends nothing until `/proc/net/tcp` or `tcp6` shows that the socket that took this very
 connection belongs to root or to the agent's own user: any local user can listen on a loopback port from 1024 up
-(audit L-1, D-070). A verifier run by another user needs the same allowance as a remote one.
+(audit L-1, [D-070](decisions.md#d-070)). A verifier run by another user needs the same allowance as a remote one.
 Redirects are never followed. A malformed self-signed answer is refused before it is saved or printed. Since 0.1.8 an
 answer is read up to 4 MiB, a refusal text is cut to 300 characters, and a result that would make `latest.json` larger
 than 4 MiB is refused and not saved; `tgos status` reads no more than that (audit L-2).
@@ -581,7 +582,7 @@ and the details name the word and the unit ([evidence/M5/0.1.7/runtime-checks.tx
 - `tgos attest` refuses plain `http://` to non-loopback verifiers unless explicitly allowed (lab), so the EK
   certificate and the event log cross the network only over TLS by default. To a loopback verifier it sends them only
   when root or its own user owns the socket that answers, so another local user cannot collect them on a loopback port
-  (D-070).
+  ([D-070](decisions.md#d-070)).
 - The development verifier **stores every appraised evidence body**, with the EK certificate and the full event log, and an
   audit log in its state directory. It never deletes them. Whoever runs it must decide how long to keep them.
 - **Planned:** digests-only upload for privacy-sensitive PCRs (1/5/15 — replay needs only the digest); SRK-parented
